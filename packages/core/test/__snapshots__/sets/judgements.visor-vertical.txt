@@ -1,0 +1,119 @@
+## normal
+group#known 0,0 104x375
+  group#frame 3,3 98x369
+    polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
+    polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
+    polygon#frame-tr-edge 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  text#ok-label 52,37 0x0 "100" body 28 w500 center/baseline #7fdc8a
+  text#ok-value 52,81 0x0 "14" numbers 46 w600 center/baseline #e6fff8
+  text#meh-label 52,126.75 0x0 "50" body 28 w500 center/baseline #e8c23a
+  text#meh-value 52,170.75 0x0 "2" numbers 46 w600 center/baseline #e6fff8
+  text#miss-label 52,216.5 0x0 "MISS" body 28 w500 center/baseline #ff6b6b
+  text#miss-value 52,260.5 0x0 "1" numbers 46 w600 center/baseline #e6fff8
+  text#break-label 52,306.25 0x0 "SB" body 28 w500 center/baseline #8fb9b0
+  text#break-value 52,350.25 0x0 "1" numbers 46 w600 center/baseline #e6fff8
+
+## low-health
+group#known 0,0 104x375
+  group#frame 3,3 98x369
+    polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
+    polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
+    polygon#frame-tr-edge 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  text#ok-label 52,37 0x0 "100" body 28 w500 center/baseline #7fdc8a
+  text#ok-value 52,81 0x0 "14" numbers 46 w600 center/baseline #e6fff8
+  text#meh-label 52,126.75 0x0 "50" body 28 w500 center/baseline #e8c23a
+  text#meh-value 52,170.75 0x0 "2" numbers 46 w600 center/baseline #e6fff8
+  text#miss-label 52,216.5 0x0 "MISS" body 28 w500 center/baseline #ff6b6b
+  text#miss-value 52,260.5 0x0 "1" numbers 46 w600 center/baseline #e6fff8
+  text#break-label 52,306.25 0x0 "SB" body 28 w500 center/baseline #8fb9b0
+  text#break-value 52,350.25 0x0 "1" numbers 46 w600 center/baseline #e6fff8
+
+## after-break
+group#known 0,0 104x375
+  group#frame 3,3 98x369
+    polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
+    polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
+    polygon#frame-tr-edge 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  text#ok-label 52,37 0x0 "100" body 28 w500 center/baseline #7fdc8a
+  text#ok-value 52,81 0x0 "14" numbers 46 w600 center/baseline #e6fff8
+  text#meh-label 52,126.75 0x0 "50" body 28 w500 center/baseline #e8c23a
+  text#meh-value 52,170.75 0x0 "2" numbers 46 w600 center/baseline #e6fff8
+  text#miss-label 52,216.5 0x0 "MISS" body 28 w500 center/baseline #ff6b6b
+  text#miss-value 52,260.5 0x0 "2" numbers 46 w600 center/baseline #e6fff8
+  text#break-label 52,306.25 0x0 "SB" body 28 w500 center/baseline #8fb9b0
+  text#break-value 52,350.25 0x0 "1" numbers 46 w600 center/baseline #e6fff8
+
+## kiai-beat
+group#known 0,0 104x375
+  group#frame 3,3 98x369
+    polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
+    polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
+    polygon#frame-tr-edge 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  text#ok-label 52,37 0x0 "100" body 28 w500 center/baseline #7fdc8a
+  text#ok-value 52,81 0x0 "14" numbers 46 w600 center/baseline #e6fff8
+  text#meh-label 52,126.75 0x0 "50" body 28 w500 center/baseline #e8c23a
+  text#meh-value 52,170.75 0x0 "2" numbers 46 w600 center/baseline #e6fff8
+  text#miss-label 52,216.5 0x0 "MISS" body 28 w500 center/baseline #ff6b6b
+  text#miss-value 52,260.5 0x0 "1" numbers 46 w600 center/baseline #e6fff8
+  text#break-label 52,306.25 0x0 "SB" body 28 w500 center/baseline #8fb9b0
+  text#break-value 52,350.25 0x0 "1" numbers 46 w600 center/baseline #e6fff8
+
+## no-api
+group#known 0,0 104x375
+  group#frame 3,3 98x369
+    polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
+    polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
+    polygon#frame-tr-edge 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  text#ok-label 52,37 0x0 "100" body 28 w500 center/baseline #7fdc8a
+  text#ok-value 52,81 0x0 "14" numbers 46 w600 center/baseline #e6fff8
+  text#meh-label 52,126.75 0x0 "50" body 28 w500 center/baseline #e8c23a
+  text#meh-value 52,170.75 0x0 "2" numbers 46 w600 center/baseline #e6fff8
+  text#miss-label 52,216.5 0x0 "MISS" body 28 w500 center/baseline #ff6b6b
+  text#miss-value 52,260.5 0x0 "1" numbers 46 w600 center/baseline #e6fff8
+  text#break-label 52,306.25 0x0 "SB" body 28 w500 center/baseline #8fb9b0
+  text#break-value 52,350.25 0x0 "1" numbers 46 w600 center/baseline #e6fff8
+
+## no-performance
+group#known 0,0 104x375
+  group#frame 3,3 98x369
+    polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
+    polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
+    polygon#frame-tr-edge 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 72.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 72.5,343.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  text#ok-label 52,37 0x0 "100" body 28 w500 center/baseline #7fdc8a
+  text#ok-value 52,81 0x0 "14" numbers 46 w600 center/baseline #e6fff8
+  text#meh-label 52,126.75 0x0 "50" body 28 w500 center/baseline #e8c23a
+  text#meh-value 52,170.75 0x0 "2" numbers 46 w600 center/baseline #e6fff8
+  text#miss-label 52,216.5 0x0 "MISS" body 28 w500 center/baseline #ff6b6b
+  text#miss-value 52,260.5 0x0 "1" numbers 46 w600 center/baseline #e6fff8
+  text#break-label 52,306.25 0x0 "SB" body 28 w500 center/baseline #8fb9b0
+  text#break-value 52,350.25 0x0 "1" numbers 46 w600 center/baseline #e6fff8

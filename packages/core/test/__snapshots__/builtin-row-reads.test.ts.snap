@@ -88,6 +88,12 @@ builtin:combo.arc-vertical
 builtin:pp.arc-vertical
 builtin:leaderboard.arc-vertical
   follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
+builtin:judgements.arc-vertical
+builtin:keys.arc-vertical
+  keys.used: item.key item.label item.pressed
+  keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:hitError.arc-vertical
+  hitError.marks: item.fade item.offset
 builtin:health.block
 builtin:playerInfo.block
 builtin:stars.block
@@ -123,6 +129,12 @@ builtin:combo.block-vertical
 builtin:pp.block-vertical
 builtin:leaderboard.block-vertical
   follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
+builtin:judgements.block-vertical
+builtin:keys.block-vertical
+  keys.used: item.key item.label item.pressed
+  keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:hitError.block-vertical
+  hitError.marks: item.fade item.offset
 builtin:health.hairline
 builtin:playerInfo.hairline
 builtin:stars.hairline
@@ -157,6 +169,12 @@ builtin:combo.hairline-vertical
 builtin:pp.hairline-vertical
 builtin:leaderboard.hairline-vertical
   follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
+builtin:judgements.hairline-vertical
+builtin:keys.hairline-vertical
+  keys.used: item.key item.label item.pressed
+  keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:hitError.hairline-vertical
+  hitError.marks: item.fade item.offset
 builtin:health.arcade
 builtin:playerInfo.arcade
 builtin:stars.arcade
@@ -192,6 +210,12 @@ builtin:combo.arcade-vertical
 builtin:pp.arcade-vertical
 builtin:leaderboard.arcade-vertical
   follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
+builtin:judgements.arcade-vertical
+builtin:keys.arcade-vertical
+  keys.used: item.key item.label item.pressed
+  keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:hitError.arcade-vertical
+  hitError.marks: item.fade item.offset
 builtin:health.riso
 builtin:playerInfo.riso
 builtin:stars.riso
@@ -227,6 +251,12 @@ builtin:combo.riso-vertical
 builtin:pp.riso-vertical
 builtin:leaderboard.riso-vertical
   follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
+builtin:judgements.riso-vertical
+builtin:keys.riso-vertical
+  keys.used: item.key item.label item.pressed
+  keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:hitError.riso-vertical
+  hitError.marks: item.fade item.offset
 builtin:health.visor
 builtin:playerInfo.visor
 builtin:stars.visor
@@ -262,6 +292,12 @@ builtin:combo.visor-vertical
 builtin:pp.visor-vertical
 builtin:leaderboard.visor-vertical
   follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
+builtin:judgements.visor-vertical
+builtin:keys.visor-vertical
+  keys.used: item.key item.label item.pressed
+  keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:hitError.visor-vertical
+  hitError.marks: item.fade item.offset
 builtin:health.facet
 builtin:playerInfo.facet
 builtin:stars.facet
@@ -297,6 +333,12 @@ builtin:combo.facet-vertical
 builtin:pp.facet-vertical
 builtin:leaderboard.facet-vertical
   follow.rows: item.live item.name item.pp item.rank item.rank.text item.score item.slot
+builtin:judgements.facet-vertical
+builtin:keys.facet-vertical
+  keys.used: item.key item.label item.pressed
+  keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:hitError.facet-vertical
+  hitError.marks: item.fade item.offset
 builtin:playerCard.arc
   play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image

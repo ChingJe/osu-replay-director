@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
+import { savedElementClips } from '../src/edit/preset-tracks.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { TIME } from '../src/style-folders/hud-states.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
-import { colourAt, paintedOf } from './painted-frame.ts';
+import { colourAt, contrast, paintedOf } from './painted-frame.ts';
 import type { Rgb } from './painted-frame.ts';
 import { frameIn } from './set-pack-states.ts';
 import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
@@ -54,3 +56,39 @@ it.each(VERTICAL_LOOKS.flatMap((look) => [true, false].map((dim) => [look, dim] 
     expect(sides(look, { dim, dimPlayed: false })).toEqual(plain);
   },
 );
+
+it('has a white title read on the whole paper of the vertical Riso layout preset', () => {
+  const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === 'builtin:riso-vertical')!;
+  const { options } = savedElementClips(preset.parts.tracks).find(
+    ({ type }) => type === 'strainGraph',
+  )!;
+  const { manifest } = BUILTIN_PACKS.find(
+    (pack) => pack.manifest.id === 'builtin:strainGraph.riso',
+  )!;
+  const least = (darkPaper: boolean): number => {
+    const colours = new Set(['aim', 'speed', 'reading']);
+    const params = {
+      ...Object.fromEntries(Object.entries(options).filter(([key]) => !colours.has(key))),
+      darkPaper,
+    };
+    const shapes = paintedOf(
+      frameIn(
+        manifest,
+        { name: 'paper', params: params as never, values: { 'strains.position': 0 } },
+        BUILTIN_THEMES.riso,
+        TIME,
+      ),
+    );
+    const { width, height } = manifest.box;
+    const found = Array.from({ length: 400 }, (_, index) => [
+      8 + ((width - 16) * (index % 20)) / 19,
+      8 + ((height - 16) * Math.floor(index / 20)) / 19,
+    ]);
+    return Math.min(
+      ...found.map(([x, y]) => contrast(WHITE, colourAt(shapes, WHITE, [x!, y!] as const))),
+    );
+  };
+  expect(options.darkPaper).toBe(true);
+  expect(least(true)).toBeGreaterThanOrEqual(4.5);
+  expect(least(false)).toBeLessThan(1.5);
+});

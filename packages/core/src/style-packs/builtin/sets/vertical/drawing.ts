@@ -1,6 +1,7 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../../types.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalBoxes } from './geometry.ts';
+import type { LaneShape } from './sides.ts';
 
 export interface VerticalCounter {
   readonly side: 'left' | 'right';
@@ -24,4 +25,9 @@ export interface VerticalDrawing {
   player(tokens: SetTokens): StyleNode[];
   counter(tokens: SetTokens, counter: VerticalCounter): StyleNode[];
   rank(tokens: SetTokens): StyleNode[];
+  /** The counts of the judgements under each other, in a box of `SIDE`. */
+  counts(tokens: SetTokens): StyleNode[];
+  readonly lanes: LaneShape;
+  /** A lane for each key of the play, in a box of `SIDE`. */
+  keys(tokens: SetTokens): StyleNode[];
 }

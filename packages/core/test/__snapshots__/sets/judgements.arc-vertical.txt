@@ -1,0 +1,95 @@
+## normal
+group#known 0,0 104x375
+  rect#plate 0,0 104x375 fill #16181b@0.92
+  rect#rule 0,0 104x6 fill #4aa3df
+  text#ok-label 52,39 0x0 "100" body 28 w800 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  text#ok-value 52,84 0x0 "14" numbers 50 w700 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  rect#meh-line 14,98.25 76x1 fill #ffffff@0.18
+  text#meh-label 52,131.25 0x0 "50" body 28 w800 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  text#meh-value 52,176.25 0x0 "2" numbers 50 w700 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  rect#miss-line 14,190.5 76x1 fill #ffffff@0.18
+  text#miss-label 52,223.5 0x0 "Miss" body 28 w800 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  text#miss-value 52,268.5 0x0 "1" numbers 50 w700 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  rect#break-line 14,282.75 76x1 fill #ffffff@0.18
+  text#break-label 52,315.75 0x0 "SB" body 28 w800 center/baseline #c9ced4 shadow 1,2 blur 0 #000000
+  text#break-value 52,360.75 0x0 "1" numbers 50 w700 center/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+
+## low-health
+group#known 0,0 104x375
+  rect#plate 0,0 104x375 fill #16181b@0.92
+  rect#rule 0,0 104x6 fill #4aa3df
+  text#ok-label 52,39 0x0 "100" body 28 w800 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  text#ok-value 52,84 0x0 "14" numbers 50 w700 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  rect#meh-line 14,98.25 76x1 fill #ffffff@0.18
+  text#meh-label 52,131.25 0x0 "50" body 28 w800 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  text#meh-value 52,176.25 0x0 "2" numbers 50 w700 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  rect#miss-line 14,190.5 76x1 fill #ffffff@0.18
+  text#miss-label 52,223.5 0x0 "Miss" body 28 w800 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  text#miss-value 52,268.5 0x0 "1" numbers 50 w700 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  rect#break-line 14,282.75 76x1 fill #ffffff@0.18
+  text#break-label 52,315.75 0x0 "SB" body 28 w800 center/baseline #c9ced4 shadow 1,2 blur 0 #000000
+  text#break-value 52,360.75 0x0 "1" numbers 50 w700 center/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+
+## after-break
+group#known 0,0 104x375
+  rect#plate 0,0 104x375 fill #16181b@0.92
+  rect#rule 0,0 104x6 fill #4aa3df
+  text#ok-label 52,39 0x0 "100" body 28 w800 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  text#ok-value 52,84 0x0 "14" numbers 50 w700 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  rect#meh-line 14,98.25 76x1 fill #ffffff@0.18
+  text#meh-label 52,131.25 0x0 "50" body 28 w800 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  text#meh-value 52,176.25 0x0 "2" numbers 50 w700 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  rect#miss-line 14,190.5 76x1 fill #ffffff@0.18
+  text#miss-label 52,223.5 0x0 "Miss" body 28 w800 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  text#miss-value 52,268.5 0x0 "2" numbers 50 w700 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  rect#break-line 14,282.75 76x1 fill #ffffff@0.18
+  text#break-label 52,315.75 0x0 "SB" body 28 w800 center/baseline #c9ced4 shadow 1,2 blur 0 #000000
+  text#break-value 52,360.75 0x0 "1" numbers 50 w700 center/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+
+## kiai-beat
+group#known 0,0 104x375
+  rect#plate 0,0 104x375 fill #16181b@0.92
+  rect#rule 0,0 104x6 fill #4aa3df
+  text#ok-label 52,39 0x0 "100" body 28 w800 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  text#ok-value 52,84 0x0 "14" numbers 50 w700 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  rect#meh-line 14,98.25 76x1 fill #ffffff@0.18
+  text#meh-label 52,131.25 0x0 "50" body 28 w800 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  text#meh-value 52,176.25 0x0 "2" numbers 50 w700 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  rect#miss-line 14,190.5 76x1 fill #ffffff@0.18
+  text#miss-label 52,223.5 0x0 "Miss" body 28 w800 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  text#miss-value 52,268.5 0x0 "1" numbers 50 w700 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  rect#break-line 14,282.75 76x1 fill #ffffff@0.18
+  text#break-label 52,315.75 0x0 "SB" body 28 w800 center/baseline #c9ced4 shadow 1,2 blur 0 #000000
+  text#break-value 52,360.75 0x0 "1" numbers 50 w700 center/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+
+## no-api
+group#known 0,0 104x375
+  rect#plate 0,0 104x375 fill #16181b@0.92
+  rect#rule 0,0 104x6 fill #4aa3df
+  text#ok-label 52,39 0x0 "100" body 28 w800 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  text#ok-value 52,84 0x0 "14" numbers 50 w700 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  rect#meh-line 14,98.25 76x1 fill #ffffff@0.18
+  text#meh-label 52,131.25 0x0 "50" body 28 w800 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  text#meh-value 52,176.25 0x0 "2" numbers 50 w700 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  rect#miss-line 14,190.5 76x1 fill #ffffff@0.18
+  text#miss-label 52,223.5 0x0 "Miss" body 28 w800 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  text#miss-value 52,268.5 0x0 "1" numbers 50 w700 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  rect#break-line 14,282.75 76x1 fill #ffffff@0.18
+  text#break-label 52,315.75 0x0 "SB" body 28 w800 center/baseline #c9ced4 shadow 1,2 blur 0 #000000
+  text#break-value 52,360.75 0x0 "1" numbers 50 w700 center/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+
+## no-performance
+group#known 0,0 104x375
+  rect#plate 0,0 104x375 fill #16181b@0.92
+  rect#rule 0,0 104x6 fill #4aa3df
+  text#ok-label 52,39 0x0 "100" body 28 w800 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  text#ok-value 52,84 0x0 "14" numbers 50 w700 center/baseline #7fdc8a shadow 1,2 blur 0 #000000
+  rect#meh-line 14,98.25 76x1 fill #ffffff@0.18
+  text#meh-label 52,131.25 0x0 "50" body 28 w800 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  text#meh-value 52,176.25 0x0 "2" numbers 50 w700 center/baseline #e8c23a shadow 1,2 blur 0 #000000
+  rect#miss-line 14,190.5 76x1 fill #ffffff@0.18
+  text#miss-label 52,223.5 0x0 "Miss" body 28 w800 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  text#miss-value 52,268.5 0x0 "1" numbers 50 w700 center/baseline #ff6b6b shadow 1,2 blur 0 #000000
+  rect#break-line 14,282.75 76x1 fill #ffffff@0.18
+  text#break-label 52,315.75 0x0 "SB" body 28 w800 center/baseline #c9ced4 shadow 1,2 blur 0 #000000
+  text#break-value 52,360.75 0x0 "1" numbers 50 w700 center/baseline #f0f0f0 shadow 1,2 blur 0 #000000

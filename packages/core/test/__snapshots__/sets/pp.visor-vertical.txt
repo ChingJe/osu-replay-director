@@ -1,121 +1,121 @@
 ## normal
-group#known 0,0 410x120
-  group#frame 3,3 404x114
+group#known 0,0 335x182
+  group#frame 3,3 329x176
     polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
     polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
-    polygon#frame-tr-edge 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-tr 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-bl-edge 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-br-edge 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
-    polygon#frame-br 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  group#numbers 0,0 410x120
-    group#main-line 28,0 354x120
-      group#main-fit 193,8.6 161x78
-        text#value 0,62.4 0x0 "515" numbers 78 w600 left/baseline #e6fff8
-        text#unit 121,62.4 0x0 "pp" numbers 40 w600 left/baseline #8fb9b0
-  group#second-line 28,0 354x120
-    group#second-fit 141.1,81.2 212.9x31
-      text#second-label 0,24.8 0x0 "IF FC" body 28 w500 left/baseline #8fb9b0
-      text#second-value 104.4,24.8 0x0 "1,477pp" numbers 31 w600 left/baseline #e6fff8
+    polygon#frame-tr-edge 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  group#numbers 0,0 335x182
+    group#main-line 18,0 299x182
+      group#main-fit 123,30.4 176x92
+        text#value 0,73.6 0x0 "515" numbers 92 w600 left/baseline #e6fff8
+        text#unit 142,73.6 0x0 "pp" numbers 34 w600 left/baseline #8fb9b0
+  group#second-line 18,0 299x182
+    group#second-fit 75.6,129.8 223.4x34
+      text#second-label 0,27.2 0x0 "IF FC" body 28 w500 left/baseline #8fb9b0
+      text#second-value 104.4,27.2 0x0 "1,477pp" numbers 34 w600 left/baseline #e6fff8
 
 ## low-health
-group#known 0,0 410x120
-  group#frame 3,3 404x114
+group#known 0,0 335x182
+  group#frame 3,3 329x176
     polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
     polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
-    polygon#frame-tr-edge 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-tr 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-bl-edge 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-br-edge 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
-    polygon#frame-br 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  group#numbers 0,0 410x120
-    group#main-line 28,0 354x120
-      group#main-fit 193,8.6 161x78
-        text#value 0,62.4 0x0 "515" numbers 78 w600 left/baseline #e6fff8
-        text#unit 121,62.4 0x0 "pp" numbers 40 w600 left/baseline #8fb9b0
-  group#second-line 28,0 354x120
-    group#second-fit 141.1,81.2 212.9x31
-      text#second-label 0,24.8 0x0 "IF FC" body 28 w500 left/baseline #8fb9b0
-      text#second-value 104.4,24.8 0x0 "1,477pp" numbers 31 w600 left/baseline #e6fff8
+    polygon#frame-tr-edge 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  group#numbers 0,0 335x182
+    group#main-line 18,0 299x182
+      group#main-fit 123,30.4 176x92
+        text#value 0,73.6 0x0 "515" numbers 92 w600 left/baseline #e6fff8
+        text#unit 142,73.6 0x0 "pp" numbers 34 w600 left/baseline #8fb9b0
+  group#second-line 18,0 299x182
+    group#second-fit 75.6,129.8 223.4x34
+      text#second-label 0,27.2 0x0 "IF FC" body 28 w500 left/baseline #8fb9b0
+      text#second-value 104.4,27.2 0x0 "1,477pp" numbers 34 w600 left/baseline #e6fff8
 
 ## after-break
-group#known 0,0 410x120
-  group#frame 3,3 404x114
+group#known 0,0 335x182
+  group#frame 3,3 329x176
     polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
     polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
-    polygon#frame-tr-edge 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-tr 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-bl-edge 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-br-edge 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
-    polygon#frame-br 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  group#numbers 0,0 410x120
-    group#main-line 28,0 354x120
-      group#main-fit 193,8.6 161x78
-        text#value 0,62.4 0x0 "515" numbers 78 w600 left/baseline #e6fff8
-        text#unit 121,62.4 0x0 "pp" numbers 40 w600 left/baseline #8fb9b0
-  group#second-line 28,0 354x120
-    group#second-fit 141.1,81.2 212.9x31
-      text#second-label 0,24.8 0x0 "IF FC" body 28 w500 left/baseline #8fb9b0
-      text#second-value 104.4,24.8 0x0 "1,477pp" numbers 31 w600 left/baseline #e6fff8
+    polygon#frame-tr-edge 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  group#numbers 0,0 335x182
+    group#main-line 18,0 299x182
+      group#main-fit 123,30.4 176x92
+        text#value 0,73.6 0x0 "515" numbers 92 w600 left/baseline #e6fff8
+        text#unit 142,73.6 0x0 "pp" numbers 34 w600 left/baseline #8fb9b0
+  group#second-line 18,0 299x182
+    group#second-fit 75.6,129.8 223.4x34
+      text#second-label 0,27.2 0x0 "IF FC" body 28 w500 left/baseline #8fb9b0
+      text#second-value 104.4,27.2 0x0 "1,477pp" numbers 34 w600 left/baseline #e6fff8
 
 ## kiai-beat
-group#known 0,0 410x120
-  group#frame 3,3 404x114
+group#known 0,0 335x182
+  group#frame 3,3 329x176
     polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
     polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
-    polygon#frame-tr-edge 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-tr 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-bl-edge 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-br-edge 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
-    polygon#frame-br 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  group#numbers 0,0 410x120
-    group#main-line 28,0 354x120
-      group#main-fit 193,8.6 161x78
-        text#value 0,62.4 0x0 "515" numbers 78 w600 left/baseline #e6fff8
-        text#unit 121,62.4 0x0 "pp" numbers 40 w600 left/baseline #8fb9b0
-  group#second-line 28,0 354x120
-    group#second-fit 141.1,81.2 212.9x31
-      text#second-label 0,24.8 0x0 "IF FC" body 28 w500 left/baseline #8fb9b0
-      text#second-value 104.4,24.8 0x0 "1,477pp" numbers 31 w600 left/baseline #e6fff8
+    polygon#frame-tr-edge 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  group#numbers 0,0 335x182
+    group#main-line 18,0 299x182
+      group#main-fit 123,30.4 176x92
+        text#value 0,73.6 0x0 "515" numbers 92 w600 left/baseline #e6fff8
+        text#unit 142,73.6 0x0 "pp" numbers 34 w600 left/baseline #8fb9b0
+  group#second-line 18,0 299x182
+    group#second-fit 75.6,129.8 223.4x34
+      text#second-label 0,27.2 0x0 "IF FC" body 28 w500 left/baseline #8fb9b0
+      text#second-value 104.4,27.2 0x0 "1,477pp" numbers 34 w600 left/baseline #e6fff8
 
 ## no-api
-group#known 0,0 410x120
-  group#frame 3,3 404x114
+group#known 0,0 335x182
+  group#frame 3,3 329x176
     polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
     polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
-    polygon#frame-tr-edge 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-tr 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-bl-edge 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-br-edge 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
-    polygon#frame-br 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  group#numbers 0,0 410x120
-    group#main-line 28,0 354x120
-      group#main-fit 193,8.6 161x78
-        text#value 0,62.4 0x0 "515" numbers 78 w600 left/baseline #e6fff8
-        text#unit 121,62.4 0x0 "pp" numbers 40 w600 left/baseline #8fb9b0
-  group#second-line 28,0 354x120
-    group#second-fit 141.1,81.2 212.9x31
-      text#second-label 0,24.8 0x0 "IF FC" body 28 w500 left/baseline #8fb9b0
-      text#second-value 104.4,24.8 0x0 "1,477pp" numbers 31 w600 left/baseline #e6fff8
+    polygon#frame-tr-edge 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  group#numbers 0,0 335x182
+    group#main-line 18,0 299x182
+      group#main-fit 123,30.4 176x92
+        text#value 0,73.6 0x0 "515" numbers 92 w600 left/baseline #e6fff8
+        text#unit 142,73.6 0x0 "pp" numbers 34 w600 left/baseline #8fb9b0
+  group#second-line 18,0 299x182
+    group#second-fit 75.6,129.8 223.4x34
+      text#second-label 0,27.2 0x0 "IF FC" body 28 w500 left/baseline #8fb9b0
+      text#second-value 104.4,27.2 0x0 "1,477pp" numbers 34 w600 left/baseline #e6fff8
 
 ## no-performance
-group#known 0,0 410x120
-  group#frame 3,3 404x114
+group#known 0,0 335x182
+  group#frame 3,3 329x176
     polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
     polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
-    polygon#frame-tr-edge 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-tr 378.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
-    polygon#frame-bl-edge 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-bl 0,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
-    polygon#frame-br-edge 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
-    polygon#frame-br 378.5,88.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
-  group#numbers 0,0 410x120
-    group#main-line 28,0 354x120
-      group#main-fit 271,24.6 83x78
-        text#value 0,62.4 0x0 "—" numbers 78 w600 left/baseline #e6fff8
-        text#unit 43,62.4 0x0 "pp" numbers 40 w600 left/baseline #8fb9b0
+    polygon#frame-tr-edge 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 303.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  group#numbers 0,0 335x182
+    group#main-line 18,0 299x182
+      group#main-fit 215,48.4 84x92
+        text#value 0,73.6 0x0 "—" numbers 92 w600 left/baseline #e6fff8
+        text#unit 50,73.6 0x0 "pp" numbers 34 w600 left/baseline #8fb9b0

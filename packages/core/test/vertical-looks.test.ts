@@ -42,8 +42,17 @@ const themeOf = (look: LookId) => BUILTIN_THEMES[look];
 const ARC_THEME = themeOf('arc');
 
 describe('the vertical styles of the looks', () => {
-  it('are of five elements and two cards, each found from the horizontal ones of the look', () => {
-    const elements = ['mapInfo', 'playerInfo', 'combo', 'pp', 'leaderboard'];
+  it('are of eight elements and two cards, each found from the horizontal ones of the look', () => {
+    const elements = [
+      'mapInfo',
+      'playerInfo',
+      'combo',
+      'pp',
+      'leaderboard',
+      'judgements',
+      'keys',
+      'hitError',
+    ];
     const of = (types: readonly string[]) =>
       LOOKS.flatMap((look) => types.map((type) => `builtin:${type}.${look}-vertical`));
     expect(VERTICAL.map(({ id }) => id)).toEqual([
@@ -51,7 +60,7 @@ describe('the vertical styles of the looks', () => {
       ...of(['beatmapCard', 'results']),
     ]);
     for (const look of LOOKS)
-      for (const id of ['playerInfo', 'combo', 'leaderboard', 'results'])
+      for (const id of [...elements, 'results'])
         expect(verticalStyleOf(BUILTIN_STYLES, `builtin:${id}.${look}`)?.id).toBe(
           `builtin:${id}.${look}-vertical`,
         );
@@ -132,7 +141,9 @@ describe('the vertical styles of Visor, which have no plates', () => {
   };
 
   it('have every text in an opaque edge it is read against on any background', () => {
-    const cases = lookCases().filter(({ pack: id }) => /(?<!Card)\.visor-vertical$/u.test(id));
+    const cases = lookCases().filter(({ pack: id }) =>
+      /(?<!Card|hitError)\.visor-vertical$/u.test(id),
+    );
     let seen = 0;
     // The initial stands on the plate of the picture that is missing.
     for (const entry of cases) {
@@ -616,7 +627,7 @@ describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
       ...Object.values(preset.parts.scenes).map(([card]) => card!.styleId),
     ];
     const own = VERTICAL.filter(({ id }) => id.endsWith(`.${look}-vertical`));
-    expect(own).toHaveLength(7);
+    expect(own).toHaveLength(10);
     for (const { id } of own) expect(used).toContain(id);
   });
 
@@ -643,7 +654,7 @@ describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
         const natural = own && { ...own.place, width: own.box.width, height: own.box.height };
         return [type, (transform.rect ?? natural)!];
       });
-    expect(boxes).toHaveLength(9);
+    expect(boxes).toHaveLength(11);
     const all: [string, LayoutRect][] = [...boxes, ['playfield', playfieldBox!]];
     const crossing: string[] = [];
     for (const [index, [type, box]] of all.entries()) {

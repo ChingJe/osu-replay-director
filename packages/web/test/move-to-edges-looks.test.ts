@@ -64,7 +64,17 @@ function startOf(name: string): Promise<EditTimeline> {
 }
 
 const ABOVE = ['map-info-1', 'player-info-1', 'health-1'];
-const BELOW = ['hit-error-1', 'combo-1', 'pp-1', 'accuracy-1', 'leaderboard-1'];
+const BELOW = [
+  'hit-error-1',
+  'judgements-1',
+  'keys-1',
+  'combo-1',
+  'pp-1',
+  'accuracy-1',
+  'leaderboard-1',
+];
+/** What stands among the buttons on purpose. */
+const AMONG_BUTTONS = ['keys-1', 'strain-graph-1'];
 
 describe.each(AREAS)('for %s', (_, covered) => {
   it.each(LOOKS)('%s has both groups on the lines', async (name) => {
@@ -73,7 +83,7 @@ describe.each(AREAS)('for %s', (_, covered) => {
     expect(plan).toMatchObject({
       stays: ['strain-graph-1'],
       locked: [],
-      beside: [],
+      beside: AMONG_BUTTONS,
       tooTall: { above: null, below: null },
     });
     const after = pressed(before, covered);

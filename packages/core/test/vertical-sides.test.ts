@@ -1,0 +1,265 @@
+/** Where a vertical layout preset draws, and what its columns at the sides say of the play. */
+import { describe, expect, it } from 'vitest';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
+import type { ElementClip } from '../src/edit/edit-timeline.ts';
+import { savedElementClips } from '../src/edit/preset-tracks.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import { IDENTITY, compose, own } from '../src/style-folders/frame-affine.ts';
+import { TIME } from '../src/style-folders/hud-states.ts';
+import { shapeBounds } from '../src/style-folders/shape-bounds.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
+import { BUILTIN_THEMES } from '../src/theme/theme.ts';
+import { placed } from './card-fixtures.ts';
+import { element, timeline, videoTrack } from './edit-fixtures.ts';
+import { clipOf, ok } from './edit-ops-fixtures.ts';
+import { contrast, over, paintedOf } from './painted-frame.ts';
+import type { Rgb } from './painted-frame.ts';
+import { outline } from './set-pack-outline.ts';
+import { frameIn } from './set-pack-states.ts';
+import type { PackState } from './set-pack-states.ts';
+import { VERTICAL_LOOKS as LOOKS } from './vertical-fixtures.ts';
+
+type Look = (typeof LOOKS)[number];
+type Params = NonNullable<PackState['params']>;
+
+const manifestOf = (id: string) =>
+  BUILTIN_PACKS.find(({ manifest }) => manifest.id === id)!.manifest;
+const frameOf = (look: Look, type: string, state: Partial<PackState> = {}): FrameNode[] =>
+  frameIn(
+    manifestOf(`builtin:${type}.${look}-vertical`),
+    { name: 'sides', measurer: fontMeasurer(BUILTIN_THEMES[look].fonts), ...state },
+    BUILTIN_THEMES[look],
+  );
+const textsOf = (nodes: readonly FrameNode[]): Map<string, string> =>
+  new Map(
+    placed(nodes).flatMap(({ node }) =>
+      node.type === 'text' && node.text !== '' ? [[node.id!, node.text]] : [],
+    ),
+  );
+
+const WIDE_NAME = 'W'.repeat(15);
+const FULLEST: Record<string, Value> = {
+  combo: 8888,
+  'combo.max': 8888,
+  pp: 8888,
+  'pp.fcNow': 8888,
+  accuracy: 1,
+  'accuracy.text': '100.00',
+  'count.ok': 8888,
+  'count.meh': 8888,
+  'count.miss': 8888,
+  'count.sliderBreak': 8888,
+  'player.name': WIDE_NAME,
+  'player.globalRank': 8_888_888,
+  'beatmap.title': 'W'.repeat(80),
+  'beatmap.version': 'W'.repeat(60),
+};
+const TOP = ['mapInfo', 'playerInfo', 'health'];
+const MIDDLE = ['hitError', 'combo', 'pp', 'accuracy', 'leaderboard'];
+
+describe.each(LOOKS)('the elements of the vertical layout preset of %s', (look) => {
+  const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === `builtin:${look}-vertical`)!;
+  const drawnIn = (types: readonly string[]) =>
+    savedElementClips(preset.parts.tracks)
+      .filter(({ type }) => types.includes(type))
+      .flatMap(({ type, styleId, options, transform }) => {
+        const manifest = manifestOf(styleId);
+        const rect = transform.rect ?? { ...manifest.place!, ...manifest.box };
+        const scale = rect.width / manifest.box.width;
+        return [fontMeasurer(BUILTIN_THEMES[look].fonts), PESSIMISTIC_MEASURER].flatMap(
+          (measurer) =>
+            shapeBounds(
+              frameIn(
+                manifest,
+                { name: 'fullest', values: FULLEST, params: options as Params, measurer },
+                BUILTIN_THEMES[look],
+              ),
+            ).map(({ id, x0, y0, x1, y1 }) => ({
+              id: `${type} ${id}`,
+              x0: rect.x + x0 * scale,
+              x1: rect.x + x1 * scale,
+              y0: rect.y + y0 * scale,
+              y1: rect.y + y1 * scale,
+            })),
+        );
+      });
+
+  it('are over the playfield where a phone does not cut them off, but for blocks of colour', () => {
+    const shapes = drawnIn(TOP);
+    expect(shapes.length).toBeGreaterThan(20);
+    const outside = shapes.filter(({ x0, x1, y0 }) => x0 < 71 || x1 > 1009 || y0 < 229);
+    if (look === 'block') expect(outside.every(({ x0, x1 }) => x0 >= -11 && x1 <= 1091)).toBe(true);
+    else expect(outside).toEqual([]);
+  });
+
+  it('are under it left of the buttons, whatever the play has', () => {
+    const shapes = drawnIn(MIDDLE);
+    expect(shapes.length).toBeGreaterThan(20);
+    expect(shapes.filter(({ x0, x1, y1 }) => x0 < 199 || x1 > 881 || y1 > 1591)).toEqual([]);
+  });
+
+  it('are two columns at the sides', () => {
+    for (const [type, from, to] of [
+      ['judgements', 72, 176],
+      ['keys', 904, 1008],
+    ] as const) {
+      const shapes = drawnIn([type]);
+      expect(shapes.length).toBeGreaterThan(4);
+      expect(
+        shapes.filter(
+          ({ x0, x1, y0, y1 }) => x0 < from - 1 || x1 > to + 1 || y0 < 1214 || y1 > 1591,
+        ),
+      ).toEqual([]);
+    }
+  });
+});
+
+describe.each(LOOKS)('the counts at the side of %s', (look) => {
+  it('are the 100s, the 50s, the misses and the slider breaks of the play, one under the other', () => {
+    const values = {
+      'count.ok': 1234,
+      'count.meh': 56,
+      'count.miss': 7,
+      'count.sliderBreak': 0,
+    };
+    const frame = frameOf(look, 'judgements', { values });
+    const texts = textsOf(frame);
+    const cells = ['ok', 'meh', 'miss', 'break'];
+    expect(cells.map((id) => texts.get(`${id}-label`)!.toLowerCase())).toEqual([
+      '100',
+      '50',
+      'miss',
+      'sb',
+    ]);
+    expect(cells.map((id) => texts.get(`${id}-value`))).toEqual(['1234', '56', '7', '0']);
+    const tops = cells.map((id) => placed(frame).find(({ node }) => node.id === `${id}-value`)!.y);
+    expect(tops).toEqual(tops.toSorted((a, b) => a - b));
+  });
+});
+
+const KEYS = [
+  { key: 1, label: 'K1' },
+  { key: 2, label: 'K2' },
+  { key: 3, label: 'M1' },
+  { key: 4, label: 'M2' },
+];
+const press = (lane: number, ago: number, held: number) => ({
+  lane,
+  start: TIME - ago,
+  end: TIME - ago + held,
+  beatmapStart: TIME - ago,
+  beatmapEnd: TIME - ago + held,
+});
+/** The second key is down. */
+const keysOf = (count: number): Record<string, Value> => ({
+  rate: 1,
+  'keys.used': KEYS.slice(0, count).map((key, index) => ({ ...key, pressed: index === 1 })),
+  'keys.usedPresses': [press(count, 500, 200), press(1, 300, 100), press(2, 100, 100)],
+});
+
+describe.each(LOOKS)('the keys at the side of %s', (look) => {
+  it.each([1, 2, 3, 4])('have a lane for each of the %i keys the play uses', (count) => {
+    const frame = frameOf(look, 'keys', { values: keysOf(count) });
+    const names = placed(frame).filter(({ node }) => node.type === 'text');
+    const said = names.map(({ node }) => (node as { text: string }).text).join('');
+    expect(said).toBe(
+      KEYS.slice(0, count)
+        .map(({ label }) => label)
+        .join(''),
+    );
+  });
+
+  it('let each press rise from its key as long ago as it was', () => {
+    const speed = 400;
+    const frame = frameOf(look, 'keys', { values: keysOf(3), params: { speed } });
+    const presses = placed(frame)
+      .filter(({ node }) => node.id === 'press')
+      .map(({ node, y }) => ({ y, x: (node as { x: number }).x }));
+    expect(presses).toHaveLength(3);
+    const [first, second, held] = presses;
+    // The top of a bar is where the press began, 200 ms after the one before.
+    expect(held!.y - second!.y).toBeCloseTo((200 * speed) / 1000, 3);
+    expect(second!.y - first!.y).toBeCloseTo((200 * speed) / 1000, 3);
+    const lengths = shapeBounds(frame)
+      .filter(({ id }) => id === 'press-bar')
+      .map(({ y0, y1 }) => Math.round(y1 - y0));
+    expect(lengths).toEqual([200, 100, 100].map((ms) => (ms * speed) / 1000));
+    expect(new Set(presses.map(({ x }) => x)).size).toBe(3);
+    expect(first!.x).toBeGreaterThan(held!.x);
+    expect(held!.x).toBeGreaterThan(second!.x);
+  });
+
+  it('have nothing bright, as a phone draws white buttons over them', () => {
+    const white: Rgb = [255, 255, 255];
+    const seen = [2, 4].flatMap((count) =>
+      paintedOf(frameOf(look, 'keys', { values: keysOf(count) })).filter(
+        ({ node }) => node.type === 'rect' || node.type === 'polygon' || node.type === 'ellipse',
+      ),
+    );
+    expect(seen.length).toBeGreaterThan(8);
+    for (const { node, opacity } of seen) {
+      if (node.type !== 'rect' && node.type !== 'polygon' && node.type !== 'ellipse') continue;
+      const paint = node.fill ?? node.stroke?.colour;
+      if (paint === undefined || paint === null) continue;
+      const drawn = over([0, 0, 0], paint, opacity);
+      expect(contrast(white, drawn), `${node.id}`).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
+describe.each(LOOKS)('the texts at the sides of %s', (look) => {
+  const sizes = (nodes: readonly FrameNode[], outer = IDENTITY): number[] =>
+    nodes.flatMap((node) => {
+      const map = compose(outer, own(node));
+      if (node.type === 'group') return sizes(node.children, map);
+      if (node.type !== 'text' || node.text === '') return [];
+      return [node.size * node.shrink * Math.sqrt(Math.abs(map.a * map.d - map.b * map.c))];
+    });
+
+  it('are read on a phone: no count under 28 px, four digits included', () => {
+    const found = sizes(frameOf(look, 'judgements', { values: FULLEST }));
+    expect(found).toHaveLength(8);
+    expect(Math.min(...found)).toBeGreaterThanOrEqual(28);
+  });
+
+  it.each([
+    [2, 26],
+    [3, 23.5],
+    [4, 23.5],
+  ])('no name of %i keys under %i px', (count, least) => {
+    const found = sizes(frameOf(look, 'keys', { values: keysOf(count) }));
+    expect(Math.min(...found)).toBeGreaterThanOrEqual(least);
+  });
+});
+
+describe.each(LOOKS)('two elements at the sides of %s', (look) => {
+  it.each([
+    ['judgements', { op: 'setThemeItem', item: 'text', value: '#12ab34' }],
+    ['keys', { op: 'setLook', option: { key: 'speed', value: 900 } }],
+    ['hitError', { op: 'setLook', option: { key: 'ur', value: false } }],
+  ] as const)('are each their own: editing one of the %s leaves the other', (type, edit) => {
+    const styleId = `builtin:${type}.${look}-vertical`;
+    const theme = BUILTIN_THEMES[look];
+    const both = timeline({
+      video: ['a', 'b'].map((id) =>
+        videoTrack(`track-${id}`, [element(id, type, 0, 1000, { styleId, theme })]),
+      ),
+    });
+    const drawn = (clip: ElementClip) =>
+      outline(
+        frameIn(
+          manifestOf(styleId),
+          { name: 'two', values: keysOf(2), params: clip.options as Params },
+          clip.theme,
+        ),
+      );
+    const before = clipOf(both, 'b') as ElementClip;
+    const after = ok(both, { ...edit, clips: ['a'] }).timeline;
+    expect(clipOf(after, 'b')).toEqual(before);
+    expect(drawn(clipOf(after, 'b') as ElementClip)).toBe(drawn(before));
+    expect(drawn(clipOf(after, 'a') as ElementClip)).not.toBe(drawn(before));
+  });
+});

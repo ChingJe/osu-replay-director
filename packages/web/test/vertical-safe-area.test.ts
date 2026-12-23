@@ -14,12 +14,14 @@ import { shapeBounds } from '../../core/src/style-folders/shape-bounds.ts';
 import { freeArea } from '@ord/core/edit';
 import { COVERED_BY_ANY } from '../src/geometry/platform-areas.ts';
 
-/**
- * Where the texts over the playfield stay, from left to right: the buttons that cover the right
- * side of an ordinary video are all lower. The rest keeps to what no platform covers.
- */
-const SIDES_OVER_PLAYFIELD = { x0: 40, x1: 1040 } as const;
-const PLAYFIELD_TOP = 446;
+/** Where the texts stay, from left to right: a tall phone cuts off the sides of the video. */
+const SIDES_OVER_PLAYFIELD = { x0: 72, x1: 1008 } as const;
+/** The buttons of the platforms are at the right of the rest. */
+const LEFT_OF_BUTTONS = { x0: 200, x1: 880 } as const;
+const COUNTS_COLUMN = { x0: 72, x1: 176 } as const;
+/** The buttons stand over the names of the keys, which are there on purpose. */
+const KEYS_COLUMN = { x0: 904, x1: 1008 } as const;
+const PLAYFIELD_TOP = 467;
 
 interface Box {
   readonly x0: number;
@@ -68,11 +70,13 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
     ] as const)('are where no platform covers them (%s)', (_, measurer) => {
       const { x, y, width, height } = freeArea(COVERED_BY_ANY);
       const isOver = rect.y + rect.height <= PLAYFIELD_TOP;
-      const free = {
-        ...(isOver ? SIDES_OVER_PLAYFIELD : { x0: x, x1: x + width }),
-        y0: y,
-        y1: y + height,
-      };
+      const isElement = manifest.scene === undefined;
+      const column =
+        { keys: KEYS_COLUMN, judgements: COUNTS_COLUMN }[manifest.type as string] ??
+        LEFT_OF_BUTTONS;
+      const free = isElement
+        ? { ...(isOver ? SIDES_OVER_PLAYFIELD : column), y0: 230, y1: 1590 }
+        : { x0: x, x1: x + width, y0: y, y1: y + height };
       const found = cases.flatMap((entry) =>
         entry.moments.flatMap((moment) =>
           checkTextBoxes(entry.frame(measurer, moment), box, measurer).texts.flatMap((text) => {

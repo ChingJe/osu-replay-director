@@ -1,11 +1,11 @@
 ## normal
-group#known 0,0 1000x78
+group#known 0,0 936x78
   group#avatar 5,5 68x68
     rect#stand-in 0,0 68x68 fill #55555a
     text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
     rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0
   text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
-  group#line 510,0 486x78
+  group#line 446,0 486x78
     group#line-fit 255,20 231x38.2
       group#mods-part 0,0 120x38
         group#mods 0,0 120x38
@@ -27,13 +27,13 @@ group#known 0,0 1000x78
         text#global-number 37,28.8 0x0 "#12" numbers 36 w400 left/baseline #f2efe8
 
 ## low-health
-group#known 0,0 1000x78
+group#known 0,0 936x78
   group#avatar 5,5 68x68
     rect#stand-in 0,0 68x68 fill #55555a
     text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
     rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0
   text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
-  group#line 510,0 486x78
+  group#line 446,0 486x78
     group#line-fit 255,20 231x38.2
       group#mods-part 0,0 120x38
         group#mods 0,0 120x38
@@ -55,13 +55,13 @@ group#known 0,0 1000x78
         text#global-number 37,28.8 0x0 "#12" numbers 36 w400 left/baseline #f2efe8
 
 ## after-break
-group#known 0,0 1000x78
+group#known 0,0 936x78
   group#avatar 5,5 68x68 rotate 0.72 origin 34,34
     rect#stand-in 0,0 68x68 fill #55555a
     text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
     rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0.75
   text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
-  group#line 510,0 486x78
+  group#line 446,0 486x78
     group#line-fit 255,20 231x38.2
       group#mods-part 0,0 120x38
         group#mods 0,0 120x38
@@ -83,13 +83,13 @@ group#known 0,0 1000x78
         text#global-number 37,28.8 0x0 "#12" numbers 36 w400 left/baseline #f2efe8
 
 ## kiai-beat
-group#known 0,0 1000x78
+group#known 0,0 936x78
   group#avatar 5,5 68x68
     rect#stand-in 0,0 68x68 fill #55555a
     text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
     rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0
   text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
-  group#line 510,0 486x78
+  group#line 446,0 486x78
     group#line-fit 255,20 231x38.2
       group#mods-part 0,0 120x38
         group#mods 0,0 120x38
@@ -111,13 +111,13 @@ group#known 0,0 1000x78
         text#global-number 37,28.8 0x0 "#12" numbers 36 w400 left/baseline #f2efe8
 
 ## no-api
-group#known 0,0 1000x78
+group#known 0,0 936x78
   group#avatar 5,5 68x68
     rect#stand-in 0,0 68x68 fill #55555a
     text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
     rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0
   text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
-  group#line 510,0 486x78
+  group#line 446,0 486x78
     group#line-fit 366,20 120x38
       group#mods-part 0,0 120x38
         group#mods 0,0 120x38
@@ -134,13 +134,13 @@ group#known 0,0 1000x78
               text#mod-acronym 28,19 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
 
 ## no-performance
-group#known 0,0 1000x78
+group#known 0,0 936x78
   group#avatar 5,5 68x68
     rect#stand-in 0,0 68x68 fill #55555a
     text#initial 34,34 0x0 "P" numbers 40 w300 center/middle #eeeeee
     rect#hurt 0,0 68x68 fill none stroke 4 #ff6b6b opacity 0
   text#name 92,55 0x0 "Player" display 48 w500 italic left/baseline #f2efe8
-  group#line 510,0 486x78
+  group#line 446,0 486x78
     group#line-fit 255,20 231x38.2
       group#mods-part 0,0 120x38
         group#mods 0,0 120x38

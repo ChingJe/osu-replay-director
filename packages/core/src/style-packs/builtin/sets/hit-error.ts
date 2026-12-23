@@ -1,4 +1,4 @@
-import type { StyleNode, StylePackManifest } from '../../types.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, hitWindowVars, windowShare } from '../shared.ts';
 import { brackets } from '../bracket-draw.ts';
 import { insetBy } from '../edge-draw.ts';
@@ -11,6 +11,7 @@ import {
 } from './bracket-hit-error.ts';
 import { cutEdge, cutPlate } from '../cut-draw.ts';
 import { boxAndPlace } from './geometry.ts';
+import { VERTICAL, VERTICAL_HIT_ERROR, verticalPlace } from './vertical/geometry.ts';
 import { hexBands, hexMeanTick } from './hex-hit-error.ts';
 import {
   paperCountParts,
@@ -234,7 +235,7 @@ function unstableRateRow(
     id,
     visible: 'var(--ur)',
     x,
-    width: align === 'center' ? 'var(--bw)' : 'box.width',
+    width: align === 'center' ? 'var(--bw)' : boxAndPlace('hitError').box.width,
     layout: { direction: 'row', gap: parts.urGap, align },
     children: parts.unstableRate(id, y, align),
   };
@@ -367,7 +368,7 @@ function windowBar(tokens: SetTokens): StyleNode[] {
 export function panelBacking(
   tokens: SetTokens,
   width: number,
-  height: number,
+  height: number | string,
   room: number | string = 0,
 ): StyleNode[] {
   const { backing } = tokens;
@@ -397,8 +398,8 @@ export function panelBacking(
         'frame',
         insetBy(
           {
-            width: 'box.width',
-            height: 'box.height',
+            width,
+            height,
             arm: backing.arm,
             stroke: backing.stroke,
             colour: backing.colour,
@@ -421,131 +422,186 @@ export function panelBacking(
  * backing (a plate, or a rule); with it off, on nothing, with the unstable rate above the bar.
  */
 export function hitErrorSet(tokens: SetTokens): StylePackManifest {
-  const { width, height } = boxAndPlace('hitError').box;
-  const { padding, headerY, panelBar, freeBar } = tokens.hitError;
+  const { height } = boxAndPlace('hitError').box;
+  return setManifest(tokens, 'hitError', {
+    description: 'The unstable rate, the hit error bar and the counts of 100s, 50s and misses.',
+    ...boxAndPlace('hitError'),
+    params: hitErrorParams(true),
+    vars: hitErrorVars(tokens),
+    root: [hitErrorNode(tokens, height, tokens.edges?.hitError)],
+  });
+}
+
+/** How much lower the module is without the row of the counts at its foot. */
+const COUNTS_ROW = 14;
+
+/** The hit error for vertical videos, whose counts have a style of their own beside it. */
+export function verticalHitErrorSet(tokens: SetTokens): StylePackManifest {
+  const { box } = boxAndPlace('hitError');
+  const { x, y, width } = VERTICAL_HIT_ERROR;
+  const scale = width / box.width;
+  const own = tokens.edges?.hitError;
+  const edge = own === undefined || 'plate' in own ? undefined : { ...own, scale };
+  return setManifest(
+    tokens,
+    'hitError',
+    {
+      description:
+        'The unstable rate and the hit error bar, as wide as the counters of a vertical video.',
+      ...verticalPlace({ x, y, width, height: box.height * scale }),
+      params: hitErrorParams(false),
+      vars: {
+        ...hitErrorVars(tokens),
+        panelHeight: `var(--counts) ? ${box.height} : ${box.height - COUNTS_ROW}`,
+      },
+      root: [
+        {
+          type: 'group',
+          id: 'drawn',
+          // It ends where the counters under it begin, with the row of the counts or without.
+          y: `(${box.height} - var(--panelHeight)) * ${scale}`,
+          width: box.width,
+          height: box.height,
+          origin: [0, 0],
+          scale,
+          children: [hitErrorNode(tokens, 'var(--panelHeight)', edge)],
+        },
+      ],
+    },
+    { ...VERTICAL, edge },
+  );
+}
+
+function hitErrorParams(counts: boolean): StyleParam[] {
+  return [
+    { key: 'panel', kind: 'boolean', label: 'Panel', default: true },
+    { key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true },
+    { key: 'average', kind: 'boolean', label: 'Mean error', default: true },
+    { key: 'counts', kind: 'boolean', label: 'Counts', default: counts },
+    {
+      key: 'sliderBreaks',
+      kind: 'boolean',
+      label: 'Slider breaks',
+      default: true,
+      enabledIf: 'var(--counts)',
+    },
+  ];
+}
+
+function hitErrorVars(tokens: SetTokens): Record<string, string> {
+  const { width } = boxAndPlace('hitError').box;
+  const { padding, panelBar, freeBar, bar } = tokens.hitError;
+  const off = bar.kind === 'paper' ? bar.off : 0;
+  return {
+    // Where the bar starts and how wide it is: inside the panel's padding, or the box's width.
+    x0: `var(--panel) ? ${padding} : 0`,
+    bw: `var(--panel) ? ${width - off - 2 * padding} : ${width}`,
+    half: 'var(--bw) / 2',
+    barY: `var(--panel) ? ${panelBar.y} : ${freeBar.y}`,
+    barHeight: `var(--panel) ? ${panelBar.height} : ${freeBar.height}`,
+    cells: 'var(--sliderBreaks) ? 4 : 3',
+    cellWidth: 'var(--bw) / var(--cells)',
+    ...hitWindowVars('var(--half)'),
+  };
+}
+
+function hitErrorNode(
+  tokens: SetTokens,
+  height: number | string,
+  edge: Parameters<typeof edgeRoom>[0],
+): StyleNode {
+  const { width, height: whole } = boxAndPlace('hitError').box;
+  const { padding, headerY, freeBar } = tokens.hitError;
   const half = 'var(--half)';
   const barX = (share: string): string => `var(--x0) + ${half} * (1 + ${share})`;
   const paper = tokens.hitError.bar.kind === 'paper' ? tokens.hitError.bar : null;
   const meanAt = barX(windowShare('(hitError.average ?? 0)'));
-  const off = paper === null ? 0 : paper.off;
   const parts = barParts(tokens);
-  function knownNode(): StyleNode {
-    return {
-      type: 'group',
-      id: 'known',
-      visible: READY,
-      width: 'box.width',
-      height: 'box.height',
-      children: [
-        {
-          type: 'group',
-          id: 'panel',
-          visible: 'var(--panel)',
-          width: 'box.width',
-          height: 'box.height',
-          children: [
-            ...(paper === null
-              ? panelBacking(tokens, width, height, edgeRoom(tokens.edges?.hitError))
-              : [paperHitErrorPlate(paper)]),
-            unstableRateRow(tokens, 'ur', headerY, padding, 'start'),
-            parts.mean(width - padding),
-          ],
-        },
-        {
-          ...unstableRateRow(tokens, 'ur-free', freeBar.unstableRateY, 0, 'center'),
-          visible: 'var(--ur) and not var(--panel)',
-        },
-        ...windowBar(tokens),
-        {
-          type: 'repeat',
-          id: 'marks',
-          each: 'hitError.marks',
-          max: 50,
-          item: {
-            type: 'rect',
-            x: `${barX(windowShare('item.offset'))} - 1`,
-            y: 'var(--barY) - 2',
-            width: 2,
-            height: 'var(--barHeight) + 4',
-            fill: paper === null ? tokens.palette.mark : paper.mark,
-            opacity: '1 - item.fade',
-          },
-        },
-        parts.meanTick(meanAt),
-        {
-          type: 'group',
-          id: 'counts',
-          visible: 'var(--counts)',
-          children: [
-            ...(parts.dividers
-              ? [
-                  divider(tokens, 1, 1),
-                  divider(tokens, 2, 1),
-                  divider(tokens, 3, 2, 'var(--sliderBreaks)'),
-                ]
-              : []),
-            countCell(tokens, 0, {
-              id: 'ok',
-              label: '100',
-              labelEm: 2.1,
-              value: 'count.ok',
-              colour: labelColour(tokens, 'theme.judgement.ok'),
-            }),
-            countCell(tokens, 1, {
-              id: 'meh',
-              label: '50',
-              labelEm: 1.5,
-              value: 'count.meh',
-              colour: labelColour(tokens, 'theme.judgement.meh'),
-            }),
-            countCell(tokens, 2, {
-              id: 'miss',
-              label: 'Miss',
-              labelEm: 2.8,
-              value: 'count.miss',
-              colour: labelColour(tokens, 'theme.judgement.miss'),
-            }),
-            countCell(tokens, 3, {
-              id: 'break',
-              label: 'SB',
-              labelEm: 1.7,
-              value: 'count.sliderBreak',
-              colour: tokens.palette.neutral,
-              visible: 'var(--sliderBreaks)',
-            }),
-          ],
-        },
-      ],
-    };
-  }
-
-  return setManifest(tokens, 'hitError', {
-    description: 'The unstable rate, the hit error bar and the counts of 100s, 50s and misses.',
-    ...boxAndPlace('hitError'),
-    params: [
-      { key: 'panel', kind: 'boolean', label: 'Panel', default: true },
-      { key: 'ur', kind: 'boolean', label: 'Unstable rate', default: true },
-      { key: 'average', kind: 'boolean', label: 'Mean error', default: true },
-      { key: 'counts', kind: 'boolean', label: 'Counts', default: true },
+  return {
+    type: 'group',
+    id: 'known',
+    visible: READY,
+    width,
+    height: whole,
+    children: [
       {
-        key: 'sliderBreaks',
-        kind: 'boolean',
-        label: 'Slider breaks',
-        default: true,
-        enabledIf: 'var(--counts)',
+        type: 'group',
+        id: 'panel',
+        visible: 'var(--panel)',
+        width,
+        height: whole,
+        children: [
+          ...(paper === null
+            ? panelBacking(tokens, width, height, edgeRoom(edge))
+            : [paperHitErrorPlate(paper, width, height)]),
+          unstableRateRow(tokens, 'ur', headerY, padding, 'start'),
+          parts.mean(width - padding),
+        ],
+      },
+      {
+        ...unstableRateRow(tokens, 'ur-free', freeBar.unstableRateY, 0, 'center'),
+        visible: 'var(--ur) and not var(--panel)',
+      },
+      ...windowBar(tokens),
+      {
+        type: 'repeat',
+        id: 'marks',
+        each: 'hitError.marks',
+        max: 50,
+        item: {
+          type: 'rect',
+          x: `${barX(windowShare('item.offset'))} - 1`,
+          y: 'var(--barY) - 2',
+          width: 2,
+          height: 'var(--barHeight) + 4',
+          fill: paper === null ? tokens.palette.mark : paper.mark,
+          opacity: '1 - item.fade',
+        },
+      },
+      parts.meanTick(meanAt),
+      {
+        type: 'group',
+        id: 'counts',
+        visible: 'var(--counts)',
+        children: [
+          ...(parts.dividers
+            ? [
+                divider(tokens, 1, 1),
+                divider(tokens, 2, 1),
+                divider(tokens, 3, 2, 'var(--sliderBreaks)'),
+              ]
+            : []),
+          countCell(tokens, 0, {
+            id: 'ok',
+            label: '100',
+            labelEm: 2.1,
+            value: 'count.ok',
+            colour: labelColour(tokens, 'theme.judgement.ok'),
+          }),
+          countCell(tokens, 1, {
+            id: 'meh',
+            label: '50',
+            labelEm: 1.5,
+            value: 'count.meh',
+            colour: labelColour(tokens, 'theme.judgement.meh'),
+          }),
+          countCell(tokens, 2, {
+            id: 'miss',
+            label: 'Miss',
+            labelEm: 2.8,
+            value: 'count.miss',
+            colour: labelColour(tokens, 'theme.judgement.miss'),
+          }),
+          countCell(tokens, 3, {
+            id: 'break',
+            label: 'SB',
+            labelEm: 1.7,
+            value: 'count.sliderBreak',
+            colour: tokens.palette.neutral,
+            visible: 'var(--sliderBreaks)',
+          }),
+        ],
       },
     ],
-    vars: {
-      // Where the bar starts and how wide it is: inside the panel's padding, or the box's width.
-      x0: `var(--panel) ? ${padding} : 0`,
-      bw: `var(--panel) ? ${width - off - 2 * padding} : ${width}`,
-      half: 'var(--bw) / 2',
-      barY: `var(--panel) ? ${panelBar.y} : ${freeBar.y}`,
-      barHeight: `var(--panel) ? ${panelBar.height} : ${freeBar.height}`,
-      cells: 'var(--sliderBreaks) ? 4 : 3',
-      cellWidth: 'var(--bw) / var(--cells)',
-      ...hitWindowVars('var(--half)'),
-    },
-    root: [knownNode()],
-  });
+  };
 }

@@ -2,6 +2,7 @@ import type { StyleNode, StylePackManifest } from '../../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, SIZE_PARAM, boardRoot } from '../../leaderboard-shared.ts';
 import { ACCENT_PARAM, READY, SHOW_MODS_PARAM } from '../../shared.ts';
 import { BREAK_FLASH, breakKeyframes } from '../counters.ts';
+import { verticalHitErrorSet } from '../hit-error.ts';
 import { PP_GLIDE, setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalTokens } from '../variant-token-types.ts';
@@ -13,6 +14,7 @@ import { VERTICAL, verticalPlace } from './geometry.ts';
 import { linesDrawing } from './lines.ts';
 import { paperDrawing } from './paper.ts';
 import { plainDrawing } from './plain.ts';
+import { SIDE_BOXES, SPEED_PARAM, laneVars } from './sides.ts';
 import { slabsDrawing } from './slabs.ts';
 
 function known(children: StyleNode[]): StyleNode[] {
@@ -157,6 +159,34 @@ function rankStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManife
   );
 }
 
+function countsStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
+  return setManifest(
+    tokens,
+    'judgements',
+    {
+      description: 'The 100s, 50s, misses and slider breaks so far, one under the other.',
+      ...verticalPlace(SIDE_BOXES.judgements),
+      root: known(drawing.counts(tokens)),
+    },
+    VERTICAL,
+  );
+}
+
+function keysStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
+  return setManifest(
+    tokens,
+    'keys',
+    {
+      description: 'A lane for each key the play uses, its presses rising from the key.',
+      ...verticalPlace(SIDE_BOXES.keys),
+      params: [SPEED_PARAM],
+      vars: laneVars(drawing.lanes),
+      root: drawing.keys(tokens),
+    },
+    VERTICAL,
+  );
+}
+
 function drawingOf({ shape }: VerticalTokens): VerticalDrawing {
   switch (shape.kind) {
     case 'plain':
@@ -181,7 +211,10 @@ export function verticalManifests(
   vertical: VerticalTokens,
 ): StylePackManifest[] {
   const drawing = drawingOf(vertical);
-  return [songStyle, playerStyle, comboStyle, ppStyle, rankStyle].map((style) =>
-    style(tokens, drawing),
-  );
+  return [
+    ...[songStyle, playerStyle, comboStyle, ppStyle, rankStyle, countsStyle, keysStyle].map(
+      (style) => style(tokens, drawing),
+    ),
+    verticalHitErrorSet(tokens),
+  ];
 }

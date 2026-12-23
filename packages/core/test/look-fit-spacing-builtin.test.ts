@@ -38,28 +38,28 @@ const FITTING = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
 
 /** How many packs of each look (and standalone ones) write a fitSpacing, and how many packs of the sets read the theme's letter spacing. */
 const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
-  // The vertical results card of the looks that have one too.
-  arc: 4,
-  block: 8,
-  hairline: 8,
-  arcade: 6,
-  riso: 6,
-  visor: 5,
-  facet: 5,
+  // With the vertical results card and the vertical counts, and the vertical hit error of Riso.
+  arc: 5,
+  block: 9,
+  hairline: 9,
+  arcade: 7,
+  riso: 8,
+  visor: 6,
+  facet: 6,
   standalone: 7,
 };
 /** The results card; the beatmap card for vertical videos has no spaced label. */
 const VERTICAL_CARDS = VERTICAL_LOOKS.length;
 const SETS_BY_LOOK: Record<LookId, number> = {
-  // With its optional Rank chase, Combo track, Histogram and Difficulty badge, and the vertical combo
-  // and pp of the looks that have them.
-  arc: 9,
-  block: 11,
-  hairline: 15,
-  arcade: 7,
-  riso: 12,
-  visor: 15,
-  facet: 12,
+  // With its optional Rank chase, Combo track, Histogram and Difficulty badge, the vertical combo
+  // and pp of the looks that have them, and the vertical counts and hit error.
+  arc: 11,
+  block: 13,
+  hairline: 17,
+  arcade: 9,
+  riso: 14,
+  visor: 17,
+  facet: 14,
 };
 
 /** The spacing of the texts that write a share of the theme's (the score line of the rows). */

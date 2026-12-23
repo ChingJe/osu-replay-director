@@ -1,0 +1,119 @@
+## normal
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      rect#press-bar 6,0 38x294 fill #4292c8
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2c3036
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f0f0f0
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2f688f
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f0f0f0
+
+## low-health
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      rect#press-bar 6,0 38x294 fill #4292c8
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2c3036
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f0f0f0
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2f688f
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f0f0f0
+
+## after-break
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,0 0x0 opacity 0.93
+      rect#press-bar 6,0 38x294 fill #51555a@0.96
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2c3036
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f0f0f0
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2f688f
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f0f0f0
+
+## kiai-beat
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      rect#press-bar 6,0 38x294 fill #4292c8
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2c3036
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f0f0f0
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2f688f
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f0f0f0
+
+## no-api
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      rect#press-bar 6,0 38x294 fill #4292c8
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2c3036
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f0f0f0
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2f688f
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f0f0f0
+
+## no-performance
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #16181b@0.92
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      rect#press-bar 6,0 38x294 fill #4292c8
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2c3036
+    text#name 25,367.5 0x0 "K1" numbers 28 w800 center/baseline #f0f0f0
+  group#keys-lane 54,0 0x0
+    rect#rule 0,0 50x6 fill #4aa3df opacity 0.4
+    rect#key 0,340 50x35 fill #2f688f
+    text#name 25,367.5 0x0 "K2" numbers 28 w800 center/baseline #f0f0f0

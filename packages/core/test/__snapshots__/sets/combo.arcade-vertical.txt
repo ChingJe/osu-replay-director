@@ -1,95 +1,95 @@
 ## normal
-group#known 0,0 500x158
-  polygon#plate-shadow 8,8 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #c6f432
-  polygon#plate 0,0 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #111111
-  group#shaken 0,0 492x150
-    group#numbers 0,0 492x150
-      group#main-line 0,0 492x150
-        group#main-fit 136.34,11.4 219.31x112
-          text#value 173.66,89.6 0x0 "412" numbers 112 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
-          text#unit 177.66,89.6 0x0 "x" numbers 72 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
-    group#second 0,0 492x150
-      group#second-fit 173.1,113.4 145.79x32
-        text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d opacity 0
+group#known 0,0 354x182
+  polygon#plate-shadow 8,8 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #c6f432
+  polygon#plate 0,0 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #111111
+  group#shaken 0,0 346x174
+    group#numbers 0,0 346x174
+      group#main-line 0,0 346x174
+        group#main-fit 75.34,23.8 195.31x104
+          text#value 161.66,83.2 0x0 "412" numbers 104 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
+          text#unit 165.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+    group#second 0,0 346x174
+      group#second-fit 98.1,129.8 149.79x34
+        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
+        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+  polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d opacity 0
 
 ## low-health
-group#known 0,0 500x158
-  polygon#plate-shadow 8,8 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #c6f432
-  polygon#plate 0,0 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #111111
-  group#shaken 0,0 492x150
-    group#numbers 0,0 492x150
-      group#main-line 0,0 492x150
-        group#main-fit 136.34,11.4 219.31x112
-          text#value 173.66,89.6 0x0 "412" numbers 112 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
-          text#unit 177.66,89.6 0x0 "x" numbers 72 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
-    group#second 0,0 492x150
-      group#second-fit 173.1,113.4 145.79x32
-        text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d opacity 0
+group#known 0,0 354x182
+  polygon#plate-shadow 8,8 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #c6f432
+  polygon#plate 0,0 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #111111
+  group#shaken 0,0 346x174
+    group#numbers 0,0 346x174
+      group#main-line 0,0 346x174
+        group#main-fit 75.34,23.8 195.31x104
+          text#value 161.66,83.2 0x0 "412" numbers 104 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
+          text#unit 165.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+    group#second 0,0 346x174
+      group#second-fit 98.1,129.8 149.79x34
+        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
+        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+  polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d opacity 0
 
 ## after-break
-group#known 0,0 500x158
-  polygon#plate-shadow 8,8 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #c6f432
-  polygon#plate 0,0 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #111111
-  group#shaken -5.47,0 492x150
-    group#numbers 0,0 492x150
-      group#main-line 0,0 492x150
-        group#main-fit 192.34,11.4 107.31x112
-          text#value 61.66,89.6 0x0 "0" numbers 112 w900 right/baseline #ff7070 shadow 4,4 blur 0 #000000
-          text#unit 65.66,89.6 0x0 "x" numbers 72 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
-    group#second 0,0 492x150
-      group#second-fit 173.1,113.4 145.79x32
-        text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d scale 1.05,1.05 opacity 0.66 origin 246,75
+group#known 0,0 354x182
+  polygon#plate-shadow 8,8 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #c6f432
+  polygon#plate 0,0 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #111111
+  group#shaken -5.47,0 346x174
+    group#numbers 0,0 346x174
+      group#main-line 0,0 346x174
+        group#main-fit 127.34,23.8 91.31x104
+          text#value 57.66,83.2 0x0 "0" numbers 104 w900 right/baseline #ff7070 shadow 4,4 blur 0 #000000
+          text#unit 61.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+    group#second 0,0 346x174
+      group#second-fit 98.1,129.8 149.79x34
+        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
+        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+  polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d scale 1.05,1.05 opacity 0.66 origin 173,87
 
 ## kiai-beat
-group#known 0,0 500x158
-  polygon#plate-shadow 8,8 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #c6f432
-  polygon#plate 0,0 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #111111
-  group#shaken 0,0 492x150
-    group#numbers 0,0 492x150
-      group#main-line 0,0 492x150
-        group#main-fit 136.34,11.4 219.31x112
-          text#value 173.66,89.6 0x0 "412" numbers 112 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
-          text#unit 177.66,89.6 0x0 "x" numbers 72 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
-    group#second 0,0 492x150
-      group#second-fit 173.1,113.4 145.79x32
-        text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d opacity 0
+group#known 0,0 354x182
+  polygon#plate-shadow 8,8 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #c6f432
+  polygon#plate 0,0 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #111111
+  group#shaken 0,0 346x174
+    group#numbers 0,0 346x174
+      group#main-line 0,0 346x174
+        group#main-fit 75.34,23.8 195.31x104
+          text#value 161.66,83.2 0x0 "412" numbers 104 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
+          text#unit 165.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+    group#second 0,0 346x174
+      group#second-fit 98.1,129.8 149.79x34
+        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
+        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+  polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d opacity 0
 
 ## no-api
-group#known 0,0 500x158
-  polygon#plate-shadow 8,8 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #c6f432
-  polygon#plate 0,0 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #111111
-  group#shaken 0,0 492x150
-    group#numbers 0,0 492x150
-      group#main-line 0,0 492x150
-        group#main-fit 136.34,11.4 219.31x112
-          text#value 173.66,89.6 0x0 "412" numbers 112 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
-          text#unit 177.66,89.6 0x0 "x" numbers 72 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
-    group#second 0,0 492x150
-      group#second-fit 173.1,113.4 145.79x32
-        text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d opacity 0
+group#known 0,0 354x182
+  polygon#plate-shadow 8,8 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #c6f432
+  polygon#plate 0,0 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #111111
+  group#shaken 0,0 346x174
+    group#numbers 0,0 346x174
+      group#main-line 0,0 346x174
+        group#main-fit 75.34,23.8 195.31x104
+          text#value 161.66,83.2 0x0 "412" numbers 104 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
+          text#unit 165.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+    group#second 0,0 346x174
+      group#second-fit 98.1,129.8 149.79x34
+        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
+        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+  polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d opacity 0
 
 ## no-performance
-group#known 0,0 500x158
-  polygon#plate-shadow 8,8 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #c6f432
-  polygon#plate 0,0 0x0 4 points 40,0..0,150 #a8b0f51b9e closed fill #111111
-  group#shaken 0,0 492x150
-    group#numbers 0,0 492x150
-      group#main-line 0,0 492x150
-        group#main-fit 136.34,11.4 219.31x112
-          text#value 173.66,89.6 0x0 "412" numbers 112 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
-          text#unit 177.66,89.6 0x0 "x" numbers 72 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
-    group#second 0,0 492x150
-      group#second-fit 173.1,113.4 145.79x32
-        text#second-label 0,25.6 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 145.79,25.6 0x0 "520x" numbers 32 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
-  polygon#burst 0,0 492x150 4 points 68.41,11.78..34.69,138.22 #b169af9afe closed fill none stroke 4 #ff3d3d opacity 0
+group#known 0,0 354x182
+  polygon#plate-shadow 8,8 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #c6f432
+  polygon#plate 0,0 0x0 4 points 30,0..0,174 #8335e239c0 closed fill #111111
+  group#shaken 0,0 346x174
+    group#numbers 0,0 346x174
+      group#main-line 0,0 346x174
+        group#main-fit 75.34,23.8 195.31x104
+          text#value 161.66,83.2 0x0 "412" numbers 104 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
+          text#unit 165.66,83.2 0x0 "x" numbers 48 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
+    group#second 0,0 346x174
+      group#second-fit 98.1,129.8 149.79x34
+        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
+        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+  polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d opacity 0

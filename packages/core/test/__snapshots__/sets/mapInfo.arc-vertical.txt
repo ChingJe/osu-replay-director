@@ -1,5 +1,5 @@
 ## normal
-group#known 0,0 436x108
+group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
@@ -8,7 +8,7 @@ group#known 0,0 436x108
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## low-health
-group#known 0,0 436x108
+group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
@@ -17,7 +17,7 @@ group#known 0,0 436x108
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## after-break
-group#known 0,0 436x108
+group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
@@ -26,7 +26,7 @@ group#known 0,0 436x108
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## kiai-beat
-group#known 0,0 436x108
+group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
@@ -35,7 +35,7 @@ group#known 0,0 436x108
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## no-api
-group#known 0,0 436x108
+group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
@@ -44,13 +44,13 @@ group#known 0,0 436x108
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## no-performance
-group#known 0,0 436x108
+group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     text#difficulty 0,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## bar-mods
-group#known 0,0 436x108
+group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
@@ -59,7 +59,7 @@ group#known 0,0 436x108
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## bar-mod-icons
-group#known 0,0 436x108
+group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32

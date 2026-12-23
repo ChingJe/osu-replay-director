@@ -1,0 +1,113 @@
+## normal
+group#known 0,0 104x375
+  polygon#ok-shadow 6,6 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #7fdc8a
+  polygon#ok-slab 0,0 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#ok-label 49,31 0x0 "100" body 28 w900 center/baseline #7fdc8a shadow 3,3 blur 0 #000000
+  text#ok-value 49,75 0x0 "14" numbers 48 w900 center/baseline #7fdc8a
+  polygon#meh-shadow 6,101 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #e8c23a
+  polygon#meh-slab 0,95 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#meh-label 49,126 0x0 "50" body 28 w900 center/baseline #e8c23a shadow 3,3 blur 0 #000000
+  text#meh-value 49,170 0x0 "2" numbers 48 w900 center/baseline #e8c23a
+  polygon#miss-shadow 6,196 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #ff6b6b
+  polygon#miss-slab 0,190 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#miss-label 49,221 0x0 "Miss" body 28 w900 center/baseline #ff6b6b shadow 3,3 blur 0 #000000
+  text#miss-value 49,265 0x0 "1" numbers 48 w900 center/baseline #ff6b6b
+  polygon#break-shadow 6,291 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #c9ced4
+  polygon#break-slab 0,285 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#break-label 49,316 0x0 "SB" body 28 w900 center/baseline #c9ced4 shadow 3,3 blur 0 #000000
+  text#break-value 49,360 0x0 "1" numbers 48 w900 center/baseline #ffffff
+
+## low-health
+group#known 0,0 104x375
+  polygon#ok-shadow 6,6 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #7fdc8a
+  polygon#ok-slab 0,0 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#ok-label 49,31 0x0 "100" body 28 w900 center/baseline #7fdc8a shadow 3,3 blur 0 #000000
+  text#ok-value 49,75 0x0 "14" numbers 48 w900 center/baseline #7fdc8a
+  polygon#meh-shadow 6,101 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #e8c23a
+  polygon#meh-slab 0,95 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#meh-label 49,126 0x0 "50" body 28 w900 center/baseline #e8c23a shadow 3,3 blur 0 #000000
+  text#meh-value 49,170 0x0 "2" numbers 48 w900 center/baseline #e8c23a
+  polygon#miss-shadow 6,196 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #ff6b6b
+  polygon#miss-slab 0,190 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#miss-label 49,221 0x0 "Miss" body 28 w900 center/baseline #ff6b6b shadow 3,3 blur 0 #000000
+  text#miss-value 49,265 0x0 "1" numbers 48 w900 center/baseline #ff6b6b
+  polygon#break-shadow 6,291 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #c9ced4
+  polygon#break-slab 0,285 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#break-label 49,316 0x0 "SB" body 28 w900 center/baseline #c9ced4 shadow 3,3 blur 0 #000000
+  text#break-value 49,360 0x0 "1" numbers 48 w900 center/baseline #ffffff
+
+## after-break
+group#known 0,0 104x375
+  polygon#ok-shadow 6,6 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #7fdc8a
+  polygon#ok-slab 0,0 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#ok-label 49,31 0x0 "100" body 28 w900 center/baseline #7fdc8a shadow 3,3 blur 0 #000000
+  text#ok-value 49,75 0x0 "14" numbers 48 w900 center/baseline #7fdc8a
+  polygon#meh-shadow 6,101 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #e8c23a
+  polygon#meh-slab 0,95 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#meh-label 49,126 0x0 "50" body 28 w900 center/baseline #e8c23a shadow 3,3 blur 0 #000000
+  text#meh-value 49,170 0x0 "2" numbers 48 w900 center/baseline #e8c23a
+  polygon#miss-shadow 6,196 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #ff6b6b
+  polygon#miss-slab 0,190 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#miss-label 49,221 0x0 "Miss" body 28 w900 center/baseline #ff6b6b shadow 3,3 blur 0 #000000
+  text#miss-value 49,265 0x0 "2" numbers 48 w900 center/baseline #ff6b6b
+  polygon#break-shadow 6,291 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #c9ced4
+  polygon#break-slab 0,285 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#break-label 49,316 0x0 "SB" body 28 w900 center/baseline #c9ced4 shadow 3,3 blur 0 #000000
+  text#break-value 49,360 0x0 "1" numbers 48 w900 center/baseline #ffffff
+
+## kiai-beat
+group#known 0,0 104x375
+  polygon#ok-shadow 6,6 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #7fdc8a
+  polygon#ok-slab 0,0 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#ok-label 49,31 0x0 "100" body 28 w900 center/baseline #7fdc8a shadow 3,3 blur 0 #000000
+  text#ok-value 49,75 0x0 "14" numbers 48 w900 center/baseline #7fdc8a
+  polygon#meh-shadow 6,101 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #e8c23a
+  polygon#meh-slab 0,95 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#meh-label 49,126 0x0 "50" body 28 w900 center/baseline #e8c23a shadow 3,3 blur 0 #000000
+  text#meh-value 49,170 0x0 "2" numbers 48 w900 center/baseline #e8c23a
+  polygon#miss-shadow 6,196 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #ff6b6b
+  polygon#miss-slab 0,190 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#miss-label 49,221 0x0 "Miss" body 28 w900 center/baseline #ff6b6b shadow 3,3 blur 0 #000000
+  text#miss-value 49,265 0x0 "1" numbers 48 w900 center/baseline #ff6b6b
+  polygon#break-shadow 6,291 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #c9ced4
+  polygon#break-slab 0,285 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#break-label 49,316 0x0 "SB" body 28 w900 center/baseline #c9ced4 shadow 3,3 blur 0 #000000
+  text#break-value 49,360 0x0 "1" numbers 48 w900 center/baseline #ffffff
+
+## no-api
+group#known 0,0 104x375
+  polygon#ok-shadow 6,6 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #7fdc8a
+  polygon#ok-slab 0,0 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#ok-label 49,31 0x0 "100" body 28 w900 center/baseline #7fdc8a shadow 3,3 blur 0 #000000
+  text#ok-value 49,75 0x0 "14" numbers 48 w900 center/baseline #7fdc8a
+  polygon#meh-shadow 6,101 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #e8c23a
+  polygon#meh-slab 0,95 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#meh-label 49,126 0x0 "50" body 28 w900 center/baseline #e8c23a shadow 3,3 blur 0 #000000
+  text#meh-value 49,170 0x0 "2" numbers 48 w900 center/baseline #e8c23a
+  polygon#miss-shadow 6,196 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #ff6b6b
+  polygon#miss-slab 0,190 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#miss-label 49,221 0x0 "Miss" body 28 w900 center/baseline #ff6b6b shadow 3,3 blur 0 #000000
+  text#miss-value 49,265 0x0 "1" numbers 48 w900 center/baseline #ff6b6b
+  polygon#break-shadow 6,291 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #c9ced4
+  polygon#break-slab 0,285 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#break-label 49,316 0x0 "SB" body 28 w900 center/baseline #c9ced4 shadow 3,3 blur 0 #000000
+  text#break-value 49,360 0x0 "1" numbers 48 w900 center/baseline #ffffff
+
+## no-performance
+group#known 0,0 104x375
+  polygon#ok-shadow 6,6 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #7fdc8a
+  polygon#ok-slab 0,0 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#ok-label 49,31 0x0 "100" body 28 w900 center/baseline #7fdc8a shadow 3,3 blur 0 #000000
+  text#ok-value 49,75 0x0 "14" numbers 48 w900 center/baseline #7fdc8a
+  polygon#meh-shadow 6,101 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #e8c23a
+  polygon#meh-slab 0,95 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#meh-label 49,126 0x0 "50" body 28 w900 center/baseline #e8c23a shadow 3,3 blur 0 #000000
+  text#meh-value 49,170 0x0 "2" numbers 48 w900 center/baseline #e8c23a
+  polygon#miss-shadow 6,196 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #ff6b6b
+  polygon#miss-slab 0,190 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#miss-label 49,221 0x0 "Miss" body 28 w900 center/baseline #ff6b6b shadow 3,3 blur 0 #000000
+  text#miss-value 49,265 0x0 "1" numbers 48 w900 center/baseline #ff6b6b
+  polygon#break-shadow 6,291 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #c9ced4
+  polygon#break-slab 0,285 0x0 4 points 10,0..0,84 #72ae11fe66 closed fill #111111
+  text#break-label 49,316 0x0 "SB" body 28 w900 center/baseline #c9ced4 shadow 3,3 blur 0 #000000
+  text#break-value 49,360 0x0 "1" numbers 48 w900 center/baseline #ffffff
