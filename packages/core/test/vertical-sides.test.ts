@@ -355,7 +355,7 @@ describe.each(LOOKS)('the keys at the side of %s', (look) => {
       .filter(({ id }) => id === 'press-bar')
       .map(({ y0, y1 }) => y1 - y0);
     expect(lengths).toHaveLength(3);
-    [200, 100, 100].forEach((ms, at) => expect(lengths[at]).toBeCloseTo(risen(ms), 3));
+    for (const [at, ms] of [200, 100, 100].entries()) expect(lengths[at]).toBeCloseTo(risen(ms), 3);
     expect(new Set(presses.map(({ x }) => x)).size).toBe(3);
     expect(first!.x).toBeGreaterThan(held!.x);
     expect(held!.x).toBeGreaterThan(second!.x);
