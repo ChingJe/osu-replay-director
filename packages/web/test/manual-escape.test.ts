@@ -18,6 +18,7 @@ import { closeWhenLeft } from '../src/ui/dismiss.ts';
 import { openContextMenu } from '../src/ui/dropdown.ts';
 import { holdPress } from '../src/ui/held-press.ts';
 import { layerRow } from '../src/ui/layer-row.ts';
+import { ThumbnailCanvas } from '../src/thumbnail/canvas-view.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 
 interface PageEvent {
@@ -125,6 +126,7 @@ beforeEach(() => {
     setTimeout: () => 0,
     clearTimeout: () => {},
   });
+  vi.stubGlobal('cancelAnimationFrame', () => {});
   vi.stubGlobal('HTMLElement', FakeElement);
   vi.stubGlobal('Element', FakeElement);
   vi.stubGlobal('getComputedStyle', () => ({}));
@@ -365,6 +367,33 @@ describe('what goes before the open manual at Esc', () => {
     return { element, closed, close, signal: open.signal };
   }
 
+  it('a popup that has the focus, by its own Esc', () => {
+    const { element, closed, close } = popup();
+    element.addEventListener('keydown', (event) => {
+      event.stopPropagation();
+      close('own');
+    });
+    openManual('studio');
+    closesFirst(
+      () => element,
+      () => closed.length > 0,
+    );
+    expect(closed).toEqual(['own']);
+  });
+
+  it('two popups, the one on top first', () => {
+    const under = popup();
+    const top = popup();
+    openManual('studio');
+    press(FakeElement.body);
+    expect(top.closed).toEqual(['pointer']);
+    expect(under.closed).toEqual([]);
+    closesFirst(
+      () => FakeElement.body,
+      () => under.closed.length > 0,
+    );
+  });
+
   it('a popup opened before the manual that takes Esc on the body itself', () => {
     const { closed, close, signal } = popup();
     onBody.addEventListener(
@@ -383,6 +412,41 @@ describe('what goes before the open manual at Esc', () => {
       () => closed.length > 0,
     );
     expect(closed).toEqual(['own']);
+  });
+
+  it('a popup, before a search with text, which keeps its text', () => {
+    const { search, clearSearch } = settings();
+    search.value = 'cursor';
+    const { closed } = popup();
+    openManual('studio');
+    // The browser empties the field unless the key is taken from it.
+    expect(press(search).defaultPrevented).toBe(true);
+    expect(closed).toEqual(['pointer']);
+    expect(clearSearch).not.toHaveBeenCalled();
+    expect(manualIsOpen()).toBe(true);
+  });
+
+  it('a text being typed on the thumbnail', () => {
+    const commit = vi.fn();
+    const element = { id: 't', type: 'text', name: 'Title', text: 'Mine', h: 40, style: {} };
+    const canvas = new ThumbnailCanvas({
+      scene: () => ({ design: { layers: [element] }, data: {} }),
+      select: () => {},
+      committed: () => element,
+      commit,
+    } as never);
+    Reflect.set(canvas, 'boxes', new Map([['t', { x: 0, y: 0, w: 200, h: 40 }]]));
+    FakeElement.body.append(canvas.element as unknown as FakeElement);
+    canvas.editText('t');
+    const field = FakeElement.body.querySelector('[data-thumb="inline"]')!;
+    Object.assign(field, { value: 'Other' });
+    openManual('studio');
+    closesFirst(
+      () => field,
+      () => !canvas.editing,
+    );
+    expect(commit).not.toHaveBeenCalled();
+    canvas.dispose();
   });
 
   it('a dialog and the sheet of shortcuts, which the browser closes', () => {
