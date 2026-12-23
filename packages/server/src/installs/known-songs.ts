@@ -57,26 +57,38 @@ export async function songsToRemember(
   return library !== undefined && (await libraryWritesTo(library, real)) ? [] : [real];
 }
 
-async function holdsBeatmap(folder: string): Promise<boolean> {
-  const files = await readdir(folder).catch(() => null);
-  return files === null || files.some((file) => file.toLowerCase().endsWith('.osu'));
+/** Null when `folder` is not there, or is no folder. */
+async function listed(folder: string): Promise<Dirent[] | 'unread' | null> {
+  try {
+    return await readdir(folder, { withFileTypes: true });
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    return code === 'ENOENT' || code === 'ENOTDIR' ? null : 'unread';
+  }
 }
 
 /** Null when it is not there; what cannot be read counts as a Songs folder. */
 async function looksLikeSongs(folder: string): Promise<boolean | null> {
-  let entries: Dirent[];
-  try {
-    entries = await readdir(folder, { withFileTypes: true });
-  } catch (error) {
-    const { code } = error as NodeJS.ErrnoException;
-    return code === 'ENOENT' || code === 'ENOTDIR' ? null : true;
-  }
+  const entries = await listed(folder);
+  if (entries === null) return null;
+  if (entries === 'unread') return true;
   const folders = entries
     .filter((entry) => entry.isDirectory() || entry.isSymbolicLink())
     .slice(0, MOST_FOLDERS_LOOKED_IN);
   let holding = 0;
-  for (const { name } of folders) if (await holdsBeatmap(path.join(folder, name))) holding++;
-  return holding * 2 > folders.length;
+  let others = 0;
+  for (const { name } of folders) {
+    const files = await listed(path.join(folder, name));
+    if (files === null) continue;
+    if (files === 'unread' || files.some((file) => file.name.toLowerCase().endsWith('.osu'))) {
+      holding++;
+    } else others++;
+  }
+  return holding > others;
+}
+
+async function isSongsNow(folder: string): Promise<boolean> {
+  return (await within(looksLikeSongs(folder), ANSWER_LIMIT_MS, true)) === true;
 }
 
 /** What to remember of `songs`, which is no longer chosen: nothing for one named by mistake. */
@@ -101,7 +113,7 @@ export async function knownSongsHolding(
   const caseInsensitive = await ignoresCase();
   for (const songs of known) {
     if (!folderContains(songs, real, caseInsensitive)) continue;
-    if (await within(looksLikeSongs(songs), ANSWER_LIMIT_MS, true)) return songs;
+    if (await isSongsNow(songs)) return songs;
   }
   return null;
 }

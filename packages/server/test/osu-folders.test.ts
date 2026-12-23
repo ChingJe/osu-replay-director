@@ -278,6 +278,22 @@ describe('the folders of osu!', () => {
       expect(await later()).toBe(true);
     });
 
+    it('count links to files, and links that lead nowhere, as no beatmaps', async () => {
+      const stuff = path.join(root, 'stuff');
+      for (const name of ['holiday', 'work'])
+        await mkdir(path.join(stuff, name), { recursive: true });
+      await beatmapIn(stuff, '1 a - b');
+      await writeFile(path.join(root, 'a.txt'), 'x');
+      for (const name of ['c', 'd', 'e']) {
+        await symlink(path.join(root, 'a.txt'), path.join(stuff, name), 'junction');
+        await symlink(path.join(root, 'nowhere'), path.join(stuff, `${name}2`), 'junction');
+      }
+      await mkdir(path.dirname(file()), { recursive: true });
+      const off = { stable: { mode: 'off' }, lazer: { mode: 'off' } };
+      await writeFile(file(), JSON.stringify({ version: 1, ...off, knownSongs: [stuff] }));
+      expect(await sources.osuFolders.contain(path.join(stuff, 'a.mp4'))).toBe(false);
+    });
+
     it.each(['', 'Desktop', 'Documents', 'Downloads'])(
       'never remember the home folder’s “%s”',
       async (name) => {
