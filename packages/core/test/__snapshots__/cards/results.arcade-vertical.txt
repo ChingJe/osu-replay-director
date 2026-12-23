@@ -33,8 +33,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "0x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "0x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0 translate -160,0 opacity 0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -113,8 +113,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "0x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "0x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0 translate -160,0 opacity 0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -193,8 +193,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "763x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "763x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0 translate -160,0 opacity 0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -273,8 +273,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -353,8 +353,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -433,8 +433,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -513,8 +513,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -593,8 +593,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -674,8 +674,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -752,7 +752,7 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
       text#combo 386,80 0x0 "174x" numbers 74 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0 translate -64.01,0 opacity 0.6
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
@@ -830,7 +830,7 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
       text#combo 386,80 0x0 "214x" numbers 74 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
@@ -910,8 +910,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -986,8 +986,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -1061,8 +1061,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -1141,8 +1141,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -1221,8 +1221,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -1301,8 +1301,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -1379,7 +1379,7 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
       text#combo 386,80 0x0 "214x" numbers 74 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
@@ -1459,8 +1459,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -1535,7 +1535,7 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
       text#combo 386,80 0x0 "214x" numbers 74 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
@@ -1611,8 +1611,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -1691,8 +1691,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -1768,8 +1768,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -1848,8 +1848,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -1928,8 +1928,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -2041,8 +2041,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -2117,8 +2117,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -2197,8 +2197,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432
@@ -2277,8 +2277,8 @@ group#card 0,0 1080x1920
     group#combo-part 412,0 428x104
       polygon#combo-fill 0,0 0x0 4 points 26,0..0,104 #4e1818ef55 closed fill #111111
       polygon#combo-edge 0,0 0x0 4 points 26,0..0,104 #827ba9a785 closed fill #c6f432
-      text#combo-label 58,66 0x0 "Combo" body 32 w800 left/baseline #cfcfcf
-      text#combo 386,80 0x0 "1,201x" numbers 62.39 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
+      text#combo-label 54,66 0x0 "Combo" body 28 w800 left/baseline #cfcfcf
+      text#combo 386,80 0x0 "1,201x" numbers 61.16 w900 right/baseline #ffffff shadow 3,3 blur 0 #000000
   group#score-row 120,1208 0x0
     polygon#score-fill 0,0 0x0 4 points 20,0..0,78 #c250b4339f closed fill #111111
     polygon#score-edge 0,0 0x0 4 points 20,0..0,78 #c4f765eb23 closed fill #c6f432

@@ -163,7 +163,7 @@ function accuracyAndCombo(context: PartContext): StyleNode {
       }),
       placed('combo-part', { x: WIDTH - half, y: 0, width: half, height }, [
         ...darkSlab('combo', { width: half, height, lean }),
-        figureName(context, 'combo', { x: 58, y: 66, size: 32, colour: 'theme.muted', flat: true }),
+        figureName(context, 'combo', { x: 54, y: 66, size: 28, colour: 'theme.muted', flat: true }),
         figure(context, 'combo', {
           x: half - lean - 16,
           y,
@@ -171,7 +171,7 @@ function accuracyAndCombo(context: PartContext): StyleNode {
           size: 74,
           weight: 900,
           colour: 'theme.text',
-          room: 204,
+          room: 200,
         }),
       ]),
     ],

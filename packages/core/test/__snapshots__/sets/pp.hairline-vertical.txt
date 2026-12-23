@@ -3,70 +3,70 @@ group#known 0,0 410x146
   rect#rule-edge 0,1 410x6 fill #000000
   rect#rule 0,3 410x2 fill #f2efe8
   group#second 4,0 402x146
-    group#second-fit 173,9.8 229x34
-      text#second-label 0,27.2 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
-      text#second-value 229,27.2 0x0 "1,477pp" numbers 34 w400 right/baseline #f2efe8
+    group#second-fit 180,9.4 222x32
+      text#second-label 0,25.6 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
+      text#second-value 222,25.6 0x0 "1,477pp" numbers 32 w400 right/baseline #f2efe8
   group#numbers 0,0 410x146
     group#main-line 4,0 402x146
-      group#main-fit 180,42.6 222x108
-        text#value 162,86.4 0x0 "515" numbers 108 w300 right/baseline #f2efe8
-        text#unit 170,86.4 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+      group#main-fit 192,50 210x100
+        text#value 150,80 0x0 "515" numbers 100 w300 right/baseline #f2efe8
+        text#unit 158,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
 
 ## low-health
 group#known 0,0 410x146
   rect#rule-edge 0,1 410x6 fill #000000
   rect#rule 0,3 410x2 fill #f2efe8
   group#second 4,0 402x146
-    group#second-fit 173,9.8 229x34
-      text#second-label 0,27.2 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
-      text#second-value 229,27.2 0x0 "1,477pp" numbers 34 w400 right/baseline #f2efe8
+    group#second-fit 180,9.4 222x32
+      text#second-label 0,25.6 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
+      text#second-value 222,25.6 0x0 "1,477pp" numbers 32 w400 right/baseline #f2efe8
   group#numbers 0,0 410x146
     group#main-line 4,0 402x146
-      group#main-fit 180,42.6 222x108
-        text#value 162,86.4 0x0 "515" numbers 108 w300 right/baseline #f2efe8
-        text#unit 170,86.4 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+      group#main-fit 192,50 210x100
+        text#value 150,80 0x0 "515" numbers 100 w300 right/baseline #f2efe8
+        text#unit 158,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
 
 ## after-break
 group#known 0,0 410x146
   rect#rule-edge 0,1 410x6 fill #000000
   rect#rule 0,3 410x2 fill #f2efe8
   group#second 4,0 402x146
-    group#second-fit 173,9.8 229x34
-      text#second-label 0,27.2 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
-      text#second-value 229,27.2 0x0 "1,477pp" numbers 34 w400 right/baseline #f2efe8
+    group#second-fit 180,9.4 222x32
+      text#second-label 0,25.6 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
+      text#second-value 222,25.6 0x0 "1,477pp" numbers 32 w400 right/baseline #f2efe8
   group#numbers 0,0 410x146
     group#main-line 4,0 402x146
-      group#main-fit 180,42.6 222x108
-        text#value 162,86.4 0x0 "515" numbers 108 w300 right/baseline #f2efe8
-        text#unit 170,86.4 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+      group#main-fit 192,50 210x100
+        text#value 150,80 0x0 "515" numbers 100 w300 right/baseline #f2efe8
+        text#unit 158,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
 
 ## kiai-beat
 group#known 0,0 410x146
   rect#rule-edge 0,1 410x6 fill #000000
   rect#rule 0,3 410x2 fill #f2efe8
   group#second 4,0 402x146
-    group#second-fit 173,9.8 229x34
-      text#second-label 0,27.2 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
-      text#second-value 229,27.2 0x0 "1,477pp" numbers 34 w400 right/baseline #f2efe8
+    group#second-fit 180,9.4 222x32
+      text#second-label 0,25.6 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
+      text#second-value 222,25.6 0x0 "1,477pp" numbers 32 w400 right/baseline #f2efe8
   group#numbers 0,0 410x146
     group#main-line 4,0 402x146
-      group#main-fit 180,42.6 222x108
-        text#value 162,86.4 0x0 "515" numbers 108 w300 right/baseline #f2efe8
-        text#unit 170,86.4 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+      group#main-fit 192,50 210x100
+        text#value 150,80 0x0 "515" numbers 100 w300 right/baseline #f2efe8
+        text#unit 158,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
 
 ## no-api
 group#known 0,0 410x146
   rect#rule-edge 0,1 410x6 fill #000000
   rect#rule 0,3 410x2 fill #f2efe8
   group#second 4,0 402x146
-    group#second-fit 173,9.8 229x34
-      text#second-label 0,27.2 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
-      text#second-value 229,27.2 0x0 "1,477pp" numbers 34 w400 right/baseline #f2efe8
+    group#second-fit 180,9.4 222x32
+      text#second-label 0,25.6 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
+      text#second-value 222,25.6 0x0 "1,477pp" numbers 32 w400 right/baseline #f2efe8
   group#numbers 0,0 410x146
     group#main-line 4,0 402x146
-      group#main-fit 180,42.6 222x108
-        text#value 162,86.4 0x0 "515" numbers 108 w300 right/baseline #f2efe8
-        text#unit 170,86.4 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+      group#main-fit 192,50 210x100
+        text#value 150,80 0x0 "515" numbers 100 w300 right/baseline #f2efe8
+        text#unit 158,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
 
 ## no-performance
 group#known 0,0 410x146
@@ -74,6 +74,6 @@ group#known 0,0 410x146
   rect#rule 0,3 410x2 fill #f2efe8
   group#numbers 0,0 410x146
     group#main-line 4,0 402x146
-      group#main-fit 288,25.6 114x108
-        text#value 54,86.4 0x0 "—" numbers 108 w300 right/baseline #f2efe8
-        text#unit 62,86.4 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+      group#main-fit 292,32 110x100
+        text#value 50,80 0x0 "—" numbers 100 w300 right/baseline #f2efe8
+        text#unit 58,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
