@@ -217,7 +217,7 @@ describe('the notice', () => {
   it('tells how much is lacking, and what reaches into the sides or is locked', () => {
     expect(
       said([
-        { name: 'Error', from: 1200, to: 1300, x: 0 },
+        { name: 'Error', from: 1200, to: 1300, x: 10 },
         { name: 'Combo', from: 1340, to: 1700, x: 50 },
         { name: 'PP', from: 1340, to: 1500, x: 700 },
         { name: 'Keys', from: 1400, to: 1500, locked: true },
