@@ -3,13 +3,13 @@ import type { PlatformAreasHost } from './monitor-header.ts';
 
 type KeptAreas = Pick<
   StudioLayout,
-  'platformAreas' | 'coveredSides' | 'customAreas' | 'setPlatformAreas' | 'setCustomAreas'
+  'platformAreas' | 'coveredArea' | 'customAreas' | 'setPlatformAreas' | 'setCustomAreas'
 >;
 
 export function platformAreasHost(layout: KeptAreas, draw: () => void): PlatformAreasHost {
   return {
     get: () => layout.platformAreas,
-    covered: () => layout.coveredSides,
+    covered: () => layout.coveredArea,
     set: (platforms) => {
       layout.setPlatformAreas(platforms);
       draw();

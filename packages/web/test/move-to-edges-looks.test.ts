@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS, shapeOfLayoutPreset } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { applyEdit, edgesPlan, elementClipsOf, lookKey } from '@ord/core/edit';
-import type { CoveredSides, EditTimeline, ElementClip } from '@ord/core/edit';
+import type { CoveredArea, EditTimeline, ElementClip } from '@ord/core/edit';
 import { boundsOverClip } from '../../core/src/edit/clip-bounds.ts';
-import { coveredSidesOf } from '../src/geometry/platform-areas.ts';
+import { coveredAreaOf } from '../src/geometry/platform-areas.ts';
 import { styleDefaultBox } from '../src/render/hud/hud-styles.ts';
 import { boundsOf } from '../src/studio/monitor/monitor-pick.ts';
 import { rectsOf, targetsOf } from './monitor-fixtures.ts';
@@ -16,12 +16,13 @@ const LOOKS = BUILTIN_LAYOUT_PRESETS.filter(
   (preset) => shapeOfLayoutPreset(preset) === 'vertical',
 ).map(({ name }) => name);
 const SHRINK = 'Shrink this layout';
-const AREAS: [string, CoveredSides][] = [
-  ['shorts', coveredSidesOf('shorts')!],
-  ['tiktok', coveredSidesOf('tiktok')!],
-  ['reels', coveredSidesOf('reels')!],
-  ['all', coveredSidesOf('all')!],
-  ['numbers of their own', { top: 150, bottom: 290, left: 10, right: 110 }],
+const OWN = 'numbers of their own';
+const AREAS: [string, CoveredArea][] = [
+  ['shorts', coveredAreaOf('shorts')!],
+  ['tiktok', coveredAreaOf('tiktok')!],
+  ['reels', coveredAreaOf('reels')!],
+  ['all', coveredAreaOf('all')!],
+  [OWN, { top: 150, bottom: 290, left: 0, right: 0 }],
 ];
 const SKIP: LayoutRect = { x: 780, y: 1500, width: 300, height: 420 };
 
@@ -40,7 +41,7 @@ const contextOf = (timeline: EditTimeline) => ({
   resolvedRects: boxesOf(timeline),
 });
 
-function pressed(timeline: EditTimeline, covered: CoveredSides): EditTimeline {
+function pressed(timeline: EditTimeline, covered: CoveredArea): EditTimeline {
   const result = applyEdit(timeline, { op: 'moveToEdges', covered }, contextOf(timeline));
   if (!result.ok) throw new Error(result.reason);
   return result.timeline;
@@ -66,14 +67,25 @@ function startOf(name: string): Promise<EditTimeline> {
 const ABOVE = ['map-info-1', 'player-info-1', 'health-1'];
 const BELOW = ['hit-error-1', 'combo-1', 'pp-1', 'accuracy-1', 'leaderboard-1'];
 
-describe.each(AREAS)('for %s', (_, covered) => {
+/** The elements of the built-in looks that are still to move out of what the platforms cover. */
+const WAITING: Readonly<Record<string, readonly string[]>> = {
+  'Arc Vertical': [...ABOVE, 'pp-1', 'leaderboard-1'],
+  'Block Vertical': ['pp-1', 'accuracy-1'],
+  'Hairline Vertical': [...ABOVE, 'pp-1', 'accuracy-1'],
+  'Arcade Vertical': [...ABOVE, 'pp-1', 'accuracy-1'],
+  'Riso Vertical': [...ABOVE, 'hit-error-1', 'pp-1', 'leaderboard-1'],
+  'Visor Vertical': [...ABOVE, 'hit-error-1', 'pp-1', 'leaderboard-1'],
+  'Facet Vertical': [...ABOVE, 'hit-error-1', 'pp-1', 'leaderboard-1'],
+};
+
+describe.each(AREAS)('for %s', (area, covered) => {
   it.each(LOOKS)('%s has both groups on the lines', async (name) => {
     const before = await startOf(name);
     const plan = edgesPlan(before, covered, boxesOf(before));
     expect(plan).toMatchObject({
       stays: ['strain-graph-1'],
       locked: [],
-      beside: [],
+      beside: area === OWN ? [] : WAITING[name],
       tooTall: { above: null, below: null },
     });
     const after = pressed(before, covered);
@@ -95,10 +107,27 @@ describe.each(AREAS)('for %s', (_, covered) => {
     expect(() => pressed(after, covered)).toThrow('Already at the edges');
   });
 
+  it('a column wholly among the buttons is there on purpose, one that sticks out is named', async () => {
+    const besideAt = async (x: number): Promise<readonly string[]> => {
+      const timeline = structuredClone(await startOf(LOOKS[0]!));
+      clip(timeline, 'combo-1').transform.rect = { x, y: 1180, width: 104, height: 300 };
+      return edgesPlan(timeline, covered, boxesOf(timeline)).beside;
+    };
+    expect(await besideAt(904)).not.toContain('combo-1');
+    if (area !== OWN) expect(await besideAt(870)).toContain('combo-1');
+  });
+
   it('a picture made smaller keeps its elements, and its texts go to the lines', async () => {
     const before = await startOf(SHRINK);
     const plan = edgesPlan(before, covered, boxesOf(before));
-    expect([...plan.moves.keys()]).toEqual(['vertical-title-text', 'vertical-player-text']);
+    // The title starts where the tallest cover ends.
+    const title = covered.top === 230 ? [] : ['vertical-title-text'];
+    expect([...plan.moves.keys()]).toEqual([...title, 'vertical-player-text']);
+    expect(plan).toMatchObject({
+      stays: [],
+      beside: [],
+      tooTall: { above: null, below: null },
+    });
     const after = pressed(before, covered);
     expect(drawn(after, 'vertical-title-text').top).toBeCloseTo(covered.top, 6);
     expect(drawn(after, 'vertical-player-text').bottom).toBeCloseTo(1920 - covered.bottom, 6);

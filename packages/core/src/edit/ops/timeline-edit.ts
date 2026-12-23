@@ -32,7 +32,7 @@ import type {
   VideoTransition,
   StoryboardFrameChoice,
 } from '../edit-timeline.ts';
-import type { CoveredSides } from '../covered-sides.ts';
+import type { CoveredArea } from '../covered-sides.ts';
 import type { PlayFacts } from '../play-facts.ts';
 import type { AssetRef } from '../../asset-refs.ts';
 import type { MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
@@ -411,7 +411,7 @@ export type TimelineEdit =
    * Move what is above and below the play of a vertical video, each side as one, to the edges of
    * what `covered` leaves free (`edgesPlan`): once, each clip its own position.
    */
-  | { op: 'moveToEdges'; covered: CoveredSides };
+  | { op: 'moveToEdges'; covered: CoveredArea };
 
 /** What an edit needs besides the time line. */
 export interface EditContext {

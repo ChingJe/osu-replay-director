@@ -1,7 +1,7 @@
 /** The safe areas of the monitor: the title and action areas of a 16:9 video, what the platforms cover of a 9:16 one. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FrameShape } from '@ord/core';
-import { COVERED_BY_ANY, coveredSidesOf } from '../src/geometry/platform-areas.ts';
+import { COVERED_BY_ANY, coveredAreaOf } from '../src/geometry/platform-areas.ts';
 import type { PlatformAreas } from '../src/geometry/platform-areas.ts';
 import { snapLines, frameLines } from '../src/geometry/snapping.ts';
 import { DEFAULT_STUDIO_LAYOUT } from '../src/prefs/studio-layout-prefs.ts';
@@ -23,7 +23,7 @@ function monitor(shape: FrameShape, platforms: PlatformAreas) {
   const host = new FakeElement('div');
   const view = new MonitorView(host as never, {
     shape: () => video.shape,
-    coveredSides: () => coveredSidesOf(video.platforms),
+    coveredArea: () => coveredAreaOf(video.platforms),
   });
   const layer = host.querySelector('[data-studio="safe-areas"]')!;
   return {
@@ -68,34 +68,41 @@ describe('the safe areas drawn over the picture', () => {
     view.drawSafeAreas();
     expect(layer.hidden).toBe(false);
     expect(shapes(1080, 1920)).toEqual([
-      [0, 0, 1080, 120],
-      [0, 1620, 1080, 300],
-      [984, 120, 96, 1500],
+      [0, 0, 1080, 185],
+      [0, 1610, 1080, 310],
+      [0, 185, 55, 1425],
+      [1025, 185, 55, 1425],
+      [900, 940, 125, 670],
     ]);
     video.platforms = 'tiktok';
     view.drawSafeAreas();
     expect(shapes(1080, 1920)).toEqual([
-      [0, 0, 1080, 108],
-      [0, 1600, 1080, 320],
-      [0, 108, 60, 1492],
-      [960, 108, 120, 1492],
+      [0, 0, 1080, 220],
+      [0, 1630, 1080, 290],
+      [0, 220, 45, 1410],
+      [1035, 220, 45, 1410],
+      [890, 790, 145, 840],
     ]);
     video.platforms = 'reels';
     view.drawSafeAreas();
     expect(shapes(1080, 1920)).toEqual([
-      [0, 0, 1080, 210],
-      [0, 1610, 1080, 310],
-      [996, 210, 84, 1400],
+      [0, 0, 1080, 230],
+      [0, 1590, 1080, 330],
+      [0, 230, 60, 1360],
+      [1020, 230, 60, 1360],
+      [880, 830, 140, 760],
     ]);
-    // Everything any of them covers: free are x 60–960 and y 210–1600.
+    // Everything any of them covers: free are x 60–1020 and y 230–1590, but for the buttons.
     video.platforms = 'all';
     view.drawSafeAreas();
     expect(shapes(1080, 1920)).toEqual([
-      [0, 0, 1080, 210],
-      [0, 1600, 1080, 320],
-      [0, 210, 60, 1390],
-      [960, 210, 120, 1390],
+      [0, 0, 1080, 230],
+      [0, 1590, 1080, 330],
+      [0, 230, 60, 1360],
+      [1020, 230, 60, 1360],
+      [880, 790, 140, 800],
     ]);
+    expect(COVERED_BY_ANY.buttons).toEqual({ left: 880, top: 790, bottom: 1920 });
     video.platforms = 'off';
     view.drawSafeAreas();
     expect(layer.hidden).toBe(true);
@@ -114,26 +121,28 @@ describe('the safe areas drawn over the picture', () => {
     video.shape = 'vertical';
     view.drawSafeAreas();
     expect(layer.querySelectorAll('.studio-safe__area')).toHaveLength(0);
-    expect(layer.querySelectorAll('.studio-safe__covered')).toHaveLength(3);
+    expect(layer.querySelectorAll('.studio-safe__covered')).toHaveLength(5);
   });
 });
 
 describe('the lines of a vertical frame', () => {
   it('are its edges, its middle and the edges of what the platform leaves free', () => {
-    expect(snapLines([], frameLines('vertical', coveredSidesOf('tiktok')))).toEqual({
-      x: [0, 540, 1080, 60, 960],
-      y: [0, 960, 1920, 108, 1600],
+    expect(snapLines([], frameLines('vertical', coveredAreaOf('tiktok')))).toEqual({
+      x: [0, 540, 1080, 45, 1035],
+      y: [0, 960, 1920, 220, 1630],
+      partOfX: [{ at: 890, top: 790, bottom: 1920 }],
     });
-    expect(frameLines('vertical', coveredSidesOf('reels'))).toEqual({
-      x: [0, 540, 1080, 0, 996],
-      y: [0, 960, 1920, 210, 1610],
+    expect(frameLines('vertical', coveredAreaOf('reels'))).toEqual({
+      x: [0, 540, 1080, 60, 1020],
+      y: [0, 960, 1920, 230, 1590],
+      partOfX: [{ at: 880, top: 830, bottom: 1860 }],
     });
   });
 
   it('are those of all the platforms while none is shown, as the horizontal ones hold unseen', () => {
     expect(frameLines('vertical', null)).toEqual(frameLines('vertical', COVERED_BY_ANY));
     expect(frameLines('horizontal', null)).toEqual(
-      frameLines('horizontal', coveredSidesOf('shorts')),
+      frameLines('horizontal', coveredAreaOf('shorts')),
     );
   });
 });
@@ -182,7 +191,7 @@ describe('the platform chosen', () => {
       surface: { alphaAt: () => 1, textLines: () => null },
       playhead: () => T,
       rows: { selection: {} as never, at: () => null },
-      coveredSides: () => coveredSidesOf(platforms),
+      coveredArea: () => coveredAreaOf(platforms),
     });
     const frame = studioMonitor.layer.querySelector(
       '[data-studio="monitor"]',
@@ -202,19 +211,19 @@ describe('the platform chosen', () => {
       };
       for (const listener of frame.listeners.get(type) ?? []) listener(event as never);
     };
-    /** Drags an element whose bottom edge is at y 900 to y 1602 and gives the level guides it shows. */
-    const guidesOfDrag = (): (string | undefined)[] => {
+    /** Drags an element so that its bottom edge, at y 900, is at `bottom`: the level guides it shows. */
+    const guidesOfDrag = (bottom: number): (string | undefined)[] => {
       fire('pointerdown', 250, 850);
-      fire('pointermove', 250, 1552);
+      fire('pointermove', 250, bottom - 50);
       const shown = allOf(host, '.studio-guide--y').map(({ style }) => style.top);
       expect(studioMonitor.cancel()).toBe(true);
       return shown;
     };
-    expect(guidesOfDrag()).toEqual([]);
+    expect(guidesOfDrag(1632)).toEqual([]);
     platforms = 'tiktok';
-    expect(guidesOfDrag()).toEqual(['1600px']);
+    expect(guidesOfDrag(1632)).toEqual(['1630px']);
     platforms = 'off';
-    expect(guidesOfDrag()).toEqual(['1600px']);
+    expect(guidesOfDrag(1592)).toEqual(['1590px']);
     studioMonitor.dispose();
   });
 });

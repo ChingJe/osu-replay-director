@@ -5,7 +5,7 @@
  */
 
 import type { FrameShape } from '@ord/core';
-import type { CoveredSides, FramePlan } from '@ord/core/edit';
+import type { CoveredArea, FramePlan } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { PLATFORM_AREAS } from '../../geometry/platform-areas.ts';
 import type { PlatformAreas } from '../../geometry/platform-areas.ts';
@@ -67,7 +67,7 @@ const FIT_STEPS = [
 export interface PlatformAreasHost extends CustomAreasHost {
   get(): PlatformAreas;
   /** What they cover; null while they are off. */
-  covered(): CoveredSides | null;
+  covered(): CoveredArea | null;
   set(platforms: PlatformAreas): void;
 }
 
@@ -153,7 +153,7 @@ export class MonitorHeader {
       options: PLATFORM_AREAS,
       value: platformAreas.get(),
       small: true,
-      tip: 'Shades what the platform’s own buttons and text cover on a phone (an estimate)',
+      tip: 'Shades what a phone cuts off, and what the platform’s text and buttons cover',
       name: 'platform-areas',
       panel: { value: 'custom', element: custom.element },
       onChange: (value) => {

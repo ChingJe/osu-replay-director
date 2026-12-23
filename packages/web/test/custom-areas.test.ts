@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import type { CoveredSides } from '@ord/core/edit';
-import { COVERED_BY_ANY, coveredSidesOf } from '../src/geometry/platform-areas.ts';
+import { coveredAreaOf } from '../src/geometry/platform-areas.ts';
 import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from '../src/prefs/studio-layout-prefs.ts';
 import type { StudioLayoutPrefs } from '../src/prefs/studio-layout-prefs.ts';
 import { MonitorHeader } from '../src/studio/monitor/monitor-header.ts';
@@ -51,7 +51,7 @@ function opened(more: Partial<StudioLayoutPrefs> = {}) {
   const picture = new FakeElement('div');
   const view = new MonitorView(picture as never, {
     shape: () => 'vertical',
-    coveredSides: () => layout.coveredSides,
+    coveredArea: () => layout.coveredArea,
   });
   const header = new MonitorHeader({
     zoom: {
@@ -110,13 +110,16 @@ function opened(more: Partial<StudioLayoutPrefs> = {}) {
 
 describe('choosing Custom', () => {
   it.each([
-    ['off', COVERED_BY_ANY],
-    ['tiktok', coveredSidesOf('tiktok')],
+    ['off', { top: 230, bottom: 330, left: 60, right: 200 }],
+    ['shorts', { top: 185, bottom: 310, left: 55, right: 180 }],
+    ['tiktok', { top: 220, bottom: 290, left: 45, right: 190 }],
+    ['reels', { top: 230, bottom: 330, left: 60, right: 200 }],
+    ['all', { top: 230, bottom: 330, left: 60, right: 200 }],
   ] as const)('starts from %s the first time', (before, sides) => {
     const { layout, save } = layoutOf({ platformAreas: before });
     layout.setPlatformAreas('custom');
     expect(layout.customAreas).toEqual(sides);
-    expect(layout.coveredSides).toEqual(sides);
+    expect(layout.coveredArea).toEqual(sides);
     expect(save).toHaveBeenCalledWith({
       ...DEFAULT_STUDIO_LAYOUT,
       platformAreas: 'custom',
@@ -127,9 +130,9 @@ describe('choosing Custom', () => {
   it('has its own numbers again after another platform', () => {
     const { layout } = layoutOf({ platformAreas: 'custom', customAreas: MINE });
     layout.setPlatformAreas('reels');
-    expect(layout.coveredSides).toEqual(coveredSidesOf('reels'));
+    expect(layout.coveredArea).toEqual(coveredAreaOf('reels'));
     layout.setPlatformAreas('custom');
-    expect(layout.coveredSides).toEqual(MINE);
+    expect(layout.coveredArea).toEqual(MINE);
   });
 
   it('leaves the list open, with the four numbers under the options', () => {
@@ -138,8 +141,7 @@ describe('choosing Custom', () => {
     menu.choose('custom');
     expect([menu.isOpen(), menu.fieldsShown()]).toEqual([true, true]);
     expect(menu.expanded()).toBe('true');
-    const { top, bottom, left, right } = coveredSidesOf('shorts')!;
-    expect(menu.values()).toEqual([top, bottom, left, right].map(String));
+    expect(menu.values()).toEqual(['185', '310', '55', '180']);
     menu.choose('shorts');
     expect([menu.isOpen(), menu.fieldsShown()]).toEqual([false, false]);
   });
@@ -154,7 +156,7 @@ describe('the four numbers', () => {
     menu.type('bottom', '-5');
     menu.type('left', '12.6');
     menu.type('right', '9999');
-    expect(menu.layout.coveredSides).toEqual({ top: 800, bottom: 0, left: 13, right: 400 });
+    expect(menu.layout.coveredArea).toEqual({ top: 800, bottom: 0, left: 13, right: 400 });
     expect(menu.values()).toEqual(['800', '0', '13', '400']);
   });
 
@@ -162,7 +164,7 @@ describe('the four numbers', () => {
     const menu = opened(custom);
     menu.type('top', '');
     expect(menu.values()[0]).toBe('100');
-    expect(menu.layout.coveredSides).toEqual(MINE);
+    expect(menu.layout.coveredArea).toEqual(MINE);
   });
 
   it('keep the keys typed in them, and Tab goes through them before it closes the list', () => {
@@ -196,7 +198,7 @@ describe('what follows the choice', () => {
     const menu = opened();
     expect([menu.shaded(), menu.moveTip()]).toEqual([null, NO_PLATFORM]);
     menu.choose('shorts');
-    expect(menu.shaded()).toBe(`${(120 / 1920) * 100}%`);
+    expect(menu.shaded()).toBe(`${(185 / 1920) * 100}%`);
     expect(menu.moveTip()).not.toBe(NO_PLATFORM);
     menu.choose('off');
     expect([menu.shaded(), menu.moveTip()]).toEqual([null, NO_PLATFORM]);

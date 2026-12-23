@@ -7,7 +7,7 @@
 import { REFERENCE_FRAMES } from '@ord/core';
 import type { FrameShape, LayoutRect } from '@ord/core';
 import { freeArea } from '@ord/core/edit';
-import type { CoveredSides } from '@ord/core/edit';
+import type { CoveredArea } from '@ord/core/edit';
 import { COVERED_BY_ANY } from './platform-areas.ts';
 
 /**
@@ -27,10 +27,29 @@ export function safeRect(fraction: number, frame: Readonly<LayoutRect>): LayoutR
   return { x: (frame.width - width) / 2, y: (frame.height - height) / 2, width, height };
 }
 
+export interface Reach {
+  readonly top: number;
+  readonly bottom: number;
+}
+
 /** Lines a box snaps to: vertical lines at `x`, horizontal ones at `y`. */
 export interface SnapLines {
   readonly x: readonly number[];
   readonly y: readonly number[];
+  /** Vertical lines for the boxes that reach into their height only. */
+  readonly partOfX?: readonly (Reach & { readonly at: number })[];
+}
+
+/** `reachAt`: the box's reach once it is on the line at `x`. */
+export function linesAcross(
+  { x, partOfX = [] }: SnapLines,
+  reachAt: (x: number) => Reach,
+): readonly number[] {
+  const near = partOfX.filter((line) => {
+    const { top, bottom } = reachAt(line.at);
+    return bottom > line.top && top < line.bottom;
+  });
+  return [...x, ...near.map(({ at }) => at)];
 }
 
 /** A line a box landed on, to draw as a guide. */
@@ -44,21 +63,23 @@ export const SNAP_DISTANCE = 8;
 
 /**
  * The lines of the reference frame of `shape` and of its safe areas, shown or not: in a vertical
- * one the edges of what `covered` leaves free, or all the platforms while it is null.
+ * one the edges of what `covered` leaves free, or all the platforms while it is null, and the left
+ * edge of its buttons.
  */
-export function frameLines(shape: FrameShape, covered: CoveredSides | null): SnapLines {
+export function frameLines(shape: FrameShape, covered: CoveredArea | null): SnapLines {
   const frame = REFERENCE_FRAMES[shape];
   const x: number[] = [0, frame.width / 2, frame.width];
   const y: number[] = [0, frame.height / 2, frame.height];
+  const area = shape === 'vertical' ? (covered ?? COVERED_BY_ANY) : null;
   const safe =
-    shape === 'vertical'
-      ? [freeArea(covered ?? COVERED_BY_ANY)]
-      : SAFE_AREAS.map(({ fraction }) => safeRect(fraction, frame));
+    area === null ? SAFE_AREAS.map(({ fraction }) => safeRect(fraction, frame)) : [freeArea(area)];
   for (const rect of safe) {
     x.push(rect.x, rect.x + rect.width);
     y.push(rect.y, rect.y + rect.height);
   }
-  return { x, y };
+  if (area?.buttons === undefined) return { x, y };
+  const { left, top, bottom } = area.buttons;
+  return { x, y, partOfX: [{ at: left, top, bottom }] };
 }
 
 /** The lines of the frame (`frame`) and of `others` (the other elements' boxes). */
@@ -69,7 +90,7 @@ export function snapLines(others: readonly Readonly<LayoutRect>[], frame: SnapLi
     x.push(rect.x, rect.x + rect.width / 2, rect.x + rect.width);
     y.push(rect.y, rect.y + rect.height / 2, rect.y + rect.height);
   }
-  return { x, y };
+  return { ...frame, x, y };
 }
 
 /**
@@ -97,7 +118,10 @@ function nearest(
 }
 
 /** The guides a box shows: every line one of its edges or its centre lies on. */
-function guidesOf(rect: Readonly<LayoutRect>, lines: SnapLines): Guide[] {
+function guidesOf(
+  rect: Readonly<LayoutRect>,
+  lines: { readonly x: readonly number[]; readonly y: readonly number[] },
+): Guide[] {
   const on = (value: number, list: readonly number[]): number[] =>
     list.filter((line) => Math.abs(line - value) < 0.01);
   const xs = new Set<number>();
@@ -114,19 +138,20 @@ function guidesOf(rect: Readonly<LayoutRect>, lines: SnapLines): Guide[] {
   ];
 }
 
-/** `rect` moved onto the nearest lines within `distance` on each axis, and its guides. */
+/**
+ * `rect` moved onto the nearest lines within `distance` on each axis, and its guides. `reachOf`:
+ * how far down goes what `rect`, moved up or down already, stands for.
+ */
 export function snapMove(
   rect: Readonly<LayoutRect>,
   lines: SnapLines,
   distance = SNAP_DISTANCE,
+  reachOf: (moved: LayoutRect) => Reach = ({ y, height }) => ({ top: y, bottom: y + height }),
 ): { rect: LayoutRect; guides: Guide[] } {
-  const x = nearest([rect.x, rect.x + rect.width / 2, rect.x + rect.width], lines.x, distance);
   const y = nearest([rect.y, rect.y + rect.height / 2, rect.y + rect.height], lines.y, distance);
-  const snapped = {
-    x: rect.x + (x?.shift ?? 0),
-    y: rect.y + (y?.shift ?? 0),
-    width: rect.width,
-    height: rect.height,
-  };
-  return { rect: snapped, guides: guidesOf(snapped, lines) };
+  const moved = { ...rect, y: rect.y + (y?.shift ?? 0) };
+  const across = linesAcross(lines, () => reachOf(moved));
+  const x = nearest([rect.x, rect.x + rect.width / 2, rect.x + rect.width], across, distance);
+  const snapped = { ...moved, x: rect.x + (x?.shift ?? 0) };
+  return { rect: snapped, guides: guidesOf(snapped, { x: across, y: lines.y }) };
 }
