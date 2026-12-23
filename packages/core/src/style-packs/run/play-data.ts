@@ -30,6 +30,8 @@ export interface PackEvent {
   readonly time: number;
   /** What the event carries (`event.lost` of a combo break). */
   readonly data: Item;
+  /** Ms of `time` per real ms from the event on; absent: the play's own (`clockRate`). */
+  readonly rate?: number;
 }
 
 /** A number over time: it is `initial` until the first entry, then each entry's value in turn. */
@@ -216,10 +218,15 @@ export class PackPlayData {
     return list[partitionPoint(list.length, (index) => list[index]!.time <= time) - 1] ?? null;
   }
 
+  /** Real ms from `event` to `time`. */
+  elapsed(event: Readonly<PackEvent>, time: number): number {
+    return (time - event.time) / (event.rate ?? this.clockRate);
+  }
+
   /** Real ms since event `name` last happened; null when it has not. */
   since(name: string, time: number): number | null {
     const event = this.lastEvent(name, time);
-    return event === null ? null : (time - event.time) / this.clockRate;
+    return event === null ? null : this.elapsed(event, time);
   }
 
   /** The number `name` has at `time`; null for a number without a history. */

@@ -146,7 +146,7 @@ export class PlaceCheck {
           height: Math.max(box.height, box.minHeight ?? 0),
         };
         scope.time = time;
-        scope.play = scenePlayData(clock.exitAt);
+        scope.play = scenePlayData(clock);
         scope.beginFrame();
         return JSON.stringify(
           evaluateFrame(program, scope, ESTIMATED_MEASURER, {

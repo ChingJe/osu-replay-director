@@ -564,7 +564,11 @@ const EVENT_LIST: Readonly<Record<string, EventSpec>> = {
     need: 'keys',
   },
   'scene.enter': { description: 'The scene starts.', scenes: true },
-  'scene.exit': { description: 'The scene ends.', scenes: true },
+  'scene.exit': {
+    description:
+      'The card starts to fade out, 400 ms before the end of the scene unless the pack’s `scene` says another `out`. The animations it starts and `since(scene.exit)` run in real ms, as the fade does, also in a scene whose own time runs faster.',
+    scenes: true,
+  },
 };
 
 export const EVENTS: Readonly<Record<string, EventInfo>> = dict(

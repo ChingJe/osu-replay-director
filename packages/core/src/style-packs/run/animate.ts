@@ -27,16 +27,16 @@ export function animationState(
 ): AnimationState | null {
   const duration = animation.duration(scope);
   if (typeof duration !== 'number' || !(duration > 0)) return null;
-  const rate = scope.play?.clockRate ?? 1;
+  const { play } = scope;
   if (animation.on === null) {
     if (animation.condition?.(scope) !== true) return null;
-    const clock = scope.time / rate;
+    const clock = scope.time / (play?.clockRate ?? 1);
     return { progress: (((clock % duration) + duration) % duration) / duration, event: null };
   }
-  const event = scope.play?.lastEvent(animation.on, scope.time) ?? null;
-  if (event === null) return null;
+  const event = play?.lastEvent(animation.on, scope.time) ?? null;
+  if (play === null || event === null) return null;
   const delay = animation.delay?.(scope);
-  const elapsed = (scope.time - event.time) / rate - (typeof delay === 'number' ? delay : 0);
+  const elapsed = play.elapsed(event, scope.time) - (typeof delay === 'number' ? delay : 0);
   if (elapsed < 0 || elapsed >= duration * animation.iterations) return null;
   return { progress: (elapsed / duration) % 1, event: event.data };
 }

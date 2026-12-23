@@ -396,7 +396,7 @@ keyframes they start.
 | `key.down` | A key went down. | `key` (number): Which key: 1 or 2. | `keys` | every element |
 | `key.up` | A key came up. | `key` (number): Which key: 1 or 2. | `keys` | every element |
 | `scene.enter` | The scene starts. | - | - | scenes only |
-| `scene.exit` | The scene ends. | - | - | scenes only |
+| `scene.exit` | The card starts to fade out, 400 ms before the end of the scene unless the pack’s `scene` says another `out`. The animations it starts and `since(scene.exit)` run in real ms, as the fade does, also in a scene whose own time runs faster. | - | - | scenes only |
 
 ## Theme
 
