@@ -1,6 +1,6 @@
 /**
- * The detail panel's Auto tab: the mods Auto plays the selected difficulty with (EZ, HT, NF,
- * HR, HD, DT, NC, FL; conflicting ones replace each other), the speed of DT, NC or HT, what the
+ * The detail panel's Auto tab: the mods Auto plays the selected difficulty with (EZ, HD, DT,
+ * NC, HT, HR, FL, NF; conflicting ones replace each other), the speed of DT, NC or HT, what the
  * settings become under them (higher in one colour, lower in another), and the cursor style.
  * The natural cursor's own options are set in the player.
  */

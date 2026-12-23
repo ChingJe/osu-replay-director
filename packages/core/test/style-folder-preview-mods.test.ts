@@ -58,14 +58,14 @@ describe('the states with a heavy set of mods', () => {
         .values;
     expect(values('heavy-mods')['token.grade']).toBe('S');
     expect(values('long-caption')['token.grade']).toBe('A');
-    expect(values('heavy-mods')['token.caption']).toBe('#1 {DT(1.37x)HRFLHDSDTDSO} FC');
-    expect(values('long-caption')['token.caption']).toBe('#100 {DT(1.37x)HRFLHDSDTDSO} 999x');
+    expect(values('heavy-mods')['token.caption']).toBe('#1 {HDDT(1.37x)HRFLSOSDTD} FC');
+    expect(values('long-caption')['token.caption']).toBe('#100 {HDDT(1.37x)HRFLSOSDTD} 999x');
   });
 
   it('are named in the guide with the caption each writes', () => {
     const guide = guideText('style');
-    expect(guide).toContain('`#100 DT(1.37x)HRFLHDSDTDSO 999x` in `long-caption`');
-    expect(guide).toMatch(/\| `play\.mods\.text` \|.*\| `DT\(1\.37x\) HR FL HD SD TD SO` \|/);
+    expect(guide).toContain('`#100 HDDT(1.37x)HRFLSOSDTD 999x` in `long-caption`');
+    expect(guide).toMatch(/\| `play\.mods\.text` \|.*\| `HD DT\(1\.37x\) HR FL SO SD TD` \|/);
   });
 });
 

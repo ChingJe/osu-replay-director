@@ -7,6 +7,7 @@ import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { PackPlayData } from '../src/style-packs/run/play-data.ts';
 import type { PackEvent, ValueTrack } from '../src/style-packs/run/play-data.ts';
 import { compilePack } from '../src/style-packs/run/program.ts';
+import type { PackProgram } from '../src/style-packs/run/program.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
@@ -53,9 +54,21 @@ export function playData(
   );
 }
 
+const programs = new WeakMap<StylePackManifest, PackProgram>();
+
+/** The program of `manifest`, compiled once, as the application does it. */
+export function programOf(manifest: StylePackManifest): PackProgram {
+  let program = programs.get(manifest);
+  if (program === undefined) {
+    program = compilePack(manifest);
+    programs.set(manifest, program);
+  }
+  return program;
+}
+
 /** The frame of `manifest` with `input`. */
 export function frameOf(manifest: StylePackManifest, input: FrameInput = {}): FrameNode[] {
-  const program = compilePack(manifest);
+  const program = programOf(manifest);
   const scope = new FrameScope(program.vars);
   scope.values = new Map(Object.entries(input.values ?? {}));
   scope.params = new Map(Object.entries(input.params ?? {}));

@@ -69,7 +69,7 @@ Select a beatmap to see its difficulties in the detail panel. Under them:
 
 Auto has three cursor styles. **Natural** moves like a human player, **lazer** moves like
 osu!lazer's Auto, and **Dancer** moves in curves between the objects. In the Auto tab you also choose
-the mods Auto plays with (EZ, HT, NF, HR, HD, DT, NC and FL) and, for DT, NC and HT, the speed.
+the mods Auto plays with (EZ, HD, DT, NC, HT, HR, FL and NF) and, for DT, NC and HT, the speed.
 Mods that cannot go together replace each other: EZ and HR, and DT, NC and HT. The
 choices are remembered. They are the defaults: a new project takes them when it is made and from
 then on keeps its own mods and cursor (see [Playback](/guide/playback#skin-and-cursor)). A difficulty

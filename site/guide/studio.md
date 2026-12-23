@@ -379,9 +379,9 @@ has been missed; **Best notch** and **FC tag** turn those two off. The Arc look 
 **Histogram** (the hit error) shows every hit of the play from early to late. The built-in layout
 presets use none of them.
 
-The **Mods** element writes the mods of the play, one mark each in the order the game lists them, and
-after them the speed (`1.30×`) when the play's speed mod runs at a rate of its own. It draws nothing
-for a play with no mods (no "NM"), and no speed when it is the usual one of the speed mod. **Speed**
+The **Mods** element writes the mods of the play, one mark each in the order players write them (HDDTHR), and
+after the speed mod its speed (`1.30×`) when that is not the usual one. It draws nothing
+for a play with no mods (no "NM"). **Speed**
 turns the speed off, and **Align** (Left, Center or Right; Right by default) says which edge of its
 box the marks keep. A clip that has a skin chosen under **Mod icons** draws that skin's icons
 instead of the marks; a mod the skin has no icon for keeps a mark of the style's own. A row wider

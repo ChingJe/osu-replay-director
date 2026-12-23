@@ -10,6 +10,7 @@
  * it is open, so that a thumb being dragged or a field being typed in keeps going.
  */
 
+import { acronymsInWrittenOrder } from '@ord/core';
 import { el } from '../../dom.ts';
 import {
   BEATMAP_SOURCES,
@@ -276,7 +277,7 @@ export class FilterPanel {
           el(
             'div',
             { class: 'fmods' },
-            MOD_FILTER_ACRONYMS.map((acronym) => {
+            acronymsInWrittenOrder(MOD_FILTER_ACRONYMS).map((acronym) => {
               const button = el('button', {
                 class: `fmod mod mod--${acronym}`,
                 text: acronym,

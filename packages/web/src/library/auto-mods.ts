@@ -14,7 +14,7 @@ import {
 } from '@ord/core';
 import type { AppliedMod } from '@ord/core';
 
-/** The mods Auto offers, in the Auto tab's order. */
+/** The mods Auto offers. */
 export const AUTO_MOD_ACRONYMS = ['EZ', 'HT', 'NF', 'HR', 'HD', 'DT', 'NC', 'FL'] as const;
 export type AutoModAcronym = (typeof AUTO_MOD_ACRONYMS)[number];
 

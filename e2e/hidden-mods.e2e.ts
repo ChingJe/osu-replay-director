@@ -27,7 +27,7 @@ let page: Page;
 
 const ROW = '[data-studio="inspector"] [data-prop="hiddenMods"]';
 const button = (mod: string): string => `${ROW} [data-hide-mod="${mod}"]`;
-const MODS = ['NM', 'EZ', 'NF', 'HT', 'HR', 'SD', 'PF', 'DT', 'NC', 'HD', 'FL', 'SO'];
+const MODS = ['NM', 'EZ', 'HD', 'DT', 'NC', 'HT', 'HR', 'FL', 'NF', 'SO', 'SD', 'PF'];
 
 /** The cards of one scene on a saved time line, in time order. */
 function cardsOf(timeline: EditTimeline, scene: string): SceneClip[] {

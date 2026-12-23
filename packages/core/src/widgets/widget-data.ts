@@ -221,6 +221,8 @@ export interface LeaderboardRow {
    * only the acronym, and a skin's icon would hide the rate, so those mods have none. Absent: none.
    */
   rateMods?: string[];
+  /** The clock rate the mods run at when it is one of their own (`rateMods`). Absent: the usual one. */
+  rate?: number;
   /** The website's grade of the score; the live row's grade so far (`F` once it failed). */
   grade: ReplayGrade;
   /** The live row of the play being shown. */

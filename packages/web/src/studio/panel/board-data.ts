@@ -20,8 +20,9 @@ import {
   MAX_LEADERBOARD_REQUESTS,
   MODS_MODE_LABELS,
   MODS_OPTION_KEYS,
+  acronymsInWrittenOrder,
   boardQueryFromOptions,
-  combinationName,
+  combinationLabel,
   combinationOf,
   combinationRefusal,
   combinationRequests,
@@ -387,7 +388,7 @@ function combinationRows(
       'data-tip': 'No mods. Clears the other picks.',
     },
   });
-  const buttons = COMBINATION_MODS.map((mod) =>
+  const buttons = acronymsInWrittenOrder(COMBINATION_MODS).map((mod) =>
     el('button', {
       class: 'btn btn--sm studio-scene',
       text: mod,
@@ -409,7 +410,7 @@ function combinationRows(
     for (const button of buttons) {
       button.setAttribute('aria-pressed', String(picks.has(button.dataset.mod!)));
     }
-    current.textContent = combinationName(combination);
+    current.textContent = combinationLabel(modsOfCombination(combination));
     const refusal = combinationRefusal(filter, combination);
     add.disabled = refusal !== null;
     if (refusal === null) add.dataset.tip = 'Add this combination to the list.';
@@ -446,12 +447,14 @@ function combinationRows(
     : filter.combos.length === 0
       ? [el('div', { class: 'studio-note', text: 'No combinations' })]
       : filter.combos.map((combination) => {
-          const requests = combinationRequests(filter, modsOfCombination(combination));
+          const mods = modsOfCombination(combination);
+          const name = combinationLabel(mods);
+          const requests = combinationRequests(filter, mods);
           const remove = el('button', {
             class: 'icon-btn icon-btn--sm',
             attrs: {
               type: 'button',
-              'aria-label': `Remove ${combinationName(combination)}`,
+              'aria-label': `Remove ${name}`,
               'data-tip': 'Remove',
               'data-studio': 'leaderboard-remove',
             },
@@ -469,11 +472,11 @@ function combinationRows(
               class: 'studio-combo',
               attrs: {
                 'data-combo': combination === '' ? 'NM' : combination,
-                'data-tip': requests.map((mods) => mods.join('')).join(', '),
+                'data-tip': requests.map(combinationLabel).join(', '),
               },
             },
             [
-              el('span', { class: 'studio-combo__name', text: combinationName(combination) }),
+              el('span', { class: 'studio-combo__name', text: name }),
               el('span', { class: 'studio-combo__count', text: requestsText(requests.length) }),
               remove,
             ],

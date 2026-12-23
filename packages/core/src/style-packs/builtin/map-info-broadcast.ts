@@ -16,6 +16,7 @@ import {
   plateNodes,
   starPoints,
   themeLabel,
+  withSpeed,
 } from './shared.ts';
 
 /** The layout in pixels: the band, the items' labels and values, the picture in the middle. */
@@ -105,7 +106,7 @@ const SHARED_ROOM = `box.width / 2 - ${BAR.middleGap + MODS.before + MODS.x}`;
 /**
  * The widths the mods and the global rank are reckoned to want at full size, in the numbers font
  * both are written in: an acronym of two capitals with its gap (an icon is about as wide), the
- * speed after them, and a letter of the rank (its digits, `#` and commas). Only their ratio counts.
+ * speed after its mod, and a letter of the rank (its digits, `#` and commas). Only their ratio counts.
  * The rank keeps at least `rankLeast` of what it wants, so that it stays readable beside many mods.
  */
 const WANTS = { acronym: 29, speed: 48, rankLetter: 13.5, rankLeast: 0.75 } as const;
@@ -141,12 +142,11 @@ const MODS_COLUMN = 'var(--modsColumn)';
  */
 const GLOBAL_ROOM = `${MODS_SHOWN} ? ${SHARED_ROOM} - ${MODS_COLUMN} : box.width`;
 
-/** The speed after the mods, as the bar writes it, `height` high from the top of the row. */
+/** The speed after the mod that sets it, as the bar writes it, `height` high from the top of the row. */
 function speedText(id: string, height: number): StyleNode {
   return {
     type: 'text',
     id,
-    visible: OWN_SPEED,
     text: SPEED_TEXT,
     x: 0,
     y: height / 2,
@@ -159,8 +159,8 @@ function speedText(id: string, height: number): StyleNode {
 }
 
 /**
- * The mods of the play right of the BPM: a label, then the acronyms (or the skin's icons) and the
- * speed when it is the play's own, in a row drawn smaller as a whole when it is wider than its
+ * The mods of the play right of the BPM: a label, then the acronyms (or the skin's icons), with the
+ * speed after the mod that sets it when it is the play's own, in a row drawn smaller as a whole when it is wider than its
  * column. Not drawn at all when the play has no mods, so there is no empty column.
  */
 function modsColumn(): StyleNode {
@@ -188,7 +188,7 @@ function modsColumn(): StyleNode {
             id: 'mods-run',
             hug: true,
             height: high,
-            children: [
+            children: withSpeed(
               {
                 type: 'repeat',
                 id: 'mods-list',
@@ -211,9 +211,14 @@ function modsColumn(): StyleNode {
                   colour: 'theme.text',
                 },
               },
-            ],
+              {
+                shown: OWN_SPEED,
+                gap: MODS.gap,
+                height: high,
+                speed: speedText('mods-speed', high),
+              },
+            ),
           },
-          speedText('mods-speed', high),
         ],
       },
       modIconsGroup({
@@ -247,7 +252,11 @@ function modsColumn(): StyleNode {
             colour: 'theme.text',
           }),
         },
-        after: { gap: MODS.gap, nodes: [speedText('mods-speed-icons', MODS.icon)] },
+        speed: {
+          shown: OWN_SPEED,
+          gap: MODS.gap,
+          node: speedText('mods-speed-icons', MODS.icon),
+        },
       }),
     ],
   };

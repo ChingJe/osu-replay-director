@@ -161,7 +161,7 @@ describe('the search box, the panel and the chips', () => {
       }),
       difficultyName: 'insane',
       sources: ['stable', 'imported'] as const,
-      mods: ['HD', 'DT'] as const,
+      mods: ['HR', 'HD', 'DT'] as const,
       player: 'player one',
       date: 'd7' as const,
     };
@@ -171,7 +171,7 @@ describe('the search box, the panel and the chips', () => {
       'Name: “insane”',
       'Source: stable, Imported',
       'Played: last 7 days',
-      'Mods: HD + DT',
+      'Mods: HD + DT + HR',
       'Player: player one',
     ]);
     // The beatmaps tab has no mods or player chips, and says "Added".

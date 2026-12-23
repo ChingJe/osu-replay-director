@@ -667,3 +667,225 @@ group#board 0,0 568x75
   rect#track 20,64 528x4 fill #03120f@0.75
   group#bars 0,0 0x0
     rect#bar 20,64 425.46x4 fill #3ee8c4
+
+## row-mod-lines
+group#board 0,0 568x75
+  group#flashes 0,0 0x0
+  group#frame 3,3 562x69
+    polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
+    polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
+    polygon#frame-tr-edge 536.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 536.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,43.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,43.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 536.5,43.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 536.5,43.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  group#strip 0,0 568x54 clip
+    group#place 0,0 0x0
+      text#rank 20,44 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow-edge 146,21 0x0 3 points 0,18..11,0 #d1e690674a closed fill #03120f stroke 6 #03120f
+          polygon#arrow 146,21 0x0 3 points 0,18..11,0 #d1e690674a closed fill #3ee8c4
+          group#gap-fit 178,13.4 92.5x37
+            text#gap 0,29.6 0x0 "1.54M" numbers 37 w600 left/baseline #e6fff8
+        text#rival 548,43 0x0 "Cedar" body 32 w600 right/baseline #e6fff8
+  group#ticks-edge 0,0 0x0
+    rect#ticks-edge-tick 19,53 4x11 fill #03120f
+    rect#ticks-edge-tick 32.15,58 4x6 fill #03120f
+    rect#ticks-edge-tick 45.3,58 4x6 fill #03120f
+    rect#ticks-edge-tick 58.45,58 4x6 fill #03120f
+    rect#ticks-edge-tick 71.6,58 4x6 fill #03120f
+    rect#ticks-edge-tick 84.75,58 4x6 fill #03120f
+    rect#ticks-edge-tick 97.9,58 4x6 fill #03120f
+    rect#ticks-edge-tick 111.05,58 4x6 fill #03120f
+    rect#ticks-edge-tick 124.2,58 4x6 fill #03120f
+    rect#ticks-edge-tick 137.35,58 4x6 fill #03120f
+    rect#ticks-edge-tick 150.5,53 4x11 fill #03120f
+    rect#ticks-edge-tick 163.65,58 4x6 fill #03120f
+    rect#ticks-edge-tick 176.8,58 4x6 fill #03120f
+    rect#ticks-edge-tick 189.95,58 4x6 fill #03120f
+    rect#ticks-edge-tick 203.1,58 4x6 fill #03120f
+    rect#ticks-edge-tick 216.25,58 4x6 fill #03120f
+    rect#ticks-edge-tick 229.4,58 4x6 fill #03120f
+    rect#ticks-edge-tick 242.55,58 4x6 fill #03120f
+    rect#ticks-edge-tick 255.7,58 4x6 fill #03120f
+    rect#ticks-edge-tick 268.85,58 4x6 fill #03120f
+    rect#ticks-edge-tick 282,53 4x11 fill #03120f
+    rect#ticks-edge-tick 295.15,58 4x6 fill #03120f
+    rect#ticks-edge-tick 308.3,58 4x6 fill #03120f
+    rect#ticks-edge-tick 321.45,58 4x6 fill #03120f
+    rect#ticks-edge-tick 334.6,58 4x6 fill #03120f
+    rect#ticks-edge-tick 347.75,58 4x6 fill #03120f
+    rect#ticks-edge-tick 360.9,58 4x6 fill #03120f
+    rect#ticks-edge-tick 374.05,58 4x6 fill #03120f
+    rect#ticks-edge-tick 387.2,58 4x6 fill #03120f
+    rect#ticks-edge-tick 400.35,58 4x6 fill #03120f
+    rect#ticks-edge-tick 413.5,53 4x11 fill #03120f
+    rect#ticks-edge-tick 426.65,58 4x6 fill #03120f
+    rect#ticks-edge-tick 439.8,58 4x6 fill #03120f
+    rect#ticks-edge-tick 452.95,58 4x6 fill #03120f
+    rect#ticks-edge-tick 466.1,58 4x6 fill #03120f
+    rect#ticks-edge-tick 479.25,58 4x6 fill #03120f
+    rect#ticks-edge-tick 492.4,58 4x6 fill #03120f
+    rect#ticks-edge-tick 505.55,58 4x6 fill #03120f
+    rect#ticks-edge-tick 518.7,58 4x6 fill #03120f
+    rect#ticks-edge-tick 531.85,58 4x6 fill #03120f
+    rect#ticks-edge-tick 545,53 4x11 fill #03120f
+  group#ticks 0,0 0x0
+    rect#ticks-tick 20,54 2x10 fill #8fb9b0
+    rect#ticks-tick 33.15,59 2x5 fill #8fb9b0
+    rect#ticks-tick 46.3,59 2x5 fill #8fb9b0
+    rect#ticks-tick 59.45,59 2x5 fill #8fb9b0
+    rect#ticks-tick 72.6,59 2x5 fill #8fb9b0
+    rect#ticks-tick 85.75,59 2x5 fill #8fb9b0
+    rect#ticks-tick 98.9,59 2x5 fill #8fb9b0
+    rect#ticks-tick 112.05,59 2x5 fill #8fb9b0
+    rect#ticks-tick 125.2,59 2x5 fill #8fb9b0
+    rect#ticks-tick 138.35,59 2x5 fill #8fb9b0
+    rect#ticks-tick 151.5,54 2x10 fill #8fb9b0
+    rect#ticks-tick 164.65,59 2x5 fill #8fb9b0
+    rect#ticks-tick 177.8,59 2x5 fill #8fb9b0
+    rect#ticks-tick 190.95,59 2x5 fill #8fb9b0
+    rect#ticks-tick 204.1,59 2x5 fill #8fb9b0
+    rect#ticks-tick 217.25,59 2x5 fill #8fb9b0
+    rect#ticks-tick 230.4,59 2x5 fill #8fb9b0
+    rect#ticks-tick 243.55,59 2x5 fill #8fb9b0
+    rect#ticks-tick 256.7,59 2x5 fill #8fb9b0
+    rect#ticks-tick 269.85,59 2x5 fill #8fb9b0
+    rect#ticks-tick 283,54 2x10 fill #8fb9b0
+    rect#ticks-tick 296.15,59 2x5 fill #8fb9b0
+    rect#ticks-tick 309.3,59 2x5 fill #8fb9b0
+    rect#ticks-tick 322.45,59 2x5 fill #8fb9b0
+    rect#ticks-tick 335.6,59 2x5 fill #8fb9b0
+    rect#ticks-tick 348.75,59 2x5 fill #8fb9b0
+    rect#ticks-tick 361.9,59 2x5 fill #8fb9b0
+    rect#ticks-tick 375.05,59 2x5 fill #8fb9b0
+    rect#ticks-tick 388.2,59 2x5 fill #8fb9b0
+    rect#ticks-tick 401.35,59 2x5 fill #8fb9b0
+    rect#ticks-tick 414.5,54 2x10 fill #8fb9b0
+    rect#ticks-tick 427.65,59 2x5 fill #8fb9b0
+    rect#ticks-tick 440.8,59 2x5 fill #8fb9b0
+    rect#ticks-tick 453.95,59 2x5 fill #8fb9b0
+    rect#ticks-tick 467.1,59 2x5 fill #8fb9b0
+    rect#ticks-tick 480.25,59 2x5 fill #8fb9b0
+    rect#ticks-tick 493.4,59 2x5 fill #8fb9b0
+    rect#ticks-tick 506.55,59 2x5 fill #8fb9b0
+    rect#ticks-tick 519.7,59 2x5 fill #8fb9b0
+    rect#ticks-tick 532.85,59 2x5 fill #8fb9b0
+    rect#ticks-tick 546,54 2x10 fill #8fb9b0
+  rect#track 20,64 528x4 fill #03120f@0.75
+  group#bars 0,0 0x0
+    rect#bar 20,64 425.46x4 fill #3ee8c4
+
+## row-mod-icon-lines
+group#board 0,0 568x75
+  group#flashes 0,0 0x0
+  group#frame 3,3 562x69
+    polygon#frame-tl-edge 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square
+    polygon#frame-tl 0,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4
+    polygon#frame-tr-edge 536.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-tr 536.5,0 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,1 translate 25.5,0 origin 0,0
+    polygon#frame-bl-edge 0,43.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-bl 0,43.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,25.5 origin 0,0
+    polygon#frame-br-edge 536.5,43.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
+    polygon#frame-br 536.5,43.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
+  group#strip 0,0 568x54 clip
+    group#place 0,0 0x0
+      text#rank 20,44 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow-edge 146,21 0x0 3 points 0,18..11,0 #d1e690674a closed fill #03120f stroke 6 #03120f
+          polygon#arrow 146,21 0x0 3 points 0,18..11,0 #d1e690674a closed fill #3ee8c4
+          group#gap-fit 178,13.4 92.5x37
+            text#gap 0,29.6 0x0 "1.54M" numbers 37 w600 left/baseline #e6fff8
+        text#rival 548,43 0x0 "Cedar" body 32 w600 right/baseline #e6fff8
+  group#ticks-edge 0,0 0x0
+    rect#ticks-edge-tick 19,53 4x11 fill #03120f
+    rect#ticks-edge-tick 32.15,58 4x6 fill #03120f
+    rect#ticks-edge-tick 45.3,58 4x6 fill #03120f
+    rect#ticks-edge-tick 58.45,58 4x6 fill #03120f
+    rect#ticks-edge-tick 71.6,58 4x6 fill #03120f
+    rect#ticks-edge-tick 84.75,58 4x6 fill #03120f
+    rect#ticks-edge-tick 97.9,58 4x6 fill #03120f
+    rect#ticks-edge-tick 111.05,58 4x6 fill #03120f
+    rect#ticks-edge-tick 124.2,58 4x6 fill #03120f
+    rect#ticks-edge-tick 137.35,58 4x6 fill #03120f
+    rect#ticks-edge-tick 150.5,53 4x11 fill #03120f
+    rect#ticks-edge-tick 163.65,58 4x6 fill #03120f
+    rect#ticks-edge-tick 176.8,58 4x6 fill #03120f
+    rect#ticks-edge-tick 189.95,58 4x6 fill #03120f
+    rect#ticks-edge-tick 203.1,58 4x6 fill #03120f
+    rect#ticks-edge-tick 216.25,58 4x6 fill #03120f
+    rect#ticks-edge-tick 229.4,58 4x6 fill #03120f
+    rect#ticks-edge-tick 242.55,58 4x6 fill #03120f
+    rect#ticks-edge-tick 255.7,58 4x6 fill #03120f
+    rect#ticks-edge-tick 268.85,58 4x6 fill #03120f
+    rect#ticks-edge-tick 282,53 4x11 fill #03120f
+    rect#ticks-edge-tick 295.15,58 4x6 fill #03120f
+    rect#ticks-edge-tick 308.3,58 4x6 fill #03120f
+    rect#ticks-edge-tick 321.45,58 4x6 fill #03120f
+    rect#ticks-edge-tick 334.6,58 4x6 fill #03120f
+    rect#ticks-edge-tick 347.75,58 4x6 fill #03120f
+    rect#ticks-edge-tick 360.9,58 4x6 fill #03120f
+    rect#ticks-edge-tick 374.05,58 4x6 fill #03120f
+    rect#ticks-edge-tick 387.2,58 4x6 fill #03120f
+    rect#ticks-edge-tick 400.35,58 4x6 fill #03120f
+    rect#ticks-edge-tick 413.5,53 4x11 fill #03120f
+    rect#ticks-edge-tick 426.65,58 4x6 fill #03120f
+    rect#ticks-edge-tick 439.8,58 4x6 fill #03120f
+    rect#ticks-edge-tick 452.95,58 4x6 fill #03120f
+    rect#ticks-edge-tick 466.1,58 4x6 fill #03120f
+    rect#ticks-edge-tick 479.25,58 4x6 fill #03120f
+    rect#ticks-edge-tick 492.4,58 4x6 fill #03120f
+    rect#ticks-edge-tick 505.55,58 4x6 fill #03120f
+    rect#ticks-edge-tick 518.7,58 4x6 fill #03120f
+    rect#ticks-edge-tick 531.85,58 4x6 fill #03120f
+    rect#ticks-edge-tick 545,53 4x11 fill #03120f
+  group#ticks 0,0 0x0
+    rect#ticks-tick 20,54 2x10 fill #8fb9b0
+    rect#ticks-tick 33.15,59 2x5 fill #8fb9b0
+    rect#ticks-tick 46.3,59 2x5 fill #8fb9b0
+    rect#ticks-tick 59.45,59 2x5 fill #8fb9b0
+    rect#ticks-tick 72.6,59 2x5 fill #8fb9b0
+    rect#ticks-tick 85.75,59 2x5 fill #8fb9b0
+    rect#ticks-tick 98.9,59 2x5 fill #8fb9b0
+    rect#ticks-tick 112.05,59 2x5 fill #8fb9b0
+    rect#ticks-tick 125.2,59 2x5 fill #8fb9b0
+    rect#ticks-tick 138.35,59 2x5 fill #8fb9b0
+    rect#ticks-tick 151.5,54 2x10 fill #8fb9b0
+    rect#ticks-tick 164.65,59 2x5 fill #8fb9b0
+    rect#ticks-tick 177.8,59 2x5 fill #8fb9b0
+    rect#ticks-tick 190.95,59 2x5 fill #8fb9b0
+    rect#ticks-tick 204.1,59 2x5 fill #8fb9b0
+    rect#ticks-tick 217.25,59 2x5 fill #8fb9b0
+    rect#ticks-tick 230.4,59 2x5 fill #8fb9b0
+    rect#ticks-tick 243.55,59 2x5 fill #8fb9b0
+    rect#ticks-tick 256.7,59 2x5 fill #8fb9b0
+    rect#ticks-tick 269.85,59 2x5 fill #8fb9b0
+    rect#ticks-tick 283,54 2x10 fill #8fb9b0
+    rect#ticks-tick 296.15,59 2x5 fill #8fb9b0
+    rect#ticks-tick 309.3,59 2x5 fill #8fb9b0
+    rect#ticks-tick 322.45,59 2x5 fill #8fb9b0
+    rect#ticks-tick 335.6,59 2x5 fill #8fb9b0
+    rect#ticks-tick 348.75,59 2x5 fill #8fb9b0
+    rect#ticks-tick 361.9,59 2x5 fill #8fb9b0
+    rect#ticks-tick 375.05,59 2x5 fill #8fb9b0
+    rect#ticks-tick 388.2,59 2x5 fill #8fb9b0
+    rect#ticks-tick 401.35,59 2x5 fill #8fb9b0
+    rect#ticks-tick 414.5,54 2x10 fill #8fb9b0
+    rect#ticks-tick 427.65,59 2x5 fill #8fb9b0
+    rect#ticks-tick 440.8,59 2x5 fill #8fb9b0
+    rect#ticks-tick 453.95,59 2x5 fill #8fb9b0
+    rect#ticks-tick 467.1,59 2x5 fill #8fb9b0
+    rect#ticks-tick 480.25,59 2x5 fill #8fb9b0
+    rect#ticks-tick 493.4,59 2x5 fill #8fb9b0
+    rect#ticks-tick 506.55,59 2x5 fill #8fb9b0
+    rect#ticks-tick 519.7,59 2x5 fill #8fb9b0
+    rect#ticks-tick 532.85,59 2x5 fill #8fb9b0
+    rect#ticks-tick 546,54 2x10 fill #8fb9b0
+  rect#track 20,64 528x4 fill #03120f@0.75
+  group#bars 0,0 0x0
+    rect#bar 20,64 425.46x4 fill #3ee8c4

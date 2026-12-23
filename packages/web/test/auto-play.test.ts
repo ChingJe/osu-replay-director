@@ -74,6 +74,9 @@ describe('Auto with its mods', () => {
   it('names the mods and the speed', () => {
     expect(autoModsText([])).toBe('No mods');
     expect(autoModsText(normalizeAutoMods([{ acronym: 'HR' }, { acronym: 'HD' }]))).toBe('+HDHR');
+    expect(
+      autoModsText(normalizeAutoMods(['HR', 'DT', 'HD'].map((acronym) => ({ acronym })))),
+    ).toBe('+HDDTHR 1.50×');
     expect(autoModsText(normalizeAutoMods([{ acronym: 'DT' }, { acronym: 'HD' }]))).toBe(
       '+HDDT 1.50×',
     );

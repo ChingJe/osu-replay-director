@@ -16,7 +16,9 @@ import {
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { OTHER_ROWS_KEY } from '../../../widgets/leaderboard-other-rows.ts';
+import { MODS_ON_ONE_LINE, ONE_LINE_OF_MODS, modLines } from './leaderboard-mods.ts';
 import { modIconsGroup } from './mod-icons.ts';
+import type { ModBadgeLook } from './mod-icons.ts';
 import { displayFace, inkMuted, inkText, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardLines } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -41,7 +43,24 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
   const { ink, muted } = rowInk(tokens);
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   const small = (spec: Parameters<typeof setLabel>[1]): StyleNode =>
-    setLabel(tokens, { shrink: 'both', ...spec, colour: spec.colour ?? muted, fitsSpacing: true });
+    setLabel(tokens, {
+      shrink: 'both',
+      fitsSpacing: true,
+      ...spec,
+      colour: spec.colour ?? muted,
+    });
+  const modBadge: ModBadgeLook = {
+    fill: 'alpha(theme.text, 0.14)',
+    text: (spec) =>
+      setText(tokens, {
+        ...spec,
+        align: 'center',
+        size: 10,
+        weight: 800,
+        shrink: 'both',
+        colour: inkMuted(tokens),
+      }),
+  };
   return rowContent(tokens, [
     dimmedPart([
       {
@@ -137,22 +156,13 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         y: 0,
         column: HAIRLINE_MODS_COLUMN,
         height: row.height,
-        badge: {
-          fill: 'alpha(theme.text, 0.14)',
-          text: (spec) =>
-            setText(tokens, {
-              ...spec,
-              align: 'center',
-              size: 10,
-              weight: 800,
-              shrink: 'both',
-              colour: inkMuted(tokens),
-            }),
-        },
+        visible: `item.hasModIcons and ${ONE_LINE_OF_MODS}`,
+        max: MODS_ON_ONE_LINE,
+        badge: modBadge,
       }),
       small({
         id: 'mods',
-        visible: "item.mods != '' and item.hasModIcons != true",
+        visible: `item.mods != '' and item.hasModIcons != true and ${ONE_LINE_OF_MODS}`,
         text: '{item.mods}',
         x: right(shape.fromRight.mods),
         y: row.height / 2,
@@ -162,6 +172,19 @@ function content(tokens: SetTokens, shape: LeaderboardLines): StyleNode {
         shrink: 'x',
         minShrink: MODS_TEXT_FLOOR,
         overflow: 'ellipsis',
+      }),
+      ...modLines({
+        x: right(HAIRLINE_MODS_COLUMN),
+        width: HAIRLINE_MODS_COLUMN,
+        inner: shape.fromRight.pp - shape.fromRight.mods - 4,
+        align: 'right',
+        lines: 4,
+        middle: 23,
+        size: tokens.ramp.label,
+        text: ({ size, ...spec }) => ({ ...small({ ...spec, fitsSpacing: false }), size }),
+        iconsHeight: 41,
+        badge: modBadge,
+        speedInk: muted,
       }),
     ]),
   ]);

@@ -121,3 +121,43 @@ group#board 0,0 560x80
   ellipse#ring-inside 6,6 68x68 fill #111111
   group#place 0,0 0x0
     text#rank 40,51 0x0 "#4" numbers 32 w900 center/baseline #ffffff
+
+## row-mod-lines
+group#board 0,0 560x80
+  polygon#plate 40,0 0x0 4 points 22,0..0,80 #76b6bdf32e closed fill #111111
+  group#flashes 0,0 0x0
+  group#strip 0,0 560x80 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 98,26 0x0 3 points 0,20..12,0 #a8127951e7 closed fill #c6f432
+          group#gap-fit 134,16.4 110.66x42
+            text#gap 0,33.6 0x0 "1.54M" numbers 42 w900 left/baseline #ffffff shadow 4,4 blur 0 #000000
+        text#rival 526,48 0x0 "Cedar" body 36 w800 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+  rect#track 76,72 462x8 fill #000000
+  group#bars 0,0 0x0
+    rect#bar 76,72 372.28x8 fill #c6f432
+  ellipse#ring 0,0 80x80 fill #c6f432
+  ellipse#ring-inside 6,6 68x68 fill #111111
+  group#place 0,0 0x0
+    text#rank 40,51 0x0 "#4" numbers 32 w900 center/baseline #ffffff
+
+## row-mod-icon-lines
+group#board 0,0 560x80
+  polygon#plate 40,0 0x0 4 points 22,0..0,80 #76b6bdf32e closed fill #111111
+  group#flashes 0,0 0x0
+  group#strip 0,0 560x80 clip
+    group#rows 0,0 0x0
+      group#row 0,0 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 98,26 0x0 3 points 0,20..12,0 #a8127951e7 closed fill #c6f432
+          group#gap-fit 134,16.4 110.66x42
+            text#gap 0,33.6 0x0 "1.54M" numbers 42 w900 left/baseline #ffffff shadow 4,4 blur 0 #000000
+        text#rival 526,48 0x0 "Cedar" body 36 w800 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+  rect#track 76,72 462x8 fill #000000
+  group#bars 0,0 0x0
+    rect#bar 76,72 372.28x8 fill #c6f432
+  ellipse#ring 0,0 80x80 fill #c6f432
+  ellipse#ring-inside 6,6 68x68 fill #111111
+  group#place 0,0 0x0
+    text#rank 40,51 0x0 "#4" numbers 32 w900 center/baseline #ffffff

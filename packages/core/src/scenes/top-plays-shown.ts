@@ -17,7 +17,7 @@
 import type { OsuScore } from '../api-osu.ts';
 import { TOP_PLAYS_SIZE } from '../api-osu.ts';
 import type { ReplayGrade } from '../api-library.ts';
-import { modAcronyms } from '../mods.ts';
+import { acronymsInWrittenOrder, modAcronyms } from '../mods.ts';
 import { placeAmongRows, rowEntries } from '../scores/row-entries.ts';
 import type { RowEntry, RowStart } from '../scores/row-entries.ts';
 import {
@@ -133,7 +133,7 @@ function addedRow(added: AddedTopPlay): ShownTopPlay {
 
 /** The mods a text writes, as a card writes them (`NM` for none). */
 function typedMods(text: string): string[] {
-  const mods = modsOfText(text);
+  const mods = acronymsInWrittenOrder(modsOfText(text));
   return mods.length > 0 ? mods : ['NM'];
 }
 
@@ -373,8 +373,7 @@ export function addedTopPlayOfPlay(id: string, data: SceneData): AddedTopPlay {
   return {
     id,
     title: NEW_SCORE_TITLE,
-    // As the card writes this play's mods, less its word for none.
-    mods: textOfMods(modAcronyms(play.mods).filter((mod) => mod !== 'NM')),
+    mods: textOfMods(play.mods.map((mod) => mod.acronym)),
     accuracy: play.accuracy,
     pp: data.online?.countsAs?.pp ?? play.pp ?? 0,
     ...(play.grade === null ? {} : { grade: play.grade }),

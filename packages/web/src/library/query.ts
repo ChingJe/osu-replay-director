@@ -11,7 +11,7 @@
  * the order is total and the same on every machine.
  */
 
-import { REPLAY_GRADES, foldName, normalizeMods } from '@ord/core';
+import { REPLAY_GRADES, acronymsInWrittenOrder, foldName, normalizeMods } from '@ord/core';
 import type { ReplayGrade } from '@ord/core';
 import { RANGE_KEYS, RANGE_SPECS, activeConditions } from './filter.ts';
 import type { BeatmapSource, LibraryFilter, RangeFilter, RangeKey } from './filter.ts';
@@ -54,8 +54,8 @@ export type BeatmapSort = SortOrder<BeatmapSortKey>;
  * - `player`: `player` (unknown last);
  * - `beatmap`: the beatmap's title, then difficulty name (unknown beatmaps last);
  * - `stars`, `pp`, `accuracy`: the replay's;
- * - `mods`: the acronyms shown (without `CL`, in core's canonical order) joined, no mods
- *   first when ascending;
+ * - `mods`: the acronyms shown (without `CL`, in the order they are written) joined, no
+ *   mods first when ascending;
  * - `combo`: `info.maxCombo`; `misses`: `info.counts.miss`; `score`: `info.score`;
  * - `date`: `info.timestamp`;
  * - `length`: the beatmap's length at the replay's speed (unknown beatmaps last);
@@ -324,11 +324,13 @@ function sortSets(listed: readonly SetMatch[], sort: BeatmapSort): SetMatch[] {
   return keyed.map(({ match }) => match);
 }
 
-/** The acronyms of a play's mods without `CL`, upper-case, in core's canonical order. */
+/** The acronyms of a play's mods without `CL`, upper-case, once each, in the order they are written. */
 function shownAcronyms(replay: IndexedReplay): string[] {
-  return normalizeMods(replay.info.mods)
-    .map((mod) => mod.acronym)
-    .filter((acronym) => acronym !== 'CL');
+  return acronymsInWrittenOrder(
+    normalizeMods(replay.info.mods)
+      .map((mod) => mod.acronym)
+      .filter((acronym) => acronym !== 'CL'),
+  );
 }
 
 /** Each index's sets by id, built the first time a replay's set is needed. */

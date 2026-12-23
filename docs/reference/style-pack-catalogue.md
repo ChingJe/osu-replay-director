@@ -18,7 +18,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs a release of osu-replay-director after 0.3.0.
-- Version 5 adds `beatmap.stars`, `beatmap.stars.text`, `scene.finalTag`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
+- Version 5 adds `item.speed` of `leaderboard.rows`, `beatmap.stars`, `beatmap.stars.text`, `scene.finalTag`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
 
 ## Values
 
@@ -84,8 +84,8 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `leaderboard.liveRank` | `number` | - | `online`, `performance`, `board` | Rank of the play on the leaderboard right now, among the first 50 or 100 scores the osu! API gave; no value where it is not known (below all of them, when the API had more). |
 | `leaderboard.order` | `text` | - | `online`, `performance`, `board` | How the leaderboard ranks: `pp` or `score` (by score when the scores or the play have no pp, whatever was asked); no value without a leaderboard. |
 | `play.hasModIcons` | `boolean` | - | - | True when the skin the clip chose has an icon for at least one of `play.modList` (not merely when a skin is chosen). Needs `formatVersion` 3. |
-| `play.modList` | `list` | - | - | The mods of the play, one item each; empty for a play without mods and when the clip hides every mod of the play. |
-| `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for a play without mods; empty when the clip hides every mod of the play. |
+| `play.modList` | `list` | - | - | The mods of the play, one item each, in the order players write them; empty for a play without mods and when the clip hides every mod of the play. |
+| `play.mods` | `text` | - | - | The mods as acronyms in the order players write them (`HDDTHR`); `NM` for a play without mods; empty when the clip hides every mod of the play. |
 | `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player, from the osu! API. |
 | `player.avatar` | `image` | - | `online` | The player’s avatar; no value without the osu! API. |
 | `player.country` | `text` | - | `online` | The player’s country code (`JP`), from the osu! API. |
@@ -212,7 +212,8 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 | `accuracy` | `number` | - | Accuracy, 0 to 1. |
 | `combo.max` | `number` | - | Highest combo of the score. |
 | `count.miss` | `number` | - | Misses of the score. |
-| `mods` | `text` | - | Mods as acronyms written together (`HDDT`), without Classic. |
+| `mods` | `text` | - | Mods as acronyms written together in the order players write them (`HDDTHR`), without Classic. |
+| `speed` | `number` | - | How fast the score’s speed mod runs when that is a rate of its own (1.15 for `DT` at 1.15×); no value at the mod’s usual rate, without a speed mod, and when it is not known. Needs `formatVersion` 5. |
 | `grade` | `text` | - | Grade letter of the score (`F` once the live play failed). |
 | `grade.colour` | `colour` | - | The colour the grade is drawn in. |
 | `accuracy.text` | `text` | - | Accuracy as the client writes it, without the percent sign (`98.76`; write `{item.accuracy.text}%` to show one). |
@@ -367,7 +368,8 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `accuracy` | `number` | - | Accuracy, 0 to 1. |
 | `combo.max` | `number` | - | Highest combo of the score. |
 | `count.miss` | `number` | - | Misses of the score. |
-| `mods` | `text` | - | Mods as acronyms written together (`HDDT`), without Classic. |
+| `mods` | `text` | - | Mods as acronyms written together in the order players write them (`HDDTHR`), without Classic. |
+| `speed` | `number` | - | How fast the score’s speed mod runs when that is a rate of its own (1.15 for `DT` at 1.15×); no value at the mod’s usual rate, without a speed mod, and when it is not known. Needs `formatVersion` 5. |
 | `grade` | `text` | - | Grade letter of the score (`F` once the live play failed). |
 | `grade.colour` | `colour` | - | The colour the grade is drawn in. |
 | `accuracy.text` | `text` | - | Accuracy as the client writes it, without the percent sign (`98.76`; write `{item.accuracy.text}%` to show one). |

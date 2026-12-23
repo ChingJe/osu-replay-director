@@ -12,7 +12,7 @@
 import type { ReplayInfo, ReplayGrade } from '../api-library.ts';
 import { replayGradeOf, replayAccuracy, replayHitCounts } from '../grades.ts';
 import { parseLibraryId } from '../library/ids.ts';
-import { changedRateAcronyms, hasSilverGrades } from '../mods.ts';
+import { changedRate, changedRateAcronyms, hasSilverGrades } from '../mods.ts';
 import { computeGrade } from '../rules/stable/scoring.ts';
 import type { RulesClient } from '../types.ts';
 import type { RowId } from './board-rows.ts';
@@ -47,6 +47,8 @@ export interface LocalRow {
   mods: string[];
   /** The acronyms among `mods` set to a rate of their own (`DT(1.3x)`); absent: none. */
   rateMods?: string[];
+  /** The clock rate the mods run at when it is one of their own (`rateMods`); absent: the usual one. */
+  rate?: number;
   grade: ReplayGrade;
   /** The pp the library worked out for the replay; null for a play that has none (or not yet). */
   pp: number | null;
@@ -63,6 +65,7 @@ export const LOCAL_ROW_LIMITS = Object.freeze({
   rows: 500,
   name: 40,
   mods: 16,
+  rate: Object.freeze({ min: 0.1, max: 10 }),
   score: Object.freeze({ min: 0, max: 99_999_999_999 }),
   combo: Object.freeze({ min: 0, max: 99_999 }),
   misses: Object.freeze({ min: 0, max: 99_999 }),
@@ -119,10 +122,11 @@ export function playersByName(
   return players;
 }
 
-/** `rateMods` of a row whose mods include some set to a rate of their own; nothing otherwise. */
-function rateModsOf(mods: ReplayInfo['mods']): { rateMods?: string[] } {
+/** `rateMods` and `rate` of a row whose mods include some set to a rate of their own; nothing otherwise. */
+function rateModsOf(mods: ReplayInfo['mods']): { rateMods?: string[]; rate?: number } {
   const rates = changedRateAcronyms(mods).filter((mod) => mod !== 'CL');
-  return rates.length === 0 ? {} : { rateMods: rates };
+  const rate = changedRate(mods);
+  return rates.length === 0 || rate === null ? {} : { rateMods: rates, rate };
 }
 
 /** A replay of the library as a row; null for one whose id is not the content id of a file. */

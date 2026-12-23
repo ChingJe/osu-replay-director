@@ -111,11 +111,11 @@ describe('the values a card reads', () => {
   const read = (data: SceneData, hidden: string[], icons: ModIconLookup | null = null) =>
     sceneValues(data, icons, hidden);
 
-  it('leaves the four values as they were when nothing is hidden', () => {
+  it('writes every mod in the four values when nothing is hidden', () => {
     const values = read(withMods(mods('HD', 'HR', 'DT')), []);
-    expect(textsOf(values, 'play.modBadges')).toEqual(['HD', 'HR', 'DT']);
-    expect(textsOf(values, 'play.modList')).toEqual(['HD', 'HR', 'DT']);
-    expect(values.get('play.mods')).toBe('HD HR DT');
+    expect(textsOf(values, 'play.modBadges')).toEqual(['HD', 'DT', 'HR']);
+    expect(textsOf(values, 'play.modList')).toEqual(['HD', 'DT', 'HR']);
+    expect(values.get('play.mods')).toBe('HD DT HR');
   });
 
   it('takes a hidden mod out of play.mods, play.modList, play.modBadges and play.hasModIcons', () => {

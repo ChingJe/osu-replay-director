@@ -345,7 +345,7 @@ describe('Auto’s mods in the studio', () => {
     await page.focus(`${POP} [data-auto-mod="DT"]`);
     await page.keyboard.press('Space');
     // From the last mod: the speed, Cancel, Apply.
-    await page.focus(`${POP} [data-auto-mod="FL"]`);
+    await page.focus(`${POP} [data-auto-mod="NF"]`);
     const order: (string | undefined)[] = [];
     for (let i = 0; i < 3; i++) {
       await page.keyboard.press('Tab');
@@ -498,7 +498,7 @@ describe('Auto’s mods in the studio', () => {
   it('keeps the whole top bar in the window with the longest mods, at the narrow sizes', async () => {
     // Back in the studio of this project (the tests before left it open).
     expect(await page.isVisible('.playback[data-studio]')).toBe(true);
-    const longest = '+EZNFHDFLHT 0.75×';
+    const longest = '+EZHDHTFLNF 0.75×';
     await page.evaluate((text) => {
       document.querySelector(`${'[data-player="auto-mods-button"]'} .val`)!.textContent = text;
     }, longest);

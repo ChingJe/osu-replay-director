@@ -212,6 +212,7 @@ class Builder {
   readonly #assetIds: ReadonlySet<string>;
   /** What is under each node compiled so far (see `#links`). */
   readonly #under = new Map<CompiledNode, Under>();
+  readonly #expressions = new Map<string, Evaluator>();
 
   constructor(manifest: StylePackManifest) {
     this.#manifest = manifest;
@@ -247,9 +248,13 @@ class Builder {
   }
 
   expression(source: string): Evaluator {
+    const known = this.#expressions.get(source);
+    if (known !== undefined) return known;
     const expr = parseExpression(source);
     this.#collect(expr);
-    return compileExpression(expr);
+    const compiled = compileExpression(expr);
+    this.#expressions.set(source, compiled);
+    return compiled;
   }
 
   /** Compiles a property written as a literal or an expression, of kind `kind`. */

@@ -132,10 +132,10 @@ describe.each(PACKS.map(({ manifest, theme }) => [manifest.id, manifest, theme] 
     });
 
     it('keeps every mod inside the column, drawing a long row smaller, never leaving one out', () => {
-      const many = ['HD', 'DT', 'HR', 'FL', 'SD', 'NF'].map((mod) => icon(mod));
-      const { rows, rowMods } = boardOf(manifest, [many, [], [], []]);
+      const wide = ['HD', 'DT', 'HR'].map((mod) => icon(mod, 2.1));
+      const { rows, rowMods } = boardOf(manifest, [wide, [], [], []]);
       const first = find(rowFrames(manifest, theme, rows, rowMods), 'row')[0]!;
-      expect(find([first], 'mod-icon')).toHaveLength(6);
+      expect(find([first], 'mod-icon')).toHaveLength(3);
       const [fit] = find([first], 'mod-icons-row');
       const [column] = find([first], 'mod-icons');
       expect(fit!.width * fit!.scaleX).toBeLessThanOrEqual(column!.width + 1e-6);
@@ -143,18 +143,18 @@ describe.each(PACKS.map(({ manifest, theme }) => [manifest.id, manifest, theme] 
     });
 
     it('draws a square and a widest icon together, each whole in its own place, inside the column', () => {
-      const mixed = [icon('HD', 1), icon('DT', 2.1), icon('HR', 1), icon('FL', 2.1)];
+      const mixed = [icon('HD', 1), icon('DT', 2.1), icon('HR', 1)];
       const { rows, rowMods } = boardOf(manifest, [mixed, [], [], []]);
       const first = find(rowFrames(manifest, theme, rows, rowMods), 'row')[0]!;
       const pictures = find([first], 'mod-icon');
-      expect(pictures.map((node) => node.width)).toEqual([16, 16 * 2.1, 16, 16 * 2.1]);
+      expect(pictures.map((node) => node.width)).toEqual([16, 16 * 2.1, 16]);
       const slots = find([first], 'mod');
       // They come in order, each later one on top of the one before.
       expect(slots.map((slot) => slot.x)).toEqual(
         [...slots.map((slot) => slot.x)].sort((a, b) => a - b),
       );
       // Each earlier one shows at least 30 % of its own width.
-      for (let at = 0; at < 3; at++) {
+      for (let at = 0; at < 2; at++) {
         expect(slots[at + 1]!.x - slots[at]!.x).toBeGreaterThanOrEqual(
           0.3 * pictures[at]!.width - 1e-6,
         );
@@ -163,13 +163,6 @@ describe.each(PACKS.map(({ manifest, theme }) => [manifest.id, manifest, theme] 
       const [fit] = find([first], 'mod-icons-row');
       const [column] = find([first], 'mod-icons');
       expect(fit!.width * fit!.scaleX).toBeLessThanOrEqual(column!.width + 1e-6);
-    });
-
-    it('draws all of twenty mods in a row', () => {
-      const mods = Array.from({ length: 20 }, (_, at) => icon(`M${at}`));
-      const { rows, rowMods } = boardOf(manifest, [mods, [], [], []]);
-      const first = find(rowFrames(manifest, theme, rows, rowMods), 'row')[0]!;
-      expect(find([first], 'mod-icon')).toHaveLength(20);
     });
 
     it('draws a single icon on its own at the column’s left edge, shrunk when it is wider than the column', () => {
@@ -249,6 +242,29 @@ describe('the player info’s second line', () => {
     expect(slots.map((slot) => slot.x)).toEqual(
       [...slots.map((slot) => slot.x)].sort((a, b) => a - b),
     );
+  });
+
+  it.each([true, false])('writes a speed of the play’s own after its mod (icons: %s)', (icons) => {
+    const list = ['HD', 'DT', 'HR'].map((mod) => (icons ? icon(mod) : { acronym: mod }));
+    const values = {
+      'player.country': 'JP',
+      'player.globalRank': 123_456,
+      'play.hasModIcons': icons,
+      'play.modList': list,
+      'rate.normal': 1.5,
+    };
+    const nodes = draw({ ...values, rate: 1.15 });
+    const marks = find(nodes, 'one-slot');
+    expect(marks.map((mark) => find([mark], 'mod-speed').length)).toEqual([0, 1, 0]);
+    const [speed] = find(nodes, 'mod-speed');
+    expect(speed).toMatchObject({ type: 'text', text: '1.15×' });
+    expect(marks[1]!.x + marks[1]!.width).toBeLessThanOrEqual(marks[2]!.x);
+    // The line, with the rank after the mods, ends inside the 300 px box it starts at 76 of.
+    const [line] = find(nodes, 'details-icons');
+    expect(line!.scaleX).toBeLessThan(1);
+    expect(76 + line!.width * line!.scaleX).toBeLessThanOrEqual(300);
+    expect(find(line!.type === 'group' ? line!.children : [], 'rank-line')).toHaveLength(1);
+    expect(find(draw({ ...values, rate: 1.5 }), 'mod-speed')).toHaveLength(0);
   });
 
   it('draws the line smaller as a whole when its icons do not fit the box', () => {

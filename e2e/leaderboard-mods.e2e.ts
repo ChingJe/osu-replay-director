@@ -377,7 +377,7 @@ describe('the leaderboard mods filter', () => {
     await page.click(mode('custom'));
     await page.waitForSelector(MODS);
     const toggles = await page.locator(`${MODS} [data-mod]`).allTextContents();
-    expect(toggles).toEqual(['NM', 'EZ', 'NF', 'HT', 'HR', 'DT', 'FL', 'SO']);
+    expect(toggles).toEqual(['NM', 'EZ', 'DT', 'HT', 'HR', 'FL', 'NF', 'SO']);
     const nm = `${MODS} [data-mod="NM"]`;
     const dt = `${MODS} [data-mod="DT"]`;
     const hr = `${MODS} [data-mod="HR"]`;
@@ -386,7 +386,7 @@ describe('the leaderboard mods filter', () => {
     await page.click(hr);
     await page.click(dt);
     expect(await isPressed(nm)).toBe(false);
-    expect(await page.textContent('[data-studio="leaderboard-picked"]')).toBe('HRDT');
+    expect(await page.textContent('[data-studio="leaderboard-picked"]')).toBe('DTHR');
     await page.click(nm);
     expect(await isPressed(hr)).toBe(false);
     expect(await isPressed(dt)).toBe(false);
@@ -408,7 +408,7 @@ describe('the leaderboard mods filter', () => {
     await pick('HT');
     expect(await picked()).toBe('HTHR');
     await pick('DT');
-    expect(await picked()).toBe('HRDT');
+    expect(await picked()).toBe('DTHR');
     await page.click(`${MODS} [data-mod="NM"]`);
   });
 

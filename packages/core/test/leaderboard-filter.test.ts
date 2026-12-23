@@ -253,13 +253,13 @@ describe('modsFilterLabel', () => {
   });
 
   it('joins the combinations with a comma and writes NM out', () => {
-    expect(modsFilterLabel(custom(['', 'DT', 'HRDT']), [])).toBe('NM, DT, HRDT');
+    expect(modsFilterLabel(custom(['', 'DT', 'HRDT']), [])).toBe('NM, DT, DTHR');
     expect(modsFilterLabel(custom([]), [])).toBe('');
   });
 
   it("is the replay's combination for same as replay", () => {
     const filter: LeaderboardModsFilter = { ...DEFAULT_MODS_FILTER, mode: 'replay' };
-    expect(modsFilterLabel(filter, ['HD', 'NC', 'HR', 'CL'])).toBe('HRDT');
+    expect(modsFilterLabel(filter, ['HD', 'NC', 'HR', 'CL'])).toBe('DTHR');
     expect(modsFilterLabel(filter, ['HD'])).toBe('NM');
   });
 });

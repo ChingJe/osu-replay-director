@@ -21,7 +21,9 @@ import {
 } from './leaderboard-board.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { SET_BOXES, boxAndPlace } from './geometry.ts';
+import { MODS_ON_ONE_LINE, ONE_LINE_OF_MODS, modLines } from './leaderboard-mods.ts';
 import { modIconsGroup } from './mod-icons.ts';
+import type { ModBadgeLook } from './mod-icons.ts';
 import { setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardBracket } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -39,6 +41,18 @@ function content(tokens: SetTokens, shape: LeaderboardBracket): StyleNode {
   const small = (spec: Omit<Parameters<typeof setText>[1], 'size' | 'weight' | 'y'>): StyleNode =>
     setText(tokens, { size: shape.detailsSize, weight: tokens.numberWeight, y: lower, ...spec });
   const mods = shape.modsText;
+  const modBadge: ModBadgeLook = {
+    fill: shape.modBadge.fill,
+    text: (spec) =>
+      setText(tokens, {
+        ...spec,
+        align: 'center',
+        size: shape.modBadge.size,
+        weight: shape.modBadge.weight,
+        shrink: 'both',
+        colour: shape.modBadge.ink,
+      }),
+  };
   return rowContent(tokens, [
     brackets('live-frame', {
       visible: 'item.live',
@@ -162,22 +176,13 @@ function content(tokens: SetTokens, shape: LeaderboardBracket): StyleNode {
         y: 0,
         column: shape.modsColumn,
         height: row.height,
-        badge: {
-          fill: shape.modBadge.fill,
-          text: (spec) =>
-            setText(tokens, {
-              ...spec,
-              align: 'center',
-              size: shape.modBadge.size,
-              weight: shape.modBadge.weight,
-              shrink: 'both',
-              colour: shape.modBadge.ink,
-            }),
-        },
+        visible: `item.hasModIcons and ${ONE_LINE_OF_MODS}`,
+        max: MODS_ON_ONE_LINE,
+        badge: modBadge,
       }),
       setText(tokens, {
         id: 'mods',
-        visible: "item.mods != '' and item.hasModIcons != true",
+        visible: `item.mods != '' and item.hasModIcons != true and ${ONE_LINE_OF_MODS}`,
         text: '{item.mods}',
         x: 'var(--contentWidth)',
         y: row.height / 2,
@@ -189,6 +194,19 @@ function content(tokens: SetTokens, shape: LeaderboardBracket): StyleNode {
         shrink: 'x',
         minShrink: mods.least,
         overflow: 'ellipsis',
+      }),
+      ...modLines({
+        x: right(shape.modsColumn),
+        width: shape.modsColumn,
+        inner: mods.room,
+        align: 'right',
+        lines: 4,
+        middle: 23,
+        size: mods.size,
+        text: (spec) => setText(tokens, { ...spec, weight: tokens.numberWeight, colour: mute }),
+        iconsHeight: 41,
+        badge: modBadge,
+        speedInk: mute,
       }),
     ]),
   ]);

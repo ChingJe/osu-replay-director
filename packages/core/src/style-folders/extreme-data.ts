@@ -28,6 +28,7 @@
  *   Hidden/Traceable, Flashlight/Blinds) and in each mod's `IncompatibleMods` (osu!lazer, MIT):
  *   so no EZ with HR, HR with Mirror, NF with SD, or two mods of one group.
  */
+import { acronymsInWrittenOrder } from '../mods.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { OsuScore, OsuUser } from '../api-osu.ts';
 import { SAMPLE_SCENE_DATA } from '../scenes/sample-scene-data.ts';
@@ -355,6 +356,8 @@ const HEAVY_MODS_LIST: AppliedMod[] = [
   { acronym: 'SO' },
 ];
 
+const HEAVY_ACRONYMS = acronymsInWrittenOrder(HEAVY_MODS_LIST.map((mod) => mod.acronym));
+
 const HEAVY_MODS = variant(
   'heavy-mods',
   'a heavy set of eight mods that lazer allows together, in a shuffled order, with settings',
@@ -369,11 +372,11 @@ const HEAVY_MODS = variant(
     },
   }),
   {
-    'play.mods': HEAVY_MODS_LIST.map((mod) => mod.acronym).join(''),
-    'play.modList': HEAVY_MODS_LIST.map((mod) => ({ acronym: mod.acronym })),
+    'play.mods': HEAVY_ACRONYMS.join(''),
+    'play.modList': HEAVY_ACRONYMS.map((acronym) => ({ acronym })),
     'leaderboard.rows': board(8, 3).map((entry) => ({
       ...entry,
-      mods: HEAVY_MODS_LIST.map((mod) => mod.acronym).join(''),
+      mods: HEAVY_ACRONYMS.join(''),
     })),
   },
 );
@@ -444,7 +447,7 @@ const EVERY_MOD = [
 
 /** The list of a play's mods as the mods element reads it, with an icon for each when `icons`. */
 function everyModList(icons: boolean): Item[] {
-  return EVERY_MOD.map((acronym) =>
+  return acronymsInWrittenOrder(EVERY_MOD).map((acronym) =>
     icons ? { acronym, icon: modIconRef('skin:a', acronym), 'icon.aspect': 2.1 } : { acronym },
   );
 }

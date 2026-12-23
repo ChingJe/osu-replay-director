@@ -124,7 +124,7 @@ describe('a card with best scores of its own', () => {
     const shown = shownTopPlays(
       own({
         edits: {},
-        added: [{ id: 'x', title: 'My map', mods: 'HDDT', accuracy: 0.97, pp: 500 }],
+        added: [{ id: 'x', title: 'My map', mods: 'HRHDDT', accuracy: 0.97, pp: 500 }],
       }),
     );
     expect(shown.rows.map((row) => [row.origin, row.pp, row.grade])).toEqual([
@@ -133,7 +133,7 @@ describe('a card with best scores of its own', () => {
       ['website', 300, 'SH'],
       ['website', 200, 'SH'],
     ]);
-    expect(shown.rows[0]!.mods).toEqual(['HD', 'DT']);
+    expect(shown.rows[0]!.mods).toEqual(['HD', 'DT', 'HR']);
     expect(shown.index).toBe(2);
     const after = 500 + 400 * 0.95 + 350 * 0.9025 + 300 * 0.857375 + 200 * 0.81450625;
     const before = 500 + 400 * 0.95 + 300 * 0.9025 + 200 * 0.857375;

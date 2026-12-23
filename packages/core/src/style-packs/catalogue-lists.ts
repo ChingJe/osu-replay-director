@@ -7,7 +7,7 @@
 import { dict, field, fields, typesOf } from './catalogue.ts';
 import type { ExprType, NameInfo } from './catalogue.ts';
 import { FOLLOW_ROW_FIELDS } from './follow-names.ts';
-import { FORMAT_VERSION_3 } from './types.ts';
+import { FORMAT_VERSION_3, FORMAT_VERSION_5 } from './types.ts';
 
 /**
  * The fields every list of mods has: the mod's acronym and, when the clip chose a skin that has an
@@ -120,7 +120,16 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
     accuracy: field('number', 'Accuracy, 0 to 1.'),
     'combo.max': field('number', 'Highest combo of the score.'),
     'count.miss': field('number', 'Misses of the score.'),
-    mods: field('text', 'Mods as acronyms written together (`HDDT`), without Classic.'),
+    mods: field(
+      'text',
+      'Mods as acronyms written together in the order players write them (`HDDTHR`), without Classic.',
+    ),
+    speed: field(
+      'number',
+      'How fast the score’s speed mod runs when that is a rate of its own (1.15 for `DT` at 1.15×); no value at the mod’s usual rate, without a speed mod, and when it is not known.',
+      undefined,
+      FORMAT_VERSION_5,
+    ),
     grade: field('text', 'Grade letter of the score (`F` once the live play failed).'),
     'grade.colour': field('colour', 'The colour the grade is drawn in.'),
     'accuracy.text': field(

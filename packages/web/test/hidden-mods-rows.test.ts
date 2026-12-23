@@ -12,7 +12,7 @@ import { allOf, installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
 
-const MODS = ['NM', 'EZ', 'NF', 'HT', 'HR', 'SD', 'PF', 'DT', 'NC', 'HD', 'FL', 'SO'];
+const MODS = ['NM', 'EZ', 'HD', 'DT', 'NC', 'HT', 'HR', 'FL', 'NF', 'SO', 'SD', 'PF'];
 
 function cardsOf(kind: string, count: number): SceneClip[] {
   const project = loadProject('k', builtinSceneLooks(), null, FACTS);
