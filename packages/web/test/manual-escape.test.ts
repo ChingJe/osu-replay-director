@@ -111,7 +111,11 @@ beforeEach(() => {
   onDocument = new PageNode();
   onBody = new PageNode();
   document.createElement = ((tag: string) =>
-    Object.assign(new FakeElement(tag), { value: '', select: () => {} })) as never;
+    Object.assign(new FakeElement(tag), {
+      value: '',
+      select: () => {},
+      getContext: () => null,
+    })) as never;
   document.addEventListener = onDocument.addEventListener as never;
   FakeElement.body.addEventListener = onBody.addEventListener as never;
   vi.stubGlobal('window', {
@@ -345,6 +349,40 @@ describe('what goes before the open manual at Esc', () => {
       () => focused[place as keyof typeof focused],
       () => !popup.isConnected,
     );
+  });
+
+  /** A popup that notes how it was closed: turned away from, or by its own Esc. */
+  function popup() {
+    const element = add('div', { tabindex: '-1' });
+    const open = new AbortController();
+    const closed: string[] = [];
+    const close = (how: string): void => {
+      open.abort();
+      element.remove();
+      closed.push(how);
+    };
+    closeWhenLeft((target) => target === (element as never), close, open.signal);
+    return { element, closed, close, signal: open.signal };
+  }
+
+  it('a popup opened before the manual that takes Esc on the body itself', () => {
+    const { closed, close, signal } = popup();
+    onBody.addEventListener(
+      'keydown',
+      (event) => {
+        const { preventDefault, stopPropagation } = event as unknown as KeyboardEvent;
+        preventDefault();
+        stopPropagation();
+        close('own');
+      },
+      { capture: true, signal },
+    );
+    openManual('studio');
+    closesFirst(
+      () => FakeElement.body,
+      () => closed.length > 0,
+    );
+    expect(closed).toEqual(['own']);
   });
 
   it('a dialog and the sheet of shortcuts, which the browser closes', () => {

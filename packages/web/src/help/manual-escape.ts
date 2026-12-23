@@ -25,6 +25,7 @@ export interface EscapedManual {
  */
 export function closeManualOnEscape(manual: EscapedManual, signal: AbortSignal): void {
   const onKey = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented) return;
     const target = event.target as HTMLElement;
     if (event.isComposing || matchCommonShortcut(event, target) !== 'close') return;
     if (dialogHasKeys(target) || isAnythingHalfDone()) return;
