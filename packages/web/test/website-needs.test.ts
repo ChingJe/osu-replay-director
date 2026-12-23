@@ -148,12 +148,14 @@ describe('what a video draws of the website', () => {
 
   it('takes an option for switched off only where the clip did it and its style has the option', () => {
     const { root } = BUILTIN_PACKS.find((pack) => pack.manifest.type === 'playerInfo')!.manifest;
-    const options = [{ key: 'ranks', kind: 'boolean', label: 'Bold', default: false }];
+    const params = [{ key: 'ranks', kind: 'boolean', label: 'Bold', default: false }];
     const id = 'own:playerInfo.mine';
-    const own = { formatVersion: 5, name: 'Own', version: '1.0.0', author: 'Me', options, root };
+    const own = { formatVersion: 5, name: 'Own', version: '1.0.0', author: 'Me', params, root };
     const manifest = { ...own, id, type: 'playerInfo' } as unknown as StylePackManifest;
     setInstalledPacks([{ sha256: 'c'.repeat(64), manifest, needs: [] }]);
-    const clip = typedClip(currentStyles().get(id)!);
+    const style = currentStyles().get(id)!;
+    expect(style.options).toMatchObject([{ key: 'ranks', default: false }]);
+    const clip = typedClip(style);
     for (const [field, left] of [
       ['globalRank', {}],
       ['country', { country: false }],
