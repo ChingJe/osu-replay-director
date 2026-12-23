@@ -8,11 +8,10 @@
  * it; a card shows a picture's first frame).
  *
  * The pack's box is the reference frame of its orientation; the card is as large as fits in the
- * frame in those proportions, centred. The pack runs on the scene's clock (`sceneClock`):
- * a clip shorter than the pack's natural length runs its time faster, so that everything it does
- * still happens, while the card's own entrance and exit (`cardLook`) and what `scene.exit` starts
- * keep their real length. The scene is transparent: whatever lies under it shows (the beatmap's
- * picture is a clip of its own).
+ * frame in those proportions, centred. The pack runs on the scene's clock (`sceneClock`), faster in
+ * a clip shorter than its natural length; the card's own entrance and exit (`cardLook`) and what
+ * `scene.exit` starts keep their real length. The scene is transparent: whatever lies under it
+ * shows (the beatmap's picture is a clip of its own).
  */
 
 import { framedSitesOf, registerFramedSites } from '../render/pack/framed-sites.ts';
