@@ -549,6 +549,23 @@ describe('going back to a horizontal version the play does not have', () => {
     expect([host.id, reloads]).toEqual([tall, []]);
   });
 
+  it('follows no style folder of the vertical one, before it has a file or after', async () => {
+    await host.file.createVertical(shrink());
+    const invoke = vi.spyOn(window.ord, 'invoke');
+    const followed = () =>
+      invoke.mock.calls.flatMap(([channel, request]) =>
+        channel === 'styleFolders.follow' ? [request] : [],
+      );
+    await host.file.startHorizontal();
+    await load();
+    edit('wide');
+    await flushProjects();
+    expect(followed()).toEqual([
+      { project: null, carry: false },
+      { project: host.id, carry: true },
+    ]);
+  });
+
   it('takes nothing more from the project it left', async () => {
     await host.file.createVertical(shrink());
     const tall = host.id!;
