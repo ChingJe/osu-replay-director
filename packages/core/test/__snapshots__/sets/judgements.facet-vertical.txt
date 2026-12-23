@@ -1,0 +1,95 @@
+## normal
+group#known 0,0 104x375
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,374.25 #5ae906712b closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  text#ok-label 52,34 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,79 0x0 "14" numbers 50 w600 center/baseline #f3efff
+  rect#meh-line 14,93.75 76x1.5 fill #5a48a0 opacity 0.65
+  text#meh-label 52,127.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,172.75 0x0 "2" numbers 50 w600 center/baseline #f3efff
+  rect#miss-line 14,187.5 76x1.5 fill #5a48a0 opacity 0.65
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,266.5 0x0 "1" numbers 50 w600 center/baseline #f3efff
+  rect#break-line 14,281.25 76x1.5 fill #5a48a0 opacity 0.65
+  text#break-label 52,315.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,360.25 0x0 "1" numbers 50 w600 center/baseline #f3efff
+
+## low-health
+group#known 0,0 104x375
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,374.25 #5ae906712b closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  text#ok-label 52,34 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,79 0x0 "14" numbers 50 w600 center/baseline #f3efff
+  rect#meh-line 14,93.75 76x1.5 fill #5a48a0 opacity 0.65
+  text#meh-label 52,127.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,172.75 0x0 "2" numbers 50 w600 center/baseline #f3efff
+  rect#miss-line 14,187.5 76x1.5 fill #5a48a0 opacity 0.65
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,266.5 0x0 "1" numbers 50 w600 center/baseline #f3efff
+  rect#break-line 14,281.25 76x1.5 fill #5a48a0 opacity 0.65
+  text#break-label 52,315.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,360.25 0x0 "1" numbers 50 w600 center/baseline #f3efff
+
+## after-break
+group#known 0,0 104x375
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,374.25 #5ae906712b closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  text#ok-label 52,34 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,79 0x0 "14" numbers 50 w600 center/baseline #f3efff
+  rect#meh-line 14,93.75 76x1.5 fill #5a48a0 opacity 0.65
+  text#meh-label 52,127.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,172.75 0x0 "2" numbers 50 w600 center/baseline #f3efff
+  rect#miss-line 14,187.5 76x1.5 fill #5a48a0 opacity 0.65
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,266.5 0x0 "2" numbers 50 w600 center/baseline #f3efff
+  rect#break-line 14,281.25 76x1.5 fill #5a48a0 opacity 0.65
+  text#break-label 52,315.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,360.25 0x0 "1" numbers 50 w600 center/baseline #f3efff
+
+## kiai-beat
+group#known 0,0 104x375
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,374.25 #5ae906712b closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  text#ok-label 52,34 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,79 0x0 "14" numbers 50 w600 center/baseline #f3efff
+  rect#meh-line 14,93.75 76x1.5 fill #5a48a0 opacity 0.65
+  text#meh-label 52,127.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,172.75 0x0 "2" numbers 50 w600 center/baseline #f3efff
+  rect#miss-line 14,187.5 76x1.5 fill #5a48a0 opacity 0.65
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,266.5 0x0 "1" numbers 50 w600 center/baseline #f3efff
+  rect#break-line 14,281.25 76x1.5 fill #5a48a0 opacity 0.65
+  text#break-label 52,315.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,360.25 0x0 "1" numbers 50 w600 center/baseline #f3efff
+
+## no-api
+group#known 0,0 104x375
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,374.25 #5ae906712b closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  text#ok-label 52,34 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,79 0x0 "14" numbers 50 w600 center/baseline #f3efff
+  rect#meh-line 14,93.75 76x1.5 fill #5a48a0 opacity 0.65
+  text#meh-label 52,127.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,172.75 0x0 "2" numbers 50 w600 center/baseline #f3efff
+  rect#miss-line 14,187.5 76x1.5 fill #5a48a0 opacity 0.65
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,266.5 0x0 "1" numbers 50 w600 center/baseline #f3efff
+  rect#break-line 14,281.25 76x1.5 fill #5a48a0 opacity 0.65
+  text#break-label 52,315.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,360.25 0x0 "1" numbers 50 w600 center/baseline #f3efff
+
+## no-performance
+group#known 0,0 104x375
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,374.25 #5ae906712b closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  text#ok-label 52,34 0x0 "100" body 28 w800 center/baseline #7fdc8a
+  text#ok-value 52,79 0x0 "14" numbers 50 w600 center/baseline #f3efff
+  rect#meh-line 14,93.75 76x1.5 fill #5a48a0 opacity 0.65
+  text#meh-label 52,127.75 0x0 "50" body 28 w800 center/baseline #e8c23a
+  text#meh-value 52,172.75 0x0 "2" numbers 50 w600 center/baseline #f3efff
+  rect#miss-line 14,187.5 76x1.5 fill #5a48a0 opacity 0.65
+  text#miss-label 52,221.5 0x0 "MISS" body 28 w800 center/baseline #ff6b6b
+  text#miss-value 52,266.5 0x0 "1" numbers 50 w600 center/baseline #f3efff
+  rect#break-line 14,281.25 76x1.5 fill #5a48a0 opacity 0.65
+  text#break-label 52,315.25 0x0 "SB" body 28 w800 center/baseline #c9ced4
+  text#break-value 52,360.25 0x0 "1" numbers 50 w600 center/baseline #f3efff

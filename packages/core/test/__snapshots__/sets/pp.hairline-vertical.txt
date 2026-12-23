@@ -1,79 +1,79 @@
 ## normal
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 180,9.4 222x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 100,12.4 222x32
       text#second-label 0,25.6 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
       text#second-value 222,25.6 0x0 "1,477pp" numbers 32 w400 right/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 192,50 210x100
-        text#value 150,80 0x0 "515" numbers 100 w300 right/baseline #f2efe8
-        text#unit 158,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 135,63.6 187x98
+        text#value 147,78.4 0x0 "515" numbers 98 w300 right/baseline #f2efe8
+        text#unit 155,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
 
 ## low-health
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 180,9.4 222x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 100,12.4 222x32
       text#second-label 0,25.6 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
       text#second-value 222,25.6 0x0 "1,477pp" numbers 32 w400 right/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 192,50 210x100
-        text#value 150,80 0x0 "515" numbers 100 w300 right/baseline #f2efe8
-        text#unit 158,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 135,63.6 187x98
+        text#value 147,78.4 0x0 "515" numbers 98 w300 right/baseline #f2efe8
+        text#unit 155,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
 
 ## after-break
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 180,9.4 222x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 100,12.4 222x32
       text#second-label 0,25.6 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
       text#second-value 222,25.6 0x0 "1,477pp" numbers 32 w400 right/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 192,50 210x100
-        text#value 150,80 0x0 "515" numbers 100 w300 right/baseline #f2efe8
-        text#unit 158,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 135,63.6 187x98
+        text#value 147,78.4 0x0 "515" numbers 98 w300 right/baseline #f2efe8
+        text#unit 155,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
 
 ## kiai-beat
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 180,9.4 222x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 100,12.4 222x32
       text#second-label 0,25.6 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
       text#second-value 222,25.6 0x0 "1,477pp" numbers 32 w400 right/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 192,50 210x100
-        text#value 150,80 0x0 "515" numbers 100 w300 right/baseline #f2efe8
-        text#unit 158,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 135,63.6 187x98
+        text#value 147,78.4 0x0 "515" numbers 98 w300 right/baseline #f2efe8
+        text#unit 155,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
 
 ## no-api
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 180,9.4 222x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 100,12.4 222x32
       text#second-label 0,25.6 0x0 "IF FC" body 28 w500 left/baseline #f2efe8
       text#second-value 222,25.6 0x0 "1,477pp" numbers 32 w400 right/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 192,50 210x100
-        text#value 150,80 0x0 "515" numbers 100 w300 right/baseline #f2efe8
-        text#unit 158,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 135,63.6 187x98
+        text#value 147,78.4 0x0 "515" numbers 98 w300 right/baseline #f2efe8
+        text#unit 155,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
 
 ## no-performance
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 292,32 110x100
-        text#value 50,80 0x0 "—" numbers 100 w300 right/baseline #f2efe8
-        text#unit 58,80 0x0 "pp" numbers 52 w400 left/baseline #f2efe8
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 233,45.6 89x98
+        text#value 49,78.4 0x0 "—" numbers 98 w300 right/baseline #f2efe8
+        text#unit 57,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8

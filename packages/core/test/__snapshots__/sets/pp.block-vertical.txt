@@ -1,77 +1,77 @@
 ## normal
-group#known 0,0 336x140
-  rect#plate 0,0 336x140 fill #ffd200
-  group#main-line 0,0 336x140
-    group#main-fit 64,8.4 208x92
-      text#value 138,73.6 0x0 "515" numbers 92 w800 right/baseline #000000
-      text#unit 142,73.6 0x0 " PP" numbers 44 w800 left/baseline #000000
-  group#second 0,0 336x140
-    rect#second-block 0,98 336x42 fill #0b0b0c
-    group#second-line 0,0 336x140
-      group#second-fit 55.6,104.4 224.8x32
-        text#second-label 0,25.6 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
-        text#second-value 224.8,25.6 0x0 "1,477 PP" numbers 32 w800 right/baseline #c9ced4
+group#known 0,0 338x178
+  rect#plate 0,0 338x178 fill #ffd200
+  group#main-line 0,0 338x178
+    group#main-fit 63.5,20.4 211x102
+      text#value 153,81.6 0x0 "515" numbers 102 w800 right/baseline #000000
+      text#unit 157,81.6 0x0 " PP" numbers 36 w800 left/baseline #000000
+  group#second 0,0 338x178
+    rect#second-block 0,130 338x48 fill #0b0b0c
+    group#second-line 0,0 338x178
+      group#second-fit 52.6,137.8 232.8x34
+        text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
+        text#second-value 232.8,27.2 0x0 "1,477 PP" numbers 34 w800 right/baseline #c9ced4
 
 ## low-health
-group#known 0,0 336x140
-  rect#plate 0,0 336x140 fill #ffd200
-  group#main-line 0,0 336x140
-    group#main-fit 64,8.4 208x92
-      text#value 138,73.6 0x0 "515" numbers 92 w800 right/baseline #000000
-      text#unit 142,73.6 0x0 " PP" numbers 44 w800 left/baseline #000000
-  group#second 0,0 336x140
-    rect#second-block 0,98 336x42 fill #0b0b0c
-    group#second-line 0,0 336x140
-      group#second-fit 55.6,104.4 224.8x32
-        text#second-label 0,25.6 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
-        text#second-value 224.8,25.6 0x0 "1,477 PP" numbers 32 w800 right/baseline #c9ced4
+group#known 0,0 338x178
+  rect#plate 0,0 338x178 fill #ffd200
+  group#main-line 0,0 338x178
+    group#main-fit 63.5,20.4 211x102
+      text#value 153,81.6 0x0 "515" numbers 102 w800 right/baseline #000000
+      text#unit 157,81.6 0x0 " PP" numbers 36 w800 left/baseline #000000
+  group#second 0,0 338x178
+    rect#second-block 0,130 338x48 fill #0b0b0c
+    group#second-line 0,0 338x178
+      group#second-fit 52.6,137.8 232.8x34
+        text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
+        text#second-value 232.8,27.2 0x0 "1,477 PP" numbers 34 w800 right/baseline #c9ced4
 
 ## after-break
-group#known 0,0 336x140
-  rect#plate 0,0 336x140 fill #ffd200
-  group#main-line 0,0 336x140
-    group#main-fit 64,8.4 208x92
-      text#value 138,73.6 0x0 "515" numbers 92 w800 right/baseline #000000
-      text#unit 142,73.6 0x0 " PP" numbers 44 w800 left/baseline #000000
-  group#second 0,0 336x140
-    rect#second-block 0,98 336x42 fill #0b0b0c
-    group#second-line 0,0 336x140
-      group#second-fit 55.6,104.4 224.8x32
-        text#second-label 0,25.6 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
-        text#second-value 224.8,25.6 0x0 "1,477 PP" numbers 32 w800 right/baseline #c9ced4
+group#known 0,0 338x178
+  rect#plate 0,0 338x178 fill #ffd200
+  group#main-line 0,0 338x178
+    group#main-fit 63.5,20.4 211x102
+      text#value 153,81.6 0x0 "515" numbers 102 w800 right/baseline #000000
+      text#unit 157,81.6 0x0 " PP" numbers 36 w800 left/baseline #000000
+  group#second 0,0 338x178
+    rect#second-block 0,130 338x48 fill #0b0b0c
+    group#second-line 0,0 338x178
+      group#second-fit 52.6,137.8 232.8x34
+        text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
+        text#second-value 232.8,27.2 0x0 "1,477 PP" numbers 34 w800 right/baseline #c9ced4
 
 ## kiai-beat
-group#known 0,0 336x140
-  rect#plate 0,0 336x140 fill #ffd200
-  group#main-line 0,0 336x140
-    group#main-fit 64,8.4 208x92
-      text#value 138,73.6 0x0 "515" numbers 92 w800 right/baseline #000000
-      text#unit 142,73.6 0x0 " PP" numbers 44 w800 left/baseline #000000
-  group#second 0,0 336x140
-    rect#second-block 0,98 336x42 fill #0b0b0c
-    group#second-line 0,0 336x140
-      group#second-fit 55.6,104.4 224.8x32
-        text#second-label 0,25.6 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
-        text#second-value 224.8,25.6 0x0 "1,477 PP" numbers 32 w800 right/baseline #c9ced4
+group#known 0,0 338x178
+  rect#plate 0,0 338x178 fill #ffd200
+  group#main-line 0,0 338x178
+    group#main-fit 63.5,20.4 211x102
+      text#value 153,81.6 0x0 "515" numbers 102 w800 right/baseline #000000
+      text#unit 157,81.6 0x0 " PP" numbers 36 w800 left/baseline #000000
+  group#second 0,0 338x178
+    rect#second-block 0,130 338x48 fill #0b0b0c
+    group#second-line 0,0 338x178
+      group#second-fit 52.6,137.8 232.8x34
+        text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
+        text#second-value 232.8,27.2 0x0 "1,477 PP" numbers 34 w800 right/baseline #c9ced4
 
 ## no-api
-group#known 0,0 336x140
-  rect#plate 0,0 336x140 fill #ffd200
-  group#main-line 0,0 336x140
-    group#main-fit 64,8.4 208x92
-      text#value 138,73.6 0x0 "515" numbers 92 w800 right/baseline #000000
-      text#unit 142,73.6 0x0 " PP" numbers 44 w800 left/baseline #000000
-  group#second 0,0 336x140
-    rect#second-block 0,98 336x42 fill #0b0b0c
-    group#second-line 0,0 336x140
-      group#second-fit 55.6,104.4 224.8x32
-        text#second-label 0,25.6 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
-        text#second-value 224.8,25.6 0x0 "1,477 PP" numbers 32 w800 right/baseline #c9ced4
+group#known 0,0 338x178
+  rect#plate 0,0 338x178 fill #ffd200
+  group#main-line 0,0 338x178
+    group#main-fit 63.5,20.4 211x102
+      text#value 153,81.6 0x0 "515" numbers 102 w800 right/baseline #000000
+      text#unit 157,81.6 0x0 " PP" numbers 36 w800 left/baseline #000000
+  group#second 0,0 338x178
+    rect#second-block 0,130 338x48 fill #0b0b0c
+    group#second-line 0,0 338x178
+      group#second-fit 52.6,137.8 232.8x34
+        text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
+        text#second-value 232.8,27.2 0x0 "1,477 PP" numbers 34 w800 right/baseline #c9ced4
 
 ## no-performance
-group#known 0,0 336x140
-  rect#plate 0,0 336x140 fill #ffd200
-  group#main-line 0,0 336x140
-    group#main-fit 110,29.4 116x92
-      text#value 46,73.6 0x0 "—" numbers 92 w800 right/baseline #000000
-      text#unit 50,73.6 0x0 " PP" numbers 44 w800 left/baseline #000000
+group#known 0,0 338x178
+  rect#plate 0,0 338x178 fill #ffd200
+  group#main-line 0,0 338x178
+    group#main-fit 114.5,44.4 109x102
+      text#value 51,81.6 0x0 "—" numbers 102 w800 right/baseline #000000
+      text#unit 55,81.6 0x0 " PP" numbers 36 w800 left/baseline #000000

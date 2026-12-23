@@ -1,4 +1,5 @@
 import type { StyleNode } from '../../../types.ts';
+import { brackets } from '../../bracket-draw.ts';
 import { edged, insetBrackets } from '../../edge-draw.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalBracket } from '../variant-token-types.ts';
@@ -17,6 +18,18 @@ import {
   rivalName,
 } from './rank-parts.ts';
 import {
+  COUNTS,
+  HELD,
+  QUIET_ACCENT,
+  QUIET_PLATE,
+  SIDE,
+  countTexts,
+  keyName,
+  lanes,
+  risingPresses,
+} from './sides.ts';
+import type { LaneShape } from './sides.ts';
+import {
   STARS_SHOWN,
   globalRank,
   playerMods,
@@ -30,11 +43,11 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 40, y: 212, width: 444, height: 120 },
-  playerInfo: { x: 486, y: 202, width: 564, height: 140 },
-  combo: { x: 120, y: 1395, width: 410, height: 120 },
-  pp: { x: 550, y: 1395, width: 410, height: 120 },
-  leaderboard: { x: 392, y: 1525, width: 568, height: 75 },
+  mapInfo: { x: 72, y: 240, width: 410, height: 120 },
+  playerInfo: { x: 486, y: 230, width: 532, height: 140 },
+  combo: { x: 200, y: 1324, width: 335, height: 182 },
+  pp: { x: 545, y: 1324, width: 335, height: 182 },
+  leaderboard: { x: 472, y: 1514, width: 408, height: 76 },
 } as const satisfies VerticalBoxes;
 
 function frame(shape: VerticalBracket, box: { width: number; height: number }): StyleNode[] {
@@ -44,11 +57,11 @@ function frame(shape: VerticalBracket, box: { width: number; height: number }): 
 
 function song(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   const { width } = BOXES.mapInfo;
-  const margin = 14;
+  const margin = 20;
   const room = width - 2 * margin;
-  const star = { radius: 14, numberX: 32, size: 31, gap: 10 } as const;
+  const star = { radius: 14, numberX: 30, size: 28, gap: 6 } as const;
   const starsWidth = `(${STARS_SHOWN} ? ${star.numberX + star.gap} + ${starsRoom(star.size, 0.6)} : 0)`;
-  const baseline = 98;
+  const baseline = 95;
   return [
     ...frame(shape, BOXES.mapInfo),
     ...[
@@ -70,7 +83,7 @@ function song(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
         weight: 500,
         colour: 'theme.text',
         room: `${room} - ${starsWidth}`,
-        floor: 0.93,
+        floor: 0.87,
         bare: true,
       }),
     ].flatMap((node) => edged(node, shape.edge)),
@@ -78,7 +91,7 @@ function song(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
 }
 
 /** The brackets round the picture; the picture turns inside them when it shakes. */
-const PICTURE = { x: 434, y: 10, frame: 120, reach: 8 } as const;
+const PICTURE = { x: 402, y: 10, frame: 120, reach: 8 } as const;
 const MOD = { width: 48, height: 36, gap: 4 } as const;
 
 function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
@@ -163,7 +176,7 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
 
 function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
-  const margin = 28;
+  const margin = 18;
   const room = width - 2 * margin;
   const at = {
     x: margin,
@@ -173,11 +186,11 @@ function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounte
     ...(spec.side === 'left' ? {} : { align: 'end' as const }),
   } as const;
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 71 : 87`,
-    size: 78,
-    unitSize: 40,
+    y: `${spec.second} ? 104 : 122`,
+    size: 86,
+    unitSize: 32,
   });
-  const second = counterSecond(tokens, spec, { y: 106, size: 31, labelSize: 28 });
+  const second = counterSecond(tokens, spec, { y: 157, size: 34, labelSize: 28 });
   return [
     ...frame(shape, BOXES.combo),
     {
@@ -216,7 +229,7 @@ function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounte
   ];
 }
 
-const SCALE = { x: 20, ticks: 41, every: 10, long: 10, short: 5, base: 64, band: 4 } as const;
+const SCALE = { x: 18, ticks: 31, every: 10, long: 6, short: 3, base: 71, band: 4 } as const;
 
 function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
@@ -224,8 +237,8 @@ function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   const long = width - 2 * SCALE.x;
   const pitch = (long - 2) / (SCALE.ticks - 1);
   const tick = `(mod(index, ${SCALE.every}) == 0 ? ${SCALE.long} : ${SCALE.short})`;
-  const baseline = 43;
-  const gap = gapTexts(tokens, { y: baseline, size: 37, unitSize: 28 });
+  const baseline = 28;
+  const gap = gapTexts(tokens, { y: baseline, size: 30, unitSize: 28 });
   const ticks = (id: string, by: number, fill: string): StyleNode => ({
     type: 'repeat',
     id,
@@ -253,13 +266,13 @@ function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
       children: [
         ownPlace(tokens, {
           x: SCALE.x,
-          y: baseline + 1,
+          y: 44,
           size: 42,
           weight: 700,
           colour: 'theme.accent',
           room: 112,
         }),
-        nextRow(40, [
+        nextRow(height, [
           {
             type: 'group',
             id: 'gap-part',
@@ -267,17 +280,17 @@ function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
             children: [
               rankArrow(
                 tokens,
-                { x: 146, y: baseline - 22, width: 22, height: 18 },
+                { x: 142, y: baseline - 19, width: 20, height: 17 },
                 'theme.accent',
               ),
               {
                 type: 'group',
                 id: 'gap-fit',
-                x: 178,
+                x: 172,
                 height,
                 hug: true,
-                fitWidth: 136,
-                origin: [0, '58%'],
+                fitWidth: 222,
+                origin: [0, '30%'],
                 layout: { direction: 'row', gap: 2 },
                 children: [gap.value, gap.unit],
               },
@@ -285,12 +298,12 @@ function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
           },
           {
             ...rivalName(tokens, {
-              x: width - SCALE.x,
-              y: baseline,
-              align: 'right',
-              size: 32,
+              x: 142,
+              y: 56,
+              align: 'left',
+              size: 28,
               weight: 600,
-              room: 216,
+              room: width - 142 - SCALE.x,
             }),
             colour: 'theme.text',
           },
@@ -303,6 +316,102 @@ function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
       { x: SCALE.x, y: SCALE.base, width: long, height: SCALE.band },
       `alpha(${edge}, 0.75)`,
     ),
+  ];
+}
+
+function counts(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
+  const { width, height } = SIDE;
+  const top = 8;
+  const cell = (height - 2 * top) / COUNTS.length;
+  return [
+    ...frame(shape, SIDE),
+    ...COUNTS.flatMap((count, index): StyleNode[] => {
+      const y = top + index * cell;
+      return countTexts(tokens, count, {
+        x: width / 2,
+        label: y + 29,
+        value: y + 73,
+        size: 46,
+        room: width - 16,
+      }).flatMap((node) => edged(node, shape.edge));
+    }),
+  ];
+}
+
+const LANES: LaneShape = { top: 4, foot: 8 };
+
+/** The line of the look's keys stood up: a tick where a press begins, and under it how long it is. */
+function keys(tokens: SetTokens, { edge }: VerticalBracket): StyleNode[] {
+  const lane = 'var(--lane)';
+  const thin = 10;
+  const rest = `mix(theme.accent, ${edge}, 0.6)`;
+  const fill = (held: string): string => `${held} ? ${QUIET_ACCENT} : ${rest}`;
+  return [
+    lanes('tracks', [
+      {
+        type: 'rect',
+        id: 'track',
+        x: `${lane} / 2 - 1`,
+        y: LANES.top,
+        width: 2,
+        height: 'var(--travel)',
+        fill: 'alpha(theme.accent, 0.32)',
+      },
+    ]),
+    risingPresses(LANES.top, (press) => [
+      {
+        type: 'rect',
+        id: 'press-edge',
+        x: `(${lane} - ${thin}) / 2 - 2`,
+        width: thin + 4,
+        height: press.height,
+        fill: edge,
+      },
+      {
+        type: 'rect',
+        id: 'press-bar',
+        x: `(${lane} - ${thin}) / 2`,
+        width: thin,
+        height: press.height,
+        fill: fill(press.held),
+      },
+      { type: 'rect', id: 'press-tick-edge', width: lane, height: 7, fill: edge },
+      {
+        type: 'rect',
+        id: 'press-tick',
+        x: 2,
+        y: 2,
+        width: `${lane} - 4`,
+        height: 3,
+        fill: fill(press.held),
+      },
+    ]),
+    lanes('keys', [
+      {
+        type: 'rect',
+        id: 'key',
+        y: 'var(--keyTop)',
+        width: lane,
+        height: 'var(--keyHeight)',
+        fill: `${HELD} ? ${QUIET_PLATE} : alpha(${edge}, 0.8)`,
+      },
+      {
+        type: 'group',
+        id: 'key-corners',
+        visible: `not ${HELD}`,
+        children: [
+          brackets('key-frame', {
+            y: 'var(--keyTop)',
+            width: lane,
+            height: 'var(--keyHeight)',
+            arm: 8,
+            stroke: 2,
+            colour: QUIET_ACCENT,
+          }),
+        ],
+      },
+      ...keyName(tokens, { colour: 'theme.text', size: 26 }).flatMap((node) => edged(node, edge)),
+    ]),
   ];
 }
 
@@ -323,5 +432,8 @@ export function bracketDrawing(shape: VerticalBracket): VerticalDrawing {
     player: (tokens) => player(tokens, shape),
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
+    counts: (tokens) => counts(tokens, shape),
+    lanes: LANES,
+    keys: (tokens) => keys(tokens, shape),
   };
 }

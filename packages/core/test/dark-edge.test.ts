@@ -42,11 +42,13 @@ describe('the Dark edge option', () => {
       'accuracy.hairline',
       'strainGraph.hairline',
       'hitError.hairline',
+      'hitError.hairline-vertical',
       'accuracy.arcade',
       'health.visor',
       'accuracy.visor',
       'strainGraph.visor',
       'hitError.visor',
+      'hitError.visor-vertical',
     ]);
     for (const { params } of EDGED)
       expect(params!.find(({ key }) => key === 'edge')).toMatchObject({
@@ -61,10 +63,13 @@ describe('the Dark edge option', () => {
       const vertical = CLIPS.filter(
         ({ styleId, options }) => styleId === id && options.edge === true,
       );
-      expect(vertical, id).toHaveLength(1);
       const own = id.endsWith('-vertical');
-      if (!own) expect(vertical[0]!.transform.rect!.y, id).toBeGreaterThan(200);
-      expect(CLIPS.filter(({ styleId }) => styleId === id).length, id).toBe(own ? 1 : 2);
+      const replaced = EDGED.some((other) => other.id === `${id}-vertical`);
+      expect(vertical, id).toHaveLength(replaced ? 0 : 1);
+      if (!own && !replaced) expect(vertical[0]!.transform.rect!.y, id).toBeGreaterThan(200);
+      expect(CLIPS.filter(({ styleId }) => styleId === id).length, id).toBe(
+        own || replaced ? 1 : 2,
+      );
     }
   });
 
@@ -124,24 +129,31 @@ describe('the Dark edge option', () => {
   });
 
   it('keeps the texts with their edge clear of the sides and of the bottom of a phone', () => {
-    let seen = 0;
+    const seen = new Set<string>();
     for (const { styleId, transform, options } of CLIPS) {
       if (options.edge !== true || !/accuracy|hitError/u.test(styleId)) continue;
-      const { box } = EDGED.find(({ id }) => id === styleId)!;
-      const { x, y, height } = transform.rect!;
+      const { box, place } = EDGED.find(({ id }) => id === styleId)!;
+      const { x, y, height } = transform.rect ?? { ...place!, height: box.height };
       const scale = height / box.height;
       const frame = frameOf(styleId, {
         params: { edge: true, ...(options.label === false ? { label: false } : {}) },
       });
       const most = Math.max(...outlines(frame).map((outline) => outline!.width));
       for (const text of checkTextBoxes(frame, box).texts) {
-        seen += 1;
-        expect(x + (text.x0 - most) * scale, styleId).toBeGreaterThanOrEqual(60);
-        expect(x + (text.x1 + most) * scale, styleId).toBeLessThanOrEqual(970);
-        expect(y + (text.y0 - most) * scale, styleId).toBeGreaterThanOrEqual(210);
-        expect(y + (text.y1 + most) * scale, styleId).toBeLessThanOrEqual(1600);
+        seen.add(styleId.replace('builtin:', ''));
+        expect(x + (text.x0 - most) * scale, styleId).toBeGreaterThanOrEqual(72);
+        expect(x + (text.x1 + most) * scale, styleId).toBeLessThanOrEqual(880);
+        expect(y + (text.y0 - most) * scale, styleId).toBeGreaterThanOrEqual(230);
+        expect(y + (text.y1 + most) * scale, styleId).toBeLessThanOrEqual(1590);
       }
     }
-    expect(seen).toBeGreaterThan(20);
+    expect([...seen].sort()).toEqual([
+      'accuracy.arc',
+      'accuracy.arcade',
+      'accuracy.hairline',
+      'accuracy.visor',
+      'hitError.hairline-vertical',
+      'hitError.visor-vertical',
+    ]);
   });
 });

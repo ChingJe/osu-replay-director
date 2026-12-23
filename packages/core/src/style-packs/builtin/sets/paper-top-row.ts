@@ -122,42 +122,54 @@ const accuracySize = (size: number): string =>
 /** How much nearer to the number a grade of two letters stands, px. */
 const WIDE_GRADE_SHIFT = 5;
 
-/** The accuracy with the grade after it, printed twice: the second ink under the grade's accent. */
-export function paperAccuracy(tokens: SetTokens, shape: TopRowPaper): StyleNode[] {
-  const { secondInk } = shape;
-  const gradeRoom = `length(grade ?? '') * ${shape.gradeWidth}`;
-  const size = accuracySize(tokens.topRow.size);
-  const shift = `(length(grade ?? '') > 1 ? ${WIDE_GRADE_SHIFT} : 0)`;
-  const grade = (id: string, off: number, extra: Partial<StyleNode>): StyleNode => ({
-    ...number(tokens, shape, { id, text: '{grade}', align: 'left', x: `${off} - ${shift}` }),
-    size,
+/** Where the accuracy and the grade are printed, px of the box. */
+export interface AccuracyPrint {
+  readonly y: string;
+  readonly size: string | number;
+  /** How much room a letter of the grade takes. */
+  readonly letter: number;
+  /** How much nearer to the number a grade of two letters or more stands. */
+  readonly shift: number;
+  readonly secondInk: string;
+  /** How far the second ink is printed right of and below the grade. */
+  readonly off: number;
+  readonly height: string;
+}
+
+/** The number and, after it, the grade printed twice: the second ink under the grade's accent. */
+export function accuracyParts(tokens: SetTokens, print: AccuracyPrint): StyleNode[] {
+  const { y, size, off } = print;
+  const gradeRoom = `length(grade ?? '') * ${print.letter}`;
+  const shift = `(length(grade ?? '') > 1 ? ${print.shift} : 0)`;
+  const grade = (id: string, by: number, extra: Partial<StyleNode>): StyleNode => ({
+    ...paperNumber(tokens, { id, text: '{grade}', align: 'left', x: `${by} - ${shift}`, y, size }),
     ...extra,
   });
   return [
-    plate(shape, 'theme.surface'),
-    line(
-      shape,
-      [
-        {
-          ...number(tokens, shape, { id: 'value', text: '{accuracy.text}%', tabular: true }),
-          size,
-        },
-        {
-          type: 'group',
-          id: 'grade-print',
-          visible: 'var(--grade)',
-          width: `${gradeRoom} - ${shift}`,
-          height: `box.height - ${shape.off}`,
-          children: [
-            grade('under', shape.gradeOff, {
-              colour: secondInk,
-              y: `${middle(shape)} + ${shape.gradeOff}`,
-            }),
-            grade('over', 0, { colour: 'theme.accent', blend: 'multiply' }),
-          ],
-        },
+    paperNumber(tokens, { id: 'value', text: '{accuracy.text}%', tabular: true, y, size }),
+    {
+      type: 'group',
+      id: 'grade-print',
+      visible: 'var(--grade)',
+      width: `${gradeRoom} - ${shift}`,
+      height: print.height,
+      children: [
+        grade('under', off, { colour: print.secondInk, y: `${y} + ${off}` }),
+        grade('over', 0, { colour: 'theme.accent', blend: 'multiply' }),
       ],
-      shape.gradeGap,
-    ),
+    },
   ];
+}
+
+export function paperAccuracy(tokens: SetTokens, shape: TopRowPaper): StyleNode[] {
+  const parts = accuracyParts(tokens, {
+    y: middle(shape),
+    size: accuracySize(tokens.topRow.size),
+    letter: shape.gradeWidth,
+    shift: WIDE_GRADE_SHIFT,
+    secondInk: shape.secondInk,
+    off: shape.gradeOff,
+    height: `box.height - ${shape.off}`,
+  });
+  return [plate(shape, 'theme.surface'), line(shape, parts, shape.gradeGap)];
 }

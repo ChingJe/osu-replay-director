@@ -1,0 +1,107 @@
+## normal
+group#known 0,0 104x375
+  group#plate 0,0 0x0
+    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-paper 0,0 98x369 fill #eee5d3
+  rect#ok-strip 0,0 98x34 fill #7fdc8a
+  text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #1d1b18
+  text#ok-value 49,79 0x0 "14" numbers 50 w900 center/baseline #1d1b18
+  rect#meh-strip 0,92.25 98x34 fill #e8c23a
+  text#meh-label 49,119.25 0x0 "50" body 28 w700 center/baseline #1d1b18
+  text#meh-value 49,171.25 0x0 "2" numbers 50 w900 center/baseline #1d1b18
+  rect#miss-strip 0,184.5 98x34 fill #ff6b6b
+  text#miss-label 49,211.5 0x0 "MISS" body 28 w700 center/baseline #1d1b18
+  text#miss-value 49,263.5 0x0 "1" numbers 50 w900 center/baseline #1d1b18
+  rect#break-strip 0,276.75 98x34 fill #d3c8b2
+  text#break-label 49,303.75 0x0 "SB" body 28 w700 center/baseline #1d1b18
+  text#break-value 49,355.75 0x0 "1" numbers 50 w900 center/baseline #1d1b18
+
+## low-health
+group#known 0,0 104x375
+  group#plate 0,0 0x0
+    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-paper 0,0 98x369 fill #eee5d3
+  rect#ok-strip 0,0 98x34 fill #7fdc8a
+  text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #1d1b18
+  text#ok-value 49,79 0x0 "14" numbers 50 w900 center/baseline #1d1b18
+  rect#meh-strip 0,92.25 98x34 fill #e8c23a
+  text#meh-label 49,119.25 0x0 "50" body 28 w700 center/baseline #1d1b18
+  text#meh-value 49,171.25 0x0 "2" numbers 50 w900 center/baseline #1d1b18
+  rect#miss-strip 0,184.5 98x34 fill #ff6b6b
+  text#miss-label 49,211.5 0x0 "MISS" body 28 w700 center/baseline #1d1b18
+  text#miss-value 49,263.5 0x0 "1" numbers 50 w900 center/baseline #1d1b18
+  rect#break-strip 0,276.75 98x34 fill #d3c8b2
+  text#break-label 49,303.75 0x0 "SB" body 28 w700 center/baseline #1d1b18
+  text#break-value 49,355.75 0x0 "1" numbers 50 w900 center/baseline #1d1b18
+
+## after-break
+group#known 0,0 104x375
+  group#plate 0,0 0x0
+    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-paper 0,0 98x369 fill #eee5d3
+  rect#ok-strip 0,0 98x34 fill #7fdc8a
+  text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #1d1b18
+  text#ok-value 49,79 0x0 "14" numbers 50 w900 center/baseline #1d1b18
+  rect#meh-strip 0,92.25 98x34 fill #e8c23a
+  text#meh-label 49,119.25 0x0 "50" body 28 w700 center/baseline #1d1b18
+  text#meh-value 49,171.25 0x0 "2" numbers 50 w900 center/baseline #1d1b18
+  rect#miss-strip 0,184.5 98x34 fill #ff6b6b
+  text#miss-label 49,211.5 0x0 "MISS" body 28 w700 center/baseline #1d1b18
+  text#miss-value 49,263.5 0x0 "2" numbers 50 w900 center/baseline #1d1b18
+  rect#break-strip 0,276.75 98x34 fill #d3c8b2
+  text#break-label 49,303.75 0x0 "SB" body 28 w700 center/baseline #1d1b18
+  text#break-value 49,355.75 0x0 "1" numbers 50 w900 center/baseline #1d1b18
+
+## kiai-beat
+group#known 0,0 104x375
+  group#plate 0,0 0x0
+    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-paper 0,0 98x369 fill #eee5d3
+  rect#ok-strip 0,0 98x34 fill #7fdc8a
+  text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #1d1b18
+  text#ok-value 49,79 0x0 "14" numbers 50 w900 center/baseline #1d1b18
+  rect#meh-strip 0,92.25 98x34 fill #e8c23a
+  text#meh-label 49,119.25 0x0 "50" body 28 w700 center/baseline #1d1b18
+  text#meh-value 49,171.25 0x0 "2" numbers 50 w900 center/baseline #1d1b18
+  rect#miss-strip 0,184.5 98x34 fill #ff6b6b
+  text#miss-label 49,211.5 0x0 "MISS" body 28 w700 center/baseline #1d1b18
+  text#miss-value 49,263.5 0x0 "1" numbers 50 w900 center/baseline #1d1b18
+  rect#break-strip 0,276.75 98x34 fill #d3c8b2
+  text#break-label 49,303.75 0x0 "SB" body 28 w700 center/baseline #1d1b18
+  text#break-value 49,355.75 0x0 "1" numbers 50 w900 center/baseline #1d1b18
+
+## no-api
+group#known 0,0 104x375
+  group#plate 0,0 0x0
+    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-paper 0,0 98x369 fill #eee5d3
+  rect#ok-strip 0,0 98x34 fill #7fdc8a
+  text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #1d1b18
+  text#ok-value 49,79 0x0 "14" numbers 50 w900 center/baseline #1d1b18
+  rect#meh-strip 0,92.25 98x34 fill #e8c23a
+  text#meh-label 49,119.25 0x0 "50" body 28 w700 center/baseline #1d1b18
+  text#meh-value 49,171.25 0x0 "2" numbers 50 w900 center/baseline #1d1b18
+  rect#miss-strip 0,184.5 98x34 fill #ff6b6b
+  text#miss-label 49,211.5 0x0 "MISS" body 28 w700 center/baseline #1d1b18
+  text#miss-value 49,263.5 0x0 "1" numbers 50 w900 center/baseline #1d1b18
+  rect#break-strip 0,276.75 98x34 fill #d3c8b2
+  text#break-label 49,303.75 0x0 "SB" body 28 w700 center/baseline #1d1b18
+  text#break-value 49,355.75 0x0 "1" numbers 50 w900 center/baseline #1d1b18
+
+## no-performance
+group#known 0,0 104x375
+  group#plate 0,0 0x0
+    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-paper 0,0 98x369 fill #eee5d3
+  rect#ok-strip 0,0 98x34 fill #7fdc8a
+  text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #1d1b18
+  text#ok-value 49,79 0x0 "14" numbers 50 w900 center/baseline #1d1b18
+  rect#meh-strip 0,92.25 98x34 fill #e8c23a
+  text#meh-label 49,119.25 0x0 "50" body 28 w700 center/baseline #1d1b18
+  text#meh-value 49,171.25 0x0 "2" numbers 50 w900 center/baseline #1d1b18
+  rect#miss-strip 0,184.5 98x34 fill #ff6b6b
+  text#miss-label 49,211.5 0x0 "MISS" body 28 w700 center/baseline #1d1b18
+  text#miss-value 49,263.5 0x0 "1" numbers 50 w900 center/baseline #1d1b18
+  rect#break-strip 0,276.75 98x34 fill #d3c8b2
+  text#break-label 49,303.75 0x0 "SB" body 28 w700 center/baseline #1d1b18
+  text#break-value 49,355.75 0x0 "1" numbers 50 w900 center/baseline #1d1b18

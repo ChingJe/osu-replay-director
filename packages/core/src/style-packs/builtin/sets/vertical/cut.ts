@@ -26,6 +26,18 @@ import {
   rivalName,
 } from './rank-parts.ts';
 import {
+  COUNTS,
+  HELD,
+  QUIET_ACCENT,
+  QUIET_PLATE,
+  SIDE,
+  countTexts,
+  keyName,
+  lanes,
+  risingPresses,
+} from './sides.ts';
+import type { LaneShape } from './sides.ts';
+import {
   DIFFICULTY_SHOWN,
   MODS_SHOWN,
   STARS_SHOWN,
@@ -40,14 +52,14 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 40, y: 210, width: 426, height: 132 },
-  playerInfo: { x: 468, y: 204, width: 572, height: 144 },
-  combo: { x: 120, y: 1395, width: 415, height: 120 },
-  pp: { x: 545, y: 1395, width: 415, height: 120 },
-  leaderboard: { x: 392, y: 1525, width: 568, height: 75 },
+  mapInfo: { x: 72, y: 236, width: 394, height: 132 },
+  playerInfo: { x: 468, y: 230, width: 540, height: 144 },
+  combo: { x: 200, y: 1324, width: 335, height: 182 },
+  pp: { x: 545, y: 1324, width: 335, height: 182 },
+  leaderboard: { x: 464, y: 1514, width: 416, height: 76 },
 } as const satisfies VerticalBoxes;
 
-const ROWS = { width: 426, height: 50, second: 82, margin: 16 } as const;
+const ROWS = { width: 394, height: 50, second: 82, margin: 16 } as const;
 
 function rowPlate(id: string, shape: VerticalCut, side: 'left' | 'right', y: number): StyleNode[] {
   const { width, height } = ROWS;
@@ -213,19 +225,19 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   ];
 }
 
-const FOOT = 37;
+const FOOT = 52;
 
 function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { counterCut: cut } = shape;
   const corners = spec.side === 'left' ? 'tl bl' : 'tr br';
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 72 : 89`,
-    size: 82,
-    unitSize: 40,
+    y: `${spec.second} ? 101 : 125`,
+    size: 96,
+    unitSize: 36,
     digits: 'end',
   });
-  const second = counterSecond(tokens, spec, { y: height - 9, size: 31, labelSize: 28 });
+  const second = counterSecond(tokens, spec, { y: height - 15, size: 34, labelSize: 28 });
   const footTop = height - FOOT;
   const foot = cutPoints(width, height, cut, corners, CUT_INSET).filter(
     ([, y]) => typeof y === 'number' && y > footTop,
@@ -257,7 +269,7 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
           fitId: 'main-fit',
           width,
           height,
-          room: width - 2 * cut - 20,
+          room: width - 28,
           gap: 4,
           align: 'center',
           keeps: '40%',
@@ -271,8 +283,8 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
         fitId: 'second-fit',
         width,
         height,
-        room: width - 2 * cut - 20,
-        gap: 12,
+        room: width - 2 * cut - 8,
+        gap: 10,
         align: 'center',
         keeps: '85%',
         children: [second.label, { ...second.value, colour: CUT_COLOURS.light }],
@@ -285,10 +297,10 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
 function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
   const { cut } = shape;
-  const place = { top: 142, bottom: 118 } as const;
-  const baseline = 45;
-  const bar = { x: 146, y: 59, height: 7 } as const;
-  const gap = gapTexts(tokens, { y: baseline, size: 38, unitSize: 28 });
+  const place = { top: 134, bottom: 114 } as const;
+  const baseline = 31;
+  const bar = { x: 134, y: 66, height: 5 } as const;
+  const gap = gapTexts(tokens, { y: baseline, size: 32, unitSize: 28 });
   return [
     cutPlate('plate', { width, height, cut, fill: 'theme.surface' }),
     rankFlash({ type: 'polygon', points: cutPoints(width, height, cut), fill: 'theme.accent' }),
@@ -299,7 +311,7 @@ function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
       height,
       clip: true,
       children: [
-        nextRow(40, [
+        nextRow(height, [
           {
             type: 'group',
             id: 'gap-part',
@@ -307,17 +319,17 @@ function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
             children: [
               rankArrow(
                 tokens,
-                { x: 156, y: baseline - 23, width: 22, height: 18 },
+                { x: 146, y: baseline - 19, width: 20, height: 17 },
                 'theme.accent',
               ),
               {
                 type: 'group',
                 id: 'gap-fit',
-                x: 188,
+                x: 174,
                 height,
                 hug: true,
-                fitWidth: 122,
-                origin: [0, '58%'],
+                fitWidth: 222,
+                origin: [0, '30%'],
                 layout: { direction: 'row', gap: 2 },
                 children: [gap.value, gap.unit],
               },
@@ -325,12 +337,12 @@ function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
           },
           {
             ...rivalName(tokens, {
-              x: width - 20,
-              y: baseline - 1,
-              align: 'right',
-              size: 33,
+              x: 144,
+              y: 60,
+              align: 'left',
+              size: 28,
               weight: 500,
-              room: 212,
+              room: width - 144 - 18,
             }),
             colour: CUT_COLOURS.light,
           },
@@ -348,7 +360,7 @@ function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
           fill: 'theme.accent',
         },
         ownPlace(tokens, {
-          x: 66,
+          x: 62,
           y: 54,
           align: 'center',
           size: 46,
@@ -362,6 +374,96 @@ function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
       { x: bar.x, y: bar.y, width: width - bar.x - 24, height: bar.height },
       CUT_COLOURS.raised,
     ),
+  ];
+}
+
+function counts(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
+  const { width, height } = SIDE;
+  const { cut } = shape;
+  const cell = height / COUNTS.length;
+  return [
+    cutPlate('plate', { width, height, cut, fill: 'theme.surface' }),
+    cutEdge('plate-edge', { cut }),
+    ...COUNTS.flatMap((count, index): StyleNode[] => {
+      const y = index * cell;
+      return [
+        ...(index === 0
+          ? []
+          : [
+              {
+                type: 'rect',
+                id: `${count.id}-line`,
+                x: 14,
+                y,
+                width: width - 28,
+                height: CUT_STROKE,
+                fill: CUT_COLOURS.outline,
+                opacity: 0.65,
+              } satisfies StyleNode,
+            ]),
+        ...countTexts(tokens, count, {
+          x: width / 2,
+          label: y + 34,
+          value: y + 79,
+          size: 50,
+          room: width - 10,
+        }),
+      ];
+    }),
+  ];
+}
+
+const LANES: LaneShape = { top: 0, foot: 4 };
+
+/** The presses are the crystals of the look's strain graph, pointed at both ends. */
+function keys(tokens: SetTokens): StyleNode[] {
+  const lane = 'var(--lane)';
+  const inset = 5;
+  return [
+    lanes('tracks', [
+      cutPlate('track', {
+        width: lane,
+        height: 'var(--travel)',
+        cut: 9,
+        corners: 'tl',
+        fill: 'theme.surface',
+      }),
+    ]),
+    risingPresses(LANES.top, (press) => {
+      const tip = `min(7, ${press.height} / 2)`;
+      return [
+        {
+          type: 'polygon',
+          id: 'press-bar',
+          points: [
+            [inset, tip],
+            [`${lane} / 2`, 0],
+            [`${lane} - ${inset}`, tip],
+            [`${lane} - ${inset}`, `${press.height} - ${tip}`],
+            [`${lane} / 2`, press.height],
+            [inset, `${press.height} - ${tip}`],
+          ],
+          fill: `${press.held} ? ${QUIET_ACCENT} : ${CUT_COLOURS.dim}`,
+        },
+      ];
+    }),
+    lanes('keys', [
+      {
+        type: 'group',
+        id: 'key',
+        y: 'var(--keyTop)',
+        children: [
+          cutPlate('key-plate', {
+            width: lane,
+            height: 'var(--keyHeight)',
+            cut: 9,
+            corners: 'br',
+            fill: `${HELD} ? ${QUIET_PLATE} : ${CUT_COLOURS.raised}`,
+          }),
+        ],
+      },
+      ...keyName(tokens, { colour: 'theme.text' }),
+    ]),
   ];
 }
 
@@ -382,5 +484,8 @@ export function cutDrawing(shape: VerticalCut): VerticalDrawing {
     player: (tokens) => player(tokens, shape),
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
+    counts: (tokens) => counts(tokens, shape),
+    lanes: LANES,
+    keys,
   };
 }

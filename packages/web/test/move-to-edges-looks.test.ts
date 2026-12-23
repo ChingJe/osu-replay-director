@@ -65,18 +65,15 @@ function startOf(name: string): Promise<EditTimeline> {
 }
 
 const ABOVE = ['map-info-1', 'player-info-1', 'health-1'];
-const BELOW = ['hit-error-1', 'combo-1', 'pp-1', 'accuracy-1', 'leaderboard-1'];
-
-/** The elements of the built-in looks that are still to move out of what the platforms cover. */
-const WAITING: Readonly<Record<string, readonly string[]>> = {
-  'Arc Vertical': [...ABOVE, 'pp-1', 'leaderboard-1'],
-  'Block Vertical': ['pp-1', 'accuracy-1'],
-  'Hairline Vertical': [...ABOVE, 'pp-1', 'accuracy-1'],
-  'Arcade Vertical': [...ABOVE, 'pp-1', 'accuracy-1'],
-  'Riso Vertical': [...ABOVE, 'hit-error-1', 'pp-1', 'leaderboard-1'],
-  'Visor Vertical': [...ABOVE, 'hit-error-1', 'pp-1', 'leaderboard-1'],
-  'Facet Vertical': [...ABOVE, 'hit-error-1', 'pp-1', 'leaderboard-1'],
-};
+const BELOW = [
+  'hit-error-1',
+  'judgements-1',
+  'keys-1',
+  'combo-1',
+  'pp-1',
+  'accuracy-1',
+  'leaderboard-1',
+];
 
 describe.each(AREAS)('for %s', (area, covered) => {
   it.each(LOOKS)('%s has both groups on the lines', async (name) => {
@@ -85,10 +82,11 @@ describe.each(AREAS)('for %s', (area, covered) => {
     expect(plan).toMatchObject({
       stays: ['strain-graph-1'],
       locked: [],
-      beside: area === OWN ? [] : WAITING[name],
+      beside: [],
       tooTall: { above: null, below: null },
     });
-    const after = pressed(before, covered);
+    // Some looks start on the lines of the platforms that cover the most.
+    const after = plan.moves.size === 0 ? before : pressed(before, covered);
     const top = Math.min(...ABOVE.map((id) => drawn(after, id).top));
     const bottom = Math.max(...BELOW.map((id) => drawn(after, id).bottom));
     expect(top).toBeCloseTo(covered.top, 1);

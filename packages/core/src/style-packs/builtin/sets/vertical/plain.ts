@@ -17,6 +17,19 @@ import {
   rivalName,
 } from './rank-parts.ts';
 import {
+  COUNTS,
+  HELD,
+  QUIET_ACCENT,
+  QUIET_PLATE,
+  SIDE,
+  countTexts,
+  keyName,
+  lanes,
+  pressBar,
+  risingPresses,
+} from './sides.ts';
+import type { LaneShape } from './sides.ts';
+import {
   STARS_SHOWN,
   globalRank,
   playerMods,
@@ -30,11 +43,11 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 34, y: 212, width: 436, height: 108 },
-  playerInfo: { x: 470, y: 202, width: 576, height: 140 },
-  combo: { x: 120, y: 1361, width: 415, height: 136 },
-  pp: { x: 545, y: 1361, width: 415, height: 136 },
-  leaderboard: { x: 405, y: 1507, width: 555, height: 76 },
+  mapInfo: { x: 69, y: 240, width: 401, height: 108 },
+  playerInfo: { x: 470, y: 230, width: 541, height: 140 },
+  combo: { x: 200, y: 1324, width: 335, height: 182 },
+  pp: { x: 545, y: 1324, width: 335, height: 182 },
+  leaderboard: { x: 464, y: 1514, width: 416, height: 76 },
 } as const satisfies VerticalBoxes;
 
 /** Between the texts over the playfield and the sides of their boxes, for the edge round them. */
@@ -136,16 +149,16 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
 }
 
 /** The baselines of the number: above a second line, and alone in the middle of the plate. */
-const BASELINE = { above: 88, alone: 103 } as const;
+const BASELINE = { above: 106, alone: 121 } as const;
 
 function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { value, unit } = counterNumber(tokens, spec, {
     y: `${spec.second} ? ${BASELINE.above} : ${BASELINE.alone}`,
-    size: 88,
-    unitSize: 44,
+    size: 92,
+    unitSize: 32,
   });
-  const second = counterSecond(tokens, spec, { y: 121, size: 32, labelSize: 28 });
+  const second = counterSecond(tokens, spec, { y: 154, size: 34, labelSize: 28 });
   return [
     slantedPlate(tokens, {
       id: 'plate',
@@ -176,7 +189,7 @@ function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter)
           fitId: 'main-fit',
           width,
           height,
-          room: 318,
+          room: 300,
           gap: 4,
           align: 'center',
           keeps: '45%',
@@ -190,7 +203,7 @@ function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter)
         fitId: 'second-fit',
         width,
         height,
-        room: 340,
+        room: 290,
         gap: 10,
         align: 'center',
         keeps: '85%',
@@ -203,7 +216,7 @@ function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter)
 
 function rank(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
-  const gap = gapTexts(tokens, { y: 49, size: 40, unitSize: 28 });
+  const gap = gapTexts(tokens, { y: 32, size: 32, unitSize: 28 });
   return [
     { type: 'rect', id: 'plate', width, height, fill: 'theme.surface' },
     rankFlash({ type: 'rect', width, height, fill: 'theme.accent' }),
@@ -215,48 +228,119 @@ function rank(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
       clip: true,
       children: [
         ownPlace(tokens, {
-          x: 22,
-          y: 50,
+          x: 18,
+          y: 52,
           size: 48,
           weight: 800,
           colour: 'theme.accent',
-          room: 118,
+          room: 108,
         }),
         {
           type: 'rect',
           id: 'divider',
           visible: 'follow.height > 1',
-          x: 152,
-          y: 16,
+          x: 136,
+          y: 12,
           width: 2,
-          height: 40,
+          height: 48,
           fill: tokens.palette.divider,
         },
-        nextRow(40, [
+        nextRow(height, [
           {
             type: 'group',
             id: 'gap-part',
             visible: GAP_KNOWN,
             children: [
-              rankArrow(tokens, { x: 172, y: 26, width: 22, height: 18 }),
+              rankArrow(tokens, { x: 152, y: 13, width: 20, height: 17 }),
               {
                 type: 'group',
                 id: 'gap-fit',
-                x: 204,
+                x: 180,
                 height,
                 hug: true,
-                fitWidth: 113,
-                origin: [0, '60%'],
+                fitWidth: 228,
+                origin: [0, '30%'],
                 layout: { direction: 'row', gap: 2 },
                 children: [gap.value, gap.unit],
               },
             ],
           },
-          rivalName(tokens, { x: 533, y: 48, align: 'right', size: 34, weight: 700, room: 208 }),
+          rivalName(tokens, { x: 152, y: 62, align: 'left', size: 28, weight: 700, room: 256 }),
         ]),
       ],
     },
     ...rankProgress({ y: height - shape.rule, width, height: shape.rule }, tokens.palette.track),
+  ];
+}
+
+function counts(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
+  const { width, height } = SIDE;
+  const cell = (height - shape.rule) / COUNTS.length;
+  return [
+    { type: 'rect', id: 'plate', width, height, fill: 'theme.surface' },
+    { type: 'rect', id: 'rule', width, height: shape.rule, fill: 'theme.accent' },
+    ...COUNTS.flatMap((count, index): StyleNode[] => {
+      const y = shape.rule + index * cell;
+      return [
+        ...(index === 0
+          ? []
+          : [
+              {
+                type: 'rect',
+                id: `${count.id}-line`,
+                x: 14,
+                y,
+                width: width - 28,
+                height: 1,
+                fill: tokens.palette.divider,
+              } satisfies StyleNode,
+            ]),
+        ...countTexts(tokens, count, {
+          x: width / 2,
+          label: y + 33,
+          value: y + 78,
+          size: 50,
+          room: width - 10,
+        }),
+      ];
+    }),
+  ];
+}
+
+const LANES: LaneShape = { top: 0, foot: 4 };
+
+function keys(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
+  const width = 'var(--lane)';
+  return [
+    lanes('tracks', [
+      { type: 'rect', id: 'track', width, height: 'var(--travel)', fill: 'theme.surface' },
+    ]),
+    risingPresses(LANES.top, (press) => [
+      pressBar(press, {
+        inset: 6,
+        fill: `${press.held} ? ${QUIET_ACCENT} : mix(theme.muted, theme.surface, 0.55)`,
+        radius: 2,
+      }),
+    ]),
+    lanes('keys', [
+      {
+        type: 'rect',
+        id: 'rule',
+        width,
+        height: shape.rule,
+        fill: 'theme.accent',
+        opacity: 0.4,
+      },
+      {
+        type: 'rect',
+        id: 'key',
+        y: 'var(--keyTop)',
+        width,
+        height: 'var(--keyHeight)',
+        fill: `${HELD} ? ${QUIET_PLATE} : ${tokens.palette.rest}`,
+      },
+      ...keyName(tokens, { colour: 'theme.text' }),
+    ]),
   ];
 }
 
@@ -275,5 +359,8 @@ export function plainDrawing(shape: VerticalPlain): VerticalDrawing {
     player: (tokens) => player(tokens, shape),
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
+    counts: (tokens) => counts(tokens, shape),
+    lanes: LANES,
+    keys: (tokens) => keys(tokens, shape),
   };
 }

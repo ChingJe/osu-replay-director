@@ -23,7 +23,7 @@ const STATE = {
   accuracy: 1,
   countdown: null,
   keys: { labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
-  keyHistory: { clockRate: 1.5, presses: [[], []] },
+  keyHistory: { clockRate: 1.5, presses: [[], []], used: [] },
   hitError: { unstableRate: null, average: 0, marks: [] },
   judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
   widgets: untouchable,

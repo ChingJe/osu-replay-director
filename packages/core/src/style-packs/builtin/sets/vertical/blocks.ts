@@ -18,6 +18,19 @@ import {
   rivalName,
 } from './rank-parts.ts';
 import {
+  COUNTS,
+  HELD,
+  QUIET_ACCENT,
+  QUIET_PLATE,
+  SIDE,
+  countTexts,
+  keyName,
+  lanes,
+  pressBar,
+  risingPresses,
+} from './sides.ts';
+import type { LaneShape } from './sides.ts';
+import {
   DIFFICULTY_SHOWN,
   MODS_SHOWN,
   RANK_LENGTH,
@@ -33,16 +46,16 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 0, y: 212, width: 1080, height: 64 },
-  playerInfo: { x: 0, y: 277, width: 1080, height: 110 },
-  combo: { x: 120, y: 1361, width: 500, height: 140 },
-  pp: { x: 624, y: 1361, width: 336, height: 140 },
-  leaderboard: { x: 120, y: 1509, width: 560, height: 80 },
+  mapInfo: { x: 0, y: 232, width: 1080, height: 64 },
+  playerInfo: { x: 0, y: 297, width: 1080, height: 110 },
+  combo: { x: 200, y: 1324, width: 338, height: 178 },
+  pp: { x: 542, y: 1324, width: 338, height: 178 },
+  leaderboard: { x: 200, y: 1510, width: 416, height: 80 },
 } as const satisfies VerticalBoxes;
 
 const GAP = 4;
 /** How far the texts stay from the sides of the frame, which the blocks over the playfield reach. */
-const MARGIN = 40;
+const MARGIN = 72;
 const SURFACE = 'theme.surface';
 const LIGHT = 'theme.text';
 
@@ -54,7 +67,7 @@ const block = (
   fill: string,
 ): StyleNode => ({ type: 'rect', id, x, width, height, fill });
 
-const SONG = { stars: 182, difficulty: 386, pad: 18, y: 47 } as const;
+const SONG = { stars: 214, difficulty: 408, pad: 18, y: 47 } as const;
 
 function song(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   const { width, height } = BOXES.mapInfo;
@@ -233,59 +246,48 @@ function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
 
 const RULE = 8;
 
+const STRIP = 48;
+
 function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
-  const side = 158;
-  const main = `(${spec.second} ? ${width - side} : ${width})`;
   const { value, unit } = counterNumber(tokens, spec, {
-    y: 115,
-    size: 116,
-    unitSize: 60,
+    y: `${spec.second} ? 105 : 129`,
+    size: 102,
+    unitSize: 40,
     unitInk: 'theme.accent',
     digits: 'end',
   });
   const second = counterSecond(tokens, spec, {
-    y: 0,
-    size: 44,
+    y: height - 13,
+    size: 34,
     labelSize: 28,
     ink: inkText(tokens),
     labelInk: tokens.palette.neutral,
+    digits: 'end',
   });
-  const line = (id: string, y: number, keeps: string, child: StyleNode): StyleNode =>
-    fittedRow({
-      id: `${id}-line`,
-      fitId: `${id}-fit`,
-      width: side,
-      height,
-      room: side - 20,
-      gap: 0,
-      align: 'center',
-      keeps,
-      children: [{ ...child, y }],
-    });
   return [
     {
       ...block('plate', 0, width, height, SURFACE),
       animations: [{ keyframes: 'break', ...BREAK_FLASH }],
     },
-    { ...block('rule', 0, width, RULE, 'theme.accent') },
+    block('rule', 0, width, RULE, 'theme.accent'),
     {
       type: 'group',
       id: 'numbers',
-      width: main,
+      width,
       height,
-      origin: ['50%', '55%'],
+      origin: ['50%', '45%'],
       ...(spec.pop === undefined ? {} : { animations: [spec.pop] }),
       children: [
         fittedRow({
           id: 'main-line',
           fitId: 'main-fit',
-          width: main,
+          width,
           height,
-          room: `${main} - 44`,
+          room: width - 28,
           gap: 4,
           align: 'center',
-          keeps: '55%',
+          keeps: '45%',
           children: [value, unit],
         }),
       ],
@@ -294,16 +296,24 @@ function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
       type: 'group',
       id: 'second',
       visible: spec.second,
-      x: width - side,
-      width: side,
+      width,
       height,
       children: [
         {
-          ...block('second-block', 0, side - RULE, height - 2 * RULE, platePalette(tokens).raised),
-          y: 2 * RULE - RULE / 2,
+          ...block('second-block', 0, width, STRIP, platePalette(tokens).raised),
+          y: height - STRIP,
         },
-        line('label', 55, '35%', second.label),
-        line('best', 109, '65%', second.value),
+        fittedRow({
+          id: 'second-line',
+          fitId: 'second-fit',
+          width,
+          height,
+          room: width - 32,
+          gap: 10,
+          align: 'center',
+          keeps: '85%',
+          children: [second.label, second.value],
+        }),
       ],
     },
   ];
@@ -311,19 +321,19 @@ function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
 
 function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.pp;
-  const strip = 42;
+  const strip = STRIP;
   const ink = plateInk('theme.accent', shape.ink);
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 82 : 103`,
-    size: 92,
-    unitSize: 44,
+    y: `${spec.second} ? 102 : 126`,
+    size: 102,
+    unitSize: 36,
     ink,
     unitInk: ink,
     digits: 'end',
   });
   const second = counterSecond(tokens, spec, {
-    y: height - 10,
-    size: 32,
+    y: height - 13,
+    size: 34,
     labelSize: 28,
     digits: 'end',
   });
@@ -334,7 +344,7 @@ function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): St
       fitId: 'main-fit',
       width,
       height,
-      room: width - 36,
+      room: width - 28,
       gap: 4,
       align: 'center',
       keeps: '40%',
@@ -367,11 +377,9 @@ function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): St
 function rank(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
   const place = 126;
-  const gapWidth = 196;
   const gapX = place + GAP;
-  const nameX = gapX + gapWidth + GAP;
   const bar = 8;
-  const gap = gapTexts(tokens, { y: 51, size: 44, unitSize: 28 });
+  const gap = gapTexts(tokens, { y: 34, size: 34, unitSize: 28 });
   const light = plateInk(LIGHT, shape.ink);
   return [
     block('place-block', 0, place, height, LIGHT),
@@ -392,8 +400,7 @@ function rank(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
       height,
       clip: true,
       children: [
-        block('gap-block', gapX, gapWidth, height, platePalette(tokens).raised),
-        block('name-block', nameX, width - nameX, height, SURFACE),
+        block('gap-block', gapX, width - gapX, height, SURFACE),
         rankFlash({
           type: 'rect',
           x: gapX,
@@ -407,27 +414,27 @@ function rank(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
             id: 'gap-part',
             visible: GAP_KNOWN,
             children: [
-              rankArrow(tokens, { x: gapX + 14, y: 27, width: 24, height: 20 }, 'theme.accent'),
+              rankArrow(tokens, { x: gapX + 16, y: 14, width: 22, height: 18 }, 'theme.accent'),
               {
                 type: 'group',
                 id: 'gap-fit',
-                x: gapX + 48,
+                x: gapX + 46,
                 height,
                 hug: true,
-                fitWidth: gapWidth - 48 - 12,
-                origin: [0, '60%'],
+                fitWidth: width - gapX - 62,
+                origin: [0, '30%'],
                 layout: { direction: 'row', gap: 2 },
                 children: [gap.value, gap.unit],
               },
             ],
           },
           rivalName(tokens, {
-            x: nameX + 16,
-            y: 49,
+            x: gapX + 16,
+            y: 64,
             align: 'left',
-            size: 36,
+            size: 30,
             weight: 700,
-            room: width - nameX - 32,
+            room: width - gapX - 32,
           }),
         ]),
         ...rankProgress(
@@ -439,6 +446,54 @@ function rank(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   ];
 }
 
+function counts(tokens: SetTokens): StyleNode[] {
+  const { width, height } = SIDE;
+  const cell = (height + GAP) / COUNTS.length;
+  return [
+    ...COUNTS.flatMap((count, index): StyleNode[] => {
+      const y = index * cell;
+      return [
+        { ...block(`${count.id}-block`, 0, width, cell - GAP, SURFACE), y },
+        ...countTexts(tokens, count, {
+          x: width / 2,
+          label: y + (index === 0 ? 36 : 32),
+          value: y + 80,
+          size: 50,
+          room: width - 10,
+        }),
+      ];
+    }),
+    block('rule', 0, width, RULE, 'theme.accent'),
+  ];
+}
+
+const LANES: LaneShape = { top: 0, foot: GAP };
+
+function keys(tokens: SetTokens): StyleNode[] {
+  const width = 'var(--lane)';
+  return [
+    lanes('tracks', [{ type: 'rect', id: 'track', width, height: 'var(--travel)', fill: SURFACE }]),
+    risingPresses(LANES.top, (press) => [
+      pressBar(press, {
+        inset: 3,
+        fill: `${press.held} ? ${QUIET_ACCENT} : mix(theme.muted, theme.surface, 0.55)`,
+      }),
+    ]),
+    lanes('keys', [
+      { type: 'rect', id: 'rule', width, height: RULE, fill: 'theme.accent', opacity: 0.4 },
+      {
+        type: 'rect',
+        id: 'key',
+        y: 'var(--keyTop)',
+        width,
+        height: 'var(--keyHeight)',
+        fill: `${HELD} ? ${QUIET_PLATE} : ${SURFACE}`,
+      },
+      ...keyName(tokens, { colour: LIGHT }),
+    ]),
+  ];
+}
+
 export function blocksDrawing(shape: VerticalBlocks): VerticalDrawing {
   return {
     boxes: BOXES,
@@ -447,15 +502,18 @@ export function blocksDrawing(shape: VerticalBlocks): VerticalDrawing {
         'A strip of blocks: the star rating, the title of the song and the name of the difficulty.',
       playerInfo:
         'A framed square profile picture between the name on one side and the global rank and the mods on the other.',
-      combo: 'The combo in large figures on a block, the highest combo so far on one beside it.',
+      combo: 'The combo in large figures on a block, the highest combo so far on one under it.',
       pp: 'The pp so far on a block in the accent, the pp as a full combo from here on under it.',
       leaderboard:
-        'Blocks in a row: the place of the play on the leaderboard, how far the next place is and who holds it.',
+        'The place of the play on the leaderboard on a block, how far the next place is over who holds it on another.',
     },
     song: (tokens) => song(tokens, shape),
     player: (tokens) => player(tokens, shape),
     counter: (tokens, spec) =>
       spec.side === 'left' ? combo(tokens, spec) : pp(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
+    counts,
+    lanes: LANES,
+    keys,
   };
 }

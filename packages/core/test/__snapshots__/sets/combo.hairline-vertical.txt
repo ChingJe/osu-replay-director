@@ -1,83 +1,83 @@
 ## normal
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 0,9.4 154.4x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 0,12.4 154.4x32
       text#second-label 0,25.6 0x0 "BEST" body 28 w500 left/baseline #f2efe8
       text#second-value 90.4,25.6 0x0 "520×" numbers 32 w400 left/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 0,50 184x100
-        text#value 0,80 0x0 "412" numbers 100 w300 left/baseline #f2efe8
-        text#unit 158,80 0x0 "×" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 0,63.6 171x98
+        text#value 0,78.4 0x0 "412" numbers 98 w300 left/baseline #f2efe8
+        text#unit 155,78.4 0x0 "×" numbers 32 w400 left/baseline #f2efe8
 
 ## low-health
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 0,9.4 154.4x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 0,12.4 154.4x32
       text#second-label 0,25.6 0x0 "BEST" body 28 w500 left/baseline #f2efe8
       text#second-value 90.4,25.6 0x0 "520×" numbers 32 w400 left/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 0,50 184x100
-        text#value 0,80 0x0 "412" numbers 100 w300 left/baseline #f2efe8
-        text#unit 158,80 0x0 "×" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 0,63.6 171x98
+        text#value 0,78.4 0x0 "412" numbers 98 w300 left/baseline #f2efe8
+        text#unit 155,78.4 0x0 "×" numbers 32 w400 left/baseline #f2efe8
 
 ## after-break
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 0,9.4 154.4x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 0,12.4 154.4x32
       text#second-label 0,25.6 0x0 "BEST" body 28 w500 left/baseline #f2efe8
       text#second-value 90.4,25.6 0x0 "520×" numbers 32 w400 left/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 0,50 84x100
-        text#value 0,80 0x0 "0" numbers 100 w300 left/baseline #fc7953
-        text#unit 58,80 0x0 "×" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 0,63.6 73x98
+        text#value 0,78.4 0x0 "0" numbers 98 w300 left/baseline #fc7953
+        text#unit 57,78.4 0x0 "×" numbers 32 w400 left/baseline #f2efe8
 
 ## kiai-beat
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 0,9.4 154.4x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 0,12.4 154.4x32
       text#second-label 0,25.6 0x0 "BEST" body 28 w500 left/baseline #f2efe8
       text#second-value 90.4,25.6 0x0 "520×" numbers 32 w400 left/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 0,50 184x100
-        text#value 0,80 0x0 "412" numbers 100 w300 left/baseline #f2efe8
-        text#unit 158,80 0x0 "×" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 0,63.6 171x98
+        text#value 0,78.4 0x0 "412" numbers 98 w300 left/baseline #f2efe8
+        text#unit 155,78.4 0x0 "×" numbers 32 w400 left/baseline #f2efe8
 
 ## no-api
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 0,9.4 154.4x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 0,12.4 154.4x32
       text#second-label 0,25.6 0x0 "BEST" body 28 w500 left/baseline #f2efe8
       text#second-value 90.4,25.6 0x0 "520×" numbers 32 w400 left/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 0,50 184x100
-        text#value 0,80 0x0 "412" numbers 100 w300 left/baseline #f2efe8
-        text#unit 158,80 0x0 "×" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 0,63.6 171x98
+        text#value 0,78.4 0x0 "412" numbers 98 w300 left/baseline #f2efe8
+        text#unit 155,78.4 0x0 "×" numbers 32 w400 left/baseline #f2efe8
 
 ## no-performance
-group#known 0,0 410x146
-  rect#rule-edge 0,1 410x6 fill #000000
-  rect#rule 0,3 410x2 fill #f2efe8
-  group#second 4,0 402x146
-    group#second-fit 0,9.4 154.4x32
+group#known 0,0 330x174
+  rect#rule-edge 0,1 330x6 fill #000000
+  rect#rule 0,3 330x2 fill #f2efe8
+  group#second 4,0 322x174
+    group#second-fit 0,12.4 154.4x32
       text#second-label 0,25.6 0x0 "BEST" body 28 w500 left/baseline #f2efe8
       text#second-value 90.4,25.6 0x0 "520×" numbers 32 w400 left/baseline #f2efe8
-  group#numbers 0,0 410x146
-    group#main-line 4,0 402x146
-      group#main-fit 0,50 184x100
-        text#value 0,80 0x0 "412" numbers 100 w300 left/baseline #f2efe8
-        text#unit 158,80 0x0 "×" numbers 52 w400 left/baseline #f2efe8
+  group#numbers 0,0 330x174
+    group#main-line 4,0 322x174
+      group#main-fit 0,63.6 171x98
+        text#value 0,78.4 0x0 "412" numbers 98 w300 left/baseline #f2efe8
+        text#unit 155,78.4 0x0 "×" numbers 32 w400 left/baseline #f2efe8

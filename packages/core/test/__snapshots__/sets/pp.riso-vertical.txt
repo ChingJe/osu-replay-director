@@ -1,130 +1,210 @@
 ## normal
-group#known 0,0 415x120
+group#known 0,0 335x182
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 409x114 fill #2f5bea
-    rect#plate-paper 0,0 409x114 fill #eee5d3
-  group#numbers 0,0 267x114
-    group#main-line 0,0 267x114
-      group#main-fit 50,18.8 167x84
-        text#value 0,67.2 0x0 "515" numbers 84 w900 left/baseline #1d1b18
-        text#unit 129,67.2 0x0 "pp" numbers 38 w900 left/baseline #ff3d8b
-  group#stub 267,0 142x114
-    rect#stub-plate 0,0 142x114 fill #ff3d8b
+    rect#plate-ink 6,6 329x176 fill #2f5bea
+    rect#plate-paper 0,0 329x176 fill #eee5d3
+  group#numbers 0,0 329x124
+    group#main-line 0,0 329x124
+      group#main-fit 73,21.2 183x96
+        text#value 0,76.8 0x0 "515" numbers 96 w900 left/baseline #1d1b18
+        text#unit 147,76.8 0x0 "pp" numbers 36 w900 left/baseline #ff3d8b
+  group#stub 0,0 329x176
+    rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0
-      rect#stub-hole -2,3.63 4x7 fill #2f5bea
-      rect#stub-hole -2,17.88 4x7 fill #2f5bea
-      rect#stub-hole -2,32.13 4x7 fill #2f5bea
-      rect#stub-hole -2,46.38 4x7 fill #2f5bea
-      rect#stub-hole -2,60.63 4x7 fill #2f5bea
-      rect#stub-hole -2,74.88 4x7 fill #2f5bea
-      rect#stub-hole -2,89.13 4x7 fill #2f5bea
-      rect#stub-hole -2,103.38 4x7 fill #2f5bea
-    text#second-label 71,45 0x0 "IF FC" body 28 w700 center/baseline #1d1b18
-    text#second-value 71,86 0x0 "1,477pp" numbers 33 w900 center/baseline #1d1b18
+      rect#stub-hole 3.98,122 7x4 fill #2f5bea
+      rect#stub-hole 18.93,122 7x4 fill #2f5bea
+      rect#stub-hole 33.89,122 7x4 fill #2f5bea
+      rect#stub-hole 48.84,122 7x4 fill #2f5bea
+      rect#stub-hole 63.8,122 7x4 fill #2f5bea
+      rect#stub-hole 78.75,122 7x4 fill #2f5bea
+      rect#stub-hole 93.7,122 7x4 fill #2f5bea
+      rect#stub-hole 108.66,122 7x4 fill #2f5bea
+      rect#stub-hole 123.61,122 7x4 fill #2f5bea
+      rect#stub-hole 138.57,122 7x4 fill #2f5bea
+      rect#stub-hole 153.52,122 7x4 fill #2f5bea
+      rect#stub-hole 168.48,122 7x4 fill #2f5bea
+      rect#stub-hole 183.43,122 7x4 fill #2f5bea
+      rect#stub-hole 198.39,122 7x4 fill #2f5bea
+      rect#stub-hole 213.34,122 7x4 fill #2f5bea
+      rect#stub-hole 228.3,122 7x4 fill #2f5bea
+      rect#stub-hole 243.25,122 7x4 fill #2f5bea
+      rect#stub-hole 258.2,122 7x4 fill #2f5bea
+      rect#stub-hole 273.16,122 7x4 fill #2f5bea
+      rect#stub-hole 288.11,122 7x4 fill #2f5bea
+      rect#stub-hole 303.07,122 7x4 fill #2f5bea
+      rect#stub-hole 318.02,122 7x4 fill #2f5bea
+    group#second-line 0,0 329x176
+      group#second-fit 55.2,133.8 218.6x34
+        text#second-label 0,27.2 0x0 "IF FC" body 28 w700 left/baseline #1d1b18
+        text#second-value 99.6,27.2 0x0 "1,477pp" numbers 34 w900 left/baseline #1d1b18
 
 ## low-health
-group#known 0,0 415x120
+group#known 0,0 335x182
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 409x114 fill #2f5bea
-    rect#plate-paper 0,0 409x114 fill #eee5d3
-  group#numbers 0,0 267x114
-    group#main-line 0,0 267x114
-      group#main-fit 50,18.8 167x84
-        text#value 0,67.2 0x0 "515" numbers 84 w900 left/baseline #1d1b18
-        text#unit 129,67.2 0x0 "pp" numbers 38 w900 left/baseline #ff3d8b
-  group#stub 267,0 142x114
-    rect#stub-plate 0,0 142x114 fill #ff3d8b
+    rect#plate-ink 6,6 329x176 fill #2f5bea
+    rect#plate-paper 0,0 329x176 fill #eee5d3
+  group#numbers 0,0 329x124
+    group#main-line 0,0 329x124
+      group#main-fit 73,21.2 183x96
+        text#value 0,76.8 0x0 "515" numbers 96 w900 left/baseline #1d1b18
+        text#unit 147,76.8 0x0 "pp" numbers 36 w900 left/baseline #ff3d8b
+  group#stub 0,0 329x176
+    rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0
-      rect#stub-hole -2,3.63 4x7 fill #2f5bea
-      rect#stub-hole -2,17.88 4x7 fill #2f5bea
-      rect#stub-hole -2,32.13 4x7 fill #2f5bea
-      rect#stub-hole -2,46.38 4x7 fill #2f5bea
-      rect#stub-hole -2,60.63 4x7 fill #2f5bea
-      rect#stub-hole -2,74.88 4x7 fill #2f5bea
-      rect#stub-hole -2,89.13 4x7 fill #2f5bea
-      rect#stub-hole -2,103.38 4x7 fill #2f5bea
-    text#second-label 71,45 0x0 "IF FC" body 28 w700 center/baseline #1d1b18
-    text#second-value 71,86 0x0 "1,477pp" numbers 33 w900 center/baseline #1d1b18
+      rect#stub-hole 3.98,122 7x4 fill #2f5bea
+      rect#stub-hole 18.93,122 7x4 fill #2f5bea
+      rect#stub-hole 33.89,122 7x4 fill #2f5bea
+      rect#stub-hole 48.84,122 7x4 fill #2f5bea
+      rect#stub-hole 63.8,122 7x4 fill #2f5bea
+      rect#stub-hole 78.75,122 7x4 fill #2f5bea
+      rect#stub-hole 93.7,122 7x4 fill #2f5bea
+      rect#stub-hole 108.66,122 7x4 fill #2f5bea
+      rect#stub-hole 123.61,122 7x4 fill #2f5bea
+      rect#stub-hole 138.57,122 7x4 fill #2f5bea
+      rect#stub-hole 153.52,122 7x4 fill #2f5bea
+      rect#stub-hole 168.48,122 7x4 fill #2f5bea
+      rect#stub-hole 183.43,122 7x4 fill #2f5bea
+      rect#stub-hole 198.39,122 7x4 fill #2f5bea
+      rect#stub-hole 213.34,122 7x4 fill #2f5bea
+      rect#stub-hole 228.3,122 7x4 fill #2f5bea
+      rect#stub-hole 243.25,122 7x4 fill #2f5bea
+      rect#stub-hole 258.2,122 7x4 fill #2f5bea
+      rect#stub-hole 273.16,122 7x4 fill #2f5bea
+      rect#stub-hole 288.11,122 7x4 fill #2f5bea
+      rect#stub-hole 303.07,122 7x4 fill #2f5bea
+      rect#stub-hole 318.02,122 7x4 fill #2f5bea
+    group#second-line 0,0 329x176
+      group#second-fit 55.2,133.8 218.6x34
+        text#second-label 0,27.2 0x0 "IF FC" body 28 w700 left/baseline #1d1b18
+        text#second-value 99.6,27.2 0x0 "1,477pp" numbers 34 w900 left/baseline #1d1b18
 
 ## after-break
-group#known 0,0 415x120
+group#known 0,0 335x182
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 409x114 fill #2f5bea
-    rect#plate-paper 0,0 409x114 fill #eee5d3
-  group#numbers 0,0 267x114
-    group#main-line 0,0 267x114
-      group#main-fit 50,18.8 167x84
-        text#value 0,67.2 0x0 "515" numbers 84 w900 left/baseline #1d1b18
-        text#unit 129,67.2 0x0 "pp" numbers 38 w900 left/baseline #ff3d8b
-  group#stub 267,0 142x114
-    rect#stub-plate 0,0 142x114 fill #ff3d8b
+    rect#plate-ink 6,6 329x176 fill #2f5bea
+    rect#plate-paper 0,0 329x176 fill #eee5d3
+  group#numbers 0,0 329x124
+    group#main-line 0,0 329x124
+      group#main-fit 73,21.2 183x96
+        text#value 0,76.8 0x0 "515" numbers 96 w900 left/baseline #1d1b18
+        text#unit 147,76.8 0x0 "pp" numbers 36 w900 left/baseline #ff3d8b
+  group#stub 0,0 329x176
+    rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0
-      rect#stub-hole -2,3.63 4x7 fill #2f5bea
-      rect#stub-hole -2,17.88 4x7 fill #2f5bea
-      rect#stub-hole -2,32.13 4x7 fill #2f5bea
-      rect#stub-hole -2,46.38 4x7 fill #2f5bea
-      rect#stub-hole -2,60.63 4x7 fill #2f5bea
-      rect#stub-hole -2,74.88 4x7 fill #2f5bea
-      rect#stub-hole -2,89.13 4x7 fill #2f5bea
-      rect#stub-hole -2,103.38 4x7 fill #2f5bea
-    text#second-label 71,45 0x0 "IF FC" body 28 w700 center/baseline #1d1b18
-    text#second-value 71,86 0x0 "1,477pp" numbers 33 w900 center/baseline #1d1b18
+      rect#stub-hole 3.98,122 7x4 fill #2f5bea
+      rect#stub-hole 18.93,122 7x4 fill #2f5bea
+      rect#stub-hole 33.89,122 7x4 fill #2f5bea
+      rect#stub-hole 48.84,122 7x4 fill #2f5bea
+      rect#stub-hole 63.8,122 7x4 fill #2f5bea
+      rect#stub-hole 78.75,122 7x4 fill #2f5bea
+      rect#stub-hole 93.7,122 7x4 fill #2f5bea
+      rect#stub-hole 108.66,122 7x4 fill #2f5bea
+      rect#stub-hole 123.61,122 7x4 fill #2f5bea
+      rect#stub-hole 138.57,122 7x4 fill #2f5bea
+      rect#stub-hole 153.52,122 7x4 fill #2f5bea
+      rect#stub-hole 168.48,122 7x4 fill #2f5bea
+      rect#stub-hole 183.43,122 7x4 fill #2f5bea
+      rect#stub-hole 198.39,122 7x4 fill #2f5bea
+      rect#stub-hole 213.34,122 7x4 fill #2f5bea
+      rect#stub-hole 228.3,122 7x4 fill #2f5bea
+      rect#stub-hole 243.25,122 7x4 fill #2f5bea
+      rect#stub-hole 258.2,122 7x4 fill #2f5bea
+      rect#stub-hole 273.16,122 7x4 fill #2f5bea
+      rect#stub-hole 288.11,122 7x4 fill #2f5bea
+      rect#stub-hole 303.07,122 7x4 fill #2f5bea
+      rect#stub-hole 318.02,122 7x4 fill #2f5bea
+    group#second-line 0,0 329x176
+      group#second-fit 55.2,133.8 218.6x34
+        text#second-label 0,27.2 0x0 "IF FC" body 28 w700 left/baseline #1d1b18
+        text#second-value 99.6,27.2 0x0 "1,477pp" numbers 34 w900 left/baseline #1d1b18
 
 ## kiai-beat
-group#known 0,0 415x120
+group#known 0,0 335x182
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 409x114 fill #2f5bea
-    rect#plate-paper 0,0 409x114 fill #eee5d3
-  group#numbers 0,0 267x114
-    group#main-line 0,0 267x114
-      group#main-fit 50,18.8 167x84
-        text#value 0,67.2 0x0 "515" numbers 84 w900 left/baseline #1d1b18
-        text#unit 129,67.2 0x0 "pp" numbers 38 w900 left/baseline #ff3d8b
-  group#stub 267,0 142x114
-    rect#stub-plate 0,0 142x114 fill #ff3d8b
+    rect#plate-ink 6,6 329x176 fill #2f5bea
+    rect#plate-paper 0,0 329x176 fill #eee5d3
+  group#numbers 0,0 329x124
+    group#main-line 0,0 329x124
+      group#main-fit 73,21.2 183x96
+        text#value 0,76.8 0x0 "515" numbers 96 w900 left/baseline #1d1b18
+        text#unit 147,76.8 0x0 "pp" numbers 36 w900 left/baseline #ff3d8b
+  group#stub 0,0 329x176
+    rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0
-      rect#stub-hole -2,3.63 4x7 fill #2f5bea
-      rect#stub-hole -2,17.88 4x7 fill #2f5bea
-      rect#stub-hole -2,32.13 4x7 fill #2f5bea
-      rect#stub-hole -2,46.38 4x7 fill #2f5bea
-      rect#stub-hole -2,60.63 4x7 fill #2f5bea
-      rect#stub-hole -2,74.88 4x7 fill #2f5bea
-      rect#stub-hole -2,89.13 4x7 fill #2f5bea
-      rect#stub-hole -2,103.38 4x7 fill #2f5bea
-    text#second-label 71,45 0x0 "IF FC" body 28 w700 center/baseline #1d1b18
-    text#second-value 71,86 0x0 "1,477pp" numbers 33 w900 center/baseline #1d1b18
+      rect#stub-hole 3.98,122 7x4 fill #2f5bea
+      rect#stub-hole 18.93,122 7x4 fill #2f5bea
+      rect#stub-hole 33.89,122 7x4 fill #2f5bea
+      rect#stub-hole 48.84,122 7x4 fill #2f5bea
+      rect#stub-hole 63.8,122 7x4 fill #2f5bea
+      rect#stub-hole 78.75,122 7x4 fill #2f5bea
+      rect#stub-hole 93.7,122 7x4 fill #2f5bea
+      rect#stub-hole 108.66,122 7x4 fill #2f5bea
+      rect#stub-hole 123.61,122 7x4 fill #2f5bea
+      rect#stub-hole 138.57,122 7x4 fill #2f5bea
+      rect#stub-hole 153.52,122 7x4 fill #2f5bea
+      rect#stub-hole 168.48,122 7x4 fill #2f5bea
+      rect#stub-hole 183.43,122 7x4 fill #2f5bea
+      rect#stub-hole 198.39,122 7x4 fill #2f5bea
+      rect#stub-hole 213.34,122 7x4 fill #2f5bea
+      rect#stub-hole 228.3,122 7x4 fill #2f5bea
+      rect#stub-hole 243.25,122 7x4 fill #2f5bea
+      rect#stub-hole 258.2,122 7x4 fill #2f5bea
+      rect#stub-hole 273.16,122 7x4 fill #2f5bea
+      rect#stub-hole 288.11,122 7x4 fill #2f5bea
+      rect#stub-hole 303.07,122 7x4 fill #2f5bea
+      rect#stub-hole 318.02,122 7x4 fill #2f5bea
+    group#second-line 0,0 329x176
+      group#second-fit 55.2,133.8 218.6x34
+        text#second-label 0,27.2 0x0 "IF FC" body 28 w700 left/baseline #1d1b18
+        text#second-value 99.6,27.2 0x0 "1,477pp" numbers 34 w900 left/baseline #1d1b18
 
 ## no-api
-group#known 0,0 415x120
+group#known 0,0 335x182
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 409x114 fill #2f5bea
-    rect#plate-paper 0,0 409x114 fill #eee5d3
-  group#numbers 0,0 267x114
-    group#main-line 0,0 267x114
-      group#main-fit 50,18.8 167x84
-        text#value 0,67.2 0x0 "515" numbers 84 w900 left/baseline #1d1b18
-        text#unit 129,67.2 0x0 "pp" numbers 38 w900 left/baseline #ff3d8b
-  group#stub 267,0 142x114
-    rect#stub-plate 0,0 142x114 fill #ff3d8b
+    rect#plate-ink 6,6 329x176 fill #2f5bea
+    rect#plate-paper 0,0 329x176 fill #eee5d3
+  group#numbers 0,0 329x124
+    group#main-line 0,0 329x124
+      group#main-fit 73,21.2 183x96
+        text#value 0,76.8 0x0 "515" numbers 96 w900 left/baseline #1d1b18
+        text#unit 147,76.8 0x0 "pp" numbers 36 w900 left/baseline #ff3d8b
+  group#stub 0,0 329x176
+    rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0
-      rect#stub-hole -2,3.63 4x7 fill #2f5bea
-      rect#stub-hole -2,17.88 4x7 fill #2f5bea
-      rect#stub-hole -2,32.13 4x7 fill #2f5bea
-      rect#stub-hole -2,46.38 4x7 fill #2f5bea
-      rect#stub-hole -2,60.63 4x7 fill #2f5bea
-      rect#stub-hole -2,74.88 4x7 fill #2f5bea
-      rect#stub-hole -2,89.13 4x7 fill #2f5bea
-      rect#stub-hole -2,103.38 4x7 fill #2f5bea
-    text#second-label 71,45 0x0 "IF FC" body 28 w700 center/baseline #1d1b18
-    text#second-value 71,86 0x0 "1,477pp" numbers 33 w900 center/baseline #1d1b18
+      rect#stub-hole 3.98,122 7x4 fill #2f5bea
+      rect#stub-hole 18.93,122 7x4 fill #2f5bea
+      rect#stub-hole 33.89,122 7x4 fill #2f5bea
+      rect#stub-hole 48.84,122 7x4 fill #2f5bea
+      rect#stub-hole 63.8,122 7x4 fill #2f5bea
+      rect#stub-hole 78.75,122 7x4 fill #2f5bea
+      rect#stub-hole 93.7,122 7x4 fill #2f5bea
+      rect#stub-hole 108.66,122 7x4 fill #2f5bea
+      rect#stub-hole 123.61,122 7x4 fill #2f5bea
+      rect#stub-hole 138.57,122 7x4 fill #2f5bea
+      rect#stub-hole 153.52,122 7x4 fill #2f5bea
+      rect#stub-hole 168.48,122 7x4 fill #2f5bea
+      rect#stub-hole 183.43,122 7x4 fill #2f5bea
+      rect#stub-hole 198.39,122 7x4 fill #2f5bea
+      rect#stub-hole 213.34,122 7x4 fill #2f5bea
+      rect#stub-hole 228.3,122 7x4 fill #2f5bea
+      rect#stub-hole 243.25,122 7x4 fill #2f5bea
+      rect#stub-hole 258.2,122 7x4 fill #2f5bea
+      rect#stub-hole 273.16,122 7x4 fill #2f5bea
+      rect#stub-hole 288.11,122 7x4 fill #2f5bea
+      rect#stub-hole 303.07,122 7x4 fill #2f5bea
+      rect#stub-hole 318.02,122 7x4 fill #2f5bea
+    group#second-line 0,0 329x176
+      group#second-fit 55.2,133.8 218.6x34
+        text#second-label 0,27.2 0x0 "IF FC" body 28 w700 left/baseline #1d1b18
+        text#second-value 99.6,27.2 0x0 "1,477pp" numbers 34 w900 left/baseline #1d1b18
 
 ## no-performance
-group#known 0,0 415x120
+group#known 0,0 335x182
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 409x114 fill #2f5bea
-    rect#plate-paper 0,0 409x114 fill #eee5d3
-  group#numbers 71,0 267x114
-    group#main-line 0,0 267x114
-      group#main-fit 92,18.8 83x84
-        text#value 0,67.2 0x0 "—" numbers 84 w900 left/baseline #1d1b18
-        text#unit 45,67.2 0x0 "pp" numbers 38 w900 left/baseline #ff3d8b
+    rect#plate-ink 6,6 329x176 fill #2f5bea
+    rect#plate-paper 0,0 329x176 fill #eee5d3
+  group#numbers 0,26 329x124
+    group#main-line 0,0 329x124
+      group#main-fit 121,21.2 87x96
+        text#value 0,76.8 0x0 "—" numbers 96 w900 left/baseline #1d1b18
+        text#unit 51,76.8 0x0 "pp" numbers 36 w900 left/baseline #ff3d8b
