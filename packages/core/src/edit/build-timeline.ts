@@ -27,6 +27,7 @@ import {
   sceneClip,
   songClip,
 } from './media-clips.ts';
+import { layBehind } from './card-backgrounds.ts';
 import { setPlaySide } from './play-side.ts';
 import { DEFAULT_PLAYFIELD_SEED } from './playfield-look.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
@@ -145,7 +146,8 @@ export function sceneBackgroundId(sceneId: string): string {
 
 /**
  * The background track's clips: one under each scene, from where the scene starts to where it
- * ends (the gameplay's, to the end of the failure effect when there is one).
+ * ends (the gameplay's, to the end of the failure effect when there is one). What a scene does to
+ * the picture under it goes to its clip.
  */
 function backgroundClips(
   sequence: readonly VideoClip[],
@@ -154,11 +156,15 @@ function backgroundClips(
 ): BackgroundClip[] {
   const clips: BackgroundClip[] = [];
   const add = (id: string, start: number, duration: number, look: Readonly<BackgroundLook>) => {
-    clips.push({ id, ...backgroundClip(start, duration, look) });
+    const clip: BackgroundClip = { id, ...backgroundClip(start, duration, look) };
+    clips.push(clip);
+    return clip;
   };
   for (const clip of sequence) {
     if (clip.kind === 'scene') {
-      add(sceneBackgroundId(clip.id), clip.start, clip.duration, looks.cards[clip.scene]);
+      const look = looks.cards[clip.scene];
+      const own = add(sceneBackgroundId(clip.id), clip.start, clip.duration, look);
+      layBehind(clip, own, clip.behind, () => look);
     } else if (clip.kind === 'playfield') {
       const failure = sequence.find((other) => other.kind === 'fail');
       const end = failure === undefined ? clipEnd(clip, rate) : clipEnd(failure, rate);

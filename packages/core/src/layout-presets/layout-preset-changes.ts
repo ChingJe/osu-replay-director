@@ -144,6 +144,7 @@ export function layoutPresetChanges(
         }
         if (
           before.behind !== undefined &&
+          after.behind !== undefined &&
           !sameData(behindField(before.behind), behindField(after.behind))
         ) {
           const what = `${label} dimming and blur`;

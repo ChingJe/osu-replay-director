@@ -126,7 +126,7 @@ describe('a scene chosen in an installed pack', () => {
       rules: { base: DEFAULT_PREFS.export.timeline, failed: false },
       frameMs: 1000 / 60,
     });
-    expect(parts.scenes?.playerCard).toEqual([{ ...CHOICE, behind: { dim: 0, blur: 0 } }]);
+    expect(parts.scenes?.playerCard).toEqual([CHOICE]);
   });
 
   it('is drawn from the pack only when it is a scene’s pack', () => {

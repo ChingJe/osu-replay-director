@@ -6,6 +6,7 @@
 
 import { copyData } from '../field-checks.ts';
 import { behindField } from '../scenes/card-behind.ts';
+import { backgroundsOfCards } from './card-backgrounds.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
@@ -92,22 +93,22 @@ function lookOf(choice: Readonly<SceneChoice>): SceneChoice {
 }
 
 /**
- * The looks of the cards of each kind, in the order of the cards (`orderedCardsOf`), as stored, a
- * card that does nothing to the picture under it saying so;
- * `fallback`'s looks for a kind with no card on the time line. Copies, sharing nothing with the
- * time line.
+ * The looks of the cards of each kind, in the order of the cards (`orderedCardsOf`), as stored;
+ * `fallback`'s looks for a kind with no card on the time line. A card that does nothing to the
+ * picture under it says so, and one with a background clip of its own says nothing: that clip
+ * darkens it. Copies, sharing nothing with the time line.
  */
 export function cardLooksOf(
-  timeline: Pick<EditTimeline, 'video'>,
+  timeline: Readonly<EditTimeline>,
   fallback: Readonly<Record<SceneKind, readonly Readonly<SceneChoice>[]>>,
 ): SceneLooks {
   const looks = {} as SceneLooks;
+  const own = backgroundsOfCards(timeline);
+  const savedOf = ({ behind, ...card }: SceneClip): SceneChoice =>
+    lookOf(own.has(card.id) ? card : { ...card, behind: behind ?? { dim: 0, blur: 0 } });
   for (const kind of SCENE_KINDS) {
     const cards = orderedCardsOf(timeline, kind);
-    looks[kind] =
-      cards.length > 0
-        ? cards.map((card) => lookOf({ ...card, behind: card.behind ?? { dim: 0, blur: 0 } }))
-        : fallback[kind].map(lookOf);
+    looks[kind] = cards.length > 0 ? cards.map(savedOf) : fallback[kind].map(lookOf);
   }
   return looks;
 }

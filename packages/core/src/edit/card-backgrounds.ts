@@ -3,8 +3,11 @@
  * preset's card styles can start them with their dimming and blur (see `applyLayoutPresetScenes`).
  */
 
+import { behindField } from '../scenes/card-behind.ts';
+import type { CardBehind } from '../scenes/card-behind.ts';
+import type { BackgroundLook } from './build-timeline.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
-import type { EditTimeline } from './edit-timeline.ts';
+import type { EditTimeline, SceneClip, VideoClip } from './edit-timeline.ts';
 import { structureTracks } from './structure-tracks.ts';
 
 /**
@@ -30,4 +33,25 @@ export function backgroundsOfCards(timeline: Readonly<EditTimeline>): Map<string
     }
   }
   return found;
+}
+
+/**
+ * Lays what a look says of the picture under `card` (`behind`) on the time line. One of the two
+ * darkens it: the background clip of its own (`own`) when it has one, which starts as the card's
+ * style (`style`) says where the look says nothing, else the card, which then keeps what it has.
+ */
+export function layBehind(
+  card: SceneClip,
+  own: VideoClip | undefined,
+  behind: Readonly<CardBehind> | undefined,
+  style: () => Readonly<BackgroundLook>,
+): void {
+  const darkens = own?.kind === 'background' ? own : null;
+  if (darkens !== null || behind !== undefined) delete card.behind;
+  if (darkens === null) {
+    Object.assign(card, behindField(behind));
+    return;
+  }
+  const { dim, blur, colour } = { ...style(), ...behind };
+  Object.assign(darkens, { dim, blur, colour });
 }

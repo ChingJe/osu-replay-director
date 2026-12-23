@@ -9,13 +9,14 @@ import { shapedVideo } from '../export/job.ts';
 import type { ExportJob } from '../export/job.ts';
 import { jobStyles } from '../export/job-packs.ts';
 import { copyData } from '../field-checks.ts';
-import { takeBehind } from '../scenes/card-behind.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
 import { sameData } from '../same-data.ts';
 import { resolveSceneChoice } from '../style-packs/scene-styles.ts';
+import { sceneStyleTiming } from '../style-packs/scene-style-timing.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import { backgroundsOfCards, layBehind } from '../edit/card-backgrounds.ts';
 import { cardClipsOf, orderedCardsOf, styledClipsOf } from '../edit/card-look.ts';
 import { themedClipsOf } from '../edit/clip-theme.ts';
 import { shapeOf } from '../edit/frame-shape.ts';
@@ -217,13 +218,20 @@ export function applyLayoutPresetToJob(
     const shrinks =
       shapeOfLayoutPreset(layoutPreset) === 'horizontal' && shapeOf(job.timeline) === 'vertical';
     const scenes = shrinks ? shrunkScenes(parts.scenes, styles) : parts.scenes;
+    const own = backgroundsOfCards(result.timeline);
+    const pictures = result.timeline.video.flatMap(({ clips }) => clips);
     for (const kind of SCENE_KINDS) {
       const looks = scenes[kind];
       for (const [n, card] of orderedCardsOf(result.timeline, kind).entries()) {
         const { choice } = resolveSceneChoice(kind, looks[Math.min(n, looks.length - 1)]!, styles);
         card.styleId = choice.styleId;
         card.options = choice.options;
-        takeBehind(card, choice);
+        layBehind(
+          card,
+          pictures.find(({ id }) => id === own.get(card.id)),
+          choice.behind,
+          () => sceneStyleTiming(choice.styleId, result.look.stylePacks)!.background,
+        );
         take(card, looks[Math.min(n, looks.length - 1)]!.theme);
       }
     }
