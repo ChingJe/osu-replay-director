@@ -24,11 +24,12 @@
  */
 
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, rm, stat, utimes } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import {
   assetEntryName,
   isWebsitePictureUrl,
+  SHA256_HEX,
   websitePictureKind,
   websitePictureMaxBytes,
 } from '@ord/core';
@@ -90,6 +91,8 @@ const UNUSED_PICTURE_DAYS = 60;
 
 /** A kept picture's file name: its SHA-256 and its kind's extension. */
 const PICTURE_FILE = /^([0-9a-f]{64})\.[a-z0-9]+$/;
+
+const IMAGE_TYPES: ReadonlySet<unknown> = new Set<ImageType>(['png', 'jpeg', 'gif', 'webp']);
 
 /** Redirects followed, each within the image host. */
 const MAX_REDIRECTS = 2;
@@ -190,6 +193,39 @@ export class PictureStore {
     if (withinMs === undefined || !(await isOpenAfter(all, withinMs, this.sleep))) return all;
     batch.isOver = true;
     return Promise.all(urls.map((url, i) => Promise.race([asked[i]!, this.remembered(url)])));
+  }
+
+  /**
+   * The picture kept for `url`, however long ago it was downloaded; null when none is. Nothing
+   * is downloaded, and the picture does not count as used.
+   */
+  async kept(url: string): Promise<KeptPicture | null> {
+    await this.pruning;
+    const entry = await this.cache.kept<Remembered>('picture', url);
+    const value: unknown = entry?.value;
+    if (typeof value !== 'object' || value === null) return null;
+    const { sha256, type } = value as KeptPicture;
+    // What the cache says makes a file path, so it is checked like anything read from disk.
+    if (typeof sha256 !== 'string' || !SHA256_HEX.test(sha256) || !IMAGE_TYPES.has(type)) {
+      return null;
+    }
+    const info = await stat(this.fileOf({ sha256, type })).catch(() => null);
+    return info?.isFile() === true ? { sha256, type } : null;
+  }
+
+  /** As {@link PictureStore.kept}, with the file's bytes; null when they are not the ones named. */
+  async keptBytes(url: string): Promise<(KeptPicture & { bytes: Uint8Array }) | null> {
+    const picture = await this.kept(url);
+    if (picture === null) return null;
+    const bytes = await readFile(this.fileOf(picture)).catch(() => null);
+    if (bytes === null || createHash('sha256').update(bytes).digest('hex') !== picture.sha256) {
+      return null;
+    }
+    return { ...picture, bytes };
+  }
+
+  private fileOf(picture: KeptPicture): string {
+    return path.join(this.folder, pictureFileName(picture));
   }
 
   /**
@@ -325,7 +361,7 @@ export class PictureStore {
   private async has(picture: KeptPicture): Promise<boolean> {
     try {
       const now = new Date();
-      await utimes(path.join(this.folder, pictureFileName(picture)), now, now);
+      await utimes(this.fileOf(picture), now, now);
       return true;
     } catch {
       return false;

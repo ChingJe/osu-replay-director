@@ -124,6 +124,7 @@ export {
   MAX_BADGE_LIST,
   MAX_PICTURES_PER_REQUEST,
   MAX_READ_WITHIN_MS,
+  PLAYER_COPY_PICTURES,
   TOP_PLAYS_SIZE,
   OSU_API_DOWNLOAD_INTERVAL_MS,
   OSU_API_REQUESTS_PER_MINUTE,
@@ -160,6 +161,7 @@ export { jobStyles } from './export/job-packs.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';
 export type { ExportBoard, ExportOnline } from './export/online.ts';
+export { checkUser as checkOsuUser } from './export/online.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export {
   MAX_YOUTUBE_TEXT,

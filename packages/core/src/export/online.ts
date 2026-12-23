@@ -249,8 +249,8 @@ function checkScore(value: unknown, path: string): number {
   return userId;
 }
 
-/** Checks a player's profile; returns their id. */
-function checkUser(value: unknown, path: string): number {
+/** Throws `Invalid` unless `value` is a player's profile as `osuApi.user` gives it; returns their id. */
+export function checkUser(value: unknown, path: string): number {
   const fields = object(value, path, [
     ...SUMMARY_FIELDS,
     'globalRank',

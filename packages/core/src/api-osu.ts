@@ -12,6 +12,7 @@
  * Times are milliseconds since 1970-01-01 UTC.
  */
 
+import type { AssetInfo } from './api-assets.ts';
 import type { ApiErrorCode, EmptyRequest } from './api.ts';
 import type { ImportResult, ReplayGrade } from './api-library.ts';
 import type { ScoreStatistics } from './api-performance.ts';
@@ -338,6 +339,48 @@ export interface OsuApiChannels {
    * website keeps no replay for it. Sends `library.changed` for replays.
    */
   'osuApi.downloadReplay': { request: { score: ScoreLink }; response: ImportResult };
+  /**
+   * The players the API cache holds, the most recently looked up first, expired answers
+   * included. Nothing is sent to the website, and no credentials are needed.
+   */
+  'osuApi.knownPlayers': { request: EmptyRequest; response: OsuKnownPlayer[] };
+  /**
+   * The cached profile of one of those players, with those of its kept pictures that `pictures`
+   * names copied into the asset folder. Nothing is downloaded. NOT_FOUND when the cache holds
+   * the player no more.
+   */
+  'osuApi.copyPlayer': {
+    request: { userId: number; pictures: PlayerCopyPicture[] };
+    response: OsuPlayerCopy;
+  };
+}
+
+/** A player an earlier look-up left in the API cache, as the list to fill from shows them. */
+export interface OsuKnownPlayer {
+  userId: number;
+  username: string;
+  countryCode: string | null;
+  globalRank: number | null;
+  /** The SHA-256 of their profile picture when it is kept; null: the initial is drawn. */
+  avatar: string | null;
+  /** When they were last looked up, ms since 1970. */
+  lookedUpAt: number;
+}
+
+/** The pictures of a player a fill can ask for. */
+export const PLAYER_COPY_PICTURES = ['avatar', 'cover', 'badges'] as const;
+export type PlayerCopyPicture = (typeof PLAYER_COPY_PICTURES)[number];
+
+/** A player looked up before, with their kept pictures copied into the asset folder. */
+export interface OsuPlayerCopy {
+  user: OsuUser;
+  /** Null: not asked for, not kept, or of a kind a clip cannot hold. */
+  avatar: AssetInfo | null;
+  cover: AssetInfo | null;
+  /** The badges whose picture was had, in the website's order. */
+  badges: { picture: AssetInfo; description: string }[];
+  /** How many kept pictures are of a kind a clip cannot hold (a GIF). */
+  refused: number;
 }
 
 /** The names of {@link OsuApiChannels}; `IPC_CHANNELS` includes them. */
@@ -355,6 +398,8 @@ export const OSU_API_IPC_CHANNELS = [
   'osuApi.pictures',
   'osuApi.scoreLink',
   'osuApi.downloadReplay',
+  'osuApi.knownPlayers',
+  'osuApi.copyPlayer',
 ] as const satisfies readonly (keyof OsuApiChannels)[];
 
 /** The `osuApi.*` events; part of `IpcEvents`. */

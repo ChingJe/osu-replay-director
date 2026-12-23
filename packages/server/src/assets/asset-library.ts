@@ -331,9 +331,18 @@ export class AssetLibrary {
   }
 
   /** Adds the PNG picture `bytes` the application drew, shown as `name` (see `addFile`). */
-  async addPng(bytes: Uint8Array, name: string): Promise<AssetInfo> {
+  addPng(bytes: Uint8Array, name: string): Promise<AssetInfo> {
+    return this.addPicture(bytes, name, ['png']);
+  }
+
+  /** Adds the picture `bytes`, shown as `name`, when its kind is one of `types` (see `addFile`). */
+  async addPicture(
+    bytes: Uint8Array,
+    name: string,
+    types: readonly AssetType[],
+  ): Promise<AssetInfo> {
     try {
-      return await this.#addPicture(bytes, name, ['png']);
+      return await this.#addPicture(bytes, name, types);
     } catch (error) {
       throw filesystemFailure(error, 'the picture was not added', 'write') ?? error;
     }
