@@ -1,8 +1,3 @@
-/**
- * Type and thin lines on no plate: the title and the difficulty over a line that the star rating
- * breaks, the player under it, the combo and the pp at either side under lines of their own.
- */
-
 import type { StyleNode } from '../../../types.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalLines } from '../variant-token-types.ts';
@@ -42,7 +37,6 @@ const BOXES = {
 
 const INK = 'var(--ink)';
 
-/** The set's writing, heavier than on a horizontal video and with an edge. */
 function edged(tokens: SetTokens, { edge, edgeColour }: VerticalLines): SetTokens {
   return {
     ...tokens,
@@ -52,7 +46,6 @@ function edged(tokens: SetTokens, { edge, edgeColour }: VerticalLines): SetToken
   };
 }
 
-/** A line of `height` px with the edge round it. */
 function line(
   shape: VerticalLines,
   id: string,
@@ -201,7 +194,6 @@ function player(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
   ];
 }
 
-/** The second number under a line, and the large one under it, both at the counter's outer side. */
 function counter(tokens: SetTokens, shape: VerticalLines, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const align = spec.side === 'left' ? {} : ({ align: 'end' } as const);
@@ -256,7 +248,6 @@ function counter(tokens: SetTokens, shape: VerticalLines, spec: VerticalCounter)
   ];
 }
 
-/** The place in the accent, the gap and who holds the next place in a row over a thin bar. */
 function rank(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
   const gap = gapTexts(tokens, { y: 50, size: 44, unitSize: 30 });

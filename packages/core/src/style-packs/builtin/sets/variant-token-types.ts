@@ -34,14 +34,12 @@ export interface VerticalPlain {
   readonly modRadius: number;
 }
 
-/** Square blocks set edge to edge, the pp and the star rating on the accent. */
 export interface VerticalBlocks {
   readonly kind: 'blocks';
   /** The ink on a block in the accent or in the text colour. */
   readonly ink: PlateInk;
 }
 
-/** Type and thin lines on no plate, each with an edge so that it reads on a picture of any brightness. */
 export interface VerticalLines {
   readonly kind: 'lines';
   /** The edge round the letters and the lines, px, and its colour. */
@@ -49,7 +47,6 @@ export interface VerticalLines {
   readonly edgeColour: string;
 }
 
-/** Leaning slabs either side of a round picture, on hard shadows. */
 export interface VerticalSlabs {
   readonly kind: 'slabs';
   /** How far down and right the hard shadow of a slab is, px. */
@@ -58,7 +55,6 @@ export interface VerticalSlabs {
   /** The ink on a slab in the accent or in the text colour. */
   readonly ink: PlateInk;
   readonly ring: PlayerRing;
-  /** What a combo break does to the combo. */
   readonly burst: BreakBurst;
 }
 

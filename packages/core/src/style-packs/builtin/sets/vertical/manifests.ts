@@ -1,9 +1,3 @@
-/**
- * The styles for vertical videos: the song, the player, the combo, the pp and the place on the
- * leaderboard. What they read, their options and when they move is written here for every look; the
- * look's drawing (`drawing.ts`) puts it in the box.
- */
-
 import type { StyleNode, StylePackManifest } from '../../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, SIZE_PARAM, boardRoot } from '../../leaderboard-shared.ts';
 import { ACCENT_PARAM, READY, SHOW_MODS_PARAM } from '../../shared.ts';

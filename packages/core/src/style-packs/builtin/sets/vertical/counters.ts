@@ -15,7 +15,6 @@ const digitsOf = (digits: Digits = 'start'): Partial<StyleNode> => ({
   ...(digits === 'close' ? {} : { tabular: true }),
 });
 
-/** The number of a counter and its unit, on the baseline `y`. */
 export function counterNumber(
   tokens: SetTokens,
   counter: VerticalCounter,
@@ -58,7 +57,6 @@ export function counterNumber(
   };
 }
 
-/** The label and the number of the second line of a counter, on the baseline `y`. */
 export function counterSecond(
   tokens: SetTokens,
   counter: VerticalCounter,

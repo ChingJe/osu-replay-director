@@ -1,4 +1,3 @@
-/** The styles, the cards and the layout preset of a look made for vertical videos. */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';

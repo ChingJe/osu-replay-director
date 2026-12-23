@@ -21,7 +21,6 @@ const ROOM = PLATE.width - 2 * MARGIN;
 const BAR = 14;
 const RAISED = 'mix(theme.surfaceSolid, theme.text, 0.12)';
 
-/** The star rating, the mods and the tempo, a block each. */
 function top(context: PartContext): StyleNode {
   const { height, stars, bpm } = TOP;
   const modsX = stars + GAP;
@@ -72,7 +71,6 @@ function top(context: PartContext): StyleNode {
   ]);
 }
 
-/** The title over the name of the difficulty, the artist and the mapper. */
 function heading(context: PartContext): StyleNode {
   const y = TOP.height + GAP;
   return placed(

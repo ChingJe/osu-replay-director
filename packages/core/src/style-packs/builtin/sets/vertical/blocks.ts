@@ -1,5 +1,3 @@
-/** Square blocks set edge to edge: the song in a strip, the picture between the player's two blocks. */
-
 import type { StyleNode } from '../../../types.ts';
 import { inkMuted, inkText, plateInk, platePalette } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
@@ -41,7 +39,6 @@ const BOXES = {
   leaderboard: { x: 120, y: 1509, width: 560, height: 80 },
 } as const satisfies VerticalBoxes;
 
-/** Between two blocks. */
 const GAP = 4;
 const SURFACE = 'theme.surface';
 const LIGHT = 'theme.text';
@@ -56,7 +53,6 @@ const block = (
 
 const SONG = { stars: 160, difficulty: 260, pad: 18, y: 47 } as const;
 
-/** The star rating, the title and the name of the difficulty, each on a block of the strip. */
 function song(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   const { width, height } = BOXES.mapInfo;
   const { stars, difficulty, pad, y } = SONG;
@@ -116,7 +112,6 @@ const PLAYER = {
   mod: { width: 58, height: 46, gap: GAP },
 } as const;
 
-/** The name left of the picture, the global rank and the mods right of it, all along the top. */
 function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   const { width } = BOXES.playerInfo;
   const { top, side, frame, row, mod } = PLAYER;
@@ -220,7 +215,6 @@ function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
 
 const RULE = 8;
 
-/** The number beside the highest combo on a block of its own. */
 function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const side = 158;
@@ -297,7 +291,6 @@ function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
   ];
 }
 
-/** The number in black on the accent over the second one on a black strip. */
 function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.pp;
   const strip = 42;
@@ -353,7 +346,6 @@ function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): St
   ];
 }
 
-/** The place on a light block, the gap to the next place and who holds it on blocks after it. */
 function rank(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
   const place = 126;

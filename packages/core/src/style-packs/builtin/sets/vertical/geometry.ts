@@ -2,7 +2,6 @@ import type { StyleNode, StylePackManifest } from '../../../types.ts';
 import type { SetBox } from '../geometry.ts';
 import type { SetVariant } from '../tokens.ts';
 
-/** The elements that have a style for vertical videos. */
 type VerticalType = 'mapInfo' | 'playerInfo' | 'combo' | 'pp' | 'leaderboard';
 
 /** Where the styles of a look stand, px of the 1080 × 1920 frame. */
@@ -17,12 +16,10 @@ export function verticalPlace(
   return { orientation: 'vertical', box: { width, height }, place: { x, y } };
 }
 
-/** A text of a set standing on the baseline `y` instead of centred on it. */
 export function onBaseline(text: StyleNode): StyleNode {
   return { ...text, valign: 'baseline' };
 }
 
-/** A row of `children` in a box, drawn smaller as a whole when it is wider than `room`. */
 export function fittedRow(spec: {
   readonly id: string;
   /** The id of the group that is drawn smaller. */

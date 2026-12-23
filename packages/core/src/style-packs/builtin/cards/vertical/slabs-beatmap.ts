@@ -19,7 +19,6 @@ const LEAN = 14;
 const DROP = 10;
 const MARGIN = 46;
 const ROOM = PLATE.width - 2 * MARGIN;
-/** The chip of the star rating, which stands out over the edge of the plate. */
 const CHIP = { x: 14, y: -26, width: 262, height: 96, lean: 28 } as const;
 
 function top(context: PartContext): StyleNode {

@@ -236,16 +236,13 @@ function setPreset(tokens: SetTokens): Readonly<BuiltinLayoutPreset> {
 /** One preset for each set of styles, in the order of `SETS`. */
 const SET_PRESETS = SETS.map(setPreset);
 
-/** The osu! playfield (512 × 384) of the vertical presets: 80 px from either side, clear of what is over and under it. */
 const VERTICAL_PLAYFIELD = box(80, 446, 920, 690);
 
-/** What a look's vertical preset draws in the look's horizontal styles, and where. */
 interface VerticalPlaces {
   readonly health: { readonly rect: LayoutRect; readonly options: OptionValues };
   readonly accuracy: LayoutRect;
 }
 
-/** The vertical preset of a set: its vertical styles in their own places, the rest of it round them. */
 function verticalPreset(
   tokens: SetTokens,
   description: string,

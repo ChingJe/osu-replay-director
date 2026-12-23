@@ -1,5 +1,3 @@
-/** Leaning plates with a rule along the top; the song and the player stand on none. */
-
 import type { StyleNode } from '../../../types.ts';
 import { platePalette, slantedPlate } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
@@ -42,7 +40,6 @@ const BOXES = {
 const STAR = { radius: 14, numberX: 34, size: 32, gap: 12 } as const;
 const STARS_WIDTH = `(${STARS_SHOWN} ? ${STAR.numberX + STAR.gap} + ${starsRoom(STAR.size)} : 0)`;
 
-/** The title over the star rating and the name of the difficulty. */
 function song(tokens: SetTokens): StyleNode[] {
   const { width } = BOXES.mapInfo;
   return [
@@ -71,7 +68,6 @@ function song(tokens: SetTokens): StyleNode[] {
 const PICTURE = { x: 12, y: 10, side: 116 } as const;
 const MOD = { width: 48, height: 34, gap: 4 } as const;
 
-/** The picture, and right of it the name over the mods and the global rank. */
 function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
   const { width } = BOXES.playerInfo;
   /** The room right of the picture, and all of it without one. */
@@ -128,7 +124,6 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
 /** The baselines of the number: above a second line, and alone in the middle of the plate. */
 const BASELINE = { above: 88, alone: 103 } as const;
 
-/** A number with its unit over a small second line, on a plate that leans to the centre. */
 function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { value, unit } = counterNumber(tokens, spec, {
@@ -192,7 +187,6 @@ function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter)
   ];
 }
 
-/** The place, the gap and who holds the next place in a row over the bar. */
 function rank(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
   const gap = gapTexts(tokens, { y: 49, size: 40, unitSize: 28 });

@@ -23,7 +23,6 @@ import { PLAIN_RESULTS } from './vertical/plain-results.ts';
 import { SLABS_BEATMAP } from './vertical/slabs-beatmap.ts';
 import { SLABS_RESULTS } from './vertical/slabs-results.ts';
 
-/** The looks with cards for vertical videos. */
 const VERTICAL_LOOKS = [
   { tokens: ARC_CARD_TOKENS, beatmap: PLAIN_BEATMAP, results: PLAIN_RESULTS },
   { tokens: BLOCK_CARD_TOKENS, beatmap: BLOCKS_BEATMAP, results: BLOCKS_RESULTS },

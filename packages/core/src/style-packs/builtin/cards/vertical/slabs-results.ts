@@ -92,7 +92,6 @@ function song(context: PartContext): StyleNode {
   );
 }
 
-/** The pp across the card, the largest number of it. */
 function ppSlab(context: PartContext): StyleNode {
   const size = { width: WIDTH - 10, height: 158, lean: 40 } as const;
   return placed(
@@ -132,7 +131,6 @@ function ppSlab(context: PartContext): StyleNode {
   );
 }
 
-/** A dark slab with the edge of the accent at its left. */
 function darkSlab(id: string, size: Parameters<typeof slab>[1]): StyleNode[] {
   const edge = 14;
   return [

@@ -7,7 +7,6 @@ import type { CardTextSpec, PartContext } from '../parts/index.ts';
 /** The colour `theme.surface` has over black, opaque: the elements of the play stand behind the card. */
 export const OPAQUE_SURFACE = 'mix(#000000, theme.surfaceSolid, theme.surfaceAlpha)';
 
-/** The title, which wraps to a second line before it is drawn smaller than `floor`. */
 export function cardTitle(
   context: PartContext,
   at: {
@@ -65,10 +64,7 @@ export function cardVersion(
   });
 }
 
-/**
- * "Artist · mapped by mapper" in `room` px: a long artist is cut, the mapper is drawn smaller.
- * `mappedBy` is the room of the words between the two with the gaps.
- */
+/** `mappedBy` is the room of the words between the artist and the mapper, with the gaps, px. */
 export function cardCredits(
   context: PartContext,
   at: {
@@ -121,7 +117,6 @@ export function cardCredits(
   ]);
 }
 
-/** The star and the star rating in `ink` on `plate`, `width` × `height` px. */
 export function cardStars(
   context: PartContext,
   spec: {

@@ -1,8 +1,3 @@
-/**
- * Leaning slabs on hard shadows: the song and the player face each other across a round picture
- * that pulses with the beat, the combo is the largest and shakes when it breaks.
- */
-
 import type { StyleNode } from '../../../types.ts';
 import { burstFrame, burstKeyframes, shakeAnimation } from '../counters.ts';
 import { PULSE_PARAM, kiaiRing, pulseScale } from '../player-info.ts';
@@ -47,7 +42,6 @@ const BOXES = {
 
 const SURFACE = 'theme.surface';
 const LIGHT = 'theme.text';
-/** The upper slabs of the song and the player, and the lower ones under them. */
 const UPPER = { height: 54, lean: 20 } as const;
 const LOWER = { y: 60, height: 44, lean: 16 } as const;
 
@@ -253,7 +247,6 @@ function dropped(
   ];
 }
 
-/** A number over a second line on a slab, larger for the combo; the pp is on the accent. */
 function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter): StyleNode[] {
   const isCombo = spec.side === 'left';
   const box = isCombo ? BOXES.combo : BOXES.pp;
@@ -352,7 +345,6 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
   ];
 }
 
-/** The place in a ring at the end of a slab with the gap to the next place and who holds it. */
 function rank(tokens: SetTokens): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
   const lean = 22;

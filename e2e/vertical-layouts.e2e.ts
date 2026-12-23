@@ -64,7 +64,6 @@ interface Box {
   readonly height: number;
 }
 
-/** Where a vertical look writes: the boxes of its vertical styles that need no leaderboard. */
 const partsOf = (look: string): [string, Box][] =>
   ['mapInfo', 'playerInfo', 'combo', 'pp'].map((type) => {
     const { manifest } = BUILTIN_PACKS.find(

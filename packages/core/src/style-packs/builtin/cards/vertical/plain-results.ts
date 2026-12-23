@@ -29,7 +29,6 @@ import {
 const LEFT = 120;
 const WIDTH = 840;
 const CENTRE = LEFT + WIDTH / 2;
-/** The two plates side by side, and how far they lean. */
 const HALF = { width: 415, height: 150, lean: 30 } as const;
 
 const RING = { cy: 540, radius: 236, line: 14, from: 0.72 * Math.PI, sweep: 1.56 * Math.PI };
@@ -283,7 +282,6 @@ function judgements(context: PartContext): StyleNode {
   );
 }
 
-/** The player, and right of them the play's place among the website's scores. */
 function player(context: PartContext): StyleNode {
   const nameX = 140;
   const placeRoom = 290;

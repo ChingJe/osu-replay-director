@@ -32,7 +32,6 @@ const GAP = 8;
 const SURFACE = 'theme.surfaceSolid';
 const LIGHT = 'theme.text';
 
-/** The square of the grade: its frame, and the bar in the accent under it. */
 const GRADE = { y: 278, side: 460, frame: 18, bar: 20 } as const;
 const BESIDE = { x: GRADE.side + GAP, width: WIDTH - GRADE.side - GAP } as const;
 
@@ -239,7 +238,6 @@ function judgements(context: PartContext): StyleNode {
   );
 }
 
-/** The player on a block, and right of it the play's place among the website's scores. */
 function player(context: PartContext): StyleNode {
   const height = 196;
   const picture = 160;

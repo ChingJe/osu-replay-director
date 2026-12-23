@@ -19,10 +19,8 @@ const MARGIN = 32;
 const ROOM = PLATE.width - 2 * MARGIN;
 const RULE = 6;
 
-/** The row of the stars, the mods and the tempo. */
 const FOOT = { y: 284, height: 56, stars: 176, lean: 14, bpm: 190, gap: 18 } as const;
 
-/** The title and the two rows under it, centred in the height the row of the stars leaves. */
 function heading(context: PartContext): StyleNode {
   return placed(
     'heading',

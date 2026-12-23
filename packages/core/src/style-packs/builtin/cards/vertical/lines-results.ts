@@ -33,7 +33,6 @@ const RADIUS = 186;
 const RING = 20;
 const CENTRE_Y = 490;
 
-/** A darker or lighter veil over the whole frame, away from the text's own colour. */
 const VEIL: StyleNode = {
   type: 'rect',
   id: 'veil',
@@ -91,7 +90,6 @@ function song(context: PartContext): StyleNode {
   );
 }
 
-/** A thin line across the card, drawn from the left. */
 function rule(context: PartContext, id: string, y: number, delay: number): StyleNode {
   return {
     type: 'rect',
@@ -104,7 +102,6 @@ function rule(context: PartContext, id: string, y: number, delay: number): Style
   };
 }
 
-/** The pp at the left and the accuracy at the right, between two lines. */
 function main(context: PartContext): StyleNode {
   const height = 164;
   return placed(

@@ -5,9 +5,7 @@ import { displayFace, platePalette, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { onBaseline } from './geometry.ts';
 
-/** Whether the star rating is there. */
 export const STARS_SHOWN = 'var(--stars) and beatmap.stars.text != null';
-/** Whether the name of the difficulty is there. */
 export const DIFFICULTY_SHOWN = "var(--difficulty) and (beatmap.version ?? '') != ''";
 
 /** The room of a star rating of `size` px: at most 0.7 of the size to a character. */
@@ -15,12 +13,10 @@ export function starsRoom(size: number): string {
   return `length(beatmap.stars.text ?? '') * ${size * 0.7}`;
 }
 
-/** The star of the star rating, its middle at (`x`, `y`). */
 export function songStar(x: number | string, y: number, radius: number, fill: string): StyleNode {
   return { type: 'polygon', id: 'star', x, y, points: starPoints(radius), fill };
 }
 
-/** The star rating on the baseline `y`. */
 export function songStars(
   tokens: SetTokens,
   at: {
@@ -134,7 +130,6 @@ export function playerName(
   );
 }
 
-/** The profile picture, or the initial on a tone, which shakes on a miss under a red edge. */
 export function playerPicture(
   tokens: SetTokens,
   spec: {
@@ -197,7 +192,6 @@ export function playerPicture(
   };
 }
 
-/** The mods, each the skin's icon or its acronym on `plate`. */
 export function playerMods(
   tokens: SetTokens,
   spec: {
@@ -273,10 +267,8 @@ export function playerMods(
 
 const GLOBAL_RANK = "'#' + thousands(player.globalRank)";
 
-/** How many characters the global rank has. */
 export const RANK_LENGTH = `length(${GLOBAL_RANK})`;
 
-/** The global rank after a ring with a dot, `height` px high with the number on the baseline `y`. */
 export function globalRank(
   tokens: SetTokens,
   spec: {
@@ -284,9 +276,7 @@ export function globalRank(
     readonly y: number;
     readonly size: number;
     readonly ink?: string;
-    /** The ring: its radius and its line, and the gap before the number. */
     readonly globe: { readonly radius: number; readonly line: number; readonly gap: number };
-    /** A line round the ring and in it, for a look without plates. */
     readonly edge?: { readonly width: number; readonly colour: string };
   },
 ): StyleNode {

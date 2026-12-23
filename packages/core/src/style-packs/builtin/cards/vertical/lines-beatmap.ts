@@ -12,10 +12,7 @@ const ROOM = PLATE.width - 2 * MARGIN;
 const INK = 'theme.text';
 const TOP = 76;
 
-/**
- * The beatmap's picture under a cover as light or as dark as the text is not. It is opaque: the
- * elements of the play stand behind the card.
- */
+/** Opaque: the elements of the play stand behind the card. */
 function ground(): StyleNode[] {
   const { width, height } = PLATE;
   const box = { width, height };
@@ -36,7 +33,6 @@ const rule = (id: string, y: number, width: number | string, colour: string): St
   fill: colour,
 });
 
-/** The star rating, the mods and the tempo in a line. */
 function top(context: PartContext): StyleNode {
   const stars = 190;
   const bpm = 220;
