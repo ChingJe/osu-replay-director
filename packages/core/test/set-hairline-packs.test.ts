@@ -96,6 +96,7 @@ describe('the Hairline packs', () => {
       bars: 60,
       legend: true,
       dim: true,
+      dimPlayed: false,
       reading: 'accent',
       showReading: true,
       edge: false,

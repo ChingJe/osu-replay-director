@@ -110,12 +110,33 @@ describe('themeOfStyle', () => {
       ['builtin:combo.visor-track', 'visor'],
       ['builtin:combo.visor-vertical', 'visor'],
       ['builtin:hitError.arc-histogram', 'arc'],
+      ['builtin:hitError.arc-vertical', 'arc'],
       ['builtin:hitError.arcade-histogram', 'arcade'],
+      ['builtin:hitError.arcade-vertical', 'arcade'],
       ['builtin:hitError.block-histogram', 'block'],
+      ['builtin:hitError.block-vertical', 'block'],
       ['builtin:hitError.facet-histogram', 'facet'],
+      ['builtin:hitError.facet-vertical', 'facet'],
       ['builtin:hitError.hairline-histogram', 'hairline'],
+      ['builtin:hitError.hairline-vertical', 'hairline'],
       ['builtin:hitError.riso-histogram', 'riso'],
+      ['builtin:hitError.riso-vertical', 'riso'],
       ['builtin:hitError.visor-histogram', 'visor'],
+      ['builtin:hitError.visor-vertical', 'visor'],
+      ['builtin:judgements.arc-vertical', 'arc'],
+      ['builtin:judgements.arcade-vertical', 'arcade'],
+      ['builtin:judgements.block-vertical', 'block'],
+      ['builtin:judgements.facet-vertical', 'facet'],
+      ['builtin:judgements.hairline-vertical', 'hairline'],
+      ['builtin:judgements.riso-vertical', 'riso'],
+      ['builtin:judgements.visor-vertical', 'visor'],
+      ['builtin:keys.arc-vertical', 'arc'],
+      ['builtin:keys.arcade-vertical', 'arcade'],
+      ['builtin:keys.block-vertical', 'block'],
+      ['builtin:keys.facet-vertical', 'facet'],
+      ['builtin:keys.hairline-vertical', 'hairline'],
+      ['builtin:keys.riso-vertical', 'riso'],
+      ['builtin:keys.visor-vertical', 'visor'],
       ['builtin:leaderboard.arc-chase', 'arc'],
       ['builtin:leaderboard.arc-vertical', 'arc'],
       ['builtin:leaderboard.arcade-chase', 'arcade'],
@@ -170,8 +191,8 @@ describe('themeOfStyle', () => {
   it('gives no other built-in style a theme: the list of those is pinned and is every other style', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
-    // A look for vertical videos has five elements and two cards.
-    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 7);
+    // A look for vertical videos has eight elements and two cards.
+    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

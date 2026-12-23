@@ -302,6 +302,7 @@ function verticalPreset(
 }
 
 const VERTICAL_STRAIN = box(72, 1650, 936, 130);
+const barAt = (y: number): LayoutRect => box(72, y, 936, 59.904);
 const LEFT_ACCURACY = box(200, 1516, 260, 72);
 const RIGHT_ACCURACY = box(620, 1514, 260, 72);
 
@@ -310,7 +311,7 @@ const VERTICAL_PRESETS = [
     ARC_TOKENS,
     'For vertical videos: the song and the player over the playfield, the counters under it.',
     {
-      health: [box(72, 325.5, 936, 64), { thickness: 10 }],
+      health: [barAt(327.5), { thickness: 10 }],
       accuracy: [box(200, 1516, 260, 72)],
     },
   ),
@@ -328,22 +329,22 @@ const VERTICAL_PRESETS = [
     'For vertical videos: light type and thin lines over and under the playfield, on no plates.',
     {
       health: [box(72, 276.75, 936, 96), { gap: 156 }],
-      accuracy: [box(594, 1507, 286, 79.2)],
+      accuracy: [box(594, 1505, 286, 79.2)],
     },
   ),
   verticalPreset(
     ARCADE_TOKENS,
     'For vertical videos: slanted plates either side of a round picture over the playfield, a large combo under it.',
     {
-      health: [box(72, 337, 936, 64), { gap: 178 }],
-      accuracy: [RIGHT_ACCURACY],
+      health: [barAt(338), { gap: 178 }],
+      accuracy: [box(616, 1514, 260, 72)],
     },
   ),
   verticalPreset(
     RISO_TOKENS,
     'For vertical videos: the player and the song on paper over the playfield, the counters on tickets under it.',
     {
-      health: [box(72, 369, 936, 64), { gap: 60 }],
+      health: [barAt(370), { gap: 60 }],
       accuracy: [LEFT_ACCURACY],
       strainOptions: { title: false, darkPaper: true },
     },
@@ -352,7 +353,7 @@ const VERTICAL_PRESETS = [
     VISOR_TOKENS,
     'For vertical videos: the song and the player in brackets over the playfield, the counters under it.',
     {
-      health: [box(72, 365, 936, 64), { gap: 60 }],
+      health: [barAt(366.5), { gap: 60 }],
       accuracy: [LEFT_ACCURACY, { label: false }],
       strainOptions: { title: false },
     },
@@ -361,7 +362,7 @@ const VERTICAL_PRESETS = [
     FACET_TOKENS,
     'For vertical videos: cut plates either side of the player over the playfield, the counters under it.',
     {
-      health: [box(72, 285, 936, 64), { gap: 144 }],
+      health: [barAt(286), { gap: 144 }],
       accuracy: [LEFT_ACCURACY],
     },
   ),
