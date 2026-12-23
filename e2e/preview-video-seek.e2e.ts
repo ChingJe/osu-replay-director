@@ -3,8 +3,8 @@
 // light or dark) over a busy picture, a key frame every eight seconds, so that a seek has a long
 // way to catch up from its key frame. While it plays the test seeks the playhead (far forward,
 // far back, within the group of pictures it is in) and reads the picture many times a second:
-// until the frame of the new time is decoded the picture must stay on the frame it was on, then
-// it plays on from the new time. A frame decoded on the way from the key frame to the target must
+// until the frame of the new time is decoded the picture must stay on the frame it was on, not for
+// long, then it plays on from the new time. A frame decoded on the way from the key frame to the target must
 // never be seen. A seek while paused must show the frame of the new time.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -25,6 +25,11 @@ const BITS = 12;
 const VIDEO_SECONDS = 40;
 /** The longest the picture is waited for to change after a seek, ms. */
 const PICTURE_WAIT_MS = 20_000;
+/**
+ * The longest a playing video may stand after a seek, ms. The longest of the four took 460 to 630 ms
+ * in three runs on a busy computer; decoded on the page's thread it was 9 to 14 s in six runs there.
+ */
+const NEW_PICTURE_MS = 4000;
 /** How far forward the player takes a jump of the clock for playing on, frames (`CATCH_UP_MS` of `video-clip.ts`). */
 const STEP_FRAMES = 2 * FPS;
 /** Where the element's box is (reference pixels); its top edge holds the frame number. */
@@ -280,6 +285,10 @@ describeWithFfmpeg('a video element in the preview around a seek', () => {
     expect(Math.min(...shown.map(({ all }) => all)), 'readings after a seek').toBeGreaterThan(5);
     const stood = seeks.filter((_, i) => shown[i]!.change === null);
     expect(stood, 'the seeks (ms) after which the picture never changed').toEqual([]);
+    const waits = shown.map(({ first, change }) => Math.round(change!.at - first.at));
+    expect(Math.max(...waits), `the waits for a new picture, ms: ${waits.join(', ')}`).toBeLessThan(
+      NEW_PICTURE_MS,
+    );
   }, 120_000);
 
   it('shows the frame of the new time when the seek is made while paused', async () => {
