@@ -229,7 +229,7 @@ describe('the widgets’ online data', () => {
 });
 
 describe('a job’s online data', () => {
-  it('waits for the preview’s to settle, and is not made of less', async () => {
+  it('waits for the preview’s to settle, and is made without the pictures that take too long', async () => {
     const website = bridge();
     const fed = feed(website.ord);
     const ask = askThrough(website.ord);
@@ -242,7 +242,7 @@ describe('a job’s online data', () => {
         boards: [DEFAULT_BOARD_QUERY],
         waitMs: 50,
       }),
-    ).toBe('loading');
+    ).toMatchObject({ player: PLAYER, avatars: [], boards: [{ scores: [RIVAL] }] });
     expect(waiting).toHaveBeenCalledOnce();
     const later = previewOnline(ask, fed, NO_SCENES, {
       waiting,

@@ -1,8 +1,8 @@
 /** What becomes of a play's questions to the website, and when each is asked again. */
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApiErrorCode, OrdBridge } from '@ord/core';
 import { websiteAnswer } from '../../../test-support/website-answer.ts';
-import { PlayWebsite } from '../src/playback/play-website.ts';
+import { PlayWebsite, isWanting } from '../src/playback/play-website.ts';
 
 type Reply = { value: unknown } | { code: ApiErrorCode } | Error;
 
@@ -176,5 +176,94 @@ describe('the questions of a play', () => {
     await ask(website);
     expect(app.asked).toHaveLength(2);
     expect(heard).toEqual(['osuApi.beatmap']);
+  });
+});
+
+it.each([
+  ['notConfigured', false],
+  ['keychainUnavailable', false],
+  ['unreachable', true],
+  ['refused', true],
+  ['other', true],
+] as const)('a part missing for %s is worth asking again: %s', (reason, worth) => {
+  expect(isWanting({ state: 'missing', reason })).toBe(worth);
+});
+
+describe('a question the website takes long to answer, in a hurry', () => {
+  const [channel, question, value] = KINDS[0];
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** A website that answers when it is told to, and what a wait for the question gave. */
+  function slow() {
+    let reply = (_: unknown): void => {};
+    const invoke = (asked: string) =>
+      asked === 'osuApi.status'
+        ? Promise.resolve({ ok: true, value: { state: 'connected' } })
+        : new Promise((resolve) => {
+            reply = (answer) => resolve({ ok: true, value: answer });
+          });
+    const website = new PlayWebsite({ invoke } as unknown as OrdBridge, () => 0);
+    const heard: boolean[] = [];
+    website.onAnswer((_, isLate) => heard.push(isLate));
+    const told: unknown[] = [];
+    const ask = () => void website.have(channel, question).then((read) => told.push(read));
+    return { website, heard, told, ask, answer: (answer: unknown) => reply(answer) };
+  }
+
+  it('is waited for one second more, and its answer told as a late one', async () => {
+    const { website, heard, told, ask, answer } = slow();
+    ask();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(told).toEqual([]);
+    const patient = website.hurry();
+    await vi.advanceTimersByTimeAsync(999);
+    expect(told).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(told).toEqual([{ state: 'missing', reason: 'other' }]);
+    expect(website.known(channel, question)).toBeNull();
+    // Asked for again in the same hurry it is not waited for a second time.
+    ask();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(told).toHaveLength(2);
+    patient();
+    answer(websiteAnswer(value));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(website.known(channel, question)).toMatchObject({ state: 'fresh', value });
+    expect(heard).toEqual([true]);
+  });
+
+  it('is waited for as before once the hurry is over', async () => {
+    const { website, heard, told, ask, answer } = slow();
+    const [first, second] = [website.hurry(), website.hurry()];
+    first();
+    first();
+    ask();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(told).toHaveLength(1);
+    second();
+    ask();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(told).toHaveLength(1);
+    answer(websiteAnswer(value));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(told[1]).toMatchObject({ state: 'fresh' });
+    expect(heard).toHaveLength(1);
+  });
+
+  it('is told at once when it is kept, and is then not a late one', async () => {
+    const { website, heard, told, ask, answer } = slow();
+    website.hurry();
+    ask();
+    await vi.advanceTimersByTimeAsync(500);
+    answer(websiteAnswer(value));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(told).toMatchObject([{ state: 'fresh' }]);
+    expect(heard).toEqual([false]);
   });
 });

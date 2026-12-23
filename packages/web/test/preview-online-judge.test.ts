@@ -28,6 +28,8 @@ function fakeFeed() {
       topPlays: () => Promise.resolve(null),
       isWanting: false,
       askAgain: () => Promise.resolve(),
+      hurry: () => () => {},
+      inTime: <T>(pending: Promise<T>) => pending,
     },
   };
 }
@@ -42,6 +44,7 @@ describe('the judgement of the cards in a job of the preview', () => {
       boards: () => [],
       judge: () => new Promise(() => {}),
       waitMs: 30,
+      restMs: 30,
     });
     expect(answer).toBe('loading');
     // Told once, though both the judgement and the boards had something to wait for.

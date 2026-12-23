@@ -149,6 +149,8 @@ function laterFeed() {
       return null;
     }),
     exportedBoards: () => [],
+    hurry: () => () => {},
+    inTime: <T>(pending: Promise<T>) => pending,
     judgeCards: async () => undefined,
   };
   return {

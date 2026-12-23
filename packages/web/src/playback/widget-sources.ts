@@ -43,7 +43,7 @@ import {
 import type { Ask, OnlineParts, OnlinePlay, OnlineReads } from './online-play.ts';
 import { BoardPool } from './board-pool.ts';
 import { PlayWebsite, isWanting, valueIn } from './play-website.ts';
-import type { WebsiteRead } from './play-website.ts';
+import type { ReadChannel, WebsiteRead } from './play-website.ts';
 import { everyBoard } from './project-boards.ts';
 import type { ProjectBoards } from './project-boards.ts';
 import { skinNames } from '../library/skin-name.ts';
@@ -70,7 +70,6 @@ export interface FeedReads extends OnlineReads {
 /** What the feed needs of the play to rank the boards again and to show them. */
 interface FeedPlay {
   readonly pool: BoardPool;
-  readonly website: PlayWebsite;
   readonly asked: OnlinePlay;
   readonly input: WidgetSourceInput;
   /**
@@ -143,6 +142,8 @@ export class WidgetFeed {
    */
   private pictures: Promise<void> | null = null;
   private play: FeedPlay | null = null;
+  /** Where the play's data is asked for: known before there is anything to show. */
+  website: PlayWebsite | null = null;
   /** What the project asks for: a function says it as it is by then. */
   private wanted: ProjectBoards | BoardsFor = { clips: [], thumbnail: [] };
   /** Changes of what the scenes draw that are not the boards'. */
@@ -209,20 +210,33 @@ export class WidgetFeed {
     return () => this.boardListeners.delete(listener);
   }
 
+  /** See `PlayWebsite.hurry`; the pictures are waited for as the answers are. */
+  hurry(): () => void {
+    return this.website?.hurry() ?? (() => {});
+  }
+
+  /** What `pending`, which waits for the website, gives; null when a {@link hurry} goes on without it. */
+  inTime<T>(pending: Promise<T>): Promise<T | null> {
+    return this.website?.inTime(pending) ?? pending;
+  }
+
   /**
    * What the website told of the play, once settled, with the pictures as they are kept at present:
    * downloaded again when the API cache was cleared since (which deleted them), so that a job
    * made of it names pictures that are there. With `queries` (the boards the clips currently ask
    * for) the clips' boards are the ones those queries name: it waits for a load that is running
    * and loads what is missing. The pictures of boards loaded later come after their scores on the screen,
-   * but are waited for here: a job names every picture.
+   * but are waited for here: a job names every picture (but those a {@link hurry} went on without).
    */
   async current(queries?: readonly Readonly<BoardQuery>[]): Promise<OnlineParts | null> {
     await this.settled;
     // The thumbnail's boards stay in view with the clips', so their players' pictures are not let go.
     if (queries !== undefined) await this.ensure({ clips: queries, thumbnail: this.pictured });
     // A board shown meanwhile has pictures of its own to wait for.
-    while (this.pictures !== null) await this.pictures;
+    for (let last = null; this.pictures !== last && this.pictures !== null;) {
+      last = this.pictures;
+      await this.inTime(last);
+    }
     const generation = apiCacheGeneration();
     if (this.online !== null && this.ask !== null && generation !== this.generation) {
       // One download for every caller meanwhile: each gets the pictures as downloaded again.
@@ -244,7 +258,7 @@ export class WidgetFeed {
         const refresh = { generation, pending };
         this.refresh = refresh;
       }
-      await this.refresh!.pending;
+      await this.inTime(this.refresh!.pending);
     }
     return this.online;
   }
@@ -313,6 +327,30 @@ export class WidgetFeed {
     this.matched = play.matched;
     play.pool.setMatched(this.matched);
     this.tellIfIncomplete(play.queries);
+    this.website?.onAnswer((channel, isLate) => {
+      if (isLate) this.catchUp(channel);
+    });
+    // What came since `online` was made, which a hurry did not wait for.
+    this.catchUp('osuApi.beatmap');
+  }
+
+  /** Shows an answer that nobody waited for any more. */
+  private catchUp(channel: ReadChannel): void {
+    if (channel === 'osuApi.leaderboard') {
+      this.showBoards();
+      this.tellIfIncomplete(this.pictured);
+    } else if (channel === 'osuApi.userBest') this.scenesChanged();
+    else if (this.adopt()) {
+      this.tellListeners();
+      this.ensure(this.wanted).catch((error: unknown) => {
+        console.error('The leaderboards cannot be brought up to date:', error);
+      });
+    }
+  }
+
+  private scenesChanged(): void {
+    this.otherChanges++;
+    this.tellListeners();
   }
 
   private tellListeners(): void {
@@ -389,20 +427,24 @@ export class WidgetFeed {
   /** The website's difficulty of the MD5 `md5`: the playback's, unless it did not know its own. */
   async beatmapOf(md5: string): Promise<OsuBeatmap | null> {
     if (this.play === null || md5 === this.play.asked.md5) return this.online?.beatmap ?? null;
-    return valueIn(await this.play.website.have('osuApi.beatmap', { md5 }));
+    return this.website === null
+      ? null
+      : valueIn(await this.website.have('osuApi.beatmap', { md5 }));
   }
 
   /** The player's best scores, asked for by the scenes alone; null when not had. */
   async topPlays(): Promise<OsuScore[] | null> {
-    return this.play === null ? null : loadTopPlays(this.play.website, this.online?.player ?? null);
+    return this.website === null || this.play === null
+      ? null
+      : loadTopPlays(this.website, this.online?.player ?? null);
   }
 
   /** What became of what was asked of the website for the play; null while nothing was. */
   get reads(): FeedReads | null {
-    if (this.play === null) return null;
-    const { website, asked, pool } = this.play;
+    if (this.website === null || this.play === null) return null;
+    const { asked, pool } = this.play;
     return {
-      ...onlineReads(website, asked),
+      ...onlineReads(this.website, asked),
       boards: this.pictured.flatMap((query) => pool.readsOf(query)),
     };
   }
@@ -420,38 +462,43 @@ export class WidgetFeed {
    */
   async askAgain(): Promise<void> {
     await this.settled;
-    if (this.play === null) return;
-    const { website, asked, pool } = this.play;
+    const { website } = this;
+    if (website === null || this.play === null) return;
+    const { asked, pool } = this.play;
     const { version } = pool;
     const { topPlays } = onlineReads(website, asked);
     website.forgetTries();
     // All at once: each may take as long as the website is given to answer.
-    const [parts] = await Promise.all([
+    await Promise.all([
       askOnlineParts(website, asked),
       pool.ensure(this.pictured),
       topPlays === null ? null : this.topPlays(),
     ]);
-    this.adopt(parts);
+    this.adopt();
     if (!sameData(valueIn(topPlays), valueIn(onlineReads(website, asked).topPlays))) {
-      this.otherChanges++;
-      this.tellListeners();
+      this.scenesChanged();
     }
     if (pool.version !== version) this.showBoards();
     // A difficulty known only now has boards to ask for, and the cards may draw their place now.
     await this.ensure(this.wanted);
   }
 
-  /** Draws from what the website tells of the difficulty and the player now. */
-  private adopt({ beatmap, player }: Pick<OnlineParts, 'beatmap' | 'player'>): void {
-    if (this.play === null || this.sources === null || this.online === null) return;
-    const { pool, input } = this.play;
+  /** Draws from what the website tells of the difficulty and the player now; whether that is new. */
+  private adopt(): boolean {
+    if (this.website === null || this.play === null) return false;
+    if (this.sources === null || this.online === null) return false;
+    const { pool, input, asked } = this.play;
+    const reads = onlineReads(this.website, asked);
+    const beatmap = valueIn(reads.beatmap);
+    const player = valueIn(reads.player);
     const other = !sameData(beatmap, this.online.beatmap);
-    if (!other && sameData(player, this.online.player)) return;
+    if (!other && sameData(player, this.online.player)) return false;
     this.online = { ...this.online, beatmap, player };
     this.sources = withWebsite(this.sources, input, this.online);
     if (this.cardJudge !== undefined) this.cardJudge = this.judged();
     if (other) pool.setBeatmap(beatmap);
     pool.setPlay(rankedPlay(input, this.sources.performance, player));
+    return true;
   }
 
   /**
@@ -601,6 +648,7 @@ export function feedWidgets(
       playerName: replay === null ? 'Auto' : (replay.playerName ?? ''),
     };
     const website = new PlayWebsite(window.ord!);
+    feed.website = website;
     const parts = await askOnlineParts(website, asked);
     const pool = new BoardPool(
       parts.beatmap,
@@ -660,7 +708,6 @@ export function feedWidgets(
     }
     feed.show(sources, parts, ask, {
       pool,
-      website,
       asked,
       input,
       queries: everyBoard(queries),
@@ -670,7 +717,7 @@ export function feedWidgets(
       cardPlaces,
     });
     // The pictures after: the widgets draw the players' initials until then.
-    await feed.loadPictures();
+    await feed.inTime(feed.loadPictures());
   })()
     .catch((error: unknown) => {
       console.error('The widgets cannot be loaded:', error);

@@ -174,8 +174,9 @@ export async function jobOnline(
   return structuredClone({ ...parts, boards: [...boards], topPlays, pictures });
 }
 
-/** How long a job waits for a preview's online data to settle. */
+/** How long a job waits for the website before it takes what is had. */
 const ONLINE_WAIT_MS = 30_000;
+const REST_WAIT_MS = 30_000;
 
 /** How {@link previewOnline} waits for a preview's online data. */
 export interface PreviewWait {
@@ -193,8 +194,10 @@ export interface PreviewWait {
    * ask for none); inside the same wait as the rest, and it is not waited for beyond it.
    */
   judge?: () => Promise<unknown>;
-  /** At most this long (ms). */
+  /** The website is waited for this long (ms). */
   waitMs?: number;
+  /** How much longer what is worked out here may take after that (ms). */
+  restMs?: number;
   /** Asks the website again for what it did not give, or only an expired answer (`WidgetFeed.askAgain`). */
   askAgain?: boolean;
   /** What the playback shows of the play now (its pp, whether it failed); null when not known. */
@@ -204,20 +207,37 @@ export interface PreviewWait {
 /**
  * What a job of the preview keeps of the website's data: the `feed`'s once it has settled (the
  * answers and the pictures) and its boards are the ones the clips currently ask for (a load that
- * is still running is waited for, and one is made for a board not loaded yet), at most
- * `waitMs`; `'loading'` when it has not by then, so that no
- * job is made of less than the preview shows. Nothing without a feed (a play the website is not
- * asked of). `'closed'` when the playback was closed or replaced meanwhile: no job is made of a
- * playback no longer shown.
+ * is still running is waited for, and one is made for a board not loaded yet). What the website has
+ * not given after `waitMs` counts as failed: an expired answer is taken in its place, or none.
+ * `'loading'` when the play's own data is not there long after that, so that no job is made of
+ * less than the preview shows. Nothing without a feed (a play the website is not asked of).
+ * `'closed'` when the playback was closed or replaced meanwhile: no job is made of a playback no
+ * longer shown.
  */
 export async function previewOnline(
   ask: Ask,
   feed: Pick<
     WidgetFeed,
-    'waitsFor' | 'current' | 'exportedBoards' | 'topPlays' | 'askAgain' | 'isWanting'
+    | 'waitsFor'
+    | 'current'
+    | 'exportedBoards'
+    | 'topPlays'
+    | 'askAgain'
+    | 'isWanting'
+    | 'hurry'
+    | 'inTime'
   > | null,
   timeline: Readonly<EditTimeline>,
-  { waiting, open, boards, judge, waitMs = ONLINE_WAIT_MS, askAgain = false, play }: PreviewWait,
+  {
+    waiting,
+    open,
+    boards,
+    judge,
+    waitMs = ONLINE_WAIT_MS,
+    restMs = REST_WAIT_MS,
+    askAgain = false,
+    play,
+  }: PreviewWait,
 ): Promise<ExportOnline | 'loading' | 'closed'> {
   if (feed === null) {
     const online = await jobOnline(ask, null, async () => null, [], timeline);
@@ -252,8 +272,12 @@ export async function previewOnline(
     return { parts, queries };
   };
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let patient = (): void => {};
   const late = new Promise<'loading'>((resolve) => {
-    timer = setTimeout(() => resolve('loading'), waitMs);
+    timer = setTimeout(() => {
+      patient = feed.hurry();
+      timer = setTimeout(() => resolve('loading'), restMs);
+    }, waitMs);
   });
   try {
     const loading = load();
@@ -264,7 +288,7 @@ export async function previewOnline(
     if (loaded === 'loading') return loaded;
     const { parts, queries } = loaded;
     const online = await jobOnline(
-      ask,
+      (channel, request) => feed.inTime(ask(channel, request)),
       parts,
       () => feed.topPlays(),
       feed.exportedBoards(queries),
@@ -274,5 +298,6 @@ export async function previewOnline(
     return open() ? online : 'closed';
   } finally {
     clearTimeout(timer);
+    patient();
   }
 }
