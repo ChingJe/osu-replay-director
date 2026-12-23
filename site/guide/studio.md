@@ -154,10 +154,12 @@ this computer, and nothing of it is in the video.
 the gameplay moves together to the top edge of the safe area, and everything below it to the bottom
 edge. Sizes and the distances within each group stay, and one Ctrl+Z takes it all back. Pictures,
 videos and the skin's skip button are left alone. A group that is too tall for its room stops at the
-edge of the gameplay, and the notice says how many pixels it lacks. It happens once: choose another
-platform later and nothing moves until you press it again. The notice names what had to stay behind:
-elements on locked tracks, and those in the covered part that there is no room for. It also names
-elements below the gameplay that reach into the covered left or right side, which you move yourself.
+edge of the gameplay, and the notice says how many pixels it lacks. When an element of a group that
+is too tall already touches the gameplay, that whole group stays where it is, and the notice names
+the element. It happens once: choose another platform later and nothing moves until you press it
+again. The notice names what had to stay behind: elements on locked tracks, and those in the covered
+part that there is no room for. It also names elements below the gameplay that reach into the
+covered left or right side, which you move yourself.
 
 **Save frame** above the monitor (Ctrl+Shift+E) keeps the frame at the playhead as a PNG picture, at
 the size the video is exported at and the same as that frame of the video. While the video plays, it
