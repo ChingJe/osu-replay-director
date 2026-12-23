@@ -6,6 +6,7 @@
  * choice does.
  */
 
+import { acronymsInWrittenOrder } from '@ord/core';
 import type { AppliedMod, Beatmap } from '@ord/core';
 import { el } from '../dom.ts';
 import { AUTO_MOD_ACRONYMS } from '../library/auto-mods.ts';
@@ -131,7 +132,7 @@ function speedRow(
 /** The picker for `options.mods`; the owner makes a new one when the mods it shows change. */
 export function createAutoModsPicker(options: AutoModsPickerOptions): AutoModsPicker {
   const { mods } = options;
-  const buttons = AUTO_MOD_ACRONYMS.map((acronym) => {
+  const buttons = acronymsInWrittenOrder(AUTO_MOD_ACRONYMS).map((acronym) => {
     const on = mods.some((mod) => mod.acronym === acronym);
     const button = el('button', {
       class: `auto-mod mod--${acronym}`,

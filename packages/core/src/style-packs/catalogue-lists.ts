@@ -120,7 +120,10 @@ const PLAIN_LIST_FIELD_INFO: Readonly<Record<string, Readonly<Record<string, Nam
     accuracy: field('number', 'Accuracy, 0 to 1.'),
     'combo.max': field('number', 'Highest combo of the score.'),
     'count.miss': field('number', 'Misses of the score.'),
-    mods: field('text', 'Mods as acronyms written together (`HDDT`), without Classic.'),
+    mods: field(
+      'text',
+      'Mods as acronyms written together in the order players write them (`HDDTHR`), without Classic.',
+    ),
     grade: field('text', 'Grade letter of the score (`F` once the live play failed).'),
     'grade.colour': field('colour', 'The colour the grade is drawn in.'),
     'accuracy.text': field(

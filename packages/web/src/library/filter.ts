@@ -86,7 +86,7 @@ export interface RangeFilter {
 export const DATE_PRESETS = ['all', 'd7', 'd30', 'd90'] as const;
 export type DatePreset = (typeof DATE_PRESETS)[number];
 
-/** The mods the replays tab filters by, in the panel's order; `NM` means "no mods". */
+/** The mods the replays tab filters by, in the order the prefs store them; `NM` means "no mods". */
 export const MOD_FILTER_ACRONYMS = ['NM', 'EZ', 'NF', 'HT', 'HR', 'DT', 'NC', 'HD', 'FL'] as const;
 export type ModFilterAcronym = (typeof MOD_FILTER_ACRONYMS)[number];
 

@@ -12,6 +12,7 @@ import {
   BOARD_ROWS_LIMITS,
   ROW_GRADES,
   ROW_VALUE_FIELDS,
+  acronymsInWrittenOrder,
   boardQueryOf,
   boardRowFieldsOf,
 } from '@ord/core';
@@ -67,7 +68,10 @@ const KINDS: Readonly<Record<TextKey, TextKind>> = {
     maxLength: 16,
     format: (value) => (value === '' ? NO_MODS_TEXT : String(value)),
     parse: parseMods,
-    of: (row) => row.mods.filter((mod) => mod !== 'CL').join(''),
+    of: (row) =>
+      acronymsInWrittenOrder(row.mods)
+        .filter((mod) => mod !== 'CL')
+        .join(''),
   },
   accuracy: numberKind('accuracy', (row) => row.accuracy),
   combo: numberKind('combo', (row) => row.maxCombo),

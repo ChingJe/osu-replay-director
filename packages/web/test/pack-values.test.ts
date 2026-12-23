@@ -327,7 +327,7 @@ describe('the values a style pack reads of a frame', () => {
         widgetSources: { clockRate: 1, client, mods } as unknown as WidgetSources,
       }).get('play.modList');
     expect(list('stable')).toEqual([{ acronym: 'HD' }, { acronym: 'DT' }]);
-    expect(list('lazer')).toEqual([{ acronym: 'HD' }, { acronym: 'CL' }, { acronym: 'DT' }]);
+    expect(list('lazer')).toEqual([{ acronym: 'HD' }, { acronym: 'DT' }, { acronym: 'CL' }]);
     expect(read(['play.modList']).get('play.modList')).toBeNull();
     const many = Array.from({ length: 40 }, (_, at) => ({ acronym: `M${at}` }));
     const capped = read(['play.modList'], {

@@ -254,7 +254,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     id: 'auto-mods',
     title: 'Auto’s mods and speed',
     body: [
-      'The Auto tab of the detail panel chooses the mods Auto plays with: EZ, HT, NF, HR, HD, DT, NC and FL. Mods that cannot go together replace each other (EZ or HR; one of DT, NC and HT).',
+      'The Auto tab of the detail panel chooses the mods Auto plays with: EZ, HD, DT, NC, HT, HR, FL and NF. Mods that cannot go together replace each other (EZ or HR; one of DT, NC and HT).',
       'With DT or NC the speed can be set from 1.01× to 2.00×, with HT from 0.50× to 0.99×. The tab shows what the settings become (CS, AR, OD, HP, BPM, length): higher in red, lower in green.',
       'The mods chosen here are remembered and are what a new project starts with. The playback screen shows a project’s own mods; to change them, open the studio and use Mods in the top bar: choose, then press Apply. The play loads again, the timeline follows the new speed and one Undo brings everything back.',
     ],

@@ -84,8 +84,8 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `leaderboard.liveRank` | `number` | - | `online`, `performance`, `board` | Rank of the play on the leaderboard right now, among the first 50 or 100 scores the osu! API gave; no value where it is not known (below all of them, when the API had more). |
 | `leaderboard.order` | `text` | - | `online`, `performance`, `board` | How the leaderboard ranks: `pp` or `score` (by score when the scores or the play have no pp, whatever was asked); no value without a leaderboard. |
 | `play.hasModIcons` | `boolean` | - | - | True when the skin the clip chose has an icon for at least one of `play.modList` (not merely when a skin is chosen). Needs `formatVersion` 3. |
-| `play.modList` | `list` | - | - | The mods of the play, one item each; empty for a play without mods and when the clip hides every mod of the play. |
-| `play.mods` | `text` | - | - | The mods as acronyms (`HDDT`); `NM` for a play without mods; empty when the clip hides every mod of the play. |
+| `play.modList` | `list` | - | - | The mods of the play, one item each, in the order players write them; empty for a play without mods and when the clip hides every mod of the play. |
+| `play.mods` | `text` | - | - | The mods as acronyms in the order players write them (`HDDTHR`); `NM` for a play without mods; empty when the clip hides every mod of the play. |
 | `player.accuracy` | `number` | - | `online` | Ranked accuracy of the player, from the osu! API. |
 | `player.avatar` | `image` | - | `online` | The player’s avatar; no value without the osu! API. |
 | `player.country` | `text` | - | `online` | The player’s country code (`JP`), from the osu! API. |
@@ -212,7 +212,7 @@ The fields of the items of each list value, read as `item.<field>` inside a `rep
 | `accuracy` | `number` | - | Accuracy, 0 to 1. |
 | `combo.max` | `number` | - | Highest combo of the score. |
 | `count.miss` | `number` | - | Misses of the score. |
-| `mods` | `text` | - | Mods as acronyms written together (`HDDT`), without Classic. |
+| `mods` | `text` | - | Mods as acronyms written together in the order players write them (`HDDTHR`), without Classic. |
 | `grade` | `text` | - | Grade letter of the score (`F` once the live play failed). |
 | `grade.colour` | `colour` | - | The colour the grade is drawn in. |
 | `accuracy.text` | `text` | - | Accuracy as the client writes it, without the percent sign (`98.76`; write `{item.accuracy.text}%` to show one). |
@@ -367,7 +367,7 @@ Moves: the `key` of a moving item may read `name`, `live`, `rank`.
 | `accuracy` | `number` | - | Accuracy, 0 to 1. |
 | `combo.max` | `number` | - | Highest combo of the score. |
 | `count.miss` | `number` | - | Misses of the score. |
-| `mods` | `text` | - | Mods as acronyms written together (`HDDT`), without Classic. |
+| `mods` | `text` | - | Mods as acronyms written together in the order players write them (`HDDTHR`), without Classic. |
 | `grade` | `text` | - | Grade letter of the score (`F` once the live play failed). |
 | `grade.colour` | `colour` | - | The colour the grade is drawn in. |
 | `accuracy.text` | `text` | - | Accuracy as the client writes it, without the percent sign (`98.76`; write `{item.accuracy.text}%` to show one). |

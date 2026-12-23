@@ -198,9 +198,9 @@ describe('the values of a play that a scene reads', () => {
     ]);
     // Lazer keeps Classic in `play.modList`; the badges are what the text `play.mods` says.
     expect(items(sceneValues(data), 'play.modList')).toEqual([
-      { acronym: 'CL' },
       { acronym: 'hd' },
       { acronym: 'DT' },
+      { acronym: 'CL' },
     ]);
     data.play.mods = [{ acronym: 'CL' }];
     expect(items(sceneValues(data), 'play.modBadges')).toEqual([{ acronym: 'NM' }]);
@@ -223,7 +223,7 @@ describe('the values of a play that a scene reads', () => {
     expect(values.get('rate')).toBe(1);
     data.play.client = 'lazer';
     values = sceneValues(data);
-    expect(items(values, 'play.modList')).toEqual([{ acronym: 'CL' }, { acronym: 'HD' }]);
+    expect(items(values, 'play.modList')).toEqual([{ acronym: 'HD' }, { acronym: 'CL' }]);
     data.play.mods = [{ acronym: 'HT' }];
     expect(sceneValues(data).get('rate')).toBe(0.75);
   });
@@ -373,7 +373,7 @@ describe('the lists of a card', () => {
     expect(of(rows[0]!)).toEqual(['HD', 'DT']);
     // No mods is written NM.
     expect(of(rows[1]!)).toEqual(['NM']);
-    expect(of(rows[2]!)).toEqual(['HR', 'DT', 'FL']);
+    expect(of(rows[2]!)).toEqual(['DT', 'HR', 'FL']);
     expect(of(rows[8]!)).toEqual(['HD', 'DT']);
     // The rows' ranges are one after the other, none missing.
     let at = 0;

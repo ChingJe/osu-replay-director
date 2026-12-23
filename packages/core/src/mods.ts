@@ -95,6 +95,47 @@ export function normalizeMods(mods: Iterable<AppliedMod>): AppliedMod[] {
   );
 }
 
+/** The order players write mods in (`HDDTHR`). */
+const WRITTEN_ORDER: readonly string[] = [
+  'NM',
+  'EZ',
+  'HD',
+  'DT',
+  'NC',
+  'HT',
+  'DC',
+  'HR',
+  'FL',
+  'NF',
+  'SO',
+  'SD',
+  'PF',
+];
+
+/**
+ * `mods` in the order players write them, for what a person reads; the mods that order does not
+ * name follow in canonical order, one of three letters (`SV2`) last, so that a run of acronyms can
+ * be cut every two letters. `labelOf` gives an item's acronym, a rate after it or not
+ * (`DT(1.3x)`). What is stored, sent or looked up by keeps the canonical order.
+ */
+export function inWrittenOrder<T>(mods: Iterable<T>, labelOf: (mod: T) => string): T[] {
+  const placeOf = (mod: T): number => {
+    const acronym = canonicalAcronym(labelOf(mod).split('(')[0]!);
+    const at = WRITTEN_ORDER.indexOf(acronym);
+    if (acronym.length > 2) return Infinity;
+    return at < 0 ? WRITTEN_ORDER.length + orderOf(acronym) : at;
+  };
+  return [...mods]
+    .map((mod) => ({ mod, place: placeOf(mod) }))
+    .sort((a, b) => (a.place === b.place ? 0 : a.place - b.place))
+    .map(({ mod }) => mod);
+}
+
+/** Acronyms (`DT`, `DT(1.3x)`) in the order players write them ({@link inWrittenOrder}). */
+export function acronymsInWrittenOrder<T extends string>(acronyms: Iterable<T>): T[] {
+  return inWrittenOrder(acronyms, (acronym) => acronym);
+}
+
 /** Whether `acronym` is among `mods`, in any case. */
 export function hasMod(mods: Iterable<AppliedMod>, acronym: string): boolean {
   const wanted = canonicalAcronym(acronym);
@@ -316,7 +357,7 @@ export function difficultyAdjustValue(
 /**
  * The mods shown for a play: their acronyms, with the rate of a speed mod set to one of its own
  * (see `modLabel`); Classic (`CL`), which only marks a stable replay, left out; `NM` when nothing
- * else is left. With `rates: false` a speed mod is its plain acronym, whatever its rate.
+ * else is left; in the order players write them. With `rates: false` a speed mod is its plain acronym, whatever its rate.
  */
 export function modAcronyms(
   mods: readonly AppliedMod[],
@@ -324,7 +365,9 @@ export function modAcronyms(
 ): string[] {
   const label =
     options.rates === false ? (mod: AppliedMod) => canonicalAcronym(mod.acronym) : modLabel;
-  const labels = mods.filter((mod) => canonicalAcronym(mod.acronym) !== 'CL').map(label);
+  const labels = inWrittenOrder(mods, (mod) => mod.acronym)
+    .filter((mod) => canonicalAcronym(mod.acronym) !== 'CL')
+    .map(label);
   return labels.length > 0 ? labels : ['NM'];
 }
 

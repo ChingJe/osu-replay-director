@@ -292,7 +292,7 @@ function rowModIcons(): Record<string, Value> {
 
 /** A play with many mods (as the icons of a skin when `icons`) and a speed of its own. */
 function barMods(icons: boolean): Record<string, Value> {
-  const acronyms = ['HD', 'HR', 'DT', 'FL', 'NF', 'SO'];
+  const acronyms = ['HD', 'DT', 'HR', 'FL', 'NF', 'SO'];
   return {
     'play.modList': icons
       ? [...acronyms.map(skinMod), { acronym: 'CL' }]
@@ -375,7 +375,7 @@ export const PACK_STATES: readonly PackState[] = [
     values: {
       'leaderboard.rows': board().map((row, index) => ({
         ...row,
-        mods: ['HDHRDT', 'HDDTHR', 'EZHTNF', 'HDDTFL', 'HD', 'HDHR', 'DT', 'FLSO'][index]!,
+        mods: ['HDHRFL', 'HDDTHR', 'EZHTNF', 'HDDTFL', 'HD', 'HDHR', 'DT', 'FLSO'][index]!,
       })),
     },
   },

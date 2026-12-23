@@ -58,7 +58,7 @@ describe('the mods of a leaderboard’s rows', () => {
     const items = leaderboardRowItems(ROWS, null, 'lazer', undefined, null, SKIN);
     const mods = leaderboardRowMods(ROWS, SKIN);
     // Classic is left out, as it is from a row's `mods` text.
-    expect(acronyms(mods)).toEqual(['HD', 'DT', 'HR', 'HD', 'DT']);
+    expect(acronyms(mods)).toEqual(['HD', 'DT', 'HD', 'HR', 'DT']);
     expect(items.map((item) => [item.modStart, item.modEnd])).toEqual([
       [0, 2],
       [2, 2],
@@ -73,7 +73,7 @@ describe('the mods of a leaderboard’s rows', () => {
 
   it('carry the skin’s icons for the mods it has them for, and none for the rest', () => {
     const mods = leaderboardRowMods(ROWS, SKIN);
-    expect(mods.map((mod) => mod['icon.aspect'] ?? null)).toEqual([1.3, null, 1, 1.3, null]);
+    expect(mods.map((mod) => mod['icon.aspect'] ?? null)).toEqual([1.3, null, 1.3, 1, null]);
     expect(mods[0]!.icon).toEqual({ kind: 'image', source: 'modIcon', id: 'HD|skin:a' });
     expect('icon' in mods[1]!).toBe(false);
   });
@@ -83,7 +83,7 @@ describe('the mods of a leaderboard’s rows', () => {
     expect(items.map((item) => item.hasModIcons)).toEqual([true, false, true, false]);
     const plain = leaderboardRowItems(ROWS, null, 'lazer');
     expect(plain.map((item) => item.hasModIcons)).toEqual([false, false, false, false]);
-    expect(acronyms(leaderboardRowMods(ROWS, null))).toEqual(['HD', 'DT', 'HR', 'HD', 'DT']);
+    expect(acronyms(leaderboardRowMods(ROWS, null))).toEqual(['HD', 'DT', 'HD', 'HR', 'DT']);
     expect(leaderboardRowMods(ROWS, null).every((mod) => !('icon' in mod))).toBe(true);
   });
 
@@ -167,7 +167,7 @@ describe('the values a style reads of a frame', () => {
     const rows = values.get('leaderboard.rows') as readonly Item[];
     const mods = values.get('leaderboard.rowMods') as readonly Item[];
     expect(rows.length).toBe(4);
-    expect(acronyms(mods)).toEqual(['HD', 'DT', 'HR', 'HD', 'DT']);
+    expect(acronyms(mods)).toEqual(['HD', 'DT', 'HD', 'HR', 'DT']);
     expect(rows[2]!.modStart).toBe(2);
     expect(rows[2]!.modEnd).toBe(4);
     expect((values.get('play.modList') as readonly Item[])[0]!['icon.aspect']).toBe(1.3);

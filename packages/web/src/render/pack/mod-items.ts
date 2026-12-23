@@ -1,6 +1,12 @@
 /** The play's mods as the items of `play.modList`. */
 
-import { changedRateAcronyms, modItem, STYLE_PACK_LIMITS, withoutIconsFor } from '@ord/core';
+import {
+  acronymsInWrittenOrder,
+  changedRateAcronyms,
+  modItem,
+  STYLE_PACK_LIMITS,
+  withoutIconsFor,
+} from '@ord/core';
 import type { ModIconLookup, Value, WidgetSources } from '@ord/core';
 
 /**
@@ -9,7 +15,7 @@ import type { ModIconLookup, Value, WidgetSources } from '@ord/core';
  * may be either), so its mods lose Classic whichever play it is.
  */
 function shownMods(acronyms: readonly string[], stable: boolean): string[] {
-  return acronyms.filter((acronym) => !(stable && acronym === 'CL'));
+  return acronymsInWrittenOrder(acronyms).filter((acronym) => !(stable && acronym === 'CL'));
 }
 
 /**

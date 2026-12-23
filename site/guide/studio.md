@@ -353,7 +353,7 @@ track** (the combo) shows the combo against the full combo of the beatmap, with 
 so far and **FC** while nothing has been missed, and **Histogram** (the hit error) shows every hit
 of the play from early to late. The built-in layout presets use none of them.
 
-The **Mods** element writes the mods of the play, one mark each in the order the game lists them, and
+The **Mods** element writes the mods of the play, one mark each in the order players write them (HDDTHR), and
 after them the speed (`1.30×`) when the play's speed mod runs at a rate of its own. It draws nothing
 for a play with no mods (no "NM"), and no speed when it is the usual one of the speed mod. **Speed**
 turns the speed off, and **Align** (Left, Center or Right; Right by default) says which edge of its

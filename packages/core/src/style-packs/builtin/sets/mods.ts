@@ -1,6 +1,6 @@
 /**
  * The mods of the play, as a row of marks in the right column, above the keys: one mark for each
- * mod, in the order the game lists them, and after them the speed (`1.30×`) when the speed mod
+ * mod, and after them the speed (`1.30×`) when the speed mod
  * runs at a rate of its own. A play with no mod draws nothing. With a skin chosen for the mods'
  * icons each mod is that skin's icon (a mod it has none for is a badge), laid over each other and
  * then drawn smaller as a whole when they do not fit, as on a leaderboard (`mod-icons.ts`).

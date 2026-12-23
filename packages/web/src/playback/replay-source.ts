@@ -5,6 +5,7 @@
 
 import {
   ReplayParseError,
+  acronymsInWrittenOrder,
   approximateMods,
   createRules,
   parseOsr,
@@ -31,7 +32,7 @@ export function replayNotices(replay: {
   const notices: ReplayNotice[] = [];
   const unjudged = unsupportedMods(replay.mods, replay.client);
   if (unjudged.length > 0) {
-    const list = unjudged.join(', ');
+    const list = acronymsInWrittenOrder(unjudged).join(', ');
     notices.push({
       label: `${list}: judgement later`,
       detail: `Judgement with ${list} is not supported yet: the replay plays, but its results may differ from the game.`,
@@ -40,7 +41,7 @@ export function replayNotices(replay: {
   // Lazer records the cursor its Autopilot moved; only stable's is rebuilt.
   const approximated = replay.client === 'stable' ? approximateMods(replay.mods, 'stable') : [];
   if (approximated.length > 0) {
-    const list = approximated.join(', ');
+    const list = acronymsInWrittenOrder(approximated).join(', ');
     notices.push({
       label: `${list}: approximate`,
       detail: `The game does not record the cursor of ${list} in a replay: it is rebuilt from Auto's, so the results may differ from the game.`,
@@ -48,7 +49,7 @@ export function replayNotices(replay: {
   }
   const unverified = unverifiedMods(replay.mods, replay.client);
   if (unverified.length > 0) {
-    const list = unverified.join(', ');
+    const list = acronymsInWrittenOrder(unverified).join(', ');
     notices.push({
       label: `${list}: not verified`,
       detail: `Judgement with ${list} follows the documented rules but has not been checked against replays from the game, so the results may differ.`,
