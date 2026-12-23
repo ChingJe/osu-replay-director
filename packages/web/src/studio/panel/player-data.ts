@@ -33,7 +33,7 @@ import type { PanelContext } from './context.ts';
 import { allSame, ownValueRow, valueTextControl } from './own-value-rows.ts';
 import { badgesControl, monthlyControl } from './player-lists.ts';
 import { fieldsToReset, placeOffTip } from './place-use.ts';
-import { withTip } from './parts.ts';
+import { ownValuesTip, withTip } from './parts.ts';
 
 type StyledClip = ElementClip | SceneClip;
 
@@ -181,10 +181,7 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
   const anyTyped = shown.some((entry) =>
     overriddenFields(entry.clip.player).some((field) => resets.includes(field)),
   );
-  const multi = clips.length > 1;
-  const tip = multi
-    ? 'One edit sets the value in every selected clip that shows it. The clips stay independent: change one later and the others keep theirs.'
-    : 'This clip’s own values: no other clip follows them.';
+  const tip = ownValuesTip(clips.length > 1);
   const rows: HTMLElement[] = [heading(state, ctx, ids(shown), resets, anyTyped, tip)];
   for (const field of PLAYER_FIELDS) {
     const those = shown.filter((entry) => entry.fields.includes(field));
