@@ -1,6 +1,6 @@
 /**
- * The mods element of the four sets: a mark for each mod of the play in the order the game
- * lists them, the speed after its mod when the speed mod runs at a rate of its own, nothing for a
+ * The mods element of the four sets: a mark for each mod of the play in the order players write
+ * them, the speed after its mod when the speed mod runs at a rate of its own, nothing for a
  * play with no mods, the row kept at the end of its box the alignment names, a skin's icons when
  * the clip chose a skin, and the whole row drawn smaller (never cut, never stretched) when the
  * box is too narrow for it.

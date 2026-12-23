@@ -180,10 +180,7 @@ function secondOf(node: StyleNode): StyleNode {
   };
 }
 
-/**
- * The most mods a row with the speed in it draws: more than can be played together, and few enough
- * for the shapes a frame may have, of which such a row is counted besides the usual one.
- */
+/** More would put a style over the shapes a frame may have: this row is counted besides the usual one. */
 const MOST_BESIDE_SPEED = 12;
 
 /**
