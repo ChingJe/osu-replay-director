@@ -1,5 +1,6 @@
 /** Which view of a video each clip on the screen has (`VideoView`). */
 
+import { CATCH_UP_MS } from './video-view.ts';
 import type { VideoView } from './video-view.ts';
 
 /** A clip on the screen, at `time` ms of the file. */
@@ -73,9 +74,13 @@ export class ClipViews {
       if (own === undefined || seats.has(place.clip)) continue;
       seat(place, companion(place) ?? (taken.has(own) ? own.split() : own));
     }
-    for (const place of places) {
-      if (seats.has(place.clip)) continue;
-      seat(place, companion(place) ?? this.leftNearest(place.time, taken) ?? this.make());
+    const starting = places.filter((place) => !seats.has(place.clip));
+    while (starting.length > 0) {
+      const joined = starting.find((place) => companion(place) !== undefined);
+      const next = joined === undefined ? this.nearest(starting, taken) : null;
+      const place = joined ?? next?.place ?? starting[0]!;
+      starting.splice(starting.indexOf(place), 1);
+      if (!seats.has(place.clip)) seat(place, companion(place) ?? next?.view ?? this.make());
     }
     this.seats = seats;
     const gone = [...this.views.keys()].filter((view) => !taken.has(view));
@@ -84,13 +89,25 @@ export class ClipViews {
     return gone;
   }
 
-  private leftNearest(time: number, taken: ReadonlySet<VideoView>): VideoView | undefined {
-    let best: VideoView | undefined;
-    let distance = Infinity;
+  /**
+   * Of `starting` and the views not taken, the two nearest in the file; before any others, those
+   * where the clip goes on from the view.
+   */
+  private nearest(
+    starting: readonly ClipPlace[],
+    taken: ReadonlySet<VideoView>,
+  ): { place: ClipPlace; view: VideoView } | null {
+    let best: { place: ClipPlace; view: VideoView; goesOn: boolean; distance: number } | null =
+      null;
     for (const [view, at] of this.views) {
-      if (taken.has(view) || Math.abs(at - time) >= distance) continue;
-      best = view;
-      distance = Math.abs(at - time);
+      if (taken.has(view)) continue;
+      for (const place of starting) {
+        const distance = Math.abs(place.time - at);
+        const goesOn = place.time > at && distance <= CATCH_UP_MS;
+        const better =
+          best === null || (goesOn === best.goesOn ? distance < best.distance : goesOn);
+        if (better) best = { place, view, goesOn, distance };
+      }
     }
     return best;
   }
