@@ -14,6 +14,7 @@ import {
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
+import type { StyleNode } from '../src/style-packs/types.ts';
 import { formatStars, starColor } from '../src/star-colors.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { fontCombinations, spacedTheme } from './look-spacing.ts';
@@ -93,8 +94,8 @@ describe.each(LOOKS)('the $id difficulty badge', ({ tokens, manifest, ...look })
     expect(manifest.box).toEqual(ARC_BADGE.box);
     const ids = LISTED_SET_MANIFESTS.filter((entry) => entry.type === 'stars').map(({ id }) => id);
     expect(ids.indexOf(manifest.id)).toBe(ids.indexOf(`builtin:stars.${tokens.id}`) + 1);
-    const count = (nodes: readonly { children?: unknown }[]): number =>
-      nodes.reduce((sum, node) => sum + 1 + count((node.children ?? []) as never[]), 0);
+    const count = (nodes: readonly StyleNode[]): number =>
+      nodes.reduce((sum, node) => sum + 1 + count((node.children ?? []) as StyleNode[]), 0);
     expect(count(manifest.root)).toBeLessThanOrEqual(STYLE_PACK_LIMITS.primitives);
   });
 
@@ -124,7 +125,7 @@ describe.each(LOOKS)('the $id difficulty badge', ({ tokens, manifest, ...look })
       for (const id of look.inked) {
         expect(
           contrastOf(colourOf(nodes, id), plate),
-          `${id} at ${String(at.values['stars.text'])}`,
+          `${id} at ${String(at.values?.['stars.text'])}`,
         ).toBeGreaterThanOrEqual(look.contrast);
       }
     }
