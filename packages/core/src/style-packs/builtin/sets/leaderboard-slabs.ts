@@ -17,7 +17,15 @@ import {
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { modIconsGroup } from './mod-icons.ts';
-import { plateInk, readableOn, setManifest, setText, slantedPlate } from './tokens.ts';
+import {
+  plateInk,
+  readableOn,
+  readableOnSurface,
+  rowInks,
+  setManifest,
+  setText,
+  slantedPlate,
+} from './tokens.ts';
 import type { LeaderboardSlabs } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -38,18 +46,6 @@ function rowInk(shape: LeaderboardSlabs): {
     muted: `item.live ? ${plateInk('theme.accent', shape.ink, 'muted')} : var(--muted)`,
     onAccent,
     onMods: plateInk('theme.text', shape.ink),
-  };
-}
-
-/** The colours of the texts on the slabs as the theme has them, or readable ones where it hides them. */
-function slabInks(shape: LeaderboardSlabs): Record<string, string> {
-  return {
-    ink: readableOn('theme.surface', 'theme.text'),
-    muted: readableOn('theme.surface', 'theme.muted', { keep: 0.3 }),
-    miss: readableOn('theme.surface', shape.missColour, { keep: 0.5 }),
-    // The look's own accent is this close to the red of the misses.
-    missLive: readableOn('theme.accent', shape.missColour, { least: 2.6, keep: 0.5 }),
-    rank: readableOn(shape.rank.fill, 'theme.text'),
   };
 }
 
@@ -180,7 +176,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         shrink: 'both',
         minShrink: 0.4,
         weight: 900,
-        colour: `item.live ? ${onAccent} : ${readableOn('theme.surface', 'item.grade.colour', { keep: 0.5 })}`,
+        colour: `item.live ? ${onAccent} : ${readableOnSurface('item.grade.colour', { keep: 0.5 })}`,
       }),
       small({
         id: 'accuracy',
@@ -263,7 +259,13 @@ export function leaderboardSlabs(tokens: SetTokens, shape: LeaderboardSlabs): St
       'Rows on dark plates with the rank in a ring, the name, the pp, the accuracy and the mods.',
     ...boxAndPlace('leaderboard'),
     params: boardParams(false, tokens.leaderboard.otherRows),
-    vars: { ...boardVars(tokens), ...slabInks(shape) },
+    vars: {
+      ...boardVars(tokens),
+      ...rowInks({ colour: shape.missColour }),
+      // The look's own accent is this close to the red of the misses.
+      missLive: readableOn('theme.accent', shape.missColour, { least: 2.6, keep: 0.5 }),
+      rank: readableOn(shape.rank.fill, 'theme.text', { stays: 'theme.edited.text' }),
+    },
     root: setBoardRoot([
       ...boardRows([content(tokens, shape)], {
         left: row.left,

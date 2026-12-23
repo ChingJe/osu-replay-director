@@ -4,6 +4,7 @@
  * scenes.
  */
 
+import { isThemeItemEdited } from '../../theme/theme-items.ts';
 import type { ComponentTheme } from '../../theme/theme.ts';
 import { CLASSIC_THEME } from '../../theme/theme.ts';
 import { colourOfHex, colourOfNumber, mixRgb } from './values.ts';
@@ -57,6 +58,9 @@ export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value>
     ['theme.judgement.ok', themeColour(colours.judgement.ok)],
     ['theme.judgement.meh', themeColour(colours.judgement.meh)],
     ['theme.judgement.miss', themeColour(colours.judgement.miss)],
+    ['theme.edited.text', isThemeItemEdited(theme, 'text')],
+    ['theme.edited.muted', isThemeItemEdited(theme, 'muted')],
+    ['theme.edited.judgement.miss', isThemeItemEdited(theme, 'judgement.miss')],
     ['theme.plate', theme.plate],
     ['theme.shadow', theme.text.shadow],
     ['theme.letterSpacing', theme.text.letterSpacing],

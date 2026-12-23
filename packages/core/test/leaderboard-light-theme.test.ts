@@ -1,22 +1,24 @@
 /**
- * The leaderboards of the looks that write on plates, in themes that are not theirs: light ones, and
- * plates between light and dark. Every text of a row must read on the plate it stands on.
+ * The leaderboards of the looks that write on plates, on plates that are not theirs: every text of a
+ * row must read, except in a colour a person picked, which is drawn as picked in every style.
  */
 import { describe, expect, it } from 'vitest';
 import type { LookId } from '../src/theme/looks.ts';
-import { BUILTIN_THEMES } from '../src/theme/theme.ts';
+import { THEME_ITEMS, withBuiltinTheme, withThemeItem } from '../src/theme/theme-items.ts';
+import type { ThemeItemId } from '../src/theme/theme-items.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import type { FrameNode, GroupFrame } from '../src/style-packs/run/frame-types.ts';
-import { relativeLuminance } from '../src/style-packs/run/values.ts';
+import { colourOfHex, relativeLuminance } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 import { middle } from '../src/style-folders/hud-states.ts';
 import { CHECKED_SETS, frameIn } from './set-pack-states.ts';
 import { SET_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
 
-const THEMES: Readonly<Record<string, Partial<ComponentTheme['colours']>>> = {
-  light: { text: '#14141a', surface: '#f4f2ea' },
-  paper: { ...BUILTIN_THEMES.riso.colours },
-  'grey on grey': { text: '#808080', muted: '#8a8a8a', surface: '#7a7a7a' },
+const THEMES: Readonly<Record<string, (own: ComponentTheme) => ComponentTheme>> = {
+  'its own with a light surface': (own) => withThemeItem(own, 'surface', '#f4f2ea'),
+  'its own with a grey surface': (own) => withThemeItem(own, 'surface', '#7a7a7a'),
+  'the light one of another look': () => withBuiltinTheme('riso'),
 };
 
 /** The plate under each text, by the look and the text (`rank` stands on one of its own). */
@@ -53,32 +55,93 @@ describe.each(CHECKED_SETS.filter(({ tokens }) => PLATES[tokens.id] !== undefine
       'count.miss': 3,
     }));
 
-    it.each(Object.keys(THEMES))(
-      'writes every text of a row readably in a theme that is %s',
-      (name) => {
-        const other = { ...theme, colours: { ...theme.colours, ...THEMES[name] } };
-        const frame = frameIn(manifest, { name, values: { 'leaderboard.rows': rows } }, other);
-        const drawn = frame.flatMap(all).filter(({ id }) => id === 'row') as GroupFrame[];
-        expect(drawn).toHaveLength(8);
-        drawn.forEach((row, index) => {
-          const live = (rows[index] as { live?: boolean }).live === true;
-          const nodes = all(row);
-          for (const id of TEXTS) {
-            // On the accent the misses are as the look's own theme has them.
-            if (id === 'misses' && live && tokens.id !== 'block') continue;
-            const text = nodes.find((node) => node.id === id);
-            if (text?.type !== 'text') throw new Error(`No text ${id}`);
-            const plate = fillOf(
-              nodes.find((node) => node.id === plates[id === 'rank' ? 'rank' : 'body']),
-            );
-            // The secondary text of the play's row keeps the contrast of the look's own theme.
-            const least = live && tokens.id === 'facet' ? 4 : live && id === 'misses' ? 2.5 : 4.5;
-            expect(contrast(text.colour, plate), `row ${index + 1}, ${id}`).toBeGreaterThanOrEqual(
-              least,
-            );
-          }
-        });
-      },
-    );
+    it.each(Object.keys(THEMES))('writes every text of a row readably in %s', (name) => {
+      const other = THEMES[name]!(theme);
+      const frame = frameIn(manifest, { name, values: { 'leaderboard.rows': rows } }, other);
+      const drawn = frame.flatMap(all).filter(({ id }) => id === 'row') as GroupFrame[];
+      expect(drawn).toHaveLength(8);
+      drawn.forEach((row, index) => {
+        const live = (rows[index] as { live?: boolean }).live === true;
+        const nodes = all(row);
+        for (const id of TEXTS) {
+          // On the accent the misses are as the look's own theme has them.
+          if (id === 'misses' && live && tokens.id !== 'block') continue;
+          const text = nodes.find((node) => node.id === id);
+          if (text?.type !== 'text') throw new Error(`No text ${id}`);
+          const plate = fillOf(
+            nodes.find((node) => node.id === plates[id === 'rank' ? 'rank' : 'body']),
+          );
+          // The secondary text of the play's row keeps the contrast of the look's own theme.
+          const least = live && tokens.id === 'facet' ? 4 : live && id === 'misses' ? 2.5 : 4.5;
+          expect(contrast(text.colour, plate), `row ${index + 1}, ${id}`).toBeGreaterThanOrEqual(
+            least,
+          );
+        }
+      });
+    });
+
+    it('keeps the colours of its theme on a surface the gameplay shows through', () => {
+      for (const alpha of [0, 0.15, 0.8]) {
+        const faint = withThemeItem(
+          withThemeItem(theme, 'surface', '#ffffff'),
+          'surfaceAlpha',
+          alpha,
+        );
+        const frame = frameIn(manifest, { name: 'faint' }, faint);
+        const other = (frame.flatMap(all).filter(({ id }) => id === 'row') as GroupFrame[])[0]!;
+        const name = all(other).find(({ id }) => id === 'name');
+        expect(name, `opacity ${alpha}`).toMatchObject({ colour: colourOfHex(theme.colours.text) });
+      }
+    });
   },
 );
+
+describe('a colour a person picked', () => {
+  const STYLES = BUILTIN_PACKS.map(({ manifest }) => manifest).filter(({ id }) =>
+    id.startsWith('builtin:leaderboard.'),
+  );
+  const rows = (middle()['leaderboard.rows'] as object[]).map((row) => ({
+    ...row,
+    'count.miss': 3,
+  }));
+
+  /** The texts and the fills drawn in `hex`, by their place in the frame and their id. */
+  function drawnIn(frame: readonly FrameNode[], hex: string): string[] {
+    const { r, g, b } = colourOfHex(hex)!;
+    const same = (colour: unknown): boolean => {
+      const one = colour as Partial<Colour> | null | undefined;
+      return one?.r === r && one.g === g && one.b === b;
+    };
+    return frame.flatMap(all).flatMap((node, at) => {
+      const colour = node.type === 'text' ? node.colour : 'fill' in node ? node.fill : null;
+      return same(colour) ? [`${at} ${node.id}`] : [];
+    });
+  }
+
+  it('is every colour the Inspector lists, in every leaderboard', () => {
+    expect(STYLES.length).toBeGreaterThan(15);
+    expect(THEME_ITEMS.filter(({ kind }) => kind === 'colour')).toHaveLength(9);
+  });
+
+  describe.each(STYLES.map((manifest) => [manifest.id, manifest] as const))(
+    'in %s',
+    (id, manifest) => {
+      const own = CHECKED_SETS.find(({ tokens }) => id.split('.')[1]!.split('-')[0] === tokens.id);
+      const base = own?.theme ?? withBuiltinTheme('classic');
+      for (const { id: item } of THEME_ITEMS.filter(({ kind }) => kind === 'colour')) {
+        it(`is drawn as picked: ${item}`, () => {
+          // On a dark, a light and a grey plate, so that each pick is unreadable on one of them.
+          const seen = ['#08090a', '#f7f8f9', '#77787a'].flatMap((surface) =>
+            ['#0a0b0c', '#f4f5f6', '#7b7c7d'].map((picked) => {
+              const plate = withThemeItem(base, 'surface', surface);
+              const theme = withThemeItem(plate, item as ThemeItemId, picked);
+              const state = { name: 'picked', values: { 'leaderboard.rows': rows } };
+              return drawnIn(frameIn(manifest, state, theme), picked);
+            }),
+          );
+          for (const nodes of seen) expect(nodes).toEqual(seen[0]);
+        });
+      }
+    },
+  );
+});

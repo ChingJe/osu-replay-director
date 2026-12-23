@@ -46,22 +46,62 @@ export function plateInk(plate: string, ink: PlateInk, which: 'ink' | 'muted' = 
 }
 
 /**
+ * The least opacity of a plate whose texts change colour for it: the built-in themes draw their
+ * solid plates at 0.86 or more, and through a fainter one the gameplay is what a text stands on.
+ */
+const SOLID_PLATE = 0.85;
+
+/** What decides whether a text keeps its colour on a plate. */
+interface Readable {
+  /** The contrast the colour needs, under 4.5 only where a look's own theme has less. */
+  readonly least?: number;
+  /** The share of the colour left in the ink written instead. */
+  readonly keep?: number;
+  /** An expression that is true where the colour stays whatever its contrast. */
+  readonly stays?: string;
+}
+
+/**
  * `colour` as a text on `plate` is written in: itself where its contrast (WCAG 2, 1 to 21) is `least`
  * or more, else black or white, whichever the plate takes, with a share `keep` of the colour in it:
- * less on a plate between light and dark, where only the plain ink reads. `least` is under 4.5
- * only where a look's own theme is.
+ * less on a plate between light and dark, where only the plain ink reads.
  */
 export function readableOn(
   plate: string,
   colour: string,
-  { least = 4.5, keep = 0 }: { readonly least?: number; readonly keep?: number } = {},
+  { least = 4.5, keep = 0, stays }: Readable = {},
 ): string {
   const [under, over] = [`luma(${plate})`, `luma(${colour})`];
   const contrast = `(max(${under}, ${over}) + 0.05) / (min(${under}, ${over}) + 0.05)`;
   const ink = `(${under} > 0.179 ? #000000 : #ffffff)`;
   const other =
     keep === 0 ? ink : `mix(${ink}, ${colour}, ${keep} * min(1, abs(${under} - 0.179) * 6))`;
-  return `(${contrast} >= ${least} ? ${colour} : ${other})`;
+  const kept = `${stays === undefined ? '' : `${stays} or `}${contrast} >= ${least}`;
+  return `(${kept} ? ${colour} : ${other})`;
+}
+
+/** `readableOn` for the theme's surface, which can be drawn too faint to change a colour for. */
+export function readableOnSurface(colour: string, { stays, ...how }: Readable = {}): string {
+  const faint = `theme.surfaceAlpha < ${SOLID_PLATE}`;
+  return readableOn('theme.surface', colour, {
+    ...how,
+    stays: stays === undefined ? faint : `${stays} or ${faint}`,
+  });
+}
+
+/**
+ * The colours of the texts on the rows of a leaderboard that are plates in the theme's surface, as
+ * variables. A colour the person picked is written as picked, whatever its contrast.
+ */
+export function rowInks(miss: { readonly colour: string; readonly stays?: string }) {
+  return {
+    ink: readableOnSurface('theme.text', { stays: 'theme.edited.text' }),
+    muted: readableOnSurface('theme.muted', { stays: 'theme.edited.muted', keep: 0.3 }),
+    miss: readableOnSurface(miss.colour, {
+      keep: 0.5,
+      ...(miss.stays === undefined ? {} : { stays: miss.stays }),
+    }),
+  };
 }
 
 /**

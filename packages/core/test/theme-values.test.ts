@@ -4,6 +4,7 @@ import { THEME_INFO } from '../src/style-packs/catalogue.ts';
 import { themeTones, themeValues } from '../src/style-packs/run/theme-values.ts';
 import { colourOfNumber, mixRgb } from '../src/style-packs/run/values.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
+import { withThemeItem } from '../src/theme/theme-items.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
 
 describe('colours as 0xrrggbb numbers', () => {
@@ -71,6 +72,9 @@ describe('the names and forms of the values of a theme, as a pack written for th
       ['theme.judgement.ok', 'colour'],
       ['theme.judgement.meh', 'colour'],
       ['theme.judgement.miss', 'colour'],
+      ['theme.edited.text', 'boolean'],
+      ['theme.edited.muted', 'boolean'],
+      ['theme.edited.judgement.miss', 'boolean'],
       ['theme.plate', 'string'],
       ['theme.shadow', 'number'],
       ['theme.letterSpacing', 'number'],
@@ -98,6 +102,30 @@ describe('the names and forms of the values of a theme, as a pack written for th
       values.get('theme.body'),
       values.get('theme.numbers'),
     ]).toEqual(['display', 'body', 'numbers']);
+  });
+});
+
+describe('which colours of a theme were picked', () => {
+  const edited = (theme: Parameters<typeof themeValues>[0]) => {
+    const values = themeValues(theme);
+    return ['text', 'muted', 'judgement.miss'].filter(
+      (name) => values.get(`theme.edited.${name}`) === true,
+    );
+  };
+
+  it('are those that are not the ones of the built-in theme it started from', () => {
+    expect(edited(CLASSIC_THEME)).toEqual([]);
+    expect(edited(withThemeItem(CLASSIC_THEME, 'surface', '#ffffff'))).toEqual([]);
+    for (const id of ['text', 'muted', 'judgement.miss'] as const)
+      expect(edited(withThemeItem(CLASSIC_THEME, id, '#123456'))).toEqual([id]);
+  });
+
+  it('are all of them in a theme that started from none', () => {
+    expect(edited({ ...CLASSIC_THEME, baseId: 'hand-made' })).toEqual([
+      'text',
+      'muted',
+      'judgement.miss',
+    ]);
   });
 });
 

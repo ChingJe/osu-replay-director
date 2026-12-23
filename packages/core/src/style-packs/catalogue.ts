@@ -613,6 +613,25 @@ export const THEME_INFO: Readonly<Record<string, NameInfo>> = dict<NameInfo>({
   'theme.judgement.ok': field('colour', 'The colour of a 100.'),
   'theme.judgement.meh': field('colour', 'The colour of a 50.'),
   'theme.judgement.miss': field('colour', 'The colour of a miss.'),
+  // For a style that changes a colour of the theme where it cannot be read: a picked one stays.
+  'theme.edited.text': field(
+    'boolean',
+    'True when the colour of text was picked for the clip, false when it is the one of the theme it started from.',
+    undefined,
+    FORMAT_VERSION_5,
+  ),
+  'theme.edited.muted': field(
+    'boolean',
+    'True when `theme.muted` was picked for the clip (see `theme.edited.text`).',
+    undefined,
+    FORMAT_VERSION_5,
+  ),
+  'theme.edited.judgement.miss': field(
+    'boolean',
+    'True when `theme.judgement.miss` was picked for the clip (see `theme.edited.text`).',
+    undefined,
+    FORMAT_VERSION_5,
+  ),
   // How the theme draws plates and labels: the plate (`solid`, `outline` or `none`), the strength
   // of the shadow under free text (0–1), the extra space between the letters of labels (in ems)
   // and whether labels are in capitals.

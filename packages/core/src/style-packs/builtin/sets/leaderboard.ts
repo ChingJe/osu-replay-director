@@ -23,7 +23,7 @@ import { modIconsGroup } from './mod-icons.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { leaderboardPaper } from './paper-leaderboard.ts';
 import { CUT_COLOURS, cutPlate } from '../cut-draw.ts';
-import { platePalette, readableOn, setLabel, setManifest, setText } from './tokens.ts';
+import { platePalette, readableOn, rowInks, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardBlocks, LeaderboardCut, LeaderboardPlain } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -69,27 +69,27 @@ function cell(
   return setText(tokens, { ...spec, weight: spec.weight ?? 600 });
 }
 
-/**
- * The colours of the texts on the plates of the rows, as variables: the theme's own, or darker or
- * lighter where a plate in the theme's colours would hide them. `Live` is the play's row.
- */
+/** The variables of the texts' colours on the plates (`rowInks`); `Live` is the play's row. */
 function plateInks(tokens: SetTokens, shape: LeaderboardBlocks | LeaderboardCut) {
   const { onLight, raised } = platePalette(tokens);
-  const live = shape.kind === 'cut' ? 'theme.accent' : 'theme.text';
-  const miss = 'theme.judgement.miss';
+  const cut = shape.kind === 'cut';
+  const live = cut ? 'theme.accent' : 'theme.text';
+  const miss = { colour: 'theme.judgement.miss', stays: 'theme.edited.judgement.miss' };
+  const inks = rowInks(miss);
   return {
-    ink: readableOn('theme.surface', 'theme.text'),
-    muted: readableOn('theme.surface', 'theme.muted', { keep: 0.3 }),
-    miss: readableOn('theme.surface', miss, { keep: 0.5 }),
-    rank: readableOn(shape.kind === 'cut' ? 'theme.surface' : raised, 'theme.text'),
+    ...inks,
+    rank: cut ? inks.ink : readableOn(raised, 'theme.text', { stays: 'theme.edited.text' }),
     inkLive: readableOn(live, onLight),
     mutedLive: readableOn(live, shape.liveMuted, { least: shape.liveContrast.muted, keep: 0.3 }),
-    missLive: readableOn(live, miss, { least: shape.liveContrast.miss, keep: 0.5 }),
+    missLive: readableOn(live, miss.colour, {
+      least: shape.liveContrast.miss,
+      keep: 0.5,
+      stays: miss.stays,
+    }),
     rankLive: readableOn('theme.accent', onLight),
   };
 }
 
-/** The colour of a text of a row on plates, by the names of its variables (`plateInks`). */
 const plateInkOf = (name: 'ink' | 'muted' | 'miss' | 'rank'): string =>
   `item.live ? var(--${name}Live) : var(--${name})`;
 

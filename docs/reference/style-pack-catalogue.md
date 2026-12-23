@@ -18,7 +18,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs a release of osu-replay-director after 0.3.0.
-- Version 5 adds `beatmap.stars`, `beatmap.stars.text`, `scene.finalTag`, `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
+- Version 5 adds `beatmap.stars`, `beatmap.stars.text`, `scene.finalTag`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos; a pack of this version needs a release of osu-replay-director after 0.3.0.
 
 ## Values
 
@@ -415,6 +415,9 @@ keyframes they start.
 | `theme.judgement.ok` | `colour` | - | The colour of a 100. |
 | `theme.judgement.meh` | `colour` | - | The colour of a 50. |
 | `theme.judgement.miss` | `colour` | - | The colour of a miss. |
+| `theme.edited.text` | `boolean` | - | True when the colour of text was picked for the clip, false when it is the one of the theme it started from. Needs `formatVersion` 5. |
+| `theme.edited.muted` | `boolean` | - | True when `theme.muted` was picked for the clip (see `theme.edited.text`). Needs `formatVersion` 5. |
+| `theme.edited.judgement.miss` | `boolean` | - | True when `theme.judgement.miss` was picked for the clip (see `theme.edited.text`). Needs `formatVersion` 5. |
 | `theme.plate` | `text` | - | How the theme draws plates: `solid`, `outline` or `none`. |
 | `theme.shadow` | `number` | - | Strength of the shadow under free text, 0 to 1. |
 | `theme.letterSpacing` | `number` | em | Extra space between the letters of labels. |
