@@ -8,7 +8,7 @@ const SHOWN_MS = 20_000;
 export function leftBehindText(left: OfferedLeftBehind): string {
   const { what, folder, names, count } = left;
   if (what === 'library') {
-    return `Your earlier library is still in ${folder}. To open it, choose “Use an existing folder…” in Settings → Library.`;
+    return `Your library as it was before the move is in ${folder}. Anything added after the move is in ${left.complete}. Both open with “Use an existing folder…” in Settings → Library.`;
   }
   if (what === 'part') {
     const held = `${folder} holds only the old files that were not removed yet.`;

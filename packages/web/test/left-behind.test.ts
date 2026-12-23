@@ -44,8 +44,8 @@ it('names a few things, the number of the others and the folder', () => {
 });
 
 it('says what else may be left where', () => {
-  expect(leftBehindText({ ...left, what: 'library' })).toMatch(
-    /^Your earlier library is still in \/old\. .*Use an existing folder/,
+  expect(leftBehindText({ ...left, what: 'library', complete: '/new' })).toBe(
+    'Your library as it was before the move is in /old. Anything added after the move is in /new. Both open with “Use an existing folder…” in Settings → Library.',
   );
   const part = { ...left, what: 'part', complete: '/new' } as const;
   expect(leftBehindText(part)).toBe(

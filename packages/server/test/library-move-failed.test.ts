@@ -185,7 +185,7 @@ describe('a reset while the new place of a move is away', () => {
     expect(await readLibrarySettings(settingsFile)).toEqual({ dir: null, movedFrom: null });
     const [left, ...more] = await started.leftBehind(false);
     expect(more).toEqual([]);
-    expect(left).toMatchObject({ what: 'library' });
+    expect(left).toMatchObject({ what: 'library', complete: path.join(root, 'new') });
     expect(path.basename(left!.folder)).toMatch(step === 'switch' ? /^x$/ : /^x\.ord-moved-/);
     expect(await snapshotTree(left!.folder)).toEqual(before);
   });
@@ -251,16 +251,16 @@ describe('a reset while the new place of a move is away', () => {
     const renamed = () => path.join(root, 'taken out');
 
     it.each([
-      ['reopen', 1, 'library'],
-      ['remove', 2, 'old'],
-    ] as const)('opens the new folder under its new name (%s, %i)', async (step, which, what) => {
+      ['reopen', 1],
+      ['remove', 2],
+    ] as const)('opens the new folder under its new name (%s, %i)', async (step, which) => {
       const before = await textsIn([old]);
       const started = await interrupted(old, step, which);
       await started.use(renamed());
       expect(library.dataDir()).toBe(renamed());
       expect(await textsIn([library.dataDir()])).toEqual(expect.arrayContaining(before));
       expect(await readLibrarySettings(settingsFile)).toEqual({ dir: renamed(), movedFrom: null });
-      expect(await started.leftBehind(false)).toMatchObject([{ what }]);
+      expect(await started.leftBehind(false)).toMatchObject([{ what: 'old' }]);
       library = await openAtStart(settingsFile, old);
       expect(library.dataDir()).toBe(renamed());
     });
@@ -298,13 +298,28 @@ describe('a reset while the new place of a move is away', () => {
     ]);
   });
 
-  it('says nothing more once the user has chosen it again', async () => {
+  it('says where the rest may be when the user goes back to the old folder', async () => {
     const from = path.join(root, 'x');
     await importBytes((await openTestLibrary(from)).library, root, 'mine.osz', oneSet);
     const started = await interrupted(from, 'switch');
     await started.resetLocation();
     await started.use(from);
-    expect(await started.leftBehind(false)).toEqual([]);
+    expect(await started.leftBehind(false)).toMatchObject([
+      { what: 'library', folder: from, complete: path.join(root, 'new') },
+    ]);
+  });
+
+  it('says both when the whole default library is opened without being asked for', async () => {
+    const started = await interrupted(old, 'switch');
+    const both = [{ what: 'library', folder: old, complete: path.join(root, 'new') }];
+    expect(library.dataDir()).toBe(old);
+    expect(await started.leftBehind(false)).toMatchObject(both);
+    expect(await started.leftBehind(true)).toEqual([]);
+    await started.resetLocation();
+    library = await openAtStart(settingsFile, old);
+    const again = moveService({ library, settingsFile, defaultDir: old });
+    await again.removeLeftover();
+    expect(await again.leftBehind(false)).toEqual([]);
   });
 
   it('says it of the default library when another is in its place by now', async () => {
@@ -314,16 +329,20 @@ describe('a reset while the new place of a move is away', () => {
     library = await openAtStart(settingsFile, old);
     const again = moveService({ library, settingsFile, defaultDir: old });
     const [left] = await again.leftBehind(false);
-    expect(left).toMatchObject({ what: 'library' });
+    expect(left).toMatchObject({ what: 'library', complete: path.join(root, 'new') });
     expect(await readFile(path.join(left!.folder, 'settings.json'), 'utf8')).toBe('portable');
   });
 
-  it('says nothing more once the library is open again', async () => {
+  it('says both once when the default library was put back at the next start', async () => {
     const started = await interrupted(old, 'reopen');
     await started.resetLocation();
     library = await openAtStart(settingsFile, old);
     expect(await library.listBeatmapSets()).toHaveLength(1);
     const again = moveService({ library, settingsFile, defaultDir: old });
+    expect(await again.leftBehind(false)).toMatchObject([
+      { what: 'library', folder: old, complete: path.join(root, 'new') },
+    ]);
+    expect(await again.leftBehind(true)).toEqual([]);
     expect(await again.leftBehind(false)).toEqual([]);
   });
 

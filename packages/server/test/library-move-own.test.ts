@@ -373,7 +373,9 @@ describe('a move whose old folder is the library again', () => {
     started = await restart();
     expect(library.dataDir()).toBe(other());
     expect(await snapshotTree(old)).toEqual(before);
-    expect(await started.leftBehind(false)).toEqual([]);
+    expect(await started.leftBehind(false)).toMatchObject([
+      { what: 'library', folder: old, complete: target },
+    ]);
   });
 
   it('is not cleaned when the new place is there again', async () => {

@@ -56,10 +56,10 @@ function parseLeft(value: unknown): LeftBehind | null {
   const { what, folder, count } = value;
   const names = value.names.filter(isText);
   const files = { folder, names, count };
-  if (what === 'part') {
+  if (what === 'part' || what === 'library') {
     return isText(value.complete) ? { what, ...files, complete: value.complete } : null;
   }
-  return { what: what === 'copies' || what === 'library' ? what : 'old', ...files };
+  return { what: what === 'copies' ? what : 'old', ...files };
 }
 
 function parsePart(value: unknown): PartLibrary | null {
@@ -69,7 +69,7 @@ function parsePart(value: unknown): PartLibrary | null {
 
 /** Null when nothing of it stays. */
 export function leftIn(
-  what: Exclude<LeftBehind['what'], 'part'>,
+  what: 'old' | 'copies',
   folder: string,
   names: readonly string[],
 ): LeftBehind | null {

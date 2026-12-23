@@ -78,15 +78,27 @@ export class OldLibrary {
   async leftBehind(): Promise<LeftBehind[]> {
     const { left } = await this.#record.read();
     const open = this.#options.openLibrary();
-    const there = await Promise.all(
-      left.map(async (found) => {
-        if (found.what === 'part') return !(await sameFolder(found.complete, open));
-        if (!(await isFolder(found.folder))) return false;
-        return found.what !== 'library' || !(await sameFolder(found.folder, open));
-      }),
-    );
-    this.#shown = left.filter((_, i) => there[i]);
-    return [...this.#shown];
+    const shown: LeftBehind[] = [];
+    const answer: LeftBehind[] = [];
+    for (const found of left) {
+      const now = await this.#asOfNow(found, open);
+      if (now === null) continue;
+      shown.push(found);
+      answer.push(now);
+    }
+    this.#shown = shown;
+    return answer;
+  }
+
+  /** Null while there is nothing to say of it. */
+  async #asOfNow(found: LeftBehind, open: string): Promise<LeftBehind | null> {
+    const { what, folder } = found;
+    const isGivenUp = what === 'part' || what === 'library';
+    if (isGivenUp && (await sameFolder(found.complete, open))) return null;
+    if (what === 'part' || (await isFolder(folder))) return found;
+    // A start gives the default library its own name back (see `restoreAside`).
+    const isBack = what === 'library' && (await sameFolder(nameBeforeAside(folder), open));
+    return isBack ? { ...found, folder: open } : null;
   }
 
   /** Never fails: it comes with an error of its own to tell. */
@@ -206,28 +218,35 @@ export class OldLibrary {
 
   /** `chosen` is the library the user goes on with, when it is not the open one. */
   async note(setting: LibrarySetting, chosen?: string): Promise<void> {
-    const { defaultDir, openLibrary } = this.#options;
+    const { defaultDir } = this.#options;
     const aside = setting.movedFrom;
     if (aside === null) return;
     const folders = await this.#foldersOf(setting, aside);
     const recorded = folders[0]!.move;
     // The new folder under another name, which the user gave it.
     const renamed =
-      chosen !== undefined && recorded !== null && (await isWholeIn(chosen, recorded));
+      chosen !== undefined &&
+      recorded !== null &&
+      !(await overlapsAny(
+        folders.map(({ folder }) => folder),
+        chosen,
+      )) &&
+      (await isWholeIn(chosen, recorded));
     const complete = renamed ? chosen : (recorded?.to ?? setting.dir ?? defaultDir);
     let found = false;
     for (const { folder, move } of folders) {
       if (!(await isFolder(folder))) continue;
       found = true;
-      if (move !== null && (await isWholeIn(folder, move))) {
-        if (await overlapsAny([folder], openLibrary())) continue;
-        await this.#tell({ what: 'library', ...firstOf(folder, await readdir(folder)) });
+      const files = firstOf(folder, await readdir(folder));
+      const isWhole = move !== null && (await isWholeIn(folder, move));
+      const left: LeftBehind = renamed
+        ? { what: 'old', ...files }
+        : { what: isWhole ? 'library' : 'part', ...files, complete };
+      if (isWhole) {
+        await this.#tell(left);
         continue;
       }
       const part = { folder, complete };
-      const left = renamed
-        ? { what: 'old' as const, ...firstOf(folder, await readdir(folder)) }
-        : await partIn(part);
       await this.#record.update((records) => ({
         ...records,
         left: withLeft(records.left, left),

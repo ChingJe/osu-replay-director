@@ -58,15 +58,17 @@ export type LeftBehind = LeftFiles &
     | {
         /**
          * `old`: things of the user, or changed meanwhile, in the old folder. `copies`: what a move
-         * that failed made in the new folder and may not remove. `library`: the old folder whole,
-         * when the user gave the new one up.
+         * that failed made in the new folder and may not remove.
          */
-        what: 'old' | 'copies' | 'library';
+        what: 'old' | 'copies';
       }
     | {
-        /** The old folder with some of its files, or none, when the user gave the new one up. */
-        what: 'part';
-        /** Where the whole library is, absolute; its drive may be away. */
+        /**
+         * When the user gave the new folder up: the old one, whole (`library`) or with some of its
+         * files or none (`part`).
+         */
+        what: 'library' | 'part';
+        /** The new folder, absolute: the whole library, and what was added since; may be away. */
         complete: string;
       }
   );
