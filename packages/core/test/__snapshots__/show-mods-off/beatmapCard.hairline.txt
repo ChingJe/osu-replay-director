@@ -28,12 +28,12 @@ without the strain, settled | tall font box | e98e96c68fbd2b5a
 without the pp calculation, settled | fixed-width | c5cd044423d52dcb
 without the pp calculation, settled | pessimistic | fdebc5a5ed3d500f
 without the pp calculation, settled | tall font box | 02c8f8e66d3732c2
-long names, settled | fixed-width | 2289d4ed2aad10b4
-long names, settled | pessimistic | 777f8dfc53bcc58d
-long names, settled | tall font box | f5dbcfff44e00db4
-long names and stars of two digits, settled | fixed-width | 8661346631677a89
-long names and stars of two digits, settled | pessimistic | 9c160880ef650d94
-long names and stars of two digits, settled | tall font box | 7fe9f88a6ebede30
+long names, settled | fixed-width | 4903e5204a2c89a9
+long names, settled | pessimistic | 86952781c80517e7
+long names, settled | tall font box | 5851ce0c9a2a7650
+long names and stars of two digits, settled | fixed-width | 6f88b33e75fdda56
+long names and stars of two digits, settled | pessimistic | 5b8a6f6dd24f4866
+long names and stars of two digits, settled | tall font box | 126a298d814e0bd7
 HR: the bars have a tick | fixed-width | c4095178c9b0d8fe
 HR: the bars have a tick | pessimistic | 5173cdcf338bc4ce
 HR: the bars have a tick | tall font box | eca1bd006840609c
@@ -49,15 +49,15 @@ every switch off | tall font box | 4f915b171aaf0fca
 a custom accent | fixed-width | 3370addccc89fe20
 a custom accent | pessimistic | ea4fd438951c4f66
 a custom accent | tall font box | ead767492fb07573
-extreme, long-latin, settled | fixed-width | faefa6c6f066789a
-extreme, long-latin, settled | pessimistic | 86e984997867ca3a
-extreme, long-latin, settled | tall font box | 229b9d6310a066df
-extreme, narrow, settled | fixed-width | e3ba788924309058
-extreme, narrow, settled | pessimistic | 9766405ca429655e
-extreme, narrow, settled | tall font box | 754ec752856309f6
-extreme, cjk, settled | fixed-width | 9a3fcc0832ce463a
-extreme, cjk, settled | pessimistic | d9ced763ec402ee4
-extreme, cjk, settled | tall font box | 0d5245c0ec106878
+extreme, long-latin, settled | fixed-width | 762954d78eb90507
+extreme, long-latin, settled | pessimistic | 602de6d068f01cc0
+extreme, long-latin, settled | tall font box | 46da1b852672b7f7
+extreme, narrow, settled | fixed-width | 0d94c67ecc50d454
+extreme, narrow, settled | pessimistic | f84971d401aa609f
+extreme, narrow, settled | tall font box | e88c952e463a825b
+extreme, cjk, settled | fixed-width | 34491150a890ea0b
+extreme, cjk, settled | pessimistic | 866cad36ffc54faf
+extreme, cjk, settled | tall font box | 2c736e4c3b02d4c5
 extreme, big-numbers, settled | fixed-width | 250acc5bd7640939
 extreme, big-numbers, settled | pessimistic | 15f93e5953efe137
 extreme, big-numbers, settled | tall font box | ca9db504f7369f56

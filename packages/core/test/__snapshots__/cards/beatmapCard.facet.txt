@@ -3683,9 +3683,9 @@ group#card 0,0 1920x1080
         group#mapper-slot 0,180 0x36
           rect#mapper-slot-strut 0,0 1x36 fill none
           group#mapper-row 0,0 0x0
-            text#version 0,28 0x0 "[Somebody's Extra I…" body 28 w700 left/baseline #a47dff
-            text#mapped-by 215,28 0x0 "mapped by" body 28 w700 left/baseline #a49dbb
-            text#creator 351,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f3efff
+            text#version 0,28 0x0 "[Somebody's Extra…" body 28 w700 left/baseline #a47dff
+            text#mapped-by 187.68,28 0x0 "mapped by" body 28 w700 left/baseline #a49dbb
+            text#creator 323.68,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f3efff
       group#stars-slot 0,0 1320x260
         group#stars -300,39.5 0x0
           group#rating-row 1142,0 420x0
@@ -4114,9 +4114,9 @@ group#card 0,0 1920x1080
         group#mapper-slot 0,180 0x36
           rect#mapper-slot-strut 0,0 1x36 fill none
           group#mapper-row 0,0 0x0
-            text#version 0,28 0x0 "[Somebody's Extra I…" body 28 w700 left/baseline #a47dff
-            text#mapped-by 215,28 0x0 "mapped by" body 28 w700 left/baseline #a49dbb
-            text#creator 351,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f3efff
+            text#version 0,28 0x0 "[Somebody's Extra…" body 28 w700 left/baseline #a47dff
+            text#mapped-by 187.68,28 0x0 "mapped by" body 28 w700 left/baseline #a49dbb
+            text#creator 323.68,28 0x0 "ALongMapperName" body 28 w700 left/baseline #f3efff
       group#stars-slot 0,0 1320x260
         group#stars -300,39.5 0x0
           group#rating-row 1142,0 420x0

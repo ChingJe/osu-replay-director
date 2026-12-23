@@ -6,10 +6,12 @@ import { describe, expect, it } from 'vitest';
 import { IDENTITY, compose, corners, own } from '../../../test-support/frame-affine.ts';
 import type { Map2 } from '../../../test-support/frame-affine.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { sceneDataForCard } from '../src/scenes/player-values.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { ModIconLookup } from '../src/style-packs/run/mod-icon-items.ts';
+import { BEATMAP_STATUSES } from '../src/styles/beatmap-overrides.ts';
 import { HORIZONTAL_CARDS, OFFLINE, ONLINE, cardFrame, lookOfCard } from './card-fixtures.ts';
 
 const EIGHT = ['EZ', 'NF', 'HR', 'HD', 'FL', 'SO', 'HT', 'SD'];
@@ -139,6 +141,37 @@ describe.each(Object.entries(RIGHT_OF_COLUMN))('the beatmap card of %s', (look, 
     expect(within(off, 'mods-row')).toEqual([]);
     expect(statusOf(off)).toBeCloseTo(statusOf(drawn('beatmapCard', look, data)), 6);
     expect(statusOf(off)).toBeCloseTo(edge, 1);
+  });
+
+  // The status of the looks whose rating stands on a plate is where it always was.
+  it.runIf(edge === 1562)('keeps the row of the mapper clear of every status', () => {
+    const names = [
+      ['Collaboration Extra of the Endless Night', 'WWWWWWWWWWWWWWW'],
+      ['Collaboration Extra of the Endless Night', 'Kaelin'],
+      ["Kaelin's Insane Extra", 'Lumen Drift'],
+    ] as const;
+    for (const status of BEATMAP_STATUSES) {
+      for (const rankedDate of ['2024-04-04', null]) {
+        for (const stars of [ONLINE.beatmap.stars, null]) {
+          for (const showMods of [true, false]) {
+            for (const [version, creator] of names) {
+              const online = { ...ONLINE.beatmap.online!, status, rankedDate: null };
+              const beatmap = { ...ONLINE.beatmap, version, creator, stars, online };
+              const typed = rankedDate === null ? undefined : { rankedDate };
+              const data = sceneDataForCard({ ...ONLINE, beatmap }, { beatmap: typed });
+              const all = drawn('beatmapCard', look, data, null, { showMods });
+              const row = within(all, 'mapper-row');
+              expect(row).toHaveLength(3);
+              const gap = leftOf(within(all, 'ranked-row')) - rightOf(row);
+              const where = `${status} ${rankedDate} ${stars} ${showMods} ${version} ${creator}`;
+              expect(gap, where).toBeGreaterThanOrEqual(8);
+              const { textWidth } = within(all, 'version')[0]!.node as TextFrame;
+              expect(textWidth, where).toBeGreaterThan(40);
+            }
+          }
+        }
+      }
+    }
   });
 
   it('keeps the titles clear of the chips when the stars are not known', () => {
