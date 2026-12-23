@@ -4,39 +4,30 @@
  * The folder the user chose is kept in the settings (see `library-setting.ts`). `ORD_DATA_DIR`
  * fixes the folder instead (tests, portable setups): it cannot be moved then.
  *
- * A move copies every file to the new folder and checks each copy (size and SHA-256). Until
- * then, nothing else has changed: a failure removes the copy. Then it switches: the setting is
- * written to name the copy (and the name the old folder is about to get), the old folder is
- * renamed aside (which on Windows fails while a file in it stays open) and the library opens the
- * copy. Only then are the old files removed.
+ * A move copies every file of the application's own (`own-names.ts`) to the new folder and checks
+ * each copy (SHA-256). Until then, nothing else has changed: a failure removes the copy. Then it
+ * switches: the setting is written to name the copy (and the name the old folder is about to
+ * get), the old folder is renamed aside (which on Windows fails while a file in it stays open)
+ * and the library opens the copy. Only then are the old files removed (`old-library.ts`). An old
+ * folder that holds other things keeps its name throughout: osu! may be one of them.
  *
  * What is guaranteed:
  * - The folder the setting names always holds a complete library, so if the application ends
  *   at any point it opens a complete one. The next start renames an old folder that is still
- *   aside back when the setting names it (a failure was being undone), or removes it when the
- *   setting names the copy.
+ *   aside back when the setting names it (a failure was being undone), or goes on removing the
+ *   old files when the setting names the copy.
  * - A failed switch is undone (the old folder renamed back, the setting restored) and only then
  *   is the copy removed. When it cannot be undone, the move is completed on the copy instead
  *   and a warning is logged; when even that fails, nothing is removed.
  * - An incomplete copy left when the application ends while copying is not removed: the setting
- *   still names the old folder, and the user can delete the copy. When it ends just after the
- *   setting was written, the old folder stays as a second complete copy.
+ *   still names the old folder, and the user can delete the copy.
  */
 
 import { randomUUID } from 'node:crypto';
-import {
-  constants,
-  copyFile,
-  mkdir,
-  readdir,
-  rename,
-  rm,
-  rmdir,
-  stat,
-  unlink,
-} from 'node:fs/promises';
+import { constants, copyFile, mkdir, readdir, rename, stat } from 'node:fs/promises';
 import path from 'node:path';
 import type {
+  LeftBehind,
   LibraryLocation,
   LibraryProblem,
   MoveCheck,
@@ -69,6 +60,9 @@ import {
   writeLibrarySetting,
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
+import { CopyMade } from './copy-made.ts';
+import type { CopiedFile } from './move-record.ts';
+import { OldLibrary } from './old-library.ts';
 import { problemError } from './move-problem.ts';
 import { LibraryProblems, stillError } from './library-problem.ts';
 import type { LibraryProblemsOptions } from './library-problem.ts';
@@ -156,6 +150,7 @@ export class LibraryLocationService {
   readonly #options: LibraryLocationOptions;
   readonly #problems: LibraryProblems;
   #moving = false;
+  readonly #old: OldLibrary;
   /** {@link removeLeftover} at work (a move waits for it). */
   #cleaning: Promise<void> = Promise.resolve();
 
@@ -166,6 +161,16 @@ export class LibraryLocationService {
       () => this.path,
       () => this.#moving,
     );
+    const { settingsFile, defaultDir, onProgress, warn, beforeStep } = options;
+    this.#old = new OldLibrary({
+      settingsFile,
+      defaultDir,
+      openLibrary: () => this.path,
+      writeSetting: (setting) => this.#write(setting),
+      onProgress,
+      beforeRemove: (file) => beforeStep?.('remove', file),
+      warn,
+    });
   }
 
   /** The library folder in use. */
@@ -396,7 +401,7 @@ export class LibraryLocationService {
 
   #useFolder(target: string): Promise<LibraryLocation> {
     return this.#change(async () => {
-      await this.#refuseWithLeftover();
+      await this.#old.settle();
       const check = await this.#checkUse(target);
       if (check.problem !== null) {
         if (check.problem === 'knownSongs') throw problemError('knownSongs', check.place);
@@ -471,7 +476,7 @@ export class LibraryLocationService {
   async #moveTo(target: string): Promise<LibraryLocation> {
     if (this.#options.fixed) throw problemError('fixed');
     return this.#change(async () => {
-      await this.#refuseWithLeftover();
+      await this.#old.settle();
       const check = await this.#check(target, false);
       if (check.problem !== null) throw problemError(check.problem, check.place);
       // The default folder under another spelling (case, a link) is used under its own, which
@@ -516,32 +521,19 @@ export class LibraryLocationService {
     }
   }
 
-  /**
-   * Refuses a move while the old folder of an earlier one is still there (its files could not
-   * all be removed): the setting names one such folder at a time, and a new move would forget it.
-   */
-  async #refuseWithLeftover(): Promise<void> {
-    const { movedFrom } = await readLibrarySettings(this.#options.settingsFile);
-    if (movedFrom === null || !(await isFolder(movedFrom))) return;
-    this.#options.warn(`The old folder of an earlier library move is still there: ${movedFrom}`);
-    throw new OrdError(
-      'OLD_LIBRARY_LEFT',
-      `The old folder of an earlier move is still there (${movedFrom}).`,
-    );
-  }
-
   /** Copies, checks and switches to `to`, then removes the old files (see the module comment). */
   async #transfer(from: string, to: string): Promise<void> {
     const { beforeStep, onProgress, settingsFile } = this.#options;
     const tree = await readTree(from);
     const osu = await this.#osuInLibrary(tree);
     if (osu !== null) throw problemError('holdsOsu', osu);
+    if (tree.links.length > 0) throw problemError('linkedFolder', path.join(from, tree.links[0]!));
     const total = tree.files.length;
     const previousSetting = await readLibrarySettings(settingsFile);
-    /** The first folder the move created (the target or one of its parents), to remove on failure. */
-    let created: string | undefined;
+    const copy = await CopyMade.at(to);
+    const copied = new Map<string, CopiedFile>();
     try {
-      created = await mkdir(to, { recursive: true });
+      await mkdir(to, { recursive: true });
       for (const dir of tree.dirs) await mkdir(path.join(to, dir), { recursive: true });
 
       const copying = new PhaseReporter('copy', total, tree.bytes, onProgress);
@@ -552,6 +544,7 @@ export class LibraryLocationService {
           path.join(to, file.path),
           constants.COPYFILE_EXCL,
         );
+        copy.files.push(file.path);
         copying.step(file.size);
       }
       copying.end();
@@ -559,16 +552,18 @@ export class LibraryLocationService {
       const verifying = new PhaseReporter('verify', total, tree.bytes, onProgress);
       for (const file of tree.files) {
         await beforeStep?.('verify', file.path);
-        const [source, copy] = [path.join(from, file.path), path.join(to, file.path)];
+        const source = path.join(from, file.path);
+        // Before the contents are read: a file that changes from here on is not removed.
+        const { size, mtimeMs } = await stat(source);
         const same =
-          (await stat(copy)).size === file.size &&
-          (await hashFile(source)).sha256 === (await hashFile(copy)).sha256;
+          (await hashFile(source)).sha256 === (await hashFile(path.join(to, file.path))).sha256;
         if (!same) throw new Error(`The copy of ${file.path} differs from the original.`);
+        copied.set(file.path, { size, mtimeMs });
         verifying.step(file.size);
       }
       verifying.end();
     } catch (error) {
-      await this.#removeCopy(to, created);
+      await copy.remove(tree, this.#options.warn);
       throw moveError(error);
     }
 
@@ -585,23 +580,23 @@ export class LibraryLocationService {
       // The setting names the verified copy before the old folder goes away: if the application
       // ends from here on, it opens a complete library (and removes the old folder at start).
       await beforeStep?.('settings');
+      await this.#old.record({ from, aside, files: copied, dirs: new Set(tree.dirs) });
       await this.#write(next);
       await beforeStep?.('switch');
-      renamed = await this.#setAside(from, aside);
+      renamed = tree.others.length === 0 && (await this.#setAside(from, aside));
       await beforeStep?.('reopen');
       this.#options.onSwitch(await this.#options.library.relocate(to, 'move'), 'move');
     } catch (error) {
       if (await this.#rollBack(from, renamed ? aside : null, previousSetting)) {
-        await this.#removeCopy(to, created);
+        await copy.remove(tree, this.#options.warn);
+        await this.#old.record(null).catch(() => {});
         throw moveError(error);
       }
       // The old folder is not back in place, or the setting does not name it: the verified copy
       // is the one complete library, so the move is completed instead.
       await this.#finishForward(to, next, error);
-      await this.#removeOld(renamed && (await isFolder(aside)) ? aside : from, tree, next);
-      return;
     }
-    await this.#removeOld(renamed ? aside : from, tree, next);
+    await this.#old.clean(true);
   }
 
   /**
@@ -692,76 +687,18 @@ export class LibraryLocationService {
     }
   }
 
-  /** Removes what a failed move copied: the target was empty or did not exist. */
-  async #removeCopy(to: string, created: string | undefined): Promise<void> {
-    try {
-      if (created !== undefined) {
-        await rm(created, { recursive: true, force: true });
-        return;
-      }
-      for (const name of await readdir(to)) {
-        await rm(path.join(to, name), { recursive: true, force: true });
-      }
-    } catch (error) {
-      this.#options.warn('The copy of a failed library move could not be removed.', error);
-    }
-  }
-
-  /**
-   * Removes the old library's files (the folder renamed aside, or the old folder itself), then
-   * its folders. A file that cannot be removed is left there and logged: the library has moved.
-   */
-  async #removeOld(folder: string, tree: Tree, next: LibrarySetting): Promise<void> {
-    const { beforeStep, onProgress, warn } = this.#options;
-    const removing = new PhaseReporter('remove', tree.files.length, tree.bytes, onProgress);
-    let left = 0;
-    for (const file of tree.files) {
-      try {
-        await beforeStep?.('remove', file.path);
-        await unlink(path.join(folder, file.path));
-      } catch (error) {
-        if (left++ === 0) warn('Some files of the old library folder could not be removed.', error);
-      }
-      removing.step(file.size);
-    }
-    removing.end();
-    // Children before their parents; a folder that is not empty stays.
-    for (const dir of [...tree.dirs].reverse()) {
-      await rmdir(path.join(folder, dir)).catch(() => {});
-    }
-    await rmdir(folder).catch(() => {});
-    // The setting stops naming the old folder once it is gone (otherwise the next start retries).
-    if (next.movedFrom !== null && !(await isFolder(next.movedFrom))) {
-      await this.#write({ ...next, movedFrom: null }).catch((error: unknown) =>
-        warn('The library setting could not be saved.', error),
-      );
-    }
-  }
-
-  /**
-   * Removes the old folder a move renamed aside and could not remove before the application
-   * ended. Only while the library is open in the folder the setting names (whose copy was
-   * verified before the setting named it); never fails, problems are logged.
-   */
+  /** Goes on removing the old files of a move that the application ended in; never fails. */
   removeLeftover(): Promise<void> {
-    this.#cleaning = this.#removeLeftover();
+    if (!this.#moving && !this.#options.fixed) this.#cleaning = this.#old.clean();
     return this.#cleaning;
   }
 
-  async #removeLeftover(): Promise<void> {
-    const { defaultDir, settingsFile, warn } = this.#options;
-    try {
-      const setting = await readLibrarySettings(settingsFile);
-      if (setting.movedFrom === null || this.#moving) return;
-      if (!(await sameFolder(this.path, setting.dir ?? defaultDir))) return;
-      if (await isFolder(setting.movedFrom)) {
-        warn(`Removing ${setting.movedFrom}, the old folder of an unfinished library move.`);
-        await rm(setting.movedFrom, { recursive: true, force: true });
-      }
-      await this.#write({ ...setting, movedFrom: null });
-    } catch (error) {
-      warn('The old folder of an unfinished library move could not be removed.', error);
-    }
+  /** See `library.leftBehind`. */
+  async leftBehind(told: boolean): Promise<LeftBehind[]> {
+    await this.#cleaning;
+    if (!told) return this.#old.leftBehind();
+    await this.#old.told();
+    return [];
   }
 }
 

@@ -1,0 +1,105 @@
+import { mkdir, rm } from 'node:fs/promises';
+import path from 'node:path';
+import type { LeftBehind } from '@ord/core';
+import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { isRecord } from '../fs/json-guards.ts';
+import { readOwnJson } from '../fs/own-json.ts';
+
+export const MOVE_RECORD_FILE = 'library-move.json';
+
+const VERSION = 1;
+
+/** As the original was when its copy was compared with it. */
+export interface CopiedFile {
+  size: number;
+  mtimeMs: number;
+}
+
+export interface MoveRecord {
+  from: string;
+  /** The name `from` may have been given instead (see `asideName`). */
+  aside: string;
+  /** By path relative to the library folder, as `dirs`. */
+  files: ReadonlyMap<string, CopiedFile>;
+  dirs: ReadonlySet<string>;
+  /** What the user heard of already, while other files are still to be removed. */
+  told?: LeftBehind | undefined;
+}
+
+export interface MoveRecords {
+  move: MoveRecord | null;
+  /** Not told yet. */
+  left: LeftBehind[];
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string';
+}
+
+function parseLeft(value: unknown): LeftBehind | null {
+  if (!isRecord(value) || !isText(value.folder) || !Array.isArray(value.names)) return null;
+  if (typeof value.count !== 'number') return null;
+  return { folder: value.folder, names: value.names.filter(isText), count: value.count };
+}
+
+function parseMove(value: unknown): MoveRecord | null {
+  if (!isRecord(value) || !isText(value.from) || !isText(value.aside)) return null;
+  if (!Array.isArray(value.files) || !Array.isArray(value.dirs)) return null;
+  const files = new Map<string, CopiedFile>();
+  for (const file of value.files as unknown[]) {
+    if (!Array.isArray(file)) return null;
+    const [name, size, mtimeMs] = file as unknown[];
+    if (!isText(name) || typeof size !== 'number' || typeof mtimeMs !== 'number') return null;
+    files.set(name, { size, mtimeMs });
+  }
+  const told = parseLeft(value.told) ?? undefined;
+  const dirs = new Set(value.dirs.filter(isText));
+  return { from: value.from, aside: value.aside, files, dirs, told };
+}
+
+function parse(value: unknown): MoveRecords | null {
+  if (!isRecord(value) || value.version !== VERSION) return null;
+  const left = (Array.isArray(value.left) ? value.left : []).map(parseLeft);
+  return { move: parseMove(value.move), left: left.filter((each) => each !== null) };
+}
+
+function textOf({ move, left }: MoveRecords): string {
+  const files = [...(move?.files ?? [])].map(([name, { size, mtimeMs }]) => [name, size, mtimeMs]);
+  const written = move === null ? null : { ...move, files, dirs: [...move.dirs] };
+  return JSON.stringify({ version: VERSION, move: written, left });
+}
+
+export class MoveRecordFile {
+  readonly #file: string;
+  readonly #warn: (message: string, error?: unknown) => void;
+  #edits: Promise<void> = Promise.resolve();
+
+  constructor(settingsFile: string, warn: (message: string, error?: unknown) => void) {
+    this.#file = path.join(path.dirname(settingsFile), MOVE_RECORD_FILE);
+    this.#warn = warn;
+  }
+
+  /** Nothing when the file cannot be used. */
+  async read(): Promise<MoveRecords> {
+    const nothing: MoveRecords = { move: null, left: [] };
+    try {
+      const read = await readOwnJson(this.#file, parse);
+      if (read.state === 'ok') return read.value;
+      if (read.state !== 'missing') this.#warn(`${MOVE_RECORD_FILE} is damaged.`);
+    } catch (error) {
+      this.#warn(`${MOVE_RECORD_FILE} could not be read.`, error);
+    }
+    return nothing;
+  }
+
+  update(change: (records: MoveRecords) => MoveRecords): Promise<void> {
+    const edit = this.#edits.then(async () => {
+      const next = change(await this.read());
+      if (next.move === null && next.left.length === 0) return rm(this.#file, { force: true });
+      await mkdir(path.dirname(this.#file), { recursive: true });
+      await writeFileAtomic(this.#file, textOf(next));
+    });
+    this.#edits = edit.catch(() => {});
+    return edit;
+  }
+}

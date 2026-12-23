@@ -57,6 +57,11 @@ export function asideName(from: string, tag: string): string {
   return `${from}${ASIDE_MARKER}${tag}`;
 }
 
+/** The name the folder `aside` had before {@link asideName} was given to it. */
+export function nameBeforeAside(aside: string): string {
+  return aside.slice(0, aside.toLowerCase().lastIndexOf(ASIDE_MARKER));
+}
+
 /** Whether `folder` is a name {@link asideName} gives (only such folders are ever removed). */
 function isAsideName(folder: string): boolean {
   return /\.ord-moved-[0-9a-f]{8}$/i.test(path.basename(folder));

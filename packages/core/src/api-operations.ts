@@ -41,7 +41,7 @@ export interface LibraryLocation {
    * it cannot be moved, and `library.move` and `library.resetLocation` fail with BAD_REQUEST.
    */
   fixed: boolean;
-  /** Files in the library folder now (every file in it). */
+  /** The library's files now; other things in its folder do not count. */
   files: number;
   /** Their total size, bytes. */
   bytes: number;
@@ -50,6 +50,20 @@ export interface LibraryLocation {
    * is chosen (`library.move`, `library.use`, `library.resetLocation`).
    */
   problem: LibraryProblem | null;
+}
+
+/** What a move of the library left in the old folder: things of the user, or changed meanwhile. */
+export interface LeftBehind {
+  /** Where it is now, absolute. */
+  folder: string;
+  /** The first few of them, relative to `folder`. */
+  names: string[];
+  count: number;
+}
+
+export interface OfferedLeftBehind extends LeftBehind {
+  /** Names `folder` for `library.openLeft`. */
+  token: string;
 }
 
 /** A linked folder of the library whose drive the start waits for. */

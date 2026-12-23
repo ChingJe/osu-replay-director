@@ -44,6 +44,7 @@ import { LocalSources } from './installs/sources.ts';
 import { openLibrary } from './library/library.ts';
 import { LibraryLocationService } from './library/library-location.ts';
 import { APP_SETTINGS_FILE } from './library/library-setting.ts';
+import { MOVE_RECORD_FILE } from './library/move-record.ts';
 import { resolveLibraryDir } from './library/library-entry.ts';
 import type { EntryOptions } from './library/library-entry.ts';
 import { anyLibraryFolder } from './library/library-use.ts';
@@ -655,13 +656,13 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       libraryPerformance = startOptions?.libraryPerformance ?? true;
       // Computes what the cache lacks; scans and imports start it again (libraryChanged).
       if (libraryPerformance) performance.update();
-      // The old folder of a library move the application ended in is removed in the background.
       void libraryLocation.removeLeftover();
       void tidySettingsFolder({
         folder: settingsDir,
         files: [
           ...Object.values(SETTINGS_FILES),
           APP_SETTINGS_FILE,
+          MOVE_RECORD_FILE,
           ...(options.shellSettingsFiles ?? []),
         ],
         now: Date.now(),
