@@ -125,6 +125,7 @@ export type MoveProblem =
   /** The location is fixed (`LibraryLocation.fixed`). */
   | 'fixed'
   | 'linkedFolder'
+  /** A folder of osu!, or one that looks like its Songs, is among the folders that would move. */
   | 'holdsOsu'
   /** The target is the current library folder. */
   | 'same'
@@ -145,6 +146,8 @@ export type MoveProblem =
   /**
    * The target is a folder with something in it (only empty or new folders are accepted): for
    * `library.checkMove`, the `osu-replay-director` folder inside a chosen folder that holds things.
+   * The default folder may hold other things for `library.resetLocation`, but none with a name the
+   * application uses.
    */
   | 'notEmpty'
   /** The target (or the folder that would hold it) cannot be written. */
