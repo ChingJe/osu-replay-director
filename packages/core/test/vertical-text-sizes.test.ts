@@ -40,7 +40,7 @@ function written(nodes: readonly FrameNode[], outer = IDENTITY): [string | null,
 describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
   const theme = BUILTIN_THEMES[look];
   const measurer = fontMeasurer(theme.fonts);
-  const textsOf = (element: string, values: PackState['values']) => {
+  const textsOf = (element: string, values: NonNullable<PackState['values']>) => {
     const id = `builtin:${element}.${look}-vertical`;
     const { manifest } = BUILTIN_PACKS.find((pack) => pack.manifest.id === id)!;
     return new Map(written(frameIn(manifest, { name: 'sizes', values, measurer }, theme)));

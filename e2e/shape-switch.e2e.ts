@@ -7,7 +7,6 @@ import path from 'node:path';
 import { BUILTIN_LAYOUT_PRESETS } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import { VERTICAL_LOOKS } from '../packages/core/test/vertical-fixtures.ts';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
