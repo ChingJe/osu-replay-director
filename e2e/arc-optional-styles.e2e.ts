@@ -42,7 +42,6 @@ import { INSPECTOR, undo, undoNames } from './theme-section.ts';
 let app: PreviewApp;
 let page: Page;
 
-/** The two halves of each element's clip. */
 const pairs = new Map<PropertyOwner, { a: string; b: string }>();
 const OWNERS: readonly PropertyOwner[] = [
   'element:combo',

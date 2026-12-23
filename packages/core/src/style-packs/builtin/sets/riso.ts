@@ -4,7 +4,7 @@ import type { SetTokens } from './token-types.ts';
 
 const { ink: INK, secondInk: SECOND_INK } = RISO_INKS;
 
-/** The darker and the lighter of the text and the paper, whichever of them a theme has dark. */
+// Not simply the text and the paper: a theme with light text on dark would swap them.
 const DARK_TEXT = 'luma(theme.text) < luma(theme.surfaceSolid)';
 const DARKER = `(${DARK_TEXT} ? theme.text : theme.surfaceSolid)`;
 const LIGHTER = `(${DARK_TEXT} ? theme.surfaceSolid : theme.text)`;

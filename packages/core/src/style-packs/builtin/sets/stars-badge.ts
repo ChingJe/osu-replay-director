@@ -1,5 +1,3 @@
-/** The set's optional stars style: the rating with the colour of the difficulty (`stars.colour`). */
-
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, starPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
@@ -17,7 +15,6 @@ import type { BadgePlain, BadgeShape } from './badge-token-types.ts';
 /** The plate's colour: the difficulty's (`stars.colour`), or the accent with the option off. */
 const PLATE = 'var(--difficulty) ? stars.colour : theme.accent';
 
-/** The rating and a star on one leaning plate, dark or light, whichever reads on the plate. */
 function plainBadge(tokens: SetTokens, shape: BadgePlain): StyleNode[] {
   const { width, height } = boxAndPlace('stars').box;
   const ink = plateInk('var(--plate)', shape.ink);
@@ -52,7 +49,6 @@ function plainBadge(tokens: SetTokens, shape: BadgePlain): StyleNode[] {
   ];
 }
 
-/** The nodes of the badge as the set draws it. */
 function badgeNodes(tokens: SetTokens, shape: BadgeShape): StyleNode[] {
   switch (shape.kind) {
     case 'plain':

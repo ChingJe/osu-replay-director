@@ -1,5 +1,3 @@
-/** The difficulty badge (`stars-badge.ts`) as each look but the plain one draws it. */
-
 import type { StyleNode } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
 import { cutPlate, diamondMark } from '../cut-draw.ts';
@@ -18,7 +16,6 @@ import { paperPlate } from './paper.ts';
 import { plateInk, setLabel, setText, slantedPlate } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
-/** The colour of the difficulty, or the accent. */
 const COLOUR = 'var(--plate)';
 
 const { width: WIDTH, height: HEIGHT } = boxAndPlace('stars').box;
