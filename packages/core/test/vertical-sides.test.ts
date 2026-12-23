@@ -207,6 +207,21 @@ describe('the accuracy of riso on its sheet', () => {
   });
 });
 
+describe.each(LOOKS)('the numbers of %s that grow during a play', (look) => {
+  it.each([
+    ['combo', 'value', 4],
+    ['pp', 'value', 4],
+    ['judgements', 'ok-value', 3],
+  ] as const)('keep one size in the %s, the %s, up to %i digits', (type, id, digits) => {
+    const found = Array.from({ length: digits }, (_, at) => {
+      const value = Number('8'.repeat(at + 1));
+      const values = { combo: value, pp: value, 'count.ok': value };
+      return new Map(sizesOf(frameOf(look, type, { values }))).get(id)!;
+    });
+    expect(Math.max(...found) / Math.min(...found)).toBeLessThanOrEqual(1.06);
+  });
+});
+
 const TOP = ['mapInfo', 'playerInfo', 'health'];
 const MIDDLE = ['hitError', 'combo', 'pp', 'accuracy', 'leaderboard'];
 
@@ -363,14 +378,18 @@ describe.each(LOOKS)('the keys at the side of %s', (look) => {
   });
 });
 
+/** The size every text of a frame is drawn at, with its id. */
+const sizesOf = (nodes: readonly FrameNode[], outer = IDENTITY): [string | null, number][] =>
+  nodes.flatMap((node): [string | null, number][] => {
+    const map = compose(outer, own(node));
+    if (node.type === 'group') return sizesOf(node.children, map);
+    if (node.type !== 'text' || node.text === '') return [];
+    const scale = Math.sqrt(Math.abs(map.a * map.d - map.b * map.c));
+    return [[node.id, node.size * node.shrink * scale]];
+  });
+
 describe.each(LOOKS)('the texts at the sides of %s', (look) => {
-  const sizes = (nodes: readonly FrameNode[], outer = IDENTITY): number[] =>
-    nodes.flatMap((node) => {
-      const map = compose(outer, own(node));
-      if (node.type === 'group') return sizes(node.children, map);
-      if (node.type !== 'text' || node.text === '') return [];
-      return [node.size * node.shrink * Math.sqrt(Math.abs(map.a * map.d - map.b * map.c))];
-    });
+  const sizes = (nodes: readonly FrameNode[]) => sizesOf(nodes).map(([, size]) => size);
 
   it('are read on a phone: no count under 28 px, four digits included', () => {
     const found = sizes(frameOf(look, 'judgements', { values: FULLEST }));

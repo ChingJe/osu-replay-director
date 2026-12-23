@@ -187,8 +187,8 @@ function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounte
   } as const;
   const { value, unit } = counterNumber(tokens, spec, {
     y: `${spec.second} ? 104 : 122`,
-    size: 92,
-    unitSize: 34,
+    size: 86,
+    unitSize: 32,
   });
   const second = counterSecond(tokens, spec, { y: 157, size: 34, labelSize: 28 });
   return [

@@ -62,7 +62,7 @@ const KNOWN: Readonly<Record<string, readonly string[]>> = {
   'hitError.riso-vertical': ['mean', 'mean-tick', 'ur-label'],
   'combo.riso-vertical': ['unit'],
   'pp.riso-vertical': ['unit'],
-  'accuracy.riso': ['over', 'under'],
+  'accuracy.riso-vertical': ['over', 'under'],
   'strainGraph.riso': ['speed-area'],
   'strainGraph.visor': ['aim-played', 'speed-played'],
   'strainGraph.facet': ['polygon'],

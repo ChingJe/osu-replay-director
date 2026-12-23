@@ -276,15 +276,15 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
     isCombo
       ? {
           y: `${spec.second} ? 107 : 125`,
-          size: 104,
-          unitSize: 48,
+          size: 94,
+          unitSize: 44,
           unitInk: 'theme.accent',
           digits: 'end',
         }
       : {
           y: `${spec.second} ? 104 : 122`,
-          size: 96,
-          unitSize: 32,
+          size: 83,
+          unitSize: 28,
           ink: accentInk,
           unitInk: accentInk,
           digits: 'end',
@@ -454,7 +454,7 @@ function counts(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
         x: width / 2,
         label: y + 31,
         value: y + 75,
-        size: 48,
+        size: 43,
         room: width - 2 * lean,
         flat: true,
       }),
