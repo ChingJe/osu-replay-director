@@ -1,0 +1,79 @@
+/* The players looked up before, under the heading of a Player section (`player-fill-list.ts`). */
+
+.player-fill {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) var(--space-1-5) var(--space-1-5);
+  padding: var(--space-1-5) 0 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+.player-fill > .input {
+  margin: 0 var(--space-1-5);
+}
+.player-fill__rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-height: 240px;
+  overflow-y: auto;
+}
+.player-fill__row {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-1-5);
+  border: 0;
+  border-top: 1px solid var(--color-border-subtle);
+  background: none;
+  text-align: left;
+}
+.player-fill__row:hover,
+.player-fill__row:focus-visible {
+  background: var(--color-surface-3);
+}
+.player-fill__row:focus-visible {
+  outline-offset: -2px;
+}
+.player-fill__face {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-3);
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+}
+.player-fill__face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.player-fill__who {
+  display: grid;
+  min-width: 0;
+}
+.player-fill__name,
+.player-fill__where {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.player-fill__where,
+.player-fill__day {
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+}
+.player-fill__day {
+  white-space: nowrap;
+}
+.player-fill__none {
+  margin: 0;
+  padding: var(--space-2);
+  border-top: 1px solid var(--color-border-subtle);
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+}

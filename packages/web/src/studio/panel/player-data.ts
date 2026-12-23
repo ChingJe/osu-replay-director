@@ -27,8 +27,11 @@ import { framedSites } from '../../render/pack/framed-sites.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
 import { countryControl, pictureControl } from '../../ui/player-controls.ts';
+import { playerFill } from '../../ui/player-fill-list.ts';
 import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
+import { showToast } from '../../ui/toast.ts';
 import type { StudioState } from '../../project/studio-state.ts';
+import { fillPlayerIn } from '../../project/player-fill.ts';
 import { playerNeeds } from '../../project/website-needs.ts';
 import type { PanelContext } from './context.ts';
 import { allSame, ownValueRow, valueTextControl } from './own-value-rows.ts';
@@ -183,7 +186,25 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
     overriddenFields(entry.clip.player).some((field) => resets.includes(field)),
   );
   const tip = ownValuesTip(clips.length > 1);
-  const rows: HTMLElement[] = [heading(state, ctx, ids(shown), resets, anyTyped, tip)];
+  const fill = playerFill({
+    key: `clips:${ids(shown).join(',')}`,
+    marker: ['data-studio', 'player-fill'],
+    toast: showToast,
+    choose: (player) =>
+      void fillPlayerIn({
+        state,
+        userId: player.userId,
+        target: {
+          kind: 'clips',
+          clips: ids(shown),
+          fields: [...new Set(shown.flatMap((entry) => entry.fields))],
+        },
+        data: ctx.sceneData?.player.online ?? null,
+        toast: showToast,
+      }),
+  });
+  const head = heading(state, ctx, ids(shown), resets, anyTyped, tip, fill.button);
+  const rows: HTMLElement[] = [head, ...fill.under(head)];
   const line = ctx.websiteLine(
     'player',
     playerNeeds(
@@ -208,7 +229,7 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
   return rows;
 }
 
-/** The section's heading: its name, "select the clips that show the player" and "reset all". */
+/** The section's heading: its name, and the buttons that select, fill in and reset. */
 function heading(
   state: StudioState,
   ctx: PanelContext,
@@ -216,6 +237,7 @@ function heading(
   resets: readonly PlayerField[],
   anyTyped: boolean,
   tip: string,
+  fill: HTMLButtonElement,
 ): HTMLElement {
   const select = el('button', {
     class: 'icon-btn icon-btn--sm',
@@ -250,7 +272,7 @@ function heading(
   return withTip(
     el('div', { class: 'studio-sec studio-sec--tools', attrs: { 'data-studio': 'player' } }, [
       el('span', { text: 'Player' }),
-      el('span', { class: 'studio-sec__tools' }, [select, reset]),
+      el('span', { class: 'studio-sec__tools' }, [select, fill, reset]),
     ]),
     tip,
   );

@@ -8,6 +8,9 @@ import { clipPlayerRows } from '../src/studio/panel/player-data.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
 
+const call = vi.hoisted(() => vi.fn());
+vi.mock('../src/ipc.ts', () => ({ call, onEvent: vi.fn(), IpcCallError: class extends Error {} }));
+
 beforeEach(() => installFakeDom());
 afterEach(() => vi.unstubAllGlobals());
 
@@ -27,7 +30,7 @@ function panel(player?: SceneClip['player']) {
     field(name).dispatch('change');
     field(name).dispatch('blur');
   };
-  return { id: card.id, edit, field, type };
+  return { id: card.id, edit, field, type, state };
 }
 
 describe('a value typed in the Player section', () => {
@@ -61,5 +64,34 @@ describe('a value typed in the Player section', () => {
     type('name', ' ');
     FakeElement.body.querySelector('[data-studio="player-reset-name"]')!.click();
     expect(edit.mock.calls).toEqual([[back], [back]]);
+  });
+});
+
+describe('filling in from the section’s heading', () => {
+  it('asks for the players, then for the pictures the card shows of the one chosen', async () => {
+    call.mockImplementation(async (channel: string) =>
+      channel === 'osuApi.knownPlayers'
+        ? [
+            {
+              userId: 7,
+              username: 'Invented Player',
+              countryCode: 'NO',
+              globalRank: 1,
+              avatar: null,
+              lookedUpAt: 0,
+            },
+          ]
+        : new Promise(() => {}),
+    );
+    panel();
+    FakeElement.body.querySelector('[data-studio="player-fill"]')!.click();
+    await vi.waitFor(() =>
+      expect(FakeElement.body.querySelector('.player-fill__row')).not.toBeNull(),
+    );
+    FakeElement.body.querySelector('.player-fill__row')!.click();
+    expect(call).toHaveBeenLastCalledWith('osuApi.copyPlayer', {
+      userId: 7,
+      pictures: ['avatar', 'cover', 'badges'],
+    });
   });
 });
