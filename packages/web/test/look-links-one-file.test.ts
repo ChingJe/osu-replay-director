@@ -149,9 +149,9 @@ function touched(given: ReturnType<typeof held>, spec: VersionSpec): ReturnType<
   // Only the box is the person's: the merge takes a place whole, so the scale is the first version's.
   made.combo.transform = { ...made.combo.transform, rect };
   if (spec.layout.scales !== undefined) made.combo.transform.scale.value = 0.5;
-  made.pp.options.size = 44;
+  made.pp.options = { ...made.pp.options, size: 44 };
   made.card.theme.accent = MINE;
-  made.thumbnail.options.size = 44;
+  made.thumbnail.options = { ...made.thumbnail.options, size: 44 };
   if (spec.layout.shape === 'vertical') made.play = made.play.map(() => MOVED_PLAY);
   return made;
 }
