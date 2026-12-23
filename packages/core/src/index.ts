@@ -570,6 +570,7 @@ export {
   IMAGE_LIMITS,
   IMAGE_TYPES,
   ImageProblem,
+  SCALED_IMAGE_SIDE,
   animationFrameAt,
   checkImageLimits,
 } from './images/image-info.ts';
