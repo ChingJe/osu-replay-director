@@ -276,6 +276,22 @@ describe('a job from the dialog', () => {
     expect(seconds).toBe(30);
   });
 
+  it('waits 30 s in all when the values of the play take some of them', async () => {
+    const ord = bridgeTo(app);
+    vi.stubGlobal('window', {
+      ord: {
+        invoke: async (channel: 'pp.difficulty', request: never) => {
+          if (channel === 'pp.difficulty') await app.clock.sleep(10_000);
+          return ord.invoke(channel, request);
+        },
+      },
+    });
+    app.limiter.pauseFor(60_000);
+    const { value, seconds } = await timed(previewJobOnline(openPlay().feed, wait));
+    expect(value).toMatchObject({ lacks: NOTHING_HAD });
+    expect(seconds).toBe(30);
+  });
+
   it('has its data shown by the preview, which asks for none of it again', async () => {
     const answer = app.website.routes.get(ROUTES.player)!;
     app.website.on(ROUTES.player, { status: 503, json: {} });

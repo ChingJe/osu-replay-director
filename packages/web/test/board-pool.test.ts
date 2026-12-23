@@ -414,6 +414,11 @@ describe('a request is made once however many boards need it', () => {
 });
 
 describe('the boards as an export job keeps them', () => {
+  it('counts a board that nobody asked for as none that failed', async () => {
+    const { pool } = await load(bridgeOf({ '': [] }).bridge, DEFAULT_BOARD_QUERY);
+    expect(pool.exported([custom('DT')])).toMatchObject([{ scores: null, incomplete: false }]);
+  });
+
   it('keeps each filter once, and a filtered one for each order', async () => {
     const { bridge } = bridgeOf({ '': [score(1, 500)], DT: [score(2, 800)] });
     const dt = custom('DT', 'score');
