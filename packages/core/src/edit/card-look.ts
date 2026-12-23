@@ -87,12 +87,13 @@ function lookOf(choice: Readonly<SceneChoice>): SceneChoice {
     theme: copyData(choice.theme),
     ...(choice.skinId === undefined ? {} : { skinId: choice.skinId }),
     ...(choice.hiddenMods === undefined ? {} : { hiddenMods: [...choice.hiddenMods] }),
-    ...behindField(choice.behind),
+    ...(choice.behind === undefined ? {} : { behind: { ...choice.behind } }),
   };
 }
 
 /**
- * The looks of the cards of each kind, in the order of the cards (`orderedCardsOf`), as stored;
+ * The looks of the cards of each kind, in the order of the cards (`orderedCardsOf`), as stored, a
+ * card that does nothing to the picture under it saying so;
  * `fallback`'s looks for a kind with no card on the time line. Copies, sharing nothing with the
  * time line.
  */
@@ -103,7 +104,10 @@ export function cardLooksOf(
   const looks = {} as SceneLooks;
   for (const kind of SCENE_KINDS) {
     const cards = orderedCardsOf(timeline, kind);
-    looks[kind] = (cards.length > 0 ? cards : fallback[kind]).map(lookOf);
+    looks[kind] =
+      cards.length > 0
+        ? cards.map((card) => lookOf({ ...card, behind: card.behind ?? { dim: 0, blur: 0 } }))
+        : fallback[kind].map(lookOf);
   }
   return looks;
 }
@@ -120,10 +124,8 @@ export function newCardLooksOf(
   const looks = {} as Record<SceneKind, SceneChoice>;
   for (const kind of SCENE_KINDS) {
     const lying = orderedCardsOf(timeline, kind).find((card) => card.behind !== undefined);
-    looks[kind] = {
-      ...lookOf(firstCardOf(timeline, kind) ?? firstLookOf(fallback, kind)),
-      ...behindField(lying?.behind),
-    };
+    const { behind, ...look } = lookOf(firstCardOf(timeline, kind) ?? firstLookOf(fallback, kind));
+    looks[kind] = { ...look, ...behindField(lying?.behind ?? behind) };
   }
   return looks;
 }

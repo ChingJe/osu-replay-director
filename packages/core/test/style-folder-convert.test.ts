@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { notSaying } from '../../../test-support/scene-behind.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { sameData } from '../src/same-data.ts';
@@ -21,11 +22,22 @@ describe('a layout preset as a look folder and back', () => {
       expect(checkFolderLayout(layout, new Map(), new Set())).toEqual([]);
       const again = lookFolderToPreset({ layout: read.layout!, styles: new Map() }, MADE);
       expect(sameData(again.parts.tracks, preset.parts.tracks)).toBe(true);
-      expect(sameData(again.parts.scenes, preset.parts.scenes)).toBe(true);
+      expect(sameData(again.parts.scenes, notSaying(preset.parts.scenes!))).toBe(true);
       expect(sameData(again.parts.thumb, preset.parts.thumb)).toBe(true);
       expect(again.stylePacks).toEqual([]);
     });
   }
+
+  it('says that it cannot hold what a card does to the play, where that is not as its style has it', () => {
+    const vertical = BUILTIN_LAYOUT_PRESETS.find(({ shape }) => shape === 'vertical')!;
+    const unheld = (behind: { dim: number; blur: number }) => {
+      const preset = builtinAsLayoutPreset(vertical);
+      preset.parts.scenes!.results[0]!.behind = behind;
+      return presetToLookFolder(preset).unheld;
+    };
+    expect(unheld({ dim: 0, blur: 0 })).toEqual([]);
+    expect(unheld({ dim: 0.1, blur: 3 })).toEqual(['details of the look of Results']);
+  });
 
   it('says what the folder cannot hold instead of dropping it', () => {
     const preset = builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[2]!);

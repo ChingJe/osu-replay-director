@@ -19,6 +19,7 @@ import {
 import { BUILTIN_STYLES, applyBuiltinLayoutPreset, clipDrawsSkin } from '@ord/core';
 import { thumbnailWithSetValues } from '@ord/core';
 import type { ComponentTheme, LayoutPreset, LayoutPresetParts, SkinInfo } from '@ord/core';
+import { sayingOff } from '../../../test-support/scene-behind.ts';
 import { layoutPresetWithAsset, sampleLayoutPreset } from '../../../test-support/layout-presets.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
@@ -321,7 +322,9 @@ describe('a layout preset applied, and the look saved again', () => {
               ? // A preset saved before the skin elements had a skin of their own: saved again, they
                 // name the skin part's skin and its switch.
                 withSkinNamed(layoutPreset.parts.tracks!, layoutPreset.parts.skin!)
-              : layoutPreset.parts[part];
+              : part === 'scenes'
+                ? sayingOff(layoutPreset.parts.scenes!)
+                : layoutPreset.parts[part];
       expect(now[part], part).toEqual(expected);
     }
     expect(
@@ -463,7 +466,7 @@ describe('a layout preset applied, and the look saved again', () => {
     const classic = currentParts({ project: base, prefs: DEFAULT_PREFS, skinName: null });
     expect(classic.skin).toBeUndefined();
     const change = projectFromParts(classic, base, DEFAULT_PREFS, newState(base).editContext());
-    expect(change.scenes).toEqual(base.scenes);
+    expect(change.scenes).toEqual(sayingOff(base.scenes));
     // Another results style is chosen: on the card (the look of new cards is not what is saved).
     const chosen = structuredClone(base);
     cardClipsOf(chosen.timeline).find((card) => card.scene === 'results')!.styleId =

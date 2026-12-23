@@ -2,9 +2,10 @@
 // that sets it, and how it goes with the look of a card (a new card, a layout preset's looks).
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
+import { backgroundsOfCards } from '../src/edit/card-backgrounds.ts';
 import { cardLookKey, cardLooksOf, newCardLooksOf } from '../src/edit/card-look.ts';
 import { clipProperties } from '../src/edit/clip-properties.ts';
-import type { EditTimeline, SceneClip } from '../src/edit/edit-timeline.ts';
+import type { BackgroundClip, EditTimeline, SceneClip } from '../src/edit/edit-timeline.ts';
 import { sceneClip } from '../src/edit/media-clips.ts';
 import { applyLayoutPresetScenes } from '../src/edit/preset-scenes-apply.ts';
 import { timelineStructure } from '../src/edit/preset-tracks.ts';
@@ -40,6 +41,7 @@ const set = (clips: string[], patch: { dim?: number; blur?: number }): TimelineE
   clips,
   patch,
 });
+const OFF = { dim: 0, blur: 0 };
 const NO_BACKGROUND = () => ({ dim: 0, blur: 0, colour: null });
 
 describe('setBehind', () => {
@@ -110,13 +112,65 @@ describe('the look of a card', () => {
   it('is saved with the looks of a layout preset and laid on the cards, or taken off them', () => {
     const value = withBehind('r2');
     const looks = cardLooksOf(value, builtinSceneLooks());
-    expect(looks.results.map((look) => look.behind)).toEqual([undefined, behind]);
+    expect(looks.results.map((look) => look.behind)).toEqual([OFF, behind]);
     const applied = applyLayoutPresetScenes(scenario(), looks, NO_BACKGROUND);
     expect(card(applied, 'r2').behind).toEqual(behind);
     expect(Object.hasOwn(card(applied, 'r1'), 'behind')).toBe(false);
     const plain = cardLooksOf(scenario(), builtinSceneLooks());
     const back = applyLayoutPresetScenes(value, plain, NO_BACKGROUND);
     expect(Object.hasOwn(card(back, 'r2'), 'behind')).toBe(false);
+  });
+
+  it('is left as it is by a look that does not say, as one saved before it was kept', () => {
+    const value = withBehind('r2');
+    const applied = applyLayoutPresetScenes(value, builtinSceneLooks(), NO_BACKGROUND);
+    expect(card(applied, 'r2').behind).toEqual(behind);
+    expect(Object.hasOwn(card(applied, 'r1'), 'behind')).toBe(false);
+  });
+
+  it('is kept as it was said for a kind with no card, and off is nothing on a new card', () => {
+    const none = timeline({ video: [videoTrack('cards', [scene('p1', 0, 3000)])] });
+    const { results } = builtinSceneLooks();
+    for (const said of [undefined, OFF, behind]) {
+      const stored = {
+        ...builtinSceneLooks(),
+        results: [{ ...results[0]!, ...(said === undefined ? {} : { behind: said }) }],
+      };
+      expect(cardLooksOf(none, stored).results[0]!.behind).toEqual(said);
+      const made = newCardLooksOf(none, stored).results;
+      expect(made.behind).toEqual(said === behind ? behind : undefined);
+    }
+  });
+
+  it('is not laid on the card and on the background of its own both', () => {
+    const value = buildEditTimeline({
+      cards: builtinSceneChoices(),
+      rules: DEFAULT_TIMELINE_RULES,
+      tracks: DEFAULT_PRESET_TRACKS,
+      facts: FACTS,
+    });
+    const own = backgroundsOfCards(value).get('results')!;
+    const laid = (said: typeof behind | undefined, style: typeof behind) => {
+      const looks = cardLooksOf(value, builtinSceneLooks());
+      looks.results = looks.results.map(({ behind: _, ...look }) => ({
+        ...look,
+        ...(said === undefined ? {} : { behind: said }),
+      }));
+      const made = applyLayoutPresetScenes(value, looks, () => ({ ...style, colour: null }));
+      const { dim, blur } = clipOf(made, own) as BackgroundClip;
+      return [card(made, 'results').behind, { dim, blur }];
+    };
+    const other = { dim: 0.7, blur: 28 };
+    expect(laid(undefined, behind)).toEqual([undefined, behind]);
+    expect(laid(OFF, behind)).toEqual([undefined, behind]);
+    expect(laid(behind, behind)).toEqual([behind, OFF]);
+    expect(laid(behind, other)).toEqual([behind, other]);
+    // Left plain by a look, it stays so while the card darkens it.
+    const { dim, blur } = OFF;
+    Object.assign(clipOf(value, own)!, { dim, blur });
+    card(value, 'results').behind = behind;
+    expect(laid(undefined, other)).toEqual([behind, OFF]);
+    expect(laid(OFF, other)).toEqual([undefined, other]);
   });
 
   it('is compared as a change of the look', () => {
@@ -134,6 +188,10 @@ describe('the look of a card', () => {
       { part: 'scenes', label: 'Results dimming and blur', from: '', to: 'changed' },
     ]);
     expect(layoutPresetChanges(now, now, structure)).toEqual([]);
+    expect(layoutPresetChanges(now, saved, structure)).toHaveLength(1);
+    // A layout preset that does not say has nothing to differ from.
+    const silent = { scenes: { ...now.scenes, results: builtinSceneLooks().results } };
+    expect(layoutPresetChanges(silent, now, structure)).toEqual([]);
   });
 
   it('is checked in a stored look, and kept when the look is resolved', () => {
@@ -145,6 +203,8 @@ describe('the look of a card', () => {
     expect(() => checkStoredScenes(scenes({ dim: 2, blur: 0 }), 'scenes')).toThrow(/behind\.dim/);
     const look = scenes(behind).results[0] as Parameters<typeof resolveSceneChoice>[1];
     expect(resolveSceneChoice('results', look, BUILTIN_STYLES).choice.behind).toEqual(behind);
+    const off = resolveSceneChoice('results', { ...look, behind: OFF }, BUILTIN_STYLES);
+    expect(off.choice.behind).toEqual(OFF);
   });
 });
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
+import { notSaying } from '../../../test-support/scene-behind.ts';
 import type { ShrinkContext } from '../src/edit/shrink-transform.ts';
 import { shrunkTracks } from '../src/edit/shrink-tracks.ts';
 import { HORIZONTAL_PLAYFIELD } from '../src/edit/shrink-frame.ts';
@@ -70,7 +71,10 @@ describe.each(BUILTIN_LAYOUT_PRESETS.map((preset) => [preset.name, preset] as co
       const { again, unheld } = backFrom(preset);
       expect(unheld).toEqual([]);
       expect(again.shape).toBe('vertical');
-      expect(again.parts).toEqual(preset.parts);
+      expect(again.parts).toEqual({
+        ...preset.parts,
+        scenes: notSaying(preset.parts.scenes!),
+      });
     });
 
     it.skipIf(builtin.shape === 'vertical')(

@@ -142,7 +142,10 @@ export function layoutPresetChanges(
         if (!sameData(hiddenModsOf(before.hiddenMods), hiddenModsOf(after.hiddenMods))) {
           changes.push({ part: 'scenes', label: `${label} hidden mods`, from: '', to: 'changed' });
         }
-        if (!sameData(behindField(before.behind), behindField(after.behind))) {
+        if (
+          before.behind !== undefined &&
+          !sameData(behindField(before.behind), behindField(after.behind))
+        ) {
           const what = `${label} dimming and blur`;
           changes.push({ part: 'scenes', label: what, from: '', to: 'changed' });
         }

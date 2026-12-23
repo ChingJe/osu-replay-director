@@ -107,6 +107,16 @@ export function belongsToPlay(clip: Readonly<AnyClip>, plays: readonly Span[]): 
   }
 }
 
+/** Whether a background goes with `card` to `at`; one on a locked track is under it only where it is. */
+const bringsBackground = (timeline: Readonly<EditTimeline>, card: Carried, at: number): boolean =>
+  timeline.video.some(
+    (track) =>
+      (!track.locked || near(at, card.card.start)) &&
+      track.clips.some(
+        (clip) => clip.kind === 'background' && shown(track, clip) && card.with.has(clip.id),
+      ),
+  );
+
 interface EndPlan {
   readonly at: number;
   readonly card: Carried | null;
@@ -115,8 +125,9 @@ interface EndPlan {
 }
 
 /**
- * The tracks end with the card when it lies over the play (`behind`), else where it starts, and one
- * with a clip that goes with the card where that starts. Only what goes with the play grows again.
+ * The tracks end with the card when it lies over the play (it has `behind`, or brings no background
+ * of its own), else where it starts, and one with a clip that goes with the card where that starts.
+ * Only what goes with the play grows again.
  */
 export function endPlan(
   timeline: Readonly<EditTimeline>,
@@ -126,7 +137,9 @@ export function endPlan(
 ): EndPlan {
   const at = card === null ? rawAt : onEdge(rawAt, card.card.start, frameMs);
   const rate = timeline.clockRate;
-  const over = card?.shown === true && card.card.behind !== undefined;
+  const over =
+    card?.shown === true &&
+    (card.card.behind !== undefined || !bringsBackground(timeline, card, at));
   const cut = over ? at + card.card.duration : at;
   // What ends at `at` grows the first time, so that a second time finds nothing to do.
   const was =

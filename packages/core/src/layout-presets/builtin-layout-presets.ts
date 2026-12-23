@@ -48,7 +48,7 @@ import type { BuiltinTrackEntry } from './builtin-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
-import type { SceneChoice } from '../style-packs/scene-styles.ts';
+import { builtinBehind } from '../style-packs/scene-style-timing.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { newThumbnailOptions } from '../edit/thumbnail-edit.ts';
 
@@ -116,16 +116,19 @@ function cardScenes(
   theme: ComponentTheme,
   shape: FrameShape = 'horizontal',
 ): Required<LayoutPresetParts>['scenes'] {
-  const card = (kind: SceneKind): SceneChoice => {
+  const card = (kind: SceneKind) => {
     const horizontal = `builtin:${kind}.${look}`;
     const vertical = shape === 'vertical' ? verticalStyleOf(BUILTIN_STYLES, horizontal) : null;
     const styleId = vertical?.id ?? horizontal;
     return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)!.options), theme };
   };
+  const results = card('results');
   return {
     playerCard: [card('playerCard')],
     beatmapCard: [card('beatmapCard')],
-    results: [card('results')],
+    results: [
+      shape === 'vertical' ? { ...results, behind: builtinBehind(results.styleId)! } : results,
+    ],
   };
 }
 

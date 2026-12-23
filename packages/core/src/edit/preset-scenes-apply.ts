@@ -4,7 +4,8 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { behindField } from '../scenes/card-behind.ts';
+import { sameData } from '../same-data.ts';
+import { takeBehind } from '../scenes/card-behind.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice } from '../style-packs/scene-styles.ts';
@@ -25,8 +26,8 @@ export type PresetSceneLookOf = (clip: Readonly<VideoClip>) => VideoClip | null;
  * clips. The card clips of each kind, enabled or not, take them in the order of the cards: the
  * n-th card takes the n-th look and the cards past the last look take the last; style, options
  * and theme as the layout preset has them (not resolved; a style this version lacks is drawn in
- * the scene's default). Times, cuts, transforms, names and the enabled state stay. The background
- * clip under each card (see `backgroundsOfCards`) then takes the dimming, blur and colour
+ * the scene's default). Times, cuts, transforms, names and the enabled state stay, and so does what
+ * the card does to the picture under it when its look does not say. The background clip under each card (see `backgroundsOfCards`) then takes the dimming, blur and colour
  * `backgroundOf` gives for the card's scene and new look: what a layout preset's card style
  * starts its background with. A card without a background clip of its own has none changed. The
  * failure effect takes the theme of the first look of the results card.
@@ -57,14 +58,18 @@ export function presetScenesLookOf(
       else card.skinId = choice.skinId;
       if (choice.hiddenMods === undefined || choice.hiddenMods.length === 0) delete card.hiddenMods;
       else card.hiddenMods = [...choice.hiddenMods];
-      delete card.behind;
-      Object.assign(card, behindField(choice.behind));
+      takeBehind(card, choice);
       changed.set(card.id, card);
       const twin = pictures?.clips.find((clip) => clip.id === twins.get(card.id));
       if (twin?.kind !== 'background') continue;
       const look = backgroundOf(kind, choice);
-      twin.dim = look.dim;
-      twin.blur = look.blur;
+      // A card darkens its own background as well: with the same on both that would be twice as dark.
+      const plain = sameData([twin.dim, twin.blur], [0, 0]);
+      const twice = plain
+        ? card.behind !== undefined
+        : sameData(card.behind, { dim: look.dim, blur: look.blur });
+      twin.dim = twice ? 0 : look.dim;
+      twin.blur = twice ? 0 : look.blur;
       twin.colour = look.colour;
       changed.set(twin.id, twin);
     }

@@ -12,7 +12,13 @@ import {
   layoutPresetOfShape,
 } from '@ord/core';
 import type { FrameShape, LayoutPreset, LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
-import { elementClipsOf, playfieldClipsOf, timelineRefusal } from '@ord/core/edit';
+import {
+  backgroundsOfCards,
+  cardClipsOf,
+  elementClipsOf,
+  playfieldClipsOf,
+  timelineRefusal,
+} from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import {
@@ -328,7 +334,18 @@ describe('a horizontal layout preset in a vertical project', () => {
         await apply(used, before);
         await apply(used, after);
         const { timeline } = used.state.committed;
-        expect(timeline.video, after.name).toEqual(fresh.state.committed.timeline.video);
+        const wanted = structuredClone(fresh.state.committed.timeline);
+        // A look that does not say what the results do to the play under them leaves that.
+        const { behind } = before.parts.scenes.results[0]!;
+        if (behind !== undefined && after.parts.scenes.results[0]!.behind === undefined) {
+          const card = cardClipsOf(wanted).find(({ scene }) => scene === 'results')!;
+          const own = backgroundsOfCards(wanted).get(card.id);
+          const under = wanted.video.flatMap(({ clips }) => clips).find(({ id }) => id === own)!;
+          expect(under).toMatchObject({ kind: 'background', dim: expect.any(Number) });
+          Object.assign(card, { behind });
+          Object.assign(under, { dim: 0, blur: 0 });
+        }
+        expect(timeline.video, after.name).toEqual(wanted.video);
         expect(timeline.links, after.name).toEqual(fresh.state.committed.timeline.links);
         expect(used.tab.status(), after.name).toEqual({ name: after.name, modified: false });
       }

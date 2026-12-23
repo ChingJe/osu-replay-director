@@ -80,7 +80,10 @@ function inPreset(
     context: context(),
     warn: (note: string) => void said.push(note),
   };
-  const look = { shape: 'vertical' as const, parts: { tracks, scenes } };
+  // What is under the results is known, and darkened, once they are in their place (`overPlay`).
+  const results = scenes.results.map(({ behind: _, ...look }) => look);
+  const parts = { tracks, scenes: { ...scenes, results } };
+  const look = { shape: 'vertical' as const, parts };
   const made = withPreset(look, project, on).project;
   const theme = newClipTheme(project.timeline, on.context.fallbackTheme);
   const timeline = withClipTheme(made.timeline, theme, ['element', 'scene', 'fail']);

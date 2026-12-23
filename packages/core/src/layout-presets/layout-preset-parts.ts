@@ -9,7 +9,7 @@ import { shapedVideo } from '../export/job.ts';
 import type { ExportJob } from '../export/job.ts';
 import { jobStyles } from '../export/job-packs.ts';
 import { copyData } from '../field-checks.ts';
-import { behindField } from '../scenes/card-behind.ts';
+import { takeBehind } from '../scenes/card-behind.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
 import { sameData } from '../same-data.ts';
@@ -223,8 +223,7 @@ export function applyLayoutPresetToJob(
         const { choice } = resolveSceneChoice(kind, looks[Math.min(n, looks.length - 1)]!, styles);
         card.styleId = choice.styleId;
         card.options = choice.options;
-        delete card.behind;
-        Object.assign(card, behindField(choice.behind));
+        takeBehind(card, choice);
         take(card, looks[Math.min(n, looks.length - 1)]!.theme);
       }
     }
