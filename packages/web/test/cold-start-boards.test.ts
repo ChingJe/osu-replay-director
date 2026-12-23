@@ -23,6 +23,7 @@ import type {
   SceneData,
 } from '@ord/core';
 import type { EditContext, EditTimeline } from '@ord/core/edit';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER } from '../../../test-support/scene-data.ts';
 import type { PlayData } from '../src/playback/load.ts';
@@ -75,7 +76,7 @@ function bridge() {
       if (answer === undefined) {
         return { ok: false, error: { code: 'INTERNAL', message: 'not here' } } as IpcResult<never>;
       }
-      return { ok: true, value: answer(request as never) } as IpcResult<never>;
+      return { ok: true, value: replyOn(channel, answer(request as never)) } as IpcResult<never>;
     },
   };
   return { ord, asked, calls };

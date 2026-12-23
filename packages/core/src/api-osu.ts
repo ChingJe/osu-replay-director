@@ -12,7 +12,7 @@
  * Times are milliseconds since 1970-01-01 UTC.
  */
 
-import type { EmptyRequest } from './api.ts';
+import type { ApiErrorCode, EmptyRequest } from './api.ts';
 import type { ImportResult, ReplayGrade } from './api-library.ts';
 import type { ScoreStatistics } from './api-performance.ts';
 import type { AppliedMod } from './mods.ts';
@@ -71,6 +71,19 @@ export interface OsuApiCredentials {
   clientId: number;
   /** 1–200 characters. Never sent back to the renderer, never logged. */
   clientSecret: string;
+}
+
+/** What the website told of a beatmap, a leaderboard, a player or their best scores, and when. */
+export interface OsuApiAnswer<T> {
+  value: T;
+  fetchedAt: number;
+  /** Why the website could not be asked for a newer one, for an answer that had expired; else null. */
+  expired: ApiErrorCode | null;
+}
+
+/** Whether an expired answer is taken where the website gives none; false when absent. */
+export interface ExpiredAllowed {
+  allowExpired?: boolean | undefined;
 }
 
 /** The website's beatmap states. */
@@ -249,22 +262,21 @@ export interface OsuApiChannels {
   'osuApi.test': { request: EmptyRequest; response: OsuApiStatus };
   /** Forgets the credentials and the token. Cached answers and downloaded replays stay. */
   'osuApi.disconnect': { request: EmptyRequest; response: OsuApiStatus };
-  /**
-   * The difficulty with this `.osu` MD5 on the website; null when the website has none. With
-   * `cachedOnly`, only what an earlier lookup kept: null when there is none (no request is sent).
-   */
+  /** The difficulty with this `.osu` MD5 on the website; a null value when the website has none. */
   'osuApi.beatmap': {
-    request: { md5: string; cachedOnly?: boolean };
-    response: OsuBeatmap | null;
+    request: { md5: string } & ExpiredAllowed;
+    response: OsuApiAnswer<OsuBeatmap | null>;
   };
+  /** What an earlier `osuApi.beatmap` kept and is still fresh; null for none. Nothing is sent. */
+  'osuApi.cachedBeatmap': { request: { md5: string }; response: OsuBeatmap | null };
   /**
    * The global leaderboard of a difficulty, best first, at most `limit` (1–100) scores; only
    * scores with exactly these mods when `mods` (acronyms) is not empty. NOT_FOUND for an unknown
    * beatmap.
    */
   'osuApi.leaderboard': {
-    request: { beatmapId: number; mods: string[]; limit: number };
-    response: OsuLeaderboard;
+    request: { beatmapId: number; mods: string[]; limit: number } & ExpiredAllowed;
+    response: OsuApiAnswer<OsuLeaderboard>;
   };
   /**
    * What an earlier `osuApi.leaderboard` with the same arguments kept and is still fresh; null
@@ -279,9 +291,15 @@ export interface OsuApiChannels {
    * A player's profile, by id, or by name (a replay only names its player; 1–32 characters,
    * matched as the website does, ignoring case). NOT_FOUND for an unknown or restricted player.
    */
-  'osuApi.user': { request: { userId: number } | { username: string }; response: OsuUser };
+  'osuApi.user': {
+    request: ({ userId: number } | { username: string }) & ExpiredAllowed;
+    response: OsuApiAnswer<OsuUser>;
+  };
   /** A player's best scores (pp order), at most `limit` (1–100). */
-  'osuApi.userBest': { request: { userId: number; limit: number }; response: OsuScore[] };
+  'osuApi.userBest': {
+    request: { userId: number; limit: number } & ExpiredAllowed;
+    response: OsuApiAnswer<OsuScore[]>;
+  };
   /**
    * Downloads pictures of the website (profile pictures, covers, badges, beatmap covers: the
    * addresses the API's answers carry, `isWebsitePictureUrl`; at most
@@ -313,6 +331,7 @@ export const OSU_API_IPC_CHANNELS = [
   'osuApi.test',
   'osuApi.disconnect',
   'osuApi.beatmap',
+  'osuApi.cachedBeatmap',
   'osuApi.leaderboard',
   'osuApi.cachedLeaderboard',
   'osuApi.user',

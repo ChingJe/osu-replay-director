@@ -22,6 +22,7 @@ import type {
   OsuApiState,
   Replay,
 } from '@ord/core';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import type { ExportPlay } from '../src/export/export-play.ts';
@@ -61,7 +62,7 @@ function keptOnly(state: OsuApiState | null): Pick<OrdBridge, 'invoke'> {
   return {
     invoke: async <C extends IpcChannel>(channel: C, _request: IpcRequest<C>) =>
       (channel in answers
-        ? { ok: true, value: answers[channel] }
+        ? { ok: true, value: replyOn(channel, answers[channel]) }
         : { ok: false, error: { code: 'API_UNREACHABLE', message: 'x' } }) as IpcResult<never>,
   };
 }

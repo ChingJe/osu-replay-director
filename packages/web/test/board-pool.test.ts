@@ -15,6 +15,7 @@ import {
   modsFilterFromOptions,
 } from '@ord/core';
 import type { BoardQuery, IpcChannel, IpcResult, OrdBridge, OsuScore } from '@ord/core';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { BoardPool } from '../src/playback/board-pool.ts';
 import { askOnlineParts, askThrough } from '../src/playback/online-play.ts';
 
@@ -57,7 +58,8 @@ function bridgeOf(boards: Record<string, OsuScore[]>, kept: string[] = [], faili
   const bridge: Pick<OrdBridge, 'invoke'> = {
     invoke: async (channel, request) => {
       const asked = request as { mods?: string[]; md5?: string };
-      if (channel === 'osuApi.beatmap') return { ok: true, value: BEATMAP } as IpcResult<never>;
+      if (channel === 'osuApi.beatmap')
+        return { ok: true, value: replyOn(channel, BEATMAP) } as IpcResult<never>;
       calls.push({ channel, mods: asked.mods ?? [] });
       const text = (asked.mods ?? []).join('');
       const scores = boards[text] ?? [];
@@ -72,7 +74,10 @@ function bridgeOf(boards: Record<string, OsuScore[]>, kept: string[] = [], faili
             error: { code: 'API_RATE_LIMITED', message: 'x' },
           } as IpcResult<never>;
         }
-        return { ok: true, value: { beatmapId: 42, mods: asked.mods, scores } } as IpcResult<never>;
+        return {
+          ok: true,
+          value: replyOn(channel, { beatmapId: 42, mods: asked.mods, scores }),
+        } as IpcResult<never>;
       }
       return { ok: false, error: { code: 'INTERNAL', message: 'x' } } as IpcResult<never>;
     },
@@ -136,7 +141,10 @@ describe('the global leaderboard', () => {
     const unranked = {
       invoke: (channel: IpcChannel, request: unknown) =>
         channel === 'osuApi.beatmap'
-          ? Promise.resolve({ ok: true, value: { beatmapId: 42, status: 'graveyard' } })
+          ? Promise.resolve({
+              ok: true,
+              value: replyOn(channel, { beatmapId: 42, status: 'graveyard' }),
+            })
           : bridge.invoke(channel as never, request as never),
     } as Pick<OrdBridge, 'invoke'>;
     expect((await load(unranked, custom('DT'))).leaderboard).toBeNull();
@@ -173,9 +181,10 @@ describe('a leaderboard with a mods filter', () => {
     const seen: unknown[] = [];
     const bridge: Pick<OrdBridge, 'invoke'> = {
       invoke: async (channel, request) => {
-        if (channel === 'osuApi.beatmap') return { ok: true, value: BEATMAP } as IpcResult<never>;
+        if (channel === 'osuApi.beatmap')
+          return { ok: true, value: replyOn(channel, BEATMAP) } as IpcResult<never>;
         seen.push((request as { limit: number }).limit);
-        return { ok: true, value: { scores: [] } } as IpcResult<never>;
+        return { ok: true, value: replyOn(channel, { scores: [] }) } as IpcResult<never>;
       },
     };
     await load(bridge, custom('HR'));

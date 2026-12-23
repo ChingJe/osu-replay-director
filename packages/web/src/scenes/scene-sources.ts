@@ -58,9 +58,13 @@ export async function loadSceneOnline(
 ): Promise<SceneOnline> {
   const userId = widgets.player?.userId;
   const [onlineBeatmap, topPlays] = await Promise.all([
-    online ? call('osuApi.beatmap', { md5 }).catch(() => null) : Promise.resolve(null),
+    online
+      ? ask('osuApi.beatmap', { md5 }).then((answer) => answer?.value ?? null)
+      : Promise.resolve(null),
     online && userId !== undefined
-      ? call('osuApi.userBest', { userId, limit: TOP_PLAYS_SIZE }).catch(() => null)
+      ? ask('osuApi.userBest', { userId, limit: TOP_PLAYS_SIZE }).then(
+          (answer) => answer?.value ?? null,
+        )
       : Promise.resolve(null),
   ]);
   const avatar = avatarOf(widgets, userId);

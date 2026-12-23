@@ -19,6 +19,7 @@ import type {
   OsuBeatmap,
   WidgetSources,
 } from '@ord/core';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { sampleScore } from '../../../test-support/scene-data.ts';
 import { BoardPool } from '../src/playback/board-pool.ts';
 import type { Ask } from '../src/playback/online-play.ts';
@@ -54,7 +55,9 @@ function website() {
   const ask = ((channel: string, request: { mods: string[] }) =>
     channel === 'osuApi.leaderboard'
       ? new Promise((resolve) => {
-          held.set(request.mods.join(''), (scores) => resolve(scores === null ? null : { scores }));
+          held.set(request.mods.join(''), (scores) =>
+            resolve(scores === null ? null : replyOn(channel, { scores })),
+          );
         })
       : Promise.resolve(null)) as unknown as Ask;
   const answer = async (mods: string, scores: readonly unknown[] | null): Promise<void> => {

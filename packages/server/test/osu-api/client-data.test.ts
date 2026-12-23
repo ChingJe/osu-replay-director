@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { OsuBeatmap, OsuScore } from '@ord/core';
+import type { OsuApiAnswer, OsuBeatmap, OsuScore } from '@ord/core';
 import { CACHE_LIFETIMES } from '../../src/osu-api/cache.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { flush } from './fake-clock.ts';
-import { fixture, setupClient } from './fake-website.ts';
+import { fixture, setupClient as setup } from './fake-website.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
 
@@ -100,6 +100,25 @@ beforeEach(async () => {
 
 afterEach(() => removeTempRoot(root));
 
+/** `setup`, with a client whose reads give their values alone: when and how is not looked at here. */
+function setupClient(folder: string) {
+  const { client, ...rest } = setup(folder);
+  const valueOf = async <T>(answer: Promise<OsuApiAnswer<T>>): Promise<T> => (await answer).value;
+  const reads = {
+    beatmap: (md5: string) => valueOf(client.beatmap(md5)),
+    leaderboard: (...asked: [number, readonly string[], number]) =>
+      valueOf(client.leaderboard(...asked)),
+    user: (who: Parameters<typeof client.user>[0]) => valueOf(client.user(who)),
+    userBest: (userId: number, limit: number) => valueOf(client.userBest(userId, limit)),
+    cachedBeatmap: (md5: string) => client.cachedBeatmap(md5),
+    cachedLeaderboard: (...asked: [number, readonly string[], number]) =>
+      client.cachedLeaderboard(...asked),
+    score: (link: Parameters<typeof client.score>[0]) => client.score(link),
+    downloadReplay: (link: Parameters<typeof client.score>[0]) => client.downloadReplay(link),
+  };
+  return { ...rest, client: reads };
+}
+
 describe('beatmaps', () => {
   it('looks a difficulty up by MD5', async () => {
     const { client, website } = setupClient(root);
@@ -140,11 +159,11 @@ describe('beatmaps', () => {
   it('answers only what was kept when asked so, sending nothing', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
-    expect(await client.beatmap(MD5, true)).toBeNull();
+    expect(await client.cachedBeatmap(MD5)).toBeNull();
     expect(website.sent).toEqual([]);
     await client.beatmap(MD5);
     const sent = website.sent.length;
-    expect(await client.beatmap(MD5, true)).toEqual(BEATMAP);
+    expect(await client.cachedBeatmap(MD5)).toEqual(BEATMAP);
     expect(website.sent).toHaveLength(sent);
   });
 

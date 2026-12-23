@@ -16,6 +16,7 @@ import type {
   OsuScore,
   ReplayInfo,
 } from '@ord/core';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { BoardPool } from '../src/playback/board-pool.ts';
 import { libraryReplaysChanged } from '../src/playback/library-replays.ts';
 import { askThrough } from '../src/playback/online-play.ts';
@@ -96,7 +97,10 @@ function bridgeOf(lists: ReplayInfo[], failing = false) {
         // A request with mods lists another player, as the website lists other scores for them.
         const mods = (request as { mods?: string[] }).mods ?? [];
         const scores = mods.length > 0 ? [website(3, 90, 700_000)] : WEBSITE;
-        return { ok: true, value: { beatmapId: 42, mods, scores } } as IpcResult<never>;
+        return {
+          ok: true,
+          value: replyOn(channel, { beatmapId: 42, mods, scores }),
+        } as IpcResult<never>;
       }
       return { ok: false, error: { code: 'INTERNAL', message: 'x' } } as IpcResult<never>;
     },

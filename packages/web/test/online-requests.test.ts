@@ -27,6 +27,7 @@ import type {
   OsuScore,
   OsuUser,
 } from '@ord/core';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import {
   FLOW_BEATMAP_ID,
   FLOW_MD5,
@@ -130,7 +131,7 @@ function flowBridge(answers: typeof ANSWERS = {}) {
       if (answer === undefined) {
         return { ok: false, error: { code: 'INTERNAL', message: 'not here' } } as IpcResult<never>;
       }
-      return { ok: true, value: answer(request as never) } as IpcResult<never>;
+      return { ok: true, value: replyOn(channel, answer(request as never)) } as IpcResult<never>;
     },
   };
   return { bridge, calls };
@@ -240,7 +241,6 @@ describe('the API requests of a typical play', () => {
         .filter((call) => call.channel.startsWith('osuApi.'))
         // What was kept, read without a request.
         .filter((call) => call.channel !== 'osuApi.cachedLeaderboard')
-        .filter((call) => (call.request as { cachedOnly?: boolean }).cachedOnly !== true)
         .map((call) => [JSON.stringify([call.channel, call.request]), call]),
     );
     expect([...questions.keys()].sort()).toEqual(

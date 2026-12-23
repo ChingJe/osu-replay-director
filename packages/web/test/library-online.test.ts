@@ -7,6 +7,7 @@
 import { LEADERBOARD_SIZE } from '@ord/core';
 import type { OsuBeatmap, OsuLeaderboard } from '@ord/core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { isApiUsable } from '../src/playback/api-usable.ts';
 import {
   LeaderboardLoads,
@@ -54,7 +55,7 @@ function stubBridge(answers: Record<string, unknown>): { channel: string; reques
         return Promise.resolve(
           value instanceof IpcCallError
             ? { ok: false, error: { code: value.code, message: value.message } }
-            : { ok: true, value },
+            : { ok: true, value: replyOn(channel, value) },
         );
       },
     },
@@ -321,17 +322,20 @@ describe('asking for leaderboards as the selection moves', () => {
 
 describe('peekLeaderboard', () => {
   it('asks the caches only, and tells nothing from a beatmap or board that is not kept', async () => {
-    let calls = stubBridge({ 'osuApi.beatmap': null });
+    let calls = stubBridge({ 'osuApi.cachedBeatmap': null });
     expect(await peekLeaderboard(MD5)).toBeNull();
-    expect(calls).toEqual([{ channel: 'osuApi.beatmap', request: { md5: MD5, cachedOnly: true } }]);
-    calls = stubBridge({ 'osuApi.beatmap': beatmap('ranked'), 'osuApi.cachedLeaderboard': null });
+    expect(calls).toEqual([{ channel: 'osuApi.cachedBeatmap', request: { md5: MD5 } }]);
+    calls = stubBridge({
+      'osuApi.cachedBeatmap': beatmap('ranked'),
+      'osuApi.cachedLeaderboard': null,
+    });
     expect(await peekLeaderboard(MD5)).toBeNull();
     expect(calls.map((call) => call.channel)).toEqual([
-      'osuApi.beatmap',
+      'osuApi.cachedBeatmap',
       'osuApi.cachedLeaderboard',
     ]);
     calls = stubBridge({
-      'osuApi.beatmap': beatmap('ranked'),
+      'osuApi.cachedBeatmap': beatmap('ranked'),
       'osuApi.cachedLeaderboard': BOARD,
     });
     expect(await peekLeaderboard(MD5)).toEqual({
@@ -346,7 +350,7 @@ describe('peekLeaderboard', () => {
   });
 
   it('knows a beatmap without a leaderboard from the kept beatmap alone', async () => {
-    const calls = stubBridge({ 'osuApi.beatmap': beatmap('graveyard') });
+    const calls = stubBridge({ 'osuApi.cachedBeatmap': beatmap('graveyard') });
     expect(await peekLeaderboard(MD5)).toEqual({ kind: 'unranked', beatmap: beatmap('graveyard') });
     expect(calls).toHaveLength(1);
   });

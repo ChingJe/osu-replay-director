@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import type { IpcChannel, OsuBeatmap, OsuScore } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import { jobOnline } from '../src/export/job-online.ts';
 import type { Ask } from '../src/playback/online-play.ts';
@@ -28,7 +29,7 @@ function website(): { ask: Ask; channels: IpcChannel[] } {
   const channels: IpcChannel[] = [];
   const ask = (async (channel: IpcChannel, request: unknown) => {
     channels.push(channel);
-    if (channel === 'osuApi.userBest') return BEST;
+    if (channel === 'osuApi.userBest') return replyOn(channel, BEST);
     if (channel === 'osuApi.pictures') {
       return (request as { urls: string[] }).urls.map((_, at) => String(at % 10).repeat(64));
     }

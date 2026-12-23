@@ -102,17 +102,26 @@ const VALID: Record<string, unknown[]> = {
   'osuApi.connect': [{ clientId: 12345, clientSecret: 'test-secret-not-real-0000000000000000000' }],
   'osuApi.test': [{}],
   'osuApi.disconnect': [{}],
-  'osuApi.beatmap': [{ md5: 'a'.repeat(32) }, { md5: 'a'.repeat(32), cachedOnly: true }],
+  'osuApi.beatmap': [{ md5: 'a'.repeat(32) }, { md5: 'a'.repeat(32), allowExpired: true }],
+  'osuApi.cachedBeatmap': [{ md5: 'a'.repeat(32) }],
   'osuApi.leaderboard': [
     { beatmapId: 1, mods: [], limit: 50 },
-    { beatmapId: 1, mods: ['HD', 'DT'], limit: 100 },
+    { beatmapId: 1, mods: ['HD', 'DT'], limit: 100, allowExpired: true },
   ],
   'osuApi.cachedLeaderboard': [
     { beatmapId: 1, mods: [], limit: 50 },
     { beatmapId: 1, mods: ['HD', 'DT'], limit: 100 },
   ],
-  'osuApi.user': [{ userId: 2 }, { username: 'night whisk_[1]-' }],
-  'osuApi.userBest': [{ userId: 2, limit: 100 }],
+  'osuApi.user': [
+    { userId: 2 },
+    { username: 'night whisk_[1]-' },
+    { userId: 2, allowExpired: true },
+    { username: 'someone', allowExpired: false },
+  ],
+  'osuApi.userBest': [
+    { userId: 2, limit: 100 },
+    { userId: 2, limit: 100, allowExpired: true },
+  ],
   'osuApi.pictures': [{ urls: [] }, { urls: ['https://a.ppy.sh/2?1700000000.png'] }],
   'osuApi.scoreLink': [{ link: 'https://osu.ppy.sh/scores/123' }],
   'osuApi.downloadReplay': [
@@ -256,20 +265,23 @@ const INVALID: Record<string, unknown[]> = {
   'osuApi.beatmap': [
     { md5: 'A'.repeat(32) },
     { md5: 'a' },
-    { md5: 'a'.repeat(32), cachedOnly: 'yes' },
+    { md5: 'a'.repeat(32), allowExpired: 'yes' },
     { md5: 'a'.repeat(32), cached: true },
+    { allowExpired: true },
   ],
+  'osuApi.cachedBeatmap': [{ md5: 'a' }, { md5: 'a'.repeat(32), allowExpired: true }],
   'osuApi.leaderboard': [
     { beatmapId: 1, mods: [], limit: 0 },
     { beatmapId: 1, mods: [], limit: 101 },
     { beatmapId: 1, mods: ['hd'], limit: 50 },
     { beatmapId: 1, mods: ['HD', 'HD'], limit: 50 },
     { beatmapId: -1, mods: [], limit: 50 },
+    { beatmapId: 1, mods: [], limit: 50, allowExpired: 1 },
   ],
   'osuApi.cachedLeaderboard': [
     { beatmapId: 1, mods: [], limit: 0 },
     { beatmapId: 1, mods: ['hd'], limit: 50 },
-    { beatmapId: 1, mods: [], limit: 50, cachedOnly: true },
+    { beatmapId: 1, mods: [], limit: 50, allowExpired: true },
     { beatmapId: -1, mods: [], limit: 50 },
   ],
   'osuApi.user': [
@@ -280,7 +292,10 @@ const INVALID: Record<string, unknown[]> = {
     { username: 'x'.repeat(33) },
     { userId: 2, username: 'someone' },
   ],
-  'osuApi.userBest': [{ userId: 2, limit: 0 }],
+  'osuApi.userBest': [
+    { userId: 2, limit: 0 },
+    { userId: 2, limit: 100, allowExpired: null },
+  ],
   'osuApi.pictures': [
     {},
     { urls: 'https://a.ppy.sh/2' },

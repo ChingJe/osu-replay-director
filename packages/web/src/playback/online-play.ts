@@ -96,11 +96,11 @@ export async function askOnlineParts(ask: Ask, input: OnlinePlayInput): Promise<
   const name = input.playerName;
   const [beatmap, player] = await Promise.all([
     input.online && isMd5Hex(input.md5)
-      ? ask('osuApi.beatmap', { md5: input.md5 })
+      ? ask('osuApi.beatmap', { md5: input.md5 }).then((answer) => answer?.value ?? null)
       : Promise.resolve(null),
     // Auto has no account, and a replay without a player name names nobody to look up.
     input.online && name !== AUTO_NAME && name.trim() !== ''
-      ? ask('osuApi.user', { username: name })
+      ? ask('osuApi.user', { username: name }).then((answer) => answer?.value ?? null)
       : Promise.resolve(null),
   ]);
   return { beatmap, player, avatars: [] };
@@ -143,7 +143,8 @@ export async function loadAvatars(
 /** The player's best scores (`osuApi.userBest`); null without a player or when not had. */
 export function loadTopPlays(ask: Ask, player: OsuUser | null): Promise<OsuScore[] | null> {
   if (player === null) return Promise.resolve(null);
-  return ask('osuApi.userBest', { userId: player.userId, limit: TOP_PLAYS_SIZE });
+  const request = { userId: player.userId, limit: TOP_PLAYS_SIZE };
+  return ask('osuApi.userBest', request).then((answer) => answer?.value ?? null);
 }
 
 /**

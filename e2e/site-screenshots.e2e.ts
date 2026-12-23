@@ -164,6 +164,10 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
         .slice(0, request.limit);
       return { ...known.leaderboard, mods: request.mods, scores };
     };
+    const answered = (value: unknown) => ({
+      ok: true,
+      value: { value, fetchedAt: calendarNow(), expired: null },
+    });
     handlers.set('ord:invoke', async (event, channel, request) => {
       switch (String(channel)) {
         // The update check is answered with "no update" and never asks GitHub: no banner shows.
@@ -188,6 +192,10 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
           clientId = null;
           return { ok: true, value: status() };
         case 'osuApi.beatmap':
+          return answered(
+            (request as { md5: string }).md5 === known.beatmap.md5 ? known.beatmap : null,
+          );
+        case 'osuApi.cachedBeatmap':
           return {
             ok: true,
             value: (request as { md5: string }).md5 === known.beatmap.md5 ? known.beatmap : null,
@@ -203,7 +211,7 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
           );
           return board === null
             ? { ok: false, error: { code: 'NOT_FOUND', message: 'Nothing found.' } }
-            : { ok: true, value: board };
+            : answered(board);
         }
         // No player has a picture: the app draws its letter tiles.
         case 'osuApi.pictures':

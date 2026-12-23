@@ -450,7 +450,7 @@ export class BoardPool {
       const request = { beatmapId: beatmap.beatmapId, mods, limit: LEADERBOARD_REQUEST_SIZE };
       // What the API client kept first: it answers at once, whatever the limit has left.
       scores = (await ask('osuApi.cachedLeaderboard', request))?.scores ?? null;
-      scores ??= (await ask('osuApi.leaderboard', request))?.scores ?? null;
+      scores ??= (await ask('osuApi.leaderboard', request))?.value.scores ?? null;
     }
     this.pending.delete(key);
     // A failed request is not kept as an answer: an ask for the board tries it again later, and

@@ -33,6 +33,7 @@ import type {
   OsuUser,
   PlayPerformance,
 } from '@ord/core';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { applyWidgetFrame, loadWidgetSources } from '../src/playback/widget-sources.ts';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
@@ -86,7 +87,7 @@ function fakeBridge(answers: Answers) {
         const answer = answers[channel];
         const value = typeof answer === 'function' ? answer(request) : answer;
         if (value instanceof Error) throw value;
-        return { ok: true, value } as IpcResult<never>;
+        return { ok: true, value: replyOn(channel, value) } as IpcResult<never>;
       }
       return {
         ok: false,

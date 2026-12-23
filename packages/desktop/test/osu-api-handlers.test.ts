@@ -236,6 +236,7 @@ describe('the other osuApi channels', () => {
         'test',
         'disconnect',
         'beatmap',
+        'cachedBeatmap',
         'leaderboard',
         'cachedLeaderboard',
         'user',
@@ -250,12 +251,20 @@ describe('the other osuApi channels', () => {
     await handlers['osuApi.test']({});
     await handlers['osuApi.disconnect']({});
     await handlers['osuApi.beatmap']({ md5: MD5 });
-    await handlers['osuApi.beatmap']({ md5: MD5, cachedOnly: true });
+    await handlers['osuApi.beatmap']({ md5: MD5, allowExpired: true });
+    await handlers['osuApi.cachedBeatmap']({ md5: MD5 });
     await handlers['osuApi.leaderboard']({ beatmapId: 2, mods: ['HD'], limit: 50 });
+    await handlers['osuApi.leaderboard']({
+      beatmapId: 2,
+      mods: [],
+      limit: 50,
+      allowExpired: true,
+    });
     await handlers['osuApi.cachedLeaderboard']({ beatmapId: 2, mods: ['HD'], limit: 50 });
     await handlers['osuApi.user']({ userId: 3 });
-    await handlers['osuApi.user']({ username: 'Fixture Player' });
+    await handlers['osuApi.user']({ username: 'Made Up', allowExpired: true });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10 });
+    await handlers['osuApi.userBest']({ userId: 3, limit: 10, allowExpired: true });
     expect(await handlers['osuApi.pictures']({ urls: ['https://a.ppy.sh/3'] })).toEqual([
       'f'.repeat(64),
     ]);
@@ -264,13 +273,16 @@ describe('the other osuApi channels', () => {
       ['connect', credentials],
       ['test'],
       ['disconnect'],
-      ['beatmap', MD5, false],
-      ['beatmap', MD5, true],
-      ['leaderboard', 2, ['HD'], 50],
+      ['beatmap', MD5, {}],
+      ['beatmap', MD5, { allowExpired: true }],
+      ['cachedBeatmap', MD5],
+      ['leaderboard', 2, ['HD'], 50, {}],
+      ['leaderboard', 2, [], 50, { allowExpired: true }],
       ['cachedLeaderboard', 2, ['HD'], 50],
-      ['user', { userId: 3 }],
-      ['user', { username: 'Fixture Player' }],
-      ['userBest', 3, 10],
+      ['user', { userId: 3 }, {}],
+      ['user', { username: 'Made Up' }, { allowExpired: true }],
+      ['userBest', 3, 10, {}],
+      ['userBest', 3, 10, { allowExpired: true }],
     ]);
     // The pictures are the store's, not the API's.
     expect(pictures).toEqual(['https://a.ppy.sh/3']);

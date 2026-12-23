@@ -189,6 +189,10 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
         ok: false,
         error: { code, message },
       });
+      const answered = (value: unknown): Result => ({
+        ok: true,
+        value: { value, fetchedAt: 0, expired: null },
+      });
       const ask = (event: unknown, channel: string, request: unknown) =>
         original(event, channel, request) as Promise<Result>;
       const answer = async (
@@ -204,14 +208,14 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
             };
           case 'osuApi.beatmap': {
             const md5 = request.md5 as string;
-            const beatmap = data.beatmaps[md5] ?? null;
-            // Like the real cache: a look-up that was made is kept, `cachedOnly` sends nothing.
-            if (request.cachedOnly === true) {
-              return { ok: true, value: fake.keptBeatmaps.includes(md5) ? beatmap : null };
-            }
             fake.websiteRequests += 1;
             fake.keptBeatmaps.push(md5);
-            return { ok: true, value: beatmap };
+            return answered(data.beatmaps[md5] ?? null);
+          }
+          case 'osuApi.cachedBeatmap': {
+            const md5 = request.md5 as string;
+            const kept = fake.keptBeatmaps.includes(md5);
+            return { ok: true, value: kept ? (data.beatmaps[md5] ?? null) : null };
           }
           case 'osuApi.cachedLeaderboard': {
             const id = request.beatmapId as number;
@@ -233,10 +237,12 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
                 fake.release = resolve;
               });
             fake.keptBoards.push(request.beatmapId as number);
-            return {
-              ok: true,
-              value: { beatmapId: request.beatmapId, mods: [], scores: data.board, fetchedAt: 0 },
-            };
+            return answered({
+              beatmapId: request.beatmapId,
+              mods: [],
+              scores: data.board,
+              fetchedAt: 0,
+            });
           case 'osuApi.scoreLink': {
             fake.scoreLinks += 1;
             const id = /([0-9]+)\/?$/.exec(String(request.link))?.[1] ?? '';

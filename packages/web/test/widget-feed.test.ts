@@ -33,6 +33,7 @@ import type {
   Replay,
   ReplayInfo,
 } from '@ord/core';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import { drawnAvatars, jobOnline, previewOnline } from '../src/export/job-online.ts';
@@ -108,7 +109,7 @@ function bridge(
       if (value === FAILS) {
         return { ok: false, error: { code: 'API_RATE_LIMITED', message: 'x' } } as IpcResult<never>;
       }
-      return { ok: true, value } as IpcResult<never>;
+      return { ok: true, value: replyOn(channel, value) } as IpcResult<never>;
     },
   };
   return {

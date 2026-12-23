@@ -353,6 +353,7 @@ export async function fakeOnlineAnswers(
             return undefined;
         }
       };
+      const reads = ['osuApi.beatmap', 'osuApi.leaderboard', 'osuApi.user', 'osuApi.userBest'];
       const asks: string[] = [];
       (globalThis as { __ordOnlineAsks?: string[] }).__ordOnlineAsks = asks;
       (globalThis as { __ordLeaderboardAsks?: string[] }).__ordLeaderboardAsks = mineAsks;
@@ -363,7 +364,11 @@ export async function fakeOnlineAnswers(
         const value = answer(String(channel), (request ?? {}) as Record<string, unknown>);
         if (value === undefined) return original(event, channel, request);
         const failure = (value as { __error?: unknown } | null)?.__error;
-        return failure === undefined ? { ok: true, value } : { ok: false, error: failure };
+        if (failure !== undefined) return { ok: false, error: failure };
+        return {
+          ok: true,
+          value: reads.includes(String(channel)) ? { value, fetchedAt: 0, expired: null } : value,
+        };
       });
     },
     {
@@ -403,19 +408,22 @@ export async function fakeOnlineOf(
     const result = await invokeResult(page, channel, request);
     return result.ok ? result.value : null;
   };
-  const beatmap = await asked('osuApi.beatmap', { md5: input.md5 });
+  const beatmap = (await asked('osuApi.beatmap', { md5: input.md5 }))?.value ?? null;
   const board =
     beatmap === null
       ? null
-      : await asked('osuApi.leaderboard', {
-          beatmapId: beatmap.beatmapId,
-          mods: [],
-          limit: LEADERBOARD_SIZE,
-        });
-  const player = await asked('osuApi.user', { username: input.playerName });
+      : ((
+          await asked('osuApi.leaderboard', {
+            beatmapId: beatmap.beatmapId,
+            mods: [],
+            limit: LEADERBOARD_SIZE,
+          })
+        )?.value ?? null);
+  const player = (await asked('osuApi.user', { username: input.playerName }))?.value ?? null;
   const topPlays =
     input.topPlays && player !== null
-      ? await asked('osuApi.userBest', { userId: player.userId, limit: TOP_PLAYS_SIZE })
+      ? ((await asked('osuApi.userBest', { userId: player.userId, limit: TOP_PLAYS_SIZE }))
+          ?.value ?? null)
       : null;
   return {
     beatmap,

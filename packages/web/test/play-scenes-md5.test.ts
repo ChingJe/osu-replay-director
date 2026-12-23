@@ -24,6 +24,7 @@ import type {
   OrdBridge,
   Replay,
 } from '@ord/core';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { SAMPLE_USER, sampleScore } from '../../../test-support/scene-data.ts';
 import { until } from '../../../test-support/timing.ts';
@@ -112,14 +113,14 @@ function bridge(listsLate = false) {
         const scores = [sampleScore(700, { userId: 77, username: 'Fake Rival', beatmapId: 9001 })];
         return {
           ok: true,
-          value: { beatmapId: 9001, mods, scores, fetchedAt: 0 },
+          value: replyOn(channel, { beatmapId: 9001, mods, scores, fetchedAt: 0 }),
         } as IpcResult<never>;
       }
       const answer = answers[channel];
       if (answer === undefined) {
         return { ok: false, error: { code: 'INTERNAL', message: 'not here' } } as IpcResult<never>;
       }
-      return { ok: true, value: answer(request as never) } as IpcResult<never>;
+      return { ok: true, value: replyOn(channel, answer(request as never)) } as IpcResult<never>;
     },
   };
   return { ord, calls, beatmaps, held, listings: () => calls.get('library.listBeatmapSets') ?? 0 };

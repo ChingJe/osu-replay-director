@@ -13,6 +13,7 @@ import {
 } from '@ord/core';
 import type { BoardQuery, CardPlaceJudge, ExportJob } from '@ord/core';
 import type { EditContext, EditTimeline } from '@ord/core/edit';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { buildExportJob } from '../src/export/build-job.ts';
 import type { ExportJobSource } from '../src/export/build-job.ts';
 import { askThrough, loadPlayOnline } from '../src/playback/online-play.ts';
@@ -125,7 +126,7 @@ describe('the boards a command-line export asks for', () => {
       invoke: async (channel: string) => {
         if (channel === 'osuApi.leaderboard') requests.push(channel);
         const value = answers[channel];
-        return value === undefined ? { ok: false } : { ok: true, value };
+        return value === undefined ? { ok: false } : { ok: true, value: replyOn(channel, value) };
       },
     };
     const load = (queries: readonly BoardQuery[]) =>

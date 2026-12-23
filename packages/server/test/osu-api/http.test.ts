@@ -199,6 +199,6 @@ describe('a stalled answer', () => {
     expect((await result).error).toMatchObject({ code: 'API_UNREACHABLE' });
     vi.useRealTimers();
     website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
-    expect(await client.beatmap(md5)).toMatchObject({ beatmapId: 9000001 });
+    expect((await client.beatmap(md5)).value).toMatchObject({ beatmapId: 9000001 });
   });
 });

@@ -43,10 +43,10 @@ export type LeaderboardState =
 
 /** Asks the website for the leaderboard of the difficulty with `md5`. */
 export async function fetchLeaderboard(md5: string): Promise<LeaderboardState> {
-  const beatmap = await call('osuApi.beatmap', { md5 });
+  const { value: beatmap } = await call('osuApi.beatmap', { md5 });
   if (beatmap === null) return { kind: 'notOnWebsite' };
   if (!WITH_LEADERBOARD.includes(beatmap.status)) return { kind: 'unranked', beatmap };
-  const board = await call('osuApi.leaderboard', {
+  const { value: board } = await call('osuApi.leaderboard', {
     beatmapId: beatmap.beatmapId,
     mods: [],
     limit: LEADERBOARD_SIZE,
@@ -60,7 +60,7 @@ export async function fetchLeaderboard(md5: string): Promise<LeaderboardState> {
  * the website answered that it does not have is not told apart from one never asked for.
  */
 export async function peekLeaderboard(md5: string): Promise<LeaderboardState | null> {
-  const beatmap = await call('osuApi.beatmap', { md5, cachedOnly: true });
+  const beatmap = await call('osuApi.cachedBeatmap', { md5 });
   if (beatmap === null) return null;
   if (!WITH_LEADERBOARD.includes(beatmap.status)) return { kind: 'unranked', beatmap };
   const board = await call('osuApi.cachedLeaderboard', {
