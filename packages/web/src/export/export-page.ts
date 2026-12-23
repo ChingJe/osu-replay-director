@@ -19,11 +19,7 @@ import {
   MAX_EXPORT_WARNINGS,
   classicThemeWithAccent,
 } from '@ord/core';
-import type {
-  ExportPageApi,
-  ExportWork,
-  PeakLimitedLoudness,
-} from '@ord/core';
+import type { ExportPageApi, ExportWork, PeakLimitedLoudness } from '@ord/core';
 import { describeError } from '../messages.ts';
 import { logToApp } from '../page-log.ts';
 import { IpcCallError, bridge, call, onEvent } from '../ipc.ts';

@@ -375,7 +375,7 @@ describe('the rows a clip added, without the osu! API', () => {
   const rows = { edits: {}, added: [row('one', 'Player one'), row('two', 'Player two')] };
   const withRows: BoardQuery = { ...DEFAULT_BOARD_QUERY, rows };
 
-  it('are drawn and listed for that clip alone, also in the job; unticked, they are listed only', async () => {
+  it('are drawn and listed for that clip alone; unticked, they are listed only', async () => {
     const website = bridge({ more: { 'osuApi.status': () => ({ state: 'notConfigured' }) } });
     const fed = feed(website.ord);
     await fed.settled;

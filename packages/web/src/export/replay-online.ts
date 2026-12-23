@@ -24,10 +24,7 @@ export async function replayOnline(
   drawsPlace: CardPlaceJudge | undefined;
 }> {
   const { md5 } = beatmap;
-  const [replays, online] = await Promise.all([
-    call('library.listReplays', {}),
-    askApiUsable(),
-  ]);
+  const [replays, online] = await Promise.all([call('library.listReplays', {}), askApiUsable()]);
   const replay = replays.find((candidate) => candidate.id === replayId);
   const playerName = replay?.playerName ?? '';
   let drawsPlace: CardPlaceJudge | undefined;

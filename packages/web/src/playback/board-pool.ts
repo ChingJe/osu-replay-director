@@ -10,9 +10,6 @@
  * A board that takes its scores from Local or Both lists the library's replays of the difficulty
  * as well (`LocalRow`): they are read once for the play (the replay shown is not among them), asked
  * of no website, and shared by every clip that lists them.
- *
- * Where the website has no board, a clip that added rows of its own has one of those rows alone,
- * as a board of Local without a replay in the library.
  */
 
 import {
