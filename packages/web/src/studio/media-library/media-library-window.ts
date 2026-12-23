@@ -111,6 +111,7 @@ class LibraryWindow {
   #files: LibraryFile[] = [];
   /** The folder of the files is on a drive that is away: what is listed says nothing of them. */
   #away = false;
+  #closed = false;
   #usageProblem = false;
   #usage: AssetUsage[] = [];
   /** What the main process judges of the files nothing saved uses; null when it could not be read. */
@@ -128,6 +129,7 @@ class LibraryWindow {
       name: 'media-library',
       size: 'xl',
       onClose: () => {
+        this.#closed = true;
         window.clearTimeout(this.#usageTimer);
         for (const stop of this.#stops) stop();
         opened = false;
@@ -300,9 +302,16 @@ class LibraryWindow {
   }
 
   async #load(): Promise<void> {
-    const [away] = await Promise.all([filesAway(), refreshAssets()]);
-    this.#away = away;
+    void this.#readAway();
+    await refreshAssets();
     await this.#readUsage();
+  }
+
+  async #readAway(): Promise<void> {
+    const away = await filesAway();
+    if (this.#closed || away === this.#away) return;
+    this.#away = away;
+    this.#draw();
   }
 
   #readUsageLater(): void {

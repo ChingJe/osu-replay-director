@@ -131,10 +131,14 @@ describe('Library…', () => {
     const files = await inAssets();
     await openLibraryFromMedia(page);
     // Just imported, so kept for the first minutes: the list says so instead of calling it Unused.
-    expect(await page.locator(libraryFile(sha('spare.png'))).textContent()).toMatch(
-      /Kept \d+ more min/,
+    await untilValue(
+      () => page.locator(libraryFile(sha('spare.png'))).textContent(),
+      (text) => /Kept \d+ more min/.test(text ?? ''),
     );
-    expect(await page.locator(libraryFile(sha('shared.png'))).textContent()).toContain('1 project');
+    await untilValue(
+      () => page.locator(libraryFile(sha('shared.png'))).textContent(),
+      (text) => text?.includes('1 project') === true,
+    );
     // The search narrows the list.
     await page.fill('[data-library-search]', 'logo');
     await page.waitForSelector(libraryFile(sha('logo.png')));
