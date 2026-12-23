@@ -1,8 +1,4 @@
-/**
- * The edits of the values a clip shows in place of the data's (its player values, its beatmap
- * values): every clip owns its own, so an edit is made to the clips named and to no other; a clip
- * whose style does not show the field is left alone, and one with no value left has no key for them.
- */
+/** The edits of the values a clip shows in place of the data's (its player and its beatmap values). */
 
 import { copyData, firstProblem } from '../../field-checks.ts';
 import type { BoardOwner } from '../../scenes/stored-options.ts';
