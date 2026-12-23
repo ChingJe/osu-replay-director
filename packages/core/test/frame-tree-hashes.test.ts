@@ -7,8 +7,8 @@
  * snapshots keep only the outline of the nodes, so they cannot show that a change to how text is
  * shrunk left the pictures of the built-in themes as they were; these hashes can.
  *
- * The hashes are a file snapshot: `vitest -u` writes them again, which is only for a change that
- * is meant to alter the frames.
+ * The hashes are file snapshots, one for the horizontal styles and one for the vertical:
+ * `vitest -u` writes them again, which is only for a change that is meant to alter the frames.
  */
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
@@ -27,11 +27,22 @@ import { PACK_STATES, appliesTo, frameIn, spacedStandalonePacks } from './set-pa
 import { MEASURER } from './style-pack-run-fixtures.ts';
 
 /**
- * The sha256 of the recorded snapshot file (the test that uses it says why it is a literal).
- * Changing it means recording the frames again on purpose: the commit message that does so says
+ * The sha256 of each recorded snapshot file (the test that uses it says why it is a literal).
+ * Changing one means recording the frames again on purpose: the commit message that does so says
  * which frames changed and why.
  */
-const PINNED_DIGEST = '06e34b57a1c8d0cfd185602de362caa5f573df10f0b847ae486ce31780d020be';
+const PINNED = [
+  {
+    file: 'frame-tree-hashes.json',
+    vertical: false,
+    digest: 'cd7b7a8e81c4042ee35f92659bc2bb796e10b3f7dd4c1a31b00ba326c331136d',
+  },
+  {
+    file: 'frame-tree-hashes-vertical.json',
+    vertical: true,
+    digest: '03effbecfa68741e568ea660c7d85ec27f58f007e4cb1bd927e82172d8fa277f',
+  },
+] as const;
 
 /** The standalone styles are hashed below, in the two themes the layout presets give them. */
 const SPACED_STANDALONE = new Set(spacedStandalonePacks().map(({ manifest }) => manifest.id));
@@ -150,13 +161,17 @@ describe('the frame trees of the built-in styles in the themes of the built-in l
     }
   });
 
-  it('are the recorded ones', async () => {
-    const sorted = Object.fromEntries(Object.entries(found).sort(([a], [b]) => a.localeCompare(b)));
+  it.each(PINNED)('are the recorded ones of $file', async ({ file, vertical, digest }) => {
+    const sorted = Object.fromEntries(
+      Object.entries(found)
+        .filter(([key]) => /-vertical\|/u.test(key) === vertical)
+        .sort(([a], [b]) => a.localeCompare(b)),
+    );
     const text = `${JSON.stringify(sorted, null, 2)}\n`;
     // `vitest -u` rewrites a file snapshot without a word, which would turn "the frames did not
     // change" into "the frames are whatever they are now". The digest is pinned here as a literal,
     // so recording again fails until someone changes it on purpose and says why.
-    expect(createHash('sha256').update(text).digest('hex')).toBe(PINNED_DIGEST);
-    await expect(text).toMatchFileSnapshot('./__snapshots__/frame-tree-hashes.json');
+    expect(createHash('sha256').update(text).digest('hex')).toBe(digest);
+    await expect(text).toMatchFileSnapshot(`./__snapshots__/${file}`);
   });
 });
