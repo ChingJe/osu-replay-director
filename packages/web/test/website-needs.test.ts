@@ -146,6 +146,18 @@ describe('what a video draws of the website', () => {
     }
   });
 
+  it('counts what the fallback of a style that is gone draws, whatever its options were', () => {
+    for (const [type, off, field] of [
+      ['playerInfo', { ranks: false, country: false }, 'globalRank'],
+      ['playerCard', { facts: false }, 'accuracy'],
+    ] as const) {
+      const style = profileStyles.find((one) => one.type === type)!;
+      const clip = { ...typedClip(style), styleId: `gone:${type}.old`, options: off } as StyledClip;
+      delete clip.player![field];
+      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+    }
+  });
+
   it('needs nothing of a Player info with its ranks, country and picture off', () => {
     for (const style of playerInfoSets) {
       const clip = typedClip(style);

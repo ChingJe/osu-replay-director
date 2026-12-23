@@ -8,6 +8,7 @@ import {
   playerFieldsOf,
   readsBoard,
   readsPassRate,
+  resolveStoredOptions,
   resolveStyle,
   shownPictureReads,
   usesWebsite,
@@ -73,12 +74,14 @@ export function drawnClips(timeline: Readonly<Pick<EditTimeline, 'video'>>): Sty
   return styledClipsOf({ video }).filter((clip) => !clip.disabled);
 }
 
-function switchedOff(clip: StyledClip): ReadonlySet<Part> {
-  const { type, options } = ownerOf(clip);
-  const stored = options as Readonly<Record<string, unknown>>;
+function switchedOff(styles: StyleRegistry, clip: StyledClip): ReadonlySet<Part> {
+  const { type, styleId, options } = ownerOf(clip);
+  const { style, warning } = resolveStyle(styles, type, styleId);
+  if (style === null || warning !== null) return new Set();
+  const { values } = resolveStoredOptions(style, options);
   return new Set(
     Object.entries(SWITCHED[type] ?? {}).flatMap(([key, parts]) =>
-      stored[key] === false ? parts : [],
+      values[key] === false ? parts : [],
     ),
   );
 }
@@ -100,7 +103,7 @@ export function picturesOf(clip: StyledClip): { player: boolean; rows: boolean }
 
 /** The fields of the website's profile the picture of `clip` shows, typed over or not. */
 function shownProfileFields(styles: StyleRegistry, clip: StyledClip): PlayerField[] {
-  const off = switchedOff(clip);
+  const off = switchedOff(styles, clip);
   const pictures = pictureReadsOf(clip);
   return playerFieldsOf(styles, ownerOf(clip)).filter(
     (field) =>
@@ -146,7 +149,7 @@ function lacksBeatmapField(styles: StyleRegistry, card: SceneClip): boolean {
 /** The names a card's style reads of each of the player's best scores; none for another clip. */
 export function topPlayNames(styles: StyleRegistry, clip: StyledClip): readonly string[] {
   if (clip.kind !== 'scene' || clip.scene !== 'results') return [];
-  if (switchedOff(clip).has('topPlays')) return [];
+  if (switchedOff(styles, clip).has('topPlays')) return [];
   return resolveStyle(styles, 'results', clip.styleId).style?.reads?.items['online.topPlays'] ?? [];
 }
 
