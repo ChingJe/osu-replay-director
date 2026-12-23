@@ -38,6 +38,7 @@ import type {
   ExportLocal,
   GameEvent,
   LeaderboardOrder,
+  LeaderboardSource,
   LiveValues,
   OrdBridge,
   OsuBeatmap,
@@ -412,7 +413,7 @@ export class WidgetFeed {
    */
   rowsOf(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null {
     const sources = this.sources;
-    const board = sources?.boards(query) ?? null;
+    const board = this.listedBoard(query);
     return sources === null || board === null ? null : boardRows(board, sources);
   }
 
@@ -421,7 +422,11 @@ export class WidgetFeed {
    * where the scores have no pp to rank by; null while the board is not known.
    */
   orderOf(query: Readonly<BoardQuery>): LeaderboardOrder | null {
-    return this.sources?.boards(query)?.order ?? null;
+    return this.listedBoard(query)?.order ?? null;
+  }
+
+  private listedBoard(query: Readonly<BoardQuery>): LeaderboardSource | null {
+    return this.sources === null ? null : (this.pool?.listedFor(query) ?? null);
   }
 
   /** The boards of `queries` as an export job keeps them (see {@link BoardPool.exported}). */

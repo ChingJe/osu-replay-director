@@ -110,7 +110,8 @@ export interface LeaderboardSource {
  * The leaderboard the query names: the website's scores ranked as the query says, which every
  * clip that shows the play's place asks for with its own query. The same query gives the same
  * object while the scores are the same; null without a leaderboard (no API, a beatmap that is not
- * ranked, the answers not in yet).
+ * ranked, the answers not in yet). A query with ticked rows of the clip's own has a board of those
+ * where the website has none.
  */
 export type BoardLookup = (query: Readonly<BoardQuery>) => LeaderboardSource | null;
 

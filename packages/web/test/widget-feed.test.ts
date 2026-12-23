@@ -21,6 +21,7 @@ import {
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type {
+  AddedRow,
   BoardQuery,
   ExportBoard,
   ExportLocal,
@@ -358,6 +359,40 @@ describe('a job’s online data', () => {
       if (clip.type === 'playerInfo') clip.disabled = true;
     }
     expect(drawnAvatars(online, cards)).toEqual([online.avatars[0]]);
+  });
+});
+
+describe('the rows a clip added, without the osu! API', () => {
+  const row = (id: string, name: string): AddedRow => ({
+    id,
+    name,
+    score: 1000,
+    accuracy: 0.9,
+    combo: 1,
+    mods: '',
+    pp: 10,
+  });
+  const rows = { edits: {}, added: [row('one', 'Player one'), row('two', 'Player two')] };
+  const withRows: BoardQuery = { ...DEFAULT_BOARD_QUERY, rows };
+
+  it('are drawn and listed for that clip alone, also in the job; unticked, they are listed only', async () => {
+    const website = bridge({ more: { 'osuApi.status': () => ({ state: 'notConfigured' }) } });
+    const fed = feed(website.ord);
+    await fed.settled;
+    const names = (query: BoardQuery) => fed.rowsOf(query)?.map((entry) => entry.row.username);
+    expect(names(withRows)).toEqual(['Player one', 'Player two']);
+    expect(fed.sources!.boards(withRows)).not.toBeNull();
+    expect(fed.sources!.boards(DEFAULT_BOARD_QUERY)).toBeNull();
+    expect(fed.rowsOf(DEFAULT_BOARD_QUERY)).toBeNull();
+
+    const off = { 'a:one': { shown: false }, 'a:two': { shown: false } };
+    const unticked: BoardQuery = { ...withRows, rows: { ...rows, edits: off } };
+    expect(fed.sources!.boards(unticked)).toBeNull();
+    expect(names(unticked)).toEqual(['Player one', 'Player two']);
+    expect(fed.orderOf(unticked)).toBe(fed.orderOf(withRows));
+    expect(website.channels().filter((channel) => channel.startsWith('osuApi.'))).toEqual([
+      'osuApi.status',
+    ]);
   });
 });
 

@@ -82,7 +82,7 @@ describe('a picture chosen while something else changed', () => {
   });
 
   it('leaves the country typed for the thumbnail', async () => {
-    let player: ThumbnailDesign['player'] = undefined;
+    let player: ThumbnailDesign['player'] ;
     const { files, choose } = chooser();
     const config: DataPanelConfig = {
       sourceLabel: () => null,
