@@ -36,6 +36,11 @@ export async function keepCopy(
   }
 }
 
+/** The name of the file that a copy named `name` was kept of; null for any other name. */
+export function asideOriginal(name: string): string | null {
+  return /^(.+)\.(?:damaged|newer|unreadable)(?:-[1-9]\d*)?$/.exec(name)?.[1] ?? null;
+}
+
 /** Renames `file` to the first free `.damaged` name; resolves to that name. */
 export async function setAside(file: string): Promise<string> {
   for (let n = 1; ; n++) {

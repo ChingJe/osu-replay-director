@@ -1,10 +1,9 @@
 import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { dataPaths } from '../data-dir.ts';
 import { folderContains } from '../inside.ts';
 import type { DetectHost } from './detect.ts';
-import { caseInsensitiveAt, insideAny, realPathOrGiven, sameFolder } from './folder-overlap.ts';
+import { insideAny, realPathOrGiven, sameFolder } from './folder-overlap.ts';
 import { libraryPlaces } from './library-places.ts';
 import { within } from './questions.ts';
 import type { LocalSourceSettings } from './settings.ts';
@@ -92,28 +91,22 @@ async function isSongsNow(folder: string): Promise<boolean> {
   return (await within(looksLikeSongs(folder), ANSWER_LIMIT_MS, true)) === true;
 }
 
+async function isAnyOf(folders: readonly string[], folder: string): Promise<boolean> {
+  for (const each of folders) if (await sameFolder(each, folder)) return true;
+  return false;
+}
+
 /**
- * A Songs folder in the library folder `library`, remembered (`known`) or not: moving the library
- * would take it from its osu!. The folders the library made itself are none, whatever they hold.
+ * A remembered (`known`) Songs folder within the library's own folders `own`. Those folders
+ * themselves are none, whatever they hold.
  */
 export async function songsWithin(
-  library: string,
+  own: readonly string[],
   known: readonly string[],
 ): Promise<string | null> {
-  const real = await realPathOrGiven(library);
-  const ignoresCase = await caseInsensitiveAt(real);
-  const { root: _, ...made } = dataPaths(real);
-  const isOwn = (folder: string): boolean =>
-    Object.values(made).some(
-      (own) => folderContains(own, folder, ignoresCase) && folderContains(folder, own, ignoresCase),
-    );
-  const remembered = known.filter((folder) => folderContains(real, folder, ignoresCase));
-  const entries = await listed(real);
-  const beside = Array.isArray(entries)
-    ? entries.filter((entry) => entry.isDirectory()).map(({ name }) => path.join(real, name))
-    : [];
-  for (const folder of [...remembered, ...beside]) {
-    if (!isOwn(folder) && (await isSongsNow(folder))) return folder;
+  for (const songs of known) {
+    if (!(await insideAny(own, songs)) || (await isAnyOf(own, songs))) continue;
+    if (await isSongsNow(songs)) return songs;
   }
   return null;
 }
