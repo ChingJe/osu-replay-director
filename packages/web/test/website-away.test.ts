@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_BOARD_QUERY,
+  checkExportJob,
   createGame,
   createRules,
   parseBeatmap,
@@ -12,6 +13,7 @@ import {
   recordPlay,
 } from '@ord/core';
 import type { BoardQuery, CardPlaceJudge, OsuBeatmap, Replay } from '@ord/core';
+import { sampleReplayJob } from '../../../test-support/export-job.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import {
   bridgeTo,
@@ -214,6 +216,30 @@ describe('a play whose kept data of the website has expired', () => {
     // All of it is fresh: asking again sends nothing.
     await feed.askAgain();
     expect(website.apiRequests().length - before).toBe(4);
+  });
+});
+
+describe('a leaderboard the website is asked for', () => {
+  const combos = ['DT'];
+  const filtered: BoardQuery = { ...HIDDEN, mods: { ...HIDDEN.mods, combos, hd: true } };
+
+  it('sends its requests once: a play opened again has what the API client keeps', async () => {
+    const { website } = app;
+    const boards = clipBoards([filtered]);
+    await playView({ boards });
+    expect(website.apiRequests().filter((request) => request.includes('/scores?'))).toHaveLength(4);
+    const before = website.sent.length;
+    const { feed } = await playView({ boards });
+    expect(feed.reads!.boards.map((read) => read?.state)).toEqual(Array(4).fill('fresh'));
+    expect(website.sent.length).toBe(before);
+  });
+
+  it('is in a job without its scores when it could not be had, and the job is a valid one', async () => {
+    app.website.on('GET /beatmaps/9000001/scores', { status: 503, json: {} });
+    const online = await exported(await playView());
+    expect(online.beatmap).not.toBeNull();
+    expect(online.boards).toMatchObject([{ scores: null }]);
+    expect(checkExportJob({ ...sampleReplayJob(), online })).toBeNull();
   });
 });
 
