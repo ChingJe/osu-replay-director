@@ -188,6 +188,7 @@ function player(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
           height,
           y: 51,
           size: 36,
+          ink: INK,
           globe: { radius: 13, line: 3, gap: 9 },
           edge: { width: shape.edge - 1, colour: shape.edgeColour },
         }),
