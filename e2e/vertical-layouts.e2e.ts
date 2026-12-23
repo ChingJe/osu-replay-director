@@ -1,5 +1,5 @@
 // Layout presets and styles for the two shapes of video, on a synthetic map played by Auto.
-// Nothing in the interface makes a vertical project yet, so its file is written by hand.
+// The vertical project's file is written by hand, to start from a time line the test knows.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import {

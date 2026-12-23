@@ -119,6 +119,7 @@ if (__ORD_TEST_HOOKS__) {
     start: () => audioCapture?.startLevels('player-master'),
     stop: () => audioCapture?.stopLevels('player-master') ?? { rms: [], peak: [] },
   };
+  window.__ordTestToast = showToast;
   window.__ordTestFlush = async () => {
     await Promise.all([flushProjects(), flushPrefs()]);
   };
@@ -305,6 +306,7 @@ function showLibrary(show?: ProjectPlay, importTokens?: readonly string[]): void
         request.projectId,
         request.replay,
         request.openStudio,
+        request.newVertical,
       );
     },
   });
@@ -319,6 +321,7 @@ function showPlayback(
   projectId: string | undefined,
   replay: ReplayInfo | null,
   openStudio: boolean,
+  newVertical: boolean,
 ): void {
   dispose();
   // Created (or resumed) from the click that starts the playback, which lets it run.
@@ -330,6 +333,7 @@ function showPlayback(
     beatmapMd5,
     projectId,
     openStudio,
+    newVertical,
     auto: prefs.auto,
     showHit300: prefs.showHit300,
     playback: prefs.playback,

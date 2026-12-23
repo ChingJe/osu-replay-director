@@ -77,6 +77,7 @@ export class LibrarySelection {
     replay: IndexedReplay | null = null,
     projectId?: string,
     openStudio = false,
+    newVertical = false,
   ): void {
     const { data, state, options } = this.#lib;
     const target = difficulty ?? selectedDifficulty(data.beatmaps, state.selection);
@@ -89,6 +90,7 @@ export class LibrarySelection {
       beatmapMd5: info.md5,
       projectId,
       openStudio,
+      newVertical,
       replay: replay?.info ?? null,
     });
   }
@@ -98,10 +100,16 @@ export class LibrarySelection {
     this.play(replay.difficulty, replay);
   }
 
-  /** Opens the replay's play with the studio open, on the version of its project saved last. */
+  /** Opens the replay's play with the studio open, on the version it opens with. */
   openReplayInStudio(replay: IndexedReplay): void {
     if (replay.difficulty === null) return;
     this.play(replay.difficulty, replay, undefined, true);
+  }
+
+  /** Opens the vertical version `id` of the replay in the studio; null: asks there how to make one. */
+  openVerticalVersion(replay: IndexedReplay, id: string | null): void {
+    if (replay.difficulty === null) return;
+    this.play(replay.difficulty, replay, id ?? undefined, true, id === null);
   }
 
   clearFilters(): void {

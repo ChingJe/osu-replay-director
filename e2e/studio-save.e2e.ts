@@ -11,6 +11,7 @@ import { lastSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { quietFor } from './timing.ts';
 import { describeScreen, leaveToLibrary } from './screen-report.ts';
+import { expectReadableNotice, expectWholeBar, givingWidths } from './top-bar.ts';
 
 let launched: LaunchedApp | null = null;
 let page: Page;
@@ -125,6 +126,10 @@ describe('the save state in the header', () => {
         expect(bar.over, `${width} ${label}: the bar overflows`).toBe(false);
         expect(bar.title, `${width} ${label}: the title is still there`).toBe(0);
         expect(bar.name, `${width} ${label}: the name is gone`).toBeGreaterThan(30);
+        await expectWholeBar(page, `${width} ${label}`);
+        if (label === 'saved') {
+          expect(await page.getAttribute(chip, 'data-tip')).toMatch(/^Saved · just now\. /);
+        }
         await saveShot(page, `studio-save-bar-${width}-${label}`, {
           clip: { x: 0, y: 0, width, height: 44 },
         });
@@ -181,6 +186,17 @@ describe('the save state in the header', () => {
     await waitForState('failed', 10_000);
     expect(await text()).toBe('Save failed · Retry');
     await shot('studio-save-failed');
+    for (const [width, height] of [
+      [1280, 720],
+      [1536, 864],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expectWholeBar(page, `${width} failed`);
+      expect(await text()).toBe('Save failed · Retry');
+      await saveShot(page, `studio-save-bar-${width}-failed`, {
+        clip: { x: 0, y: 0, width, height: 44 },
+      });
+    }
     // Ctrl+S on a failure does not claim a save.
     await page.keyboard.press('Control+KeyS');
     // A quiet time: the chip must not turn to "saved" (a longer time is only safer).
@@ -190,6 +206,62 @@ describe('the save state in the header', () => {
     await page.locator(chip).click();
     await waitForState('saved', 10_000);
     expect(await text()).toBe('Saved · just now');
+  });
+
+  it('gives a notice no room of the controls, at any width and in any state', async () => {
+    if (process.platform === 'win32') return;
+    await open();
+    // Sixty notices are shown: none is waited for while it fades in.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const clear = () =>
+      page.evaluate(() => {
+        for (const toast of document.querySelectorAll('.toast')) toast.remove();
+      });
+    const showNotice = () =>
+      page.evaluate(() => {
+        window.__ordTestToast!(
+          '“Curves and marks” applied, scaled down to 56% and centred · the skin “Far Away” could not be read',
+          'warning',
+          { durationMs: 60_000, action: { label: 'Undo', run: () => undefined } },
+        );
+      });
+    const checkWidths = async (label: string) => {
+      for (const width of [1280, 1366, 1400, 1440, 1500, 1536, 1600, 1640, 1760, 1920]) {
+        const what = `${width} ${label}`;
+        await page.setViewportSize({ width, height: 864 });
+        await clear();
+        await expectWholeBar(page, what);
+        const without = await givingWidths(page);
+        await showNotice();
+        await expectReadableNotice(page, what);
+        await expectWholeBar(page, `${what}, with a notice`);
+        expect(await givingWidths(page), `${what}: the widths with a notice`).toEqual(without);
+        if ([1280, 1536, 1920].includes(width)) {
+          await saveShot(page, `studio-save-notice-${width}-${label}`, {
+            clip: { x: 0, y: 0, width, height: 60 },
+          });
+        }
+      }
+      await clear();
+      await page.setViewportSize({ width: 1920, height: 1080 });
+    };
+    await checkWidths('draft');
+    await page.keyboard.press('Control+KeyS');
+    await waitForState('saved', 10_000);
+    await checkWidths('saved');
+    await chmod(path.join(launched!.dataDir, 'projects'), 0o500);
+    await edit();
+    await waitForState('failed', 10_000);
+    await checkWidths('failed');
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.click('[data-studio] button[data-help="studio"]');
+    await page.click('[data-help-manual="studio"]');
+    await page.waitForSelector('body[data-manual="open"]');
+    await showNotice();
+    await expectReadableNotice(page, '1280 failed, beside the manual');
+    await saveShot(page, 'studio-save-notice-manual', {
+      clip: { x: 0, y: 0, width: 1280, height: 60 },
+    });
   });
 
   it('opens as an unsaved draft when its file was deleted on disk while it was not open', async () => {

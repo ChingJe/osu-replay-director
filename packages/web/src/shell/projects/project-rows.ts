@@ -1,3 +1,4 @@
+import { shapeOfVersion } from '@ord/core';
 import type { ProjectSummary } from '@ord/core';
 import { el } from '../../dom.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
@@ -7,6 +8,7 @@ import { attachDropdown } from '../../ui/dropdown.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { icon } from '../../ui/icons.ts';
 import { formatLength } from '../screen/library-model.ts';
+import type { versionTag } from './projects-model.ts';
 
 /** A box of the list, with the space around it that ticks it too; `mark` is an attribute to find it by. */
 export function pickBox(mark: string, label: string, tabStop: boolean): HTMLElement {
@@ -20,6 +22,10 @@ export function pickBox(mark: string, label: string, tabStop: boolean): HTMLElem
       },
     }),
   ]);
+}
+
+function shapeMark(): HTMLElement {
+  return el('span', { class: 'tag tag--shape', text: '9:16', attrs: { 'data-tag': 'vertical' } });
 }
 
 function menuCell(project: ProjectSummary, items: readonly DropdownItem[]): HTMLElement {
@@ -56,8 +62,7 @@ function rowOf(
 
 export interface VersionRow {
   readonly state: 'ready' | 'damaged' | 'missing';
-  /** It is the one of several versions that was saved last. */
-  readonly last: boolean;
+  readonly tag: ReturnType<typeof versionTag>;
   readonly art: HTMLElement;
   readonly menu: readonly DropdownItem[];
   onOpen(): void;
@@ -65,6 +70,7 @@ export interface VersionRow {
 
 export function versionRow(project: ProjectSummary, options: VersionRow): HTMLElement {
   const meta = project.meta!;
+  const { tag } = options;
   const open = el(
     'button',
     { class: 'btn btn--sm', attrs: { type: 'button', 'data-action': 'open-project' } },
@@ -78,13 +84,10 @@ export function versionRow(project: ProjectSummary, options: VersionRow): HTMLEl
     el('span', { class: 'project-row__title', attrs: { role: 'gridcell' } }, [
       el('span', { class: 'project-row__name' }, [
         el('b', { text: meta.name }),
-        options.last
-          ? el('span', {
-              class: 'tag',
-              text: 'Last edited · opens by default',
-              attrs: { 'data-tag': 'last-edited' },
-            })
-          : null,
+        shapeOfVersion(project) === 'vertical' ? shapeMark() : null,
+        tag === null
+          ? null
+          : el('span', { class: 'tag', text: tag.text, attrs: { 'data-tag': tag.name } }),
       ]),
       el('span', { class: 'faint', text: plural(meta.mediaCount, 'media item') }),
     ]),

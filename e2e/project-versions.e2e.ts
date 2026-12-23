@@ -13,6 +13,7 @@ import { addElement, openAutoStudio, playerJob } from './studio-elements.ts';
 import { saveShot } from './shots.ts';
 import { quietFor, untilValue } from './timing.ts';
 import { leaveToLibrary } from './screen-report.ts';
+import { expectWholeBar } from './top-bar.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 300;
@@ -464,12 +465,7 @@ describe('the versions of a play', () => {
       { width: 1280, height: 720 },
     ]) {
       await shot(`header-${size.width}`, size);
-      const box = await page.locator('.playback-top').evaluate((node) => ({
-        over: node.scrollWidth > node.clientWidth + 1,
-        name: (node.querySelector('[data-studio="project-name"]') as HTMLElement).clientWidth,
-      }));
-      expect(box.over, `${size.width}: the top bar overflows`).toBe(false);
-      expect(box.name).toBeGreaterThan(20);
+      await expectWholeBar(page, `${size.width}`);
     }
   });
 

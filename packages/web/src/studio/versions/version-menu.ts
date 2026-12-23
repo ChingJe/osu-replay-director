@@ -150,7 +150,7 @@ export class VersionMenu {
           [el('span', { class: 'menu__label', text: 'Show all versions in Library › Projects' })],
           () => this.o.showInProjects(),
         ),
-        'Opening this replay again opens the version edited last.',
+        'Opening this replay again opens the 16:9 version edited last, or the 9:16 one when there is no 16:9 version.',
       ),
     ]);
     const close = (): void => {
