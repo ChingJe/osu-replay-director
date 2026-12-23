@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { deflateSync } from 'node:zlib';
-import { IMAGE_LIMITS, animationFrameAt, frameDuration } from '../src/images/image-info.ts';
+import {
+  IMAGE_LIMITS,
+  SCALED_IMAGE_SIDE,
+  animationFrameAt,
+  frameDuration,
+} from '../src/images/image-info.ts';
 import { pngScanlines } from '../src/images/png.ts';
 import { imageSizeProblem, probeImage, readImage } from '../src/images/probe.ts';
 import {
@@ -346,6 +351,17 @@ describe('imageSizeProblem', () => {
     expect(imageSizeProblem(statingSize(png, 8193, 1))).toMatch(/8192 pixels a side/);
     expect(imageSizeProblem(statingSize(png, 8000, 8000))).toMatch(/million pixels/);
     expect(imageSizeProblem(statingSize(png, 0, 5))).toMatch(/no pixels/);
+  });
+
+  it('takes a longer side where it is asked to, and holds every other limit', () => {
+    const png = solidPng(4, 4, RED);
+    const problem = (width: number, height: number): string | null =>
+      imageSizeProblem(statingSize(png, width, height), SCALED_IMAGE_SIDE);
+    expect(problem(10_240, 855)).toBeNull();
+    expect(problem(1, SCALED_IMAGE_SIDE)).toBeNull();
+    expect(problem(SCALED_IMAGE_SIDE + 1, 1)).toMatch(/32767 pixels a side/);
+    expect(problem(10_000, 4001)).toMatch(/million pixels/);
+    expect(problem(0, 5)).toMatch(/no pixels/);
   });
 
   it('does not refuse a PNG that only has a wrong checksum, which browsers show', () => {

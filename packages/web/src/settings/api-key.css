@@ -1,0 +1,151 @@
+/* The text and the animation side by side; the animation goes under the text when it is narrow. */
+.setting-wizard__guide {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: stretch;
+  gap: var(--space-4) var(--space-5);
+}
+
+.setting-wizard__text {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.key-steps {
+  flex: 1 1 320px;
+  min-width: 0;
+  max-width: 440px;
+  align-self: flex-start;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.key-steps__picture > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.key-steps__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.key-steps__caption {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: center;
+  /* Room for the longest caption, so that nothing below moves as they change. */
+  min-height: 2lh;
+  min-width: 0;
+  font-size: var(--text-sm);
+}
+
+.key-steps__steps {
+  display: flex;
+}
+
+/* The dot is small; what takes the press is not. */
+.key-steps__step {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: var(--control-sm);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.key-steps__step::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+}
+
+.key-steps__step:hover::before {
+  background: var(--color-text-2);
+}
+
+.key-steps__step[aria-current='step']::before {
+  background: var(--color-accent);
+}
+
+/* What the osu! API adds, in pictures. */
+.api-adds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.api-adds figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.api-adds figcaption {
+  margin-top: var(--space-1-5);
+  font-size: var(--text-sm);
+  color: var(--color-text-2);
+}
+
+.api-adds__picture {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-stage);
+}
+
+.api-adds__picture > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.api-adds__link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: var(--space-1-5);
+  height: 100%;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-field);
+  font-size: var(--text-sm);
+}
+
+.api-adds__field,
+.api-adds__score {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.api-adds__field {
+  align-self: stretch;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-control);
+  font-size: var(--text-xs);
+}
+
+.api-adds__button {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: var(--color-accent-fill);
+  color: var(--color-text-on-fill);
+}

@@ -4,7 +4,7 @@ import type { EditTimeline, StoryboardClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { solidPng } from '../test-support/images.ts';
+import { makePng, solidPng } from '../test-support/images.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
   comparePreviewWithExport,
@@ -34,6 +34,10 @@ const OSB = [
   ' F,0,0,40000,0,0',
   ' T,HitSound',
   '  F,0,0,200,1,0',
+  '//Storyboard Layer 2 (Foreground)',
+  'Sprite,Foreground,Centre,"wide.png",320,400',
+  ' F,0,17000,17900,1',
+  ' V,0,17000,,0.06,5',
   '',
 ].join('\n');
 
@@ -65,6 +69,17 @@ const BLUE = { x: 240 + Math.round(-60 * 2.25), y: Math.round(100 * 2.25) };
 /** Where the centre of the turning green square is: (320, 40) of the plane, in the 4:3 area or the 16:9 frame alike. */
 const GREEN = { x: 240 + Math.round(320 * 2.25), y: Math.round(40 * 2.25) };
 
+/** A 10,000 x 8 picture, longer than some GPUs take: yellow, its last tenth blue. */
+const WIDE_PICTURE = makePng(10_000, 8, (x) => (x < 9000 ? [255, 255, 0, 255] : [0, 0, 255, 255]));
+
+/** The wide picture in the frame: 600 x 40 units of the plane around (320, 400). */
+const WIDE = {
+  left: 240 + 20 * 2.25,
+  right: 240 + 620 * 2.25,
+  top: 380 * 2.25,
+  bottom: 420 * 2.25,
+};
+
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap(
     async () => {},
@@ -77,6 +92,7 @@ beforeAll(async () => {
         { name: 'red.png', data: solidPng(64, 64, [255, 0, 0, 255]) },
         { name: 'green.png', data: solidPng(64, 64, [0, 255, 0, 255]) },
         { name: 'blue.png', data: solidPng(64, 64, [0, 0, 255, 255]) },
+        { name: 'wide.png', data: WIDE_PICTURE },
       ],
       general: { EpilepsyWarning: 1 },
     },
@@ -197,12 +213,49 @@ describeWithFfmpeg('the beatmap storyboard clip', () => {
         { name: 'square after a hit', at: 1050 },
         { name: 'square before a hit', at: 950 },
         { name: 'red square gone', at: 10_700 },
+        { name: 'wide picture', at: 11_400 },
       ],
     };
     const { unequal } = await comparePreviewWithExport(page, from, comparison);
     expect(unequal).toEqual([]);
     expect(render.errors).toEqual([]);
   }, 900_000);
+
+  it('draws a picture of 10,000 pixels across whole and at its own size', async () => {
+    const saved = (await savedProject(page)).project.timeline.video;
+    await reopen((timeline) => {
+      for (const track of timeline.video)
+        if (!track.clips.some((c) => c.kind === 'storyboard')) track.disabled = true;
+      clipsOf(timeline)[0]!.frame = '16:9';
+      clipsOf(timeline)[0]!.dim = 0;
+    });
+    try {
+      const [clip] = clipsOf((await savedProject(page)).project.timeline);
+      const shown = await previewPixels(page, videoTimeOf(clip!, 17_400));
+      const inset = 8;
+      const middle = (WIDE.top + WIDE.bottom) / 2;
+      for (const y of [WIDE.top + inset, middle, WIDE.bottom - inset]) {
+        const [r, g, b] = pixel(shown, WIDE.left + inset, y);
+        expect(Math.min(r, g), `left end, row ${y}: ${[r, g, b]}`).toBeGreaterThan(200);
+        expect(b).toBeLessThan(60);
+      }
+      const end = pixel(shown, WIDE.right - inset, middle);
+      expect(end[2], `right end: ${end}`).toBeGreaterThan(200);
+      expect(end[0]).toBeLessThan(60);
+      for (const [x, y] of [
+        [WIDE.left - inset, middle],
+        [WIDE.right + inset, middle],
+        [WIDE.left + inset, WIDE.top - inset],
+        [WIDE.left + inset, WIDE.bottom + inset],
+      ] as const) {
+        expect(Math.max(...pixel(shown, x, y)), `outside at ${x}, ${y}`).toBeLessThan(30);
+      }
+    } finally {
+      await reopen((timeline) => {
+        timeline.video = saved;
+      });
+    }
+  }, 300_000);
 
   it('gives every clip its own Dim', async () => {
     await reopen((timeline) => {

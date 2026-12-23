@@ -1,0 +1,107 @@
+/** The edits of the values a clip shows in place of the data's (its player and its beatmap values). */
+
+import { copyData, firstProblem } from '../../field-checks.ts';
+import type { BoardOwner } from '../../scenes/stored-options.ts';
+import type { StyleRegistry } from '../../styles/registry.ts';
+import type { ElementClip, SceneClip } from '../edit-timeline.ts';
+import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
+import type { Draft } from './draft.ts';
+
+export type OwnValuesClip = ElementClip | SceneClip;
+
+/** One set of values: where a clip stores it and what its fields are. */
+export interface OwnValuesKind<F extends string> {
+  /** The clip's key, also what the refusals call the set. */
+  readonly key: 'player' | 'beatmap';
+  readonly fields: readonly F[];
+  /** What each field is called in the history's labels and the refusals. */
+  readonly labels: Readonly<Record<F, string>>;
+  /** Throws `Invalid` unless its argument is a set of values that may be stored. */
+  readonly check: (value: unknown, path: string) => void;
+  readonly shownBy: (styles: StyleRegistry, owner: BoardOwner) => readonly F[];
+}
+
+function ownClip(draft: Draft, kind: { readonly key: string }, id: string): OwnValuesClip {
+  const { clip } = placeOf(draft, id);
+  if (clip.kind !== 'element' && clip.kind !== 'scene') {
+    refuse(`${clipName(clip)} shows no ${kind.key}`);
+  }
+  return clip;
+}
+
+function subject(clips: readonly OwnValuesClip[]): string {
+  return clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips`;
+}
+
+const valuesOf = (clip: OwnValuesClip, key: 'player' | 'beatmap'): Record<string, unknown> => ({
+  ...copyData((clip as unknown as Record<string, object | undefined>)[key] ?? {}),
+});
+
+function store(
+  clip: OwnValuesClip,
+  key: 'player' | 'beatmap',
+  values: Record<string, unknown>,
+): void {
+  const target = clip as unknown as Record<string, unknown>;
+  if (Object.keys(values).length === 0) delete target[key];
+  else target[key] = values;
+}
+
+/**
+ * Sets `field` of each clip in `values` to the value given for it, on the clips whose style shows
+ * it. Refuses when none does, or a value is not one the field takes. Gives what was changed, in
+ * words.
+ */
+export function setOwnValues<F extends string>(
+  draft: Draft,
+  kind: OwnValuesKind<F>,
+  field: F,
+  values: ReadonlyMap<string, unknown>,
+): string {
+  if (!kind.fields.includes(field)) refuse(`There is no ${kind.key} value ${field}`);
+  for (const value of new Set(values.values())) {
+    const problem = firstProblem(() => kind.check({ [field]: value }, field));
+    if (problem !== null) refuse(`Not a valid value: ${problem}`);
+  }
+  const clips = listed(draft, [...values.keys()]).map((id) => ownClip(draft, kind, id));
+  const shown = clips.filter((clip) =>
+    kind
+      .shownBy(draft.ctx.styles, {
+        type: clip.kind === 'scene' ? clip.scene : clip.type,
+        styleId: clip.styleId,
+        options: clip.options,
+      })
+      .includes(field),
+  );
+  if (shown.length === 0) refuse(`${subject(clips)} does not show a ${kind.labels[field]}`);
+  for (const clip of shown) {
+    touch(draft, clip.id);
+    store(clip, kind.key, {
+      ...valuesOf(clip, kind.key),
+      [field]: copyData(values.get(clip.id)),
+    });
+  }
+  return subject(shown);
+}
+
+/** Puts `fields` back to the data's on `ids`; refuses when none has a value there. Gives what was changed, in words. */
+export function resetOwnValues<F extends string>(
+  draft: Draft,
+  kind: OwnValuesKind<F>,
+  ids: readonly string[],
+  fields: readonly F[],
+): string {
+  const clips = listed(draft, [...ids]).map((id) => ownClip(draft, kind, id));
+  const own = clips.filter((clip) => {
+    const values = valuesOf(clip, kind.key);
+    return fields.some((field) => Object.hasOwn(values, field));
+  });
+  if (own.length === 0) refuse(`${subject(clips)} has no ${kind.key} value of its own`);
+  for (const clip of own) {
+    touch(draft, clip.id);
+    const kept = valuesOf(clip, kind.key);
+    for (const field of fields) delete kept[field];
+    store(clip, kind.key, kept);
+  }
+  return subject(own);
+}

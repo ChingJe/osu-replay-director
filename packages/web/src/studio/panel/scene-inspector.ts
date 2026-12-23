@@ -17,6 +17,7 @@ import { infoRow, withTip } from './parts.ts';
 import type { PanelContext } from './context.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
 import { lookEdits, themeEdits } from './look-edits.ts';
+import { clipBeatmapRows } from './beatmap-data.ts';
 import { clipBoardDataRows } from './board-data.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
@@ -152,6 +153,7 @@ export function sceneRows(
     ...sourceRows(ctx, [clip]),
     ...cardBehindRows(ctx.state, [clip]),
     ...cardStyleRows(ctx, [clip]),
+    ...clipBeatmapRows(ctx, [clip]),
     ...clipTopPlayRows(ctx, [clip]),
     ...clipPlayerRows(ctx, [clip]),
   ];

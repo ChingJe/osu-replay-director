@@ -48,6 +48,7 @@ import {
   editTimelineProblem,
   fitTimelineToPlayWithMap,
   settleTimelineRounding,
+  dropUnreadBeatmapValues,
   settleTimelineTransitions,
   timelineAssets,
   timelineEnd,
@@ -437,12 +438,17 @@ function storedTimelineProblem(stored: EditTimeline): string | null {
   return editTimelineProblem(stored, { looks: 'stored', assets });
 }
 
-/** Files of earlier versions hold rounding errors, and transitions of clips that were removed. */
+/**
+ * Files of earlier versions hold rounding errors, and transitions of clips that were removed; a
+ * file of another version or edited by hand, beatmap values this one does not read.
+ */
 function usableTimeline(stored: EditTimeline): EditTimeline {
   const problem = storedTimelineProblem(stored);
   if (problem === null) return stored;
   const settled = structuredClone(stored);
+  let unread: string[];
   try {
+    unread = dropUnreadBeatmapValues(settled);
     settleTimelineRounding(settled);
     settleTimelineTransitions(settled);
   } catch (error) {
@@ -450,6 +456,13 @@ function usableTimeline(stored: EditTimeline): EditTimeline {
     throw error;
   }
   if (storedTimelineProblem(settled) !== null) throw new RangeError(problem);
+  if (unread.length > 0) {
+    logToApp(
+      'warn',
+      'Beatmap values of a stored project that could not be read were left out.',
+      unread.join('\n'),
+    );
+  }
   const kept = new Set(settled.video.flatMap((track) => track.transitions.map(({ id }) => id)));
   const dropped = stored.video.flatMap((t) => t.transitions).filter(({ id }) => !kept.has(id));
   if (dropped.length > 0) {

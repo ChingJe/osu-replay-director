@@ -98,6 +98,7 @@ export class PlaceCheck {
       // The place is replaced in every frame, so a typed one decides nothing.
       own.player === undefined ? null : { ...own.player, place: undefined },
       own.topPlays ?? null,
+      own.beatmap ?? null,
     ]);
     let answer = this.answers.get(key);
     if (answer === undefined) {

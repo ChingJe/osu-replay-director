@@ -265,6 +265,7 @@ export class PreviewRenderer {
       scenePackOf(look.styleId)?.sha256 ?? null,
       own.player ?? null,
       own.topPlays ?? null,
+      own.beatmap ?? null,
       scenes?.avatarUrl ?? null,
       // The data's text goes after the list, not in it, where it would be escaped a second time.
     ]).concat('\n', scenes === null ? '' : this.dataTexts.of(this.cardData(scenes, kind, look)));

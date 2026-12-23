@@ -124,7 +124,8 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Connecting the osu! API',
     [
       'The osu! API is optional. It lets the app show online leaderboards, open score links, download replays and show the pictures of players and beatmaps. Everything else works without it.',
-      'It uses an OAuth application you create yourself on the osu! website (Account settings → OAuth → New OAuth Application): its client id and secret are yours, and so is its rate limit. The Application Callback URL can stay empty; if the website asks for one, enter http://localhost.',
+      'It uses an OAuth application of your own, so its client id and secret are yours, and so is its rate limit. Open the osu! account settings and, under OAuth, press New OAuth Application. Any name will do; leave Application Callback URLs empty.',
+      'Press Show client secret and copy the Client ID and the Client Secret. The website shows the secret only right after registering; if you missed it, press Reset client secret there.',
       'The secret is tested before anything is saved, then kept in the system’s keychain (Windows data protection or the Linux secret store, GNOME Keyring or KWallet), never in a plain file.',
     ],
     ['oauth', 'client id', 'secret', 'callback', 'token', 'keychain', 'online', 'leaderboard'],
@@ -134,7 +135,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'Keeping the client secret safe',
     [
       'Treat the secret like a password: anyone who has it can use the osu! API in your name, and if they misuse it, your osu! account can be restricted.',
-      'The app keeps it on this computer only, encrypted by the system, and sends it only to osu.ppy.sh to get a token. If it leaks, reset the Client Secret on the osu! website, then Remove it here and connect again.',
+      'The app keeps it on this computer only, encrypted by the system, and sends it only to osu.ppy.sh to get a token. If it leaks, press Reset client secret on the osu! website, then Remove it here and connect again.',
     ],
     ['secret', 'leak', 'password', 'encrypted', 'keychain', 'reset', 'remove', 'safe'],
   ),
