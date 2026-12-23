@@ -1,13 +1,14 @@
 /**
  * How large the optional styles of the sets write: no text drawn under 11 px high, the size of
- * the smallest text of Arc's HUD, in the box the built-in layout preset gives the element. A
- * text's height is its size times the scales of the groups it is in and its own (the scale a pack
- * that fills its box is drawn at is one of them), and times the scale the renderer draws a pack
- * that scales with its box at. The sets' own styles are not held to it: some of their boards and
- * mods write smaller in a crowded state, and a style that draws one of them (the rank chase draws
- * the set's board) is held only for what it adds.
+ * the smallest text of Arc's HUD (the histograms of `SMALLER` go lower), in the box the built-in
+ * layout preset gives the element. A text's height is its size times the scales of the groups it is
+ * in and its own (the scale a pack that fills its box is drawn at is one of them), and times the
+ * scale the renderer draws a pack that scales with its box at. The sets' own styles are not held to
+ * it: some of their boards and mods write smaller in a crowded state, and a style that draws one of
+ * them (the rank chase draws the set's board) is held only for what it adds.
  */
 import { describe, expect, it } from 'vitest';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { LAYOUT_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import { setManifests, variantManifests } from '../src/style-packs/builtin/sets/index.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
@@ -17,6 +18,13 @@ import { CHECKED_SETS, PACK_STATES, appliesTo, frameIn } from './set-pack-states
 
 /** The smallest text of Arc's HUD, px of the 1920 by 1080 frame. */
 const SMALLEST = 11;
+
+/** The styles whose names of the counts are smaller, px, so that a four-digit count fits beside them. */
+const SMALLER: Readonly<Record<string, number>> = {
+  'builtin:hitError.riso-histogram': 10,
+  'builtin:hitError.arcade-histogram': 10.5,
+  'builtin:hitError.visor-histogram': 10.8,
+};
 
 /** Each text of `nodes` that writes something, with the height it is drawn at. */
 function textHeights(nodes: readonly FrameNode[], scale = 1): { text: string; height: number }[] {
@@ -29,8 +37,12 @@ function textHeights(nodes: readonly FrameNode[], scale = 1): { text: string; he
   });
 }
 
-/** The texts `manifest` draws under `SMALLEST` px in every state, in the preset's box. */
-function smallTexts(manifest: StylePackManifest, theme: Readonly<ComponentTheme>): string[] {
+/** The texts `manifest` draws under `least` px in every state, in the preset's box. */
+function smallTexts(
+  manifest: StylePackManifest,
+  theme: Readonly<ComponentTheme>,
+  least: number,
+): string[] {
   // The layout presets draw a vertical style in its own box.
   const preset =
     manifest.orientation === 'vertical'
@@ -49,10 +61,11 @@ function smallTexts(manifest: StylePackManifest, theme: Readonly<ComponentTheme>
       ...state,
       values: { ...state.values, 'count.miss': 0, 'count.sliderBreak': 0 },
     };
-    for (const at of [state, clean]) {
+    const real = { ...clean, measurer: fontMeasurer(theme.fonts) };
+    for (const at of [state, clean, real]) {
       const nodes = frameIn(manifest, fills ? { ...at, box } : at, theme);
       for (const { text, height } of textHeights(nodes, drawn)) {
-        if (height < SMALLEST - 1e-6) small.push(`${state.name}: "${text}" ${height.toFixed(2)}`);
+        if (height < least - 1e-6) small.push(`${state.name}: "${text}" ${height.toFixed(2)}`);
       }
     }
   }
@@ -69,10 +82,11 @@ describe('the texts of the optional styles of the sets', () => {
   });
 
   for (const { manifest, theme, own } of variants) {
-    it(`are ${SMALLEST} px high or more in ${manifest.id}, but for those of the set’s own style`, () => {
+    const least = SMALLER[manifest.id] ?? SMALLEST;
+    it(`are ${least} px high or more in ${manifest.id}, but for those of the set’s own style`, () => {
       const base = own.find((entry) => entry.type === manifest.type);
-      const known = base === undefined ? [] : smallTexts(base, theme);
-      const added = smallTexts(manifest, theme);
+      const known = base === undefined ? [] : smallTexts(base, theme, least);
+      const added = smallTexts(manifest, theme, least);
       // Each small text of the set's own style is taken out of the list once.
       for (const text of known) {
         const at = added.indexOf(text);

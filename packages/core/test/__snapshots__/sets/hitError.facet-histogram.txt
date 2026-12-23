@@ -1,0 +1,431 @@
+## normal
+group#known 0,0 288x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,55.25 #1e7fd1fb5d closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  polygon#early-arrow 24,9 0x0 3 points 2.52,-3.6..-2.52,0 #b0121696d7 closed fill #a49dbb
+  text#early 31,11.5 0x0 "EARLY" body 11 w800 left/middle #a49dbb
+  polygon#late-arrow 269,9 0x0 3 points -2.52,-3.6..2.52,0 #46759f0352 closed fill #a49dbb
+  text#late 262,11.5 0x0 "LATE" body 11 w800 right/middle #a49dbb
+  group#ur 0,0 288x0
+    text#ur-label 121.4,11.8 0x0 "UR" body 11 w800 left/middle #a49dbb
+    text#ur-value 139.6,11 0x0 "138" numbers 18 w600 left/middle #f3efff
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 49.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 62.29,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 74.86,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 87.43,0 0x0
+      polygon#bar 0.7,30.84 0x0 5 points 0,3.16..11.17,3.16 #4e82856958 closed fill #7fdc8a
+    group#bin 100,0 0x0
+      polygon#bar 0.7,28.58 0x0 5 points 0,5.42..11.17,5.42 #790409574c closed fill #62b8ff
+    group#bin 112.57,0 0x0
+      polygon#bar 0.7,25.42 0x0 5 points 0,8.58..11.17,8.58 #264ad89725 closed fill #62b8ff
+    group#bin 125.14,0 0x0
+      polygon#bar 0.7,21.81 0x0 5 points 0,12.19..11.17,12.19 #3b3df83515 closed fill #62b8ff
+    group#bin 137.71,0 0x0
+      polygon#bar 0.7,20 0x0 5 points 0,14..11.17,14 #e8be31fbb1 closed fill #62b8ff
+    group#bin 150.29,0 0x0
+      polygon#bar 0.7,22.26 0x0 5 points 0,11.74..11.17,11.74 #df200c0f65 closed fill #62b8ff
+    group#bin 162.86,0 0x0
+      polygon#bar 0.7,25.87 0x0 5 points 0,8.13..11.17,8.13 #9c7ec20f79 closed fill #62b8ff
+      polygon#lit 0.7,25.87 0x0 3 points 0,4..11.17,4 #fccd4db3bb closed fill #f3efff opacity 0.5
+    group#bin 175.43,0 0x0
+      polygon#bar 0.7,29.03 0x0 5 points 0,4.97..11.17,4.97 #07c057f50d closed fill #62b8ff
+    group#bin 188,0 0x0
+      polygon#bar 0.7,31.29 0x0 5 points 0,2.71..11.17,2.71 #bda9cc3847 closed fill #7fdc8a
+    group#bin 200.57,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 213.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 225.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  polygon#band-50 12,35 0x0 6 points 0,2.5..2.5,5 #44c874fa90 closed fill #e8c23a
+  polygon#band-100 56,35 0x0 6 points 0,2.5..2.5,5 #e3e274ee77 closed fill #7fdc8a
+  polygon#band-300 100,35 0x0 6 points 0,2.5..2.5,5 #5d5243e8f4 closed fill #62b8ff
+  rect#mean 146.99,21 1.5x14 fill #ffffff
+  polygon#mean-tip 147.74,37.5 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #f3efff stroke 1 #15111f
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x10 fill #ffffff@0.15
+    rect#divider-2 135.5,42 1x10 fill #ffffff@0.15
+    rect#divider-3 214.5,42 1x10 fill #ffffff@0.15
+    group#ok 12,0 66x0
+      text#ok-label 11.7,47.7 0x0 "100" body 12 w800 left/middle #7fdc8a
+      text#ok-value 38.3,47.2 0x0 "14" numbers 16 w600 left/middle #f3efff
+    group#meh 78,0 58x0
+      text#meh-label 15.3,47.7 0x0 "50" body 12 w800 left/middle #e8c23a
+      text#meh-value 34.7,47.2 0x0 "2" numbers 16 w600 left/middle #f3efff
+    group#miss 136,0 79x0
+      text#miss-label 18.6,47.7 0x0 "MISS" body 12 w800 left/middle #ff6b6b
+      text#miss-value 52.4,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff
+    group#break 215,0 61x0
+      text#break-label 16.8,47.7 0x0 "SB" body 12 w800 left/middle #c9ced4
+      text#break-value 36.2,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff
+
+## low-health
+group#known 0,0 288x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,55.25 #1e7fd1fb5d closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  polygon#early-arrow 24,9 0x0 3 points 2.52,-3.6..-2.52,0 #b0121696d7 closed fill #a49dbb
+  text#early 31,11.5 0x0 "EARLY" body 11 w800 left/middle #a49dbb
+  polygon#late-arrow 269,9 0x0 3 points -2.52,-3.6..2.52,0 #46759f0352 closed fill #a49dbb
+  text#late 262,11.5 0x0 "LATE" body 11 w800 right/middle #a49dbb
+  group#ur 0,0 288x0
+    text#ur-label 121.4,11.8 0x0 "UR" body 11 w800 left/middle #a49dbb
+    text#ur-value 139.6,11 0x0 "138" numbers 18 w600 left/middle #f3efff
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 49.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 62.29,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 74.86,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 87.43,0 0x0
+      polygon#bar 0.7,30.84 0x0 5 points 0,3.16..11.17,3.16 #4e82856958 closed fill #7fdc8a
+    group#bin 100,0 0x0
+      polygon#bar 0.7,28.58 0x0 5 points 0,5.42..11.17,5.42 #790409574c closed fill #62b8ff
+    group#bin 112.57,0 0x0
+      polygon#bar 0.7,25.42 0x0 5 points 0,8.58..11.17,8.58 #264ad89725 closed fill #62b8ff
+    group#bin 125.14,0 0x0
+      polygon#bar 0.7,21.81 0x0 5 points 0,12.19..11.17,12.19 #3b3df83515 closed fill #62b8ff
+    group#bin 137.71,0 0x0
+      polygon#bar 0.7,20 0x0 5 points 0,14..11.17,14 #e8be31fbb1 closed fill #62b8ff
+    group#bin 150.29,0 0x0
+      polygon#bar 0.7,22.26 0x0 5 points 0,11.74..11.17,11.74 #df200c0f65 closed fill #62b8ff
+    group#bin 162.86,0 0x0
+      polygon#bar 0.7,25.87 0x0 5 points 0,8.13..11.17,8.13 #9c7ec20f79 closed fill #62b8ff
+      polygon#lit 0.7,25.87 0x0 3 points 0,4..11.17,4 #fccd4db3bb closed fill #f3efff opacity 0.5
+    group#bin 175.43,0 0x0
+      polygon#bar 0.7,29.03 0x0 5 points 0,4.97..11.17,4.97 #07c057f50d closed fill #62b8ff
+    group#bin 188,0 0x0
+      polygon#bar 0.7,31.29 0x0 5 points 0,2.71..11.17,2.71 #bda9cc3847 closed fill #7fdc8a
+    group#bin 200.57,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 213.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 225.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  polygon#band-50 12,35 0x0 6 points 0,2.5..2.5,5 #44c874fa90 closed fill #e8c23a
+  polygon#band-100 56,35 0x0 6 points 0,2.5..2.5,5 #e3e274ee77 closed fill #7fdc8a
+  polygon#band-300 100,35 0x0 6 points 0,2.5..2.5,5 #5d5243e8f4 closed fill #62b8ff
+  rect#mean 146.99,21 1.5x14 fill #ffffff
+  polygon#mean-tip 147.74,37.5 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #f3efff stroke 1 #15111f
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x10 fill #ffffff@0.15
+    rect#divider-2 135.5,42 1x10 fill #ffffff@0.15
+    rect#divider-3 214.5,42 1x10 fill #ffffff@0.15
+    group#ok 12,0 66x0
+      text#ok-label 11.7,47.7 0x0 "100" body 12 w800 left/middle #7fdc8a
+      text#ok-value 38.3,47.2 0x0 "14" numbers 16 w600 left/middle #f3efff
+    group#meh 78,0 58x0
+      text#meh-label 15.3,47.7 0x0 "50" body 12 w800 left/middle #e8c23a
+      text#meh-value 34.7,47.2 0x0 "2" numbers 16 w600 left/middle #f3efff
+    group#miss 136,0 79x0
+      text#miss-label 18.6,47.7 0x0 "MISS" body 12 w800 left/middle #ff6b6b
+      text#miss-value 52.4,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff
+    group#break 215,0 61x0
+      text#break-label 16.8,47.7 0x0 "SB" body 12 w800 left/middle #c9ced4
+      text#break-value 36.2,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff
+
+## after-break
+group#known 0,0 288x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,55.25 #1e7fd1fb5d closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  polygon#early-arrow 24,9 0x0 3 points 2.52,-3.6..-2.52,0 #b0121696d7 closed fill #a49dbb
+  text#early 31,11.5 0x0 "EARLY" body 11 w800 left/middle #a49dbb
+  polygon#late-arrow 269,9 0x0 3 points -2.52,-3.6..2.52,0 #46759f0352 closed fill #a49dbb
+  text#late 262,11.5 0x0 "LATE" body 11 w800 right/middle #a49dbb
+  group#ur 0,0 288x0
+    text#ur-label 121.4,11.8 0x0 "UR" body 11 w800 left/middle #a49dbb
+    text#ur-value 139.6,11 0x0 "138" numbers 18 w600 left/middle #f3efff
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 49.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 62.29,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 74.86,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 87.43,0 0x0
+      polygon#bar 0.7,30.84 0x0 5 points 0,3.16..11.17,3.16 #4e82856958 closed fill #7fdc8a
+    group#bin 100,0 0x0
+      polygon#bar 0.7,28.58 0x0 5 points 0,5.42..11.17,5.42 #790409574c closed fill #62b8ff
+    group#bin 112.57,0 0x0
+      polygon#bar 0.7,25.42 0x0 5 points 0,8.58..11.17,8.58 #264ad89725 closed fill #62b8ff
+    group#bin 125.14,0 0x0
+      polygon#bar 0.7,21.81 0x0 5 points 0,12.19..11.17,12.19 #3b3df83515 closed fill #62b8ff
+    group#bin 137.71,0 0x0
+      polygon#bar 0.7,20 0x0 5 points 0,14..11.17,14 #e8be31fbb1 closed fill #62b8ff
+    group#bin 150.29,0 0x0
+      polygon#bar 0.7,22.26 0x0 5 points 0,11.74..11.17,11.74 #df200c0f65 closed fill #62b8ff
+    group#bin 162.86,0 0x0
+      polygon#bar 0.7,25.87 0x0 5 points 0,8.13..11.17,8.13 #9c7ec20f79 closed fill #62b8ff
+      polygon#lit 0.7,25.87 0x0 3 points 0,4..11.17,4 #fccd4db3bb closed fill #f3efff opacity 0.5
+    group#bin 175.43,0 0x0
+      polygon#bar 0.7,29.03 0x0 5 points 0,4.97..11.17,4.97 #07c057f50d closed fill #62b8ff
+    group#bin 188,0 0x0
+      polygon#bar 0.7,31.29 0x0 5 points 0,2.71..11.17,2.71 #bda9cc3847 closed fill #7fdc8a
+    group#bin 200.57,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 213.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 225.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  polygon#band-50 12,35 0x0 6 points 0,2.5..2.5,5 #44c874fa90 closed fill #e8c23a
+  polygon#band-100 56,35 0x0 6 points 0,2.5..2.5,5 #e3e274ee77 closed fill #7fdc8a
+  polygon#band-300 100,35 0x0 6 points 0,2.5..2.5,5 #5d5243e8f4 closed fill #62b8ff
+  rect#mean 146.99,21 1.5x14 fill #ffffff
+  polygon#mean-tip 147.74,37.5 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #f3efff stroke 1 #15111f
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x10 fill #ffffff@0.15
+    rect#divider-2 135.5,42 1x10 fill #ffffff@0.15
+    rect#divider-3 214.5,42 1x10 fill #ffffff@0.15
+    group#ok 12,0 66x0
+      text#ok-label 11.7,47.7 0x0 "100" body 12 w800 left/middle #7fdc8a
+      text#ok-value 38.3,47.2 0x0 "14" numbers 16 w600 left/middle #f3efff
+    group#meh 78,0 58x0
+      text#meh-label 15.3,47.7 0x0 "50" body 12 w800 left/middle #e8c23a
+      text#meh-value 34.7,47.2 0x0 "2" numbers 16 w600 left/middle #f3efff
+    group#miss 136,0 79x0
+      text#miss-label 18.6,47.7 0x0 "MISS" body 12 w800 left/middle #ff6b6b
+      text#miss-value 52.4,47.2 0x0 "2" numbers 16 w600 left/middle #f3efff
+    group#break 215,0 61x0
+      text#break-label 16.8,47.7 0x0 "SB" body 12 w800 left/middle #c9ced4
+      text#break-value 36.2,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff
+
+## kiai-beat
+group#known 0,0 288x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,55.25 #1e7fd1fb5d closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  polygon#early-arrow 24,9 0x0 3 points 2.52,-3.6..-2.52,0 #b0121696d7 closed fill #a49dbb
+  text#early 31,11.5 0x0 "EARLY" body 11 w800 left/middle #a49dbb
+  polygon#late-arrow 269,9 0x0 3 points -2.52,-3.6..2.52,0 #46759f0352 closed fill #a49dbb
+  text#late 262,11.5 0x0 "LATE" body 11 w800 right/middle #a49dbb
+  group#ur 0,0 288x0
+    text#ur-label 121.4,11.8 0x0 "UR" body 11 w800 left/middle #a49dbb
+    text#ur-value 139.6,11 0x0 "138" numbers 18 w600 left/middle #f3efff
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 49.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 62.29,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 74.86,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 87.43,0 0x0
+      polygon#bar 0.7,30.84 0x0 5 points 0,3.16..11.17,3.16 #4e82856958 closed fill #7fdc8a
+    group#bin 100,0 0x0
+      polygon#bar 0.7,28.58 0x0 5 points 0,5.42..11.17,5.42 #790409574c closed fill #62b8ff
+    group#bin 112.57,0 0x0
+      polygon#bar 0.7,25.42 0x0 5 points 0,8.58..11.17,8.58 #264ad89725 closed fill #62b8ff
+    group#bin 125.14,0 0x0
+      polygon#bar 0.7,21.81 0x0 5 points 0,12.19..11.17,12.19 #3b3df83515 closed fill #62b8ff
+    group#bin 137.71,0 0x0
+      polygon#bar 0.7,20 0x0 5 points 0,14..11.17,14 #e8be31fbb1 closed fill #62b8ff
+    group#bin 150.29,0 0x0
+      polygon#bar 0.7,22.26 0x0 5 points 0,11.74..11.17,11.74 #df200c0f65 closed fill #62b8ff
+    group#bin 162.86,0 0x0
+      polygon#bar 0.7,25.87 0x0 5 points 0,8.13..11.17,8.13 #9c7ec20f79 closed fill #62b8ff
+      polygon#lit 0.7,25.87 0x0 3 points 0,4..11.17,4 #fccd4db3bb closed fill #f3efff opacity 0.5
+    group#bin 175.43,0 0x0
+      polygon#bar 0.7,29.03 0x0 5 points 0,4.97..11.17,4.97 #07c057f50d closed fill #62b8ff
+    group#bin 188,0 0x0
+      polygon#bar 0.7,31.29 0x0 5 points 0,2.71..11.17,2.71 #bda9cc3847 closed fill #7fdc8a
+    group#bin 200.57,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 213.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 225.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  polygon#band-50 12,35 0x0 6 points 0,2.5..2.5,5 #44c874fa90 closed fill #e8c23a
+  polygon#band-100 56,35 0x0 6 points 0,2.5..2.5,5 #e3e274ee77 closed fill #7fdc8a
+  polygon#band-300 100,35 0x0 6 points 0,2.5..2.5,5 #5d5243e8f4 closed fill #62b8ff
+  rect#mean 146.99,21 1.5x14 fill #ffffff
+  polygon#mean-tip 147.74,37.5 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #f3efff stroke 1 #15111f
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x10 fill #ffffff@0.15
+    rect#divider-2 135.5,42 1x10 fill #ffffff@0.15
+    rect#divider-3 214.5,42 1x10 fill #ffffff@0.15
+    group#ok 12,0 66x0
+      text#ok-label 11.7,47.7 0x0 "100" body 12 w800 left/middle #7fdc8a
+      text#ok-value 38.3,47.2 0x0 "14" numbers 16 w600 left/middle #f3efff
+    group#meh 78,0 58x0
+      text#meh-label 15.3,47.7 0x0 "50" body 12 w800 left/middle #e8c23a
+      text#meh-value 34.7,47.2 0x0 "2" numbers 16 w600 left/middle #f3efff
+    group#miss 136,0 79x0
+      text#miss-label 18.6,47.7 0x0 "MISS" body 12 w800 left/middle #ff6b6b
+      text#miss-value 52.4,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff
+    group#break 215,0 61x0
+      text#break-label 16.8,47.7 0x0 "SB" body 12 w800 left/middle #c9ced4
+      text#break-value 36.2,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff
+
+## no-api
+group#known 0,0 288x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,55.25 #1e7fd1fb5d closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  polygon#early-arrow 24,9 0x0 3 points 2.52,-3.6..-2.52,0 #b0121696d7 closed fill #a49dbb
+  text#early 31,11.5 0x0 "EARLY" body 11 w800 left/middle #a49dbb
+  polygon#late-arrow 269,9 0x0 3 points -2.52,-3.6..2.52,0 #46759f0352 closed fill #a49dbb
+  text#late 262,11.5 0x0 "LATE" body 11 w800 right/middle #a49dbb
+  group#ur 0,0 288x0
+    text#ur-label 121.4,11.8 0x0 "UR" body 11 w800 left/middle #a49dbb
+    text#ur-value 139.6,11 0x0 "138" numbers 18 w600 left/middle #f3efff
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 49.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 62.29,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 74.86,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 87.43,0 0x0
+      polygon#bar 0.7,30.84 0x0 5 points 0,3.16..11.17,3.16 #4e82856958 closed fill #7fdc8a
+    group#bin 100,0 0x0
+      polygon#bar 0.7,28.58 0x0 5 points 0,5.42..11.17,5.42 #790409574c closed fill #62b8ff
+    group#bin 112.57,0 0x0
+      polygon#bar 0.7,25.42 0x0 5 points 0,8.58..11.17,8.58 #264ad89725 closed fill #62b8ff
+    group#bin 125.14,0 0x0
+      polygon#bar 0.7,21.81 0x0 5 points 0,12.19..11.17,12.19 #3b3df83515 closed fill #62b8ff
+    group#bin 137.71,0 0x0
+      polygon#bar 0.7,20 0x0 5 points 0,14..11.17,14 #e8be31fbb1 closed fill #62b8ff
+    group#bin 150.29,0 0x0
+      polygon#bar 0.7,22.26 0x0 5 points 0,11.74..11.17,11.74 #df200c0f65 closed fill #62b8ff
+    group#bin 162.86,0 0x0
+      polygon#bar 0.7,25.87 0x0 5 points 0,8.13..11.17,8.13 #9c7ec20f79 closed fill #62b8ff
+      polygon#lit 0.7,25.87 0x0 3 points 0,4..11.17,4 #fccd4db3bb closed fill #f3efff opacity 0.5
+    group#bin 175.43,0 0x0
+      polygon#bar 0.7,29.03 0x0 5 points 0,4.97..11.17,4.97 #07c057f50d closed fill #62b8ff
+    group#bin 188,0 0x0
+      polygon#bar 0.7,31.29 0x0 5 points 0,2.71..11.17,2.71 #bda9cc3847 closed fill #7fdc8a
+    group#bin 200.57,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 213.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 225.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  polygon#band-50 12,35 0x0 6 points 0,2.5..2.5,5 #44c874fa90 closed fill #e8c23a
+  polygon#band-100 56,35 0x0 6 points 0,2.5..2.5,5 #e3e274ee77 closed fill #7fdc8a
+  polygon#band-300 100,35 0x0 6 points 0,2.5..2.5,5 #5d5243e8f4 closed fill #62b8ff
+  rect#mean 146.99,21 1.5x14 fill #ffffff
+  polygon#mean-tip 147.74,37.5 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #f3efff stroke 1 #15111f
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x10 fill #ffffff@0.15
+    rect#divider-2 135.5,42 1x10 fill #ffffff@0.15
+    rect#divider-3 214.5,42 1x10 fill #ffffff@0.15
+    group#ok 12,0 66x0
+      text#ok-label 11.7,47.7 0x0 "100" body 12 w800 left/middle #7fdc8a
+      text#ok-value 38.3,47.2 0x0 "14" numbers 16 w600 left/middle #f3efff
+    group#meh 78,0 58x0
+      text#meh-label 15.3,47.7 0x0 "50" body 12 w800 left/middle #e8c23a
+      text#meh-value 34.7,47.2 0x0 "2" numbers 16 w600 left/middle #f3efff
+    group#miss 136,0 79x0
+      text#miss-label 18.6,47.7 0x0 "MISS" body 12 w800 left/middle #ff6b6b
+      text#miss-value 52.4,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff
+    group#break 215,0 61x0
+      text#break-label 16.8,47.7 0x0 "SB" body 12 w800 left/middle #c9ced4
+      text#break-value 36.2,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff
+
+## no-performance
+group#known 0,0 288x56
+  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,55.25 #1e7fd1fb5d closed fill #15111f stroke 1.5 #5a48a0
+  polygon#plate-edge 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+  polygon#early-arrow 24,9 0x0 3 points 2.52,-3.6..-2.52,0 #b0121696d7 closed fill #a49dbb
+  text#early 31,11.5 0x0 "EARLY" body 11 w800 left/middle #a49dbb
+  polygon#late-arrow 269,9 0x0 3 points -2.52,-3.6..2.52,0 #46759f0352 closed fill #a49dbb
+  text#late 262,11.5 0x0 "LATE" body 11 w800 right/middle #a49dbb
+  group#ur 0,0 288x0
+    text#ur-label 121.4,11.8 0x0 "UR" body 11 w800 left/middle #a49dbb
+    text#ur-value 139.6,11 0x0 "138" numbers 18 w600 left/middle #f3efff
+  group#bins 0,0 0x0
+    group#bin 12,0 0x0
+    group#bin 24.57,0 0x0
+    group#bin 37.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 49.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 62.29,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 74.86,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 87.43,0 0x0
+      polygon#bar 0.7,30.84 0x0 5 points 0,3.16..11.17,3.16 #4e82856958 closed fill #7fdc8a
+    group#bin 100,0 0x0
+      polygon#bar 0.7,28.58 0x0 5 points 0,5.42..11.17,5.42 #790409574c closed fill #62b8ff
+    group#bin 112.57,0 0x0
+      polygon#bar 0.7,25.42 0x0 5 points 0,8.58..11.17,8.58 #264ad89725 closed fill #62b8ff
+    group#bin 125.14,0 0x0
+      polygon#bar 0.7,21.81 0x0 5 points 0,12.19..11.17,12.19 #3b3df83515 closed fill #62b8ff
+    group#bin 137.71,0 0x0
+      polygon#bar 0.7,20 0x0 5 points 0,14..11.17,14 #e8be31fbb1 closed fill #62b8ff
+    group#bin 150.29,0 0x0
+      polygon#bar 0.7,22.26 0x0 5 points 0,11.74..11.17,11.74 #df200c0f65 closed fill #62b8ff
+    group#bin 162.86,0 0x0
+      polygon#bar 0.7,25.87 0x0 5 points 0,8.13..11.17,8.13 #9c7ec20f79 closed fill #62b8ff
+      polygon#lit 0.7,25.87 0x0 3 points 0,4..11.17,4 #fccd4db3bb closed fill #f3efff opacity 0.5
+    group#bin 175.43,0 0x0
+      polygon#bar 0.7,29.03 0x0 5 points 0,4.97..11.17,4.97 #07c057f50d closed fill #62b8ff
+    group#bin 188,0 0x0
+      polygon#bar 0.7,31.29 0x0 5 points 0,2.71..11.17,2.71 #bda9cc3847 closed fill #7fdc8a
+    group#bin 200.57,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 213.14,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #7fdc8a
+    group#bin 225.71,0 0x0
+      polygon#bar 0.7,31.5 0x0 5 points 0,2.5..11.17,2.5 #fb018cd41a closed fill #e8c23a
+    group#bin 238.29,0 0x0
+    group#bin 250.86,0 0x0
+    group#bin 263.43,0 0x0
+  polygon#band-50 12,35 0x0 6 points 0,2.5..2.5,5 #44c874fa90 closed fill #e8c23a
+  polygon#band-100 56,35 0x0 6 points 0,2.5..2.5,5 #e3e274ee77 closed fill #7fdc8a
+  polygon#band-300 100,35 0x0 6 points 0,2.5..2.5,5 #5d5243e8f4 closed fill #62b8ff
+  rect#mean 146.99,21 1.5x14 fill #ffffff
+  polygon#mean-tip 147.74,37.5 0x0 4 points 0,-5..-5,0 #7c38969139 closed fill #f3efff stroke 1 #15111f
+  group#counts 0,0 0x0
+    rect#divider-1 77.5,42 1x10 fill #ffffff@0.15
+    rect#divider-2 135.5,42 1x10 fill #ffffff@0.15
+    rect#divider-3 214.5,42 1x10 fill #ffffff@0.15
+    group#ok 12,0 66x0
+      text#ok-label 11.7,47.7 0x0 "100" body 12 w800 left/middle #7fdc8a
+      text#ok-value 38.3,47.2 0x0 "14" numbers 16 w600 left/middle #f3efff
+    group#meh 78,0 58x0
+      text#meh-label 15.3,47.7 0x0 "50" body 12 w800 left/middle #e8c23a
+      text#meh-value 34.7,47.2 0x0 "2" numbers 16 w600 left/middle #f3efff
+    group#miss 136,0 79x0
+      text#miss-label 18.6,47.7 0x0 "MISS" body 12 w800 left/middle #ff6b6b
+      text#miss-value 52.4,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff
+    group#break 215,0 61x0
+      text#break-label 16.8,47.7 0x0 "SB" body 12 w800 left/middle #c9ced4
+      text#break-value 36.2,47.2 0x0 "1" numbers 16 w600 left/middle #f3efff

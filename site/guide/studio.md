@@ -281,7 +281,9 @@ on or off in the card's options.
 A beatmap card has a **Beatmap** section with what the osu! website says of the beatmap: its
 **Status** (Ranked, Loved, Graveyard…), **Favourites**, **Plays** and **Ranked date** (typed as
 `2024-02-29`). Each field shows the website's value as a hint until you type your own over it, and
-the button beside it, or emptying the field, goes back to the website's. What you type is drawn
+the button beside it, or emptying the field, goes back to the website's. A status of Pending, WIP or
+Graveyard that you type is drawn without the website's date; a date you type is drawn with any
+status. What you type is drawn
 without the osu! API too, so a card of a beatmap the website does not have can show these values as
 well. They belong to that card: another card keeps its own, splitting a card copies them to both
 halves, and a layout preset does not keep them. With several cards selected an edit sets the value
@@ -377,9 +379,10 @@ and they are not drawn when a board of many rows leaves no room for them. **Diff
 stars, in every look but Hairline) shows the rating with the colour of its difficulty, or with the
 theme's accent with **Difficulty colour** off. **Combo track** (the combo, in every look) shows the
 combo against the full combo of the beatmap, with a mark at the best so far and **FC** while nothing
-has been missed; **Best notch** and **FC tag** turn those two off. The Arc look has one more:
-**Histogram** (the hit error) shows every hit of the play from early to late. The built-in layout
-presets use none of them.
+has been missed; **Best notch** and **FC tag** turn those two off. **Histogram** (the hit error, in
+every look) counts every hit of the play so far in bars from early to late, and the bar of the newest
+hit lights up for a moment. **Mean line** turns off the line at the average, and **Counts** the row
+with the 100s, 50s, misses and slider breaks. The built-in layout presets use none of them.
 
 The **Mods** element writes the mods of the play, one mark each in the order players write them (HDDTHR), and
 after the speed mod its speed (`1.30×`) when that is not the usual one. It draws nothing

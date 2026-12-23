@@ -62,6 +62,7 @@ export class LibraryProjects {
         this.heard = id;
         options.onSelect();
       },
+      heard: () => this.heard,
       onExport: (projects) =>
         void (projects.length === 1 ? exportProject(projects[0]!) : exportProjects(projects)),
       onDelete: (projects) => this.delete(projects),

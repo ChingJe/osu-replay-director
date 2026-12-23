@@ -34,6 +34,7 @@ import {
 } from './library-window.ts';
 import { PANEL, closeOpenDialogs, confirmImportPanel, openImportPanel } from './media-panel.ts';
 import { savedProject } from './saved.ts';
+import { waitForStableLayout } from './layout.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 
@@ -264,6 +265,12 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
       }));
     expect(await ticked()).toEqual([]);
     expect(await header()).toEqual({ checked: false, indeterminate: false });
+    // It stands over the boxes of the rows.
+    const middle = async (selector: string): Promise<number> => {
+      const place = (await page.locator(selector).boundingBox())!;
+      return place.x + place.width / 2;
+    };
+    expect(await middle(all)).toBeCloseTo(await middle(box('spare.png')), 1);
     // A box ticks its row; the header shows some.
     await page.click(box('spare.png'));
     expect(await ticked()).toEqual([key('spare.png')]);
@@ -273,7 +280,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     expect(new Set(await ticked())).toEqual(new Set([key('spare.png'), key('used.png')]));
     await page.click(libraryFile(key('used.png')), { modifiers: ['Control'] });
     expect(await ticked()).toEqual([key('spare.png')]);
-    // A plain click on a row selects only it.
+    // A plain click on a row selects only it while no more than one is selected.
     await page.click(libraryFile(key('used.png')));
     expect(await ticked()).toEqual([key('used.png')]);
     // Shift+click ticks the rows between the last click and this one.
@@ -307,6 +314,46 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.click(all);
     await page.click(all);
     expect(await ticked()).toEqual([]);
+    // With several ticked a click on a row does what its box does.
+    const sixth = rows.at(-1)!;
+    const five = rows.slice(0, 5);
+    await selectFiles(page, five);
+    const name = page.locator(`${libraryFile(sixth)} .library__name`);
+    await name.click();
+    expect(await ticked()).toEqual(rows);
+    await name.click();
+    expect(await ticked()).toEqual(five);
+    const list = page.locator(`${LIBRARY} [data-library-list]`);
+    const [area, last] = [(await list.boundingBox())!, (await name.boundingBox())!];
+    const below = last.y + last.height + 20;
+    expect(below).toBeLessThan(area.y + area.height);
+    await page.mouse.click(area.x + area.width / 2, below);
+    expect(await ticked()).toEqual(five);
+    // Clear takes them all away, and nothing moves as it comes and goes, also in a small window.
+    const clear = page.locator(`${LIBRARY} [data-action="clear-selection"]`);
+    const places = (): Promise<unknown> =>
+      page.$$eval(
+        `${LIBRARY} [data-library-action], ${LIBRARY} [data-action="cancel"], ${LIBRARY} .dialog__foot`,
+        (nodes) => nodes.map((node) => node.getBoundingClientRect().toJSON() as unknown),
+      );
+    for (const width of [1600, 1280, 800]) {
+      await page.setViewportSize({ width, height: 1000 });
+      await waitForStableLayout(page, [LIBRARY]);
+      await selectFiles(page, five);
+      expect(await clear.isVisible()).toBe(true);
+      const shown = await places();
+      await shot(`clear-${width}`);
+      await clear.click();
+      expect(await clear.isVisible()).toBe(false);
+      expect(await places()).toEqual(shown);
+      expect(await ticked()).toEqual([]);
+      expect(await list.evaluate((node) => node === document.activeElement)).toBe(true);
+    }
+    await page.setViewportSize({ width: 1600, height: 1000 });
+    // Esc closes the window.
+    await selectFiles(page, five);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(LIBRARY, { state: 'detached' });
     await originalsIntact();
   });
 
@@ -350,7 +397,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.focus(libraryFile(rows[3]!));
     await page.locator(`${LIBRARY} [data-library-sort="last"]`).dispatchEvent('mousedown');
     expect(await state()).toMatchObject({ at: rows[3], stops: 1 });
-    await page.click(libraryFile(rows[0]!));
+    await selectFiles(page, [rows[0]!]);
     await page.keyboard.press('Space');
     expect((await state()).selected).toEqual([]);
   });
@@ -382,7 +429,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
 
   it('lists the projects and layout presets that use a file before deleting it', async () => {
     await ensureOpen();
-    await page.click(libraryFile(key('logo.png')));
+    await selectFiles(page, [key('logo.png')]);
     await page.click(libraryAction('delete'));
     await page.waitForSelector('dialog[data-dialog="library-remove"][open] [data-users]');
     const users = (
