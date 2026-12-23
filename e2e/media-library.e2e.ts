@@ -273,7 +273,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     expect(new Set(await ticked())).toEqual(new Set([key('spare.png'), key('used.png')]));
     await page.click(libraryFile(key('used.png')), { modifiers: ['Control'] });
     expect(await ticked()).toEqual([key('spare.png')]);
-    // A plain click on a row selects only it.
+    // A plain click on a row selects only it while no more than one is selected.
     await page.click(libraryFile(key('used.png')));
     expect(await ticked()).toEqual([key('used.png')]);
     // Shift+click ticks the rows between the last click and this one.
@@ -306,6 +306,25 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     expect(await header()).toEqual({ checked: false, indeterminate: true });
     await page.click(all);
     await page.click(all);
+    expect(await ticked()).toEqual([]);
+    // With several ticked a click on a row does what its box does.
+    const sixth = rows.at(-1)!;
+    const five = rows.slice(0, 5);
+    await selectFiles(page, five);
+    const name = page.locator(`${libraryFile(sixth)} .library__name`);
+    await name.click();
+    expect(await ticked()).toEqual(rows);
+    await name.click();
+    expect(await ticked()).toEqual(five);
+    const list = page.locator(`${LIBRARY} [data-library-list]`);
+    const [area, last] = [(await list.boundingBox())!, (await name.boundingBox())!];
+    const below = last.y + last.height + 20;
+    expect(below).toBeLessThan(area.y + area.height);
+    await page.mouse.click(area.x + area.width / 2, below);
+    expect(await ticked()).toEqual(five);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector(LIBRARY, { state: 'detached' });
+    await openLibraryFromMedia(page);
     expect(await ticked()).toEqual([]);
     await originalsIntact();
   });
@@ -350,7 +369,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     await page.focus(libraryFile(rows[3]!));
     await page.locator(`${LIBRARY} [data-library-sort="last"]`).dispatchEvent('mousedown');
     expect(await state()).toMatchObject({ at: rows[3], stops: 1 });
-    await page.click(libraryFile(rows[0]!));
+    await selectFiles(page, [rows[0]!]);
     await page.keyboard.press('Space');
     expect((await state()).selected).toEqual([]);
   });
@@ -382,7 +401,7 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
 
   it('lists the projects and layout presets that use a file before deleting it', async () => {
     await ensureOpen();
-    await page.click(libraryFile(key('logo.png')));
+    await selectFiles(page, [key('logo.png')]);
     await page.click(libraryAction('delete'));
     await page.waitForSelector('dialog[data-dialog="library-remove"][open] [data-users]');
     const users = (

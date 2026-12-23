@@ -56,8 +56,19 @@ export interface PressModifiers {
   readonly ctrlKey: boolean;
 }
 
+export interface Press extends PressModifiers {
+  /** Which press of a quick series this is: 2 for the second of a double click. */
+  readonly detail: number;
+}
+
 export class ListSelection {
-  #selected = new Set<string>();
+  #selected: ReadonlySet<string> = new Set();
+  /** What the last plain press found, to bring back when it was the first of a double click. */
+  #before: {
+    readonly target: string;
+    readonly selected: ReadonlySet<string>;
+    readonly anchor: string | null;
+  } | null = null;
   /** Where a Shift+click starts from. */
   #anchor: string | null = null;
   /** The row the last click or key landed on: what Space ticks. */
@@ -75,18 +86,24 @@ export class ListSelection {
     return this.#selected.has(key);
   }
 
+  /** The one key selected; null when there are none or several. */
+  get single(): string | null {
+    const [first] = this.#selected;
+    return this.size === 1 ? first! : null;
+  }
+
   clear(): void {
-    this.#selected.clear();
+    this.#change([]);
   }
 
   only(key: string): void {
-    this.#selected = new Set([key]);
+    this.#change([key]);
     this.#anchor = key;
     this.#cursor = key;
   }
 
   setAll(keys: Iterable<string>): void {
-    this.#selected = new Set(keys);
+    this.#change(keys);
   }
 
   moveCursor(key: string): void {
@@ -102,19 +119,29 @@ export class ListSelection {
   ): void {
     if (shiftKey) {
       if (!this.#extendsIn(keys)) this.#anchor = from;
-      this.#selected.clear();
+      this.clear();
       this.#addRange(keys, to);
     } else if (ctrlKey) this.#cursor = to;
     else this.only(to);
   }
 
-  /** A press of the main button on the row `key`; `keys` are the rows shown, in order. */
-  press(key: string, keys: readonly string[], { shiftKey, ctrlKey }: PressModifiers): void {
+  /**
+   * A press of the main button on the row `key`; `keys` are the rows shown, in order. Returns
+   * whether a plain press left one row alone or none, in place of what was selected.
+   */
+  press(key: string, keys: readonly string[], { shiftKey, ctrlKey, detail }: Press): boolean {
+    if (!shiftKey && !ctrlKey) return this.#pressPlain(key, key, [key], detail);
     if (shiftKey && this.#extendsIn(keys)) {
-      if (!ctrlKey) this.#selected.clear();
+      if (!ctrlKey) this.clear();
       this.#addRange(keys, key);
     } else if (ctrlKey) this.toggle(key);
     else this.only(key);
+    return false;
+  }
+
+  /** A plain press on the head of `keys`, which stands for its row `key` when that is taken alone. */
+  pressHead(head: string, key: string, keys: readonly string[], detail: number): boolean {
+    return this.#pressPlain(head, key, keys, detail);
   }
 
   /** A right-click on the row `key`: its menu acts on the selection, which it joins or replaces. */
@@ -124,7 +151,7 @@ export class ListSelection {
   }
 
   toggle(key: string): void {
-    if (!this.#selected.delete(key)) this.#selected.add(key);
+    this.tickAll([key]);
     this.#anchor = key;
     this.#cursor = key;
   }
@@ -137,14 +164,14 @@ export class ListSelection {
 
   /** A click on the box that stands for the rows `keys` (all the rows shown, or a group's). */
   tickAll(keys: readonly string[]): void {
-    this.#selected = afterHeaderBox(this.#selected, keys);
+    this.#change(afterHeaderBox(this.#selected, keys));
   }
 
   keepShown(shown: readonly string[]): void {
-    this.#selected = selectionOfShown(
-      this.#selected,
-      shown.map((key) => ({ key })),
-    );
+    const rows = shown.map((key) => ({ key }));
+    this.#selected = selectionOfShown(this.#selected, rows);
+    if (this.#before !== null)
+      this.#before = { ...this.#before, selected: selectionOfShown(this.#before.selected, rows) };
     if (this.#cursor !== null && !shown.includes(this.#cursor)) this.#cursor = null;
     if (this.#anchor !== null && !shown.includes(this.#anchor)) this.#anchor = null;
   }
@@ -157,12 +184,36 @@ export class ListSelection {
     };
   }
 
+  #change(keys: Iterable<string>): void {
+    this.#selected = new Set(keys);
+    this.#before = null;
+  }
+
+  #pressPlain(target: string, key: string, keys: readonly string[], detail: number): boolean {
+    if (detail > 1 && this.#before?.target === target) {
+      this.#selected = this.#before.selected;
+      this.#anchor = this.#before.anchor;
+      this.#cursor = key;
+      return this.size < 2;
+    }
+    const before = { target, selected: this.#selected, anchor: this.#anchor };
+    const alone = this.size < 2;
+    if (alone) this.only(key);
+    else {
+      this.tickAll(keys);
+      this.#anchor = key;
+      this.#cursor = key;
+    }
+    this.#before = before;
+    return alone;
+  }
+
   #extendsIn(keys: readonly string[]): boolean {
     return this.#anchor !== null && keys.includes(this.#anchor);
   }
 
   #addRange(keys: readonly string[], key: string): void {
-    for (const inRange of rangeBetween(keys, this.#anchor, key)) this.#selected.add(inRange);
+    this.#change([...this.#selected, ...rangeBetween(keys, this.#anchor, key)]);
     this.#cursor = key;
   }
 }

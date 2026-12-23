@@ -36,10 +36,11 @@ describe('the media library selection', () => {
 
 describe('the selection of a list', () => {
   const shown = ['a', 'b', 'c', 'd', 'e'];
-  const plain = { shiftKey: false, ctrlKey: false };
-  const shift = { shiftKey: true, ctrlKey: false };
-  const ctrl = { shiftKey: false, ctrlKey: true };
-  const both = { shiftKey: true, ctrlKey: true };
+  const plain = { shiftKey: false, ctrlKey: false, detail: 1 };
+  const second = { ...plain, detail: 2 };
+  const shift = { ...plain, shiftKey: true };
+  const ctrl = { ...plain, ctrlKey: true };
+  const both = { ...plain, shiftKey: true, ctrlKey: true };
   const of = (list: ListSelection) => shown.filter((key) => list.has(key)).join('');
 
   it('takes one row for a click, adds and takes away with Ctrl, extends with Shift', () => {
@@ -56,8 +57,94 @@ describe('the selection of a list', () => {
     expect(of(list)).toBe('cd');
     list.press('a', shown, both);
     expect(of(list)).toBe('abcd');
+  });
+
+  it.each([
+    ['', 'c', 'c', true],
+    ['b', 'c', 'c', true],
+    ['c', 'c', 'c', true],
+    ['ab', 'c', 'abc', false],
+    ['ab', 'b', 'a', false],
+    ['abcde', 'c', 'abde', false],
+  ])('goes from "%s" by a press on %s to "%s"', (before, key, after, alone) => {
+    const list = new ListSelection();
+    list.setAll(before);
+    expect(list.press(key, shown, plain)).toBe(alone);
+    expect(of(list)).toBe(after);
+    expect(list.cursor).toBe(key);
+  });
+
+  it('takes a row alone again once presses left only one', () => {
+    const list = new ListSelection();
+    list.setAll('ab');
+    list.press('b', shown, plain);
+    list.press('d', shown, plain);
+    expect(of(list)).toBe('d');
+  });
+
+  it.each(['', 'b', 'c', 'ab', 'bc', 'abcde'])(
+    'is "%s" again after a double click, and a third press changes nothing',
+    (before) => {
+      const list = new ListSelection();
+      list.setAll(before);
+      list.press('c', shown, plain);
+      expect(list.press('c', shown, second)).toBe(before.length < 2);
+      expect(of(list)).toBe(before);
+      list.press('c', shown, { ...plain, detail: 3 });
+      expect(of(list)).toBe(before);
+      expect(list.cursor).toBe('c');
+    },
+  );
+
+  it('extends from where it did before a double click', () => {
+    const list = new ListSelection();
+    list.press('b', shown, plain);
     list.press('e', shown, plain);
-    expect(of(list)).toBe('e');
+    list.press('e', shown, second);
+    list.press('c', shown, shift);
+    expect(of(list)).toBe('bc');
+  });
+
+  it('counts a quick press on another row, or after a box, as one of its own', () => {
+    const list = new ListSelection();
+    list.setAll('ab');
+    list.press('c', shown, plain);
+    list.press('d', shown, second);
+    expect(of(list)).toBe('abcd');
+    list.tick('d', shown, false);
+    list.press('d', shown, second);
+    expect(of(list)).toBe('abcd');
+  });
+
+  it('brings back no row that was gone before the second press', () => {
+    const list = new ListSelection();
+    list.setAll('abc');
+    list.press('d', shown, plain);
+    list.keepShown(['b', 'c', 'd']);
+    list.press('d', ['b', 'c', 'd'], second);
+    expect(of(list)).toBe('bc');
+  });
+
+  it.each([
+    ['', 'a', true],
+    ['d', 'a', true],
+    ['de', 'abcde', false],
+    ['ad', 'abcd', false],
+    ['abcd', 'd', false],
+  ])('goes from "%s" by a press on the head of a, b and c to "%s"', (before, after, alone) => {
+    const list = new ListSelection();
+    list.setAll(before);
+    expect(list.pressHead('group', 'a', ['a', 'b', 'c'], 1)).toBe(alone);
+    expect([of(list), list.cursor]).toEqual([after, 'a']);
+    list.pressHead('group', 'a', ['a', 'b', 'c'], 2);
+    expect(of(list)).toBe(before);
+  });
+
+  it('starts anew with Shift where nothing was pressed before', () => {
+    const list = new ListSelection();
+    list.setAll('ab');
+    list.press('d', shown, shift);
+    expect(of(list)).toBe('d');
   });
 
   it('ticks and clears with a box, and ticks up to it with Shift', () => {

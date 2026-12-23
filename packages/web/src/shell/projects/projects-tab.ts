@@ -26,7 +26,7 @@ export interface ProjectsTabOptions {
   onOpen(project: ProjectSummary): void;
   /** The items of a project's menu (also its right-click menu). */
   menu(project: ProjectSummary): DropdownItem[];
-  /** One project was selected in place of all others; null: nothing is selected any more. */
+  /** One project is selected in place of all others; null: nothing is selected any more. */
   onSelect(id: string | null): void;
   onExport(projects: readonly ProjectSummary[]): void;
   onDelete(projects: readonly ProjectSummary[]): void;
@@ -140,9 +140,6 @@ export class ProjectsTab {
         'aria-multiselectable': 'true',
         tabindex: '-1',
       },
-    });
-    this.list.addEventListener('click', (event) => {
-      if (event.target === this.list) this.clearSelection();
     });
     this.list.addEventListener('keydown', (event) => this.listKey(event));
     this.pictures = new ProjectPictures(this.list);
@@ -393,10 +390,9 @@ export class ProjectsTab {
     });
     row.addEventListener('click', (event) => {
       if (inControl(event)) return;
-      const plain = !event.shiftKey && !event.ctrlKey;
-      selection.press(id, this.keys(), event);
+      const alone = selection.press(id, this.keys(), event);
       this.drawSelection();
-      if (plain) this.options.onSelect(id);
+      if (alone) this.options.onSelect(selection.single);
     });
     row.addEventListener('dblclick', (event) => {
       if (!inControl(event) && !event.ctrlKey && !event.shiftKey) open();
@@ -593,14 +589,14 @@ export class ProjectsTab {
     });
     head.addEventListener('click', (event) => {
       if (inControl(event)) return;
-      if (event.ctrlKey && !event.shiftKey) tickGroup();
+      if (event.shiftKey) this.selection.press(keys.at(-1)!, this.keys(), event);
+      else if (event.ctrlKey) this.selection.tickAll(keys);
       else {
-        const plain = keys.includes(opens.id) ? opens.id : keys[0]!;
-        const id = event.shiftKey ? keys.at(-1)! : plain;
-        this.selection.press(id, this.keys(), event);
-        this.drawSelection();
-        if (!event.shiftKey) this.options.onSelect(id);
+        const id = keys.includes(opens.id) ? opens.id : keys[0]!;
+        const alone = this.selection.pressHead(group.key, id, keys, event.detail);
+        if (alone) this.options.onSelect(this.selection.single);
       }
+      this.drawSelection();
       this.focusCursor();
     });
     const fold = (): void => this.markFolded(section, toggleFolded(group.key));
