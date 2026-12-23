@@ -3,18 +3,20 @@
 import { behindField } from '../../scenes/card-behind.ts';
 import type { CardBehind } from '../../scenes/card-behind.ts';
 import { backgroundsOfCards } from '../card-backgrounds.ts';
-import { TIME_EPSILON, clipEnd } from '../clips.ts';
+import { TIME_EPSILON, clipEnd, fitFades } from '../clips.ts';
 import type { EditTimeline, PlayfieldClip, SceneClip, VideoTrack } from '../edit-timeline.ts';
+import { linkOf } from '../links.ts';
+import { cardMusicId } from '../build-timeline.ts';
 import { SCENE_CLIP_LIMITS } from '../limits.ts';
 import { PLAY_TAIL_MS, playEnd } from '../play-facts.ts';
 import { playfieldClipsOf } from '../playfield-look.ts';
 import { specAt } from '../rule-transitions.ts';
 import type { TransitionSpec } from '../rules.ts';
 import { slotsOf } from '../settle-transitions.ts';
-import { transitionWriter } from '../transition-writer.ts';
+import { isCut, transitionWriter } from '../transition-writer.ts';
 import { applyEdit, applyToDraft } from './apply-edit.ts';
 import { endOf, placeOf, removeClips, touch } from './draft.ts';
-import type { Draft } from './draft.ts';
+import type { AnyClip, AnyTrack, Draft } from './draft.ts';
 import { trimClip } from './geometry.ts';
 import { takeOut } from './ripple.ts';
 import type { EditContext, EditResult } from './timeline-edit.ts';
@@ -38,6 +40,10 @@ interface Opening {
   readonly gone: ReadonlySet<string>;
 }
 
+/** Whether `track` has a play, which then cannot run on under a card there. */
+const holdsPlay = (track: Readonly<VideoTrack>): boolean =>
+  track.clips.some(({ kind }) => kind === 'playfield');
+
 const timelineOf = (result: EditResult): EditTimeline | null =>
   result.ok ? result.timeline : null;
 
@@ -50,25 +56,54 @@ function shownPlays(timeline: Readonly<EditTimeline>): PlayfieldClip[] {
   });
 }
 
+/** The cards before the play; null when one is not surely where the app put it. */
+function openingCards(timeline: Readonly<EditTimeline>, start: number): PlacedCard[] | null {
+  const cards: PlacedCard[] = [];
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'scene' || clip.start >= start - TIME_EPSILON) continue;
+      const over = clipEnd(clip, timeline.clockRate) > start + TIME_EPSILON;
+      if (clip.scene === 'results' || over || holdsPlay(track)) return null;
+      cards.push({ clip, track });
+    }
+  }
+  return cards;
+}
+
+/** Whether `clip` came with one of the opening `cards`: linked to it, or as the rules lay it under it. */
+function cameWith(
+  timeline: Readonly<EditTimeline>,
+  clip: Readonly<AnyClip>,
+  cards: readonly PlacedCard[],
+): boolean {
+  if (clip.kind !== 'background' && clip.kind !== 'song') return false;
+  const linked = linkOf(timeline, clip.id)?.clips ?? [];
+  return cards.some(({ clip: card }) => {
+    if (linked.includes(card.id)) return true;
+    const rate = timeline.clockRate;
+    const under =
+      Math.abs(clip.start - card.start) <= TIME_EPSILON &&
+      Math.abs(clipEnd(clip, rate) - clipEnd(card, rate)) <= TIME_EPSILON;
+    return under && (clip.kind === 'background' || clip.id === cardMusicId(card.id));
+  });
+}
+
 /** Null when something of the user's is before the play, or a card has no room over it. */
 function openingOf(timeline: Readonly<EditTimeline>): Opening | null {
   const rate = timeline.clockRate;
   const plays = shownPlays(timeline);
   if (plays.length === 0) return null;
   const start = Math.min(...plays.map((play) => play.start));
-  const cards: PlacedCard[] = [];
+  const cards = openingCards(timeline, start);
+  if (cards === null) return null;
   const gone = new Set<string>();
   for (const track of tracksOf(timeline)) {
     if (track.locked && track.clips.length > 0) return null;
     for (const clip of track.clips) {
-      if (track.kind === 'video' && clip.kind === 'scene' && clip.scene !== 'results') {
-        if (clip.start <= start + TIME_EPSILON) cards.push({ clip, track });
-        continue;
-      }
-      if (clip.start >= start - TIME_EPSILON) continue;
-      const over = clipEnd(clip, rate) <= start + TIME_EPSILON;
-      if (clip.kind !== 'background' && !(clip.kind === 'song' && over)) return null;
-      if (over) gone.add(clip.id);
+      if (clip.kind === 'scene' || clip.start >= start - TIME_EPSILON) continue;
+      if (!cameWith(timeline, clip, cards)) return null;
+      if (clipEnd(clip, rate) <= start + TIME_EPSILON) gone.add(clip.id);
+      else if (clip.kind === 'song') return null;
     }
   }
   cards.sort((a, b) => a.clip.start - b.clip.start);
@@ -140,6 +175,10 @@ function fadeCard(draft: Draft, { clip: was, track: from }: PlacedCard, out: Ope
     ({ at }) => !slotsOf(at).some((slot) => own.includes(slot)),
   );
   const { edge } = transitionWriter(draft.tl);
+  if (out !== null && isCut(track, clip, 'end', draft.tl.clockRate)) {
+    clip.fadeOutMs = Math.max(clip.fadeOutMs, out.durationMs);
+    fitFades(clip, clip.duration);
+  }
   if (wayIn?.kind === 'crossDissolve') edge({ track, clip }, 'start', wayIn, 'intro-in');
   if (out !== null) edge({ track, clip }, 'end', { ...out, kind: 'crossDissolve' }, 'intro-out');
 }

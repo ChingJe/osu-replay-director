@@ -136,6 +136,8 @@ function sequenceClips(
   return clips;
 }
 
+export const cardMusicId = (sceneId: string): string => `${sceneId}-music`;
+
 /** The id of the background clip under the scene clip `sceneId`. */
 function sceneBackgroundId(sceneId: string): string {
   return `background-${sceneId}`;
@@ -252,7 +254,7 @@ export function buildEditTimeline(
       let sound: SongClip | null = null;
       if (intro && rules.intro.music === 'preview') {
         sound = {
-          id: `${clip.id}-music`,
+          id: cardMusicId(clip.id),
           ...songClip(clip.start, preview, clip.duration, 'normal'),
         };
         preview += clip.duration;
@@ -267,7 +269,7 @@ export function buildEditTimeline(
         );
       } else if (clip.scene === 'results' && rules.outro.music === 'continue' && !failed) {
         const from = Math.max(0, stoppedAt);
-        sound = { id: `${clip.id}-music`, ...songClip(clip.start, from, clip.duration, 'play') };
+        sound = { id: cardMusicId(clip.id), ...songClip(clip.start, from, clip.duration, 'play') };
         Object.assign(
           sound,
           cardSongFades(
