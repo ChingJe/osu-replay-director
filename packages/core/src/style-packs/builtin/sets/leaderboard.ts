@@ -37,6 +37,9 @@ type Rows = LeaderboardPlain | LeaderboardBlocks | LeaderboardCut;
 const GRADE_LIFT =
   "(theme.numbersFont == 'saira-semi-condensed' or theme.numbersFont == 'outfit' ? 0 : 1)";
 
+/** How much higher the initial stands on the picture, clear of the lifted grade in the tallest font. */
+const INITIAL_LIFT = "(theme.numbersFont == 'newsreader' ? 1 : 0)";
+
 /** The `Mods gap` option: the space between the pp column and the mods column. */
 const MODS_GAP_KEY = 'modsGap';
 
@@ -140,7 +143,10 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
         visible: 'item.avatar == null',
         text: "{initial(item.name) ?? '?'}",
         x: side / 2,
-        y: side / 2 - avatar.initialLift,
+        y:
+          shape.kind === 'plain'
+            ? side / 2 - avatar.initialLift
+            : `${side / 2 - avatar.initialLift} - ${INITIAL_LIFT}`,
         align: 'center',
         size: 17,
         weight: 800,
