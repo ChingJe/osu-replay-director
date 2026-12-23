@@ -4,19 +4,12 @@ import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { IDENTITY, compose, own } from '../src/style-folders/frame-affine.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
-import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import { frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
-import { VERTICAL_LOOKS as LOOKS } from './vertical-fixtures.ts';
-
-interface Written {
-  readonly text: string;
-  readonly size: number;
-}
+import { VERTICAL_LOOKS as LOOKS, written } from './vertical-fixtures.ts';
 
 /** A row that is drawn a few hundredths smaller to fit its room is as readable. */
 const TOLERANCE = 0.7;
@@ -29,17 +22,6 @@ const DIFFICULTIES = [
   'Midnight Insane',
   'Scatter The Winds',
 ];
-
-function written(nodes: readonly FrameNode[], outer = IDENTITY): [string | null, Written][] {
-  return nodes.flatMap((node) => {
-    const map = compose(outer, own(node));
-    if (node.type === 'group') return written(node.children, map);
-    if (node.type !== 'text' || node.text === '') return [];
-    const { size, shrink, text } = node satisfies TextFrame;
-    const drawn = size * shrink * Math.sqrt(Math.abs(map.a * map.d - map.b * map.c));
-    return [[node.id, { text, size: drawn }]];
-  });
-}
 
 describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
   const theme = BUILTIN_THEMES[look];

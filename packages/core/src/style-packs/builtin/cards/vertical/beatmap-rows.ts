@@ -1,7 +1,14 @@
 import type { StyleNode } from '../../../types.ts';
-import { modChips, placed } from '../parts/index.ts';
+import { CHIPS_SLACK, modChips, placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
-import { cardCredits, cardRow, cardTempo, cardTitle, cardVersion } from './beatmap-parts.ts';
+import {
+  TEMPO_ROOM,
+  cardCredits,
+  cardRow,
+  cardTitle,
+  cardVersion,
+  mapperRowTempo,
+} from './beatmap-parts.ts';
 
 type Box = {
   readonly x: number;
@@ -18,6 +25,7 @@ export function cardHeading(
     readonly title: Row<Parameters<typeof cardTitle>[1]>;
     readonly version: Row<Parameters<typeof cardVersion>[1]> & { readonly height: number };
     readonly credits: Row<Parameters<typeof cardCredits>[1]>;
+    readonly tempo: Omit<Parameters<typeof mapperRowTempo>[1], 'x' | 'y' | 'room'>;
   },
 ): StyleNode {
   const { width } = box;
@@ -34,7 +42,16 @@ export function cardHeading(
             extra: { hug: true },
           }),
           cardRow('heading-version', height, [cardVersion(context, { ...version, room: width })]),
-          cardCredits(context, { ...spec.credits, room: width }),
+          ...cardCredits(context, {
+            ...spec.credits,
+            room: width,
+            end: mapperRowTempo(context, {
+              ...spec.tempo,
+              x: width,
+              y: spec.credits.size,
+              room: TEMPO_ROOM,
+            }),
+          }),
         ],
         { extra: { hug: true, layout: { direction: 'column', gap: 0 } } },
       ),
@@ -51,33 +68,29 @@ export function cardFoot(
     readonly starsWidth: number;
     readonly gap: number;
     readonly mods: Pick<Parameters<typeof modChips>[1], 'size' | 'brackets'>;
-    readonly tempo: Omit<Parameters<typeof cardTempo>[1], 'x' | 'align'>;
   },
 ): StyleNode {
   const { width, height } = box;
-  const { gap, tempo } = spec;
-  const modsRoom = width - spec.starsWidth - tempo.room - 2 * gap;
-  return placed('foot', box, [
-    placed(
-      'foot-left',
-      { x: 0, y: 0, height },
-      [
-        spec.stars,
-        placed(
-          'mods',
-          { x: 0, y: 0, width: modsRoom, height },
-          modChips(context, {
-            id: 'mod-chips',
-            ...spec.mods,
-            width: modsRoom,
-            align: 'start',
-            fitsWidth: true,
-          }),
-          { visible: 'var(--showMods)' },
-        ),
-      ],
-      { extra: { layout: { direction: 'row', gap } } },
-    ),
-    cardTempo(context, { x: width, align: 'right', ...tempo }),
-  ]);
+  const { gap } = spec;
+  const modsRoom = Math.floor((width - spec.starsWidth - gap) / CHIPS_SLACK);
+  return placed(
+    'foot',
+    box,
+    [
+      spec.stars,
+      placed(
+        'mods',
+        { x: 0, y: 0, width: modsRoom, height },
+        modChips(context, {
+          id: 'mod-chips',
+          ...spec.mods,
+          width: modsRoom,
+          align: 'start',
+          fitsWidth: true,
+        }),
+        { visible: 'var(--showMods)' },
+      ),
+    ],
+    { extra: { layout: { direction: 'row', gap } } },
+  );
 }

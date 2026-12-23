@@ -3,10 +3,12 @@ import { ACCENT, RULE_COLOUR } from '../expr.ts';
 import { avatar, modChips, placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
 import { KIND_COLOUR } from '../parts/judgements.ts';
+import { CENTRE, CENTRED_ROOM as WIDTH } from './drawing.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
 import {
   DANGER,
   FAILED,
+  PLACE_ROOM,
   accuracyText,
   besidePlace,
   creditLine,
@@ -25,13 +27,11 @@ import {
   songText,
 } from './results-parts.ts';
 
-const LEFT = 120;
-const WIDTH = 840;
-const CENTRE = LEFT + WIDTH / 2;
+const LEFT = CENTRE - WIDTH / 2;
 const INK = 'theme.text';
 const RADIUS = 186;
 const RING = 20;
-const CENTRE_Y = 490;
+const CENTRE_Y = 502;
 
 const VEIL: StyleNode = {
   type: 'rect',
@@ -76,7 +76,7 @@ function song(context: PartContext): StyleNode {
       {
         ...songText(context, 'title', {
           ...line,
-          y: 852,
+          y: 862,
           size: 72,
           weight: 500,
           colour: INK,
@@ -84,7 +84,7 @@ function song(context: PartContext): StyleNode {
         }),
         bleed: 24,
       },
-      songText(context, 'version', { ...line, y: 906, size: 36, weight: 400, colour: INK }),
+      songText(context, 'version', { ...line, y: 918, size: 38, weight: 400, colour: INK }),
     ],
     { motion: rise(context, 500) },
   );
@@ -106,18 +106,18 @@ function main(context: PartContext): StyleNode {
   const height = 164;
   return placed(
     'main',
-    { x: LEFT, y: 942, width: WIDTH, height },
+    { x: LEFT, y: 952, width: WIDTH, height },
     [
       ppLine(context, {
         close: true,
-        width: 440,
+        width: 370,
         height,
         y: 129,
         size: 144,
-        unitSize: 54,
-        gap: 10,
-        room: 430,
-        numberRoom: 350,
+        unitSize: 50,
+        gap: 8,
+        room: 370,
+        numberRoom: 306,
         weight: 300,
         colour: INK,
         unitColour: ACCENT,
@@ -129,7 +129,7 @@ function main(context: PartContext): StyleNode {
         weight: 400,
         timeY: 142,
         timeSize: 36,
-        room: 430,
+        room: 350,
         colour: DANGER,
       }),
       accuracyText(context, {
@@ -139,7 +139,7 @@ function main(context: PartContext): StyleNode {
         size: 96,
         weight: 300,
         colour: INK,
-        room: 370,
+        room: 296,
       }),
     ],
     { motion: rise(context, 600) },
@@ -147,40 +147,40 @@ function main(context: PartContext): StyleNode {
 }
 
 function comboAndScore(context: PartContext): StyleNode {
-  const name = { y: 62, size: 28, colour: INK } as const;
-  const value = { y: 65, weight: 400, colour: INK } as const;
+  const name = { y: 40, size: 28, colour: INK } as const;
+  const value = { y: 98, weight: 400, colour: INK } as const;
   return placed(
     'combo-score',
-    { x: LEFT, y: 1108, width: WIDTH, height: 92 },
+    { x: LEFT, y: 1118, width: WIDTH, height: 112 },
     [
       figureName(context, 'combo', { ...name, x: 0 }),
-      figure(context, 'combo', { ...value, x: 150, align: 'left', size: 54, room: 190 }),
-      figureName(context, 'score', { ...name, x: 400 }),
-      figure(context, 'score', { ...value, x: WIDTH, align: 'right', size: 54, room: 286 }),
+      figure(context, 'combo', { ...value, x: 0, align: 'left', size: 60, room: 280 }),
+      figureName(context, 'score', { ...name, x: WIDTH, align: 'right' }),
+      figure(context, 'score', { ...value, x: WIDTH, align: 'right', size: 60, room: 380 }),
     ],
     { motion: rise(context, 700) },
   );
 }
 
 function judgements(context: PartContext): StyleNode {
-  const cell = 210;
-  const height = 158;
+  const cell = WIDTH / 4;
+  const height = 146;
   return judgementCells(
-    { x: LEFT, y: 1202, width: WIDTH, height, cell, step: cell },
+    { x: LEFT, y: 1232, width: WIDTH, height, cell, step: cell },
     rise(context, 800),
     [
       {
         type: 'rect',
         id: 'counts-rule',
         visible: 'index > 0',
-        y: 24,
+        y: 22,
         width: 2,
-        height: height - 48,
+        height: height - 44,
         fill: RULE_COLOUR,
       },
       judgementText(context, 'name', {
         x: cell / 2,
-        y: 52,
+        y: 46,
         align: 'center',
         size: 34,
         weight: 500,
@@ -188,13 +188,13 @@ function judgements(context: PartContext): StyleNode {
       }),
       judgementText(context, 'count', {
         x: cell / 2,
-        y: 126,
+        y: 118,
         align: 'center',
         size: 72,
         weight: 300,
         colour: INK,
         font: 'numbers',
-        room: cell - 24,
+        room: cell - 20,
       }),
     ],
   );
@@ -203,10 +203,9 @@ function judgements(context: PartContext): StyleNode {
 function player(context: PartContext): StyleNode {
   const picture = 124;
   const nameX = picture + 28;
-  const placeRoom = 300;
   return placed(
     'player-row',
-    { x: LEFT, y: 1388 },
+    { x: LEFT, y: 1400 },
     [
       placed(
         'player-picture',
@@ -219,7 +218,7 @@ function player(context: PartContext): StyleNode {
         secondY: 106,
         size: 58,
         secondSize: 36,
-        room: besidePlace(WIDTH - nameX, placeRoom + 20),
+        room: besidePlace(WIDTH - nameX),
       }).map((text) => (text.id === 'player-name' ? { ...text, bleed: 24 } : text)),
       ...placeTexts(context, {
         x: WIDTH,
@@ -228,7 +227,7 @@ function player(context: PartContext): StyleNode {
         labelY: 106,
         size: 80,
         labelSize: 30,
-        room: placeRoom,
+        room: PLACE_ROOM,
       }),
     ],
     { motion: rise(context, 900) },
@@ -240,22 +239,22 @@ export const LINES_RESULTS: VerticalCardDrawing = {
     'The grade in a thin double circle over the song, the pp, the accuracy, the combo, the score, the judgements and the player between thin lines.',
   nodes: (context) => [
     { ...VEIL, opacity: context.motions.progress({ delay: 0, duration: 500 }) },
-    finalTag(context, { x: LEFT, y: 218, width: WIDTH, height: 52, size: 32 }),
+    finalTag(context, { x: LEFT, y: 232, width: WIDTH, height: 52, size: 32 }),
     ...grade(context),
     placed(
       'grade-mods',
-      { x: CENTRE - 300, y: 712, width: 600, height: 56 },
+      { x: CENTRE - 300, y: 726, width: 600, height: 56 },
       modChips(context, { id: 'result-mods', size: 40, width: 600, align: 'center' }),
       { visible: 'var(--showMods)', motion: rise(context, 450) },
     ),
     song(context),
-    rule(context, 'rule-main', 942, 500),
+    rule(context, 'rule-main', 952, 500),
     main(context),
-    rule(context, 'rule-figures', 1106, 600),
+    rule(context, 'rule-figures', 1116, 600),
     comboAndScore(context),
-    rule(context, 'rule-counts', 1200, 700),
+    rule(context, 'rule-counts', 1230, 700),
     judgements(context),
-    rule(context, 'rule-player', 1360, 800),
+    rule(context, 'rule-player', 1380, 800),
     player(context),
     creditLine(context, { x: CENTRE, y: 1576, align: 'center', colour: INK }),
   ],

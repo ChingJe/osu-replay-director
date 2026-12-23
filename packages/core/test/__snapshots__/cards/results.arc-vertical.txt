@@ -17,47 +17,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0 translate 0,26 opacity 0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0 translate 0,26 opacity 0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 153.5,27.8 108x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0 translate 0,26 opacity 0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 118.5,30.8 106x104
         text#pp 0,83.2 0x0 "0" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 56,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0 translate 0,26 opacity 0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "0.00%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92 translate 0,26 opacity 0
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "0x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "0" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122 translate 0,26 opacity 0
+        text#pp-unit 56,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0 translate 0,26 opacity 0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "0.00%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112 translate 0,26 opacity 0
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "0x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "0" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128 translate 0,26 opacity 0
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0 translate 0,26 opacity 0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0 translate 0,26 opacity 0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -68,9 +68,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0
 
 ## with the best scores, 400 (400 ms)
 group#card 0,0 1080x1920
@@ -95,47 +95,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0 translate 0,26 opacity 0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0 translate 0,26 opacity 0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 153.5,27.8 108x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0 translate 0,26 opacity 0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 118.5,30.8 106x104
         text#pp 0,83.2 0x0 "0" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 56,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0 translate 0,26 opacity 0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "0.00%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92 translate 0,26 opacity 0
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "0x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "0" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122 translate 0,26 opacity 0
+        text#pp-unit 56,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0 translate 0,26 opacity 0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "0.00%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112 translate 0,26 opacity 0
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "0x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "0" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128 translate 0,26 opacity 0
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0 translate 0,26 opacity 0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0 translate 0,26 opacity 0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -146,9 +146,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0
 
 ## with the best scores, 800 (800 ms)
 group#card 0,0 1080x1920
@@ -173,47 +173,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0 translate 0,2.28 opacity 0.91
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0 translate 0,7.7 opacity 0.7
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0 translate 0,7.7 opacity 0.7
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "371" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0 translate 0,7.7 opacity 0.7
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "62.74%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92 translate 0,18.26 opacity 0.3
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "763x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "33,315,402" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122 translate 0,26 opacity 0
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0 translate 0,7.7 opacity 0.7
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "62.74%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112 translate 0,18.26 opacity 0.3
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "763x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "33,315,402" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128 translate 0,26 opacity 0
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0 translate 0,26 opacity 0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0 translate 0,26 opacity 0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -224,9 +224,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0
 
 ## with the best scores, 1500 (1500 ms)
 group#card 0,0 1080x1920
@@ -249,47 +249,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -300,9 +300,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0.96
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0.96
 
 ## with the best scores, 1800 (1800 ms)
 group#card 0,0 1080x1920
@@ -325,47 +325,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -376,9 +376,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## with the best scores, 1925 (1925 ms)
 group#card 0,0 1080x1920
@@ -401,47 +401,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -452,9 +452,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## with the best scores, settle (1700 ms)
 group#card 0,0 1080x1920
@@ -477,47 +477,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -528,9 +528,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## with the best scores, exit (6800 ms)
 group#card 0,0 1080x1920
@@ -553,47 +553,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -604,9 +604,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## with the pictures, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -630,47 +630,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -681,9 +681,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## failed, entering (900 ms)
 group#card 0,0 1080x1920
@@ -706,45 +706,45 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0 translate 0,0.29 opacity 0.99
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0 translate 0,2.28 opacity 0.91
-    polygon#failed-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #ff6b6b
-    text#failed 207.5,88 0x0 "FAILED" numbers 72 w900 center/baseline #16181b
-    text#failed-at 207.5,130 0x0 "at 0:58" body 34 w700 center/baseline #16181b
-  group#accuracy-plate 545,974 0x0 translate 0,2.28 opacity 0.91
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "80.29%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92 translate 0,7.7 opacity 0.7
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "174x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "42,637,602" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122 translate 0,18.26 opacity 0.3
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0 translate 0,2.28 opacity 0.91
+    polygon#failed-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #ff6b6b
+    text#failed 171.5,92 0x0 "FAILED" numbers 72 w900 center/baseline #16181b
+    text#failed-at 171.5,134 0x0 "at 0:58" body 34 w700 center/baseline #16181b
+  group#accuracy-plate 545,968 0x0 translate 0,2.28 opacity 0.91
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "80.29%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112 translate 0,7.7 opacity 0.7
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "174x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "42,637,602" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128 translate 0,18.26 opacity 0.3
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "301" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "31" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "6" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "14" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0 translate 0,26 opacity 0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "301" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "31" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "6" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "14" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0 translate 0,26 opacity 0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -755,9 +755,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6 opacity 0
 
 ## failed, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -780,45 +780,45 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#failed-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #ff6b6b
-    text#failed 207.5,88 0x0 "FAILED" numbers 72 w900 center/baseline #16181b
-    text#failed-at 207.5,130 0x0 "at 0:58" body 34 w700 center/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "214x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#failed-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #ff6b6b
+    text#failed 171.5,92 0x0 "FAILED" numbers 72 w900 center/baseline #16181b
+    text#failed-at 171.5,134 0x0 "at 0:58" body 34 w700 center/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "214x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "301" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "31" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "6" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "14" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "301" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "31" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "6" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "14" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -829,9 +829,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## Auto, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -854,54 +854,54 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 62.5,27.8 290x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 29,30.8 285x104 scale 1,1 origin 142.5,52
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "SS pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "SS pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       rect#result-avatar-standin 0,0 116x116 fill #8a845a
       text#result-avatar-initial 58,58 0x0 "A" display 58 w900 center/middle #ffffff
     text#player-name 140,50 0x0 "Auto" display 48 w800 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     text#player-auto 140,98 0x0 "Auto · HD DT" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## without the osu! API, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -924,54 +924,54 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       rect#result-avatar-standin 0,0 116x116 fill #5a7a62
       text#result-avatar-initial 58,58 0x0 "N" display 58 w900 center/middle #ffffff
     text#player-name 140,50 0x0 "nightwhisk" display 48 w800 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     text#player-played 140,98 0x0 "played 2026-10-12" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## without the strain and the pp, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -994,46 +994,46 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 181.5,27.8 52x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 145.5,30.8 52x104
         text#pp 0,83.2 0x0 "—" numbers 104 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -1044,9 +1044,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## first place of the best scores, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1069,47 +1069,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -1120,9 +1120,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## the hundredth place, inserting (1925 ms)
 group#card 0,0 1080x1920
@@ -1145,47 +1145,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -1196,9 +1196,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## the hundredth place, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1221,47 +1221,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -1272,9 +1272,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## failed with a place among the best, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1297,45 +1297,45 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#failed-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #ff6b6b
-    text#failed 207.5,88 0x0 "FAILED" numbers 72 w900 center/baseline #16181b
-    text#failed-at 207.5,130 0x0 "at 0:58" body 34 w700 center/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "214x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#failed-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #ff6b6b
+    text#failed 171.5,92 0x0 "FAILED" numbers 72 w900 center/baseline #16181b
+    text#failed-at 171.5,134 0x0 "at 0:58" body 34 w700 center/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "214x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "301" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "31" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "6" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "14" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "301" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "31" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "6" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "14" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -1346,9 +1346,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## Auto with typed values, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1371,47 +1371,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 62.5,27.8 290x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 29,30.8 285x104 scale 1,1 origin 142.5,52
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "SS pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "SS pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 library:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cover
@@ -1422,7 +1422,7 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,234" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## failed without the osu! API, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1445,52 +1445,52 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#failed-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #ff6b6b
-    text#failed 207.5,88 0x0 "FAILED" numbers 72 w900 center/baseline #16181b
-    text#failed-at 207.5,130 0x0 "at 0:58" body 34 w700 center/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "214x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#failed-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #ff6b6b
+    text#failed 171.5,92 0x0 "FAILED" numbers 72 w900 center/baseline #16181b
+    text#failed-at 171.5,134 0x0 "at 0:58" body 34 w700 center/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "214x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "301" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "31" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "6" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "14" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "301" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "31" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "6" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "14" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       rect#result-avatar-standin 0,0 116x116 fill #5a7a62
       text#result-avatar-initial 58,58 0x0 "N" display 58 w900 center/middle #ffffff
     text#player-name 140,50 0x0 "nightwhisk" display 48 w800 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     text#player-played 140,98 0x0 "played 2026-10-12" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## no place among the best, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1513,47 +1513,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -1564,9 +1564,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## no place on the leaderboard, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1589,47 +1589,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -1640,7 +1640,7 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## the website data without pp, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1663,46 +1663,46 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 181.5,27.8 52x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 145.5,30.8 52x104
         text#pp 0,83.2 0x0 "—" numbers 104 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -1713,9 +1713,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## a title with braces, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1738,47 +1738,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Song {x} Mix" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Song {x} Mix" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -1789,9 +1789,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## long names, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1814,47 +1814,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "A Title So Long That It Has To Be Sque…" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Somebody's Extra Insane Difficulty Name That Goes On]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "A Title So Long That It Has To…" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Somebody's Extra Insane Difficulty Name That G…" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -1865,9 +1865,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,234,567" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## 32 mods, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -1934,54 +1934,54 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MM" body 17 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       rect#result-avatar-standin 0,0 116x116 fill #5a7a62
       text#result-avatar-initial 58,58 0x0 "N" display 58 w900 center/middle #ffffff
     text#player-name 140,50 0x0 "nightwhisk" display 48 w800 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
     text#player-played 140,98 0x0 "played 2026-10-12" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## the best scores off, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -2004,47 +2004,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -2055,9 +2055,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## a custom accent, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -2080,47 +2080,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -2131,9 +2131,9 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  text#credit 120,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  text#credit 192,1576 0x0 "made with osu-replay-director" body 28 w700 left/baseline #9aa0a6
 
 ## the credit off, settled (1700 ms)
 group#card 0,0 1080x1920
@@ -2156,47 +2156,47 @@ group#card 0,0 1080x1920
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#song 0,0 0x0
-    text#title 540,886 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
-    text#version 540,938 0x0 "[Crimson Insane]" body 38 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-  group#pp-plate 120,974 0x0
-    polygon#pp-fill 0,0 0x0 4 points 30,0..0,150 #3419ef69a2 closed fill #4aa3df
-    group#pp-line 0,0 415x150
-      group#pp-fit 101.5,27.8 212x104
+    text#title 540,880 0x0 "Velvet Horizon" display 60 w800 center/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
+    text#version 540,934 0x0 "[Crimson Insane]" body 40 w700 center/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+  group#pp-plate 192,968 0x0
+    polygon#pp-fill 0,0 0x0 4 points 30,0..0,156 #cb11282522 closed fill #4aa3df
+    group#pp-line 0,0 343x156
+      group#pp-fit 66.5,30.8 210x104
         text#pp 0,83.2 0x0 "584" numbers 104 w800 left/baseline #16181b
-        text#pp-unit 160,83.2 0x0 "pp" numbers 52 w800 left/baseline #16181b
-  group#accuracy-plate 545,974 0x0
-    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,150 #79a9d422ab closed fill #16181b@0.92
-    rect#accuracy-rule 0,0 385x6 fill #4aa3df
-    text#accuracy 207.5,106 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
-  group#combo-score 120,1138 840x92
-    rect#combo-score-plate 0,0 840x92 fill #16181b@0.92
-    text#combo-label 28,58 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
-    text#combo 150,63 0x0 "1,201x" numbers 50 w800 left/baseline #f0f0f0
-    text#score-label 440,58 0x0 "Score" body 28 w800 left/baseline #9aa0a6
-    text#score 812,63 0x0 "52,418,270" numbers 43.45 w800 right/baseline #f0f0f0
-  group#counts 120,1246 840x122
+        text#pp-unit 160,83.2 0x0 "pp" numbers 50 w800 left/baseline #16181b
+  group#accuracy-plate 545,968 0x0
+    polygon#accuracy-fill 0,0 0x0 4 points 0,0..30,156 #15cdf93a81 closed fill #16181b@0.92
+    rect#accuracy-rule 0,0 313x6 fill #4aa3df
+    text#accuracy 171.5,109 0x0 "98.71%" numbers 84 w800 center/baseline #f0f0f0
+  group#combo-score 192,1134 696x112
+    rect#combo-score-plate 0,0 696x112 fill #16181b@0.92
+    text#combo-label 24,38 0x0 "Combo" body 28 w800 left/baseline #9aa0a6
+    text#combo 24,96 0x0 "1,201x" numbers 58 w800 left/baseline #f0f0f0
+    text#score-label 294,38 0x0 "Score" body 28 w800 left/baseline #9aa0a6
+    text#score 294,96 0x0 "52,418,270" numbers 58 w800 left/baseline #f0f0f0
+  group#counts 192,1254 696x128
     group#counts-cells 0,0 0x0
-      group#counts-cell 0,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #62b8ff
-        text#counts-name 18,42 0x0 "300" body 32 w800 left/baseline #62b8ff
-        text#counts-count 189,100 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 211,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #7fdc8a
-        text#counts-name 18,42 0x0 "100" body 32 w800 left/baseline #7fdc8a
-        text#counts-count 189,100 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 422,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #e8c23a
-        text#counts-name 18,42 0x0 "50" body 32 w800 left/baseline #e8c23a
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-      group#counts-cell 633,0 207x122
-        rect#counts-plate 0,0 207x122 fill #16181b@0.92
-        rect#counts-rule 0,116 207x6 fill #ff6b6b
-        text#counts-name 18,42 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
-        text#counts-count 189,100 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
-  group#player-row 120,1402 0x0
+      group#counts-cell 0,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #62b8ff
+        text#counts-name 16,44 0x0 "300" body 32 w800 left/baseline #62b8ff
+        text#counts-count 155,104 0x0 "912" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 175,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #7fdc8a
+        text#counts-name 16,44 0x0 "100" body 32 w800 left/baseline #7fdc8a
+        text#counts-count 155,104 0x0 "18" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 350,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #e8c23a
+        text#counts-name 16,44 0x0 "50" body 32 w800 left/baseline #e8c23a
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+      group#counts-cell 525,0 171x128
+        rect#counts-plate 0,0 171x128 fill #16181b@0.92
+        rect#counts-rule 0,122 171x6 fill #ff6b6b
+        text#counts-name 16,44 0x0 "Miss" body 32 w800 left/baseline #ff6b6b
+        text#counts-count 155,104 0x0 "0" numbers 58 w800 right/baseline #f0f0f0
+  group#player-row 192,1404 0x0
     group#player-picture 0,0 116x116
       rect#result-avatar-base 0,0 116x116 fill #16181b shadow 0,3 blur 0 #000000@0.45
       image#result-avatar-picture 0,0 116x116 avatar:4242 cover
@@ -2207,5 +2207,5 @@ group#card 0,0 1080x1920
       ellipse#globe-ring 0,0 24x24 fill none stroke 4 #f0f0f0
       ellipse#globe-dot 8,8 8x8 fill #f0f0f0
     text#player-rank 176,98 0x0 "#1,284" body 34 w700 left/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
-    text#place 840,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
-    text#place-label 840,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55
+    text#place 688,58 0x0 "#1" numbers 72 w900 right/baseline #4aa3df shadow 0,2 blur 0 #000000@0.55
+    text#place-label 688,100 0x0 "on this map" body 30 w700 right/baseline #c5c8cb shadow 0,2 blur 0 #000000@0.55

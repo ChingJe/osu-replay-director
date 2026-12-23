@@ -25,7 +25,7 @@ export type { LabelSpec } from './label.ts';
 export { chartPlate } from './chart-plate.ts';
 export { legend } from './legend.ts';
 export { mapperRow } from './mapper-row.ts';
-export { modChips, modChipsWidth } from './mods.ts';
+export { CHIPS_SLACK, modChips, modChipsWidth } from './mods.ts';
 export { panel, panelShadow } from './panel.ts';
 export type { PanelRow, PanelSpec } from './panel.ts';
 export { CHIP_SHARE, cutStars, drawsPlainStars, plainStars } from './stars.ts';

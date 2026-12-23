@@ -73,13 +73,13 @@ describe.each(RESULTS)('$id', ({ id, manifest, theme }) => {
 });
 
 describe.each([
-  ['arc', 226, 278],
-  ['block', 214, 266],
-  ['hairline', 218, 270],
-  ['arcade', 212, 262],
-  ['riso', 226, 276],
-  ['visor', 226, 276],
-  ['facet', 222, 272],
+  ['arc', 232, 284],
+  ['block', 276, 328],
+  ['hairline', 232, 284],
+  ['arcade', 232, 282],
+  ['riso', 232, 282],
+  ['visor', 232, 282],
+  ['facet', 232, 282],
 ] as const)('the results card of %s for vertical videos', (look, top, bottom) => {
   const { manifest } = BUILTIN_PACKS.find(
     (pack) => pack.manifest.id === `builtin:results.${look}-vertical`,
@@ -97,7 +97,7 @@ describe.each([
       const { node, x, y } = byId(nodes, 'final-tag')!;
       expect(x + node.width / 2).toBeCloseTo(540, 3);
       expect([y, y + node.height]).toEqual([top, bottom]);
-      expect(node.width).toBeLessThan(840);
+      expect(node.width).toBeLessThan(680);
       const texts = placed(nodes).filter(
         (entry) => entry.node.type === 'text' && entry.y < bottom + 12,
       );

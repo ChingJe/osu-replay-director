@@ -13,7 +13,7 @@ import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
-import { placed } from './card-fixtures.ts';
+import { ONLINE, cardFrame, placed } from './card-fixtures.ts';
 import { element, timeline, videoTrack } from './edit-fixtures.ts';
 import { clipOf, ok } from './edit-ops-fixtures.ts';
 import { contrast, over, paintedOf, pointsOf, toFrame } from './painted-frame.ts';
@@ -225,6 +225,8 @@ describe.each(LOOKS)('the numbers of %s that grow during a play', (look) => {
 
 const TOP = ['mapInfo', 'playerInfo', 'health'];
 const MIDDLE = ['hitError', 'combo', 'pp', 'accuracy', 'leaderboard'];
+/** The ids of what a card of a beatmap stands on. */
+const CARD_GROUNDS = /^(plate-fill|plate-shadow|sheet-paper|screen|ground)$/;
 
 describe.each(LOOKS)('the elements of the vertical layout preset of %s', (look) => {
   const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === `builtin:${look}-vertical`)!;
@@ -265,6 +267,22 @@ describe.each(LOOKS)('the elements of the vertical layout preset of %s', (look) 
     const shapes = drawnIn(MIDDLE);
     expect(shapes.length).toBeGreaterThan(20);
     expect(shapes.filter(({ x0, x1, y1 }) => x0 < 199 || x1 > 881 || y1 > 1591)).toEqual([]);
+  });
+
+  it('are hidden there by the card of the beatmap', () => {
+    const card = manifestOf(`builtin:beatmapCard.${look}-vertical`);
+    const theme = BUILTIN_THEMES[look];
+    const grounds = shapeBounds(
+      cardFrame(card, ONLINE, {}, card.scene!.natural / 2, theme, fontMeasurer(theme.fonts)),
+    ).filter(({ id }) => CARD_GROUNDS.test(id ?? ''));
+    const left = Math.min(...grounds.map(({ x0 }) => x0));
+    const right = Math.max(...grounds.map(({ x1 }) => x1));
+    const top = Math.min(...grounds.map(({ y0 }) => y0));
+    const bottom = Math.max(...grounds.map(({ y1 }) => y1));
+    const seen = drawnIn(MIDDLE).filter(
+      ({ x0, x1, y0, y1 }) => x0 < left || x1 > right || y0 < top || y1 > bottom,
+    );
+    expect(seen).toEqual([]);
   });
 
   it('are two columns at the sides', () => {

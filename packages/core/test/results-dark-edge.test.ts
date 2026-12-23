@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
@@ -36,8 +35,6 @@ const framesOf = (edge: boolean | undefined, own: ComponentTheme = theme): Frame
       { 'scene.finalTag': true },
     ),
   );
-const hashOf = (frames: FrameNode[][]): string =>
-  createHash('sha256').update(JSON.stringify(frames)).digest('hex');
 
 const nodesOf = (frames: readonly FrameNode[][]) =>
   frames.flatMap((frame) => placed(frame).map(({ node }) => node));
@@ -86,17 +83,18 @@ describe('the Dark edge of the vertical results of Arc', () => {
   });
 
   it('is gone when it is off, with every text where it was', () => {
-    // The frames the card had before it had the option.
-    expect(hashOf(framesOf(false))).toBe(
-      '93445be8d90d881a64e45aa07630fb8b099b4c01e7a3ff59a519b616031ff8da',
+    const off = framesOf(false);
+    expect(new Set([...edgesOf(off).values()].flatMap((edges) => [...edges]))).toEqual(
+      new Set(['none']),
     );
+    expect(nodesOf(off).filter(({ id }) => /^globe-.*-edge$/u.test(id ?? ''))).toEqual([]);
     const bare = (frames: readonly FrameNode[][]) =>
       nodesOf(frames).flatMap((node) => {
         if (node.type !== 'text') return [];
         const { outline: _, ...rest } = node;
         return [rest];
       });
-    expect(bare(framesOf(true))).toEqual(bare(framesOf(false)));
+    expect(bare(framesOf(true))).toEqual(bare(off));
   });
 
   it('is light round dark words', () => {

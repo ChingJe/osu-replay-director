@@ -91,17 +91,6 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     },
   ),
   ...allow(
-    'builtin:beatmapCard',
-    ['arc-vertical', 'arcade-vertical', 'riso-vertical', 'facet-vertical'],
-    {
-      rule: 'squashed',
-      a: 'mapper',
-      measurers: ['real-font'],
-      tiers: ['extreme'],
-      reason: NAME_SHRUNK_TO_FIT,
-    },
-  ),
-  ...allow(
     'builtin:results',
     [
       'arc-vertical',
