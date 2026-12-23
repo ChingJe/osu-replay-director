@@ -327,7 +327,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       builtinSkins: options.builtinSkins,
       onChange: () => listings.clear(),
       local,
-      refuseWrites: () => libraryLocation.refuseWrites(['songs', 'skins', 'replays', 'scratch']),
+      refuseWrites: (kinds) => libraryLocation.refuseWrites([...kinds, 'scratch']),
       logger: log,
     }),
     performance,

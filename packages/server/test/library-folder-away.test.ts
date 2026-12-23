@@ -1,10 +1,10 @@
-import { mkdir, readlink, rename } from 'node:fs/promises';
+import { mkdir, readlink, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppServices } from '../src/app-services.ts';
 import { dataPaths } from '../src/data-dir.ts';
-import { makeTempRoot, removeTempRoot } from './helpers.ts';
-import { LibraryRig, namesIn } from './library-rig.ts';
+import { importBytes, makeTempRoot, removeTempRoot } from './helpers.ts';
+import { LibraryRig, namesIn, oneSet } from './library-rig.ts';
 
 const ID = 'aaaaaaaaaaaa';
 const META = {
@@ -135,4 +135,24 @@ it('leaves a plain folder that is not made yet alone', async () => {
   const places = Object.keys(dataPaths('')) as (keyof ReturnType<typeof dataPaths>)[];
   await expect(libraryLocation.refuseWrites(places)).resolves.toBeUndefined();
   expect(await libraryLocation.problem()).toBeNull();
+});
+
+it('imports and deletes beatmaps while only the drive of the skins is away', async () => {
+  await linked('skins');
+  const { library } = await start();
+  await unplug();
+  const added = await importBytes(library, root, 'later.osz', oneSet);
+  expect(added).toMatchObject({ ok: true, type: 'beatmapset' });
+  expect(await importBytes(library, root, 'skin.osk', oneSet)).toMatchObject({
+    ok: false,
+    error: UNREACHABLE,
+  });
+  if (!added.ok) return;
+  const trash = async (folder: string) => rm(folder, { recursive: true });
+  const [deleted] = await library.deleteItems([{ kind: 'songs', id: added.id }], trash);
+  expect(deleted).toMatchObject({ ok: true });
+  await expect(library.deleteItems([{ kind: 'skins', id: 'x' }], trash)).rejects.toMatchObject(
+    UNREACHABLE,
+  );
+  expect(await namesIn(root)).not.toContain('disk');
 });
