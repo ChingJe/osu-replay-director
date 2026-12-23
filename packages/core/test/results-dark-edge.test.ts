@@ -110,6 +110,21 @@ describe('the Dark edge of the vertical results of Arc', () => {
       ).toEqual(['255']);
   });
 
+  it('is round the globe as round the words, light for dark ones', () => {
+    const { colours } = theme;
+    const dark = { ...theme, colours: { ...colours, text: '#101418' } };
+    const strokesOf = (own?: typeof theme) => {
+      const strokes = nodesOf(framesOf(true, own)).flatMap((node) =>
+        node.type === 'ellipse' && /^globe-.*-edge$/u.test(node.id ?? '')
+          ? [`${node.id} ${node.stroke?.colour.r}`]
+          : [],
+      );
+      return [...new Set(strokes)].sort();
+    };
+    expect(strokesOf()).toEqual(['globe-dot-edge 0', 'globe-ring-edge 0']);
+    expect(strokesOf(dark)).toEqual(['globe-dot-edge 255', 'globe-ring-edge 255']);
+  });
+
   it('stays off in a layout preset and in a look folder', () => {
     const preset = builtinAsLayoutPreset(builtinLayoutPresetById('builtin:arc-vertical')!);
     const [results] = preset.parts.scenes!.results;

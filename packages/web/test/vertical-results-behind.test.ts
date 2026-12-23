@@ -21,6 +21,7 @@ import { openProject, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { verticalStarts } from '../src/studio/versions/vertical-start.ts';
+import { scene, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { PLAYER_DIM, editContext } from './project-fixtures.ts';
 import {
   FAILED,
@@ -152,8 +153,8 @@ it('start as the installed style of a saved look says, where the look does not',
   const manifest = installStyle();
   const { tracks, scenes } = PRESETS[0]!.parts;
   const { behind: _, ...first } = scenes.results[0]!;
-  const madeIn = async (results: SceneChoice) => {
-    const parts = structuredClone({ tracks, scenes: { ...scenes, results: [results] } });
+  const allIn = async (results: SceneChoice[], wide = horizontal(PASSED)) => {
+    const parts = structuredClone({ tracks, scenes: { ...scenes, results } });
     const preset = layoutPresetOfShape(
       newLayoutPreset('Tall sample', parts, '1.0.0', null),
       'vertical',
@@ -171,10 +172,12 @@ it('start as the installed style of a saved look says, where the look does not',
       null,
       { kind: 'saved', id: 'layoutPreset:7', preset },
     );
-    const wide = horizontal(PASSED);
     await start!.prepare(wide);
-    return resultsOf(start!.make(wide)!.project);
+    return cardsOf(start!.make(wide)!.project.timeline, 'results').sort(
+      (a, b) => a.start - b.start,
+    );
   };
+  const madeIn = async (results: SceneChoice) => (await allIn([results]))[0]!;
   const own = { ...first, styleId: manifest.id, options: {} };
   expect(await madeIn(own)).toMatchObject({
     styleId: manifest.id,
@@ -183,6 +186,21 @@ it('start as the installed style of a saved look says, where the look does not',
   const said = { dim: 0.2, blur: 3 };
   expect((await madeIn({ ...own, behind: said })).behind).toEqual(said);
   expect((await madeIn(first)).behind).toEqual(START);
+
+  const two = structuredClone(horizontal(PASSED));
+  const early = scene('early', 13_000, 3000, { scene: 'results' });
+  two.timeline.video.push(videoTrack('more-cards', [early]));
+  const values = async (...looks: SceneChoice[]) =>
+    (await allIn(looks, two)).map(({ id, styleId, behind }) => [id, styleId, behind]);
+  const [there, here] = [{ dim: 0.35, blur: 6 }, START];
+  expect(await values(own, first)).toEqual([
+    ['early', own.styleId, there],
+    ['results', first.styleId, here],
+  ]);
+  expect(await values(first, own)).toEqual([
+    ['early', first.styleId, here],
+    ['results', own.styleId, there],
+  ]);
 });
 
 it('stay as they are in a project that is opened, and in the other version when one is changed', async () => {
