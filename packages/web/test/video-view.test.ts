@@ -45,7 +45,9 @@ function openView({
     frames,
     decoded,
     begin: () => begin(),
-    onChanged: (listener: () => void) => void (redraw = listener),
+    onChanged: (listener: () => void) => {
+      redraw = listener;
+    },
   };
 }
 
