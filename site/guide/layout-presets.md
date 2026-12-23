@@ -110,18 +110,39 @@ its own look whatever you choose here, and a layout preset is read when the proj
 is then. A layout preset that has its own skin, gameplay look or Auto cursor gives them to new
 projects; the matching rows of Playback are then dimmed.
 
-**Follow the last applied layout preset**, just below, is on by default. While it is on, applying a
+**Follow the last applied layout preset**, two rows below, is on by default. While it is on, applying a
 layout preset to a project also chooses it in that list:
 
 - These choose it: a click on a layout preset in the **Layouts** tab (yours or a built-in one),
   **Apply…** with every part ticked, and **Import layout preset…** with **Apply** ticked.
 - These never choose it: **Save to layout preset**, **Save current as layout preset…** (and **Save
   as new…**), **Revert**, **Apply…** with only some of the parts, a layout preset without tracks, an
-  import without **Apply**, **Rename…** and **Duplicate**. To start new projects from a layout preset
+  import without **Apply**, **Rename…** and **Duplicate**, or anything applied to a 9:16 project. To start new projects from a layout preset
   you have just saved or imported, apply it once or choose it in the list.
 
 Switch it off and only the list changes the choice, so a click on a layout preset in the studio no
 longer moves it.
+
+### New vertical versions
+
+The first vertical version of a replay (see
+[Horizontal and vertical versions](/guide/studio#horizontal-and-vertical-versions)) starts from the
+layout preset shown in **Settings → Playback → New vertical versions start from**. **The look of the
+16:9 project** is the vertical form of the look the project has. The list also has the built-in
+vertical layout presets and your own vertical ones that have tracks. What you choose is the first
+choice when **9:16** asks what to start from.
+
+One of your own gives the places, styles and colours you saved, on the cards too. The skin and
+gameplay look, the player's name and picture, the sound and the cut come from the horizontal version.
+An element drawn from the skin you saved the layout preset with takes the skin of the play; one in
+another skin keeps it. The video opens and ends as it does with a built-in vertical layout preset.
+
+While **Follow the last applied layout preset** is on, applying a vertical layout preset to a 9:16
+project chooses it here. A horizontal one, which is made smaller there, changes neither list. In a 9:16
+project the **Layouts** tab marks the one chosen with an icon.
+
+When the layout preset you chose was deleted, cannot be read or is horizontal by now, the vertical form
+of the project's look is offered instead, and a notice says so.
 
 In the **Layouts** tab, the layout preset that new projects start from has a small file-with-plus
 icon after its name (and after **Modified**, when both show); point at it for a reminder. With

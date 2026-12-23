@@ -15,12 +15,18 @@ import type { SkinInfo } from '@ord/core';
 import { startSeedOf } from '../src/layout-presets/start-seed.ts';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import {
+  forgetLayoutPreset,
+  rememberLayoutPreset,
+  selectedLayoutPreset,
+} from '../src/prefs/prefs-store.ts';
 import { resetTip } from '../src/project/skin-gameplay.ts';
 import { BUILDERS } from '../src/settings/settings-builders.ts';
 import {
   CURSOR_PART_ROWS,
   GREYED_ROWS,
   SKIN_PART_ROWS,
+  chooseStart,
   ownCursorOf,
   ownRulesOf,
   ownSkinOf,
@@ -116,6 +122,54 @@ describe('the list of the layout preset new projects start from', () => {
   it('still shows the one chosen when it has lost its tracks since', () => {
     const choice = startChoiceOf({ id: 'layoutPreset:9', name: 'Thumbnail' }, [THUMBNAIL]);
     expect(choice.value).toBe('layoutPreset:9');
+  });
+});
+
+describe('the list of the layout preset new vertical versions start from', () => {
+  const TALL: StoredLayoutPreset = {
+    ...PLAIN,
+    layoutPreset: layoutPresetOfShape(PLAIN.layoutPreset, 'vertical'),
+  };
+  const FLAT: StoredLayoutPreset = {
+    ...THUMBNAIL,
+    layoutPreset: layoutPresetOfShape(THUMBNAIL.layoutPreset, 'vertical'),
+  };
+
+  it('has the look of the 16:9 project, the seven built-in vertical ones and the user’s vertical ones', () => {
+    const { options, value } = startChoiceOf(null, [MINE, FLAT, TALL], 'vertical');
+    expect(labels(options)).toEqual([
+      'The look of the 16:9 project',
+      'Arc Vertical',
+      'Block Vertical',
+      'Hairline Vertical',
+      'Arcade Vertical',
+      'Riso Vertical',
+      'Visor Vertical',
+      'Facet Vertical',
+      'Plain',
+    ]);
+    expect(value).toBe('default');
+  });
+
+  it('shows the first when the one chosen is gone or horizontal by now, and forgets with it only its own', () => {
+    const chosen = { id: 'layoutPreset:8', name: 'Plain' };
+    expect(startChoiceOf(chosen, [TALL], 'vertical').value).toBe('layoutPreset:8');
+    expect(startChoiceOf(chosen, null, 'vertical').value).toBe('layoutPreset:8');
+    for (const presets of [[], [PLAIN]]) {
+      expect(startChoiceOf(chosen, presets, 'vertical').value).toBe('default');
+    }
+    const { options } = startChoiceOf(null, [TALL], 'vertical');
+    rememberLayoutPreset({ id: 'builtin:showcase', name: 'Showcase' });
+    chooseStart(options, 'layoutPreset:8', 'vertical');
+    expect(selectedLayoutPreset('vertical')).toEqual(chosen);
+    chooseStart(options, 'default', 'vertical');
+    expect(selectedLayoutPreset('vertical')).toBeNull();
+    expect(selectedLayoutPreset()?.id).toBe('builtin:showcase');
+    forgetLayoutPreset();
+  });
+
+  it('has a row of its own that is there to build', () => {
+    expect(BUILDERS['start-vertical-layout-preset']?.build).toBeTypeOf('function');
   });
 });
 

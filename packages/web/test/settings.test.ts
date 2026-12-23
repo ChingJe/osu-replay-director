@@ -60,8 +60,9 @@ describe('the setting rows', () => {
 
   it('start Playback with where new projects start from and the switch that follows an applied layout preset', () => {
     const playback = SETTING_ROWS.filter((row) => row.category === 'playback');
-    expect(playback.slice(0, 2).map((row) => [row.id, row.label])).toEqual([
+    expect(playback.slice(0, 3).map((row) => [row.id, row.label])).toEqual([
       ['start-layout-preset', 'New projects start from'],
+      ['start-vertical-layout-preset', 'New vertical versions start from'],
       ['follow-applied-layout-preset', 'Follow the last applied layout preset'],
     ]);
     expect(playback[0]!.group).toBe('Defaults for new projects');
@@ -69,10 +70,17 @@ describe('the setting rows', () => {
       'The layout preset a new project is made from. Projects you already have keep their own look.',
     );
     expect(playback[1]!.description).toBe(
-      'Applying a layout preset to a project also sets “New projects start from”. Saving a layout preset never does.',
+      'The layout preset the 9:16 version of a project is made from. Versions you already have keep their own look.',
+    );
+    expect(playback[2]!.description).toBe(
+      'Applying a layout preset to a project also sets “New projects start from”, or, in a 9:16 project, “New vertical versions start from”. Saving a layout preset never does.',
     );
     expect(search('layout preset')).toEqual(
-      expect.arrayContaining(['start-layout-preset', 'follow-applied-layout-preset']),
+      expect.arrayContaining([
+        'start-layout-preset',
+        'start-vertical-layout-preset',
+        'follow-applied-layout-preset',
+      ]),
     );
   });
 

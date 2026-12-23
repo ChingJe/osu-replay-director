@@ -485,7 +485,9 @@ Reels. Each is a version of its own: a change of one never changes the other.
 1. Choose **9:16** in the header, beside the save state. The first time, a small menu asks what the
    vertical version starts from.
 2. Choose one of the two:
-   - The first one is a built-in vertical layout preset: **Block Vertical** for a project that has
+   - The first one is the layout preset chosen in **Settings → Playback → New vertical versions start
+     from** (see [New vertical versions](/guide/layout-presets#new-vertical-versions)). With none
+     chosen it is a built-in vertical layout preset: **Block Vertical** for a project that has
      the **Block** layout preset, and the same for the other layout presets that have a vertical
      one. For any other (**Stable+**, **Showcase**, **No HUD**, your own, or none) it is **Arc
      Vertical**. The [Layouts tab](/guide/layout-presets) of the new version has the other vertical

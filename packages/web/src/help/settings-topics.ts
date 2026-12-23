@@ -162,12 +162,23 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     'New projects start from',
     [
       'The layout preset a new project is made from: its tracks, cards, look and, when it has them, the rules of the time line (which cards, how long, the transitions, the music, the failure effect and the mix). “Default” is the look the app starts with. Projects you already have keep their own look; changing this changes nothing in them.',
-      '“Follow the last applied layout preset” (on by default) makes applying a layout preset to a project in the studio also set this list: a click on its row in the Layouts tab, Apply… with every part ticked, or Import with Apply ticked. Saving a layout preset, Save as new…, Revert, applying only some of its parts and a layout preset without tracks never change it. Switch it off and only this list does.',
+      '“Follow the last applied layout preset” (on by default) makes applying a layout preset to a project in the studio also set this list: a click on its row in the Layouts tab, Apply… with every part ticked, or Import with Apply ticked. Saving a layout preset, Save as new…, Revert, applying only some of its parts, a layout preset without tracks and one applied to a 9:16 project never change it. Switch it off and only this list does.',
       'A layout preset that was deleted shows as Default here, and the next new project starts from the default look.',
       'Music under the intro cards and Loudness normalisation in Video export are greyed while the layout preset chosen here has rules of its own: change them in a project and save the layout preset.',
       'The same goes for the rows of Playback that a layout preset’s skin gives new projects (Default skin, Show 300s, Cursor size, Automatic cursor size, Skip intro automatically and the three Ignore beatmap rows) and for Default Auto cursor when it has a cursor of its own.',
     ],
     ['layout preset', 'template', 'start', 'new project', 'apply', 'follow', 'default'],
+  ),
+  topic(
+    'settings-start-vertical-layout-preset',
+    'New vertical versions start from',
+    [
+      'The first choice when 9:16 or “Make vertical version…” asks what a vertical version starts from. “The look of the 16:9 project” is the vertical form of the project’s built-in layout preset (Arc Vertical when it has none). The list also has the built-in vertical layout presets and your own vertical ones. A vertical version you already have keeps its own look.',
+      'One of your own gives its places, styles and colours. The skin and look of the play, the player’s name and picture, the sound and the cut come from the 16:9 version, and the video opens and ends as with a built-in one.',
+      '“Follow the last applied layout preset” sets this list too, when you apply a vertical layout preset to a 9:16 project. Applying a horizontal one there, which makes it smaller, changes neither list.',
+      'A layout preset that was deleted, cannot be read or is horizontal by now shows as “The look of the 16:9 project” here, and the next vertical version starts from that.',
+    ],
+    ['vertical', '9:16', 'layout preset', 'template', 'start', 'shorts', 'tiktok', 'reels'],
   ),
   topic(
     'settings-skin',

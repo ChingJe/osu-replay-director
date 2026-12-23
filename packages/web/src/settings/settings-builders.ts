@@ -151,6 +151,7 @@ export const BUILDERS: Readonly<
   arc: { build: arcControl },
   backdrop: { build: backdropControl },
   'start-layout-preset': { build: (ctx) => startControlOf(ctx, 'horizontal') },
+  'start-vertical-layout-preset': { build: (ctx) => startControlOf(ctx, 'vertical') },
   'follow-applied-layout-preset': { build: followAppliedControl },
   skin: { build: skinControl, off: ownSkinReason },
   'auto-cursor': { build: autoCursorControl, off: ownCursorReason },
