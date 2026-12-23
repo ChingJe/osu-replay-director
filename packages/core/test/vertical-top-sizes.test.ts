@@ -9,10 +9,12 @@ import { frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
+type PackValues = NonNullable<PackState['values']>;
+
 const SMALLEST = 28;
 
 /** The text `id` and the size it is drawn at, px of the 1080 × 1920 frame. */
-function drawn(look: LookId, type: string, id: string, values: PackState['values']) {
+function drawn(look: LookId, type: string, id: string, values: PackValues) {
   const theme = BUILTIN_THEMES[look];
   const measurer = fontMeasurer(theme.fonts);
   const { manifest } = BUILTIN_PACKS.find(
