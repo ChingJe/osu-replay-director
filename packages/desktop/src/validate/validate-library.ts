@@ -155,6 +155,7 @@ export const LIBRARY_VALIDATORS: { readonly [C in LibraryChannel]: (request: unk
     'library.listBeatmapSets': isEmptyRequest,
     'library.listSkins': isEmptyRequest,
     'library.skinPresence': isSkinIdsRequest,
+    'library.unlistedSkins': isEmptyRequest,
     'library.beatmapSetManifest': isIdRequest,
     'library.skinManifest': isIdRequest,
     'library.listReplays': isListReplaysRequest,

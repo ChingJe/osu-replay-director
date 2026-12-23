@@ -25,6 +25,7 @@ import type {
   SkinInfo,
   SkinManifest,
   SkinPresence,
+  UnlistedSkin,
 } from '@ord/core';
 import { DirectoryListings } from '../directory-listings.ts';
 import { OrdError } from '../errors.ts';
@@ -541,6 +542,13 @@ export class LocalSources implements LocalFileResolver {
     await this.start();
     const off = this.settings[source].mode === 'off';
     return localSkinPresence(this.entries[source], this.skins[source].get(id), id, off);
+  }
+
+  unlistedSkins(source: LocalSource): UnlistedSkin[] {
+    const idOf = (id: string): string => id.slice(source.length + 1);
+    return this.skins[source]
+      .unlisted(this.listSkins(source).map(({ id }) => idOf(id)))
+      .map((skin) => ({ ...skin, id: `${source}:${skin.id}` }));
   }
 
   /**

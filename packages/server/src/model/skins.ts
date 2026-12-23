@@ -2,7 +2,7 @@ import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { builtinSkinId, defaultSkinIni, foldName, isSafeSegment, parseSkinIni } from '@ord/core';
-import type { SkinInfo, SkinManifest, SkinPresence } from '@ord/core';
+import type { SkinInfo, SkinManifest, SkinPresence, UnlistedSkin } from '@ord/core';
 import { folderLacks } from '../fs/folder-lacks.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { compareCodeUnits } from '../ordering.ts';
@@ -129,6 +129,10 @@ export class SkinLibrary {
     return elsewhere
       ? { state: 'away', name, reason: 'elsewhere', folder: known?.folders.at(-1) ?? null }
       : { state: 'away', name, reason: 'unreadable' };
+  }
+
+  unlisted(): UnlistedSkin[] {
+    return this.record.unlisted([...this.skins].map(([id]) => id));
   }
 
   set(skinId: string, manifest: SkinManifest): void {

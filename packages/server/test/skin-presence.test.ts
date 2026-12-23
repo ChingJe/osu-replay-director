@@ -757,7 +757,7 @@ describe('the application’s own skins', () => {
     await rm(path.join(dataDir, 'skins', 'Other'), { recursive: true });
     await until(async () =>
       (await readFile(path.join(root, 'cache', 'local', 'imported-skins.json'), 'utf-8')).includes(
-        '"own":{"name":"Own","folders":[]}',
+        '"own":{"id":"Own","name":"Own","folders":[]}',
       ),
     );
     const second = await run();
@@ -793,6 +793,39 @@ describe('the application’s own skins', () => {
     await rename(dataDir, `${dataDir}-unplugged`);
     expect(await ask('imported:Own')).toEqual({ state: 'away', name: 'Own', reason: 'unreadable' });
     expect(await ask('imported:Never')).toMatchObject({ state: 'away' });
+  });
+});
+
+describe('the skins listed once and not now', () => {
+  it('are known by the id and name they had, those away and those gone', async () => {
+    await earlierRun();
+    const first = await run();
+    await first.library.configureSource({ source: 'stable', mode: 'off' });
+    await rm(path.join(dataDir, 'skins', 'Own'), { recursive: true });
+    await first.library.rereadImported();
+    await writeLazer([OTHER_LAZER_SKIN]);
+    await first.sources.rescan();
+    await settled(first.sources);
+    const unlisted = [
+      { id: 'imported:Own', name: 'Own', state: 'gone' },
+      { id: 'stable:Clean Skin', name: 'Clean', state: 'away' },
+      { id: `lazer:${LAZER_SKIN}`, name: 'Lazer 2', state: 'gone' },
+    ];
+    const known = async (library: LibraryService) =>
+      (await library.unlistedSkins()).filter(({ name }) =>
+        ['Own', 'Clean', 'Lazer 2'].includes(name),
+      );
+    expect(await known(first.library)).toEqual(unlisted);
+    await first.sources.close();
+    // From the record alone.
+    expect(await known((await run()).library)).toEqual(unlisted);
+  });
+
+  it('leave out what is listed', async () => {
+    const { sources, library } = await run();
+    await sources.start();
+    await settled(sources);
+    expect(await library.unlistedSkins()).toEqual([]);
   });
 });
 
