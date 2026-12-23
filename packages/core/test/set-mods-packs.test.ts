@@ -1,6 +1,6 @@
 /**
  * The mods element of the four sets: a mark for each mod of the play in the order the game
- * lists them, the speed after them when the speed mod runs at a rate of its own, nothing for a
+ * lists them, the speed after its mod when the speed mod runs at a rate of its own, nothing for a
  * play with no mods, the row kept at the end of its box the alignment names, a skin's icons when
  * the clip chose a skin, and the whole row drawn smaller (never cut, never stretched) when the
  * box is too narrow for it.
@@ -94,7 +94,9 @@ function placed(nodes: readonly FrameNode[], keep: (node: FrameNode) => boolean)
   return found;
 }
 
-const byId = (pattern: RegExp) => (node: FrameNode) => node.id !== null && pattern.test(node.id);
+/** The marks of a row with a speed in it have ids of their own (`own-`), and are the same marks. */
+const byId = (pattern: RegExp) => (node: FrameNode) =>
+  node.id !== null && pattern.test(node.id.replace(/^own/, 'mod'));
 
 /** The texts of `nodes` whose id matches `pattern`. */
 function texts(nodes: readonly FrameNode[], pattern: RegExp): string[] {
@@ -132,7 +134,7 @@ describe('the mods element', () => {
   });
 
   describe.each(PACKS.map((entry) => [entry.manifest.id, entry] as const))('%s', (_id, entry) => {
-    it('draws a mark for each mod, in the order of the list, and the speed after them', () => {
+    it('draws a mark for each mod, in the order of the list, and the speed after its mod', () => {
       const frame = drawn(entry, {
         mods: [plain('HD'), plain('DT')],
         rate: 1.3,
@@ -145,6 +147,26 @@ describe('the mods element', () => {
       const lefts = marks.map((mark) => mark.left);
       expect(lefts).toEqual([...lefts].sort((a, b) => a - b));
       expect(marks).toHaveLength(3);
+    });
+
+    it.each(['plain', 'icons'])('writes the speed between its mod and the next: %s', (row) => {
+      const frame = drawn(entry, {
+        mods: ['HD', 'DT', 'HR'].map((mod) => (row === 'icons' ? withIcon(mod) : plain(mod))),
+        icons: row === 'icons',
+        rate: 1.15,
+        normal: 1.5,
+      });
+      const marks = placed(frame, byId(new RegExp(`^(mod|speed)-right-${row}$`)));
+      expect(marks.map(({ node }) => node.id!.startsWith('speed'))).toEqual([
+        false,
+        false,
+        true,
+        false,
+      ]);
+      for (const [at, mark] of marks.entries()) {
+        if (at > 0) expect(mark.left).toBeGreaterThanOrEqual(marks[at - 1]!.right - 1e-6);
+      }
+      expect(marks.at(-1)!.right).toBeLessThanOrEqual(BOX.width + 1e-6);
     });
 
     it('writes no speed for the usual 1.5 of DT or 0.75 of HT, or with the option off', () => {

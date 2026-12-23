@@ -1,5 +1,5 @@
 import type { StyleNode } from '../types.ts';
-import { READY, builtinManifest, widgetText } from './shared.ts';
+import { OWN_SPEED, READY, SPEED_TEXT, builtinManifest, widgetText, withSpeed } from './shared.ts';
 
 /** The badge with the profile picture, its ring, and where the text starts. */
 const AVATAR = { size: 64, ring: 3 } as const;
@@ -26,9 +26,10 @@ const COUNTRY_TAG = { fill: '#1e2430', border: '#cfd4de', text: '#ffffff' } as c
 
 /**
  * Whether the second line is laid out as one group, drawn smaller as a whole when it is wider than
- * its room: with the skin's icons, and when the tags and the rank would run past the box.
+ * its room: with the skin's icons, with the speed written after its mod, and when the tags and the
+ * rank would run past the box.
  */
-const ONE_LINE = '(play.hasModIcons or var(--long))';
+const ONE_LINE = '(play.hasModIcons or var(--long) or var(--speedShown))';
 
 /** A tag's frame and its text; `x` is where its left edge is (an expression or a number). */
 function tag(
@@ -87,7 +88,8 @@ function tag(
 
 /**
  * The second line as one group (`ONE_LINE`): the country, each mod as its icon (18 high, as wide as
- * the picture) or, for a mod without one, as its tag, then the rank.
+ * the picture) or, for a mod without one, as its tag, the speed after the mod that sets it when it
+ * is the play's own, then the rank.
  */
 function detailsInOneLine(): StyleNode {
   return {
@@ -111,7 +113,7 @@ function detailsInOneLine(): StyleNode {
         id: 'mod-icons-line',
         hug: true,
         height: TAG.height,
-        children: [
+        children: withSpeed(
           {
             type: 'repeat',
             id: 'mod-icons',
@@ -144,7 +146,21 @@ function detailsInOneLine(): StyleNode {
               ],
             },
           },
-        ],
+          {
+            shown: 'var(--speedShown)',
+            gap: TAG.gap,
+            height: TAG.height,
+            speed: widgetText({
+              id: 'mod-speed',
+              text: SPEED_TEXT,
+              x: 0,
+              y: TAG.height / 2,
+              size: 15,
+              weight: 600,
+              colour: MOD_TAG.text,
+            }),
+          },
+        ),
       },
       widgetText({
         id: 'rank-line',
@@ -175,6 +191,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
     // Tags are laid left to right after the text starts: the country (when known), then the mods,
     // then the rank.
     lead: 'player.country != null ? 1 : 0',
+    speedShown: OWN_SPEED,
     mods: `min(length(play.modList) ?? 0, ${MAX_MODS})`,
     // The widest letter of the rank is 9.8 px wide.
     long: `${TAG.width + TAG.gap} * (var(--lead) + var(--mods)) + 9.8 * length('#' + thousands(player.globalRank ?? 0)) > ${TEXT_ROOM}`,

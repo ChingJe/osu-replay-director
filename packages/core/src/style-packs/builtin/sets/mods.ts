@@ -1,6 +1,6 @@
 /**
  * The mods of the play, as a row of marks in the right column, above the keys: one mark for each
- * mod, and after them the speed (`1.30×`) when the speed mod
+ * mod, and after the speed mod its speed (`1.30×`) when it
  * runs at a rate of its own. A play with no mod draws nothing. With a skin chosen for the mods'
  * icons each mod is that skin's icon (a mod it has none for is a badge), laid over each other and
  * then drawn smaller as a whole when they do not fit, as on a leaderboard (`mod-icons.ts`).
@@ -8,7 +8,7 @@
 
 import { STYLE_PACK_LIMITS } from '../../../styles/style-pack-limits.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { OWN_SPEED, READY, SPEED_TEXT } from '../shared.ts';
+import { OWN_SPEED, READY, SPEED_TEXT, withSpeed } from '../shared.ts';
 import { cutChip, cutPlate } from '../cut-draw.ts';
 import { bracketBadge, bracketMark } from './bracket-mods.ts';
 import { FIT_WIDTH } from './fit.ts';
@@ -32,15 +32,12 @@ const ORIGIN = { left: 0, center: '50%', right: '100%' } as const;
 /** Whether the speed is written: the option is on and the speed mod has its own speed set. */
 const SPEED_SHOWN = `var(--speed) and ${OWN_SPEED}`;
 
-/** How wide the speed is, as a share of the text's size, and the room it takes when it is written (an estimate, for icons to give way). */
-const SPEED_WIDTH = 3;
-
 const SPEED_PARAM: StyleParam = {
   key: 'speed',
   kind: 'boolean',
   label: 'Speed',
   default: true,
-  help: 'Writes the speed after the mods when the speed mod runs at a rate of its own (1.30×).',
+  help: 'Writes the speed after the speed mod when it runs at a rate of its own (1.30×).',
 };
 
 const ALIGN_PARAM: StyleParam = {
@@ -202,12 +199,11 @@ function mark(tokens: SetTokens, suffix: string): StyleNode {
   };
 }
 
-/** The speed of the play after the mods: text in the ink or the accent, or on a block in the accent, `height` high. */
+/** The speed of the play after the mod that sets it: text in the ink or the accent, or on a block in the accent, `height` high. */
 function speed(tokens: SetTokens, suffix: string, height: number): StyleNode {
   const { speed: look, shape } = tokens.mods;
   if (shape.kind === 'cut') {
     return cutChip(`speed${suffix}`, {
-      visible: 'var(--speedShown)',
       height,
       cut: shape.cut,
       pad: tokens.mods.padding,
@@ -238,7 +234,6 @@ function speed(tokens: SetTokens, suffix: string, height: number): StyleNode {
   return {
     type: 'group',
     id: `speed${suffix}`,
-    visible: 'var(--speedShown)',
     hug: true,
     padding: space === null ? [0, room, 0, look.lead + room] : [0, 0, 0, 0],
     children: [
@@ -274,15 +269,6 @@ function speedInk(tokens: SetTokens, look: ModsSpeed): string {
   return look.kind === 'accent' ? 'theme.accent' : inkText(tokens);
 }
 
-/** What stands under the room the speed takes from the icons: its lead and a few letters' width. */
-function speedRoom(tokens: SetTokens): string {
-  const { size, speed: look } = tokens.mods;
-  const room = Math.round(
-    SPEED_WIDTH * size + look.lead + (look.kind === 'block' ? 2 * look.padding : 0),
-  );
-  return `(var(--speedShown) ? ${room} : 0)`;
-}
-
 /** The row of marks when no mod is an icon, laid at the end of the box the alignment names. */
 function plainRow(tokens: SetTokens, align: Align): StyleNode {
   const suffix = `-${align}-plain`;
@@ -295,7 +281,7 @@ function plainRow(tokens: SetTokens, align: Align): StyleNode {
     layout: { direction: 'row', gap: 0, align: LAYOUT_ALIGN[align] },
     children: [
       {
-        // The marks and the speed side by side; wider than the box they are drawn smaller as a whole.
+        // Wider than the box, the marks and the speed are drawn smaller as a whole.
         type: 'group',
         id: `fit${suffix}`,
         hug: true,
@@ -307,7 +293,7 @@ function plainRow(tokens: SetTokens, align: Align): StyleNode {
             type: 'group',
             id: `run${suffix}`,
             hug: true,
-            children: [
+            children: withSpeed(
               {
                 type: 'repeat',
                 id: `mods${suffix}`,
@@ -320,9 +306,14 @@ function plainRow(tokens: SetTokens, align: Align): StyleNode {
                 height: HEIGHT,
                 item: mark(tokens, suffix),
               },
-            ],
+              {
+                shown: 'var(--speedShown)',
+                gap: 0,
+                height: HEIGHT,
+                speed: speed(tokens, suffix, HEIGHT),
+              },
+            ),
           },
-          speed(tokens, suffix, HEIGHT),
         ],
       },
     ],
@@ -393,7 +384,6 @@ function iconRow(tokens: SetTokens, align: Align): StyleNode {
     x: 0,
     y: 0,
     column: FIT_WIDTH,
-    reserve: speedRoom(tokens),
     gap: iconGap(tokens),
     height: HEIGHT,
     iconHeight: icons.height,
@@ -405,7 +395,7 @@ function iconRow(tokens: SetTokens, align: Align): StyleNode {
     align: LAYOUT_ALIGN[align],
     suffix,
     badge: badgeLook(tokens, icons.height),
-    after: { gap: 0, nodes: [speed(tokens, suffix, icons.height)] },
+    speed: { shown: 'var(--speedShown)', gap: 0, node: speed(tokens, suffix, icons.height) },
   });
 }
 

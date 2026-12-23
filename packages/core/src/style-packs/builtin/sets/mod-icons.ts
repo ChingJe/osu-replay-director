@@ -11,6 +11,7 @@
  */
 
 import type { StyleNode } from '../../types.ts';
+import { withSpeed } from '../shared.ts';
 
 /** The height of an icon in a row, px at the leaderboard's natural size (17 px in a 316 × 424 box). */
 const MOD_ICON_HEIGHT = 16;
@@ -103,20 +104,14 @@ export function modIconsGroup(spec: {
    * keeps; the start when left out.
    */
   readonly align?: keyof typeof ALIGN_ORIGIN;
-  /**
-   * Room, in px (or an expression), the nodes of `after` take of the column: the icons are laid
-   * over each other when they would not fit the rest of it, so that they give way before the
-   * whole row is drawn smaller.
-   */
-  readonly reserve?: number | string;
   /** Added to the id of every node, for a pack that draws the group more than once. */
   readonly suffix?: string;
   /**
-   * Nodes drawn after the icons in the same row (written in the row's own coordinates: `y` is
-   * counted from the top of an icon, `iconHeight` high), `gap` px after the last icon; the row,
-   * with them in it, is drawn smaller as a whole when it is wider than the column.
+   * The speed of the play, drawn when `shown` right after the mod that sets it, `gap` px from it
+   * (written in the row's own coordinates: `y` is counted from the top of an icon, `iconHeight`
+   * high); the row, with it, is drawn smaller as a whole when it is wider than the column.
    */
-  readonly after?: { readonly gap: number; readonly nodes: readonly StyleNode[] };
+  readonly speed?: { readonly shown: string; readonly gap: number; readonly node: StyleNode };
 }): StyleNode {
   const { column, height, badge } = spec;
   const high = spec.iconHeight ?? MOD_ICON_HEIGHT;
@@ -124,8 +119,7 @@ export function modIconsGroup(spec: {
   const OWN_WIDTH = ownWidth(high, spec.badgeLetter ?? BADGE_LETTER, spec.badgeRoom ?? BADGE_ROOM);
   const suffix = spec.suffix ?? '';
   const gap = spec.gap ?? 0;
-  const shown = spec.reserve === undefined ? column : `(${column}) - (${spec.reserve})`;
-  const list: StyleNode = {
+  const list: StyleNode & { readonly item: StyleNode } = {
     type: 'repeat',
     id: `mod-icons-list${suffix}`,
     each: spec.each ?? ROW_MODS,
@@ -138,7 +132,7 @@ export function modIconsGroup(spec: {
     item: {
       type: 'group',
       id: `mod${suffix}`,
-      width: footprint(shown, OWN_WIDTH, gap),
+      width: footprint(column, OWN_WIDTH, gap),
       height: high,
       children: [
         {
@@ -192,14 +186,24 @@ export function modIconsGroup(spec: {
     origin: [ALIGN_ORIGIN[align], '50%'],
     fitWidth: column,
     children:
-      spec.after === undefined
+      spec.speed === undefined
         ? [list]
         : [
-            { type: 'group', id: `mod-icons-run${suffix}`, hug: true, children: [list] },
-            ...spec.after.nodes,
+            {
+              type: 'group',
+              id: `mod-icons-run${suffix}`,
+              hug: true,
+              children: withSpeed(list, {
+                shown: spec.speed.shown,
+                // Beside the speed the icons are not laid over each other: the row is drawn smaller.
+                item: { ...list.item, width: OWN_WIDTH },
+                gap: spec.speed.gap,
+                height: high,
+                speed: spec.speed.node,
+              }),
+            },
           ],
-    // The icons and what follows them stand in a row, `gap` apart.
-    ...(spec.after === undefined ? {} : { layout: { direction: 'row', gap: spec.after.gap } }),
+    ...(spec.speed === undefined ? {} : { layout: { direction: 'row', gap: spec.speed.gap } }),
   };
   return {
     type: 'group',

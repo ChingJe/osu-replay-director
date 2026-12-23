@@ -251,6 +251,29 @@ describe('the player info’s second line', () => {
     );
   });
 
+  it.each([true, false])('writes a speed of the play’s own after its mod (icons: %s)', (icons) => {
+    const list = ['HD', 'DT', 'HR'].map((mod) => (icons ? icon(mod) : { acronym: mod }));
+    const values = {
+      'player.country': 'JP',
+      'player.globalRank': 123_456,
+      'play.hasModIcons': icons,
+      'play.modList': list,
+      'rate.normal': 1.5,
+    };
+    const nodes = draw({ ...values, rate: 1.15 });
+    const marks = find(nodes, 'one-slot');
+    expect(marks.map((mark) => find([mark], 'mod-speed').length)).toEqual([0, 1, 0]);
+    const [speed] = find(nodes, 'mod-speed');
+    expect(speed).toMatchObject({ type: 'text', text: '1.15×' });
+    expect(marks[1]!.x + marks[1]!.width).toBeLessThanOrEqual(marks[2]!.x);
+    // The line, with the rank after the mods, ends inside the 300 px box it starts at 76 of.
+    const [line] = find(nodes, 'details-icons');
+    expect(line!.scaleX).toBeLessThan(1);
+    expect(76 + line!.width * line!.scaleX).toBeLessThanOrEqual(300);
+    expect(find(line!.type === 'group' ? line!.children : [], 'rank-line')).toHaveLength(1);
+    expect(find(draw({ ...values, rate: 1.5 }), 'mod-speed')).toHaveLength(0);
+  });
+
   it('draws the line smaller as a whole when its icons do not fit the box', () => {
     const wide = ['HD', 'DT', 'HR', 'FL', 'SD', 'NF'].map((mod) => icon(mod, 2.1));
     const nodes = draw({
