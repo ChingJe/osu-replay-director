@@ -33,8 +33,8 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 548, y: 212, width: 412, height: 130 },
-  playerInfo: { x: 108, y: 200, width: 428, height: 150 },
+  mapInfo: { x: 576, y: 212, width: 384, height: 130 },
+  playerInfo: { x: 108, y: 200, width: 456, height: 150 },
   combo: { x: 120, y: 1395, width: 415, height: 120 },
   pp: { x: 545, y: 1395, width: 415, height: 120 },
   leaderboard: { x: 392, y: 1525, width: 568, height: 75 },
@@ -105,9 +105,9 @@ function song(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
 /** The picture and its frame, inset by what its corners need when it shakes. */
 const FRAME = { inset: 12, line: 6, side: 124 } as const;
 const PICTURE_SIDE = FRAME.side - 2 * FRAME.line;
-const BESIDE = FRAME.inset + FRAME.side + 10;
+const BESIDE = FRAME.inset + FRAME.side + 7;
 const CHIP = { pad: 14, name: 60, line: 50 } as const;
-const MOD = { width: 50, height: 34, gap: 4 } as const;
+const MOD = { width: 48, height: 34, gap: 2 } as const;
 
 /** The picture in a frame of paper, and right of it the name over the mods and the global rank. */
 function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
@@ -164,7 +164,7 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
           children: [
             paperChip(shape, 'line-chip', {
               height: CHIP.line,
-              padX: CHIP.pad - 2,
+              padX: 8,
               off,
               visible: `(${mods}) or (${rank})`,
               children: [
@@ -173,7 +173,7 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
                   id: 'line-row',
                   y: (CHIP.line - MOD.height) / 2,
                   hug: true,
-                  layout: { direction: 'row', gap: 12 },
+                  layout: { direction: 'row', gap: 9 },
                   children: [
                     playerMods(tokens, {
                       ...MOD,
@@ -189,8 +189,8 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
                     globalRank(tokens, {
                       height: MOD.height,
                       y: 28,
-                      size: 31,
-                      globe: { radius: 11.5, line: 4, gap: 7 },
+                      size: 29,
+                      globe: { radius: 10.5, line: 4, gap: 5 },
                     }),
                   ],
                 },

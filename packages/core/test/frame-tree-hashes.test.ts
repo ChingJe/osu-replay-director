@@ -40,7 +40,7 @@ const PINNED = [
   {
     file: 'frame-tree-hashes-vertical.json',
     vertical: true,
-    digest: '03effbecfa68741e568ea660c7d85ec27f58f007e4cb1bd927e82172d8fa277f',
+    digest: '7f9c0b5c9b200f86dab84572b2339cf6ecb73be0013fdd66ec28e83d3a729144',
   },
 ] as const;
 

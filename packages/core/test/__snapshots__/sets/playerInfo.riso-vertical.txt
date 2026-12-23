@@ -1,205 +1,205 @@
 ## normal
-group#known 0,0 428x150
+group#known 0,0 456x150
   group#avatar 18,18 112x112
     rect#frame-ink 0,0 124x124 fill #2f5bea
     rect#frame -6,-6 124x124 fill #eee5d3
     rect#stand-in 0,0 112x112 fill #2f5bea
     text#initial 56,56 0x0 "P" numbers 62 w900 center/middle #eee5d3
     rect#hurt 0,0 112x112 fill none stroke 6 #ff6b6b opacity 0
-  group#texts 146,12 0x0
+  group#texts 143,12 0x0
     group#name-place 14,0 0x0
       group#name-chip -14,0 148x60
         rect#name-chip-ink 6,6 148x60 fill #2f5bea
         rect#name-chip-paper 0,0 148x60 fill #eee5d3
         rect#name-chip-strut 14,0 0x60 fill none
         text#name 14,44 0x0 "Player" display 40 w900 left/baseline #1d1b18
-    group#line 0,74 428x50
-      group#line-fit 0,0 216.5x50
-        group#line-chip 0,0 216.5x50
-          rect#line-chip-ink 6,6 216.5x50 fill #2f5bea
-          rect#line-chip-paper 0,0 216.5x50 fill #eee5d3
-          rect#line-chip-strut 12,0 0x50 fill none
-          group#line-row 12,8 192.5x34.2
-            group#mods 0,0 104x34
+    group#line 0,74 456x50
+      group#line-fit 0,0 192.5x50
+        group#line-chip 0,0 192.5x50
+          rect#line-chip-ink 6,6 192.5x50 fill #2f5bea
+          rect#line-chip-paper 0,0 192.5x50 fill #eee5d3
+          rect#line-chip-strut 8,0 0x50 fill none
+          group#line-row 8,8 176.5x34
+            group#mods 0,0 98x34
               group#mods-list 0,0 0x34
-                group#mod 0,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-                group#mod 54,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-            group#global-rank 116,3.2 76.5x31
-              ellipse#globe-ring 0,2.3 23x23 fill none stroke 4 #1d1b18
-              ellipse#globe-dot 7.5,9.8 8x8 fill #1d1b18
-              text#global-number 30,24.8 0x0 "#12" numbers 31 w900 left/baseline #1d1b18
+                group#mod 0,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+                group#mod 50,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+            group#global-rank 107,4.8 69.5x29
+              ellipse#globe-ring 0,1.7 21x21 fill none stroke 4 #1d1b18
+              ellipse#globe-dot 6.5,8.2 8x8 fill #1d1b18
+              text#global-number 26,23.2 0x0 "#12" numbers 29 w900 left/baseline #1d1b18
 
 ## low-health
-group#known 0,0 428x150
+group#known 0,0 456x150
   group#avatar 18,18 112x112
     rect#frame-ink 0,0 124x124 fill #2f5bea
     rect#frame -6,-6 124x124 fill #eee5d3
     rect#stand-in 0,0 112x112 fill #2f5bea
     text#initial 56,56 0x0 "P" numbers 62 w900 center/middle #eee5d3
     rect#hurt 0,0 112x112 fill none stroke 6 #ff6b6b opacity 0
-  group#texts 146,12 0x0
+  group#texts 143,12 0x0
     group#name-place 14,0 0x0
       group#name-chip -14,0 148x60
         rect#name-chip-ink 6,6 148x60 fill #2f5bea
         rect#name-chip-paper 0,0 148x60 fill #eee5d3
         rect#name-chip-strut 14,0 0x60 fill none
         text#name 14,44 0x0 "Player" display 40 w900 left/baseline #1d1b18
-    group#line 0,74 428x50
-      group#line-fit 0,0 216.5x50
-        group#line-chip 0,0 216.5x50
-          rect#line-chip-ink 6,6 216.5x50 fill #2f5bea
-          rect#line-chip-paper 0,0 216.5x50 fill #eee5d3
-          rect#line-chip-strut 12,0 0x50 fill none
-          group#line-row 12,8 192.5x34.2
-            group#mods 0,0 104x34
+    group#line 0,74 456x50
+      group#line-fit 0,0 192.5x50
+        group#line-chip 0,0 192.5x50
+          rect#line-chip-ink 6,6 192.5x50 fill #2f5bea
+          rect#line-chip-paper 0,0 192.5x50 fill #eee5d3
+          rect#line-chip-strut 8,0 0x50 fill none
+          group#line-row 8,8 176.5x34
+            group#mods 0,0 98x34
               group#mods-list 0,0 0x34
-                group#mod 0,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-                group#mod 54,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-            group#global-rank 116,3.2 76.5x31
-              ellipse#globe-ring 0,2.3 23x23 fill none stroke 4 #1d1b18
-              ellipse#globe-dot 7.5,9.8 8x8 fill #1d1b18
-              text#global-number 30,24.8 0x0 "#12" numbers 31 w900 left/baseline #1d1b18
+                group#mod 0,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+                group#mod 50,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+            group#global-rank 107,4.8 69.5x29
+              ellipse#globe-ring 0,1.7 21x21 fill none stroke 4 #1d1b18
+              ellipse#globe-dot 6.5,8.2 8x8 fill #1d1b18
+              text#global-number 26,23.2 0x0 "#12" numbers 29 w900 left/baseline #1d1b18
 
 ## after-break
-group#known 0,0 428x150
+group#known 0,0 456x150
   group#avatar 18,18 112x112 rotate 0.72 origin 56,56
     rect#frame-ink 0,0 124x124 fill #2f5bea
     rect#frame -6,-6 124x124 fill #eee5d3
     rect#stand-in 0,0 112x112 fill #2f5bea
     text#initial 56,56 0x0 "P" numbers 62 w900 center/middle #eee5d3
     rect#hurt 0,0 112x112 fill none stroke 6 #ff6b6b opacity 0.75
-  group#texts 146,12 0x0
+  group#texts 143,12 0x0
     group#name-place 14,0 0x0
       group#name-chip -14,0 148x60
         rect#name-chip-ink 6,6 148x60 fill #2f5bea
         rect#name-chip-paper 0,0 148x60 fill #eee5d3
         rect#name-chip-strut 14,0 0x60 fill none
         text#name 14,44 0x0 "Player" display 40 w900 left/baseline #1d1b18
-    group#line 0,74 428x50
-      group#line-fit 0,0 216.5x50
-        group#line-chip 0,0 216.5x50
-          rect#line-chip-ink 6,6 216.5x50 fill #2f5bea
-          rect#line-chip-paper 0,0 216.5x50 fill #eee5d3
-          rect#line-chip-strut 12,0 0x50 fill none
-          group#line-row 12,8 192.5x34.2
-            group#mods 0,0 104x34
+    group#line 0,74 456x50
+      group#line-fit 0,0 192.5x50
+        group#line-chip 0,0 192.5x50
+          rect#line-chip-ink 6,6 192.5x50 fill #2f5bea
+          rect#line-chip-paper 0,0 192.5x50 fill #eee5d3
+          rect#line-chip-strut 8,0 0x50 fill none
+          group#line-row 8,8 176.5x34
+            group#mods 0,0 98x34
               group#mods-list 0,0 0x34
-                group#mod 0,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-                group#mod 54,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-            group#global-rank 116,3.2 76.5x31
-              ellipse#globe-ring 0,2.3 23x23 fill none stroke 4 #1d1b18
-              ellipse#globe-dot 7.5,9.8 8x8 fill #1d1b18
-              text#global-number 30,24.8 0x0 "#12" numbers 31 w900 left/baseline #1d1b18
+                group#mod 0,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+                group#mod 50,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+            group#global-rank 107,4.8 69.5x29
+              ellipse#globe-ring 0,1.7 21x21 fill none stroke 4 #1d1b18
+              ellipse#globe-dot 6.5,8.2 8x8 fill #1d1b18
+              text#global-number 26,23.2 0x0 "#12" numbers 29 w900 left/baseline #1d1b18
 
 ## kiai-beat
-group#known 0,0 428x150
+group#known 0,0 456x150
   group#avatar 18,18 112x112
     rect#frame-ink 0,0 124x124 fill #2f5bea
     rect#frame -6,-6 124x124 fill #eee5d3
     rect#stand-in 0,0 112x112 fill #2f5bea
     text#initial 56,56 0x0 "P" numbers 62 w900 center/middle #eee5d3
     rect#hurt 0,0 112x112 fill none stroke 6 #ff6b6b opacity 0
-  group#texts 146,12 0x0
+  group#texts 143,12 0x0
     group#name-place 14,0 0x0
       group#name-chip -14,0 148x60
         rect#name-chip-ink 6,6 148x60 fill #2f5bea
         rect#name-chip-paper 0,0 148x60 fill #eee5d3
         rect#name-chip-strut 14,0 0x60 fill none
         text#name 14,44 0x0 "Player" display 40 w900 left/baseline #1d1b18
-    group#line 0,74 428x50
-      group#line-fit 0,0 216.5x50
-        group#line-chip 0,0 216.5x50
-          rect#line-chip-ink 6,6 216.5x50 fill #2f5bea
-          rect#line-chip-paper 0,0 216.5x50 fill #eee5d3
-          rect#line-chip-strut 12,0 0x50 fill none
-          group#line-row 12,8 192.5x34.2
-            group#mods 0,0 104x34
+    group#line 0,74 456x50
+      group#line-fit 0,0 192.5x50
+        group#line-chip 0,0 192.5x50
+          rect#line-chip-ink 6,6 192.5x50 fill #2f5bea
+          rect#line-chip-paper 0,0 192.5x50 fill #eee5d3
+          rect#line-chip-strut 8,0 0x50 fill none
+          group#line-row 8,8 176.5x34
+            group#mods 0,0 98x34
               group#mods-list 0,0 0x34
-                group#mod 0,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-                group#mod 54,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-            group#global-rank 116,3.2 76.5x31
-              ellipse#globe-ring 0,2.3 23x23 fill none stroke 4 #1d1b18
-              ellipse#globe-dot 7.5,9.8 8x8 fill #1d1b18
-              text#global-number 30,24.8 0x0 "#12" numbers 31 w900 left/baseline #1d1b18
+                group#mod 0,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+                group#mod 50,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+            group#global-rank 107,4.8 69.5x29
+              ellipse#globe-ring 0,1.7 21x21 fill none stroke 4 #1d1b18
+              ellipse#globe-dot 6.5,8.2 8x8 fill #1d1b18
+              text#global-number 26,23.2 0x0 "#12" numbers 29 w900 left/baseline #1d1b18
 
 ## no-api
-group#known 0,0 428x150
+group#known 0,0 456x150
   group#avatar 18,18 112x112
     rect#frame-ink 0,0 124x124 fill #2f5bea
     rect#frame -6,-6 124x124 fill #eee5d3
     rect#stand-in 0,0 112x112 fill #2f5bea
     text#initial 56,56 0x0 "P" numbers 62 w900 center/middle #eee5d3
     rect#hurt 0,0 112x112 fill none stroke 6 #ff6b6b opacity 0
-  group#texts 146,12 0x0
+  group#texts 143,12 0x0
     group#name-place 14,0 0x0
       group#name-chip -14,0 148x60
         rect#name-chip-ink 6,6 148x60 fill #2f5bea
         rect#name-chip-paper 0,0 148x60 fill #eee5d3
         rect#name-chip-strut 14,0 0x60 fill none
         text#name 14,44 0x0 "Player" display 40 w900 left/baseline #1d1b18
-    group#line 0,74 428x50
-      group#line-fit 0,0 128x50
-        group#line-chip 0,0 128x50
-          rect#line-chip-ink 6,6 128x50 fill #2f5bea
-          rect#line-chip-paper 0,0 128x50 fill #eee5d3
-          rect#line-chip-strut 12,0 0x50 fill none
-          group#line-row 12,8 104x34
-            group#mods 0,0 104x34
+    group#line 0,74 456x50
+      group#line-fit 0,0 114x50
+        group#line-chip 0,0 114x50
+          rect#line-chip-ink 6,6 114x50 fill #2f5bea
+          rect#line-chip-paper 0,0 114x50 fill #eee5d3
+          rect#line-chip-strut 8,0 0x50 fill none
+          group#line-row 8,8 98x34
+            group#mods 0,0 98x34
               group#mods-list 0,0 0x34
-                group#mod 0,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-                group#mod 54,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+                group#mod 0,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+                group#mod 50,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
 
 ## no-performance
-group#known 0,0 428x150
+group#known 0,0 456x150
   group#avatar 18,18 112x112
     rect#frame-ink 0,0 124x124 fill #2f5bea
     rect#frame -6,-6 124x124 fill #eee5d3
     rect#stand-in 0,0 112x112 fill #2f5bea
     text#initial 56,56 0x0 "P" numbers 62 w900 center/middle #eee5d3
     rect#hurt 0,0 112x112 fill none stroke 6 #ff6b6b opacity 0
-  group#texts 146,12 0x0
+  group#texts 143,12 0x0
     group#name-place 14,0 0x0
       group#name-chip -14,0 148x60
         rect#name-chip-ink 6,6 148x60 fill #2f5bea
         rect#name-chip-paper 0,0 148x60 fill #eee5d3
         rect#name-chip-strut 14,0 0x60 fill none
         text#name 14,44 0x0 "Player" display 40 w900 left/baseline #1d1b18
-    group#line 0,74 428x50
-      group#line-fit 0,0 216.5x50
-        group#line-chip 0,0 216.5x50
-          rect#line-chip-ink 6,6 216.5x50 fill #2f5bea
-          rect#line-chip-paper 0,0 216.5x50 fill #eee5d3
-          rect#line-chip-strut 12,0 0x50 fill none
-          group#line-row 12,8 192.5x34.2
-            group#mods 0,0 104x34
+    group#line 0,74 456x50
+      group#line-fit 0,0 192.5x50
+        group#line-chip 0,0 192.5x50
+          rect#line-chip-ink 6,6 192.5x50 fill #2f5bea
+          rect#line-chip-paper 0,0 192.5x50 fill #eee5d3
+          rect#line-chip-strut 8,0 0x50 fill none
+          group#line-row 8,8 176.5x34
+            group#mods 0,0 98x34
               group#mods-list 0,0 0x34
-                group#mod 0,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-                group#mod 54,0 50x34
-                  rect#mod-plate 0,0 50x34 fill #d3c8b2
-                  text#mod-acronym 25,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
-            group#global-rank 116,3.2 76.5x31
-              ellipse#globe-ring 0,2.3 23x23 fill none stroke 4 #1d1b18
-              ellipse#globe-dot 7.5,9.8 8x8 fill #1d1b18
-              text#global-number 30,24.8 0x0 "#12" numbers 31 w900 left/baseline #1d1b18
+                group#mod 0,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "HD" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+                group#mod 50,0 48x34
+                  rect#mod-plate 0,0 48x34 fill #d3c8b2
+                  text#mod-acronym 24,17 0x0 "DT" numbers 28 w900 center/middle #1d1b18 cap 19.6 shift 0,1.4
+            group#global-rank 107,4.8 69.5x29
+              ellipse#globe-ring 0,1.7 21x21 fill none stroke 4 #1d1b18
+              ellipse#globe-dot 6.5,8.2 8x8 fill #1d1b18
+              text#global-number 26,23.2 0x0 "#12" numbers 29 w900 left/baseline #1d1b18

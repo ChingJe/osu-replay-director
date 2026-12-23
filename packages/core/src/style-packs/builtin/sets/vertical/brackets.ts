@@ -32,8 +32,8 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 120, y: 212, width: 414, height: 120 },
-  playerInfo: { x: 538, y: 202, width: 432, height: 140 },
+  mapInfo: { x: 120, y: 212, width: 396, height: 120 },
+  playerInfo: { x: 520, y: 202, width: 450, height: 140 },
   combo: { x: 120, y: 1395, width: 410, height: 120 },
   pp: { x: 550, y: 1395, width: 410, height: 120 },
   leaderboard: { x: 392, y: 1525, width: 568, height: 75 },
@@ -96,15 +96,15 @@ function song(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
 }
 
 /** The brackets round the picture; the picture turns inside them when it shakes. */
-const PICTURE = { x: 302, y: 10, frame: 120, reach: 8 } as const;
-const MOD = { width: 54, height: 36, gap: 6 } as const;
+const PICTURE = { x: 320, y: 10, frame: 120, reach: 8 } as const;
+const MOD = { width: 48, height: 36, gap: 4 } as const;
 
 /** The picture in brackets at the right, and left of it the name over the mods and the global rank. */
 function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   const { stroke, edge } = shape;
   const { x, y, reach } = PICTURE;
   const side = PICTURE.frame - 2 * reach;
-  const right = `(var(--avatar) ? ${x - 16} : ${x + PICTURE.frame})`;
+  const right = `(var(--avatar) ? ${x - 12} : ${x + PICTURE.frame})`;
   const line = fittedRow({
     id: 'line',
     fitId: 'line-fit',
@@ -112,7 +112,7 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
     width: x + PICTURE.frame,
     height: MOD.height,
     room: `${right} - 6`,
-    gap: 16,
+    gap: 10,
     align: 'end',
     keeps: '50%',
     children: [
@@ -129,8 +129,8 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
       globalRank(tokens, {
         height: MOD.height,
         y: 29,
-        size: 31,
-        globe: { radius: 11.5, line: 4, gap: 8 },
+        size: 29,
+        globe: { radius: 10.5, line: 4, gap: 6 },
       }),
     ],
   });

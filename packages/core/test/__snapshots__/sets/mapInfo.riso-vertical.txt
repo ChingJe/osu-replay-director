@@ -1,8 +1,8 @@
 ## normal
-group#known 0,0 412x130
+group#known 0,0 384x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 406x124 fill #2f5bea
-    rect#plate-paper 0,0 406x124 fill #eee5d3
+    rect#plate-ink 6,6 378x124 fill #2f5bea
+    rect#plate-paper 0,0 378x124 fill #eee5d3
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #1d1b18
   group#line 18,70 0x42
     group#rating 0,0 120x42
@@ -14,10 +14,10 @@ group#known 0,0 412x130
     text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
 
 ## low-health
-group#known 0,0 412x130
+group#known 0,0 384x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 406x124 fill #2f5bea
-    rect#plate-paper 0,0 406x124 fill #eee5d3
+    rect#plate-ink 6,6 378x124 fill #2f5bea
+    rect#plate-paper 0,0 378x124 fill #eee5d3
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #1d1b18
   group#line 18,70 0x42
     group#rating 0,0 120x42
@@ -29,10 +29,10 @@ group#known 0,0 412x130
     text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
 
 ## after-break
-group#known 0,0 412x130
+group#known 0,0 384x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 406x124 fill #2f5bea
-    rect#plate-paper 0,0 406x124 fill #eee5d3
+    rect#plate-ink 6,6 378x124 fill #2f5bea
+    rect#plate-paper 0,0 378x124 fill #eee5d3
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #1d1b18
   group#line 18,70 0x42
     group#rating 0,0 120x42
@@ -44,10 +44,10 @@ group#known 0,0 412x130
     text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
 
 ## kiai-beat
-group#known 0,0 412x130
+group#known 0,0 384x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 406x124 fill #2f5bea
-    rect#plate-paper 0,0 406x124 fill #eee5d3
+    rect#plate-ink 6,6 378x124 fill #2f5bea
+    rect#plate-paper 0,0 378x124 fill #eee5d3
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #1d1b18
   group#line 18,70 0x42
     group#rating 0,0 120x42
@@ -59,10 +59,10 @@ group#known 0,0 412x130
     text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
 
 ## no-api
-group#known 0,0 412x130
+group#known 0,0 384x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 406x124 fill #2f5bea
-    rect#plate-paper 0,0 406x124 fill #eee5d3
+    rect#plate-ink 6,6 378x124 fill #2f5bea
+    rect#plate-paper 0,0 378x124 fill #eee5d3
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #1d1b18
   group#line 18,70 0x42
     group#rating 0,0 120x42
@@ -74,19 +74,19 @@ group#known 0,0 412x130
     text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
 
 ## no-performance
-group#known 0,0 412x130
+group#known 0,0 384x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 406x124 fill #2f5bea
-    rect#plate-paper 0,0 406x124 fill #eee5d3
+    rect#plate-ink 6,6 378x124 fill #2f5bea
+    rect#plate-paper 0,0 378x124 fill #eee5d3
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #1d1b18
   group#line 18,70 0x42
     text#difficulty 0,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
 
 ## bar-mods
-group#known 0,0 412x130
+group#known 0,0 384x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 406x124 fill #2f5bea
-    rect#plate-paper 0,0 406x124 fill #eee5d3
+    rect#plate-ink 6,6 378x124 fill #2f5bea
+    rect#plate-paper 0,0 378x124 fill #eee5d3
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #1d1b18
   group#line 18,70 0x42
     group#rating 0,0 120x42
@@ -98,10 +98,10 @@ group#known 0,0 412x130
     text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
 
 ## bar-mod-icons
-group#known 0,0 412x130
+group#known 0,0 384x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 406x124 fill #2f5bea
-    rect#plate-paper 0,0 406x124 fill #eee5d3
+    rect#plate-ink 6,6 378x124 fill #2f5bea
+    rect#plate-paper 0,0 378x124 fill #eee5d3
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #1d1b18
   group#line 18,70 0x42
     group#rating 0,0 120x42
