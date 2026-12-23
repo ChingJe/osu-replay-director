@@ -190,7 +190,7 @@ export class ExportQueue {
     ) {
       await queue.keep();
     }
-    // Jobs that are only in a file this version cannot read keep theirs.
+    // Jobs that are only in a file this version cannot read, or a damaged one, keep theirs.
     if (!stored.unsaved && (await keptCopies(options.file)).length === 0) {
       const known = new Set(stored.entries.map((entry) => entry.item.id));
       await queue.youtube.drop((id) => !known.has(id));

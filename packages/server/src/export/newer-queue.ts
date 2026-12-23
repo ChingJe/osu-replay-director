@@ -23,13 +23,17 @@ export interface OpenedQueue extends StoredQueue {
   unsaved: boolean;
 }
 
-/** The files that name what exports still to be made need: the queue's own, the copies of `openQueueFile`, and damaged ones. */
+/** The files that name what exports still to be made need: the queue's own and the copies beside it. */
 export async function queueFiles(file: string): Promise<string[]> {
-  return [file, ...(await keptCopies(file)), ...(await asideCopies(file, 'damaged'))];
+  return [file, ...(await keptCopies(file))];
 }
 
-/** The copies beside `file` that hold exports this version could not read. */
+/** The copies beside `file` of what a version could not read of it. */
 export async function keptCopies(file: string): Promise<string[]> {
+  return [...(await copiesToTakeBack(file)), ...(await asideCopies(file, 'damaged'))];
+}
+
+async function copiesToTakeBack(file: string): Promise<string[]> {
   return [...(await asideCopies(file, 'newer')), ...(await asideCopies(file, 'unreadable'))];
 }
 
@@ -117,7 +121,7 @@ async function takeBack(
   const added: QueueEntry[] = [];
   const ids = new Set(own.entries.map((entry) => entry.item.id));
   let { droppedOldJobs } = own;
-  for (const copy of await keptCopies(file)) {
+  for (const copy of await copiesToTakeBack(file)) {
     const read = await readQueue(copy);
     const left = [...read.laterEntries, ...read.unknownEntries];
     const cut = read.entries.length > 0 || read.droppedOldJobs > 0;
