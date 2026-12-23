@@ -1,7 +1,7 @@
 /** The rows of the inspector's Player section, typed into on a stand-in document. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
-import { cardClipsOf } from '@ord/core/edit';
+import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { SceneClip } from '@ord/core/edit';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { clipPlayerRows } from '../src/studio/panel/player-data.ts';
@@ -93,5 +93,23 @@ describe('filling in from the section’s heading', () => {
       userId: 7,
       pictures: ['avatar', 'cover', 'badges'],
     });
+  });
+
+  it('has no button where the clips show only the place, which a fill does not write', () => {
+    const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+    state.edit({ op: 'addElement', type: 'text', at: 0 });
+    const text = elementClipsOf(state.timeline).find((clip) => clip.type === 'text')!;
+    const drawn = (written: string): FakeElement => {
+      const clip = { ...text, options: { ...text.options, text: written } } as typeof text;
+      const rows = clipPlayerRows(
+        { state, sceneData: null, files: {}, websiteLine: () => null } as unknown as PanelContext,
+        [clip],
+      ) as unknown as FakeElement[];
+      FakeElement.body.replaceChildren(...rows);
+      expect(FakeElement.body.querySelector('[data-studio="player"]')).not.toBeNull();
+      return FakeElement.body;
+    };
+    expect(drawn('{rank}').querySelector('[data-studio="player-fill"]')).toBeNull();
+    expect(drawn('{player} {rank}').querySelector('[data-studio="player-fill"]')).not.toBeNull();
   });
 });
