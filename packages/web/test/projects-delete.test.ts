@@ -134,7 +134,7 @@ describe('deleting the selected projects', () => {
     expect(tab.named('projects-not-deleted')).toEqual(['a2', 'a3']);
     expect(tab.selected()).toEqual(['a2', 'a3']);
     expect(tab.marked()).toEqual(['a2', 'a3']);
-    expect(tab.away).toHaveLength(1);
+    expect(tab.problems).toHaveLength(1);
     expect(tab.errors).toEqual([]);
   });
 

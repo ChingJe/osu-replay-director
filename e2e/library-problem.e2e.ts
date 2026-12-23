@@ -292,7 +292,7 @@ it('says that the drive with the projects is away, not that there are none, unti
   expect(await page.textContent(`${NOTICE} [data-field="problem-path"]`)).toBe(link);
   expect(await page.textContent(NOTICE)).toContain(path.join(tempDir, 'disk', 'Projects'));
   await page.click('button[data-tab="projects"]');
-  await page.waitForSelector('#project-list:has-text("while this folder is away")');
+  await page.waitForSelector('#project-list:has-text("while the folder of your projects is away")');
   expect(await page.isVisible('.projects-col .list-head .project-pick')).toBe(false);
   await saveShot(page, 'library-problem-folder-away');
 
@@ -329,8 +329,10 @@ it('goes on with the folder that is still away when another is back, and tells o
   const noticeOf = (name: string) =>
     `${NOTICE} [data-library-problem="folderAway"]:has-text("${path.join(tempDir, 'mine', name)}")`;
   await page.click('button[data-tab="projects"]');
-  await page.waitForSelector('#project-list:has-text("while this folder is away")');
-  await page.waitForSelector(`${NOTICE} [data-library-problem="folderAway"]`);
+  await page.waitForSelector('#project-list:has-text("while the folder of your projects is away")');
+  await page.waitForSelector(noticeOf('assets'));
+  await page.waitForSelector(`#project-list:has-text("${path.join(tempDir, 'mine', 'projects')}")`);
+  expect(await page.locator('.toast--error').count()).toBe(0);
 
   await plugIn('projects');
   await page.click(`${NOTICE} [data-action="retry-library"]`);

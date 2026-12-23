@@ -55,10 +55,18 @@ function barButton(
   return button;
 }
 
-function awayNote(): HTMLElement {
+/** In place of the list. `away`: their folder, to be named; null when it is named elsewhere. */
+export interface ProjectsAway {
+  readonly away: string | null;
+}
+
+function awayNote(folder: string | null): HTMLElement {
   return el('div', { class: 'list-empty project-empty' }, [
     el('div', { class: 'empty__icon' }, [icon('folder-open')]),
-    el('span', { text: 'Your projects cannot be read while this folder is away.' }),
+    el('span', {
+      text: 'Your projects cannot be read while the folder of your projects is away.',
+    }),
+    folder === null ? null : el('span', { class: 'mono', text: folder }),
   ]);
 }
 
@@ -86,7 +94,7 @@ export class ProjectsTab {
   private readonly exportButton: HTMLButtonElement;
   private readonly pictures: ProjectPictures;
   private readonly selection = new ListSelection();
-  private projects: readonly ProjectSummary[] | 'away' | null = null;
+  private projects: readonly ProjectSummary[] | ProjectsAway | null = null;
   /** The projects listed, in the order of the rows; those of folded plays too. */
   private listed: readonly ProjectSummary[] = [];
   private listedText = '';
@@ -172,7 +180,7 @@ export class ProjectsTab {
   }
 
   /** Shows `projects` (null while they are being read), those that the search box keeps. */
-  show(projects: readonly ProjectSummary[] | 'away' | null, search: string): void {
+  show(projects: readonly ProjectSummary[] | ProjectsAway | null, search: string): void {
     this.projects = projects;
     this.search = search;
     this.render();
@@ -219,13 +227,14 @@ export class ProjectsTab {
   private draw(): void {
     const all = this.projects;
     this.pictures.clear();
-    this.all.hidden = all === 'away';
-    this.list.dataset.state = all === null ? 'loading' : all === 'away' ? 'away' : 'ready';
-    if (all === null || all === 'away') {
+    const away = all !== null && 'away' in all;
+    this.all.hidden = away;
+    this.list.dataset.state = all === null ? 'loading' : away ? 'away' : 'ready';
+    if (all === null || away) {
       this.listed = [];
       this.listedText = '';
       delete this.list.dataset.count;
-      this.list.replaceChildren(...(all === null ? [] : [awayNote()]));
+      this.list.replaceChildren(...(all === null ? [] : [awayNote(all.away)]));
       return;
     }
     const { groups, unreadable } = groupProjects(all, this.search);

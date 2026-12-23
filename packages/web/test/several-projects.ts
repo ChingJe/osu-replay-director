@@ -1,6 +1,6 @@
 /** The Projects tab on the fake document, with a main process that keeps the projects in memory. */
 import { vi } from 'vitest';
-import type { ApiErrorCode, ProjectExportPlan, ProjectSummary } from '@ord/core';
+import type { ApiErrorCode, LibraryProblem, ProjectExportPlan, ProjectSummary } from '@ord/core';
 import { LibraryProjects } from '../src/shell/projects/library-projects.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
 
@@ -33,7 +33,7 @@ export const LISTED = ['a1', 'a2', 'a3', 'b1', 'x1'];
 
 const PLAN: ProjectExportPlan = { assets: [], replay: { bytes: 100 }, beatmapSet: null };
 
-export async function openProjects(reachable = true) {
+export async function openProjects(reachable = true, problem: LibraryProblem | null = null) {
   installFakeDom();
   let projects = [
     projectOf('a1', 'a', 9),
@@ -49,8 +49,10 @@ export async function openProjects(reachable = true) {
   const unreachable = { list: !reachable };
   /** What the tab gave to be told as an error. */
   const errors: unknown[] = [];
-  /** What it gave to be told as projects that are away. */
-  const away: unknown[] = [];
+  /** What is wrong with the library, when the list cannot be read. */
+  const told = { problem };
+  /** The problems the tab gave to be shown above the lists. */
+  const problems: (LibraryProblem | null)[] = [];
   const calls: { channel: string; request: Record<string, unknown> }[] = [];
   const invoke = vi.fn(async (channel: string, request: Record<string, unknown>) => {
     calls.push({ channel, request });
@@ -59,6 +61,7 @@ export async function openProjects(reachable = true) {
       return { ok: false, error: { code: failure[0], message: failure[1] } };
     if (channel === 'projects.list' && unreachable.list)
       return { ok: false, error: { code: 'FOLDER_UNREACHABLE', message: 'No library.' } };
+    if (channel === 'library.problem') return { ok: true, value: told.problem };
     if (channel === 'projects.list') return { ok: true, value: [...projects] };
     if (channel === 'projects.delete') {
       projects = projects.filter((project) => project.id !== request.id);
@@ -92,7 +95,7 @@ export async function openProjects(reachable = true) {
     index: () => ({ sets: [], replays: [] }),
     play: () => {},
     onSelect: () => heard.push(library.heardProject()?.id ?? null),
-    onAway: (error) => void away.push(error),
+    onProblem: (problem) => void problems.push(problem),
     onError: (error) => void errors.push(error),
     deleting: {
       confirmDelete: () => settings.confirmDelete,
@@ -123,7 +126,8 @@ export async function openProjects(reachable = true) {
     failures,
     unreachable,
     errors,
-    away,
+    state: told,
+    problems,
     calls,
     heard,
     settled,
@@ -153,7 +157,10 @@ export async function openProjects(reachable = true) {
     },
     called: (channel: string) =>
       calls.filter((call) => call.channel === channel).map((call) => call.request.id),
-    toasts: () => allOf(FakeElement.body, '.toast').map((toast) => toast.textContent),
+    toasts: () =>
+      allOf(FakeElement.body, '.toast')
+        .filter((toast) => !toast.classList.contains('is-leaving'))
+        .map((toast) => toast.textContent),
     named: (dialog: string) =>
       allOf(one(`[data-dialog="${dialog}"]`), '[data-named]').map((line) => line.dataset.named),
     async press(dialog: string, action: string) {

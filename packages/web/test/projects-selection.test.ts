@@ -1,5 +1,6 @@
 /** Which projects are selected on the Projects tab, by the mouse, the keys and what the list becomes. */
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { LibraryProblem } from '@ord/core';
 import { FakeElement } from './fake-dom.ts';
 import { LISTED, openProjects } from './several-projects.ts';
 
@@ -146,19 +147,62 @@ describe('the menu of a right-click on a project', () => {
   });
 });
 
-it('says that the projects are away in place of an empty list, until they are back', async () => {
-  const tab = await openProjects(false);
-  const list = tab.one('[id="project-list"]');
-  const all = tab.one('[data-project-all]').parentElement!;
-  expect(list.textContent).toBe('Your projects cannot be read while this folder is away.');
-  expect(all.hidden).toBe(true);
-  expect(tab.away).not.toEqual([]);
-  expect(tab.errors).toEqual([]);
-  tab.library.setShown(true, 'words');
-  expect(list.textContent).toContain('cannot be read');
-  tab.unreachable.list = false;
-  tab.library.setShown(true, '');
-  await tab.listAgain();
-  expect(all.hidden).toBe(false);
-  expect(tab.row('a1')).toBeDefined();
+describe('while the projects cannot be read', () => {
+  const PROJECTS = '/mine/projects';
+  const awayWith = (...away: string[]): LibraryProblem => ({
+    kind: 'folderAway',
+    folder: away[0]!,
+    place: '/disk',
+    away,
+  });
+  const SENTENCE = 'Your projects cannot be read while the folder of your projects is away.';
+
+  it('says so in place of an empty list, until they are back', async () => {
+    const tab = await openProjects(false);
+    const list = tab.one('[id="project-list"]');
+    const all = tab.one('[data-project-all]').parentElement!;
+    expect(list.textContent).toBe(SENTENCE);
+    expect(all.hidden).toBe(true);
+    tab.library.setShown(true, 'words');
+    expect(list.textContent).toBe(SENTENCE);
+    tab.unreachable.list = false;
+    await tab.listAgain();
+    expect(all.hidden).toBe(false);
+    tab.library.setShown(true, '');
+    expect(tab.row('a1')).toBeDefined();
+  });
+
+  it('leaves it to the notice when that is about their folder', async () => {
+    const tab = await openProjects(false, awayWith(PROJECTS, '/mine/skins'));
+    expect(tab.problems).toContainEqual(awayWith(PROJECTS, '/mine/skins'));
+    expect(tab.one('[id="project-list"]').textContent).toBe(SENTENCE);
+    expect(tab.toasts()).toEqual([]);
+  });
+
+  it('names their folder in the tab when the notice is about another', async () => {
+    const tab = await openProjects(false, awayWith('/mine/assets', PROJECTS));
+    expect(tab.one('[id="project-list"]').textContent).toBe(`${SENTENCE}${PROJECTS}`);
+    expect(tab.toasts()).toEqual([]);
+  });
+
+  it('names it in a toast when the list read before stays, until it is read again', async () => {
+    const tab = await openProjects();
+    tab.unreachable.list = true;
+    tab.state.problem = awayWith('/mine/assets', PROJECTS);
+    await tab.listAgain();
+    expect(tab.row('a1')).toBeDefined();
+    expect(tab.toasts()).toEqual([expect.stringContaining(PROJECTS)]);
+    tab.unreachable.list = false;
+    await tab.listAgain();
+    expect(tab.toasts()).toEqual([]);
+  });
+
+  it('tells of a library that is gone altogether, once', async () => {
+    const tab = await openProjects(false, awayWith('/mine/assets'));
+    await tab.listAgain();
+    expect(tab.toasts()).toHaveLength(1);
+    tab.unreachable.list = false;
+    await tab.listAgain();
+    expect(tab.toasts()).toEqual([]);
+  });
 });

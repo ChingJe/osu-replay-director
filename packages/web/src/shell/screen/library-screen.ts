@@ -17,7 +17,7 @@ import {
   onLibraryChanged,
 } from '../../ipc.ts';
 import { DifficultyLoader } from '../../library/difficulty-loader.ts';
-import { baseName, describeError, describeIpcError, importSummary } from '../../messages.ts';
+import { describeError, describeIpcError, importSummary } from '../../messages.ts';
 import { DEFAULT_PREFS } from '../../prefs/prefs.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { currentBackdrop } from '../../ui/appearance.ts';
@@ -260,19 +260,6 @@ export class LibraryScreen {
     if (error instanceof IpcCallError && error.code === 'FOLDER_UNREACHABLE') this.#askProblem();
   }
 
-  /** Told once: by the notice above the lists when it is about the projects. */
-  projectsAway(error: IpcCallError): void {
-    call('library.problem', {}).then(
-      (problem) => {
-        if (this.disposed) return;
-        this.#showProblem(problem);
-        const told = problem?.kind === 'folderAway' && baseName(problem.folder) === 'projects';
-        if (!told) showToast(describeError(error), 'error');
-      },
-      (failure) => this.reportError(failure),
-    );
-  }
-
   #stopFileWork(): void {
     this.preview.stop();
     this.loader.stop();
@@ -292,7 +279,7 @@ export class LibraryScreen {
     this.data.moving = false;
     if (location !== null) {
       this.footer.querySelector('[data-field="dataDir"]')?.replaceChildren(location.path);
-      this.#showProblem(location.problem);
+      this.showProblem(location.problem);
     }
     this.data.refresh().catch((error) => this.reportError(error));
   }
@@ -300,20 +287,20 @@ export class LibraryScreen {
   #askProblem(): void {
     call('library.problem', {}).then(
       (problem) => {
-        if (!this.disposed) this.#showProblem(problem);
+        if (!this.disposed) this.showProblem(problem);
       },
       (error) => this.reportError(error),
     );
   }
 
-  #showProblem(problem: LibraryProblem | null): void {
+  showProblem(problem: LibraryProblem | null): void {
     const move = (): void =>
       openMoveDialog({
         prepare: () => this.prepareMove(),
         onFinished: (location) => this.moved(location),
       });
     const reread = (still: LibraryProblem): void => {
-      this.#showProblem(still);
+      this.showProblem(still);
       this.tabs.projects.reload();
       void refreshAssets();
       this.data.refresh().catch((error) => this.reportError(error));
@@ -355,7 +342,7 @@ export class LibraryScreen {
     );
     this.#askProblem();
     this.#stopProblems = onEvent(window.ord, 'library.problemChanged', ({ problem }) =>
-      this.#showProblem(problem),
+      this.showProblem(problem),
     );
     this.render();
     this.data.refresh().catch((error) => this.reportError(error));

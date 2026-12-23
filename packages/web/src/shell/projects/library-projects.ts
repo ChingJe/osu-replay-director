@@ -1,14 +1,16 @@
 import { latestOfShape, namesOf, versionsOf } from '@ord/core';
-import type { ProjectSummary } from '@ord/core';
+import type { LibraryProblem, ProjectSummary } from '@ord/core';
 import { IpcCallError, call, onEvent } from '../../ipc.ts';
 import type {
   IndexedDifficulty,
   IndexedReplay,
   LibraryIndex,
 } from '../../library/library-index.ts';
+import { baseName, describeError } from '../../messages.ts';
 import { projectPlay } from '../../project/project.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { showToast } from '../../ui/toast.ts';
+import type { ToastHandle } from '../../ui/toast.ts';
 import { askCopyVersion, askRenameVersion } from '../../ui/version-dialog.ts';
 import { askDeleteProjects, deleteEach, tellDeleted } from './delete-projects.ts';
 import type { DeleteAsking } from './delete-projects.ts';
@@ -17,6 +19,7 @@ import { exportProjects } from './export-projects-dialog.ts';
 import { openImportProjectDialog, pickAndImportProject } from './project-dialogs.ts';
 import { playOfProject, whyUnreadable } from './projects-model.ts';
 import { ProjectsTab } from './projects-tab.ts';
+import type { ProjectsAway } from './projects-tab.ts';
 
 export interface LibraryProjectsOptions {
   index(): Pick<LibraryIndex, 'sets' | 'replays'>;
@@ -27,8 +30,8 @@ export interface LibraryProjectsOptions {
   play(difficulty: IndexedDifficulty, replay: IndexedReplay | null, projectId: string): void;
   /** The selected project changed, or the list it is chosen from did. */
   onSelect(): void;
-  /** The projects cannot be read while their folder is away, which the tab says too. */
-  onAway(error: IpcCallError): void;
+  /** The projects cannot be read: what is wrong with the library, asked anew. */
+  onProblem(problem: LibraryProblem | null): void;
   onError(error: unknown): void;
   readonly deleting: DeleteAsking;
 }
@@ -37,7 +40,9 @@ export class LibraryProjects {
   readonly tab: ProjectsTab;
   private readonly options: LibraryProjectsOptions;
   private projects: readonly ProjectSummary[] | null = null;
-  private away = false;
+  private away: ProjectsAway | null = null;
+  private unread = false;
+  private toast: ToastHandle | null = null;
   private search = '';
   private shown = false;
   private disposed = false;
@@ -81,7 +86,7 @@ export class LibraryProjects {
     this.shown = shown;
     this.search = search;
     if (appeared) this.reload();
-    else if (shown) this.tab.show(this.away ? 'away' : this.projects, search);
+    else if (shown) this.tab.show(this.away ?? this.projects, search);
   }
 
   /** The library was listed again: the beatmaps of the projects may have come or gone. */
@@ -115,7 +120,10 @@ export class LibraryProjects {
       (projects) => {
         if (this.disposed) return;
         this.projects = projects;
-        this.away = false;
+        this.away = null;
+        this.unread = false;
+        this.toast?.dismiss();
+        this.toast = null;
         if (!this.shown) return;
         this.tab.show(projects, this.search);
         this.options.onSelect();
@@ -124,12 +132,36 @@ export class LibraryProjects {
         if (this.disposed) return;
         const away = error instanceof IpcCallError && error.code === 'FOLDER_UNREACHABLE';
         // A list that was read before stays, with what is selected in it.
-        this.away = away && this.projects === null;
+        this.away = away && this.projects === null ? { away: null } : null;
+        this.unread = away;
         if (!this.shown) return;
-        if (this.away) this.tab.show('away', this.search);
-        if (away) this.options.onAway(error);
+        if (this.away !== null) this.tab.show(this.away, this.search);
+        if (away) void this.tellAway(error);
         else this.options.onError(error);
       },
+    );
+  }
+
+  /** Told in one place: the notice above the lists, else the tab, else a toast. */
+  private async tellAway(error: IpcCallError): Promise<void> {
+    const problem = await call('library.problem', {}).catch(() => null);
+    if (this.disposed) return;
+    this.options.onProblem(problem);
+    if (!this.unread || !this.shown) return;
+    const told = problem?.kind === 'folderAway' ? problem : null;
+    const folder = told?.away.find((each) => baseName(each) === 'projects');
+    if (folder !== undefined && folder === told?.folder) return;
+    if (folder !== undefined && this.away !== null) {
+      this.away = { away: folder };
+      this.tab.show(this.away, this.search);
+      return;
+    }
+    this.toast?.dismiss();
+    this.toast = showToast(
+      folder === undefined
+        ? describeError(error)
+        : `${folder} cannot be reached, so your projects were not read.`,
+      'error',
     );
   }
 
