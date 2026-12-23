@@ -114,6 +114,8 @@ it('shortens the badges last, and gives their words back when there is room', ()
   const room = { width: 650 };
   const { header, steps } = headerIn(room);
   header.update({ ...MARKS, solo: true });
+  const badge = header.element.querySelector('[data-badge="solo"]')!;
+  Object.assign(badge, { scrollWidth: 90, clientWidth: 90 });
   const seen = [550, 450, 350, 450, 550, 650].map((width) => {
     room.width = width;
     resized();
