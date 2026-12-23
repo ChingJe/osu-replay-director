@@ -507,7 +507,12 @@ export class VideoClip implements FrameOwner, PooledDecoder {
     if (head !== null && began - this.headAt < CATCH_UP_IDLE_MS) {
       const range = this.catchUpRange;
       const lead = Math.ceil((range * STEP_MS) / CATCH_UP_MS);
-      const next = nextDecode({ ...this, head }, target, lead, this.info!.frames - 1);
+      const next = nextDecode(
+        { head, reached: this.reached, step: this.step },
+        target,
+        lead,
+        this.info!.frames - 1,
+      );
       if (next === null) return;
       ({ index, reached } = next);
       if (target - head > range) {
