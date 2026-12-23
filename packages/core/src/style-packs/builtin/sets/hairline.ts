@@ -1,7 +1,8 @@
 import { HAIRLINE_THEME } from '../../../theme/theme.ts';
+import { edgeAgainst } from '../edge-draw.ts';
 import type { SetTokens } from './token-types.ts';
 
-const EDGE_COLOUR = '(luma(var(--ink)) > 0.18 ? #000000 : #ffffff)';
+const EDGE_COLOUR = edgeAgainst('var(--ink)');
 const EDGE = { colour: EDGE_COLOUR, shape: 2, text: 3 } as const;
 
 /**

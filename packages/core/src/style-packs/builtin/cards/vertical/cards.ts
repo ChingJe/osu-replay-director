@@ -54,6 +54,7 @@ export function verticalResultsCard(
       ACCENT_PARAM,
       showMods('The mods of the play under the grade. NM when it has none.'),
       CREDIT_PARAM,
+      ...(drawing.resultsParams ?? []),
     ],
     natural: 7000,
     centred: false,
