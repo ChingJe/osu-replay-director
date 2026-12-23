@@ -1,5 +1,7 @@
 import type { StyleNode } from '../../../types.ts';
+import { edgeAgainst } from '../../edge-draw.ts';
 import { SECONDARY_TEXT } from '../../shared.ts';
+import { EDGE_PARAM, withEdgeOption } from '../../switched-edge.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { avatar, modChips, placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
@@ -51,6 +53,21 @@ function arc(id: string, colour: string, extra: Record<string, unknown> = {}): S
     stroke: { width: RING.line, colour, cap: 'round', join: 'round' },
     ...extra,
   };
+}
+
+const wordEdge = (size: number): number => Math.max(2, Math.round(size * 0.05));
+
+/** `nodes`, which stand on the picture itself, with the edge of the `edge` option. */
+function onPicture(nodes: readonly StyleNode[]): StyleNode[] {
+  return nodes.flatMap((node) => {
+    const text = node.type === 'text';
+    return withEdgeOption([node], {
+      colour: edgeAgainst(text ? String(node.colour) : 'theme.text'),
+      scale: 1,
+      shape: 2,
+      ...(text ? { text: wordEdge(node.size as number) } : {}),
+    });
+  });
 }
 
 const HALVINGS = 7;
@@ -117,7 +134,7 @@ function song(context: PartContext): StyleNode {
   return placed(
     'song',
     { x: 0, y: 0 },
-    [
+    onPicture([
       songText(context, 'title', {
         ...line,
         y: 886,
@@ -133,7 +150,7 @@ function song(context: PartContext): StyleNode {
         weight: 700,
         colour: SECONDARY_TEXT,
       }),
-    ],
+    ]),
     { motion: rise(context, 550) },
   );
 }
@@ -294,23 +311,25 @@ function player(context: PartContext): StyleNode {
         { x: 0, y: 0, width: 116, height: 116 },
         avatar(context, 'result-avatar', 116, { kind: 'none' }),
       ),
-      ...playerTexts(context, {
-        x: nameX,
-        y: 50,
-        secondY: 98,
-        size: 48,
-        secondSize: 34,
-        room: besidePlace(WIDTH - nameX, placeRoom + 20),
-      }),
-      ...placeTexts(context, {
-        x: WIDTH,
-        align: 'right',
-        y: 58,
-        labelY: 100,
-        size: 72,
-        labelSize: 30,
-        room: placeRoom,
-      }),
+      ...onPicture([
+        ...playerTexts(context, {
+          x: nameX,
+          y: 50,
+          secondY: 98,
+          size: 48,
+          secondSize: 34,
+          room: besidePlace(WIDTH - nameX, placeRoom + 20),
+        }),
+        ...placeTexts(context, {
+          x: WIDTH,
+          align: 'right',
+          y: 58,
+          labelY: 100,
+          size: 72,
+          labelSize: 30,
+          room: placeRoom,
+        }),
+      ]),
     ],
     { motion: rise(context, 950) },
   );
@@ -319,6 +338,7 @@ function player(context: PartContext): StyleNode {
 export const PLAIN_RESULTS: VerticalCardDrawing = {
   describes:
     'The grade in a ring as long as the accuracy, over the pp, the accuracy, the combo, the score, the judgements and the player.',
+  resultsParams: [{ ...EDGE_PARAM, default: true }],
   nodes: (context) => [
     // Clear of the ring, whose line starts at 297.
     finalTag(context, { x: LEFT, y: 226, width: WIDTH, height: 52, size: 32 }),
@@ -335,6 +355,6 @@ export const PLAIN_RESULTS: VerticalCardDrawing = {
     comboAndScore(context),
     judgements(context),
     player(context),
-    creditLine(context, { x: LEFT, y: 1576, colour: 'theme.muted', flat: true }),
+    ...onPicture([creditLine(context, { x: LEFT, y: 1576, colour: 'theme.muted', flat: true })]),
   ],
 };

@@ -24,6 +24,7 @@ import {
   resolveSceneChoice,
 } from '../src/style-packs/scene-styles.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import type { FrameShape } from '../src/styles/reference-frame.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { clipOf, ok, refused } from './edit-ops-fixtures.ts';
 import { element, FACTS, scene, timeline, videoTrack } from './edit-fixtures.ts';
@@ -147,7 +148,7 @@ describe('the look of a card', () => {
     }
   });
 
-  const built = (results: Partial<SceneClip> = {}): EditTimeline =>
+  const built = (results: Partial<SceneClip> = {}, shape?: FrameShape): EditTimeline =>
     buildEditTimeline({
       cards: {
         ...builtinSceneChoices(),
@@ -156,6 +157,7 @@ describe('the look of a card', () => {
       rules: DEFAULT_TIMELINE_RULES,
       tracks: DEFAULT_PRESET_TRACKS,
       facts: FACTS,
+      ...(shape === undefined ? {} : { shape }),
     });
   const ownOf = (value: EditTimeline): BackgroundClip =>
     clipOf(value, backgroundsOfCards(value).get('results')!) as BackgroundClip;
@@ -200,6 +202,27 @@ describe('the look of a card', () => {
     const made = built({ behind });
     expect(card(made, 'results').behind).toBeUndefined();
     expect(ownOf(made)).toMatchObject(behind);
+  });
+
+  it('is not taken from the start of vertical results by a background clip of their own', () => {
+    const style = { dim: 0.7, blur: 28, colour: '#102030' };
+    const start = { dim: 0, blur: 10 };
+    const looks = { ...builtinSceneLooks() };
+    looks.results = [{ ...looks.results[0]!, behind: start }];
+    const tall = { ...built(), shape: 'vertical' as const };
+    expect(ownOf(applyLayoutPresetScenes(tall, looks, () => style))).toMatchObject(style);
+    expect(ownOf(applyLayoutPresetScenes(built(), looks, () => style))).toMatchObject(start);
+    looks.results = [{ ...looks.results[0]!, behind: { dim: 0, blur: 11 } }];
+    expect(ownOf(applyLayoutPresetScenes(tall, looks, () => style))).toMatchObject({ blur: 11 });
+  });
+
+  it('is not taken from the start of vertical results in a new time line either', () => {
+    const start = { behind: { dim: 0, blur: 10 } };
+    const { dim, blur } = ownOf(built());
+    expect(dim).toBeGreaterThan(0);
+    expect(ownOf(built(start, 'vertical'))).toMatchObject({ dim, blur });
+    expect(ownOf(built(start))).toMatchObject(start.behind);
+    expect(ownOf(built({ behind }, 'vertical'))).toMatchObject(behind);
   });
 
   it('is compared as a change of the look, where both say', () => {

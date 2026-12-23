@@ -48,7 +48,7 @@ import type { BuiltinTrackEntry } from './builtin-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
 import { defaultOptions } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
-import { builtinBehind } from '../style-packs/scene-style-timing.ts';
+import { newCardBehind } from '../style-packs/scene-style-timing.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { newThumbnailOptions } from '../edit/thumbnail-edit.ts';
 
@@ -123,12 +123,11 @@ function cardScenes(
     return { styleId, options: defaultOptions(BUILTIN_STYLES.get(styleId)!.options), theme };
   };
   const results = card('results');
+  const behind = newCardBehind({ scene: 'results', styleId: results.styleId }, shape, [])!;
   return {
     playerCard: [card('playerCard')],
     beatmapCard: [card('beatmapCard')],
-    results: [
-      shape === 'vertical' ? { ...results, behind: builtinBehind(results.styleId)! } : results,
-    ],
+    results: [shape === 'vertical' ? { ...results, behind } : results],
   };
 }
 

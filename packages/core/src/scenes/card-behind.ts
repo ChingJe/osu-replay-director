@@ -7,6 +7,9 @@ export interface CardBehind {
   blur: number;
 }
 
+/** What the application's own results cards do to the play in a vertical video. */
+export const VERTICAL_RESULTS_BEHIND: Readonly<CardBehind> = Object.freeze({ dim: 0, blur: 10 });
+
 export function checkCardBehind(value: unknown, path: string): void {
   const { dim, blur } = object(value, path, ['dim', 'blur']);
   number(dim, `${path}.dim`, BACKGROUND_LIMITS.dim.min, BACKGROUND_LIMITS.dim.max);

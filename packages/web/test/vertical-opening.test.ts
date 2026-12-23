@@ -61,7 +61,7 @@ describe.each(HORIZONTAL.map((preset) => [preset.name, preset] as const))(
       const over = (Math.max(object, facts.decidedAt!) - play.start) / play.clockRate;
       expect(results!.start).toBeGreaterThanOrEqual(over - 1e-3);
       expect(results!.start).toBeLessThan(over + FRAME);
-      expect(results).toMatchObject({ finalTag: true, behind: { dim: 0.7, blur: 28 } });
+      expect(results).toMatchObject({ finalTag: true, behind: { dim: 0, blur: 10 } });
       const end = results!.start + 5000;
       expectSpan(span(timeline, results!), results!.start, end);
       expect(timelineEnd(timeline)).toBeCloseTo(end, 3);

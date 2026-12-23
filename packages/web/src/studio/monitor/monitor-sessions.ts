@@ -14,8 +14,8 @@ import type { Corner } from './monitor-gesture.ts';
 import { boundsOf } from './monitor-pick.ts';
 import type { PickTarget, Point } from './monitor-pick.ts';
 import { apply } from '../../geometry/affine.ts';
-import { snapLines, snapMove } from '../../geometry/snapping.ts';
-import type { Guide, SnapLines } from '../../geometry/snapping.ts';
+import { SNAP_DISTANCE, snapLines, snapMove } from '../../geometry/snapping.ts';
+import type { Guide, Reach, SnapLines } from '../../geometry/snapping.ts';
 
 export interface DragSession {
   /** The name of the history step the drag makes. */
@@ -120,6 +120,7 @@ export function scaleClips(
         grabbed,
         factorOf(anchor, from, pointer),
         snap ? lines : null,
+        bounds,
       );
       const drag = {
         kind: 'scale',
@@ -151,13 +152,25 @@ export function sizeClip(
   const { box, map, inverse } = target;
   const corner = apply(map, [box.x + box.width, box.y + box.height]);
   const lines = linesAround(targets, new Set([id]), frame);
+  const reachWithCornerAt = ({ x, y }: Point): Reach => {
+    const [right, bottom] = apply(inverse, [x, y]);
+    const down = [box.x, right].flatMap((px) =>
+      [box.y, bottom].map((py) => apply(map, [px, py])[1]),
+    );
+    return { top: Math.min(...down), bottom: Math.max(...down) };
+  };
   return {
     label: `Size of ${target.name}`,
     edit(pointer, snap) {
       let goes = { x: corner[0] + (pointer.x - from.x), y: corner[1] + (pointer.y - from.y) };
       let guides: Guide[] = [];
       if (snap) {
-        const snapped = snapMove({ ...goes, width: 0, height: 0 }, lines);
+        const snapped = snapMove(
+          { ...goes, width: 0, height: 0 },
+          lines,
+          SNAP_DISTANCE,
+          reachWithCornerAt,
+        );
         goes = { x: tidy(snapped.rect.x), y: tidy(snapped.rect.y) };
         guides = snapped.guides;
       }

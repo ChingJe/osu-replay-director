@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { boundsOverClip } from '../src/edit/clip-bounds.ts';
 import type { Bounds } from '../src/edit/clip-bounds.ts';
-import type { CoveredSides } from '../src/edit/covered-sides.ts';
+import type { CoveredArea } from '../src/edit/covered-sides.ts';
 import { edgesPlan, edgesRefusal } from '../src/edit/edges-plan.ts';
 import type {
   EditTimeline,
@@ -19,7 +19,7 @@ import { element, gameplay, scene, timeline, transform, videoTrack } from './edi
 import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
 
 /** Free: 200 to 1600 down, 60 to 960 across. */
-const COVERED: CoveredSides = { top: 200, bottom: 320, left: 60, right: 120 };
+const COVERED: CoveredArea = { top: 200, bottom: 320, left: 60, right: 120 };
 const PLAY = { x: 80, y: 446, width: 920, height: 690 };
 const LENGTH = 20_000;
 
@@ -261,6 +261,18 @@ describe('what is left alone or only told', () => {
     ]);
   });
 
+  it('is not named for the sides too when it is locked or off', () => {
+    const before = video(
+      [
+        box('locked', 1200, 1300, { x: 50 }),
+        box('off', 1200, 1300, { x: 50, disabled: true }),
+        box('hidden', 1200, 1300, { x: 50 }),
+      ],
+      { locked: { locked: true }, hidden: { disabled: true } },
+    );
+    expect(planOf(before)).toMatchObject({ locked: ['locked'], beside: [] });
+  });
+
   it('is not one that is off: it goes along, and does not count', () => {
     const before = video(
       [box('song', 260, 340), box('off', 210, 240, { disabled: true }), box('hidden', 205, 215)],
@@ -273,15 +285,102 @@ describe('what is left alone or only told', () => {
     ]);
   });
 
-  it('are the sides, told of what is below the play alone', () => {
+  it('are the sides, told of what is above the play and below it', () => {
     const before = video([
       box('song', 260, 340, { x: 0, width: 1080 }),
+      box('high', 350, 400, { x: 50 }),
       box('left', 1200, 1300, { x: 50 }),
-      box('right', 1200, 1300, { x: 800 }),
+      box('right', 1200, 1300, { x: 700 }),
       box('between', 1320, 1400, { x: 60, width: 900 }),
     ]);
-    expect(planOf(before).beside).toEqual(['left', 'right']);
+    expect(planOf(before).beside).toEqual(['high', 'left', 'right']);
     expect((clipOf(press(before), 'left') as ElementClip).transform.position.value[0]).toBe(0);
+  });
+});
+
+describe('the block of the buttons', () => {
+  const WITH_BUTTONS: CoveredArea = {
+    ...COVERED,
+    right: 60,
+    buttons: { left: 900, top: 1300, bottom: 1880 },
+  };
+  /** Beside an element that ends at the line already, so that nothing moves. */
+  const told = (top: number, bottom: number, x: number, width: number) =>
+    planOf(video([box('there', 1500, 1600), box('it', top, bottom, { x, width })]), WITH_BUTTONS)
+      .beside;
+
+  it('is told of at its own height only, and exactly from its edges', () => {
+    expect(told(1150, 1300, 700, 320)).toEqual([]);
+    expect(told(1150, 1301, 700, 320)).toEqual(['it']);
+    expect(told(1400, 1500, 700, 200)).toEqual([]);
+    expect(told(1400, 1500, 700, 201)).toEqual(['it']);
+    expect(told(1150, 1300, 700, 321)).toEqual(['it']);
+  });
+
+  it('may hold an element on purpose, which is wholly in it', () => {
+    expect(told(1300, 1600, 900, 180)).toEqual([]);
+    expect(told(1299, 1600, 900, 100)).toEqual(['it']);
+    expect(told(1300, 1600, 899, 100)).toEqual(['it']);
+  });
+
+  it('is not a side that an element touches the edge of the frame at, on purpose', () => {
+    const over = (left: number, right: number) => told(1150, 1250, left, right - left);
+    expect(over(1, 500)).toEqual(['it']);
+    expect(over(0, 500)).toEqual([]);
+    expect(over(-20, 500)).toEqual([]);
+    expect(over(500, 1079)).toEqual(['it']);
+    expect(over(500, 1080)).toEqual([]);
+    expect(over(500, 1100)).toEqual([]);
+    expect(over(0, 1080)).toEqual([]);
+    expect(over(0, 1079)).toEqual(['it']);
+    expect(over(1, 1080)).toEqual(['it']);
+  });
+
+  it('counts for an element that goes to the edge of the frame at its height', () => {
+    expect(told(1400, 1500, 500, 580)).toEqual(['it']);
+    expect(told(1400, 1500, 0, 1080)).toEqual(['it']);
+    expect(told(1400, 1500, 0, 900)).toEqual([]);
+  });
+
+  it('has a lower edge, which an element among the buttons may stick out of', () => {
+    const area = { ...WITH_BUTTONS, buttons: { left: 900, top: 1300, bottom: 1500 } };
+    const besideTo = (bottom: number) =>
+      planOf(
+        video([box('there', 1500, 1600), box('it', 1400, bottom, { x: 900, width: 100 })]),
+        area,
+      ).beside;
+    expect(besideTo(1500)).toEqual([]);
+    expect(besideTo(1501)).toEqual(['it']);
+  });
+
+  it('is told of where the elements stand once they moved', () => {
+    const lands = [box('combo', 1140, 1290, { x: 700, width: 300 })];
+    expect(planOf(video(lands), WITH_BUTTONS)).toMatchObject({
+      moves: new Map([['combo', 310]]),
+      beside: ['combo'],
+    });
+    const leaves = [box('combo', 1200, 1310, { x: 700, width: 300 }), box('error', 1600, 1660)];
+    expect(planOf(video(leaves), WITH_BUTTONS)).toMatchObject({
+      moves: new Map([
+        ['combo', -60],
+        ['error', -60],
+      ]),
+      beside: [],
+    });
+  });
+
+  it('is not told of twice for what stays in the covered bottom', () => {
+    const before = video([
+      box('combo', 1140, 1590),
+      box('strain', 1640, 1800, { x: 100, width: 900 }),
+    ]);
+    expect(planOf(before, WITH_BUTTONS)).toMatchObject({ stays: ['strain'], beside: [] });
+  });
+
+  it('changes nothing of how far the elements go', () => {
+    const before = video([box('song', 260, 340), box('combo', 1340, 1500, { width: 900 })]);
+    const { buttons: _buttons, ...sides } = WITH_BUTTONS;
+    expect(press(before, WITH_BUTTONS)).toEqual(press(before, sides));
   });
 });
 

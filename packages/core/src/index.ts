@@ -705,7 +705,11 @@ export {
   resolveSceneChoice,
 } from './style-packs/scene-styles.ts';
 export type { SceneChoice, SceneLooks } from './style-packs/scene-styles.ts';
-export { sceneSettleAt, sceneStyleTiming } from './style-packs/scene-style-timing.ts';
+export {
+  newCardBehind,
+  sceneSettleAt,
+  sceneStyleTiming,
+} from './style-packs/scene-style-timing.ts';
 export { SAMPLE_SCENE_DATA } from './scenes/sample-scene-data.ts';
 export {
   PROJECT_ARCHIVE_FORMAT,

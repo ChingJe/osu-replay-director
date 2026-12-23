@@ -5,8 +5,8 @@ import { boundsAt, boundsOverClip } from './clip-bounds.ts';
 import type { Bounds } from './clip-bounds.ts';
 import { lookKey } from './clip-look.ts';
 import { clipDuration, MEDIA_ELEMENT_TYPES } from './clips.ts';
-import { freeArea } from './covered-sides.ts';
-import type { CoveredSides } from './covered-sides.ts';
+import { freeArea, reachesCovered } from './covered-sides.ts';
+import type { CoveredArea } from './covered-sides.ts';
 import type { Crop, EditTimeline, PlayfieldClip, Vec2 } from './edit-timeline.ts';
 import { cropAt, fixed } from './keyframes.ts';
 import { drawnPlayfieldBox } from './playfield-box.ts';
@@ -20,7 +20,7 @@ export interface EdgesPlan {
   /** Left where they are, wholly in the covered part: there is no room for them. */
   readonly stays: readonly string[];
   readonly locked: readonly string[];
-  /** Below the play, reaching into the covered left or right. */
+  /** Reaching into what is covered beside them, where they stand after the move. */
   readonly beside: readonly string[];
   /** The sides that do not fit; null: it does. */
   readonly tooTall: Readonly<Record<Side, TooTall | null>>;
@@ -170,7 +170,7 @@ function planSide(group: readonly Placed[], side: Side, play: Bounds, free: Layo
  */
 export function edgesPlan(
   timeline: Readonly<EditTimeline>,
-  covered: CoveredSides,
+  covered: CoveredArea,
   boxes: ReadonlyMap<string, LayoutRect>,
 ): EdgesPlan {
   const play = areaOfPlays(timeline, boxes);
@@ -189,20 +189,21 @@ export function edgesPlan(
   const plans = { above: plan('above'), below: plan('below') };
   const stays = new Set([...plans.above.stays, ...plans.below.stays]);
   const ids = (some: readonly Placed[]): string[] => some.map(({ id }) => id);
+  const moves = new Map(
+    elements
+      .filter(({ id, side, locked }) => !locked && !stays.has(id) && plans[side].move !== 0)
+      .map(({ id, side }) => [id, plans[side].move]),
+  );
   return {
-    moves: new Map(
-      elements
-        .filter(({ id, side, locked }) => !locked && !stays.has(id) && plans[side].move !== 0)
-        .map(({ id, side }) => [id, plans[side].move]),
-    ),
+    moves,
     stays: ids(elements.filter(({ id }) => stays.has(id))),
     locked: ids(elements.filter(({ locked }) => locked)),
     beside: ids(
-      counted.filter(
-        ({ side, bounds }) =>
-          side === 'below' &&
-          (bounds.left < free.x - NOTHING || bounds.right > free.x + free.width + NOTHING),
-      ),
+      counted.filter(({ id, bounds }) => {
+        const down = moves.get(id) ?? 0;
+        const after = { ...bounds, top: bounds.top + down, bottom: bounds.bottom + down };
+        return reachesCovered(after, covered, NOTHING);
+      }),
     ),
     tooTall: { above: plans.above.tooTall, below: plans.below.tooTall },
   };

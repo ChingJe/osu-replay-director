@@ -410,10 +410,10 @@ describe('the tracks of a horizontal layout preset for a vertical project', () =
     },
   );
 
-  it('has both texts where they always were when no element is in a vertical style', () => {
+  it('has both texts at their own places when no element is in a vertical style', () => {
     expect(outsidePicture('builtin:stable-plus')).toEqual([
-      ['text', rect(60, 160, 960, 440)],
-      ['text', rect(60, 1313, 960, 220)],
+      ['text', rect(72, 230, 936, 370)],
+      ['text', rect(200, 1313, 680, 220)],
     ]);
   });
 

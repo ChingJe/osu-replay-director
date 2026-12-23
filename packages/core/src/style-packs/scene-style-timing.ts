@@ -9,7 +9,10 @@
  */
 
 import type { InstalledStylePack } from '../api-style-packs.ts';
+import type { SceneKind } from '../scene-kinds.ts';
+import { VERTICAL_RESULTS_BEHIND } from '../scenes/card-behind.ts';
 import type { CardBehind } from '../scenes/card-behind.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { BUILTIN_PACKS } from './builtin/index.ts';
 import { sceneTimingOf } from './scene-timing.ts';
 import type { ResolvedSceneTiming } from './scene-timing.ts';
@@ -34,9 +37,20 @@ export function sceneStyleTiming(
   return null;
 }
 
-/** What a card in the built-in style `styleId` does to a play it lies over: as much as to a background clip under it. */
-export function builtinBehind(styleId: string): CardBehind | undefined {
-  const timing = sceneStyleTiming(styleId, []);
+/**
+ * What a new card of `scene` in the style `styleId` does to a play it lies over: as much as to a
+ * background clip under it, but for the application's own results in a vertical video.
+ */
+export function newCardBehind(
+  { scene, styleId }: Readonly<{ scene: SceneKind; styleId: string }>,
+  shape: FrameShape,
+  packs: readonly Pick<InstalledStylePack, 'manifest'>[],
+): CardBehind | undefined {
+  const installed = packs.some(({ manifest }) => manifest.id === styleId);
+  if (shape === 'vertical' && scene === 'results' && !installed) {
+    return { ...VERTICAL_RESULTS_BEHIND };
+  }
+  const timing = sceneStyleTiming(styleId, packs);
   return timing === null ? undefined : { dim: timing.background.dim, blur: timing.background.blur };
 }
 
