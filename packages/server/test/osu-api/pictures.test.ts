@@ -339,10 +339,10 @@ describe('PictureStore', () => {
     expect(logs.length).toBe(cases.length);
   });
 
-  it('remembers an address the host has no picture at', async () => {
+  it('tells an address the host has no picture at, and remembers it', async () => {
     website.on(`GET ${ADDRESS}`, { status: 404 });
-    expect(await store().download([ADDRESS])).toEqual([null]);
-    expect(await store().download([ADDRESS])).toEqual([null]);
+    expect(await store().download([ADDRESS])).toEqual([false]);
+    expect(await store().download([ADDRESS])).toEqual([false]);
     expect(pictureRequests()).toEqual([ADDRESS]);
     // For a day only: then the host is asked again.
     await clock.advance(24 * 3600_000 - 1);

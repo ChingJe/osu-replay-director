@@ -236,6 +236,9 @@ export const LEADERBOARD_SIZE = 100;
  */
 export const TOP_PLAYS_SIZE = 100;
 
+/** A picture's SHA-256; false: the website has none there; null: it could not be had. */
+export type PictureAnswer = string | false | null;
+
 /** Most pictures one `osuApi.pictures` request asks for: as many as a play shows. */
 export const MAX_PICTURES_PER_REQUEST = MAX_PICTURES;
 
@@ -313,15 +316,16 @@ export interface OsuApiChannels {
    * addresses the API's answers carry, `isWebsitePictureUrl`; at most
    * {@link MAX_PICTURES_PER_REQUEST}) from the image hosts, a few at a time, and keeps them in
    * the cache folder: for each address in order, the SHA-256 of the picture (lower-case hex),
-   * which the page reads at `ord://picture/<sha256>`; null for one that is not an address
-   * the application downloads from, could not be downloaded or is not a picture taken. The
+   * which the page reads at `ord://picture/<sha256>`; false for one the website has no picture
+   * at; null for one that is not an address the application downloads from, could not be
+   * downloaded or is not a picture taken. The
    * downloads are not API requests: they need no token and do not count towards the limit.
    * Pictures already kept are not downloaded again. One that has not come within `withinMs`
    * ({@link ReadTerms}) is null too.
    */
   'osuApi.pictures': {
     request: { urls: string[] } & Pick<ReadTerms, 'withinMs'>;
-    response: (string | null)[];
+    response: PictureAnswer[];
   };
   /**
    * What a pasted link names. BAD_REQUEST when `link` is not a score link (`parseScoreLink`),

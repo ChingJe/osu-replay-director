@@ -32,7 +32,7 @@ import {
   websitePictureKind,
   websitePictureMaxBytes,
 } from '@ord/core';
-import type { ImageType } from '@ord/core';
+import type { ImageType, PictureAnswer } from '@ord/core';
 import { checkImage } from '../assets/image-check.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
@@ -141,7 +141,7 @@ export class PictureStore {
   private readonly fetch: FetchLike;
   private readonly log: (message: string) => void;
   /** Pictures being looked up or downloaded, by address: asked twice, fetched once. */
-  private readonly pending = new Map<string, Promise<string | null>>();
+  private readonly pending = new Map<string, Promise<PictureAnswer>>();
   private readonly now: () => number;
   private readonly sleep: typeof defaultSleep;
   private readonly maxPerMinute: number;
@@ -169,22 +169,18 @@ export class PictureStore {
 
   /**
    * The SHA-256 of the picture at each of `urls`, in order: kept ones at once, the others
-   * downloaded; null for an address not on the image host, one the host has no picture at, or
+   * downloaded; false for one the host has no picture at; null for an address not on the image host or
    * one that failed (not remembered: asked again next time) or has not come within `withinMs` (it
    * goes on, and is kept for the next request).
    */
-  async download(urls: readonly string[], withinMs?: number): Promise<(string | null)[]> {
+  async download(urls: readonly string[], withinMs?: number): Promise<PictureAnswer[]> {
     // Never while pictures are being pruned: one found kept could be deleted after.
     await this.pruning;
     const batch: Batch = { unreachable: false };
     const asked = urls.map((url) => this.picture(url, batch));
     const all = Promise.all(asked);
     if (withinMs === undefined || !(await isOpenAfter(all, withinMs, this.sleep))) return all;
-    return Promise.all(
-      urls.map((url, i) =>
-        Promise.race([asked[i]!, this.remembered(url).then((kept) => kept ?? null)]),
-      ),
-    );
+    return Promise.all(urls.map((url, i) => Promise.race([asked[i]!, this.remembered(url)])));
   }
 
   /**
@@ -224,7 +220,7 @@ export class PictureStore {
     return removed;
   }
 
-  private picture(url: string, batch: Batch): Promise<string | null> {
+  private picture(url: string, batch: Batch): Promise<PictureAnswer> {
     if (!isWebsitePictureUrl(url)) return Promise.resolve(null);
     const running = this.pending.get(url);
     if (running !== undefined) return running;
@@ -233,25 +229,25 @@ export class PictureStore {
     return lookup;
   }
 
-  /** What was downloaded from `url`; null for an address known to have no picture, undefined for one to ask. */
-  private async remembered(url: string): Promise<string | null | undefined> {
+  /** What is known of `url`; null for an address to ask. */
+  private async remembered(url: string): Promise<PictureAnswer> {
     const entry = await this.cache.get<Remembered>('picture', url).catch(() => null);
-    if (entry === null) return undefined;
-    if (entry.value === null) return null;
+    if (entry === null) return null;
+    if (entry.value === null) return false;
     // A picture whose file went (deleted by hand) is downloaded again.
-    return (await this.has(entry.value)) ? entry.value.sha256 : undefined;
+    return (await this.has(entry.value)) ? entry.value.sha256 : null;
   }
 
-  private async lookUp(url: string, batch: Batch): Promise<string | null> {
+  private async lookUp(url: string, batch: Batch): Promise<PictureAnswer> {
     const remembered = await this.remembered(url);
-    if (remembered !== undefined) return remembered;
+    if (remembered !== null) return remembered;
     return this.inTurn(async () => {
       if (batch.unreachable) return null;
       if (!(await this.mayDownload())) return null;
       try {
         const picture = await this.fetchPicture(url);
         await this.cache.set('picture', url, picture).catch(() => {});
-        return picture?.sha256 ?? null;
+        return picture?.sha256 ?? false;
       } catch (error) {
         const code = error instanceof OrdError ? error.code : 'error';
         if (code === 'API_UNREACHABLE') batch.unreachable = true;
