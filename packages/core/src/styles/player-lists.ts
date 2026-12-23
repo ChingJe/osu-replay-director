@@ -2,7 +2,7 @@
  * The two lists of a player's profile a clip can change: the badges (leave one of the website's
  * off, add a picture of the user's own) and the plays per month (a count typed for a month). Like
  * the other player values they belong to the clip they are stored on; what is not typed follows
- * the website.
+ * the website, unless the clip is marked as showing its own alone.
  *
  * A badge of the website is named by the address of its picture, so that a badge keeps being left
  * off while the website lists the others in another order.
