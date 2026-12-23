@@ -488,6 +488,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       ...(await layoutPresets.assetHashes()),
       ...(await projects.assetHashes()),
       ...(await settings.hashes()),
+      ...(await settings.copies()).flatMap((copy) => [...copy.keys]),
       ...(await keysInQueueFiles(settingsFile('exportQueue'))),
       // A finished item no longer keeps its job, so what it drew is not held for it.
       ...exports

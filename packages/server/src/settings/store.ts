@@ -8,15 +8,16 @@
  * is: reading fails, and so does a write.
  */
 
-import { mkdir, readFile, stat } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { MAX_SETTINGS_BYTES, SETTINGS_FORMAT, isLaterVersion, madeByNewer } from '@ord/core';
 import type { SettingsObject, StoredSettings } from '@ord/core';
-import { keepCopy, setAside } from '../fs/aside.ts';
+import { asideOriginal, keepCopy, setAside } from '../fs/aside.ts';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { scanHashesIfThere } from '../fs/hash-scan.ts';
+import type { NamedKeys } from '../fs/hash-scan.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { requireReachable } from '../fs/reachable.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
@@ -210,8 +211,25 @@ export class SettingsStore {
    * removing unused files keeps it. Throws when the file exists and cannot be read.
    */
   async hashes(): Promise<Set<string>> {
-    const hashes = new Set<string>();
+    return this.#scan(this.#options.portableFile());
+  }
+
+  /** What each copy kept of the portable settings names, by name. Throws when one cannot be read. */
+  async copies(): Promise<NamedKeys[]> {
     const file = this.#options.portableFile();
+    const folder = path.dirname(file);
+    const names = (await readdir(folder)).filter(
+      (name) => asideOriginal(name) === path.basename(file),
+    );
+    const copies: NamedKeys[] = [];
+    for (const name of names.sort()) {
+      copies.push({ name, keys: await this.#scan(path.join(folder, name)) });
+    }
+    return copies;
+  }
+
+  async #scan(file: string): Promise<Set<string>> {
+    const hashes = new Set<string>();
     await scanHashesIfThere(file, hashes, () =>
       requireReachable(file, 'The library folder', 'the settings were not read'),
     );
