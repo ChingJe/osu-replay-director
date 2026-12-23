@@ -64,7 +64,12 @@ export interface ToldVersion {
   readonly frame: LookFrame;
 }
 
-type VersionId = Pick<ToldVersion, 'number' | 'sha256' | 'styles'>;
+export type VersionId = Pick<ToldVersion, 'number' | 'sha256' | 'styles'>;
+
+export function versionIdOf(state: StyleFolderState, number: number): VersionId {
+  const version = state.versions.find((listed) => listed.number === number);
+  return { number, sha256: version?.layout, styles: version?.styles ?? {} };
+}
 
 function isVersion(a: VersionId, b: VersionId): boolean {
   return a.number === b.number && a.sha256 === b.sha256 && sameData(a.styles, b.styles);
@@ -96,12 +101,7 @@ export function owesTelling(
 ): boolean {
   const { applied } = state;
   if (applied === null) return true;
-  const shown = {
-    number: plan.number,
-    sha256: shownVersion(state)?.layout,
-    styles: shownStyles(state),
-  };
-  if (!isVersion(applied, shown)) return true;
+  if (!isVersion(applied, versionIdOf(state, plan.number))) return true;
   return [...given].some((place) => !applied.given.includes(place));
 }
 

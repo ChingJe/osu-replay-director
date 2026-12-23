@@ -432,6 +432,32 @@ describe('what the person changed stays theirs', () => {
     expect(combo(back.project).options.size).toBe(30);
   });
 
+  it('forgets such a value also at a version that cannot take it', () => {
+    const said = (n: number, change: (copy: VersionSpec) => void) =>
+      versionOf('a', n, spec(change));
+    const large = said(2, (s) => (s.layout.sizes = { 'styles/combo': 30 }));
+    const narrow = said(3, (s) => {
+      s.places['styles/combo'].sizeDefault = 5;
+      s.places['styles/combo'].sizeMax = 8;
+    });
+    const versions = [v1, large, narrow];
+    const base = projectIn(large);
+    let project = edit(base, combo(base).id, (clip) => ({
+      ...clip,
+      options: { ...clip.options, size: 10 },
+    }));
+    const sizes = [];
+    for (const [from, to] of [
+      [large, v1],
+      [v1, narrow],
+      [narrow, large],
+    ] as const) {
+      project = follow(project, versions, from, to).project;
+      sizes.push(combo(project).options.size);
+    }
+    expect(sizes).toEqual([10, 5, 30]);
+  });
+
   it('tells a value of the person’s that the style shown cannot take as theirs, and returns it when one can', () => {
     const roomy = versionOf(
       'a',
