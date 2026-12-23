@@ -7,6 +7,7 @@
  * leaves its backing or is cut, the problem is listed in `thumbnail-font-matrix-known.ts` (one
  * row for each), and every row must still be found, or it is stale and the check fails.
  */
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { describe, expect, it } from 'vitest';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
@@ -79,6 +80,9 @@ function classes(): Map<string, string[]> {
   return found;
 }
 
+const nodesOf = (node: FrameNode): FrameNode[] =>
+  node.type === 'group' ? [node, ...node.children.flatMap(nodesOf)] : [node];
+
 describe('the thumbnails with each font in each role', () => {
   const found = classes();
 
@@ -121,6 +125,18 @@ describe('the thumbnails with each font in each role', () => {
       }
     }
     expect(looked).toBe(SETS.length * FONT_IDS.length);
+  });
+
+  it('makes a long result smaller as a whole, not narrower', () => {
+    let smaller = 0;
+    for (const { frame, moments, request, pack } of lookCases(undefined, undefined, STATES)) {
+      for (const node of frame(fontMeasurer(request.theme.fonts), moments[0]!).flatMap(nodesOf)) {
+        if (node.type !== 'text' || node.id !== 'result-text' || node.shrink === 1) continue;
+        expect(node.shrinkBoth, pack).toBe(true);
+        smaller += 1;
+      }
+    }
+    expect(smaller).toBeGreaterThan(0);
   });
 
   it('looks at every set, role and font', () => {

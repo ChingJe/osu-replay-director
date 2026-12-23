@@ -4,6 +4,7 @@
  * more from every text and clear of the mods, as letters and as a skin's icons; from there none.
  */
 import { describe, expect, it } from 'vitest';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import {
   BOX,
@@ -120,5 +121,23 @@ describe.each(LOOKS)('the chips of the $id rank chase', (look) => {
       }
     }
     expect(checked).toBeGreaterThan(20);
+  });
+});
+
+describe('the score chips of the hairline rank chase', () => {
+  it('leave the box of the accuracy above them room for a renderer that rounds a font up', () => {
+    const look = LOOKS.find(({ id }) => id === 'hairline')!;
+    for (const rows of [3, 8, 9, 10]) {
+      const nodes = draw(board(look, ORDERS[1], 25, rows), undefined, look);
+      const { texts } = checkTextBoxes(nodes, BOX, look.measurer);
+      const chips = texts.filter(({ id }) => id?.startsWith('chip-gap'));
+      expect(chips).toHaveLength(2);
+      for (const chip of chips) {
+        const above = texts.filter(({ id, y0 }) => id?.startsWith('accuracy') && y0 < chip.y0);
+        const reach = Math.max(...above.map(({ y1 }) => y1)) - chip.y0;
+        // The boxes cross by their empty edges; at 4 px the renderer of Linux drew them touching.
+        expect(reach, `${rows} rows, ${chip.id}`).toBeLessThan(3.5);
+      }
+    }
   });
 });
