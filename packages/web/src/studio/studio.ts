@@ -18,6 +18,7 @@ import type { ProjectMediaParams } from '@ord/core/edit';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
+import { closePlayerFill } from '../ui/player-fill-list.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import type { StudioLayout } from './workspace/panel-layout.ts';
@@ -261,6 +262,7 @@ export class Studio {
       .querySelector('svg')!
       .replaceWith(icon(this.open ? 'monitor-play' : 'scissors', 'sm'));
     if (!this.open) {
+      closePlayerFill();
       this.layout.restore();
       this.workspaces.show('video');
       this.nudging.end();

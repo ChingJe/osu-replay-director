@@ -1,6 +1,6 @@
 /**
- * The button of a Player section and the list of players looked up before that it opens. One list
- * is open at a time, and it is the same element when its section is drawn again.
+ * The button of a Player section and the list of players looked up before, a part of the section
+ * that folds out (not a popup). One is open at a time, and it is the same element when drawn again.
  */
 
 import type { OsuKnownPlayer } from '@ord/core';
@@ -10,7 +10,6 @@ import { describeError } from '../messages.ts';
 import { websiteDay } from '../project/website-hint.ts';
 import { pictureUrl } from '../render/media/pictures.ts';
 import { formatCount } from '../text-format.ts';
-import { closeWhenLeft } from './dismiss.ts';
 import { icon } from './icons.ts';
 import { rowKey } from './list-keys.ts';
 
@@ -19,7 +18,7 @@ const NOBODY = 'No player has been looked up on this computer yet.';
 const NO_MATCH = 'No player by that name.';
 
 export interface PlayerFillOptions {
-  /** Which section this is: a list opened in it is put back only in it. */
+  /** The section and the selection it is drawn for: a list is put back only for the same. */
   readonly key: string;
   /** What the page calls the button. */
   readonly marker: readonly [attribute: 'data-studio' | 'data-thumb', value: string];
@@ -39,8 +38,8 @@ interface OpenList {
   /** The button and the options of the drawing on show (each drawing makes others). */
   button: HTMLButtonElement;
   options: PlayerFillOptions;
-  /** Gives the element the focus and scroll it had before it was drawn again. */
-  restore(): void;
+  /** Called before a drawing moves the element: the focus and scroll in it are given back. */
+  redrawn(): void;
   close(): void;
 }
 
@@ -75,7 +74,6 @@ function row(player: Readonly<OsuKnownPlayer>): HTMLButtonElement {
 
 /** Opens the list for `options` after `head`. */
 function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLElement): void {
-  const lifetime = new AbortController();
   const search = el('input', {
     class: 'player-fill__find',
     attrs: { type: 'text', placeholder: 'Find a player', 'aria-label': 'Find a player' },
@@ -85,12 +83,12 @@ function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLE
     'div',
     {
       class: 'player-fill is-open',
-      attrs: { role: 'group', 'aria-label': 'Players looked up before' },
+      attrs: { role: 'group', 'aria-label': 'Players looked up before', 'data-takes-esc': '' },
     },
     [el('label', { class: 'input input--sm' }, [search]), rows],
   );
   let players: readonly OsuKnownPlayer[] | null = null;
-  let held: HTMLElement | null = null;
+  let closed = false;
   let query = '';
   let scrolled = 0;
 
@@ -99,17 +97,19 @@ function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLE
     element,
     button,
     options,
-    restore: () => {
+    redrawn: () => {
+      const active = document.activeElement;
+      const focused = element.contains(active) ? (active as HTMLElement) : null;
       queueMicrotask(() => {
-        const active = document.activeElement;
+        const now = document.activeElement;
         if (!element.isConnected) return;
         rows.scrollTop = scrolled;
-        if (active === null || active === document.body) held?.focus({ preventScroll: true });
+        if (now === null || now === document.body) focused?.focus({ preventScroll: true });
       });
     },
     close: () => {
       if (open === list) open = null;
-      lifetime.abort();
+      closed = true;
       element.remove();
       list.button.setAttribute('aria-expanded', 'false');
     },
@@ -178,41 +178,15 @@ function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLE
     event.stopPropagation();
     leave();
   });
-  element.addEventListener('focusin', (event) => {
-    held = event.target as HTMLElement;
-  });
   rows.addEventListener('scroll', () => {
     scrolled = rows.scrollTop;
   });
-  // Closing at the press would move up what is under the list, and the click would miss it. The
-  // click comes in the same task as the release.
-  const closeAfterPress = (): void => {
-    held = null;
-    for (const type of ['pointerup', 'pointercancel']) {
-      document.addEventListener(type, () => setTimeout(list.close, 0), {
-        capture: true,
-        once: true,
-        signal: lifetime.signal,
-      });
-    }
-  };
-  closeWhenLeft(
-    (target) => element.contains(target) || list.button.contains(target),
-    // Leaving the window gives the keyboard back; a press elsewhere moves the focus by itself.
-    (cause) => {
-      if (cause === 'pointer') closeAfterPress();
-      else if (element.contains(document.activeElement)) leave();
-      else list.close();
-    },
-    lifetime.signal,
-  );
 
   open?.close();
   open = list;
   head.parentElement?.insertBefore(element, head.nextSibling);
   button.setAttribute('aria-expanded', 'true');
   search.focus();
-  held = search;
 
   call('osuApi.knownPlayers', {}).then(
     (answer) => {
@@ -221,11 +195,17 @@ function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLE
       draw();
     },
     (error: unknown) => {
-      if (lifetime.signal.aborted) return;
-      leave();
+      if (closed) return;
+      if (element.contains(document.activeElement)) leave();
+      else list.close();
       options.toast(describeError(error), 'error');
     },
   );
+}
+
+/** For a screen that is hidden, not drawn again: nothing else would close its list. */
+export function closePlayerFill(): void {
+  open?.close();
 }
 
 export function playerFill(options: PlayerFillOptions): PlayerFillParts {
@@ -252,10 +232,15 @@ export function playerFill(options: PlayerFillOptions): PlayerFillParts {
     under: (head) => {
       heading = head;
       if (open?.key !== options.key) return [];
+      // Off the page, it was left: something drawn in between had no place for it.
+      if (!open.element.isConnected) {
+        open.close();
+        return [];
+      }
       open.button = button;
       open.options = options;
       button.setAttribute('aria-expanded', 'true');
-      open.restore();
+      open.redrawn();
       return [open.element];
     },
   };

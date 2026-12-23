@@ -1,12 +1,12 @@
-/** The list of players looked up before: its button, its rows, the search, the keys and staying open across a redraw. */
+/** The list of players looked up before: its button, its rows, the search, the keys, and what leaves it open. */
 import type { OsuKnownPlayer } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeElement, fireOnDocument, installFakeDom } from './fake-dom.ts';
+import { FakeElement, documentListeners, installFakeDom } from './fake-dom.ts';
 
 const call = vi.hoisted(() => vi.fn());
 vi.mock('../src/ipc.ts', () => ({ call, onEvent: vi.fn(), IpcCallError: class extends Error {} }));
 
-const { playerFill } = await import('../src/ui/player-fill-list.ts');
+const { closePlayerFill, playerFill } = await import('../src/ui/player-fill-list.ts');
 
 const player = (userId: number, username: string, patch: Partial<OsuKnownPlayer> = {}) => ({
   userId,
@@ -21,8 +21,11 @@ const player = (userId: number, username: string, patch: Partial<OsuKnownPlayer>
 let known: OsuKnownPlayer[];
 const choose = vi.fn();
 const toast = vi.fn();
+const listenToWindow = vi.fn();
 
 beforeEach(() => {
+  listenToWindow.mockReset();
+  vi.stubGlobal('window', { addEventListener: listenToWindow });
   installFakeDom();
   choose.mockReset();
   toast.mockReset();
@@ -149,58 +152,73 @@ describe('the list of players looked up before', () => {
     expect(choose).toHaveBeenCalledExactlyOnceWith(known[0]);
   });
 
-  it('closes by the button, and by a press outside it', async () => {
-    const first = await opened();
-    first.button.dispatch('click');
-    expect(first.body.querySelector('.player-fill')).toBeNull();
-
-    const second = await opened();
-    fireOnDocument('pointerdown', { target: second.rows()[0] });
-    fireOnDocument('pointerup');
-    fireOnDocument('pointerdown', { target: FakeElement.body });
-    fireOnDocument('pointerup');
-    await vi.waitFor(() => expect(second.body.querySelector('.player-fill')).toBeNull());
-    expect(second.button.getAttribute('aria-expanded')).toBe('false');
+  it('closes by its button, and the button says so', async () => {
+    const { button, body } = await opened();
+    button.dispatch('click');
+    expect(body.querySelector('.player-fill')).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('stays until a press outside it has been delivered, so that nothing under it moves', async () => {
-    for (const release of ['pointerup', 'pointercancel']) {
-      const drawn = await opened();
-      fireOnDocument('pointerdown', { target: FakeElement.body });
-      expect(drawn.body.querySelector('.player-fill')).not.toBeNull();
-      fireOnDocument(release);
-      // The click of this press is still to come.
-      expect(drawn.body.querySelector('.player-fill')).not.toBeNull();
-      await vi.waitFor(() => expect(drawn.body.querySelector('.player-fill')).toBeNull());
+  it('listens for nothing outside itself, so no press or lost window focus closes it', async () => {
+    const { body, button, list } = await opened();
+    expect(documentListeners).toEqual([]);
+    expect(listenToWindow).not.toHaveBeenCalled();
+    expect(body.querySelector('.player-fill')).toBe(list);
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('keeps its text, scrolling and focus when its section is drawn again', async () => {
+    const drawn = await opened();
+    drawn.type('player');
+    const [rows, row] = [drawn.list.querySelector('.player-fill__rows')!, drawn.rows()[1]!];
+    rows.scrollTop = 40;
+    rows.dispatch('scroll');
+    for (const focused of [drawn.search, row]) {
+      focused.focus();
+      const redrawn = panel(`key ${keys - 1}`);
+      // A browser forgets the scrolling of an element taken off the page and put back.
+      rows.scrollTop = 0;
+      await Promise.resolve();
+      expect(redrawn.body.querySelector('.player-fill')).toBe(drawn.list);
+      expect(redrawn.button.getAttribute('aria-expanded')).toBe('true');
+      expect((drawn.search as unknown as { value: string }).value).toBe('player');
+      expect(rows.scrollTop).toBe(40);
+      expect(FakeElement.focused).toBe(focused);
     }
   });
 
-  it('leaves the focus to what was pressed, also when the section is drawn again meanwhile', async () => {
-    const drawn = panel('pressed');
-    drawn.button.dispatch('click');
-    await Promise.resolve();
-    drawn.body.querySelector('input')!.dispatch('focusin');
-    fireOnDocument('pointerdown', { target: FakeElement.body });
-    FakeElement.focused = null;
-    panel('pressed');
-    await Promise.resolve();
-    expect(FakeElement.focused).toBeNull();
-    fireOnDocument('pointerup');
+  it('does not take back the focus that was given elsewhere', async () => {
+    const drawn = await opened();
+    drawn.search.dispatch('focusin');
+    for (const elsewhere of [null, new FakeElement('input')]) {
+      FakeElement.focused = elsewhere;
+      const redrawn = panel(`key ${keys - 1}`);
+      await Promise.resolve();
+      expect(redrawn.body.querySelector('.player-fill')).toBe(drawn.list);
+      expect(FakeElement.focused).toBe(elsewhere);
+    }
   });
 
-  it('stays open, with the focus, when its section is drawn again', async () => {
-    const drawn = panel('again');
-    drawn.button.dispatch('click');
-    await Promise.resolve();
-    const list = drawn.body.querySelector('.player-fill')!;
-    const search = list.querySelector('input')!;
-    search.dispatch('focusin');
-    const redrawn = panel('again');
-    await Promise.resolve();
-    expect(redrawn.body.querySelector('.player-fill')).toBe(list);
-    expect(redrawn.button.getAttribute('aria-expanded')).toBe('true');
-    expect(FakeElement.focused).toBe(search);
-    expect(panel('another').body.querySelector('.player-fill')).toBeNull();
+  it('is closed, not brought back, when it was off the page as its section is drawn', async () => {
+    for (const between of [() => panel('another'), () => FakeElement.body.replaceChildren()]) {
+      const drawn = await opened();
+      between();
+      const redrawn = panel(`key ${keys - 1}`);
+      expect(redrawn.body.querySelector('.player-fill')).toBeNull();
+      expect(drawn.button.getAttribute('aria-expanded')).toBe('false');
+      expect(redrawn.button.getAttribute('aria-expanded')).toBe('false');
+      redrawn.button.dispatch('click');
+      expect(redrawn.body.querySelector('.player-fill')).not.toBeNull();
+      expect(redrawn.body.querySelector('.player-fill')).not.toBe(drawn.list);
+    }
+  });
+
+  it('closes when its screen is left', async () => {
+    const { button, body } = await opened();
+    closePlayerFill();
+    expect(body.querySelector('.player-fill')).toBeNull();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    closePlayerFill();
   });
 
   it('chooses with the options of the latest drawing of its section', async () => {
@@ -221,5 +239,17 @@ describe('the list of players looked up before', () => {
     drawn.button.dispatch('click');
     await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.any(String), 'error'));
     expect(drawn.body.querySelector('.player-fill')).toBeNull();
+    expect(FakeElement.focused).toBe(drawn.button);
+  });
+
+  it('leaves the focus elsewhere when the players cannot be read', async () => {
+    call.mockRejectedValue(new Error('no'));
+    const drawn = panel('failing elsewhere');
+    drawn.button.dispatch('click');
+    const elsewhere = new FakeElement('input');
+    FakeElement.focused = elsewhere;
+    await vi.waitFor(() => expect(toast).toHaveBeenCalled());
+    expect(drawn.body.querySelector('.player-fill')).toBeNull();
+    expect(FakeElement.focused).toBe(elsewhere);
   });
 });

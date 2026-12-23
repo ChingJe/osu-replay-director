@@ -228,7 +228,8 @@ function fillFor(
   if (!FILLED_PLAYER_FIELDS.some((field) => fields.includes(field))) return null;
   const clips = shown.map((entry) => entry.clip.id);
   return playerFill({
-    key: `clips:${clips.join(',')}`,
+    // The selection, not `clips`: an edit can change which of the selected show the player.
+    key: `clips:${state.selected.clips.join(',')}`,
     marker: ['data-studio', 'player-fill'],
     toast: showToast,
     choose: (player) =>

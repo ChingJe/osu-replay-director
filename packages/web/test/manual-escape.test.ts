@@ -16,10 +16,18 @@ import type { StudioState } from '../src/project/studio-state.ts';
 import { openDialog } from '../src/ui/dialog.ts';
 import { closeWhenLeft } from '../src/ui/dismiss.ts';
 import { openContextMenu } from '../src/ui/dropdown.ts';
+import { playerFill } from '../src/ui/player-fill-list.ts';
 import { holdPress } from '../src/ui/held-press.ts';
 import { layerRow } from '../src/ui/layer-row.ts';
 import { ThumbnailCanvas } from '../src/thumbnail/canvas-view.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
+
+// The list of players asks for them as it opens; no answer is needed here.
+vi.mock('../src/ipc.ts', () => ({
+  call: () => new Promise(() => {}),
+  onEvent: vi.fn(),
+  IpcCallError: class extends Error {},
+}));
 
 interface PageEvent {
   readonly type: string;
@@ -299,6 +307,40 @@ describe('Esc with the focus in the manual', () => {
     press(search);
     expect(manualIsOpen()).toBe(false);
     expect(run).not.toHaveBeenCalled();
+  });
+});
+
+describe('Esc with the list of players looked up before open', () => {
+  function openList() {
+    const parts = playerFill({
+      key: 'esc',
+      marker: ['data-studio', 'player-fill'],
+      choose: () => {},
+      toast: () => {},
+    });
+    const button = parts.button as unknown as FakeElement;
+    const head = add('div');
+    head.append(button);
+    parts.under(head as unknown as HTMLElement);
+    button.click();
+    const list = FakeElement.body.querySelector('.player-fill')!;
+    return { button, list, search: list.querySelector('input')! };
+  }
+
+  it('closes the list alone from inside it', () => {
+    const { list, search } = openList();
+    openManual('studio');
+    press(search);
+    expect(list.isConnected).toBe(false);
+    expect(manualIsOpen()).toBe(true);
+  });
+
+  it.each(['its button', 'the page'])('leaves it open from %s', (place) => {
+    const { button, list } = openList();
+    openManual('studio');
+    press(place === 'the page' ? FakeElement.body : button);
+    expect(manualIsOpen()).toBe(false);
+    expect(list.isConnected).toBe(true);
   });
 });
 
