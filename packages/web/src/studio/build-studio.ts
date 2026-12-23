@@ -45,6 +45,7 @@ import { LibraryPanel } from './library/library-panel.ts';
 import { onAssetsChanged } from '../assets/asset-catalogue.ts';
 import { Monitor } from './monitor/monitor.ts';
 import { MonitorHeader } from './monitor/monitor-header.ts';
+import { platformAreasHost } from './monitor/platform-areas-host.ts';
 import { MonitorZoom } from './monitor/monitor-zoom.ts';
 import { MonitorNudge } from './monitor/monitor-nudge.ts';
 import { StudioKeys } from './control/keys.ts';
@@ -637,19 +638,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       monitor.setSafeAreas(!monitor.safeAreas);
       return monitor.safeAreas;
     },
-    platformAreas: {
-      get: () => layout.platformAreas,
-      covered: () => layout.coveredSides,
-      set: (platforms) => {
-        layout.setPlatformAreas(platforms);
-        monitor.draw();
-      },
-      custom: () => layout.customAreas,
-      setCustom: (sides) => {
-        layout.setCustomAreas(sides);
-        monitor.draw();
-      },
-    },
+    platformAreas: platformAreasHost(layout, () => monitor.draw()),
     saveFrame: () => hooks.saveFrame(),
   });
 

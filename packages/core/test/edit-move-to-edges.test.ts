@@ -124,7 +124,7 @@ describe('moving the elements to the edges', () => {
       stays: [],
       locked: [],
       beside: [],
-      tooTall: { above: 0, below: 0 },
+      tooTall: { above: null, below: null },
     });
   });
 
@@ -195,7 +195,7 @@ describe('what does not fit', () => {
     const before = video([...below, box('strain', 1660, 1720), box('count', 1740, 1800)]);
     const plan = planOf(before);
     expect(plan.stays).toEqual(['strain', 'count']);
-    expect(plan.tooTall).toEqual({ above: 0, below: 0 });
+    expect(plan.tooTall).toEqual({ above: null, below: null });
     const after = press(before);
     expect(rows(after, 'error', 'combo', 'strain', 'count')).toEqual([
       [1240, 1340],
@@ -217,7 +217,10 @@ describe('what does not fit', () => {
 
   it('stops at the play, and says by how much it is too tall', () => {
     const before = video([box('error', 1200, 1300), box('combo', 1340, 1700)]);
-    expect(planOf(before)).toMatchObject({ stays: [], tooTall: { above: 0, below: 36 } });
+    expect(planOf(before)).toMatchObject({
+      stays: [],
+      tooTall: { above: null, below: { by: 36, clips: ['combo', 'error'], touching: [] } },
+    });
     const after = press(before);
     expect(rows(after, 'error', 'combo')).toEqual([
       [1136, 1236],
@@ -226,10 +229,19 @@ describe('what does not fit', () => {
     expect(reasonOf(after)).toBe('No room: the elements already touch the gameplay');
   });
 
+  it('stops where it is when it is over the play already', () => {
+    const before = video([box('error', 1100, 1300), box('combo', 1340, 1700)]);
+    expect(planOf(before).tooTall.below).toMatchObject({ touching: ['error'] });
+    expect(planOf(before).moves.size).toBe(0);
+  });
+
   it('stays together when all of it is covered and none of it fits', () => {
     const covered = { ...COVERED, top: 430 };
     const before = video([box('song', 210, 300), box('health', 310, 400)]);
-    expect(planOf(before, covered)).toMatchObject({ stays: [], tooTall: { above: 174, below: 0 } });
+    expect(planOf(before, covered)).toMatchObject({
+      stays: [],
+      tooTall: { above: { by: 174 }, below: null },
+    });
     expect(rows(press(before, covered), 'song', 'health')).toEqual([
       [256, 346],
       [356, 446],
@@ -274,14 +286,23 @@ describe('what is left alone or only told', () => {
 });
 
 describe('the area of the play', () => {
-  it('is that of the first play shown', () => {
-    const before = video([box('song', 260, 340), box('low', 500, 560)]);
-    const off = { ...play('off', 0, { ...PLAY, y: 300 }), disabled: true };
-    const later = play('later', 20_000, { ...PLAY, y: 100 });
-    before.video[0]!.clips = [later];
-    before.video.unshift(videoTrack('first', [play('shown', 0, { ...PLAY, y: 600 })]));
-    before.video.unshift(videoTrack('off', [off]));
-    expect([...planOf(before).moves.keys()]).toEqual(['song', 'low']);
+  it('is that of every play shown: nothing is moved onto a later one', () => {
+    const before = video([box('song', 260, 340), box('low', 1610, 1700)]);
+    before.video.push(videoTrack('second', [play('later', 20_000, { ...PLAY, y: 900 })]));
+    expect(planOf(before).moves.get('low')).toBe(-20);
+    expect(rows(press(before), 'low')).toEqual([[1590, 1680]]);
+    expect(reasonOf(press(before))).toBe('No room: the elements already touch the gameplay');
+  });
+
+  it('is not that of a play that is off', () => {
+    const before = video([box('song', 260, 340), box('low', 1200, 1300)]);
+    const low = { ...PLAY, y: 900 };
+    before.video.push(videoTrack('t-off', [{ ...play('off', 20_000, low), disabled: true }]));
+    before.video.push(videoTrack('t-hidden', [play('hidden', 40_000, low)], { disabled: true }));
+    expect(rows(press(before), 'song', 'low')).toEqual([
+      [200, 280],
+      [1500, 1600],
+    ]);
   });
 
   it('is the whole picture of a horizontal video made smaller, with what is in it', () => {
@@ -300,7 +321,7 @@ describe('the area of the play', () => {
       ['player', 100],
     ]);
     // The picture ends at 1263.75, so the player's lines have that much room and no more.
-    expect(planOf(before, { ...COVERED, bottom: 480 }).tooTall.below).toBe(4);
+    expect(planOf(before, { ...COVERED, bottom: 480 }).tooTall.below?.by).toBe(4);
   });
 
   it('is nowhere without a play: nothing moves', () => {

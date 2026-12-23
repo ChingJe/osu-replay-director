@@ -306,7 +306,6 @@ export class Select<T extends string> {
     );
   }
 
-  /** Shows the list by the button, as large as it is now. */
   private place(): void {
     const rect = this.button.getBoundingClientRect();
     this.list.style.minWidth = `${rect.width}px`;
@@ -342,7 +341,6 @@ export class Select<T extends string> {
     if (opensPanel) this.place();
   }
 
-  /** The fields of the panel shown. */
   private get fields(): HTMLInputElement[] {
     if (this.panel === null || this.panel.node.hidden) return [];
     return [...this.panel.node.querySelectorAll('input')];

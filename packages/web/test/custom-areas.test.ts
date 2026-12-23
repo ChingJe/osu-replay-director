@@ -1,11 +1,14 @@
 /** The covered areas a person sets: four numbers in the list of the platforms, kept with the studio's layout. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import type { CoveredSides } from '@ord/core/edit';
 import { COVERED_BY_ANY, coveredSidesOf } from '../src/geometry/platform-areas.ts';
 import { DEFAULT_STUDIO_LAYOUT, parseStudioLayout } from '../src/prefs/studio-layout-prefs.ts';
 import type { StudioLayoutPrefs } from '../src/prefs/studio-layout-prefs.ts';
 import { MonitorHeader } from '../src/studio/monitor/monitor-header.ts';
 import type { MonitorZoom } from '../src/studio/monitor/monitor-zoom.ts';
+import { MonitorView } from '../src/studio/monitor/monitor-view.ts';
+import { platformAreasHost } from '../src/studio/monitor/platform-areas-host.ts';
 import { StudioLayout } from '../src/studio/workspace/panel-layout.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
 import { newState, project } from './monitor-fixtures.ts';
@@ -36,6 +39,20 @@ function layoutOf(more: Partial<StudioLayoutPrefs> = {}) {
 
 function opened(more: Partial<StudioLayoutPrefs> = {}) {
   const { layout } = layoutOf(more);
+  // One element alone, its top at 300, over the play.
+  const timeline = newTimeline();
+  timeline.shape = 'vertical';
+  playfieldClipsOf(timeline)[0]!.transform.rect = { x: 80, y: 446, width: 920, height: 690 };
+  const song = elementClipsOf(timeline).find(({ type }) => type !== 'skip');
+  song!.transform.rect = { x: 100, y: 300, width: 200, height: 40 };
+  timeline.video = timeline.video.filter(({ clips }) =>
+    clips.every((clip) => clip.kind !== 'element' || clip === song),
+  );
+  const picture = new FakeElement('div');
+  const view = new MonitorView(picture as never, {
+    shape: () => 'vertical',
+    coveredSides: () => layout.coveredSides,
+  });
   const header = new MonitorHeader({
     zoom: {
       fitZoom: 0.5,
@@ -45,14 +62,8 @@ function opened(more: Partial<StudioLayoutPrefs> = {}) {
       subscribe: () => {},
     } as unknown as MonitorZoom,
     toggleSafeAreas: () => true,
-    platformAreas: {
-      get: () => layout.platformAreas,
-      covered: () => layout.coveredSides,
-      set: (platforms) => layout.setPlatformAreas(platforms),
-      custom: () => layout.customAreas,
-      setCustom: (sides) => layout.setCustomAreas(sides),
-    },
-    state: newState(project(newTimeline())),
+    platformAreas: platformAreasHost(layout, () => view.drawSafeAreas()),
+    state: newState(project(timeline)),
     saveFrame: () => {},
   });
   header.update({
@@ -75,6 +86,12 @@ function opened(more: Partial<StudioLayoutPrefs> = {}) {
   menu.querySelector('.select__btn')!.click();
   return {
     layout,
+    /** The height of the first shape drawn over the picture; null: none is. */
+    shaded: () =>
+      picture.querySelector('[data-studio="safe-areas"]')!.children[0]?.style.height ?? null,
+    moveTip: () =>
+      (header.element as unknown as FakeElement).querySelector('[data-studio="move-to-edges"]')!
+        .dataset.tip,
     list,
     field,
     expanded: () => menu.querySelector('.select__btn')!.getAttribute('aria-expanded'),
@@ -169,6 +186,28 @@ describe('the four numbers', () => {
     menu.field('left').focus();
     expect(menu.press('Escape')).toBe(true);
     expect(menu.isOpen()).toBe(false);
+  });
+});
+
+describe('what follows the choice', () => {
+  const NO_PLATFORM = 'Choose a platform in Safe areas first';
+
+  it('is the shading and Move to edges, when another platform is chosen', () => {
+    const menu = opened();
+    expect([menu.shaded(), menu.moveTip()]).toEqual([null, NO_PLATFORM]);
+    menu.choose('shorts');
+    expect(menu.shaded()).toBe(`${(120 / 1920) * 100}%`);
+    expect(menu.moveTip()).not.toBe(NO_PLATFORM);
+    menu.choose('off');
+    expect([menu.shaded(), menu.moveTip()]).toEqual([null, NO_PLATFORM]);
+  });
+
+  it('is both when a number of Custom changes', () => {
+    const menu = opened({ platformAreas: 'custom', customAreas: { ...MINE, top: 300 } });
+    expect(menu.moveTip()).toBe('Already at the edges');
+    menu.type('top', '240');
+    expect(menu.shaded()).toBe('12.5%');
+    expect(menu.moveTip()).toContain('Moves what is above the gameplay');
   });
 });
 

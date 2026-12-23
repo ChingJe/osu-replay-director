@@ -9,7 +9,6 @@ export interface CoveredSides {
   readonly right: number;
 }
 
-/** What `sides` leave free of the vertical frame. */
 export function freeArea({ top, bottom, left, right }: CoveredSides): LayoutRect {
   const { width, height } = REFERENCE_FRAMES.vertical;
   return { x: left, y: top, width: width - left - right, height: height - top - bottom };

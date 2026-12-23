@@ -133,12 +133,11 @@ export class StudioLayout {
     return this.layout.platformAreas;
   }
 
-  /** What the platform areas chosen cover; null while they are off. */
+  /** Null while the platform areas are off. */
   get coveredSides(): CoveredSides | null {
     return coveredSidesOf(this.layout.platformAreas, this.layout.customAreas);
   }
 
-  /** The first time `custom` is chosen, its numbers are those of what was chosen before. */
   setPlatformAreas(platformAreas: PlatformAreas): void {
     const customAreas =
       platformAreas === 'custom'

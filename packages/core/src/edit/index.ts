@@ -84,7 +84,7 @@ export { editTimelineProblem } from './check-edit-timeline.ts';
 export { freeArea } from './covered-sides.ts';
 export type { CoveredSides } from './covered-sides.ts';
 export { edgesPlan, edgesRefusal } from './edges-plan.ts';
-export type { EdgesPlan } from './edges-plan.ts';
+export type { EdgesPlan, TooTall } from './edges-plan.ts';
 export { frameOfTimeline, shapeOf, storedShapeOf } from './frame-shape.ts';
 export { TOO_MANY_SKINS, timelineRefusal } from './timeline-refusal.ts';
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';

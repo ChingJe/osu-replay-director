@@ -1,5 +1,5 @@
 import { edgesPlan, edgesRefusal, elementClipsOf } from '@ord/core/edit';
-import type { CoveredSides, EdgesPlan, EditTimeline } from '@ord/core/edit';
+import type { CoveredSides, EdgesPlan, EditTimeline, TooTall } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { PLATFORM_AREAS } from '../../geometry/platform-areas.ts';
 import type { PlatformAreas } from '../../geometry/platform-areas.ts';
@@ -12,7 +12,6 @@ const TIP =
   'Moves what is above the gameplay to the top edge of the safe area, and what is below it to the bottom edge. Sizes and distances stay. Happens once.';
 const NO_PLATFORM = 'Choose a platform in Safe areas first';
 
-/** What moving to the edges did, in the words of the notice; `notes` is what it left as it was. */
 function edgesNotice(
   timeline: Readonly<EditTimeline>,
   plan: EdgesPlan,
@@ -28,16 +27,27 @@ function edgesNotice(
       named.length === 0 ? `${last} ${one}` : `${named.join(', ')} and ${last} ${several}`,
     );
   };
+  const tellTooTall = (side: 'above' | 'below', tooTall: TooTall | null): void => {
+    if (tooTall === null) return;
+    if (tooTall.touching.length > 0) {
+      const rest = `so what is ${side} the gameplay cannot move ${side === 'above' ? 'down' : 'up'}.`;
+      say(
+        tooTall.touching,
+        `already touches the gameplay, ${rest}`,
+        `already touch the gameplay, ${rest}`,
+      );
+      return;
+    }
+    const which = side === 'above' ? 'upper' : 'lower';
+    const [elements, they] =
+      tooTall.clips.length === 1
+        ? [`${which} element is`, 'it stops']
+        : [`${which} elements are`, 'they stop'];
+    notes.push(`The ${elements} ${tooTall.by} px too tall for this area: ${they} at the gameplay.`);
+  };
   say(plan.stays, 'stays in the covered part.', 'stay in the covered part.');
-  for (const [which, lacks] of [
-    ['upper', plan.tooTall.above],
-    ['lower', plan.tooTall.below],
-  ] as const) {
-    if (lacks === 0) continue;
-    notes.push(
-      `The ${which} elements are ${lacks} px too tall for this area: they stop at the gameplay.`,
-    );
-  }
+  tellTooTall('above', plan.tooTall.above);
+  tellTooTall('below', plan.tooTall.below);
   say(plan.beside, 'still reaches into the covered side.', 'still reach into the covered side.');
   say(plan.locked, 'is locked and stays.', 'are locked and stay.');
   const { size } = plan.moves;
@@ -45,7 +55,7 @@ function edgesNotice(
     platforms === 'custom'
       ? 'the custom area'
       : PLATFORM_AREAS.find(({ value }) => value === platforms)!.label;
-  return { moved: `Moved ${size} ${size === 1 ? 'element' : 'elements'} for ${area}.`, notes };
+  return { moved: `Moved ${size} ${size === 1 ? 'clip' : 'clips'} for ${area}.`, notes };
 }
 
 interface MoveToEdgesHost {

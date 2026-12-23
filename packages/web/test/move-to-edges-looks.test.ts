@@ -74,7 +74,7 @@ describe.each(AREAS)('for %s', (_, covered) => {
       stays: ['strain-graph-1'],
       locked: [],
       beside: [],
-      tooTall: { above: 0, below: 0 },
+      tooTall: { above: null, below: null },
     });
     const after = pressed(before, covered);
     const top = Math.min(...ABOVE.map((id) => drawn(after, id).top));

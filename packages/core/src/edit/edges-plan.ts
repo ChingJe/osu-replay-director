@@ -19,12 +19,19 @@ export interface EdgesPlan {
   readonly moves: ReadonlyMap<string, number>;
   /** Left where they are, wholly in the covered part: there is no room for them. */
   readonly stays: readonly string[];
-  /** On locked tracks. */
   readonly locked: readonly string[];
   /** Below the play, reaching into the covered left or right. */
   readonly beside: readonly string[];
-  /** By how much the elements over and under the play do not fit, reference pixels; 0: they do. */
-  readonly tooTall: { readonly above: number; readonly below: number };
+  /** The sides that do not fit; null: it does. */
+  readonly tooTall: Readonly<Record<Side, TooTall | null>>;
+}
+
+export interface TooTall {
+  /** Reference pixels. */
+  readonly by: number;
+  readonly clips: readonly string[];
+  /** Those of `clips` that were at the play or over it before, which keeps the side from moving. */
+  readonly touching: readonly string[];
 }
 
 /** Reference pixels nobody sees: less than this is no move, and no lack of room. */
@@ -41,16 +48,6 @@ interface Placed {
   readonly shown: boolean;
 }
 
-function firstPlay(timeline: Readonly<EditTimeline>): PlayfieldClip | undefined {
-  return timeline.video
-    .flatMap(seenClips)
-    .filter((clip) => clip.kind === 'playfield')
-    .reduce<PlayfieldClip | undefined>(
-      (first, clip) => (first === undefined || clip.start < first.start ? clip : first),
-      undefined,
-    );
-}
-
 /** A horizontal picture made smaller is cut to its frame: what is in that is part of the picture. */
 function isHorizontalPicture(clip: Readonly<PlayfieldClip>): boolean {
   const [, top, , bottom] = cropAt(clip.transform.crop, 0);
@@ -59,18 +56,34 @@ function isHorizontalPicture(clip: Readonly<PlayfieldClip>): boolean {
 }
 
 function areaOfPlay(
+  clip: Readonly<PlayfieldClip>,
+  boxes: ReadonlyMap<string, LayoutRect>,
+): Bounds[] {
+  const box = clip.transform.rect ?? boxes.get('playfield');
+  if (box === undefined) return [];
+  const { transform } = clip;
+  const centre: Vec2 = [box.x + box.width / 2, box.y + box.height / 2];
+  if (isHorizontalPicture(clip)) return [boundsAt(transform, FRAME, centre, 0)];
+  // The crop is of the whole picture, not of the box the play is in.
+  const whole = { ...transform, crop: fixed<Crop>([0, 0, 0, 0]) };
+  return [boundsAt(whole, drawnPlayfieldBox(box), centre, 0)];
+}
+
+/** The upright box around all the plays shown, each where it starts; null when none is. */
+function areaOfPlays(
   timeline: Readonly<EditTimeline>,
   boxes: ReadonlyMap<string, LayoutRect>,
 ): Bounds | null {
-  const clip = firstPlay(timeline);
-  const box = clip?.transform.rect ?? boxes.get('playfield');
-  if (clip === undefined || box === undefined) return null;
-  const { transform } = clip;
-  const centre: Vec2 = [box.x + box.width / 2, box.y + box.height / 2];
-  if (isHorizontalPicture(clip)) return boundsAt(transform, FRAME, centre, 0);
-  // The crop is of the whole picture, not of the box the play is in.
-  const whole = { ...transform, crop: fixed<Crop>([0, 0, 0, 0]) };
-  return boundsAt(whole, drawnPlayfieldBox(box), centre, 0);
+  const areas = timeline.video
+    .flatMap(seenClips)
+    .flatMap((clip) => (clip.kind === 'playfield' ? areaOfPlay(clip, boxes) : []));
+  if (areas.length === 0) return null;
+  return {
+    left: Math.min(...areas.map(({ left }) => left)),
+    top: Math.min(...areas.map(({ top }) => top)),
+    right: Math.max(...areas.map(({ right }) => right)),
+    bottom: Math.max(...areas.map(({ bottom }) => bottom)),
+  };
 }
 
 // The skip button is in the corner of the game's screen, as large as its skin draws it.
@@ -105,12 +118,12 @@ function elementsBeside(
 interface SidePlan {
   readonly move: number;
   readonly stays: readonly string[];
-  readonly tooTall: number;
+  readonly tooTall: TooTall | null;
 }
 
 /** Distances count away from the play, so that both sides are one rule. */
 function planSide(group: readonly Placed[], side: Side, play: Bounds, free: LayoutRect): SidePlan {
-  if (group.length === 0) return { move: 0, stays: [], tooTall: 0 };
+  if (group.length === 0) return { move: 0, stays: [], tooTall: null };
   const up = side === 'above';
   const line = up ? -free.y : free.y + free.height;
   const field = up ? -play.top : play.bottom;
@@ -125,7 +138,7 @@ function planSide(group: readonly Placed[], side: Side, play: Bounds, free: Layo
       const rest = outward.filter((element) => !stays.includes(element));
       const out = line - Math.max(...rest.map(outer));
       const room = Math.max(0, Math.min(...rest.map(inner)) - field);
-      return { stays: stays.map(({ id }) => id), out, room, lacks: -out - room };
+      return { stays: stays.map(({ id }) => id), rest, out, room, lacks: -out - room };
     },
   );
   // The elements an earlier move left behind stay there, though the others gave way since.
@@ -138,7 +151,16 @@ function planSide(group: readonly Placed[], side: Side, play: Bounds, free: Layo
   return {
     move,
     stays: taken.stays,
-    tooTall: fitting === undefined ? Math.ceil(taken.lacks) : 0,
+    tooTall:
+      fitting === undefined
+        ? {
+            by: Math.ceil(taken.lacks),
+            clips: taken.rest.map(({ id }) => id),
+            touching: taken.rest
+              .filter((element) => inner(element) - field < NOTHING)
+              .map(({ id }) => id),
+          }
+        : null,
   };
 }
 
@@ -151,13 +173,13 @@ export function edgesPlan(
   covered: CoveredSides,
   boxes: ReadonlyMap<string, LayoutRect>,
 ): EdgesPlan {
-  const play = areaOfPlay(timeline, boxes);
+  const play = areaOfPlays(timeline, boxes);
   const elements = play === null ? [] : elementsBeside(timeline, boxes, play);
   const free = freeArea(covered);
   const counted = elements.filter(({ locked, shown }) => shown && !locked);
   const plan = (side: Side): SidePlan =>
     play === null
-      ? { move: 0, stays: [], tooTall: 0 }
+      ? { move: 0, stays: [], tooTall: null }
       : planSide(
           counted.filter((element) => element.side === side),
           side,
@@ -186,10 +208,10 @@ export function edgesPlan(
   };
 }
 
-/** Why there is nothing to move; null when there is. */
+/** Null when there is something to move. */
 export function edgesRefusal({ moves, tooTall }: EdgesPlan): string | null {
   if (moves.size > 0) return null;
-  return tooTall.above > 0 || tooTall.below > 0
+  return tooTall.above !== null || tooTall.below !== null
     ? 'No room: the elements already touch the gameplay'
     : 'Already at the edges';
 }

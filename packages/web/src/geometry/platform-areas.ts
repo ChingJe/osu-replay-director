@@ -63,7 +63,7 @@ export const SIDES = [
   'right',
 ] as const satisfies readonly (keyof CoveredSides)[];
 
-/** The stored numbers of `custom`; null for what are not four whole numbers within their limits. */
+/** Null for what are not four whole numbers within their limits. */
 export function storedCustomAreas(value: unknown): CoveredSides | null {
   if (typeof value !== 'object' || value === null) return null;
   const stored = value as Record<string, unknown>;

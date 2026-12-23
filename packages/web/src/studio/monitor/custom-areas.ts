@@ -3,7 +3,7 @@ import { el } from '../../dom.ts';
 import { MOST_COVERED, SIDES } from '../../geometry/platform-areas.ts';
 
 export interface CustomAreasHost {
-  /** Null until they were chosen once. */
+  /** Null until `custom` was chosen once. */
   custom(): CoveredSides | null;
   setCustom(sides: CoveredSides): void;
 }
@@ -57,7 +57,6 @@ export class CustomAreasFields {
     for (const side of SIDES) this.inputs[side].value = String(sides[side]);
   }
 
-  /** A field that is empty, or holds no number, goes back to what it was. */
   private take(side: keyof CoveredSides): void {
     const sides = this.host.custom();
     const typed = this.inputs[side].value.trim();

@@ -110,11 +110,14 @@ describe('Move to edges', () => {
     made.press();
     expect([...made.movedBy('Song'), ...made.movedBy('Combo')]).toEqual([-60, 100]);
     expect(made.state.undoLabel).toBe('Move to edges');
-    expect(notices()).toEqual(['Moved 2 elements for YouTube Shorts.']);
+    expect(notices()).toEqual(['Moved 2 clips for YouTube Shorts.']);
     expect(made.shown()).toEqual([false, 'Already at the edges']);
     // Pressed again, there is no further step.
+    made.state.say(null);
     made.press();
     expect(notices()).toHaveLength(1);
+    // Nor is a refusal said: the button did not ask.
+    expect(made.state.status).toBeNull();
     allOf(FakeElement.body, '[data-toast-action]')[0]!.click();
     expect(made.state.timeline).toBe(before);
     expect(made.state.undoLabel).toBeNull();
@@ -152,7 +155,7 @@ describe('the notice', () => {
   };
 
   it('names the area of one’s own numbers', () => {
-    expect(said([SONG], 'custom')).toBe('Moved 1 element for the custom area.');
+    expect(said([SONG], 'custom')).toBe('Moved 1 clip for the custom area.');
   });
 
   it('counts what moves with its side though it is off, and names nothing twice', () => {
@@ -163,7 +166,7 @@ describe('the notice', () => {
         { name: 'Keys', from: 230, to: 250, locked: true },
         { name: 'Keys', from: 240, to: 250, locked: true },
       ]),
-    ).toBe('Moved 2 elements for YouTube Shorts. Keys is locked and stays.');
+    ).toBe('Moved 2 clips for YouTube Shorts. Keys is locked and stays.');
   });
 
   it('tells what stays in the covered part', () => {
@@ -172,8 +175,42 @@ describe('the notice', () => {
       { name: 'Combo', from: 1340, to: 1560 },
       { name: 'Strain', from: 1660, to: 1720 },
     ];
-    expect(said(below)).toBe(
-      'Moved 2 elements for YouTube Shorts. Strain stays in the covered part.',
+    expect(said(below)).toBe('Moved 2 clips for YouTube Shorts. Strain stays in the covered part.');
+  });
+
+  it('says of one element that it is too tall', () => {
+    expect(said([{ name: 'Combo', from: 1200, to: 1700 }])).toBe(
+      'Moved 1 clip for YouTube Shorts. ' +
+        'The lower element is 36 px too tall for this area: it stops at the gameplay.',
+    );
+  });
+
+  it.each([
+    [
+      'one',
+      [{ name: 'Combo', from: 1100, to: 1700 }],
+      'Combo already touches the gameplay, so what is below the gameplay cannot move up.',
+    ],
+    [
+      'several',
+      [
+        { name: 'Combo', from: 1100, to: 1700 },
+        { name: 'PP', from: 1136, to: 1400 },
+        { name: 'Error', from: 1300, to: 1400 },
+      ],
+      'Combo and PP already touch the gameplay, so what is below the gameplay cannot move up.',
+    ],
+  ])(
+    'says of %s over the play already that it touches it, not how tall it is',
+    (_, below, note) => {
+      expect(said([SONG, ...below])).toBe(`Moved 1 clip for YouTube Shorts. ${note}`);
+    },
+  );
+
+  it('says the same of what is above the play', () => {
+    expect(said([{ name: 'Song', from: 100, to: 460 }, COMBO])).toBe(
+      'Moved 1 clip for YouTube Shorts. ' +
+        'Song already touches the gameplay, so what is above the gameplay cannot move down.',
     );
   });
 
@@ -187,7 +224,7 @@ describe('the notice', () => {
         { name: 'Logo', from: 100, to: 150, locked: true },
       ]),
     ).toBe(
-      'Moved 3 elements for YouTube Shorts. ' +
+      'Moved 3 clips for YouTube Shorts. ' +
         'The lower elements are 36 px too tall for this area: they stop at the gameplay. ' +
         'Error, Combo and PP still reach into the covered side. ' +
         'Keys and Logo are locked and stay.',
