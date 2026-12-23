@@ -8,6 +8,7 @@ import { askBeforeDeletingControl } from './delete-rows.ts';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import type { IconName } from '../ui/icons.ts';
+import { apiAdds } from './api-adds.ts';
 import { apiControl } from './api-wizard.ts';
 import {
   arcControl,
@@ -208,6 +209,13 @@ export const BUILDERS: Readonly<
   'ffmpeg-threads': { build: ffmpegThreadsControl },
   shortcuts: { build: shortcutsControl },
   privacy: { build: privacyControl },
+};
+
+/** What stands under the lead of a category while `shown` says so. */
+export const CATEGORY_INTROS: Partial<
+  Record<SettingsCategory, { shown: (ctx: SettingsContext) => boolean; build: () => HTMLElement }>
+> = {
+  api: { shown: (ctx) => ctx.data.api?.state === 'notConfigured', build: apiAdds },
 };
 
 /** Text a row shows beyond its label and description, that the search also finds. */

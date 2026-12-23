@@ -1,0 +1,207 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  FrameScope,
+  colourOfHex,
+  compilePack,
+  evaluateFrame,
+  paramValues,
+  themeValues,
+} from '@ord/core';
+import type { FrameNode } from '@ord/core';
+import { ESTIMATED_MEASURER } from '../../core/src/style-packs/run/estimated-measurer.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { boardRequest } from '../src/settings/api-adds.ts';
+import type { SettingsContext } from '../src/settings/settings-context.ts';
+import { SettingsPage } from '../src/settings/settings-page.ts';
+import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
+import { stubFrames } from './key-steps-frames.ts';
+
+vi.mock('../src/render/hud/font.ts', async (original) => ({
+  ...(await original<typeof import('../src/render/hud/font.ts')>()),
+  // The pictures wait for the fonts: here they never come, so nothing is drawn.
+  loadHudFont: () => new Promise(() => {}),
+}));
+
+beforeEach(() => {
+  installFakeDom();
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: () => {} });
+  vi.stubGlobal('HTMLElement', FakeElement);
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const NOT_CONNECTED = { state: 'notConfigured', clientId: null, keychain: 'K' };
+const CONNECTED = { state: 'connected', clientId: 12345, keychain: 'K' };
+
+function open(api: object | null = NOT_CONNECTED, options: { reducedMotion?: boolean } = {}) {
+  const frames = stubFrames(options);
+  const closed = new AbortController();
+  const ctx = {
+    prefs: () => DEFAULT_PREFS,
+    signal: closed.signal,
+    data: { api },
+    wizard: { step: 1, result: null, redo: false, clientId: '', secret: '', keySteps: null },
+    update: () => {},
+    refreshRow: (id: string) => page.refreshRow(id),
+  } as unknown as SettingsContext;
+  const page = new SettingsPage(
+    ctx,
+    'api',
+    () => {},
+    () => {},
+  );
+  const root = page.page as unknown as FakeElement;
+  FakeElement.body.append(root);
+  page.renderContent();
+  const one = (selector: string): FakeElement => {
+    const found = allOf(root, selector);
+    expect(found, selector).toHaveLength(1);
+    return found[0]!;
+  };
+  return { frames, closed, ctx, page, root, one };
+}
+
+const current = (root: FakeElement): (string | null)[] =>
+  allOf(root, '[data-key-step]')
+    .filter((button) => button.getAttribute('aria-current') === 'step')
+    .map((button) => button.getAttribute('data-key-step'));
+
+describe('the first step of the osu! API wizard', () => {
+  it('asks for no callback address', () => {
+    const { root, one } = open();
+    expect(allOf(root, '.setting-wizard__list li')).toHaveLength(3);
+    expect(root.textContent).not.toMatch(/localhost|https?:/);
+    expect(allOf(root, '[data-action="api-copy-callback"]')).toEqual([]);
+    expect(one('[data-action="api-open-site"]').textContent).toBe('Open the osu! account settings');
+    expect(one('[data-action="api-next"]').textContent).toBe('I’ve created it — next');
+    expect(one('.settings__lead').textContent).toBe(
+      'Optional and free. You make a key on the osu! website and paste it here.',
+    );
+  });
+
+  it('plays, pauses and goes to a step with named buttons', () => {
+    const { frames, root, one } = open();
+    const play = one('[data-action="key-steps-play"]');
+    expect(play.getAttribute('aria-label')).toBe('Pause');
+    frames.frame(0);
+    frames.frame(3500);
+    expect(one('.key-steps__caption').textContent).toBe(
+      '2. Under OAuth, press New OAuth Application',
+    );
+    expect(current(root)).toEqual(['2']);
+    play.click();
+    expect(play.getAttribute('aria-label')).toBe('Play');
+    expect(frames.waiting()).toBe(0);
+    const fifth = one('[data-key-step="5"]');
+    expect(fifth.getAttribute('aria-label')).toBe('Step 5: Paste the id and the secret here');
+    fifth.click();
+    expect(one('.key-steps__picture').innerHTML).toContain('>Connected<');
+    expect(current(root)).toEqual(['5']);
+  });
+
+  it('is a still picture until played with reduced motion', () => {
+    const { frames, one } = open(NOT_CONNECTED, { reducedMotion: true });
+    expect(frames.waiting()).toBe(0);
+    expect(one('[data-action="key-steps-play"]').getAttribute('aria-label')).toBe('Play');
+  });
+
+  it('goes on where it was when the row is drawn again', () => {
+    const { frames, page, one } = open();
+    one('[data-key-step="3"]').click();
+    one('[data-action="key-steps-play"]').click();
+    page.refreshRow('api');
+    expect(one('[data-action="key-steps-play"]').getAttribute('aria-label')).toBe('Play');
+    expect(one('.key-steps__caption').textContent).toMatch(/^3\. /);
+    frames.frame(0);
+    expect(frames.waiting()).toBe(0);
+  });
+
+  it('stops when the step is left, the category is left or the settings close', () => {
+    for (const leave of ['step', 'category', 'close'] as const) {
+      const { frames, one, page, closed } = open();
+      frames.frame(0);
+      expect(frames.waiting()).toBe(1);
+      if (leave === 'step') one('[data-action="api-next"]').click();
+      else if (leave === 'category') page.show('performance');
+      else closed.abort();
+      frames.frame(100);
+      expect(frames.waiting(), leave).toBe(0);
+    }
+  });
+
+  it('starts over when the step is opened again', () => {
+    const { frames, one } = open();
+    one('[data-key-step="4"]').click();
+    one('[data-action="api-next"]').click();
+    one('[data-action="api-back"]').click();
+    frames.frame(0);
+    expect(one('.key-steps__caption').textContent).toMatch(/^1\. /);
+  });
+});
+
+describe('the pictures of what the osu! API adds', () => {
+  it('stand under the lead while it is not connected', () => {
+    const { root } = open();
+    expect(allOf(root, '.api-adds figcaption').map((text) => text.textContent)).toEqual([
+      'Avatars, country, ranks and best scores on the cards',
+      'Leaderboards beside the gameplay',
+      'Replays from a score link',
+    ]);
+  });
+
+  it('come with the answer that it is not connected, and go once it is', () => {
+    const { root, ctx, page } = open(null);
+    const pictures = (): number => allOf(root, '.api-adds').length;
+    expect(pictures()).toBe(0);
+    ctx.data.api = NOT_CONNECTED as never;
+    page.refreshRow('api');
+    expect(pictures()).toBe(1);
+    const [first] = allOf(root, '.api-adds');
+    page.refreshRow('api');
+    expect(allOf(root, '.api-adds')[0]).toBe(first);
+    ctx.data.api = CONNECTED as never;
+    page.refreshRow('api');
+    expect(pictures()).toBe(0);
+  });
+
+  it('are not made for another category, nor while the API cannot be set up', () => {
+    const { root, page } = open();
+    page.show('performance');
+    page.refreshRow('api');
+    expect(allOf(root, '.api-adds')).toEqual([]);
+    expect(allOf(open({ state: 'keychainUnavailable' }).root, '.api-adds')).toEqual([]);
+    expect(allOf(open(CONNECTED).root, '.api-adds')).toEqual([]);
+  });
+
+  it('draw the made-up play among names no osu! account can have', () => {
+    const { pack, options, theme, fill } = boardRequest()!;
+    const { manifest } = pack;
+    const program = compilePack(manifest);
+    const scope = new FrameScope(program.vars);
+    scope.params = paramValues(manifest, options, theme);
+    scope.theme = themeValues(theme);
+    scope.box = { width: manifest.box.width, height: manifest.box.height };
+    scope.beginFrame();
+    fill(scope);
+    const nodes = evaluateFrame(program, scope, ESTIMATED_MEASURER, {
+      colour: colourOfHex(theme.colours.text)!,
+      font: 'body',
+      size: 16,
+      weight: 400,
+    });
+    const texts = (list: readonly FrameNode[], id: string): string[] =>
+      list.flatMap((node) => {
+        if (node.type === 'group') return texts(node.children, id);
+        return node.type === 'text' && node.id === id ? [node.text] : [];
+      });
+    expect(texts(nodes, 'rank')).toEqual(['#1', '#2', '#3', '#4', '#5']);
+    expect(texts(nodes, 'name')).toEqual([
+      'Maya R.',
+      'Oliver K.',
+      'Hana S.',
+      'nightwhisk',
+      'Lucas B.',
+    ]);
+    expect(texts(nodes, 'value')).toEqual(['642pp', '611pp', '599pp', '584pp', '571pp']);
+    expect(texts(nodes, 'mods')).toEqual(['HDDT', 'DT', 'HDDT', 'HDDT', 'HR']);
+  });
+});

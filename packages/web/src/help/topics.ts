@@ -126,7 +126,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     title: 'The osu! API',
     body: [
       'A few parts of the app use the osu! website: the online leaderboard of a beatmap, downloading a replay from a score link, and looking up the beatmap of a replay. They need the osu! API, which you connect once with your own OAuth application.',
-      'On the osu! website, open your account settings, and under OAuth create a new application (any name; the Application Callback URL can stay empty). Then, in the app’s settings under osu! API, paste the application’s client id and client secret, and test the connection.',
+      'It is free. In the app’s settings under osu! API, a button opens the osu! account settings (or, on the website, your picture → Settings). Under OAuth, press New OAuth Application; any name will do, and leave Application Callback URLs empty. Press Show client secret, copy the Client ID and the Client Secret, paste them in the app and test the connection.',
       'The secret is kept in the system’s keychain, never in a plain file. The app sends at most 30 requests a minute and keeps the answers for a while, so that the website is not asked twice. Without the API, everything else works as before.',
     ],
     keywords: ['api', 'oauth', 'client id', 'client secret', 'key', 'website', 'online', 'connect'],

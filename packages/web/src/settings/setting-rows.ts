@@ -46,7 +46,7 @@ export const CATEGORY_INFO: Readonly<Record<SettingsCategory, CategoryInfo>> = {
   },
   api: {
     title: 'osu! API',
-    lead: 'Optional. Lets the app show online leaderboards, open score links and download replays.',
+    lead: 'Optional and free. You make a key on the osu! website and paste it here.',
   },
   appearance: { title: 'Appearance', lead: 'The look of the interface. Videos are not affected.' },
   playback: {
