@@ -5,11 +5,11 @@
  * that changed is written. A write that fails is told and tried again with the next change; the
  * prefs in memory are kept. The page's storage holds nothing.
  *
- * Also kept with the portable settings: the built-in or saved layout preset new projects start from,
- * and whether applying a layout preset to a project makes it that one.
+ * Also kept with the portable settings: the built-in or saved layout preset new projects of each
+ * shape start from, and whether applying a layout preset to a project makes it that one.
  */
 
-import type { SettingsObject, StoredSettings } from '@ord/core';
+import type { FrameShape, SettingsObject, StoredSettings } from '@ord/core';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
 import { problemOfFailedWrite, setSaveProblem, savesHeld } from '../save-problems.ts';
@@ -17,14 +17,16 @@ import { DEFAULT_PREFS, parsePrefs } from './prefs.ts';
 import type { Prefs } from './prefs.ts';
 import { changedHalves, joinPrefs, splitPrefs } from './prefs-split.ts';
 
-/** The built-in or saved layout preset new projects start from: its `layoutPresetId` and, to name it, its name. */
+/** The built-in or saved layout preset projects start from: its `layoutPresetId` and, to name it, its name. */
 export interface SelectedLayoutPreset {
   readonly id: string;
   readonly name: string;
 }
 
-/** The key of the portable settings the chosen layout preset is kept under. */
-const SELECTED_KEY = 'selectedLayoutPreset';
+const SELECTED_KEYS: Readonly<Record<FrameShape, string>> = {
+  horizontal: 'selectedLayoutPreset',
+  vertical: 'selectedVerticalLayoutPreset',
+};
 
 /**
  * The key of the portable settings that says whether applying a layout preset to a project makes
@@ -36,7 +38,7 @@ const FOLLOW_KEY = 'followAppliedLayoutPreset';
 const WRITE_DELAY_MS = 400;
 
 let current: Prefs = DEFAULT_PREFS;
-let selected: SelectedLayoutPreset | null = null;
+let selected: Readonly<Partial<Record<FrameShape, SelectedLayoutPreset>>> = {};
 let followsApplied = true;
 /** The text last written (or read) of each half, so that an unchanged half is not written. */
 const written = { portable: '', machine: '' };
@@ -52,10 +54,19 @@ let blocked = false;
 let listeningOn: unknown = null;
 
 /** The choice stored as `value`; null when it is not one. */
-function readSelected(value: unknown): SelectedLayoutPreset | null {
+function readChoice(value: unknown): SelectedLayoutPreset | null {
   if (typeof value !== 'object' || value === null) return null;
   const { id, name } = value as Record<string, unknown>;
   return typeof id === 'string' && id !== '' && typeof name === 'string' ? { id, name } : null;
+}
+
+function readSelected(portable: SettingsObject | null): typeof selected {
+  return Object.fromEntries(
+    Object.entries(SELECTED_KEYS).flatMap(([shape, key]) => {
+      const choice = readChoice(portable?.[key]);
+      return choice === null ? [] : [[shape, choice]];
+    }),
+  );
 }
 
 /** The switch stored as `value`: on unless it is stored as false (a file of a version without it has none). */
@@ -79,22 +90,22 @@ export function savePrefs(next: Prefs): void {
   scheduleWrite();
 }
 
-/** The built-in or saved layout preset new projects start from; null (the default look) when none was chosen. */
-export function selectedLayoutPreset(): SelectedLayoutPreset | null {
-  return selected;
+/** Null: none was chosen. */
+export function selectedLayoutPreset(
+  shape: FrameShape = 'horizontal',
+): SelectedLayoutPreset | null {
+  return selected[shape] ?? null;
 }
 
-/** Forgets the layout preset chosen, so that new projects start from the default look again. */
-export function forgetLayoutPreset(): void {
-  setSelected(null);
+export function forgetLayoutPreset(shape: FrameShape = 'horizontal'): void {
+  setSelected(shape, null);
 }
 
-/**
- * Makes `choice` the layout preset new projects start from (the settings' list does, whatever the
- * switch says): the projects made from now on start from it, as it is in the library then.
- */
-export function rememberLayoutPreset(choice: SelectedLayoutPreset): void {
-  setSelected(choice);
+export function rememberLayoutPreset(
+  choice: SelectedLayoutPreset,
+  shape: FrameShape = 'horizontal',
+): void {
+  setSelected(shape, choice);
 }
 
 /** Whether applying a layout preset to a project makes it the one new projects start from. */
@@ -113,12 +124,16 @@ export function setFollowsAppliedLayoutPreset(on: boolean): void {
  * when the switch is on, and nothing changes when it is off. Saving a layout preset, and the
  * other ways of changing a project, never come here.
  */
-export function rememberAppliedLayoutPreset(choice: SelectedLayoutPreset): void {
-  if (followsApplied) setSelected(choice);
+export function rememberAppliedLayoutPreset(
+  choice: SelectedLayoutPreset,
+  shape: FrameShape = 'horizontal',
+): void {
+  if (followsApplied) setSelected(shape, choice);
 }
 
-function setSelected(next: SelectedLayoutPreset | null): void {
-  selected = next;
+function setSelected(shape: FrameShape, next: SelectedLayoutPreset | null): void {
+  const { [shape]: _, ...others } = selected;
+  selected = next === null ? others : { ...others, [shape]: next };
   scheduleWrite();
   tellStartChanged();
 }
@@ -145,24 +160,29 @@ function scheduleWrite(): void {
 
 /**
  * The portable settings as they are written to the library folder (and to an exported file):
- * the values the user changed, with the layout preset new projects start from.
+ * the values the user changed, with the layout presets new projects start from.
  */
 export function portableSettings(): SettingsObject {
   const { portable } = changedHalves(current);
   return {
     ...portable,
-    ...(selected === null ? {} : { [SELECTED_KEY]: selected }),
+    ...Object.fromEntries(
+      Object.entries(SELECTED_KEYS).flatMap(([shape, key]) => {
+        const choice = selectedLayoutPreset(shape as FrameShape);
+        return choice === null ? [] : [[key, { ...choice }]];
+      }),
+    ),
     ...(followsApplied ? {} : { [FOLLOW_KEY]: false }),
   };
 }
 
 /**
  * The prefs with the portable settings `imported` (from a settings file) in place of the
- * portable half; the settings of this computer stay. The layout preset new projects start from, and
+ * portable half; the settings of this computer stay. The layout presets new projects start from, and
  * whether applying one changes it, are taken too. Kept once the caller saves the prefs it gets.
  */
 export function importPortableSettings(imported: SettingsObject): Prefs {
-  selected = readSelected(imported[SELECTED_KEY]);
+  selected = readSelected(imported);
   followsApplied = readFollows(imported[FOLLOW_KEY]);
   scheduleWrite();
   tellStartChanged();
@@ -239,7 +259,7 @@ export async function initPrefs(options: { peek?: boolean } = {}): Promise<strin
   blocked = false;
   setSaveProblem('prefs-read', null);
   current = parsePrefs(joinPrefs(stored.portable, stored.machine));
-  selected = readSelected(stored.portable?.[SELECTED_KEY]);
+  selected = readSelected(stored.portable);
   followsApplied = readFollows(stored.portable?.[FOLLOW_KEY]);
   tellStartChanged();
   const now = halves();

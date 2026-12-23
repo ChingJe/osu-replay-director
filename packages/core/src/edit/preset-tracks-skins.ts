@@ -39,6 +39,25 @@ export function withSkinIds(
   return { tracks: { ...tracks, video }, missing, missingElements };
 }
 
+/** A clip that names no skin takes that of the video it is laid on (see `withSkinFallback`). */
+export function withoutSkin(
+  tracks: Readonly<LayoutPresetTracks>,
+  name: string,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): LayoutPresetTracks {
+  const wanted = name.toLowerCase();
+  const video = tracks.video.map((entry) => {
+    if (!('clips' in entry)) return entry;
+    const clips = entry.clips.map((clip): LayoutPresetElementClip => {
+      if (clip.skinName?.toLowerCase() !== wanted || !clipDrawsSkin(styles, clip)) return clip;
+      const { skinName: _name, ignoreBeatmapSkin: _ignore, ...rest } = clip;
+      return rest;
+    });
+    return { ...entry, clips };
+  });
+  return { ...tracks, video };
+}
+
 /** The skin the saved element clips that draw a skin take when the layout preset names none: the one the skin part of the same layout preset gives the playfield clips, or the project's own. */
 export interface SkinFallback {
   /** The library's id of the skin (when the clips are about to be laid). */

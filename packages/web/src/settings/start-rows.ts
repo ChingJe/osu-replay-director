@@ -6,7 +6,7 @@
  */
 
 import { BUILTIN_LAYOUT_PRESETS, shapeOfLayoutPreset } from '@ord/core';
-import type { LayoutPreset, StoredLayoutPreset } from '@ord/core';
+import type { FrameShape, LayoutPreset, StoredLayoutPreset } from '@ord/core';
 import { layoutPresetKey } from '../layout-presets/layout-preset-library.ts';
 import { startPresetIn } from '../layout-presets/start-thumbnail.ts';
 import {
@@ -22,38 +22,51 @@ import type { SelectOption } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import type { SettingsContext } from './settings-context.ts';
 
-/** The value of the list's first option: the default look, no layout preset. */
 const DEFAULT_VALUE = 'default';
 
-/** What the list of `New projects start from` shows. */
+interface StartList {
+  readonly label: string;
+  readonly name: string;
+  readonly none: string;
+}
+
+const START_LISTS: Readonly<Record<FrameShape, StartList>> = {
+  horizontal: {
+    label: 'New projects start from',
+    name: 'start-layout-preset',
+    none: 'Default',
+  },
+  vertical: {
+    label: 'New vertical versions start from',
+    name: 'start-vertical-layout-preset',
+    none: 'The look of the 16:9 project',
+  },
+};
+
 export interface StartChoice {
   readonly options: readonly SelectOption<string>[];
-  /** The option selected: the layout preset new projects start from now, else `Default`. */
   readonly value: string;
 }
 
 /**
- * The list of `New projects start from` for the layout preset chosen (null: none) and the user's
- * layout presets (null while they are not read). `Default`, the built-in layout presets, and the
- * user's that have tracks, a look to start a project from; none for vertical videos, as a new
- * project is horizontal. A choice that is not in the list (it
- * was deleted) shows `Default`, as the next project does; the name shown is the layout preset's
- * name now. While the list is not read, the choice is shown by the name it was remembered with.
+ * `presets` null: not read yet; the choice is then shown by the name it was remembered with. One that
+ * is not in the list (it was deleted) shows the first option, as the next project does.
  */
 export function startChoiceOf(
   selected: SelectedLayoutPreset | null,
   presets: readonly StoredLayoutPreset[] | null,
+  shape: FrameShape = 'horizontal',
 ): StartChoice {
   const options: SelectOption<string>[] = [
-    { value: DEFAULT_VALUE, label: 'Default' },
-    ...BUILTIN_LAYOUT_PRESETS.filter((preset) => shapeOfLayoutPreset(preset) === 'horizontal').map(
+    { value: DEFAULT_VALUE, label: START_LISTS[shape].none },
+    ...BUILTIN_LAYOUT_PRESETS.filter((preset) => shapeOfLayoutPreset(preset) === shape).map(
       (preset) => ({ value: preset.id, label: preset.name }),
     ),
   ];
   for (const stored of presets ?? []) {
-    if (shapeOfLayoutPreset(stored.layoutPreset) === 'vertical') continue;
+    if (shapeOfLayoutPreset(stored.layoutPreset) !== shape) continue;
     const value = layoutPresetKey(stored.id);
-    // One chosen before it lost its tracks is still what new projects start from: it is shown.
+    // One chosen before it lost its tracks is still what projects start from: it is shown.
     if (stored.layoutPreset.parts.tracks !== undefined || value === selected?.id) {
       options.push({ value, label: stored.layoutPreset.manifest.name });
     }
@@ -154,26 +167,31 @@ export const GREYED_ROWS: readonly string[] = [
   ...CURSOR_PART_ROWS,
 ];
 
-/**
- * The list's choice `value` (one of its options): `Default` forgets the layout preset, any other
- * is the one new projects start from now. The switch that follows an applied layout preset does
- * not matter here: the list always chooses.
- */
-export function chooseStart(options: readonly SelectOption<string>[], value: string): void {
+export function chooseStart(
+  options: readonly SelectOption<string>[],
+  value: string,
+  shape: FrameShape = 'horizontal',
+): void {
   const chosen = options.find((option) => option.value === value);
-  if (value === DEFAULT_VALUE || chosen === undefined) forgetLayoutPreset();
-  else rememberLayoutPreset({ id: value, name: chosen.label });
+  if (value === DEFAULT_VALUE || chosen === undefined) forgetLayoutPreset(shape);
+  else rememberLayoutPreset({ id: value, name: chosen.label }, shape);
 }
 
-export function startLayoutPresetControl(ctx: SettingsContext): HTMLElement {
-  const { options, value } = startChoiceOf(selectedLayoutPreset(), ctx.data.layoutPresets);
+export function startControlOf(ctx: SettingsContext, shape: FrameShape): HTMLElement {
+  const { label, name } = START_LISTS[shape];
+  const { options, value } = startChoiceOf(
+    selectedLayoutPreset(shape),
+    ctx.data.layoutPresets,
+    shape,
+  );
   return new Select<string>({
-    label: 'New projects start from',
-    name: 'start-layout-preset',
+    label,
+    name,
     options,
     value,
     onChange: (next) => {
-      chooseStart(options, next);
+      chooseStart(options, next, shape);
+      if (shape === 'vertical') return;
       // The rows the layout preset gives new projects values for may be greyed by the new choice.
       for (const id of GREYED_ROWS) ctx.refreshRow(id);
     },

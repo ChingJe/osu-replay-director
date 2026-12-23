@@ -388,11 +388,20 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     help: 'settings-start-layout-preset',
   },
   {
+    id: 'start-vertical-layout-preset',
+    category: 'playback',
+    label: 'New vertical versions start from',
+    description:
+      'The layout preset the 9:16 version of a project is made from. Versions you already have keep their own look.',
+    keywords: 'layout preset template start vertical 9:16 shorts tiktok reels look',
+    help: 'settings-start-vertical-layout-preset',
+  },
+  {
     id: 'follow-applied-layout-preset',
     category: 'playback',
     label: 'Follow the last applied layout preset',
     description:
-      'Applying a layout preset to a project also sets “New projects start from”. Saving a layout preset never does.',
+      'Applying a layout preset to a project also sets “New projects start from”, or, in a 9:16 project, “New vertical versions start from”. Saving a layout preset never does.',
     keywords: 'layout preset apply start new project switch',
     help: 'settings-start-layout-preset',
   },

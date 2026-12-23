@@ -1,7 +1,7 @@
 // End-to-end check of the layout preset new projects start from, on a synthetic map played by
 // Auto (one difficulty for each project made). Settings › Playback lists it in its first row
 // (Default, the ten built-in layout presets and the user's that have tracks) and has the switch
-// that follows an applied layout preset in its second, on; a choice made there with no project
+// that follows an applied layout preset in its third, on; a choice made there with no project
 // open starts the next play never opened; with the switch on a click on a layout preset's row in
 // the Layouts tab changes the choice, with it off it does not; saving a layout preset and Revert
 // never change it; the two rows of Video export that a layout preset's own rules make useless are
@@ -28,6 +28,7 @@ import {
   FOLLOW_ROW,
   FOLLOW_SWITCH,
   START_ROW,
+  VERTICAL_START_ROW,
   chooseStart,
   closeSettings,
   openSettings,
@@ -35,7 +36,17 @@ import {
 } from './settings-start-rows.ts';
 import { saveShot } from './shots.ts';
 
-const DIFFICULTIES = ['One', 'Two', 'Three', 'Four', 'Five', 'Six'] as const;
+const DIFFICULTIES = [
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+] as const;
 type Difficulty = (typeof DIFFICULTIES)[number];
 const file = (version: string): string =>
   `Synthetic Artist - Synthetic Song (Test Mapper) [${version}].osu`;
@@ -130,9 +141,13 @@ describe('the layout preset new projects start from', () => {
     await layoutPresetNamed(page, 'Thumbnail only');
     await openSettings(page, 'playback');
     const rows = await page.$$eval('[data-setting]', (nodes) =>
-      nodes.slice(0, 2).map((node) => node.getAttribute('data-setting')),
+      nodes.slice(0, 3).map((node) => node.getAttribute('data-setting')),
     );
-    expect(rows).toEqual(['start-layout-preset', 'follow-applied-layout-preset']);
+    expect(rows).toEqual([
+      'start-layout-preset',
+      'start-vertical-layout-preset',
+      'follow-applied-layout-preset',
+    ]);
     expect(await page.textContent(`${START} .setting__label, ${START} .setting__text`)).toContain(
       'New projects start from',
     );
@@ -513,4 +528,92 @@ describe('the mark of the layout preset new projects start from, in the Layouts 
     await closeSettings(page);
     expect(launched.consoleErrors).toEqual([]);
   });
+});
+
+describe('the layout preset new vertical versions start from', () => {
+  const VERTICAL_MARK = '[data-layout-preset] .studio-layout-preset__start';
+  const CHOICE = '.menu.is-open [data-item="vertical-start"]';
+  const SHRINK = 'Shrink this layout';
+  const NAME = 'Tall sample';
+  const SIDE = '[data-studio="shape"] [data-shape="vertical"]';
+
+  async function offered(): Promise<string[]> {
+    await page.click(SIDE);
+    await page.waitForSelector(CHOICE);
+    return page.locator(CHOICE).allTextContents();
+  }
+
+  async function makeFromFirst(): Promise<void> {
+    await page.locator(CHOICE).first().click();
+    await page.waitForSelector(`${SIDE}[aria-pressed="true"]`, { timeout: 60_000 });
+    await page.waitForSelector('[data-studio="shape"]:not([aria-busy])');
+    await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
+  }
+
+  const verticalMarks = (): Promise<(string | null)[]> =>
+    page.$$eval(VERTICAL_MARK, (nodes) =>
+      nodes
+        .filter((node) => node.getAttribute('data-tip')?.startsWith('New vertical versions'))
+        .map((node) => node.closest('[data-layout-preset]')!.getAttribute('data-layout-preset')),
+    );
+
+  let tall: StoredLayoutPreset;
+
+  it('is the look of the 16:9 project until a vertical one is applied to a 9:16 project', async () => {
+    await openSettings(page, 'playback');
+    expect(await page.getAttribute(FOLLOW_SWITCH, 'aria-checked')).toBe('true');
+    expect(await shownStart(page, VERTICAL_START_ROW)).toBe('The look of the 16:9 project');
+    const before = await shownStart(page);
+    await closeSettings(page);
+    await openStudio('Seven');
+    expect(await offered()).toEqual(['Arc Vertical', SHRINK]);
+    await makeFromFirst();
+    expect(await verticalMarks()).toEqual([]);
+    await page.click('[data-studio="save-layout-preset"]');
+    await page.waitForSelector(`${SAVE}[open]`);
+    await page.fill(`${SAVE} [data-field="layout-preset-name"]`, NAME);
+    await page.click(`${SAVE} [data-action="confirm"]`);
+    await page.waitForSelector(SAVE, { state: 'detached' });
+    tall = await layoutPresetNamed(page, NAME);
+    expect(await verticalMarks()).toEqual([]);
+    const id = `layoutPreset:${tall.id}`;
+    await page.click(`[data-layout-preset="${id}"]`);
+    await untilValue(verticalMarks, (rows) => rows.length === 1 && rows[0] === id);
+    await saveShot(page, 'layouts-vertical-start-mark');
+    await openSettings(page, 'playback');
+    await untilValue(
+      () => shownStart(page, VERTICAL_START_ROW),
+      (shown) => shown === NAME,
+    );
+    expect(await shownStart(page)).toBe(before);
+    await saveShot(page, 'settings-vertical-start-row');
+    await closeSettings(page);
+  }, 180_000);
+
+  it('is the first choice of the next 9:16, and what that version is made of', async () => {
+    await openStudio('Eight');
+    expect(await offered()).toEqual([NAME, SHRINK]);
+    await saveShot(page, 'vertical-start-own');
+    await makeFromFirst();
+    const saved = await savedProjectWhen(
+      page,
+      ({ project }) => project.timeline.shape === 'vertical',
+    );
+    expect(saved.project.layoutPresetId).toBe(`layoutPreset:${tall.id}`);
+  }, 180_000);
+
+  it('is said to be gone once it was deleted, and the look of the project is offered', async () => {
+    await openStudio('Nine');
+    await invoke(page, 'layoutPresets.delete', { id: tall.id });
+    expect(await offered()).toEqual(['Arc Vertical', SHRINK]);
+    await page.waitForSelector(`.toast:has-text("‘${NAME}’ is not available")`);
+    await page.keyboard.press('Escape');
+    await openSettings(page, 'playback');
+    await untilValue(
+      () => shownStart(page, VERTICAL_START_ROW),
+      (shown) => shown === 'The look of the 16:9 project',
+    );
+    await closeSettings(page);
+    expect(launched.consoleErrors).toEqual([]);
+  }, 180_000);
 });

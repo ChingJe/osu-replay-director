@@ -10,7 +10,6 @@ import type { CardPlaceJudge } from '@ord/core';
 import { lookKey, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
-import { call } from '../ipc.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
 import { icon } from '../ui/icons.ts';
@@ -30,7 +29,7 @@ import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
 import { ShapeSwitch } from './versions/shape-switch.ts';
 import { VersionMenu } from './versions/version-menu.ts';
-import { verticalStarts } from './versions/vertical-start.ts';
+import { studioStarts } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
@@ -417,10 +416,9 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const shape = new ShapeSwitch({
     file: config.file,
     starts: () =>
-      verticalStarts(
+      studioStarts(
         {
           fitter: new PresetFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
-          listSkins: () => call('library.listSkins', {}),
           prefs: () => config.prefs(),
           context: () => state.editContext(),
         },

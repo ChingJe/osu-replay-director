@@ -29,7 +29,7 @@ export { applyLayoutPresetTracks } from './preset-tracks-apply.ts';
 export type { AppliedTracks } from './preset-tracks-apply.ts';
 export { savedElementClips, timelineStructure } from './preset-tracks.ts';
 export { layoutPresetTracksOf } from './preset-tracks-save.ts';
-export { withSkinFallback, withSkinIds } from './preset-tracks-skins.ts';
+export { withSkinFallback, withSkinIds, withoutSkin } from './preset-tracks-skins.ts';
 export type { SkinFallback } from './preset-tracks-skins.ts';
 export {
   clipHasSkin,

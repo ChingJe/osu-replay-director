@@ -27,6 +27,12 @@ export interface VerticalStart {
   make(project: StudioProject): VerticalMade | null;
 }
 
+export interface VerticalStarts {
+  readonly starts: readonly VerticalStart[];
+  /** Null: there is nothing to tell. */
+  readonly notice: string | null;
+}
+
 export interface VerticalMade {
   readonly project: StudioProject;
   /** What could not be done as the start has it. */

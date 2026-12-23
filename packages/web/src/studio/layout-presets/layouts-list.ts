@@ -60,7 +60,7 @@ function rowOf({ current, shape }: LayoutListSource, row: Row): HTMLElement {
           isCurrent && current?.modified === true
             ? el('span', { class: 'studio-modified-badge', text: 'Modified' })
             : null,
-          row.id === selectedLayoutPreset()?.id ? startMark() : null,
+          row.id === selectedLayoutPreset(presetShape)?.id ? startMark(presetShape) : null,
         ]),
         row.description === undefined
           ? null

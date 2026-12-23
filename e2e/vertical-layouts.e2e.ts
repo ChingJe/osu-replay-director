@@ -27,6 +27,12 @@ import { onFrameGrid, playStart, previewPixels, waitForPreview } from './preview
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { layoutPresetNamed, savedProject, savedProjectWhen } from './saved.ts';
 import { answerSaveDialog } from './save-dialog.ts';
+import {
+  VERTICAL_START_ROW,
+  chooseStart,
+  closeSettings,
+  openSettings,
+} from './settings-start-rows.ts';
 import { saveShot, saveShotOf } from './shots.ts';
 import { selectClip } from './studio-elements.ts';
 import { chooseStyleMenuItem } from './style-menu.ts';
@@ -571,6 +577,10 @@ describe('the first 9:16 of a project in a look', () => {
   it('offers that look made for vertical videos or the picture smaller, and makes it', async () => {
     await reopenAs('horizontal');
     await applyRow('builtin:block');
+    // The tests before applied vertical layout presets, which made the last of them the choice.
+    await openSettings(page, 'playback');
+    await chooseStart(page, 'default', VERTICAL_START_ROW);
+    await closeSettings(page);
     await page.click('[data-studio="shape"] [data-shape="vertical"]');
     await page.waitForSelector(START);
     expect(await page.locator(START).allTextContents()).toEqual([
