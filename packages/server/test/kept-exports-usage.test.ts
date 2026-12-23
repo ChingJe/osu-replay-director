@@ -157,7 +157,7 @@ it('names the copies that need a file, each once', async () => {
   await writeFile(`${file()}.newer`, queueOf([later('one'), later('two')]));
   services = await rig.start();
   const uses = await services.assetUsage([A, B, FREE], true);
-  expect(uses.map((usage) => usage.keptIn)).toEqual([
+  expect(uses.map((usage) => usage.keptIn?.exports)).toEqual([
     ['export-queue.json.newer', 'export-queue.json.damaged', 'export-queue.json.damaged-2'],
     ['export-queue.json.damaged'],
     undefined,

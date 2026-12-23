@@ -7,7 +7,7 @@
 import { formatBytes, plural } from '../../text-format.ts';
 import { formatLength } from '../../ui/time-format.ts';
 import { usedByText, usedByTip } from './model.ts';
-import type { LibraryFile } from './model.ts';
+import type { LibraryFile, LibraryKeep } from './model.ts';
 
 /** How long a file plays: `46:12`, `3.5 s`; a dash for a picture. */
 export function lengthText(file: LibraryFile): string {
@@ -54,12 +54,50 @@ function agoText(sinceMs: number, now: number): string {
   return minutes < 1 ? 'just now' : `${minutes} min ago`;
 }
 
-/** Where the exports are that keep a file, and how to let it go; empty when no copy is known. */
-function copiesText(copies: readonly string[]): string {
-  if (copies.length === 0) return '';
-  const names = [copies.slice(0, -1).join(', '), ...copies.slice(-1)].filter(Boolean).join(' and ');
-  const them = copies.length === 1 ? 'that copy' : 'those copies';
-  return ` They are kept in ${names} in the app’s settings folder; this file is no longer needed for them once you move ${them} to another folder.`;
+function namesText(names: readonly string[]): string {
+  return [names.slice(0, -1).join(', '), ...names.slice(-1)].filter(Boolean).join(' and ');
+}
+
+/** What a file is kept by: which copies, where they are, and how to let it go. */
+function keptCell(keep: Extract<LibraryKeep, { kind: 'kept' }>): UsedByCell {
+  const { exports = [], projects = [], settings = [] } = keep.in;
+  const uses: { label: string; tip: string }[] = [];
+  if (keep.exports) {
+    const where =
+      exports.length === 0 ? '' : `: ${namesText(exports)} in the app’s settings folder`;
+    uses.push({
+      label: 'Kept exports',
+      tip: `Exports that this version cannot read use it${where}.`,
+    });
+  }
+  if (projects.length > 0) {
+    const one = projects.length === 1;
+    uses.push({
+      label: one ? 'Kept project' : 'Kept projects',
+      tip: `${one ? 'A copy kept of a project file uses' : 'Copies kept of project files use'} it: ${namesText(projects)} in the projects folder of the library.`,
+    });
+  }
+  if (settings.length > 0) {
+    uses.push({
+      label: 'Kept settings',
+      tip: `${settings.length === 1 ? 'A copy kept of the settings uses' : 'Copies kept of the settings use'} it: ${namesText(settings)} in the library folder.`,
+    });
+  }
+  const copies = exports.length + projects.length + settings.length;
+  const allNamed = !keep.exports || exports.length > 0;
+  const release =
+    copies === 1
+      ? 'Once you move that copy to another folder, it no longer counts as using this file.'
+      : 'Once you move those copies to another folder, they no longer count as using this file.';
+  return {
+    text: uses.length === 1 ? uses[0]!.label : 'Kept copies',
+    muted: true,
+    tip: [
+      ...uses.map((use) => use.tip),
+      ...(allNamed ? [release] : []),
+      'Remove unused files leaves it.',
+    ].join(' '),
+  };
 }
 
 /**
@@ -96,11 +134,7 @@ export function usedByCell(file: LibraryFile, now: number): UsedByCell {
         tip: `${plural(file.queuedJobs, 'job')} in the export queue ${file.queuedJobs === 1 ? 'uses' : 'use'} it. Remove unused files leaves it.`,
       };
     case 'kept':
-      return {
-        text: 'Kept exports',
-        muted: true,
-        tip: `Exports that this version cannot read use it.${copiesText(keep.copies)} Remove unused files leaves it.`,
-      };
+      return keptCell(keep);
     case 'unsure':
       return {
         text: 'May be in use',

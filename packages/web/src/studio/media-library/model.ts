@@ -6,7 +6,7 @@
  */
 
 import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';
-import type { AssetInfo, AssetUsage, MediaStatus } from '@ord/core';
+import type { AssetInfo, AssetUsage, KeptCopies, MediaStatus } from '@ord/core';
 import type { KeepJudgement } from '../../project/asset-keep.ts';
 import { plural } from '../../text-format.ts';
 import { trashFate } from '../media/removal-model.ts';
@@ -25,7 +25,7 @@ export interface LibraryUser {
  * Why a file no saved project or layout preset names is listed as it is: the removal of the
  * unused files would take it (`unused`), or it stays (`recent`: added or used a moment ago, until
  * `untilMs`; `open`: only what is open in the studio names it; `queued`: the export queue;
- * `kept`: exports this version cannot read, in the files `copies` (none when not all are known);
+ * `kept`: only the copies `in` name it, or exports this version cannot read (`exports`);
  * `used`: something else names it; `unsure`: that cannot be told, as `note` says).
  */
 export type LibraryKeep =
@@ -33,7 +33,7 @@ export type LibraryKeep =
   | { readonly kind: 'recent'; readonly sinceMs: number; readonly untilMs: number }
   | { readonly kind: 'open' }
   | { readonly kind: 'queued' }
-  | { readonly kind: 'kept'; readonly copies: readonly string[] }
+  | { readonly kind: 'kept'; readonly exports: boolean; readonly in: KeptCopies }
   | { readonly kind: 'used' }
   | { readonly kind: 'unsure'; readonly note: string };
 
@@ -132,7 +132,11 @@ function keepOf(
   }
   if (judgement.held.has(key)) return { kind: 'open' };
   if (usage !== undefined && usage.queuedJobs > 0) return { kind: 'queued' };
-  if (usage?.keptJobs !== undefined) return { kind: 'kept', copies: usage.keptIn ?? [] };
+  const exports = usage?.keptJobs !== undefined;
+  const copies = usage?.keptIn;
+  if (exports || (copies !== undefined && usage?.unreadable === 0)) {
+    return { kind: 'kept', exports, in: copies ?? {} };
+  }
   return kept.note === undefined ? { kind: 'used' } : { kind: 'unsure', note: kept.note };
 }
 

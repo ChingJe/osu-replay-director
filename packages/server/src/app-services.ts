@@ -640,6 +640,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
             const ids = new Set(exports.state().items.map((item) => item.id));
             return keysOfKeptJobs(settingsFile('exportQueue'), ids);
           },
+          copies: async () => ({
+            projects: await projects.copyUses(),
+            settings: await settings.copies(),
+          }),
           places: (kind, id, hashes) =>
             kind === 'project' ? projects.placesOf(id, hashes) : layoutPresets.placesOf(id, hashes),
           alsoNamed: async (key) => {

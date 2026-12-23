@@ -53,6 +53,16 @@ export interface AssetUser {
   places?: string[];
 }
 
+/** The names of copies kept, each list absent when it would be empty. */
+export interface KeptCopies {
+  /** Of the export queue, in the settings folder; absent too when an export of `keptJobs` is in none. */
+  exports?: string[];
+  /** Of projects, in the projects folder of the library. */
+  projects?: string[];
+  /** Of the library's settings, in its folder. */
+  settings?: string[];
+}
+
 /** Who uses a file of the asset folder besides the page that asks (see `assets.usage`). */
 export interface AssetUsage {
   sha256: string;
@@ -64,8 +74,8 @@ export interface AssetUsage {
   queuedJobs: number;
   /** How many exports that this version cannot read name it (the queue does not show them; a file that cannot be read counts as one); absent for none. */
   keptJobs?: number;
-  /** The names of the copies of the queue those are in, in the settings folder; absent when not all of them are in a copy. */
-  keptIn?: string[];
+  /** The copies kept of files this version could not use, or replaced, that name it; absent for none. */
+  keptIn?: KeptCopies;
   /**
    * How many files that cannot be listed by name name it: a project file or layout preset file
    * that cannot be read as one (damaged, or made by another version), and the settings.
