@@ -377,9 +377,11 @@ export class StyleLinks {
     given: readonly string[],
     look?: Pick<LookPlan, 'next' | 'frame'>,
   ): Promise<void> {
-    const sha256 = this.known.get(link)?.versions.find((v) => v.number === number)?.layout;
+    const version = this.known.get(link)?.versions.find((v) => v.number === number);
+    const sha256 = version?.layout;
     if (look !== undefined) {
-      this.last.set(link, { number, sha256, parts: look.next, frame: look.frame });
+      const styles = version?.styles ?? {};
+      this.last.set(link, { number, sha256, styles, parts: look.next, frame: look.frame });
     }
     await this.tellApplied(link, { number, sha256 }, given);
   }

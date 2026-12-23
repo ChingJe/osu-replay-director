@@ -5,6 +5,7 @@
  * from the link's state and the drafts the page holds; nothing is asked of the main process here.
  */
 
+import { sameData } from '@ord/core';
 import type {
   InstalledStylePack,
   LayoutPreset,
@@ -56,14 +57,22 @@ export interface ToldVersion {
   readonly number: number;
   /** The SHA-256 of the version's `layout.json`; undefined when the link did not list the version. */
   readonly sha256: string | undefined;
+  /** The draft of each place; a number starts at 1 again in every run, so it alone tells no version. */
+  readonly styles: Readonly<Record<string, string>>;
   /** Null when they could not be read. */
   readonly parts: LayoutPresetParts | null;
   readonly frame: LookFrame;
 }
 
+type VersionId = Pick<ToldVersion, 'number' | 'sha256' | 'styles'>;
+
+function isVersion(a: VersionId, b: VersionId): boolean {
+  return a.number === b.number && a.sha256 === b.sha256 && sameData(a.styles, b.styles);
+}
+
 /** Whether the version the main process holds as applied (`applied` of a state) is `told`. */
 export function isEchoed(applied: StyleFolderState['applied'], told: ToldVersion): boolean {
-  return applied !== null && applied.number === told.number && applied.sha256 === told.sha256;
+  return applied !== null && isVersion(applied, told);
 }
 
 /** The version the main process holds as applied, which gives `parts`; null when it holds none. */
@@ -72,13 +81,8 @@ export function appliedVersion(
   parts: LayoutPresetParts | null,
 ): ToldVersion | null {
   if (applied === null) return null;
-  const { number, sha256, layout } = applied;
-  return { number, sha256, parts, frame: frameOf(applied, layout) };
-}
-
-/** The SHA-256 of the `layout.json` of the version `state` shows. */
-function shownSha(state: StyleFolderState): string | undefined {
-  return shownVersion(state)?.layout;
+  const { number, sha256, styles, layout } = applied;
+  return { number, sha256, styles, parts, frame: frameOf(applied, layout) };
 }
 
 /**
@@ -92,7 +96,12 @@ export function owesTelling(
 ): boolean {
   const { applied } = state;
   if (applied === null) return true;
-  if (applied.number !== plan.number || applied.sha256 !== shownSha(state)) return true;
+  const shown = {
+    number: plan.number,
+    sha256: shownVersion(state)?.layout,
+    styles: shownStyles(state),
+  };
+  if (!isVersion(applied, shown)) return true;
   return [...given].some((place) => !applied.given.includes(place));
 }
 
