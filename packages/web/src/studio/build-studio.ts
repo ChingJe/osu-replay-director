@@ -10,6 +10,7 @@ import type { CardPlaceJudge } from '@ord/core';
 import { lookKey, shapeOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../dom.ts';
+import { coveredSidesOf } from '../geometry/platform-areas.ts';
 import { call } from '../ipc.ts';
 import type { StudioAction } from '../keys/shortcuts.ts';
 import type { TimelineAction } from '../keys/timeline-keys.ts';
@@ -466,7 +467,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       at: (target, point) =>
         rowPickAt(elementClipById(state.timeline, target.clipId), target, point),
     },
-    platformAreas: () => layout.platformAreas,
+    coveredSides: () => coveredSidesOf(layout.platformAreas),
   });
   // What new projects start with: the layout preset's skin part, else the settings (the player's,
   // which the project's start shares its read of the layout preset with).

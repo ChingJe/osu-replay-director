@@ -1,13 +1,7 @@
 import { REFERENCE_FRAMES } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-
-/** How far something reaches in from each edge of the vertical reference frame, reference pixels. */
-interface Edges {
-  readonly top: number;
-  readonly bottom: number;
-  readonly left: number;
-  readonly right: number;
-}
+import { freeArea } from '@ord/core/edit';
+import type { CoveredSides } from '@ord/core/edit';
 
 /**
  * What the buttons and texts of each platform's app cover of an ordinary video. A third party's
@@ -20,7 +14,7 @@ const COVERED = {
   tiktok: { top: 108, bottom: 320, left: 60, right: 120 },
   // https://adaptlypost.com/en/blog/social-media-safe-zones-2026-complete-guide
   reels: { top: 210, bottom: 310, left: 0, right: 84 },
-} as const satisfies Record<string, Edges>;
+} as const satisfies Record<string, CoveredSides>;
 
 /** The platform whose covered areas the monitor shows over a vertical video. */
 export type PlatformAreas = 'off' | keyof typeof COVERED | 'all';
@@ -34,23 +28,26 @@ export const PLATFORM_AREAS: readonly { readonly value: PlatformAreas; readonly 
     { value: 'all', label: 'All platforms' },
   ];
 
-function coveredBy(platforms: Exclude<PlatformAreas, 'off'>): Edges {
-  if (platforms !== 'all') return COVERED[platforms];
-  const most = (edge: keyof Edges): number =>
-    Math.max(...Object.values(COVERED).map((edges) => edges[edge]));
-  return { top: most('top'), bottom: most('bottom'), left: most('left'), right: most('right') };
+const most = (edge: keyof CoveredSides): number =>
+  Math.max(...Object.values(COVERED).map((sides) => sides[edge]));
+
+export const COVERED_BY_ANY: CoveredSides = Object.freeze({
+  top: most('top'),
+  bottom: most('bottom'),
+  left: most('left'),
+  right: most('right'),
+});
+
+/** The same object at every call; null: nothing is covered. */
+export function coveredSidesOf(platforms: PlatformAreas): CoveredSides | null {
+  if (platforms === 'off') return null;
+  return platforms === 'all' ? COVERED_BY_ANY : COVERED[platforms];
 }
 
-export function freeRect(platforms: Exclude<PlatformAreas, 'off'>): LayoutRect {
+/** The parts of the vertical reference frame that are covered, none over another. */
+export function coveredRects(sides: CoveredSides): LayoutRect[] {
   const { width, height } = REFERENCE_FRAMES.vertical;
-  const { top, bottom, left, right } = coveredBy(platforms);
-  return { x: left, y: top, width: width - left - right, height: height - top - bottom };
-}
-
-/** The parts of the vertical reference frame that `platforms` cover, none over another. */
-export function coveredRects(platforms: Exclude<PlatformAreas, 'off'>): LayoutRect[] {
-  const { width, height } = REFERENCE_FRAMES.vertical;
-  const free = freeRect(platforms);
+  const free = freeArea(sides);
   const right = free.x + free.width;
   const bottom = free.y + free.height;
   return [

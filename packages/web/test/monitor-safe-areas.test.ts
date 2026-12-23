@@ -1,6 +1,7 @@
 /** The safe areas of the monitor: the title and action areas of a 16:9 video, what the platforms cover of a 9:16 one. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FrameShape } from '@ord/core';
+import { COVERED_BY_ANY, coveredSidesOf } from '../src/geometry/platform-areas.ts';
 import type { PlatformAreas } from '../src/geometry/platform-areas.ts';
 import { snapLines, frameLines } from '../src/geometry/snapping.ts';
 import { DEFAULT_STUDIO_LAYOUT } from '../src/prefs/studio-layout-prefs.ts';
@@ -22,7 +23,7 @@ function monitor(shape: FrameShape, platforms: PlatformAreas) {
   const host = new FakeElement('div');
   const view = new MonitorView(host as never, {
     shape: () => video.shape,
-    platformAreas: () => video.platforms,
+    coveredSides: () => coveredSidesOf(video.platforms),
   });
   const layer = host.querySelector('[data-studio="safe-areas"]')!;
   return {
@@ -119,19 +120,21 @@ describe('the safe areas drawn over the picture', () => {
 
 describe('the lines of a vertical frame', () => {
   it('are its edges, its middle and the edges of what the platform leaves free', () => {
-    expect(snapLines([], frameLines('vertical', 'tiktok'))).toEqual({
+    expect(snapLines([], frameLines('vertical', coveredSidesOf('tiktok')))).toEqual({
       x: [0, 540, 1080, 60, 960],
       y: [0, 960, 1920, 108, 1600],
     });
-    expect(frameLines('vertical', 'reels')).toEqual({
+    expect(frameLines('vertical', coveredSidesOf('reels'))).toEqual({
       x: [0, 540, 1080, 0, 996],
       y: [0, 960, 1920, 210, 1610],
     });
   });
 
   it('are those of all the platforms while none is shown, as the horizontal ones hold unseen', () => {
-    expect(frameLines('vertical', 'off')).toEqual(frameLines('vertical', 'all'));
-    expect(frameLines('horizontal', 'off')).toEqual(frameLines('horizontal', 'shorts'));
+    expect(frameLines('vertical', null)).toEqual(frameLines('vertical', COVERED_BY_ANY));
+    expect(frameLines('horizontal', null)).toEqual(
+      frameLines('horizontal', coveredSidesOf('shorts')),
+    );
   });
 });
 
@@ -179,7 +182,7 @@ describe('the platform chosen', () => {
       surface: { alphaAt: () => 1, textLines: () => null },
       playhead: () => T,
       rows: { selection: {} as never, at: () => null },
-      platformAreas: () => platforms,
+      coveredSides: () => coveredSidesOf(platforms),
     });
     const frame = studioMonitor.layer.querySelector(
       '[data-studio="monitor"]',

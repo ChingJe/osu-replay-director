@@ -24,7 +24,7 @@ import { REFERENCE_FRAMES } from '@ord/core';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import { newState, project, T, targetsOf } from './monitor-fixtures.ts';
 
-const LINES = frameLines('horizontal', 'off');
+const LINES = frameLines('horizontal', null);
 
 function clipOf(timeline: EditTimeline, elementId: string): VideoClip & { kind: 'element' } {
   for (const track of timeline.video) {

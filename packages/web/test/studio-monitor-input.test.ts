@@ -89,7 +89,7 @@ function monitorWithClip() {
     targets: () => targets,
     surface: SURFACE,
     playhead: () => T,
-    frame: () => frameLines('horizontal', 'off'),
+    frame: () => frameLines('horizontal', null),
     rows: NO_ROWS,
   });
   // A spot at the middle of the front-most clip that can be picked.
@@ -343,7 +343,7 @@ describe('a click on the black around the picture', () => {
       targets: () => targetsOf(timeline),
       surface: SURFACE,
       playhead: () => T,
-      frame: () => frameLines('horizontal', 'off'),
+      frame: () => frameLines('horizontal', null),
       rows: NO_ROWS,
     });
     state.select({ clips: ['results'] });
@@ -410,7 +410,7 @@ describe('a press on the selection’s own drawing', () => {
       targets: () => targets,
       surface: SURFACE,
       playhead: () => T,
-      frame: () => frameLines('horizontal', 'off'),
+      frame: () => frameLines('horizontal', null),
       rows: NO_ROWS,
     });
     let found: { x: number; y: number; hits: ReturnType<typeof hitsAt> } | null = null;
@@ -543,7 +543,7 @@ describe('a click on a row of a leaderboard on the monitor', () => {
       targets: () => targets,
       surface: SURFACE,
       playhead: () => T,
-      frame: () => frameLines('horizontal', 'off'),
+      frame: () => frameLines('horizontal', null),
       rows: {
         selection,
         at: (target): RowPick | null =>

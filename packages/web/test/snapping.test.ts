@@ -4,7 +4,7 @@ import { REFERENCE_FRAMES } from '@ord/core';
 import { SAFE_AREAS, frameLines, safeRect, snapLines, snapMove } from '../src/geometry/snapping.ts';
 
 const { horizontal } = REFERENCE_FRAMES;
-const LINES = frameLines('horizontal', 'off');
+const LINES = frameLines('horizontal', null);
 
 describe('snapping', () => {
   it('pulls an edge or the centre onto the frame, a safe area or another element', () => {
@@ -31,7 +31,7 @@ describe('snapping', () => {
   });
 
   it('has the edges and the middle of a vertical frame', () => {
-    const lines = frameLines('vertical', 'off');
+    const lines = frameLines('vertical', null);
     expect(lines.x.slice(0, 3)).toEqual([0, 540, 1080]);
     expect(lines.y.slice(0, 3)).toEqual([0, 960, 1920]);
     const centred = snapMove({ x: 443, y: 905, width: 200, height: 100 }, lines);

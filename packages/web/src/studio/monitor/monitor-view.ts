@@ -10,13 +10,13 @@
 
 import { REFERENCE_FRAMES } from '@ord/core';
 import type { FrameShape, LayoutRect } from '@ord/core';
+import type { CoveredSides } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { CORNERS, clampedTo } from './monitor-gesture.ts';
 import type { FramingHandle } from './monitor-framing.ts';
 import { keepTagInView, turnOfBox } from './monitor-tags.ts';
 import type { PickTarget, Point, Quad } from './monitor-pick.ts';
 import { coveredRects } from '../../geometry/platform-areas.ts';
-import type { PlatformAreas } from '../../geometry/platform-areas.ts';
 import { SAFE_AREAS, safeRect } from '../../geometry/snapping.ts';
 import type { Guide } from '../../geometry/snapping.ts';
 
@@ -88,7 +88,7 @@ function placeShare(
 }
 
 /** What is drawn of the safe areas of a video of `shape`. */
-function safeBoxes(shape: FrameShape, platforms: PlatformAreas): HTMLElement[] {
+function safeBoxes(shape: FrameShape, covered: CoveredSides | null): HTMLElement[] {
   const box = (rect: LayoutRect, attributes: { class: string; attrs?: { title: string } }) => {
     const node = el('div', attributes);
     placeShare(node, rect, REFERENCE_FRAMES[shape]);
@@ -102,14 +102,14 @@ function safeBoxes(shape: FrameShape, platforms: PlatformAreas): HTMLElement[] {
       }),
     );
   }
-  if (platforms === 'off') return [];
-  return coveredRects(platforms).map((rect) => box(rect, { class: 'studio-safe__covered' }));
+  if (covered === null) return [];
+  return coveredRects(covered).map((rect) => box(rect, { class: 'studio-safe__covered' }));
 }
 
 /** What the view asks of the video, whose project may be replaced by one of the other shape. */
 export interface MonitorVideo {
   shape(): FrameShape;
-  platformAreas(): PlatformAreas;
+  coveredSides(): CoveredSides | null;
 }
 
 export class MonitorView {
@@ -137,7 +137,7 @@ export class MonitorView {
   private pendingShown = '';
   private safeShown = false;
   /** What the safe areas in the page are of. */
-  private safeDrawn: FrameShape | PlatformAreas | null = null;
+  private safeDrawn: FrameShape | CoveredSides | null = null;
   /** The guides shown, in reference pixels: drawn again when the picture changes size. */
   private guideLines: readonly Guide[] = [];
   /** The shapes of the selection drawn, by what they show. */
@@ -205,13 +205,13 @@ export class MonitorView {
    */
   drawSafeAreas(): void {
     const shape = this.video.shape();
-    const platforms = this.video.platformAreas();
+    const covered = this.video.coveredSides();
     const vertical = shape === 'vertical';
-    this.safe.hidden = vertical ? platforms === 'off' : !this.safeShown;
-    const drawn = vertical ? platforms : shape;
+    this.safe.hidden = vertical ? covered === null : !this.safeShown;
+    const drawn = vertical ? covered : shape;
     if (drawn === this.safeDrawn) return;
     this.safeDrawn = drawn;
-    this.safe.replaceChildren(...safeBoxes(shape, platforms));
+    this.safe.replaceChildren(...safeBoxes(shape, covered));
   }
 
   private get referenceFrame(): Readonly<LayoutRect> {
