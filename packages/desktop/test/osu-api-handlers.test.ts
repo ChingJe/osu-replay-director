@@ -73,7 +73,7 @@ beforeEach(async () => {
 
 afterEach(() => rm(root, { recursive: true, force: true }));
 
-function setup(overrides: Partial<OsuApiService> = {}, pictures: string[] = []) {
+function setup(overrides: Partial<OsuApiService> = {}, pictures: unknown[] = []) {
   const osuApi = {
     score: vi.fn(async () => ({ score: SCORE, beatmap: BEATMAP })),
     downloadReplay: vi.fn(async () => ({
@@ -86,8 +86,8 @@ function setup(overrides: Partial<OsuApiService> = {}, pictures: string[] = []) 
   const handlers = createOsuApiHandlers({
     osuApi,
     pictures: {
-      download: async (urls) => {
-        pictures.push(...urls);
+      download: async (urls, withinMs) => {
+        pictures.push([urls, withinMs]);
         return urls.map(() => 'f'.repeat(64));
       },
     },
@@ -236,13 +236,14 @@ describe('the other osuApi channels', () => {
         'test',
         'disconnect',
         'beatmap',
+        'cachedBeatmap',
         'leaderboard',
         'cachedLeaderboard',
         'user',
         'userBest',
       ].map((name) => [name, record(name)]),
     );
-    const pictures: string[] = [];
+    const pictures: unknown[] = [];
     const { handlers } = setup(service as Partial<OsuApiService>, pictures);
     const credentials = { clientId: 1, clientSecret: 'fixture' };
     await handlers['osuApi.status']({});
@@ -250,29 +251,44 @@ describe('the other osuApi channels', () => {
     await handlers['osuApi.test']({});
     await handlers['osuApi.disconnect']({});
     await handlers['osuApi.beatmap']({ md5: MD5 });
-    await handlers['osuApi.beatmap']({ md5: MD5, cachedOnly: true });
+    await handlers['osuApi.beatmap']({ md5: MD5, allowExpired: true, withinMs: 9 });
+    await handlers['osuApi.cachedBeatmap']({ md5: MD5 });
     await handlers['osuApi.leaderboard']({ beatmapId: 2, mods: ['HD'], limit: 50 });
+    await handlers['osuApi.leaderboard']({
+      beatmapId: 2,
+      mods: [],
+      limit: 50,
+      allowExpired: true,
+    });
     await handlers['osuApi.cachedLeaderboard']({ beatmapId: 2, mods: ['HD'], limit: 50 });
     await handlers['osuApi.user']({ userId: 3 });
-    await handlers['osuApi.user']({ username: 'Fixture Player' });
+    await handlers['osuApi.user']({ username: 'Made Up', allowExpired: true, withinMs: 9 });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10 });
+    await handlers['osuApi.userBest']({ userId: 3, limit: 10, allowExpired: true });
     expect(await handlers['osuApi.pictures']({ urls: ['https://a.ppy.sh/3'] })).toEqual([
       'f'.repeat(64),
     ]);
+    await handlers['osuApi.pictures']({ urls: [], withinMs: 9 });
     expect(calls).toEqual([
       ['status'],
       ['connect', credentials],
       ['test'],
       ['disconnect'],
-      ['beatmap', MD5, false],
-      ['beatmap', MD5, true],
-      ['leaderboard', 2, ['HD'], 50],
+      ['beatmap', MD5, {}],
+      ['beatmap', MD5, { allowExpired: true, withinMs: 9 }],
+      ['cachedBeatmap', MD5],
+      ['leaderboard', 2, ['HD'], 50, {}],
+      ['leaderboard', 2, [], 50, { allowExpired: true }],
       ['cachedLeaderboard', 2, ['HD'], 50],
-      ['user', { userId: 3 }],
-      ['user', { username: 'Fixture Player' }],
-      ['userBest', 3, 10],
+      ['user', { userId: 3 }, {}],
+      ['user', { username: 'Made Up' }, { allowExpired: true, withinMs: 9 }],
+      ['userBest', 3, 10, {}],
+      ['userBest', 3, 10, { allowExpired: true }],
     ]);
     // The pictures are the store's, not the API's.
-    expect(pictures).toEqual(['https://a.ppy.sh/3']);
+    expect(pictures).toEqual([
+      [['https://a.ppy.sh/3'], undefined],
+      [[], 9],
+    ]);
   });
 });

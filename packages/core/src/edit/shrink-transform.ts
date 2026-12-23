@@ -10,7 +10,7 @@ import type { Animated, ClipTransform, ElementClip, Vec2 } from './edit-timeline
 import type { ElementLook } from './element-look.ts';
 import { TRANSFORM_LIMITS } from './limits.ts';
 import { cropOfWholeFrame, cropToFrame } from './shrink-crop.ts';
-import { SHRINK_SCALE, recentredRect, shrunkRect } from './shrink-frame.ts';
+import { SHRINK_SCALE, SHRUNK_FRAME, recentredRect, shrunkRect } from './shrink-frame.ts';
 
 export type ShrinkableElement = Readonly<
   ElementLook & Pick<ElementClip, 'id' | 'anchor' | 'transform'>
@@ -51,12 +51,26 @@ const centreOf = (rect: Readonly<LayoutRect>): Vec2 => [
   rect.y + rect.height / 2,
 ];
 
+/** Whether a style for vertical videos has its place over the picture that is made smaller. */
+function isOverPicture(box: Readonly<LayoutRect> | null): boolean {
+  return (
+    box !== null &&
+    box.y < SHRUNK_FRAME.y + SHRUNK_FRAME.height &&
+    box.y + box.height > SHRUNK_FRAME.y
+  );
+}
+
 export function shrunkElement<T extends ShrinkableElement>(
   clip: Readonly<T>,
   context: ShrinkContext,
 ): T {
   const { transform } = clip;
-  const copy: T & Pick<ElementClip, 'anchor' | 'transform'> = inVerticalStyle(clip, context.styles);
+  const vertical = inVerticalStyle(clip, context.styles);
+  const isClear =
+    vertical.styleId === clip.styleId || !isOverPicture(context.verticalBoxOf(vertical));
+  const copy: T & Pick<ElementClip, 'anchor' | 'transform'> = isClear
+    ? vertical
+    : (copyData(clip) as T);
   copy.anchor = 'center';
   const position = shrunkOffset(transform.position);
   if (copy.styleId !== clip.styleId) {

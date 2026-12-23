@@ -13,9 +13,12 @@ import type {
   GameFrame,
   GameInput,
   HitSoundInfo,
+  HitWindows,
+  KeyFrame,
   OsuScore,
   ProcessedBeatmap,
   RuleSet,
+  Value,
   WidgetSources,
 } from '@ord/core';
 import {
@@ -26,6 +29,7 @@ import {
 } from '../src/playback/session.ts';
 import type { SessionHitSounds, SessionMusic, SessionOptions } from '../src/playback/session.ts';
 import { playStartTime } from '../src/playback/start-time.ts';
+import { readPackValues } from '../src/render/pack/pack-values.ts';
 import { WidgetFeed } from '../src/playback/widget-sources.ts';
 import type { HudState, RenderFrame } from '../src/render/types.ts';
 import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
@@ -35,6 +39,8 @@ import { CIRCLE, SLIDER, SPINNER, makeMap } from './play-helpers.ts';
  * the slider's head, three ticks, two repeats and tail, and the spinner.
  */
 const MAX_COMBO = 1 + (1 + 3 + 2 + 1) + 1;
+
+const WINDOWS: HitWindows = { hit300: 40, hit100: 80, hit50: 120, missAfter: 130 };
 
 /**
  * A music clock the test moves by hand. Its context time is `CONTEXT_ORIGIN`
@@ -193,6 +199,8 @@ interface SetupOptions {
   readonly inputs?: readonly GameInput[];
   /** The frames played instead of `inputs`'. */
   readonly frames?: GameFrame[];
+  /** The keys the overlay shows; the frames' own when left out. */
+  readonly keyFrames?: readonly KeyFrame[];
   readonly mods?: readonly AppliedMod[];
   /** Default: stable's rules for `mods`. */
   readonly rules?: RuleSet;
@@ -222,7 +230,7 @@ function setup(options: SetupOptions = {}) {
   const session = new PlaybackSession({
     beatmap,
     frames,
-    keyFrames: autoKeyFrames(frames),
+    keyFrames: options.keyFrames ?? autoKeyFrames(frames),
     createGame: () => createGame(beatmap, rules ? { rules } : { mods }),
     introStart,
     renderer,
@@ -455,6 +463,26 @@ describe('the HUD widgets of a session', () => {
     // Errors 20 and -30: mean -5, deviation 25.
     expect(end.hitError.unstableRate).toBeCloseTo(250, 10);
     expect(end.keys).toMatchObject({ labels: ['K1', 'K2'], down: [false, false], counts: [1, 1] });
+  });
+
+  it('gives a style pack the four keys of a play that used them all, each with its press', () => {
+    const none = { k1: false, k2: false, m1: false, m2: false };
+    const keyFrames = (['k1', 'k2', 'm1', 'm2'] as const).flatMap((button, at) => [
+      { ...none, time: 1000 + 100 * at, [button]: true },
+      { ...none, time: 1050 + 100 * at },
+    ]);
+    const { session, run, renderer } = setup({ inputs, mods, keyFrames });
+    session.start(-1000);
+    run(1600);
+    const values = new Map<string, Value>();
+    const names = ['keys.used', 'keys.usedPresses'];
+    readPackValues(values, names, renderer.last!.hud, WINDOWS, 1600, null);
+    expect(values.get('keys.used')).toMatchObject(
+      ['K1', 'K2', 'M1', 'M2'].map((label, at) => ({ key: at + 1, label })),
+    );
+    expect(values.get('keys.usedPresses')).toMatchObject(
+      [1, 2, 3, 4].map((lane, at) => ({ lane, beatmapStart: 1000 + 100 * at })),
+    );
   });
 
   it('shows the same at a time whether played or moved there', () => {

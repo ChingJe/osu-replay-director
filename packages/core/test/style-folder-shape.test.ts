@@ -171,7 +171,7 @@ describe('the shape in layout.json', () => {
 });
 
 describe('the playfield in layout.json', () => {
-  const playfield = { x: 80, y: 446, width: 920, height: 690 };
+  const playfield = { x: 108, y: 467, width: 864, height: 648 };
 
   it('is there for a vertical look that places it, and refused in any other', () => {
     const made = newFolder('arc-vertical');
@@ -191,10 +191,10 @@ describe('the playfield in layout.json', () => {
     refused({ playfield: null, shape: 'vertical' });
   });
 
-  it.each([200, 688.9, 691.1])('is refused by name when it is not 4:3 (920 by %d)', (height) => {
+  it.each([200, 646.9, 649.1])('is refused by name when it is not 4:3 (864 by %d)', (height) => {
     const layout = { ...layoutOf(), shape: 'vertical', playfield: { ...playfield, height } };
     expect(readLayoutFile(layout).problems).toEqual([
-      { path: 'playfield', message: expect.stringMatching(/^must be 4:3, .*height of 690/) },
+      { path: 'playfield', message: expect.stringMatching(/^must be 4:3, .*height of 648/) },
     ]);
   });
 

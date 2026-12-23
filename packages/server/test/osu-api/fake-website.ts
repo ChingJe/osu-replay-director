@@ -163,9 +163,14 @@ export interface ClientSetup {
 /** A client of the fake website, connected unless `stored` is null. */
 export function setupClient(
   cacheFolder: string,
-  options: { stored?: OsuApiCredentials | null; available?: boolean } = {},
+  options: {
+    stored?: OsuApiCredentials | null;
+    available?: boolean;
+    cache?: (now: () => number) => ApiCache;
+    clock?: FakeClock;
+  } = {},
 ): ClientSetup {
-  const clock = new FakeClock();
+  const clock = options.clock ?? new FakeClock();
   const website = new FakeWebsite();
   const stored =
     options.stored === undefined ? { clientId: CLIENT_ID, clientSecret: SECRET } : options.stored;
@@ -176,7 +181,7 @@ export function setupClient(
     now: clock.now,
     sleep: clock.sleep,
   });
-  const cache = new ApiCache({ folder: cacheFolder, now: clock.now });
+  const cache = options.cache?.(clock.now) ?? new ApiCache({ folder: cacheFolder, now: clock.now });
   const logs: string[] = [];
   const client = new OsuApiClient({
     credentials: store,
@@ -184,6 +189,7 @@ export function setupClient(
     limiter,
     fetch: website.fetch,
     now: clock.now,
+    sleep: clock.sleep,
     log: (message) => logs.push(message),
     baseUrl: BASE_URL,
   });

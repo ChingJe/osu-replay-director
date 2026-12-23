@@ -135,9 +135,8 @@ export class Picture implements FrameOwner {
     this.loaded = this.load(decoder);
   }
 
-  /** The frame shown last; null before any. */
-  get shownFrame(): number | null {
-    return this.shown;
+  shows(index: number): boolean {
+    return this.shown === index;
   }
 
   private async load(decoder: PictureDecoder): Promise<void> {
@@ -282,8 +281,9 @@ function unusable(asset: AssetRef, media: Picture | VideoClip): string | null {
   return null;
 }
 
-/** One frame an element shows: the file, whether the element loops it, and the file time. */
+/** One frame a clip shows: the clip, its file, whether it loops it, and the file time. */
 export interface MediaNeed {
+  readonly clip: string;
   readonly file: string;
   readonly loop: boolean;
   readonly time: number;
@@ -505,6 +505,16 @@ export class AssetMedia {
   }
 
   /**
+   * The next picture shows `needs` and nothing else: what each clip shows of a video, and the
+   * decoders its clips have, follow from it (see `VideoClip.onScreen`).
+   */
+  onScreen(needs: readonly MediaNeed[]): void {
+    for (const video of this.videos.values()) {
+      video.onScreen(needs.filter((need) => need.file === video.sha256));
+    }
+  }
+
+  /**
    * Decodes the frames the elements show: each need names a file (a picture's or a video's
    * SHA-256), whether the element loops it, and the file time it shows. Only those frames are
    * decoded and kept, until the next call, whatever the budget: a file no element of the frame
@@ -514,7 +524,7 @@ export class AssetMedia {
   async prepare(needs: readonly MediaNeed[]): Promise<void> {
     type Wanted<T> = { owner: T; loop: boolean; time: number };
     const pictures: Wanted<Picture>[] = [];
-    const videos: Wanted<VideoClip>[] = [];
+    const videos: (Wanted<VideoClip> & { clip: string })[] = [];
     for (const need of needs) {
       const picture = this.pictures.get(need.file);
       if (picture !== undefined && (picture.status === 'ready' || picture.status === 'failed')) {
@@ -526,7 +536,7 @@ export class AssetMedia {
         (video.status === 'ready' || video.status === 'failed') &&
         video.users.has(need.loop)
       ) {
-        videos.push({ owner: video, loop: need.loop, time: need.time });
+        videos.push({ owner: video, loop: need.loop, time: need.time, clip: need.clip });
       }
     }
     // The pages of the videos' indexes that tell which frames the times show.
@@ -549,9 +559,9 @@ export class AssetMedia {
     }
     // The videos decode on their own decoders, so the files of a frame are decoded side by side.
     await Promise.all(
-      videos.map(async ({ owner, loop, time }) => {
+      videos.map(async ({ owner, loop, time, clip }) => {
         try {
-          await owner.prepare(time, loop);
+          await owner.prepare(time, loop, clip);
         } catch (error) {
           throw failed(owner.sha256, 'video', error);
         }

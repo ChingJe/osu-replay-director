@@ -19,7 +19,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { parseBeatmap, processBeatmap } from '../packages/core/src/index.ts';
 import type { OsuBeatmap, OsuLeaderboard } from '../packages/core/src/index.ts';
 import { md5Hex } from '../test-support/hashes.ts';
-import { siteBeatmap, siteLeaderboard } from '../test-support/site-leaderboard.ts';
+import {
+  SITE_LEADERBOARD_NAMES,
+  siteBeatmap,
+  siteLeaderboard,
+} from '../test-support/site-leaderboard.ts';
 import { checkSiteMapArchives, readArchiveFile, readSiteMaps } from '../test-support/site-maps.ts';
 import type { SiteMap, SiteMapChoice, SiteMaps } from '../test-support/site-maps.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
@@ -118,13 +122,16 @@ async function playedOnline(sets: SiteMaps): Promise<FakeOnline> {
     maxCombo: beatmap.maxCombo,
     stars: difficulty.stars,
   };
-  return { beatmap: siteBeatmap(facts), leaderboard: siteLeaderboard(facts, calendarNow()) };
+  const now = calendarNow();
+  return { beatmap: siteBeatmap(facts), leaderboard: siteLeaderboard(facts, now), now };
 }
 
 /** What the fake website knows: the played beatmap and its leaderboard (see `site-leaderboard.ts`). */
 interface FakeOnline {
   beatmap: OsuBeatmap;
   leaderboard: OsuLeaderboard;
+  /** When everything was fetched and the connection checked, by the calendar. */
+  now: number;
 }
 
 /**
@@ -146,7 +153,7 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
       requestsLastMinute: clientId === null ? 0 : 3,
       requestsPerMinute: 30,
       keychain: 'the system keychain',
-      checkedAt: clientId === null ? null : calendarNow(),
+      checkedAt: clientId === null ? null : known.now,
     });
     /** The leaderboard rows with exactly the mods asked for, at most `limit`. */
     const leaderboardFor = (request: { beatmapId: number; mods: string[]; limit: number }) => {
@@ -164,6 +171,10 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
         .slice(0, request.limit);
       return { ...known.leaderboard, mods: request.mods, scores };
     };
+    const answered = (value: unknown) => ({
+      ok: true,
+      value: { value, fetchedAt: known.now, expired: null },
+    });
     handlers.set('ord:invoke', async (event, channel, request) => {
       switch (String(channel)) {
         // The update check is answered with "no update" and never asks GitHub: no banner shows.
@@ -188,6 +199,10 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
           clientId = null;
           return { ok: true, value: status() };
         case 'osuApi.beatmap':
+          return answered(
+            (request as { md5: string }).md5 === known.beatmap.md5 ? known.beatmap : null,
+          );
+        case 'osuApi.cachedBeatmap':
           return {
             ok: true,
             value: (request as { md5: string }).md5 === known.beatmap.md5 ? known.beatmap : null,
@@ -203,11 +218,11 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
           );
           return board === null
             ? { ok: false, error: { code: 'NOT_FOUND', message: 'Nothing found.' } }
-            : { ok: true, value: board };
+            : answered(board);
         }
         // No player has a picture: the app draws its letter tiles.
         case 'osuApi.pictures':
-          return { ok: true, value: (request as { urls: string[] }).urls.map(() => null) };
+          return { ok: true, value: (request as { urls: string[] }).urls.map(() => false) };
         default:
           // Every other data channel is refused; none reaches the real handler.
           if (String(channel).startsWith('osuApi.')) {
@@ -497,6 +512,12 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     // combo number pop for a moment).
     for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
     for (let i = 0; i < 17; i++) await page.keyboard.press('Period');
+    await waitForPlayback(
+      page,
+      ({ widgets }) =>
+        widgets?.leaderboard?.rows.some((row) => SITE_LEADERBOARD_NAMES.includes(row.username)) ===
+        true,
+    );
     await settle(['.playback-stage canvas']);
     await save('playback-overview');
   };

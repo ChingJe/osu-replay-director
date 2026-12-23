@@ -1,0 +1,185 @@
+## normal
+group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
+  group#known 0,0 288x56
+    group#panel 0,0 288x56
+      rect#rule 0,0 288x1 fill #f2efe8@0.45
+      group#ur 12,0 288x0
+        text#ur-label 0,15.76 0x0 "UR" body 12 w500 left/middle #f2efe8@0.62
+        text#ur-value 24.8,14 0x0 "137.72" numbers 20 w300 left/middle #f2efe8
+      text#mean 276,15.5 0x0 "+3.4 MS" body 12 w500 right/middle #f2efe8@0.62
+    rect#line 12,28.5 264x1 fill #f2efe8@0.25
+    rect#tick-50-early 12,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-early 55.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-early 99.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-late 187.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-late 231.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-50-late 275,26 1x6 fill #f2efe8@0.62
+    group#marks 0,0 0x0
+      rect 77,24 2x10 fill #f2efe8
+      rect 115.5,24 2x10 fill #f2efe8 opacity 0.9
+      rect 137.5,24 2x10 fill #f2efe8 opacity 0.8
+      rect 143,24 2x10 fill #f2efe8 opacity 0.7
+      rect 156.2,24 2x10 fill #f2efe8 opacity 0.6
+      rect 179.3,24 2x10 fill #f2efe8 opacity 0.5
+      rect 220,24 2x10 fill #f2efe8 opacity 0.4
+      rect 247.5,24 2x10 fill #f2efe8 opacity 0.3
+    rect#mean-tick 146.24,22 3x14 fill #ff4f1f
+
+## low-health
+group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
+  group#known 0,0 288x56
+    group#panel 0,0 288x56
+      rect#rule 0,0 288x1 fill #f2efe8@0.45
+      group#ur 12,0 288x0
+        text#ur-label 0,15.76 0x0 "UR" body 12 w500 left/middle #f2efe8@0.62
+        text#ur-value 24.8,14 0x0 "137.72" numbers 20 w300 left/middle #f2efe8
+      text#mean 276,15.5 0x0 "+3.4 MS" body 12 w500 right/middle #f2efe8@0.62
+    rect#line 12,28.5 264x1 fill #f2efe8@0.25
+    rect#tick-50-early 12,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-early 55.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-early 99.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-late 187.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-late 231.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-50-late 275,26 1x6 fill #f2efe8@0.62
+    group#marks 0,0 0x0
+      rect 77,24 2x10 fill #f2efe8
+      rect 115.5,24 2x10 fill #f2efe8 opacity 0.9
+      rect 137.5,24 2x10 fill #f2efe8 opacity 0.8
+      rect 143,24 2x10 fill #f2efe8 opacity 0.7
+      rect 156.2,24 2x10 fill #f2efe8 opacity 0.6
+      rect 179.3,24 2x10 fill #f2efe8 opacity 0.5
+      rect 220,24 2x10 fill #f2efe8 opacity 0.4
+      rect 247.5,24 2x10 fill #f2efe8 opacity 0.3
+    rect#mean-tick 146.24,22 3x14 fill #ff4f1f
+
+## after-break
+group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
+  group#known 0,0 288x56
+    group#panel 0,0 288x56
+      rect#rule 0,0 288x1 fill #f2efe8@0.45
+      group#ur 12,0 288x0
+        text#ur-label 0,15.76 0x0 "UR" body 12 w500 left/middle #f2efe8@0.62
+        text#ur-value 24.8,14 0x0 "137.72" numbers 20 w300 left/middle #f2efe8
+      text#mean 276,15.5 0x0 "+3.4 MS" body 12 w500 right/middle #f2efe8@0.62
+    rect#line 12,28.5 264x1 fill #f2efe8@0.25
+    rect#tick-50-early 12,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-early 55.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-early 99.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-late 187.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-late 231.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-50-late 275,26 1x6 fill #f2efe8@0.62
+    group#marks 0,0 0x0
+      rect 77,24 2x10 fill #f2efe8
+      rect 115.5,24 2x10 fill #f2efe8 opacity 0.9
+      rect 137.5,24 2x10 fill #f2efe8 opacity 0.8
+      rect 143,24 2x10 fill #f2efe8 opacity 0.7
+      rect 156.2,24 2x10 fill #f2efe8 opacity 0.6
+      rect 179.3,24 2x10 fill #f2efe8 opacity 0.5
+      rect 220,24 2x10 fill #f2efe8 opacity 0.4
+      rect 247.5,24 2x10 fill #f2efe8 opacity 0.3
+    rect#mean-tick 146.24,22 3x14 fill #ff4f1f
+
+## kiai-beat
+group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
+  group#known 0,0 288x56
+    group#panel 0,0 288x56
+      rect#rule 0,0 288x1 fill #f2efe8@0.45
+      group#ur 12,0 288x0
+        text#ur-label 0,15.76 0x0 "UR" body 12 w500 left/middle #f2efe8@0.62
+        text#ur-value 24.8,14 0x0 "137.72" numbers 20 w300 left/middle #f2efe8
+      text#mean 276,15.5 0x0 "+3.4 MS" body 12 w500 right/middle #f2efe8@0.62
+    rect#line 12,28.5 264x1 fill #f2efe8@0.25
+    rect#tick-50-early 12,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-early 55.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-early 99.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-late 187.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-late 231.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-50-late 275,26 1x6 fill #f2efe8@0.62
+    group#marks 0,0 0x0
+      rect 77,24 2x10 fill #f2efe8
+      rect 115.5,24 2x10 fill #f2efe8 opacity 0.9
+      rect 137.5,24 2x10 fill #f2efe8 opacity 0.8
+      rect 143,24 2x10 fill #f2efe8 opacity 0.7
+      rect 156.2,24 2x10 fill #f2efe8 opacity 0.6
+      rect 179.3,24 2x10 fill #f2efe8 opacity 0.5
+      rect 220,24 2x10 fill #f2efe8 opacity 0.4
+      rect 247.5,24 2x10 fill #f2efe8 opacity 0.3
+    rect#mean-tick 146.24,22 3x14 fill #ff4f1f
+
+## no-api
+group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
+  group#known 0,0 288x56
+    group#panel 0,0 288x56
+      rect#rule 0,0 288x1 fill #f2efe8@0.45
+      group#ur 12,0 288x0
+        text#ur-label 0,15.76 0x0 "UR" body 12 w500 left/middle #f2efe8@0.62
+        text#ur-value 24.8,14 0x0 "137.72" numbers 20 w300 left/middle #f2efe8
+      text#mean 276,15.5 0x0 "+3.4 MS" body 12 w500 right/middle #f2efe8@0.62
+    rect#line 12,28.5 264x1 fill #f2efe8@0.25
+    rect#tick-50-early 12,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-early 55.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-early 99.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-late 187.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-late 231.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-50-late 275,26 1x6 fill #f2efe8@0.62
+    group#marks 0,0 0x0
+      rect 77,24 2x10 fill #f2efe8
+      rect 115.5,24 2x10 fill #f2efe8 opacity 0.9
+      rect 137.5,24 2x10 fill #f2efe8 opacity 0.8
+      rect 143,24 2x10 fill #f2efe8 opacity 0.7
+      rect 156.2,24 2x10 fill #f2efe8 opacity 0.6
+      rect 179.3,24 2x10 fill #f2efe8 opacity 0.5
+      rect 220,24 2x10 fill #f2efe8 opacity 0.4
+      rect 247.5,24 2x10 fill #f2efe8 opacity 0.3
+    rect#mean-tick 146.24,22 3x14 fill #ff4f1f
+
+## no-performance
+group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
+  group#known 0,0 288x56
+    group#panel 0,0 288x56
+      rect#rule 0,0 288x1 fill #f2efe8@0.45
+      group#ur 12,0 288x0
+        text#ur-label 0,15.76 0x0 "UR" body 12 w500 left/middle #f2efe8@0.62
+        text#ur-value 24.8,14 0x0 "137.72" numbers 20 w300 left/middle #f2efe8
+      text#mean 276,15.5 0x0 "+3.4 MS" body 12 w500 right/middle #f2efe8@0.62
+    rect#line 12,28.5 264x1 fill #f2efe8@0.25
+    rect#tick-50-early 12,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-early 55.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-early 99.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-300-late 187.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-100-late 231.5,26 1x6 fill #f2efe8@0.62
+    rect#tick-50-late 275,26 1x6 fill #f2efe8@0.62
+    group#marks 0,0 0x0
+      rect 77,24 2x10 fill #f2efe8
+      rect 115.5,24 2x10 fill #f2efe8 opacity 0.9
+      rect 137.5,24 2x10 fill #f2efe8 opacity 0.8
+      rect 143,24 2x10 fill #f2efe8 opacity 0.7
+      rect 156.2,24 2x10 fill #f2efe8 opacity 0.6
+      rect 179.3,24 2x10 fill #f2efe8 opacity 0.5
+      rect 220,24 2x10 fill #f2efe8 opacity 0.4
+      rect 247.5,24 2x10 fill #f2efe8 opacity 0.3
+    rect#mean-tick 146.24,22 3x14 fill #ff4f1f
+
+## panel-off
+group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
+  group#known 0,0 288x56
+    group#ur-free 0,0 288x0
+      text#ur-free-label 101.6,11.76 0x0 "UR" body 12 w500 left/middle #f2efe8@0.62
+      text#ur-free-value 126.4,10 0x0 "137.72" numbers 20 w300 left/middle #f2efe8
+    rect#line 0,27.5 288x1 fill #f2efe8@0.25
+    rect#tick-50-early 0,24 1x8 fill #f2efe8@0.62
+    rect#tick-100-early 47.5,24 1x8 fill #f2efe8@0.62
+    rect#tick-300-early 95.5,24 1x8 fill #f2efe8@0.62
+    rect#tick-300-late 191.5,24 1x8 fill #f2efe8@0.62
+    rect#tick-100-late 239.5,24 1x8 fill #f2efe8@0.62
+    rect#tick-50-late 287,24 1x8 fill #f2efe8@0.62
+    group#marks 0,0 0x0
+      rect 71,22 2x12 fill #f2efe8
+      rect 113,22 2x12 fill #f2efe8 opacity 0.9
+      rect 137,22 2x12 fill #f2efe8 opacity 0.8
+      rect 143,22 2x12 fill #f2efe8 opacity 0.7
+      rect 157.4,22 2x12 fill #f2efe8 opacity 0.6
+      rect 182.6,22 2x12 fill #f2efe8 opacity 0.5
+      rect 227,22 2x12 fill #f2efe8 opacity 0.4
+      rect 257,22 2x12 fill #f2efe8 opacity 0.3
+    rect#mean-tick 146.58,20 3x16 fill #ff4f1f

@@ -130,7 +130,7 @@ describe('a worker that cannot decode', () => {
     expect(video.status).toBe('ready');
     expect(made).toEqual(['worker', 'page']);
     // A decoder closed for memory is opened again in the page, too.
-    await until(() => video.releaseDecoder());
+    await until(() => media.releaseDecoders() === 1);
     await until(() => shown(20) === '20');
     expect(made).toEqual(['worker', 'page', 'page']);
     media.releaseVideo(video, false);

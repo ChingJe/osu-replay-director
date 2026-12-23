@@ -32,8 +32,7 @@ vi.mock('../src/export/export-play.ts', () => ({
   exportPlayFacts: () => ({}),
 }));
 vi.mock('../src/export/scene-play.ts', () => ({ playSceneInput: () => ({}) }));
-vi.mock('../src/playback/widget-sources.ts', () => ({
-  INCOMPLETE_LEADERBOARD_MESSAGE: '',
+vi.mock('../src/playback/widget-load.ts', () => ({
   loadWidgetSources: async () => ({ avatars: [] }),
 }));
 vi.mock('../src/scenes/build-scene-data.ts', () => ({

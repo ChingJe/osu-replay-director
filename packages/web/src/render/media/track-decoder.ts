@@ -94,7 +94,7 @@ export type CodecFactory = (callbacks: {
 }) => FrameCodec;
 
 /** How many frames past the one asked for are fed at a time. */
-const LOOKAHEAD = 4;
+export const LOOKAHEAD = 4;
 
 /** The most samples fed to the decoder at once (a group of pictures may be thousands long). */
 const FEED_SAMPLES = 64;

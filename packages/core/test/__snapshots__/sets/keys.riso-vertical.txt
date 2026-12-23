@@ -1,0 +1,119 @@
+## normal
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      rect#press-bar 6,0 38x294 fill #ff3d8b
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #1d1b18
+    text#name 25,367.5 0x0 "K1" numbers 28 w700 center/baseline #eee5d3
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #ba2d66
+    text#name 25,367.5 0x0 "K2" numbers 28 w700 center/baseline #eee5d3
+
+## low-health
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      rect#press-bar 6,0 38x294 fill #ff3d8b
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #1d1b18
+    text#name 25,367.5 0x0 "K1" numbers 28 w700 center/baseline #eee5d3
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #ba2d66
+    text#name 25,367.5 0x0 "K2" numbers 28 w700 center/baseline #eee5d3
+
+## after-break
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,0 0x0 opacity 0.93
+      rect#press-bar 6,0 38x294 fill #716c63
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #1d1b18
+    text#name 25,367.5 0x0 "K1" numbers 28 w700 center/baseline #eee5d3
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #ba2d66
+    text#name 25,367.5 0x0 "K2" numbers 28 w700 center/baseline #eee5d3
+
+## kiai-beat
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      rect#press-bar 6,0 38x294 fill #ff3d8b
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #1d1b18
+    text#name 25,367.5 0x0 "K1" numbers 28 w700 center/baseline #eee5d3
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #ba2d66
+    text#name 25,367.5 0x0 "K2" numbers 28 w700 center/baseline #eee5d3
+
+## no-api
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      rect#press-bar 6,0 38x294 fill #ff3d8b
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #1d1b18
+    text#name 25,367.5 0x0 "K1" numbers 28 w700 center/baseline #eee5d3
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #ba2d66
+    text#name 25,367.5 0x0 "K2" numbers 28 w700 center/baseline #eee5d3
+
+## no-performance
+group#tracks 0,0 0x0
+  group#tracks-lane 0,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+  group#tracks-lane 54,0 0x0
+    rect#track 0,0 50x336 fill #1d1b18
+    rect#track-line 0,0 50x4 fill #2f5bea
+group#trail 0,0 104x336 clip
+  group#presses 0,0 0x0
+    group#press 54,42 0x0
+      rect#press-bar 6,0 38x294 fill #ff3d8b
+group#keys 0,0 0x0
+  group#keys-lane 0,0 0x0
+    rect#key 0,340 50x35 fill #1d1b18
+    text#name 25,367.5 0x0 "K1" numbers 28 w700 center/baseline #eee5d3
+  group#keys-lane 54,0 0x0
+    rect#key 0,340 50x35 fill #ba2d66
+    text#name 25,367.5 0x0 "K2" numbers 28 w700 center/baseline #eee5d3

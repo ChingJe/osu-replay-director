@@ -1,235 +1,57 @@
 /**
- * Loads what the information widgets need about a play (`WidgetSources`): the pp of the play
- * (`pp.difficulty` and `pp.play` with `scoreSnapshots` of one run of the whole play), the
- * beatmap's tempo, and what the osu! website tells of the play (`online-play.ts`: the beatmap's
- * page and leaderboard, the player's profile, their pictures). Every part is optional: one that
- * fails or is unavailable (no helper, no API, offline) stays null (no pictures: empty) and the
- * playback goes on.
- *
- * The player asks the website when a playback is loaded (`feedWidgets`): the widgets show as
- * soon as the website's answers are in, with the players' initials, and the pictures replace
- * the initials as they arrive. The export draws from what its job kept of the website's answers
- * (`ExportJob.online`), so that both show the same and the export asks the website nothing.
+ * What the information widgets of a playback draw (`WidgetFeed`), loaded in the background and kept
+ * up to date with the boards the project asks for; an export draws from what its job kept of it.
  */
 
 import {
-  beatmapBpm,
   boardQueryKey,
   boardRows,
   clockRate,
   NO_CARD_PLACES,
-  fixedPlayTokens,
   isMd5Hex,
-  lastObjectEnd,
-  recordValues,
-  modsToken,
-  scoreSnapshots,
-  sliderBreaksUntilFail,
+  sameData,
   widgetFrameAt,
 } from '@ord/core';
 import type {
-  AppliedMod,
   AvatarRef,
-  Beatmap,
   BoardQuery,
   BoardRowEntry,
   CardPlaceJudge,
   ExportBoard,
-  ExportLocal,
   GameEvent,
   LeaderboardOrder,
   LeaderboardSource,
   LiveValues,
-  OrdBridge,
   OsuBeatmap,
-  OsuUser,
-  PlayIdentity,
-  PlayPerformance,
-  ProcessedBeatmap,
+  OsuLeaderboard,
+  OsuScore,
   Replay,
   RuleSet,
-  RulesClient,
-  TextValues,
   WidgetSources,
 } from '@ord/core';
 import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
-import { askApiUsable } from './api-usable.ts';
 import { watchLibraryReplays } from './library-replays.ts';
-import { askOnlineParts, askThrough, loadAvatars } from './online-play.ts';
-import type { Ask, OnlineParts } from './online-play.ts';
+import {
+  askOnlineParts,
+  askThrough,
+  loadAvatars,
+  loadTopPlays,
+  notingLost,
+  onlineReads,
+} from './online-play.ts';
+import type { Ask, OnlineParts, OnlinePlay, OnlineReads } from './online-play.ts';
 import { BoardPool } from './board-pool.ts';
-import type { BoardAsk } from './board-pool.ts';
+import type { LocalReplays } from './board-pool.ts';
+import { PlayWebsite, isWanting, valueIn } from './play-website.ts';
+import type { WebsiteRead } from './play-website.ts';
 import { everyBoard } from './project-boards.ts';
 import type { ProjectBoards } from './project-boards.ts';
 import { skinNames } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
-import { markedFailTime } from './timeline-markers.ts';
-
-/** Most snapshots `pp.play` takes in one request. */
-const MAX_SNAPSHOTS = 100_000;
-
-export interface WidgetSourceInput {
-  bridge: Pick<OrdBridge, 'invoke'>;
-  /** The difficulty in the library (for the pp channels). */
-  beatmapKey: { setId: string; md5: string };
-  parsed: Beatmap;
-  beatmap: ProcessedBeatmap;
-  client: RulesClient;
-  mods: readonly AppliedMod[];
-  clockRate: number;
-  introStart: number;
-  /** Every event of one run of the whole play (`recordPlay(...).events`). */
-  events: readonly GameEvent[];
-  /** The replay's player name; "Auto" for Auto (no online lookup then). */
-  playerName: string;
-  /**
-   * When the play was played, ms since 1970 (a replay's own date; Auto's, when its playback was
-   * loaded: `PlaybackSetup.playedAt`): the `{date}` of the text the user adds. Null when not
-   * known.
-   */
-  playedAt: number | null;
-  /**
-   * The zone that date is written in, minutes ahead of UTC (an export job's `utcOffset`); null:
-   * this computer's.
-   */
-  utcOffset: number | null;
-  /** The name of the skin the video is drawn with (the `{skin}` token). */
-  skinName: string;
-  /**
-   * The library's names of its skins by id (`skinNames`): the `{skin}` of a text is the name of
-   * the skin drawn at its moment. A skin it does not list writes nothing.
-   */
-  skinNames?: ReadonlyMap<string, string>;
-  /**
-   * What the website tells of the play (`askOnlineParts`, or an export job's `online`), which
-   * may still be coming: the pp are asked for meanwhile.
-   */
-  online: OnlineParts | Promise<OnlineParts>;
-  /**
-   * Whether to ask the pp calculator (`pp.difficulty`, `pp.play`); when false the pp, stars and
-   * strains stay null. True when absent.
-   */
-  performance?: boolean;
-  /** The website's leaderboards of the play: loaded (or kept by a job) by the caller, ranked here for the play. */
-  boards: BoardPool;
-}
-
-/** The play's total score at the end of the events, in its client's own units (the HUD's score). */
-function finalScore(events: readonly GameEvent[]): number | null {
-  return recordValues(events).scores.at(-1)?.value ?? null;
-}
-
-/**
- * Who the play is, for taking its own uploaded score off the leaderboard (see `RankedPlay`): its
- * player, its final pp (none for a play that failed, which the website gives none) and its mods.
- */
-function uploadedPlay(
-  player: Pick<OsuUser, 'userId'> | null,
-  performance: Pick<PlayPerformance, 'finalPp'> | null,
-  failedAt: number | null,
-  mods: readonly AppliedMod[],
-  client: RulesClient,
-  score: number | null,
-): PlayIdentity {
-  return {
-    userId: player?.userId ?? null,
-    pp: failedAt === null ? (performance?.finalPp ?? null) : null,
-    score: failedAt === null ? score : null,
-    mods: mods.map((mod) => mod.acronym),
-    client,
-  };
-}
-
-export async function loadWidgetSources(input: WidgetSourceInput): Promise<WidgetSources> {
-  const { beatmap } = input;
-  const ask = askThrough(input.bridge);
-  const mods = [...input.mods];
-  const key = { setId: input.beatmapKey.setId, md5: input.beatmapKey.md5 };
-  // Without the difficulty's MD5 nothing can be asked about it.
-  const known = isMd5Hex(key.md5);
-  const calculate = known && input.performance !== false;
-  const snapshots = calculate ? scoreSnapshots(input.events, beatmap, input.client, mods) : [];
-  const [difficulty, performance, online] = await Promise.all([
-    calculate ? ask('pp.difficulty', { beatmap: key, mods }) : Promise.resolve(null),
-    calculate && snapshots.length <= MAX_SNAPSHOTS
-      ? ask('pp.play', { beatmap: key, mods, snapshots })
-      : Promise.resolve(null),
-    input.online,
-  ]);
-  const objects = beatmap.hitObjects;
-  input.boards.setPlay({
-    client: input.client,
-    hasPp: performance !== null,
-    ...(online.player === null
-      ? {}
-      : { player: { userId: online.player.userId, name: input.playerName } }),
-    uploaded: uploadedPlay(
-      online.player,
-      performance,
-      markedFailTime(input.events),
-      mods,
-      input.client,
-      finalScore(input.events),
-    ),
-  });
-  return {
-    client: input.client,
-    mods,
-    clockRate: input.clockRate,
-    firstObjectTime: objects[0]?.time ?? 0,
-    lastObjectEnd: lastObjectEnd(objects),
-    introStart: input.introStart,
-    // The file's times, moved as the beatmap's objects are (old formats are 24 ms late).
-    bpm: beatmapBpm(input.parsed.timingPoints).map(({ time, value }) => ({
-      time: time + beatmap.timeOffset,
-      value,
-    })),
-    difficulty,
-    performance,
-    boards: input.boards.lookup,
-    player: online.player,
-    playerName: input.playerName,
-    avatars: online.avatars.map((avatar) => ({ ...avatar })),
-    // The page of the beatmap when the `.osu` does not say: the website's.
-    playText: playText(input, online.beatmap),
-    ...(input.skinNames === undefined ? {} : { skinNames: input.skinNames }),
-    markedFailTime: markedFailTime(input.events),
-    sliderBreakTimes: sliderBreaksUntilFail(input.events)
-      .map((info) => info.time)
-      .sort((a, b) => a - b),
-  };
-}
-
-/**
- * The text tokens fixed for the play: the beatmap's metadata, the player, the mods, the date, the
- * skin and the beatmap's page (by its `.osu`'s ids, else by `online`, the website's beatmap).
- */
-function playText(
-  input: Pick<
-    WidgetSourceInput,
-    'parsed' | 'playerName' | 'mods' | 'playedAt' | 'utcOffset' | 'skinName'
-  >,
-  online: OsuBeatmap | null,
-): TextValues {
-  const { metadata } = input.parsed;
-  return {
-    player: input.playerName,
-    artist: metadata.artist,
-    title: metadata.title,
-    diff: metadata.version,
-    mapper: metadata.creator,
-    mods: modsToken(input.mods),
-    ...fixedPlayTokens({
-      playedAt: input.playedAt,
-      utcOffset: input.utcOffset,
-      skin: input.skinName,
-      ids: metadata,
-      online,
-    }),
-  };
-}
+import { loadPlayValues, rankedPlay, widgetSources, withWebsite } from './widget-load.ts';
+import type { PlayValues, WidgetPlayInput } from './widget-load.ts';
 
 /** The boards `queries` name as one text, whatever their order. */
 function queryKeys(queries: readonly Readonly<BoardQuery>[]): string {
@@ -240,14 +62,30 @@ function queryKeys(queries: readonly Readonly<BoardQuery>[]): string {
 export const INCOMPLETE_LEADERBOARD_MESSAGE =
   'The leaderboard is incomplete: some of its requests to the osu! website failed.';
 
+export interface FeedReads extends OnlineReads {
+  /** Of each request of the boards asked for; null for one that is not answered yet. */
+  readonly boards: readonly (WebsiteRead<OsuLeaderboard> | null)[];
+}
+
+/** What a playback has of its play whatever the website tells: what a job of it is made of. */
+export interface OwnPlay {
+  readonly asked: OnlinePlay;
+  readonly input: WidgetPlayInput;
+  readonly values: PlayValues;
+  readonly local: LocalReplays | null;
+  readonly judgeCards?: ((data: CardPlacesData) => CardPlaceJudge | undefined) | undefined;
+}
+
 /** What the feed needs of the play to rank the boards again and to show them. */
 interface FeedPlay {
   readonly pool: BoardPool;
+  readonly asked: OnlinePlay;
+  readonly input: WidgetPlayInput;
   /**
-   * Works out whether a card draws the play's place from the play's data (once; the same answer
-   * after); absent when it cannot be worked out (the boards of every card are then asked for).
+   * Works out whether a card draws the play's place from the play's data; absent when it cannot
+   * be worked out (the boards of every card are then asked for).
    */
-  readonly judgeCards?: (() => Promise<CardPlaceJudge | undefined>) | undefined;
+  readonly judgeCards?: ((data: CardPlacesData) => CardPlaceJudge | undefined) | undefined;
 }
 
 /**
@@ -288,14 +126,27 @@ export class WidgetFeed {
    */
   async judgeCards(): Promise<CardPlaceJudge | undefined> {
     await this.settled;
-    if (this.cardJudge === undefined) this.cardJudge = await this.play?.judgeCards?.();
+    this.cardJudge ??= this.judged();
     return this.cardJudge;
   }
+
+  private judged(): CardPlaceJudge | undefined {
+    const { sources, online } = this;
+    return sources === null || online === null
+      ? undefined
+      : this.play?.judgeCards?.({ sources, online });
+  }
+  /** The play as the program has it, whatever the website tells; null when it could not be made. */
+  readonly own: Promise<OwnPlay | null>;
+  private takeOwn: (own: OwnPlay | null) => void = () => {};
   /** Resolves once the website's answers and the pictures are in, or could not be had. */
   readonly settled: Promise<void>;
   private done = false;
   private finish = () => {};
   private ask: Ask | null = null;
+  readonly lostPictures = new Set<string>();
+  /** What the scenes were given last; undefined while they asked for none. */
+  private givenTopPlays: readonly OsuScore[] | null | undefined;
   /** The API cache the pictures were downloaded into (`apiCacheGeneration`). */
   private generation = apiCacheGeneration();
   /** The pictures being downloaded again for `generation`, which callers meanwhile wait for. */
@@ -306,6 +157,10 @@ export class WidgetFeed {
    */
   private pictures: Promise<void> | null = null;
   private play: FeedPlay | null = null;
+  private asker: PlayWebsite | null = null;
+  private wanted: ProjectBoards | BoardsFor = { clips: [], thumbnail: [] };
+  /** Changes of what the scenes draw that are not the boards'. */
+  private otherChanges = 0;
   /** The boards the pictures were last asked for: the clips' and the thumbnail's. */
   private pictured: readonly Readonly<BoardQuery>[] = [];
   /** Of those, the clips' (`BoardPool.setMatched`). */
@@ -315,6 +170,7 @@ export class WidgetFeed {
   /** The boards the user was told are incomplete last; empty once none is. */
   private noticed = '';
   private readonly boardListeners = new Set<() => void>();
+  private readonly readListeners = new Set<() => void>();
   private stopWatchingPool = () => {};
 
   /** `notice` is told what the user should know of the leaderboards (one lists less than it should). */
@@ -323,6 +179,21 @@ export class WidgetFeed {
     this.settled = new Promise((resolve) => {
       this.finish = resolve;
     });
+    this.own = new Promise((resolve) => {
+      this.takeOwn = resolve;
+    });
+  }
+
+  get website(): PlayWebsite | null {
+    return this.asker;
+  }
+
+  askOf(website: PlayWebsite): void {
+    this.asker = website;
+  }
+
+  hasOwn(own: OwnPlay | null): void {
+    this.takeOwn(own);
   }
 
   /** Whether {@link settled} has resolved. */
@@ -353,9 +224,9 @@ export class WidgetFeed {
     this.difficulty = { setId: target.setId, filename: target.filename, md5 };
   }
 
-  /** Changes whenever the boards the sources give are made of other answers. */
+  /** Changes whenever the boards the sources give, or the scenes, are made of other answers. */
   get boardsVersion(): number {
-    return this.pool?.version ?? 0;
+    return (this.pool?.version ?? 0) + this.otherChanges;
   }
 
   /**
@@ -369,22 +240,35 @@ export class WidgetFeed {
   }
 
   /**
+   * Calls `listener` whenever {@link reads} says something else, be it only the date of a part or
+   * the reason it is missing. Returns the function that stops it.
+   */
+  onReadsChange(listener: () => void): () => void {
+    this.readListeners.add(listener);
+    return () => this.readListeners.delete(listener);
+  }
+
+  private tellReads(): void {
+    for (const listener of [...this.readListeners]) listener();
+  }
+
+  /**
    * What the website told of the play, once settled, with the pictures as they are kept at present:
    * downloaded again when the API cache was cleared since (which deleted them), so that a job
    * made of it names pictures that are there. With `queries` (the boards the clips currently ask
    * for) the clips' boards are the ones those queries name: it waits for a load that is running
    * and loads what is missing. The pictures of boards loaded later come after their scores on the screen,
-   * but are waited for here: a job names every picture.
+   * but are waited for here.
    */
-  async current(
-    queries?: readonly Readonly<BoardQuery>[],
-    ask?: BoardAsk,
-  ): Promise<OnlineParts | null> {
+  async current(queries?: readonly Readonly<BoardQuery>[]): Promise<OnlineParts | null> {
     await this.settled;
     // The thumbnail's boards stay in view with the clips', so their players' pictures are not let go.
-    if (queries !== undefined) await this.ensure({ clips: queries, thumbnail: this.pictured }, ask);
+    if (queries !== undefined) await this.ensure({ clips: queries, thumbnail: this.pictured });
     // A board shown meanwhile has pictures of its own to wait for.
-    while (this.pictures !== null) await this.pictures;
+    for (let last = null; this.pictures !== last && this.pictures !== null;) {
+      last = this.pictures;
+      await last;
+    }
     const generation = apiCacheGeneration();
     if (this.online !== null && this.ask !== null && generation !== this.generation) {
       // One download for every caller meanwhile: each gets the pictures as downloaded again.
@@ -435,15 +319,7 @@ export class WidgetFeed {
 
   /** The boards of `queries` as an export job keeps them (see {@link BoardPool.exported}). */
   exportedBoards(queries: readonly Readonly<BoardQuery>[]): ExportBoard[] {
-    return this.pool?.exported(queries) ?? [];
-  }
-
-  /**
-   * The library's replays the boards of `queries` list, as an export job keeps them; null when
-   * none lists them.
-   */
-  exportedLocal(queries: readonly Readonly<BoardQuery>[]): ExportLocal | null {
-    return this.pool?.exportedLocal(queries) ?? null;
+    return this.pool?.exported(queries, this.reads?.beatmap) ?? [];
   }
 
   /**
@@ -458,21 +334,45 @@ export class WidgetFeed {
       queries: readonly Readonly<BoardQuery>[];
       /** Of `queries`, the clips' boards: see `BoardPool.setMatched`. */
       matched: readonly Readonly<BoardQuery>[];
+      wanted: ProjectBoards | BoardsFor;
+      cardPlaces: CardPlaceJudge | undefined;
     },
   ): void {
     this.sources = sources;
     this.online = online;
-    this.ask = ask;
+    this.ask = this.noting(ask);
     this.play = play;
     this.pool = play.pool;
+    this.wanted = play.wanted;
+    this.cardJudge = play.cardPlaces;
     this.stopWatchingPool();
-    this.stopWatchingPool = play.pool.onChange(() => {
-      for (const listener of [...this.boardListeners]) listener();
-    });
+    this.stopWatchingPool = play.pool.onChange(() => this.tellListeners());
     this.pictured = play.queries;
     this.matched = play.matched;
     play.pool.setMatched(this.matched);
     this.tellIfIncomplete(play.queries);
+    this.website?.onAnswer(() => this.tellReads());
+    this.tellReads();
+  }
+
+  /** `ask`, whose pictures the scenes are made again with when one was lost before. */
+  noting(ask: Ask): Ask {
+    return notingLost(ask, this.lostPictures, () => this.scenesChanged());
+  }
+
+  private giveTopPlays(topPlays: readonly OsuScore[] | null): void {
+    const given = this.givenTopPlays;
+    this.givenTopPlays = topPlays;
+    if (given !== undefined && !sameData(given, topPlays)) this.scenesChanged();
+  }
+
+  private scenesChanged(): void {
+    this.otherChanges++;
+    this.tellListeners();
+  }
+
+  private tellListeners(): void {
+    for (const listener of [...this.boardListeners]) listener();
   }
 
   /** Tells the user of an incomplete board once: not again while the same boards are loaded again. */
@@ -506,10 +406,10 @@ export class WidgetFeed {
    * Whether {@link current} with `queries` has something to wait for: sources not in, a board to
    * load, or the pictures of the boards shown still coming.
    */
-  waitsFor(queries: readonly Readonly<BoardQuery>[], ask?: BoardAsk): boolean {
+  waitsFor(queries: readonly Readonly<BoardQuery>[]): boolean {
     if (!this.done) return true;
     if (this.pictures !== null) return true;
-    return this.play !== null && !this.play.pool.isLoaded(queries, ask);
+    return this.play !== null && !this.play.pool.isLoaded(queries);
   }
 
   /**
@@ -520,8 +420,9 @@ export class WidgetFeed {
    * (what it is given says which, or nothing when that cannot be told): the play's data is
    * needed to judge them, and only asked for when the cards ask for boards of their own.
    */
-  async ensure(wanted: ProjectBoards | BoardsFor, ask?: BoardAsk): Promise<void> {
+  async ensure(wanted: ProjectBoards | BoardsFor): Promise<void> {
     await this.settled;
+    if (typeof wanted === 'function') this.wanted = wanted;
     const apart = typeof wanted === 'function' ? await this.cardsOf(wanted) : wanted;
     const queries = everyBoard(apart);
     // Nothing was loaded (no API, no window): nothing to bring up to date.
@@ -535,10 +436,110 @@ export class WidgetFeed {
     this.pictured = queries;
     this.matched = apart.clips;
     pool.setMatched(apart.clips);
+    if (other) this.tellReads();
     const before = pool.version;
-    await pool.ensure(queries, ask);
+    await pool.ensure(queries);
     if (pool.version !== before || other) this.showBoards();
     this.tellIfIncomplete(queries);
+  }
+
+  /** The website's difficulty of the MD5 `md5`: the playback's, unless it did not know its own. */
+  async beatmapOf(md5: string): Promise<OsuBeatmap | null> {
+    if (this.play === null || md5 === this.play.asked.md5) return this.online?.beatmap ?? null;
+    return this.website === null
+      ? null
+      : valueIn(await this.website.have('osuApi.beatmap', { md5 }));
+  }
+
+  /** The player's best scores, asked for by the scenes alone; null when not had. */
+  async topPlays(): Promise<OsuScore[] | null> {
+    if (this.website === null || this.play === null) return null;
+    const topPlays = await loadTopPlays(this.website, this.online?.player ?? null);
+    this.giveTopPlays(topPlays);
+    return topPlays;
+  }
+
+  /** What became of what was asked of the website for the play; null while nothing was. */
+  get reads(): FeedReads | null {
+    if (this.website === null || this.play === null) return null;
+    const { asked, pool } = this.play;
+    return {
+      ...onlineReads(this.website, asked),
+      boards: this.pictured.flatMap((query) => pool.readsOf(query)),
+    };
+  }
+
+  get isWanting(): boolean {
+    if (this.reads === null) return false;
+    const { boards, ...parts } = this.reads;
+    return [...Object.values(parts), ...boards].some(isWanting);
+  }
+
+  /**
+   * Asks the website again for what it did not give, or gave only an expired answer of, at once
+   * and however short ago that was, and shows what came. Nothing is asked for what is fresh.
+   */
+  async askAgain(): Promise<void> {
+    await this.settled;
+    await this.showNewer(async (website, { asked, pool }) => {
+      const { topPlays } = onlineReads(website, asked);
+      website.forgetTries();
+      await Promise.all([
+        askOnlineParts(website, asked),
+        pool.ensure(this.pictured),
+        topPlays === null ? null : this.topPlays(),
+      ]);
+    });
+  }
+
+  /** Shows what a job of the play was told (`PlayWebsite.forJob`), so that nothing of it is asked again. */
+  async take(job: PlayWebsite): Promise<void> {
+    await this.settled;
+    await this.showNewer((website) => website.take(job));
+  }
+
+  shows(told: Pick<OnlineParts, 'beatmap' | 'player'>): boolean {
+    const { online } = this;
+    return (
+      online !== null &&
+      sameData(online.beatmap, told.beatmap) &&
+      sameData(online.player, told.player)
+    );
+  }
+
+  private async showNewer(
+    ask: (website: PlayWebsite, play: FeedPlay) => void | Promise<void>,
+  ): Promise<void> {
+    const { website } = this;
+    if (website === null || this.play === null) return;
+    const { asked, pool } = this.play;
+    const { version } = pool;
+    await ask(website, this.play);
+    this.adopt();
+    this.giveTopPlays(valueIn(onlineReads(website, asked).topPlays));
+    if (pool.version !== version) this.showBoards();
+    // A difficulty known only now has boards to ask for, and the cards may draw their place now.
+    await this.ensure(this.wanted);
+  }
+
+  /** Draws from what the website tells of the difficulty and the player now. */
+  private adopt(): void {
+    if (this.website === null || this.play === null) return;
+    if (this.sources === null || this.online === null) return;
+    const { pool, input, asked } = this.play;
+    const reads = onlineReads(this.website, asked);
+    const beatmap = valueIn(reads.beatmap);
+    const player = valueIn(reads.player);
+    const other = !sameData(beatmap, this.online.beatmap);
+    if (!other && sameData(player, this.online.player)) return;
+    this.online = { ...this.online, beatmap, player };
+    this.sources = withWebsite(this.sources, input, this.online);
+    if (this.cardJudge !== undefined) this.cardJudge = this.judged();
+    if (other) {
+      pool.setBeatmap(beatmap);
+      this.tellReads();
+    }
+    pool.setPlay(rankedPlay(input, this.sources.performance, player));
   }
 
   /**
@@ -592,6 +593,7 @@ export class WidgetFeed {
   }
 
   settle(): void {
+    this.takeOwn(null);
     this.done = true;
     this.finish();
   }
@@ -659,6 +661,20 @@ function sameBoards(a: ProjectBoards, b: ProjectBoards): boolean {
   );
 }
 
+/** `judge`, which gives undefined where it fails: what cannot be judged is asked for. */
+export function orUnjudged(
+  judge: NonNullable<OwnPlay['judgeCards']>,
+): NonNullable<OwnPlay['judgeCards']> {
+  return (told) => {
+    try {
+      return judge(told);
+    } catch (error) {
+      console.error('The cards cannot be judged:', error);
+      return undefined;
+    }
+  };
+}
+
 /**
  * Loads the information widgets' sources of the player's play (`events`: one run of the whole
  * play) into `feed`, in the background: the widgets show nothing until the pp and the website's
@@ -682,85 +698,77 @@ export function feedWidgets(
     // The library's listing is asked for once for the playback: the scenes take the MD5 from here.
     const lookup = replay?.beatmapMd5 == null ? difficultyMd5(play.target) : null;
     if (lookup !== null) feed.lookedUp(play.target, lookup);
-    const [md5, online, names] = await Promise.all([
-      replay?.beatmapMd5 ?? lookup,
-      askApiUsable(),
-      skinNames(),
-    ]);
-    const playerName = replay === null ? 'Auto' : (replay.playerName ?? '');
-    const replayMods = rules.mods.map((mod) => mod.acronym);
-    const parts = await askOnlineParts(ask, {
+    const [md5, names] = await Promise.all([replay?.beatmapMd5 ?? lookup, skinNames()]);
+    const asked = {
       md5: md5 ?? '',
-      playerName,
-      online,
-      replayMods,
+      playerName: replay === null ? 'Auto' : (replay.playerName ?? ''),
+    };
+    const input: WidgetPlayInput = {
+      bridge: window.ord!,
+      beatmapKey: { setId: play.target.setId, md5: asked.md5 },
+      parsed: data.parsed,
+      beatmap: data.beatmap,
       client: rules.client,
-    });
+      mods: rules.mods,
+      clockRate: clockRate(rules.mods),
+      introStart: play.startTime,
+      events,
+      playerName: asked.playerName,
+      playedAt: play.playedAt,
+      utcOffset: null,
+      skinName: names.get(play.target.skinId) ?? '',
+      skinNames: names,
+    };
+    const local = isMd5Hex(md5) ? { md5, playedId: play.replayId ?? null, ask } : null;
+    const judgeCards = play.cardPlaces === undefined ? undefined : orUnjudged(play.cardPlaces);
+    const website = new PlayWebsite(window.ord!);
+    feed.askOf(website);
+    const values = loadPlayValues(input);
+    values.then(
+      (known) => feed.hasOwn({ asked, input, values: known, local, judgeCards }),
+      // Its failure is thrown where the sources are made of it.
+      () => feed.hasOwn(null),
+    );
+    const parts = await askOnlineParts(website, asked);
     const pool = new BoardPool(
       parts.beatmap,
-      replayMods,
+      rules.mods.map((mod) => mod.acronym),
       rules.client,
-      ask,
-      isMd5Hex(md5) ? { md5, playedId: play.replayId ?? null } : null,
+      website,
+      local,
     );
-    const sourcesOf = () =>
-      loadWidgetSources({
-        bridge: window.ord!,
-        beatmapKey: { setId: play.target.setId, md5: md5 ?? '' },
-        parsed: data.parsed,
-        beatmap: data.beatmap,
-        client: rules.client,
-        mods: rules.mods,
-        clockRate: clockRate(rules.mods),
-        introStart: play.startTime,
-        events,
-        playerName,
-        playedAt: play.playedAt,
-        utcOffset: null,
-        skinName: names.get(play.target.skinId) ?? '',
-        skinNames: names,
-        online: parts,
-        boards: pool,
-      });
+    const made = async () => widgetSources({ ...input, online: parts, boards: pool }, await values);
     // The boards of the clips that need one whatever the cards draw; the cards add more only when
     // there is something to judge them by.
     const boardsFor: BoardsFor =
       typeof play.boards === 'function' ? play.boards : () => play.boards as ProjectBoards;
     const all = boardsFor();
     const fixed = boardsFor(NO_CARD_PLACES);
-    const judged = play.cardPlaces !== undefined && !sameBoards(all, fixed);
-    let sources: WidgetSources | undefined;
+    let sources: WidgetSources;
     let queries = all;
-    let judging: Promise<CardPlaceJudge | undefined> | undefined;
-    // What the judgement is made from, which is there once the play's data is.
-    const judgeCards = (): Promise<CardPlaceJudge | undefined> =>
-      (judging ??= (async () => {
-        try {
-          return play.cardPlaces!({ sources: sources!, online: parts });
-        } catch (error) {
-          // What cannot be judged is asked for.
-          console.error('The cards cannot be judged:', error);
-          return undefined;
-        }
-      })());
-    if (!judged) {
+    let cardPlaces: CardPlaceJudge | undefined;
+    if (judgeCards === undefined || sameBoards(all, fixed)) {
       // The boards the layout asks for are in before the widgets show.
       await pool.ensure(everyBoard(all));
-      sources = await sourcesOf();
+      sources = await made();
     } else {
       // A card that draws no place has no use for its board: the boards the other clips need are
       // asked for while the play's data is made, and the cards' only when they draw their place.
-      [, sources] = await Promise.all([pool.ensure(everyBoard(fixed)), sourcesOf()]);
-      const cardPlaces = await judgeCards();
+      [, sources] = await Promise.all([pool.ensure(everyBoard(fixed)), made()]);
+      cardPlaces = judgeCards({ sources, online: parts });
       if (cardPlaces !== undefined) queries = boardsFor(cardPlaces);
       // The boards the layout asks for are in before the widgets show.
       await pool.ensure(everyBoard(queries));
     }
-    feed.show(sources!, parts, ask, {
+    feed.show(sources, parts, ask, {
       pool,
+      asked,
+      input,
       queries: everyBoard(queries),
       matched: queries.clips,
-      judgeCards: play.cardPlaces === undefined ? undefined : judgeCards,
+      wanted: play.boards,
+      judgeCards,
+      cardPlaces,
     });
     // The pictures after: the widgets draw the players' initials until then.
     await feed.loadPictures();

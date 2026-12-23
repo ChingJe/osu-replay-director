@@ -166,7 +166,7 @@ describe('status and setup', () => {
     // Connecting again works: it asks for a token and the next request carries that one.
     expect(website.tokens).toBe(2);
     // A beatmap not in the cache, so that the website is asked.
-    expect(await client.beatmap(md5(7))).not.toBeNull();
+    expect((await client.beatmap(md5(7))).value).not.toBeNull();
     expect(website.sent.at(-1)?.headers.Authorization).toBe(`Bearer ${TOKEN}-2`);
   });
 });
@@ -212,7 +212,7 @@ describe('tokens', () => {
     website.on('GET /beatmaps/lookup', () =>
       refusals-- > 0 ? { status: 401 } : { json: fixture('beatmap-lookup') },
     );
-    expect(await client.beatmap(md5(2))).not.toBeNull();
+    expect((await client.beatmap(md5(2))).value).not.toBeNull();
     expect(website.tokens).toBe(2);
     expect((await client.status()).state).toBe('connected');
   });
@@ -232,7 +232,7 @@ describe('tokens', () => {
     expect(events.map((event) => event.state)).not.toContain('invalidCredentials');
     // Other requests still go out.
     website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
-    expect(await client.beatmap(md5(3))).not.toBeNull();
+    expect((await client.beatmap(md5(3))).value).not.toBeNull();
   });
 
   it('marks the credentials refused when the token request after a 401 is refused', async () => {

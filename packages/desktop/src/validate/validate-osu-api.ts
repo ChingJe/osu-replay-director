@@ -3,8 +3,8 @@
  * integers, the secret is checked for its length only (it is never logged), mod filters are
  * upper-case acronyms.
  */
-import { MAX_PICTURES_PER_REQUEST, isMd5Hex } from '@ord/core';
-import type { OsuApiChannels } from '@ord/core';
+import { MAX_PICTURES_PER_REQUEST, MAX_READ_WITHIN_MS, isMd5Hex, isPlainObject } from '@ord/core';
+import type { OsuApiChannels, ReadTerms } from '@ord/core';
 import { hasExactKeys, isEmptyRequest, isIntegerIn, isText } from './request-shapes.ts';
 
 /** Largest id accepted for users, beatmaps and scores (the website's ids are far smaller). */
@@ -18,14 +18,29 @@ const MAX_FILTER_MODS = 16;
 /** Longest picture address taken (the store refuses any not on the image host). */
 const MAX_PICTURE_URL_LENGTH = 2048;
 
+/** Whether `value` has exactly the keys `keys` and, where its caller says so, those of `terms`. */
+function hasReadKeys(
+  value: unknown,
+  keys: readonly string[],
+  terms: readonly (keyof ReadTerms)[] = ['allowExpired', 'withinMs'],
+): value is Record<string, unknown> {
+  if (!isPlainObject(value)) return false;
+  const said = terms.filter((term) => Object.hasOwn(value, term));
+  return (
+    hasExactKeys(value, [...keys, ...said]) &&
+    (!said.includes('allowExpired') || typeof value.allowExpired === 'boolean') &&
+    (!said.includes('withinMs') || isIntegerIn(value.withinMs, 0, MAX_READ_WITHIN_MS))
+  );
+}
+
 function isUserRequest(value: unknown): boolean {
-  return hasExactKeys(value, ['userId']) && isIntegerIn(value.userId, 1, MAX_ID);
+  return hasReadKeys(value, ['userId']) && isIntegerIn(value.userId, 1, MAX_ID);
 }
 
 /** A player's name as the website allows them: letters, digits, spaces, `_`, `-`, `[`, `]`. */
 function isUsernameRequest(value: unknown): boolean {
   return (
-    hasExactKeys(value, ['username']) &&
+    hasReadKeys(value, ['username']) &&
     typeof value.username === 'string' &&
     /^[A-Za-z0-9 _\-[\]]{1,32}$/.test(value.username)
   );
@@ -44,10 +59,10 @@ function isScoreLink(value: unknown): boolean {
   );
 }
 
+const LEADERBOARD_KEYS = ['beatmapId', 'mods', 'limit'] as const;
+
 /** The arguments of a leaderboard: a beatmap, the mods the scores must have, how many. */
-function isLeaderboardRequest(value: unknown): boolean {
-  if (!hasExactKeys(value, ['beatmapId', 'mods', 'limit'])) return false;
-  const { beatmapId, mods, limit } = value;
+function isLeaderboard({ beatmapId, mods, limit }: Record<string, unknown>): boolean {
   return (
     isIntegerIn(beatmapId, 1, MAX_ID) &&
     isIntegerIn(limit, 1, 100) &&
@@ -68,19 +83,18 @@ export const OSU_API_VALIDATORS: {
     isSecret(value.clientSecret),
   'osuApi.test': isEmptyRequest,
   'osuApi.disconnect': isEmptyRequest,
-  'osuApi.beatmap': (value) =>
-    (hasExactKeys(value, ['md5']) ||
-      (hasExactKeys(value, ['md5', 'cachedOnly']) && typeof value.cachedOnly === 'boolean')) &&
-    isMd5Hex(value.md5),
-  'osuApi.leaderboard': isLeaderboardRequest,
-  'osuApi.cachedLeaderboard': isLeaderboardRequest,
+  'osuApi.beatmap': (value) => hasReadKeys(value, ['md5']) && isMd5Hex(value.md5),
+  'osuApi.cachedBeatmap': (value) => hasExactKeys(value, ['md5']) && isMd5Hex(value.md5),
+  'osuApi.leaderboard': (value) => hasReadKeys(value, LEADERBOARD_KEYS) && isLeaderboard(value),
+  'osuApi.cachedLeaderboard': (value) =>
+    hasExactKeys(value, LEADERBOARD_KEYS) && isLeaderboard(value),
   'osuApi.user': (value) => isUserRequest(value) || isUsernameRequest(value),
   'osuApi.userBest': (value) =>
-    hasExactKeys(value, ['userId', 'limit']) &&
+    hasReadKeys(value, ['userId', 'limit']) &&
     isIntegerIn(value.userId, 1, MAX_ID) &&
     isIntegerIn(value.limit, 1, 100),
   'osuApi.pictures': (value) =>
-    hasExactKeys(value, ['urls']) &&
+    hasReadKeys(value, ['urls'], ['withinMs']) &&
     Array.isArray(value.urls) &&
     value.urls.length <= MAX_PICTURES_PER_REQUEST &&
     value.urls.every((url) => isText(url, MAX_PICTURE_URL_LENGTH)),

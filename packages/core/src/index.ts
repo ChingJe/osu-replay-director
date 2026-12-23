@@ -80,7 +80,12 @@ export {
 } from './api-export-notices.ts';
 export type { ExportNotices } from './api-export-notices.ts';
 export { MAX_LAYOUT_PRESETS, LAYOUT_PRESET_ID } from './api-layout-presets.ts';
-export { EXPORT_PAGE_ANSWER_MS, EXPORT_VIDEO_STALL_MS, MAX_EXPORT_WARNINGS } from './api-export.ts';
+export {
+  EXPORT_PAGE_ANSWER_MS,
+  EXPORT_VIDEO_STALL_MS,
+  EXPORT_WEBSITE_WAIT_MS,
+  MAX_EXPORT_WARNINGS,
+} from './api-export.ts';
 export { usableEncoders } from './usable-encoders.ts';
 export { hasUnnamedVideo, isFinishedItem, isUnfinishedItem } from './export/queue-item.ts';
 export {
@@ -118,6 +123,7 @@ export {
   LEADERBOARD_SIZE,
   MAX_BADGE_LIST,
   MAX_PICTURES_PER_REQUEST,
+  MAX_READ_WITHIN_MS,
   TOP_PLAYS_SIZE,
   OSU_API_DOWNLOAD_INTERVAL_MS,
   OSU_API_REQUESTS_PER_MINUTE,
@@ -273,7 +279,7 @@ export {
   rowFieldEditableInAny,
   topPlayFieldsOf,
 } from './style-packs/row-fields.ts';
-export { ROW_GRADES } from './scores/score-rows.ts';
+export { ROW_GRADES, rowIdOfScore } from './scores/score-rows.ts';
 export * from './widgets/board-rows.ts';
 export * from './widgets/local-rows.ts';
 export { isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
@@ -286,6 +292,7 @@ export {
   boardQueryOf,
   keptBoardData,
   playerFieldsOf,
+  writesToken,
   readsBoard,
   resolveStoredOptions,
 } from './scenes/stored-options.ts';

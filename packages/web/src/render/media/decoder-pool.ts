@@ -5,7 +5,8 @@
  * played from keeps that much for as long as it is loaded. When the decoders are over their
  * share, the one that has gone unused the longest is closed (the video starts a new one from
  * the key frame when it is asked for a frame again); one used a moment ago is never closed, and
- * neither is one that is decoding.
+ * neither is one that is decoding. A video opens its first decoder whatever the share, and more
+ * (for clips at different places in the file) only while there is room (`makeRoom`).
  */
 
 import { mediaMemory } from './media-memory.ts';
@@ -16,13 +17,13 @@ export const DECODER_IDLE_MS = 3000;
 /** How often, ms, decoders that were all in use are looked at again while over the share. */
 const WATCH_MS = 1000;
 
-/** What the pool asks of a video. */
+/** What the pool asks of a decoder. */
 export interface PooledDecoder {
-  /** The memory its decoder holds now, bytes (0 without one). */
+  /** The memory it holds now, bytes (0 when closed). */
   readonly decoderBytes: number;
-  /** How long ago its decoder was used, ms. */
+  /** How long ago it was used, ms. */
   readonly idleMs: number;
-  /** Closes its decoder unless it is decoding; whether it did. */
+  /** Closes it unless it is decoding; whether it did. */
   releaseDecoder(): boolean;
 }
 
@@ -55,6 +56,10 @@ export class DecoderPool {
     return count;
   }
 
+  get over(): boolean {
+    return this.bytes > this.budget();
+  }
+
   add(member: PooledDecoder): void {
     this.members.add(member);
   }
@@ -71,21 +76,28 @@ export class DecoderPool {
    * again every second.
    */
   settle(minIdleMs = this.minIdleMs): void {
+    if (this.shrinkTo(this.budget(), minIdleMs)) this.unwatch();
+    else this.watch();
+  }
+
+  /** Whether a decoder of `bytes` more fits the budget, once idle ones are closed for it. */
+  makeRoom(bytes: number): boolean {
+    return this.shrinkTo(this.budget() - bytes, this.minIdleMs);
+  }
+
+  /** Closes idle decoders, the most idle first, until they hold `limit` bytes; whether they do. */
+  private shrinkTo(limit: number, minIdleMs: number): boolean {
     const refused = new Set<PooledDecoder>();
-    const limit = this.budget();
     while (this.bytes > limit) {
       let best: PooledDecoder | null = null;
       for (const member of this.members) {
         if (member.decoderBytes === 0 || refused.has(member) || member.idleMs < minIdleMs) continue;
         if (best === null || member.idleMs > best.idleMs) best = member;
       }
-      if (best === null) {
-        this.watch();
-        return;
-      }
+      if (best === null) return false;
       if (!best.releaseDecoder()) refused.add(best);
     }
-    this.unwatch();
+    return true;
   }
 
   /** Closes every decoder idle for `minIdleMs` that is not decoding, whatever the budget; how many it closed. */

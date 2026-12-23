@@ -33,7 +33,9 @@ import type {
   OsuUser,
   PlayPerformance,
 } from '@ord/core';
-import { applyWidgetFrame, loadWidgetSources } from '../src/playback/widget-sources.ts';
+import { replyOn } from '../../../test-support/website-answer.ts';
+import { loadWidgetSources } from '../src/playback/widget-load.ts';
+import { applyWidgetFrame } from '../src/playback/widget-sources.ts';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { newTimeline } from './project-fixtures.ts';
@@ -41,9 +43,10 @@ import { askOnlineParts, askThrough, loadAvatars } from '../src/playback/online-
 import { BoardPool } from '../src/playback/board-pool.ts';
 import type { OnlineParts } from '../src/playback/online-play.ts';
 import { projectBoardQueries } from '../src/playback/project-boards.ts';
-import type { WidgetSourceInput } from '../src/playback/widget-sources.ts';
+import type { WidgetSourceInput } from '../src/playback/widget-load.ts';
 import type { HudState } from '../src/render/types.ts';
 import { osuFile } from '../../../test-support/osu-file.ts';
+import { PlayWebsite } from '../src/playback/play-website.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
 
@@ -86,7 +89,7 @@ function fakeBridge(answers: Answers) {
         const answer = answers[channel];
         const value = typeof answer === 'function' ? answer(request) : answer;
         if (value instanceof Error) throw value;
-        return { ok: true, value } as IpcResult<never>;
+        return { ok: true, value: replyOn(channel, value) } as IpcResult<never>;
       }
       return {
         ok: false,
@@ -147,25 +150,27 @@ async function input(
     // The website's data of a job: its boards are the ones the pool answers with.
     const boards = new BoardPool(online.beatmap, replayMods, asked.client);
     boards.seed(online.boards ?? []);
-    return { ...asked, online: Promise.resolve(online), boards };
+    return { ...asked, online, boards };
   }
   const ask = askThrough(bridge);
-  const known = await askOnlineParts(ask, {
+  const website = new PlayWebsite({
+    invoke: async (channel, request) =>
+      channel === 'osuApi.status'
+        ? ({
+            ok: true,
+            value: { state: online ? 'connected' : 'notConfigured' },
+          } as IpcResult<never>)
+        : bridge.invoke(channel, request),
+  });
+  const known = await askOnlineParts(website, {
     md5: asked.beatmapKey.md5,
     playerName: asked.playerName,
-    online,
-    replayMods,
-    client: asked.client,
   });
-  const boards = new BoardPool(known.beatmap, replayMods, asked.client, ask);
+  const boards = new BoardPool(known.beatmap, replayMods, asked.client, website);
   await boards.ensure([board]);
-  return {
-    ...asked,
-    boards,
-    online: loadAvatars(ask, { player: known.player, scores: boards.knownScores([board]) }).then(
-      (avatars) => ({ ...known, avatars }),
-    ),
-  };
+  const scores = boards.knownScores([board]);
+  const avatars = await loadAvatars(ask, { player: known.player, scores });
+  return { ...asked, boards, online: { ...known, avatars } };
 }
 
 /** The sources of the input a test is about to make. */
@@ -210,9 +215,14 @@ describe('loadWidgetSources', () => {
     });
     const play = request('pp.play') as { snapshots: { objects: number }[] };
     expect(play.snapshots.map((snapshot) => snapshot.objects)).toEqual([1, 2]);
-    expect(request('osuApi.beatmap')).toEqual({ md5: MD5 });
-    expect(request('osuApi.leaderboard')).toEqual({ beatmapId: 42, mods: [], limit: 100 });
-    expect(request('osuApi.user')).toEqual({ username: 'Someone' });
+    expect(request('osuApi.beatmap')).toEqual({ md5: MD5, allowExpired: true });
+    expect(request('osuApi.leaderboard')).toEqual({
+      beatmapId: 42,
+      mods: [],
+      limit: 100,
+      allowExpired: true,
+    });
+    expect(request('osuApi.user')).toEqual({ username: 'Someone', allowExpired: true });
   });
 
   describe('the player’s own uploaded score on the board', () => {
@@ -495,7 +505,6 @@ describe('loadWidgetSources', () => {
         ...LEADERBOARD,
         scores: [{ totalScore: 1000, pp: 10, user: { userId: 1, avatarUrl: null } }],
       } as unknown as OsuLeaderboard,
-      'osuApi.cachedLeaderboard': null,
     };
     const mods: BoardQuery['mods'] = { ...DEFAULT_MODS_FILTER, mode: 'replay' };
     const sources = await loadWidgetSources(
@@ -605,8 +614,6 @@ describe('the profile pictures of the widgets’ sources', () => {
       .filter((channel) => channel !== 'osuApi.pictures');
     expect(api.filter((channel) => channel.startsWith('osuApi.')).sort()).toEqual([
       'osuApi.beatmap',
-      // What the API client kept is asked first: it sends nothing to the website.
-      'osuApi.cachedLeaderboard',
       'osuApi.leaderboard',
       'osuApi.user',
     ]);

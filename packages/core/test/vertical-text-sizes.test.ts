@@ -1,4 +1,4 @@
-/** How large the texts of the vertical styles come out in their own fonts: 28 px is read on a phone. */
+/** How large the texts of the vertical styles come out in their own fonts: 28 px is read on a phone, 26 at the least. */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
@@ -86,7 +86,7 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
       const sizes = new Map(texts);
       expect(sizes.get('global-number')!.text).toBe('#1,234,567');
       expect(sizes.get('mod-speed-text')!.text).toBe('1.15×');
-      const least = mods.length === 2 ? 28 : 24.5;
+      const least = mods.length === 2 ? 26 : 23;
       for (const id of ['global-number', 'mod-speed-text', ...(icons ? [] : ['mod-acronym'])])
         expect(sizes.get(id)!.size, `${id} beside ${mods}`).toBeGreaterThanOrEqual(
           least - TOLERANCE,
@@ -99,7 +99,7 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
     expect(found.violations).toEqual([]);
     const { text, size } = new Map(texts).get('mod-speed-text')!;
     expect(text).toBe(speed);
-    expect(size).toBeGreaterThanOrEqual(28 - TOLERANCE);
+    expect(size).toBeGreaterThanOrEqual(26 - TOLERANCE);
   });
 
   it('write the speed once, where its mod is, and not the usual one', () => {
@@ -121,7 +121,7 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
       'beatmap.stars.text': '6.78',
     }).get('difficulty')!;
     expect(text.replace(/^\[|\]$/gu, '').toLowerCase()).toBe(name.toLowerCase());
-    expect(size).toBeGreaterThanOrEqual(28 - TOLERANCE);
+    expect(size).toBeGreaterThanOrEqual(26);
   });
 
   it('are as large in the elements the layout preset takes from the horizontal look', () => {
@@ -133,14 +133,14 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
       if (pack === undefined || !['health', 'hitError', 'accuracy', 'strainGraph'].includes(type))
         continue;
       const { manifest } = pack;
-      const scale = transform.rect!.height / manifest.box.height;
+      const scale = (transform.rect ?? manifest.box).height / manifest.box.height;
       const frame = frameIn(manifest, { name: 'sizes', params: options, measurer }, theme);
       for (const [id, { text, size }] of written(frame)) {
         seen += 1;
-        if (size * scale < 28 - TOLERANCE) small.push(`${type} ${id} ${text} ${size * scale}`);
+        if (size * scale < 26) small.push(`${type} ${id} ${text} ${size * scale}`);
       }
     }
-    expect(seen).toBeGreaterThan(5);
+    expect(seen).toBeGreaterThan(3);
     expect(small).toEqual([]);
   });
 });

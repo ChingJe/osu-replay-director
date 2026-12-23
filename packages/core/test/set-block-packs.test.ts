@@ -59,6 +59,7 @@ describe('the Block packs', () => {
       bars: 60,
       legend: true,
       dim: true,
+      dimPlayed: false,
       reading: '#ff3b30',
       showReading: true,
     });

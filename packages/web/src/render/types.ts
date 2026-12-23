@@ -169,6 +169,8 @@ export interface HudState {
    * which works it out from the beatmap time (see `elementTime`).
    */
   videoTime?: number;
+  /** The clip an element is drawn for, which a video keeps its frame by; absent in the player. */
+  clipId?: string;
   /**
    * The id of the skin the video draws the play with at the frame's moment (`VideoLook.skinAt`):
    * what the `{skin}` of a text is the name of. Absent where it is not known: the text then
@@ -240,10 +242,11 @@ export interface CounterViews {
   combo: ComboView;
 }
 
-/** The presses of the two keys over the whole play (`recordKeys`). */
+/** The presses of the keys over the whole play (`recordKeys`). */
 export interface KeyHistory {
   /** The left key's presses and the right key's, each in time order. */
   readonly presses: KeyRecord['presses'];
+  readonly used: KeyRecord['used'];
   /** Beatmap ms per real ms (the mods' speed). */
   readonly clockRate: number;
 }

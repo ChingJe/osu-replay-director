@@ -28,6 +28,8 @@
 
 import { OSU_API_DOWNLOAD_INTERVAL_MS, OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';
 import type {
+  ApiErrorCode,
+  OsuApiAnswer,
   OsuApiState,
   OsuApiCredentials,
   OsuApiStatus,
@@ -35,6 +37,7 @@ import type {
   OsuLeaderboard,
   OsuScore,
   OsuUser,
+  ReadTerms,
   ScoreLink,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
@@ -44,6 +47,7 @@ import {
   JSON_LIMITS,
   OSU_SOURCE,
   httpError,
+  isApiNotFound,
   rateLimitedError,
   readJson,
   retryAfter,
@@ -51,7 +55,9 @@ import {
 import { sendRequest } from '../net/http.ts';
 import type { Answer, AnswerLimits, FetchLike } from '../net/http.ts';
 import { isStandardScore, mapBeatmap, mapScore, mapUser, unexpectedAnswer } from './mapping.ts';
+import { defaultSleep } from './rate-limit.ts';
 import type { RateLimiter, ThrottledKind } from './rate-limit.ts';
+import { isOpenAfter } from './time-limit.ts';
 import { TokenKeeper } from './token.ts';
 import type { Contact } from './token.ts';
 
@@ -65,9 +71,15 @@ export interface OsuApiService {
   connect(credentials: OsuApiCredentials): Promise<OsuApiStatus>;
   test(): Promise<OsuApiStatus>;
   disconnect(): Promise<OsuApiStatus>;
-  /** With `cachedOnly`, only a kept answer (null without one): nothing is sent. */
-  beatmap(md5: string, cachedOnly?: boolean): Promise<OsuBeatmap | null>;
-  leaderboard(beatmapId: number, mods: readonly string[], limit: number): Promise<OsuLeaderboard>;
+  beatmap(md5: string, terms?: ReadTerms): Promise<OsuApiAnswer<OsuBeatmap | null>>;
+  /** The kept answer of `beatmap`, null without one: nothing is sent. */
+  cachedBeatmap(md5: string): Promise<OsuBeatmap | null>;
+  leaderboard(
+    beatmapId: number,
+    mods: readonly string[],
+    limit: number,
+    terms?: ReadTerms,
+  ): Promise<OsuApiAnswer<OsuLeaderboard>>;
   /** The kept answer of `leaderboard` with these arguments, null without one: nothing is sent. */
   cachedLeaderboard(
     beatmapId: number,
@@ -75,8 +87,11 @@ export interface OsuApiService {
     limit: number,
   ): Promise<OsuLeaderboard | null>;
   /** By id or by name (`GET /users/{name}/osu?key=username`). */
-  user(who: { userId: number } | { username: string }): Promise<OsuUser>;
-  userBest(userId: number, limit: number): Promise<OsuScore[]>;
+  user(
+    who: { userId: number } | { username: string },
+    terms?: ReadTerms,
+  ): Promise<OsuApiAnswer<OsuUser>>;
+  userBest(userId: number, limit: number, terms?: ReadTerms): Promise<OsuApiAnswer<OsuScore[]>>;
   /** The score a link names, with its beatmap. */
   score(link: ScoreLink): Promise<{ score: OsuScore; beatmap: OsuBeatmap }>;
   /**
@@ -98,6 +113,7 @@ export interface OsuApiClientOptions {
   log?: (message: string) => void;
   /** `https://osu.ppy.sh`; tests point it elsewhere. */
   baseUrl?: string;
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
 const DEFAULT_BASE_URL = 'https://osu.ppy.sh';
@@ -161,6 +177,10 @@ function leaderboardKey(beatmapId: number, mods: readonly string[], limit: numbe
   return `${beatmapId}:${[...mods].sort().join(',')}:${limit}`;
 }
 
+function saysNone(error: unknown): boolean {
+  return error instanceof OrdError && error.code === 'NOT_FOUND';
+}
+
 function errorName(error: unknown): string {
   return error instanceof Error ? error.name : typeof error;
 }
@@ -176,6 +196,7 @@ export class OsuApiClient implements OsuApiService {
   private readonly now: () => number;
   private readonly log: (message: string) => void;
   private readonly baseUrl: string;
+  private readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
   private loaded: Promise<void> | null = null;
   private credentials: OsuApiCredentials | null = null;
   /** What to tell when a newer version stored the credentials. */
@@ -202,6 +223,7 @@ export class OsuApiClient implements OsuApiService {
     this.fetch = options.fetch;
     this.now = options.now ?? Date.now;
     this.log = options.log ?? (() => {});
+    this.sleep = options.sleep ?? defaultSleep;
     this.baseUrl = (options.baseUrl ?? DEFAULT_BASE_URL).replace(/\/+$/, '');
     this.tokens = new TokenKeeper({
       fetch: this.fetch,
@@ -270,27 +292,30 @@ export class OsuApiClient implements OsuApiService {
     return this.snapshot();
   }
 
-  async beatmap(md5: string, cachedOnly = false): Promise<OsuBeatmap | null> {
+  beatmap(md5: string, terms?: ReadTerms): Promise<OsuApiAnswer<OsuBeatmap | null>> {
     const checksum = md5.toLowerCase();
-    if (cachedOnly) {
-      await this.requireCredentials();
-      const kept = await this.cache.get<OsuBeatmap | null>('beatmap', `md5:${checksum}`);
-      return kept?.value ?? null;
-    }
-    return this.cached('beatmap', `md5:${checksum}`, async () => {
+    const load = async () => {
       const response = await this.get('/beatmaps/lookup', { checksum });
       return response === null ? null : mapBeatmap(readJson(response, 'beatmap lookup'));
-    });
+    };
+    return this.orExpired('beatmap', `md5:${checksum}`, load, terms);
+  }
+
+  async cachedBeatmap(md5: string): Promise<OsuBeatmap | null> {
+    await this.requireCredentials();
+    const kept = await this.cache.get<OsuBeatmap | null>('beatmap', `md5:${md5.toLowerCase()}`);
+    return kept?.value ?? null;
   }
 
   async leaderboard(
     beatmapId: number,
     mods: readonly string[],
     limit: number,
-  ): Promise<OsuLeaderboard> {
+    terms?: ReadTerms,
+  ): Promise<OsuApiAnswer<OsuLeaderboard>> {
     const filter = [...mods];
     const key = leaderboardKey(beatmapId, filter, limit);
-    const board = await this.cached('leaderboard', key, async (): Promise<OsuLeaderboard> => {
+    const load = async (): Promise<OsuLeaderboard> => {
       const path = `/beatmaps/${beatmapId}/scores`;
       const response = await this.get(path, { mode: 'osu', limit, 'mods[]': filter });
       if (response === null) {
@@ -305,8 +330,9 @@ export class OsuApiClient implements OsuApiService {
         scores: scores.filter(isStandardScore).map(mapScore).slice(0, limit),
         fetchedAt: this.now(),
       };
-    });
-    return { ...board, mods: filter };
+    };
+    const answer = await this.orExpired('leaderboard', key, load, terms);
+    return { ...answer, value: { ...answer.value, mods: filter } };
   }
 
   async cachedLeaderboard(
@@ -323,10 +349,13 @@ export class OsuApiClient implements OsuApiService {
     return kept === null ? null : { ...kept.value, mods: filter };
   }
 
-  user(who: { userId: number } | { username: string }): Promise<OsuUser> {
+  user(
+    who: { userId: number } | { username: string },
+    terms?: ReadTerms,
+  ): Promise<OsuApiAnswer<OsuUser>> {
     const byId = 'userId' in who;
     const key = byId ? `id:${who.userId}` : `name:${who.username.toLowerCase()}`;
-    return this.cached('user', key, async () => {
+    const load = async () => {
       const name = byId ? String(who.userId) : who.username;
       const path = `/users/${encodeURIComponent(name)}/osu`;
       const response = await this.get(path, { key: byId ? 'id' : 'username' });
@@ -335,11 +364,12 @@ export class OsuApiClient implements OsuApiService {
       const user = mapUser(readJson(response, 'user'), this.now());
       if (!byId) await this.cache.set('user', `id:${user.userId}`, user).catch(() => {});
       return user;
-    });
+    };
+    return this.orExpired('user', key, load, terms);
   }
 
-  async userBest(userId: number, limit: number): Promise<OsuScore[]> {
-    return this.cached('userBest', `${userId}:${limit}`, async () => {
+  userBest(userId: number, limit: number, terms?: ReadTerms): Promise<OsuApiAnswer<OsuScore[]>> {
+    const load = async () => {
       const path = `/users/${userId}/scores/best`;
       const response = await this.get(path, { mode: 'osu', limit });
       if (response === null)
@@ -347,11 +377,12 @@ export class OsuApiClient implements OsuApiService {
       const json = readJson(response, path);
       if (!Array.isArray(json)) throw unexpectedAnswer('best scores are not a list');
       return json.filter(isStandardScore).map(mapScore).slice(0, limit);
-    });
+    };
+    return this.orExpired('userBest', `${userId}:${limit}`, load, terms);
   }
 
   async score(link: ScoreLink): Promise<{ score: OsuScore; beatmap: OsuBeatmap }> {
-    return this.cached('score', `${link.kind}:${link.id}`, async (dontStore) => {
+    const answer = await this.cached('score', `${link.kind}:${link.id}`, async (dontStore) => {
       const path = link.kind === 'score' ? `/scores/${link.id}` : `/scores/osu/${link.id}`;
       const notFound = new OrdError('NOT_FOUND', 'The osu! website has no such osu! score.');
       const response = await this.get(path, {});
@@ -374,7 +405,7 @@ export class OsuApiClient implements OsuApiService {
         // the leaderboard ask for anyway. Without it, the score still shows; a lookup that failed
         // (offline, too many requests) is not remembered for the score's whole lifetime.
         try {
-          const full = await this.beatmap(embedded.md5);
+          const { value: full } = await this.beatmap(embedded.md5);
           return { score, beatmap: full ?? embedded };
         } catch (error) {
           const code = error instanceof OrdError ? error.code : errorName(error);
@@ -390,6 +421,7 @@ export class OsuApiClient implements OsuApiService {
       }
       return { score, beatmap: mapBeatmap(readJson(beatmapResponse, beatmapPath)) };
     });
+    return answer.value;
   }
 
   async downloadReplay(link: ScoreLink): Promise<{ score: OsuScore; data: Uint8Array }> {
@@ -494,9 +526,8 @@ export class OsuApiClient implements OsuApiService {
   }
 
   /**
-   * A GET of an API path with the token; null for a 404. A 401 drops the token and tries once
-   * more with a new one; a second refusal fails with API_ERROR and leaves the status alone (only
-   * a refused token request marks the credentials refused).
+   * A GET of an API path with the token; null where the website has no such thing. After a 401 it
+   * tries once more with a new token; a second refusal leaves the status alone.
    */
   private async get(
     path: string,
@@ -522,7 +553,10 @@ export class OsuApiClient implements OsuApiService {
         this.log(`osu! API: ${label} was refused (HTTP 401).`);
         throw httpError(401);
       }
-      if (response.status === 404) return null;
+      // A download is no JSON, and neither need its 404 be.
+      const isMissing =
+        options.accept === undefined ? isApiNotFound(response) : response.status === 404;
+      if (isMissing) return null;
       this.check(response, label);
       return response;
     }
@@ -610,31 +644,79 @@ export class OsuApiClient implements OsuApiService {
    * that cannot be written only costs a request later). API_NOT_CONFIGURED without credentials,
    * cached or not. A question asked again while it is being answered waits for that answer, from
    * the reading of the cache on: one that read the cache before the first answer was written, and
-   * looked for it being fetched only after it was, would fetch it again.
+   * looked for it being fetched only after it was, would fetch it again. What the website says
+   * it has no more is not kept either.
    */
   private async cached<T>(
     kind: CacheKind,
     key: string,
     load: (dontStore: () => void) => Promise<T>,
-  ): Promise<T> {
+  ): Promise<OsuApiAnswer<T>> {
     await this.requireCredentials();
     const id = `${kind}:${key}`;
     const running = this.pending.get(id);
-    if (running !== undefined) return running as Promise<T>;
-    const promise = (async () => {
+    if (running !== undefined) return running as Promise<OsuApiAnswer<T>>;
+    const promise = (async (): Promise<OsuApiAnswer<T>> => {
       const entry = await this.cache.get<T>(kind, key).catch(() => null);
-      if (entry !== null) return entry.value;
+      if (entry !== null) return { value: entry.value, fetchedAt: entry.storedAt, expired: null };
       let store = true;
-      const value = await load(() => {
-        store = false;
-      });
-      if (!store) return value;
+      let value: T;
+      try {
+        value = await load(() => {
+          store = false;
+        });
+      } catch (error) {
+        if (saysNone(error)) await this.cache.remove(kind, key).catch(() => {});
+        throw error;
+      }
+      const answer = { value, fetchedAt: this.now(), expired: null };
+      if (!store) return answer;
       await this.cache.set(kind, key, value).catch((error: unknown) => {
         this.log(`osu! API: an answer could not be cached (${errorName(error)}).`);
       });
-      return value;
+      return answer;
     })().finally(() => this.pending.delete(id));
     this.pending.set(id, promise);
     return promise;
+  }
+
+  /**
+   * {@link cached} on the caller's `terms`: at the end of `withinMs` the request goes on, and what
+   * it answers later is kept for the next question. An expired answer is never given in place of the
+   * website's own word that it has no such thing, nor without credentials.
+   */
+  private async orExpired<T>(
+    kind: CacheKind,
+    key: string,
+    load: () => Promise<T>,
+    { allowExpired = false, withinMs }: ReadTerms = {},
+  ): Promise<OsuApiAnswer<T>> {
+    const asked = this.cached(kind, key, load);
+    try {
+      if (withinMs !== undefined && (await isOpenAfter(asked, withinMs, this.sleep))) {
+        throw new OrdError('API_UNREACHABLE', 'The osu! website has not answered in time.');
+      }
+      return await asked;
+    } catch (error) {
+      if (!allowExpired || saysNone(error)) throw error;
+      const code = error instanceof OrdError ? error.code : 'INTERNAL';
+      const kept = await this.expired<T>(kind, key, code);
+      if (kept === null) throw error;
+      return kept;
+    }
+  }
+
+  /** The kept answer of `key`, given because the website failed with `code`; null without one. */
+  private async expired<T>(
+    kind: CacheKind,
+    key: string,
+    code: ApiErrorCode,
+  ): Promise<OsuApiAnswer<T> | null> {
+    await this.requireCredentials();
+    const kept = await this.cache.kept<T>(kind, key).catch(() => null);
+    if (kept === null || kept.value === null) return null;
+    this.log(`osu! API: an expired answer is used (${kind}, ${code}).`);
+    // It may have been answered just now.
+    return { value: kept.value, fetchedAt: kept.storedAt, expired: kept.expired ? code : null };
   }
 }

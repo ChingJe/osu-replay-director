@@ -11,6 +11,7 @@ import type { SceneData } from '../src/scenes/scene-data.ts';
 import { sceneDataForCard } from '../src/scenes/player-values.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
+import { DIRECTOR_THEME } from '../src/theme/theme.ts';
 import {
   AUTO,
   AUTO_ON_WEBSITE,
@@ -20,6 +21,7 @@ import {
   UNKNOWN_PLAYER,
   byId,
   cardFrame,
+  placed,
 } from './card-fixtures.ts';
 
 /** The pack of a kind of card in a look. */
@@ -148,10 +150,33 @@ describe.each(CHECKED_LOOKS)('the cards in the $tokens.id look', (look) => {
     expect(textOf(auto, 'player-line')).toContain('1,234');
     expect(byId(auto, 'player-client')).toBeUndefined();
   });
+});
 
-  it('says offline only when the website gave neither the player nor the beatmap', () => {
-    expect(byId(settled('results', look, OFFLINE), 'figures-offline')).toBeDefined();
-    expect(byId(settled('results', look, UNKNOWN_PLAYER), 'figures-offline')).toBeUndefined();
-    expect(byId(settled('results', look, ONLINE), 'figures-offline')).toBeUndefined();
+/** The words of a frame, as drawn. */
+const wordsOf = (frame: FrameNode[]): string[] =>
+  placed(frame).flatMap(({ node }) => (node.type === 'text' ? [node.text] : []));
+
+describe.each(CARD_MANIFESTS)('$id', (manifest) => {
+  it('writes nothing about data that is missing', () => {
+    for (const [name, data] of [
+      ['no API', OFFLINE],
+      ['Auto without the website', AUTO],
+      ['Auto on a ranked beatmap', AUTO_ON_WEBSITE],
+      ['an unknown player', UNKNOWN_PLAYER],
+    ] as const) {
+      const words = wordsOf(cardFrame(manifest, data, {}, manifest.scene!.settle!, DIRECTOR_THEME));
+      expect(words.length, name).toBeGreaterThan(0);
+      expect(words.join('\n'), name).not.toMatch(/offline|no player|no data|not connected/i);
+    }
   });
+});
+
+it('writes the date played and the client where the best scores would be, and `Auto` for Auto', () => {
+  const look = CHECKED_LOOKS[0]!;
+  const figures = (data: SceneData) =>
+    placed([byId(settled('results', look, data), 'figures')!.node]).flatMap(({ node }) =>
+      node.type === 'text' ? [node.text] : [],
+    );
+  expect(figures(OFFLINE)).toEqual([expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), 'osu!stable']);
+  expect(figures(AUTO)).toEqual(['Auto']);
 });

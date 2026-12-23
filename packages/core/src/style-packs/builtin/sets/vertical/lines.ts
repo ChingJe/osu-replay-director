@@ -16,6 +16,17 @@ import {
   rivalName,
 } from './rank-parts.ts';
 import {
+  COUNTS,
+  HELD,
+  QUIET_ACCENT,
+  SIDE,
+  countTexts,
+  keyName,
+  lanes,
+  risingPresses,
+} from './sides.ts';
+import type { LaneShape } from './sides.ts';
+import {
   MODS_SHOWN,
   STARS_SHOWN,
   globalRank,
@@ -29,11 +40,11 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 40, y: 204, width: 1000, height: 104 },
-  playerInfo: { x: 40, y: 309, width: 1000, height: 78 },
-  combo: { x: 120, y: 1361, width: 410, height: 146 },
-  pp: { x: 550, y: 1361, width: 410, height: 146 },
-  leaderboard: { x: 120, y: 1513, width: 560, height: 84 },
+  mapInfo: { x: 72, y: 230, width: 936, height: 104 },
+  playerInfo: { x: 72, y: 335, width: 936, height: 78 },
+  combo: { x: 200, y: 1324, width: 330, height: 174 },
+  pp: { x: 550, y: 1324, width: 330, height: 174 },
+  leaderboard: { x: 200, y: 1506, width: 390, height: 84 },
 } as const satisfies VerticalBoxes;
 
 const INK = 'var(--ink)';
@@ -74,7 +85,7 @@ const slanted = (text: StyleNode): StyleNode => ({ ...text, bleed: 16 });
 function song(tokens: SetTokens): StyleNode[] {
   const { width, height } = BOXES.mapInfo;
   return [
-    slanted(songTitle(tokens, { x: 4, y: 52, size: 56, weight: 500, room: 576, floor: 0.62 })),
+    slanted(songTitle(tokens, { x: 4, y: 52, size: 56, weight: 500, room: 540, floor: 0.62 })),
     {
       ...songDifficulty(tokens, {
         x: width - 4,
@@ -83,7 +94,7 @@ function song(tokens: SetTokens): StyleNode[] {
         size: 30,
         weight: 500,
         colour: INK,
-        room: 390,
+        room: 362,
         floor: 0.94,
         bare: true,
       }),
@@ -202,14 +213,14 @@ function counter(tokens: SetTokens, shape: VerticalLines, spec: VerticalCounter)
   const align = spec.side === 'left' ? {} : ({ align: 'end' } as const);
   const digits = spec.side === 'left' ? 'close' : 'end';
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 130 : 112`,
-    size: 100,
-    unitSize: 52,
+    y: `${spec.second} ? 142 : 124`,
+    size: 98,
+    unitSize: 32,
     unitInk: INK,
     digits,
   });
   const second = counterSecond(tokens, spec, {
-    y: 35,
+    y: 38,
     size: 32,
     labelSize: 28,
     labelInk: INK,
@@ -241,7 +252,7 @@ function counter(tokens: SetTokens, shape: VerticalLines, spec: VerticalCounter)
           ...row,
           id: 'main-line',
           fitId: 'main-fit',
-          room: width - 50,
+          room: width - 12,
           gap: 8,
           keeps: '70%',
           children: [value, unit],
@@ -253,13 +264,13 @@ function counter(tokens: SetTokens, shape: VerticalLines, spec: VerticalCounter)
 
 function rank(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
-  const gap = gapTexts(tokens, { y: 50, size: 44, unitSize: 30 });
+  const gap = gapTexts(tokens, { y: 30, size: 34, unitSize: 28 });
   const bar = { x: 0, y: 74, width, height: 4 };
   const [track] = line(shape, 'track', bar);
   return [
     ownPlace(tokens, {
       x: 4,
-      y: 52,
+      y: 56,
       size: 62,
       weight: 500,
       colour: 'theme.accent',
@@ -270,24 +281,24 @@ function rank(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
       type: 'group',
       id: 'strip',
       width,
-      height: 66,
+      height: 72,
       clip: true,
       children: [
-        nextRow(44, [
+        nextRow(80, [
           {
             type: 'group',
             id: 'gap-part',
             visible: GAP_KNOWN,
             children: [
-              rankArrow(tokens, { x: 154, y: 25, width: 24, height: 20 }, 'theme.accent'),
+              rankArrow(tokens, { x: 150, y: 11, width: 22, height: 18 }, 'theme.accent'),
               {
                 type: 'group',
                 id: 'gap-fit',
-                x: 190,
+                x: 182,
                 height,
                 hug: true,
-                fitWidth: 140,
-                origin: [0, '55%'],
+                fitWidth: 220,
+                origin: [0, '30%'],
                 layout: { direction: 'row', gap: 4 },
                 children: [gap.value, gap.unit],
               },
@@ -295,12 +306,12 @@ function rank(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
           },
           slanted(
             rivalName(tokens, {
-              x: width - 6,
-              y: 50,
-              align: 'right',
-              size: 40,
+              x: 150,
+              y: 63,
+              align: 'left',
+              size: 34,
               weight: 500,
-              room: 206,
+              room: 228,
             }),
           ),
         ]),
@@ -309,6 +320,78 @@ function rank(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
     track!,
     ...rankProgress(bar, `alpha(${INK}, 0.45)`),
     rankFlash({ type: 'rect', ...bar, y: 70, height: 12, fill: 'theme.accent' }, 1),
+  ];
+}
+
+function counts(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
+  const { width, height } = SIDE;
+  const first = 6;
+  const cell = (height - first) / COUNTS.length;
+  return [
+    ...line(shape, 'rule', { x: 0, y: 2, width, height: 2 }),
+    ...COUNTS.flatMap((count, index): StyleNode[] => {
+      const y = first + index * cell;
+      return [
+        ...(index === 0
+          ? []
+          : line(shape, `${count.id}-line`, { x: 22, y, width: width - 44, height: 1 })),
+        ...countTexts(tokens, count, {
+          x: width / 2,
+          label: y + 33,
+          value: y + 78,
+          size: 50,
+          room: width - 10,
+        }),
+      ];
+    }),
+  ];
+}
+
+const LANES: LaneShape = { top: 6, foot: 8 };
+
+function keys(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
+  const by = shape.edge - 1;
+  const inset = 'var(--lane) * 0.36';
+  const across = (id: string, y: string, height: number, fill: string): StyleNode[] => [
+    {
+      type: 'rect',
+      id: `${id}-edge`,
+      y: `${y} - ${by}`,
+      width: 'var(--lane)',
+      height: height + 2 * by,
+      fill: shape.edgeColour,
+    },
+    { type: 'rect', id, y, width: 'var(--lane)', height, fill },
+  ];
+  return [
+    risingPresses(LANES.top, (press) => [
+      {
+        type: 'rect',
+        id: 'press-edge',
+        x: `${inset} - ${by}`,
+        width: `var(--lane) - 2 * ${inset} + ${2 * by}`,
+        height: press.height,
+        fill: shape.edgeColour,
+      },
+      {
+        type: 'rect',
+        id: 'press-bar',
+        x: inset,
+        width: `var(--lane) - 2 * ${inset}`,
+        height: press.height,
+        fill: `${press.held} ? ${QUIET_ACCENT} : mix(${INK}, ${shape.edgeColour}, 0.45)`,
+      },
+    ]),
+    lanes('keys', [
+      { type: 'group', id: 'rule-part', opacity: 0.4, children: across('rule', '2', 2, INK) },
+      ...across(
+        'key',
+        'var(--keyTop) - 4',
+        3,
+        `${HELD} ? theme.accent : mix(${INK}, ${shape.edgeColour}, 0.45)`,
+      ),
+      ...keyName(tokens, { colour: INK }),
+    ]),
   ];
 }
 
@@ -331,5 +414,8 @@ export function linesDrawing(shape: VerticalLines): VerticalDrawing {
     player: (tokens) => player(on(tokens), shape),
     counter: (tokens, spec) => counter(on(tokens), shape, spec),
     rank: (tokens) => rank(on(tokens), shape),
+    counts: (tokens) => counts(on(tokens), shape),
+    lanes: LANES,
+    keys: (tokens) => keys(on(tokens), shape),
   };
 }

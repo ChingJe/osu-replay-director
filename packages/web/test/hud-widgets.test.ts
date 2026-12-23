@@ -141,7 +141,7 @@ describe('the HUD widgets by default', () => {
 });
 
 describe('the values handed to the widgets', () => {
-  const keys: KeyRecord = { presses: [[], []], other: [[], []], labels: ['M1', 'M2'] };
+  const keys: KeyRecord = { presses: [[], []], other: [[], []], used: [], labels: ['M1', 'M2'] };
   const play = (clockRate: number): PlayRecord => ({
     hits: [
       { time: 1000, offset: -10, result: 300 },

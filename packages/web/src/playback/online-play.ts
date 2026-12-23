@@ -1,30 +1,22 @@
 /**
- * What the osu! website has of a play, through the application's osu! API client (which keeps
- * its answers and limits its requests): the difficulty's page (`osuApi.beatmap` by its MD5), its
- * leaderboard when it has one (`osuApi.leaderboard`, top {@link LEADERBOARD_SIZE}), the player's
- * profile (`osuApi.user` by name), their best scores for the scenes (`osuApi.userBest`) and the
- * profile pictures of them all (`osuApi.pictures`, which downloads them from the website's image
- * host: no API request). Each part is null (the pictures empty) when it cannot be had: no API,
- * offline, Auto, a beatmap the website does not have. The preview asks once; an export job keeps
- * what it was told (`ExportJob.online`), so that the video asks nothing again.
+ * What the widgets and a job ask of the osu! website for a play (`PlayWebsite`), its leaderboards
+ * aside (`BoardPool`), and the profile pictures, which are downloads and no API requests.
  */
 
 import { MAX_PICTURES_PER_REQUEST, TOP_PLAYS_SIZE, isMd5Hex } from '@ord/core';
 import type {
   AvatarRef,
-  ExportLocal,
   ExportOnline,
   IpcChannel,
   IpcRequest,
-  BoardQuery,
   IpcResponse,
   OrdBridge,
   OsuBeatmap,
   OsuScore,
   OsuUser,
-  RulesClient,
 } from '@ord/core';
-import { BoardPool } from './board-pool.ts';
+import { valueIn } from './play-website.ts';
+import type { PlayWebsite, WebsiteRead } from './play-website.ts';
 
 /** The name a play of Auto gives its player. */
 const AUTO_NAME = 'Auto';
@@ -47,22 +39,33 @@ export function askThrough(bridge: Pick<OrdBridge, 'invoke'>): Ask {
   };
 }
 
-/** What a leaderboard is asked for beside the difficulty: the play's mods and client. */
-export interface LeaderboardAsk {
-  /** The acronyms of the play's mods ("same as replay" asks for those). */
-  replayMods: readonly string[];
-  /** The play's client: a stable play is ranked by stable's score. */
-  client: RulesClient;
+/**
+ * `ask`, which keeps in `lost` the addresses of the pictures that could not be had when last asked
+ * for, and calls `found` when one of them is had after all.
+ */
+export function notingLost(ask: Ask, lost: Set<string>, found: () => void = () => {}): Ask {
+  return async (channel, request) => {
+    const answer = await ask(channel, request);
+    if (channel === 'osuApi.pictures') {
+      const { urls } = request as IpcRequest<'osuApi.pictures'>;
+      const hashes = answer as IpcResponse<'osuApi.pictures'> | null;
+      let isFound = false;
+      urls.forEach((url, index) => {
+        if ((hashes?.[index] ?? null) === null) lost.add(url);
+        else if (lost.delete(url)) isFound = true;
+      });
+      if (isFound) found();
+    }
+    return answer;
+  };
 }
 
 /** Whose play it is, on what. */
-export interface OnlinePlayInput extends LeaderboardAsk {
+export interface OnlinePlay {
   /** The MD5 of the difficulty's `.osu`; nothing is asked of a difficulty without one. */
   md5: string;
   /** The replay's player name; "Auto" (or none) names nobody to look up. */
   playerName: string;
-  /** Whether the website can be asked (`askApiUsable`). */
-  online: boolean;
 }
 
 /**
@@ -87,23 +90,47 @@ export const NO_ONLINE: Readonly<ExportOnline> = Object.freeze({
   pictures: [],
 });
 
+const beatmapOf = ({ md5 }: OnlinePlay) => (isMd5Hex(md5) ? { md5 } : null);
+
+/** Auto has no account, and a replay without a player name names nobody to look up. */
+const playerOf = ({ playerName }: OnlinePlay) =>
+  playerName === AUTO_NAME || playerName.trim() === '' ? null : { username: playerName };
+
+const topPlaysOf = (player: OsuUser) => ({ userId: player.userId, limit: TOP_PLAYS_SIZE });
+
+/** What became of the questions about a play; null for one that was not asked, or not yet answered. */
+export interface OnlineReads {
+  readonly beatmap: WebsiteRead<OsuBeatmap> | null;
+  readonly player: WebsiteRead<OsuUser> | null;
+  /** The player's best scores: asked for the scenes alone. */
+  readonly topPlays: WebsiteRead<readonly OsuScore[]> | null;
+}
+
+export function onlineReads(website: PlayWebsite, play: OnlinePlay): OnlineReads {
+  const difficulty = beatmapOf(play);
+  const who = playerOf(play);
+  const player = who === null ? null : website.known('osuApi.user', who);
+  const known = valueIn(player);
+  return {
+    beatmap: difficulty === null ? null : website.known('osuApi.beatmap', difficulty),
+    player,
+    topPlays: known === null ? null : website.known('osuApi.userBest', topPlaysOf(known)),
+  };
+}
+
 /**
- * Asks the website for its parts of the play `input` names, the difficulty and the player at
- * once; without the leaderboards (`BoardPool` loads those for the clips that need them) and the
- * pictures (`loadAvatars` downloads them after).
+ * Asks the website for its parts of `play`, the difficulty and the player at once; without the
+ * leaderboards (`BoardPool` loads those for the clips that need them) and the pictures
+ * (`loadAvatars` downloads them after).
  */
-export async function askOnlineParts(ask: Ask, input: OnlinePlayInput): Promise<OnlineParts> {
-  const name = input.playerName;
+export async function askOnlineParts(website: PlayWebsite, play: OnlinePlay): Promise<OnlineParts> {
+  const difficulty = beatmapOf(play);
+  const who = playerOf(play);
   const [beatmap, player] = await Promise.all([
-    input.online && isMd5Hex(input.md5)
-      ? ask('osuApi.beatmap', { md5: input.md5 })
-      : Promise.resolve(null),
-    // Auto has no account, and a replay without a player name names nobody to look up.
-    input.online && name !== AUTO_NAME && name.trim() !== ''
-      ? ask('osuApi.user', { username: name })
-      : Promise.resolve(null),
+    difficulty === null ? null : website.have('osuApi.beatmap', difficulty),
+    who === null ? null : website.have('osuApi.user', who),
   ]);
-  return { beatmap, player, avatars: [] };
+  return { beatmap: valueIn(beatmap), player: valueIn(player), avatars: [] };
 }
 
 /**
@@ -140,48 +167,12 @@ export async function loadAvatars(
   return found;
 }
 
-/** The player's best scores (`osuApi.userBest`); null without a player or when not had. */
-export function loadTopPlays(ask: Ask, player: OsuUser | null): Promise<OsuScore[] | null> {
-  if (player === null) return Promise.resolve(null);
-  return ask('osuApi.userBest', { userId: player.userId, limit: TOP_PLAYS_SIZE });
-}
-
-/**
- * Everything the website tells of the play `input` names, as an export job keeps it: its parts,
- * the boards `queries` name, the player's best scores when `topPlays` (the job shows scenes), and
- * the pictures when `avatars`; with the library's replays the boards list, as the job keeps those
- * (`replayId`: the replay being played, which is not another play of the difficulty).
- */
-export async function loadPlayOnline(
-  ask: Ask,
-  input: OnlinePlayInput & {
-    /** The boards to load: a list, or a function of what the website told (when which boards are needed depends on it). */
-    queries:
-      | readonly Readonly<BoardQuery>[]
-      | ((parts: OnlineParts) => Promise<readonly Readonly<BoardQuery>[]>);
-    topPlays: boolean;
-    avatars: boolean;
-    replayId: string | null;
-  },
-): Promise<{ online: ExportOnline; local: ExportLocal | null }> {
-  const parts = await askOnlineParts(ask, input);
-  const pool = new BoardPool(
-    parts.beatmap,
-    input.replayMods,
-    input.client,
-    ask,
-    isMd5Hex(input.md5) ? { md5: input.md5, playedId: input.replayId } : null,
-  );
-  const queries = typeof input.queries === 'function' ? await input.queries(parts) : input.queries;
-  await pool.ensure(queries);
-  const [topPlays, avatars] = await Promise.all([
-    input.topPlays ? loadTopPlays(ask, parts.player) : Promise.resolve(null),
-    input.avatars
-      ? loadAvatars(ask, { player: parts.player, scores: pool.knownScores(queries) })
-      : Promise.resolve([]),
-  ]);
-  return {
-    online: { ...parts, boards: pool.exported(queries), topPlays, avatars, pictures: [] },
-    local: pool.exportedLocal(queries),
-  };
+/** The player's best scores; null without a player or when not had. */
+export async function loadTopPlays(
+  website: PlayWebsite,
+  player: OsuUser | null,
+): Promise<OsuScore[] | null> {
+  return player === null
+    ? null
+    : valueIn(await website.have('osuApi.userBest', topPlaysOf(player)));
 }

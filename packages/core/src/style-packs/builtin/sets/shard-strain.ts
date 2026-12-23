@@ -3,6 +3,7 @@
 import type { StyleNode, StyleParam } from '../../types.ts';
 import { cutEdge, cutPlate } from '../cut-draw.ts';
 import { fitSpacingIn } from '../shared.ts';
+import { DIM_PLAYED, dimmedIf } from '../strain-shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { STRAIN_GRAPH_HEIGHT as HEIGHT } from './geometry.ts';
 import { barMath, barsBox } from './bar-math.ts';
@@ -105,7 +106,7 @@ function layer(
   height: string,
   fills: readonly [string, string],
 ): StyleNode {
-  const { left, barWidth, bottom, played } = math;
+  const { left, barWidth, bottom, played, passed } = math;
   const rise = `min(${shape.tip}, ${height})`;
   return {
     type: 'repeat',
@@ -123,7 +124,7 @@ function layer(
         [`(${barWidth})`, rise],
         [`(${barWidth})`, `(${height})`],
       ],
-      fill: `${played} ? ${fills[0]} : ${fills[1]}`,
+      fill: `${played} ? ${dimmedIf(passed, fills[0], 0.4)} : ${fills[1]}`,
     },
   };
 }
@@ -153,6 +154,7 @@ export function shardGraph(
       },
       { key: 'legend', kind: 'boolean', label: 'Title', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
+      DIM_PLAYED,
     ],
     vars: {
       shown: 'bins(strains, var(--bars))',

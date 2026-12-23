@@ -65,6 +65,11 @@ const START: PackState = {
     'hitError.marks': [],
     'hitError.bins': emptyBins(),
     'keys.presses': [],
+    'keys.used': [
+      { key: 1, label: 'K1', pressed: false },
+      { key: 2, label: 'K2', pressed: false },
+    ],
+    'keys.usedPresses': [],
     'k1.pressed': false,
     'k2.pressed': false,
     'k1.count': 0,

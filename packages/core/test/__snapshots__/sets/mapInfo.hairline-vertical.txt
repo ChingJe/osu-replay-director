@@ -1,74 +1,74 @@
 ## normal
-group#known 0,0 1000x104
+group#known 0,0 936x104
   text#title 4,52 0x0 "Sample Song" display 56 w500 italic left/baseline #f2efe8
-  text#difficulty 996,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
-  group#rating 0,0 1000x104
-    group#rating-fit 444.87,67.2 110.27x36
+  text#difficulty 932,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
+  group#rating 0,0 936x104
+    group#rating-fit 412.87,67.2 110.27x36
       group#star-part -1.73,-67.2 34x104
         polygon#star 16,84 0x0 10 points 0,-15..-3.97,-5.46 #7fb4d76a4c closed fill #ff4f1f
       text#stars 38.27,28.8 0x0 "9.61" numbers 36 w400 left/baseline #f2efe8
 
 ## low-health
-group#known 0,0 1000x104
+group#known 0,0 936x104
   text#title 4,52 0x0 "Sample Song" display 56 w500 italic left/baseline #f2efe8
-  text#difficulty 996,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
-  group#rating 0,0 1000x104
-    group#rating-fit 444.87,67.2 110.27x36
+  text#difficulty 932,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
+  group#rating 0,0 936x104
+    group#rating-fit 412.87,67.2 110.27x36
       group#star-part -1.73,-67.2 34x104
         polygon#star 16,84 0x0 10 points 0,-15..-3.97,-5.46 #7fb4d76a4c closed fill #ff4f1f
       text#stars 38.27,28.8 0x0 "9.61" numbers 36 w400 left/baseline #f2efe8
 
 ## after-break
-group#known 0,0 1000x104
+group#known 0,0 936x104
   text#title 4,52 0x0 "Sample Song" display 56 w500 italic left/baseline #f2efe8
-  text#difficulty 996,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
-  group#rating 0,0 1000x104
-    group#rating-fit 444.87,67.2 110.27x36
+  text#difficulty 932,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
+  group#rating 0,0 936x104
+    group#rating-fit 412.87,67.2 110.27x36
       group#star-part -1.73,-67.2 34x104
         polygon#star 16,84 0x0 10 points 0,-15..-3.97,-5.46 #7fb4d76a4c closed fill #ff4f1f
       text#stars 38.27,28.8 0x0 "9.61" numbers 36 w400 left/baseline #f2efe8
 
 ## kiai-beat
-group#known 0,0 1000x104
+group#known 0,0 936x104
   text#title 4,52 0x0 "Sample Song" display 56 w500 italic left/baseline #f2efe8
-  text#difficulty 996,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
-  group#rating 0,0 1000x104
-    group#rating-fit 444.87,67.2 110.27x36
+  text#difficulty 932,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
+  group#rating 0,0 936x104
+    group#rating-fit 412.87,67.2 110.27x36
       group#star-part -1.73,-67.2 34x104
         polygon#star 16,84 0x0 10 points 0,-15..-3.97,-5.46 #7fb4d76a4c closed fill #ff4f1f
       text#stars 38.27,28.8 0x0 "9.61" numbers 36 w400 left/baseline #f2efe8
 
 ## no-api
-group#known 0,0 1000x104
+group#known 0,0 936x104
   text#title 4,52 0x0 "Sample Song" display 56 w500 italic left/baseline #f2efe8
-  text#difficulty 996,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
-  group#rating 0,0 1000x104
-    group#rating-fit 444.87,67.2 110.27x36
+  text#difficulty 932,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
+  group#rating 0,0 936x104
+    group#rating-fit 412.87,67.2 110.27x36
       group#star-part -1.73,-67.2 34x104
         polygon#star 16,84 0x0 10 points 0,-15..-3.97,-5.46 #7fb4d76a4c closed fill #ff4f1f
       text#stars 38.27,28.8 0x0 "9.61" numbers 36 w400 left/baseline #f2efe8
 
 ## no-performance
-group#known 0,0 1000x104
+group#known 0,0 936x104
   text#title 4,52 0x0 "Sample Song" display 56 w500 italic left/baseline #f2efe8
-  text#difficulty 996,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
+  text#difficulty 932,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
 
 ## bar-mods
-group#known 0,0 1000x104
+group#known 0,0 936x104
   text#title 4,52 0x0 "Sample Song" display 56 w500 italic left/baseline #f2efe8
-  text#difficulty 996,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
-  group#rating 0,0 1000x104
-    group#rating-fit 444.87,67.2 110.27x36
+  text#difficulty 932,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
+  group#rating 0,0 936x104
+    group#rating-fit 412.87,67.2 110.27x36
       group#star-part -1.73,-67.2 34x104
         polygon#star 16,84 0x0 10 points 0,-15..-3.97,-5.46 #7fb4d76a4c closed fill #ff4f1f
       text#stars 38.27,28.8 0x0 "9.61" numbers 36 w400 left/baseline #f2efe8
 
 ## bar-mod-icons
-group#known 0,0 1000x104
+group#known 0,0 936x104
   text#title 4,52 0x0 "Sample Song" display 56 w500 italic left/baseline #f2efe8
-  text#difficulty 996,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
-  group#rating 0,0 1000x104
-    group#rating-fit 444.87,67.2 110.27x36
+  text#difficulty 932,52 0x0 "INSANE" body 30 w500 right/baseline #f2efe8
+  group#rating 0,0 936x104
+    group#rating-fit 412.87,67.2 110.27x36
       group#star-part -1.73,-67.2 34x104
         polygon#star 16,84 0x0 10 points 0,-15..-3.97,-5.46 #7fb4d76a4c closed fill #ff4f1f
       text#stars 38.27,28.8 0x0 "9.61" numbers 36 w400 left/baseline #f2efe8

@@ -5,7 +5,7 @@ import type { EditTimeline } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 import { solidPng } from '../../../test-support/images.ts';
-import { nextTurn, until } from '../../../test-support/timing.ts';
+import { nextTurn, until, untilTurns } from '../../../test-support/timing.ts';
 import { FACTS, newState, newTimeline, withElement } from './project-fixtures.ts';
 import { installFakeDom } from './fake-dom.ts';
 
@@ -149,7 +149,9 @@ function laterFeed() {
       return null;
     }),
     exportedBoards: () => [],
+    own: Promise.resolve(null as unknown),
     judgeCards: async () => undefined,
+    noting: (ask: unknown) => ask,
   };
   return {
     feed,
@@ -165,7 +167,7 @@ const DURING = 12_000;
 /** Within the first card of a new project. */
 const ON_CARD = 1000;
 const LATE =
-  'The osu! website’s data of this play is still loading. Save the frame again in a moment.';
+  'The values of this play are still being worked out. Save the frame again in a moment.';
 
 beforeEach(() => {
   installFakeDom();
@@ -200,6 +202,7 @@ beforeEach(() => {
   vi.stubGlobal('createImageBitmap', async () => ({ width: 4, height: 2, close: () => {} }));
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -267,6 +270,20 @@ describe('a saved frame', () => {
     expect(drawn.results).toEqual([feed.sources, feed.sources]);
   });
 
+  it('waits for the values of the play no longer than 30 s', async () => {
+    const { feed } = laterFeed();
+    feed.own = new Promise(() => {});
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const saved = hostOf({ feed }).host.framePicture(DURING);
+    const ended = vi.fn();
+    saved.catch(ended);
+    await untilTurns(() => vi.getTimerCount() > 0);
+    await vi.advanceTimersByTimeAsync(29_999);
+    expect(ended).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(saved).rejects.toThrow(LATE);
+  });
+
   it('is made ready again when the data changes while its cards are', async () => {
     const { feed, load } = laterFeed();
     load();
@@ -331,17 +348,12 @@ describe('a saved frame', () => {
     expect(drawn.boards).toEqual([true]);
   });
 
-  it('is not saved without a leaderboard that could not be loaded, or is late', async () => {
+  it('is not saved without a leaderboard that could not be loaded', async () => {
     const { feed } = laterFeed();
     feed.current.mockRejectedValueOnce(new Error('HTTP 500'));
     await expect(hostOf({ feed }).host.framePicture(DURING)).rejects.toThrow(
       'The leaderboard could not be loaded for its filter: HTTP 500',
     );
-    vi.useFakeTimers();
-    const told = expect(hostOf({ feed }).host.framePicture(DURING)).rejects.toThrow(LATE);
-    await vi.advanceTimersByTimeAsync(30_000);
-    await told;
-    vi.useRealTimers();
     expect(drawn.files).toEqual([]);
   });
 

@@ -28,6 +28,10 @@
     "why": "seeks while a video plays and reads the picture many times a second"
   },
   {
+    "file": "e2e/preview-video-clips.e2e.ts",
+    "why": "plays two clips of one video in real time and reads both pictures many times a second"
+  },
+  {
     "file": "e2e/preview-transition.e2e.ts",
     "why": "times the longest stop of the page over a cut; a second app on the GPU would change it"
   },

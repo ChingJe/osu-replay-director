@@ -79,13 +79,17 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
     reason:
       'A name of fifteen of the widest letters on a row with mods is shrunk to about half its size to end before the column of the mods, above the least a name is shrunk to; names that fit are not shrunk, and a row without mods gives the name that room.',
   },
-  ...allow('builtin:playerInfo', ['arcade-vertical', 'riso-vertical'], {
-    rule: 'squashed',
-    a: 'name',
-    measurers: ['real-font'],
-    tiers: ['extreme'],
-    reason: NAME_SHRUNK_TO_FIT,
-  }),
+  ...allow(
+    'builtin:playerInfo',
+    ['arc-vertical', 'hairline-vertical', 'arcade-vertical', 'riso-vertical'],
+    {
+      rule: 'squashed',
+      a: 'name',
+      measurers: ['real-font'],
+      tiers: ['extreme'],
+      reason: NAME_SHRUNK_TO_FIT,
+    },
+  ),
   ...allow(
     'builtin:results',
     [

@@ -19,6 +19,18 @@ import {
   rivalName,
 } from './rank-parts.ts';
 import {
+  COUNTS,
+  HELD,
+  QUIET_ACCENT,
+  QUIET_PLATE,
+  SIDE,
+  countTexts,
+  keyName,
+  lanes,
+  risingPresses,
+} from './sides.ts';
+import type { LaneShape } from './sides.ts';
+import {
   DIFFICULTY_SHOWN,
   RANK_LENGTH,
   STARS_SHOWN,
@@ -33,11 +45,11 @@ import {
 } from './top-parts.ts';
 
 const BOXES = {
-  mapInfo: { x: 40, y: 212, width: 416, height: 104 },
-  playerInfo: { x: 456, y: 206, width: 584, height: 168 },
-  combo: { x: 120, y: 1353, width: 500, height: 158 },
-  pp: { x: 632, y: 1369, width: 328, height: 136 },
-  leaderboard: { x: 120, y: 1517, width: 560, height: 80 },
+  mapInfo: { x: 72, y: 236, width: 392, height: 104 },
+  playerInfo: { x: 464, y: 230, width: 544, height: 168 },
+  combo: { x: 200, y: 1324, width: 354, height: 182 },
+  pp: { x: 556, y: 1324, width: 324, height: 182 },
+  leaderboard: { x: 200, y: 1514, width: 416, height: 76 },
 } as const satisfies VerticalBoxes;
 
 const SURFACE = 'theme.surface';
@@ -95,8 +107,8 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
       size: 29,
       weight: 700,
       colour: inkText(tokens),
-      room: `${lower - 26} - ${left}`,
-      floor: 0.97,
+      room: `${lower - 20} - ${left}`,
+      floor: 0.9,
       bare: true,
     }),
     {
@@ -117,15 +129,15 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
   ];
 }
 
-const PICTURE = { x: 28, y: 28, side: 112 } as const;
-const SPEED_WIDTH = 81;
+const PICTURE = { x: 24, y: 32, side: 104 } as const;
+const SPEED_WIDTH = 80;
 const MOD = { width: 52, height: LOWER.height, gap: 0, overhang: LOWER.lean - 6 } as const;
 
 function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
   const { width: whole } = BOXES.playerInfo;
   const { ring } = shape;
   const { side } = PICTURE;
-  const x = 164;
+  const x = 148;
   const top = 6;
   const width = whole - x;
   const { height, lean } = LOWER;
@@ -256,31 +268,31 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
   const box = isCombo ? BOXES.combo : BOXES.pp;
   const width = box.width - shape.drop;
   const height = box.height - shape.drop;
-  const lean = isCombo ? 40 : 34;
+  const lean = 30;
   const accentInk = plateInk('theme.accent', shape.ink);
   const { value, unit } = counterNumber(
     tokens,
     spec,
     isCombo
       ? {
-          y: `${spec.second} ? 101 : 117`,
-          size: 112,
-          unitSize: 72,
+          y: `${spec.second} ? 107 : 125`,
+          size: 94,
+          unitSize: 44,
           unitInk: 'theme.accent',
           digits: 'end',
         }
       : {
-          y: `${spec.second} ? 82 : 97`,
-          size: 88,
-          unitSize: 42,
+          y: `${spec.second} ? 104 : 122`,
+          size: 83,
+          unitSize: 28,
           ink: accentInk,
           unitInk: accentInk,
           digits: 'end',
         },
   );
   const second = counterSecond(tokens, spec, {
-    y: height - (isCombo ? 11 : 13),
-    size: 32,
+    y: height - 17,
+    size: 34,
     labelSize: 28,
     digits: 'end',
     ...(isCombo ? {} : { ink: accentInk, labelInk: accentInk }),
@@ -321,7 +333,7 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
               fitId: 'main-fit',
               width,
               height,
-              room: width - 2 * lean - 24,
+              room: width - 2 * lean + 4,
               gap: 4,
               align: 'center',
               keeps: '45%',
@@ -353,11 +365,11 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
 
 function rank(tokens: SetTokens): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
-  const lean = 22;
+  const lean = 16;
   const from = height / 2;
   const ring = 6;
-  const bar = { x: height - 4, y: height - 8, width: width - height + 4 - lean, height: 8 };
-  const gap = gapTexts(tokens, { y: 50, size: 42, unitSize: 28 });
+  const bar = { x: height - 4, y: height - 7, width: width - height + 4 - lean, height: 7 };
+  const gap = gapTexts(tokens, { y: 31, size: 32, unitSize: 28 });
   const plate = { side: 'left', width: width - from, height, lean } as const;
   return [
     slab(tokens, 'plate', { x: from }, { ...plate, fill: SURFACE }),
@@ -369,33 +381,33 @@ function rank(tokens: SetTokens): StyleNode[] {
       height,
       clip: true,
       children: [
-        nextRow(48, [
+        nextRow(height, [
           {
             type: 'group',
             id: 'gap-part',
             visible: GAP_KNOWN,
             children: [
-              rankArrow(tokens, { x: 98, y: 26, width: 24, height: 20 }, 'theme.accent'),
+              rankArrow(tokens, { x: 98, y: 12, width: 20, height: 17 }, 'theme.accent'),
               {
                 type: 'group',
                 id: 'gap-fit',
-                x: 134,
+                x: 126,
                 height,
                 hug: true,
-                fitWidth: 142,
-                origin: [0, '60%'],
+                fitWidth: 254,
+                origin: [0, '30%'],
                 layout: { direction: 'row', gap: 2 },
                 children: [gap.value, gap.unit],
               },
             ],
           },
           rivalName(tokens, {
-            x: width - lean - 12,
-            y: 48,
-            align: 'right',
-            size: 36,
+            x: 96,
+            y: 61,
+            align: 'left',
+            size: 28,
             weight: 800,
-            room: 232,
+            room: 290,
           }),
         ]),
       ],
@@ -413,7 +425,7 @@ function rank(tokens: SetTokens): StyleNode[] {
     },
     ownPlace(tokens, {
       x: height / 2,
-      y: 51,
+      y: 49,
       align: 'center',
       size: 32,
       weight: 900,
@@ -421,6 +433,92 @@ function rank(tokens: SetTokens): StyleNode[] {
       room: height - 2 * ring,
       flat: true,
     }),
+  ];
+}
+
+/** Each count on a slab of its own, on the hard shadow of its judgement. */
+function counts(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
+  const drop = shape.drop - 2;
+  const lean = 10;
+  const pitch = (SIDE.height + 5) / COUNTS.length;
+  const width = SIDE.width - drop;
+  const height = pitch - 5 - drop;
+  return COUNTS.flatMap((count, index): StyleNode[] => {
+    const y = index * pitch;
+    const plate = { side: 'left', width, height, lean } as const;
+    const shadow = count.colour ?? tokens.palette.neutral;
+    return [
+      slab(tokens, `${count.id}-shadow`, { x: drop, y: y + drop }, { ...plate, fill: shadow }),
+      slab(tokens, `${count.id}-slab`, { y }, { ...plate, fill: SURFACE }),
+      ...countTexts(tokens, count, {
+        x: width / 2,
+        label: y + 31,
+        value: y + 75,
+        size: 43,
+        room: width - 2 * lean,
+        flat: true,
+      }),
+    ];
+  });
+}
+
+const LANES: LaneShape = { top: 0, foot: 6, key: { height: 50, tall: 66 } };
+
+function keys(tokens: SetTokens): StyleNode[] {
+  const { shape } = tokens.keys;
+  if (shape.kind !== 'chips') throw new Error(`The ${tokens.id} set has no round keys`);
+  const width = 'var(--lane)';
+  const { heldScale } = shape.button;
+  const lean = 7;
+  return [
+    lanes('tracks', [{ type: 'rect', id: 'track', width, height: 'var(--travel)', fill: SURFACE }]),
+    risingPresses(LANES.top, (press) => [
+      {
+        type: 'polygon',
+        id: 'press-bar',
+        points: [
+          [4, lean],
+          [`${width} - 4`, 0],
+          [`${width} - 4`, `max(4, ${press.height} - ${lean})`],
+          [4, `max(${lean + 4}, ${press.height})`],
+        ],
+        fill: `${press.held} ? ${QUIET_ACCENT} : mix(theme.muted, ${SURFACE}, 0.6)`,
+      },
+    ]),
+    lanes('keys', [
+      { type: 'rect', id: 'rule', width, height: 4, fill: 'theme.accent', opacity: 0.4 },
+      {
+        type: 'group',
+        id: 'button',
+        y: 'var(--keyTop)',
+        width,
+        height: 'var(--keyHeight)',
+        origin: ['50%', '50%'],
+        scale: `${HELD} ? ${heldScale} : 1`,
+        children: [
+          {
+            type: 'rect',
+            id: 'button-ring',
+            width,
+            height: 'var(--keyHeight)',
+            radius: `${width} / 2`,
+            fill: `${HELD} ? ${QUIET_PLATE} : ${QUIET_ACCENT}`,
+          },
+          {
+            type: 'rect',
+            id: 'button-face',
+            visible: `not ${HELD}`,
+            x: 3,
+            y: 3,
+            width: `${width} - 6`,
+            height: 'var(--keyHeight) - 6',
+            radius: `${width} / 2 - 3`,
+            fill: SURFACE,
+          },
+        ],
+      },
+      ...keyName(tokens, { colour: LIGHT }),
+    ]),
   ];
 }
 
@@ -445,5 +543,8 @@ export function slabsDrawing(shape: VerticalSlabs): VerticalDrawing {
     player: (tokens) => player(cast(tokens), shape),
     counter: (tokens, spec) => counter(cast(tokens), shape, spec),
     rank: (tokens) => rank(cast(tokens)),
+    counts: (tokens) => counts(tokens, shape),
+    lanes: LANES,
+    keys,
   };
 }

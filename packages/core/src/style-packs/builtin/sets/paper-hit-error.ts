@@ -6,6 +6,8 @@
  */
 
 import type { StyleNode } from '../../types.ts';
+import { less } from '../shared.ts';
+import { boxAndPlace } from './geometry.ts';
 import { paperLabel, paperNumber, paperPlate } from './paper.ts';
 import type { SetTokens } from './token-types.ts';
 import type { HitErrorPaper } from './paper-token-types.ts';
@@ -15,10 +17,14 @@ const UR_TEXT = "{hitError.unstableRate == null ? '—' : fixed(hitError.unstabl
 const PLATE_EDGE = 3;
 
 /** The plate under the panel's contents, `shape.off` px short of the box either way. */
-export function paperHitErrorPlate(shape: HitErrorPaper): StyleNode {
+export function paperHitErrorPlate(
+  shape: HitErrorPaper,
+  width: number,
+  height: number | string,
+): StyleNode {
   return paperPlate(shape, 'plate', {
-    width: `box.width - ${shape.off}`,
-    height: `box.height - ${shape.off}`,
+    width: width - shape.off,
+    height: less(height, shape.off),
     off: shape.off,
   });
 }
@@ -44,12 +50,13 @@ export function paperUrParts(
 
 /** The mean error in the plate's header, ending `shape.off` and the padding before the box's right edge. */
 export function paperMean(tokens: SetTokens, shape: HitErrorPaper): StyleNode {
+  const { width } = boxAndPlace('hitError').box;
   return {
     ...paperLabel(tokens, shape.meanSize, {
       id: 'mean',
       visible: 'var(--average) and hitError.average != null',
       text: "{(hitError.average >= 0 ? '+' : '') + fixed(hitError.average, 1)} ms",
-      x: `box.width - ${shape.off} - ${tokens.hitError.padding}`,
+      x: width - shape.off - tokens.hitError.padding,
       y: shape.meanY,
       align: 'right',
     }),

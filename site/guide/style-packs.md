@@ -196,6 +196,11 @@ And it adds `theme.edited.text`, `theme.edited.muted` and `theme.edited.judgemen
 that colour was picked for the clip, false when it is the one of the theme the clip started from. A
 style that writes a text in another colour where it could not be read can leave a picked one alone.
 
+For the element `keys` it adds two lists. `keys.used` has the keys the play uses, one to four, each
+with `key`, `label` (`K1`, `K2`, `M1` or `M2`) and `pressed`; the keys are the same from the first
+frame of the play to the last, so a pack can give each a lane of its own. `keys.usedPresses` has
+their presses like `keys.presses`, with `lane`, the place of the key in `keys.used`, for `key`.
+
 A pack of version 5 needs a release of osu-replay-director after 0.3.0, like one of version 4.
 
 ### A style for vertical videos
@@ -208,14 +213,15 @@ Vertical** are there in the same way (`--from block-vertical`).
 
 - Set `"formatVersion": 5` and `"orientation": "vertical"`, and measure `box` and `place` in the
   1080 × 1920 frame.
-- Keep what must be read inside x 60 to 1020 and y 230 to 1590, and left of x 880 from y 790 down: in
+- Keep what must be read inside x 72 to 1008 and y 230 to 1590, and left of x 880 from y 790 down: in
   YouTube Shorts, TikTok and Reels a phone cuts off the rest, or the app's texts and buttons cover it.
   **Safe areas**, above the monitor, shows it when it is set to **All platforms**.
-- Write larger than for a horizontal video. The smallest text of the built-in vertical styles is 28
-  pixels high.
+- Write larger than for a horizontal video. The smallest text of the built-in vertical styles is 26
+  pixels high, but for the names of the keys when a play uses three or four, which are 24.
 - To have your style take over when a horizontal layout is put in a vertical project, give it the id
-  of your horizontal one followed by `-vertical`. The options with the same `key` in both keep the
-  values the user chose, so give the same option the same `key` and `kind`.
+  of your horizontal one followed by `-vertical`. A style whose `place` is over the picture in the
+  middle of the frame (y 656 to 1264) does not take over. The options with the same `key` in both
+  keep the values the user chose, so give the same option the same `key` and `kind`.
 
 ### A leaderboard that follows the play
 

@@ -115,6 +115,7 @@ export const LIBRARY_WRITES = {
   'osuApi.test': NOTHING,
   'osuApi.disconnect': NOTHING,
   'osuApi.beatmap': NOTHING,
+  'osuApi.cachedBeatmap': NOTHING,
   'osuApi.leaderboard': NOTHING,
   'osuApi.cachedLeaderboard': NOTHING,
   'osuApi.user': NOTHING,

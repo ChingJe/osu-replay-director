@@ -1,15 +1,6 @@
 /**
- * The osu! API's answers kept on disk, in the cache folder (`<cacheDir>/osu-api/`), so that the
- * same question is not asked twice within its lifetime and a video exported again shows the
- * same online data. One JSON file per answer, named by the SHA-256 of its key, as
- * `{ version, key, storedAt, value }` (`version`: the format of its kind's values). Files are
- * written atomically; a damaged file counts as missing. Nothing in it is secret (tokens are
- * never cached). The pictures downloaded (`pictures.ts`) are kept in a folder within
- * it, so that its size and clearing count them too.
- *
- * Lifetimes ({@link CACHE_LIFETIMES}): long for what rarely changes, short for rankings. The
- * lifetime of the rankings (leaderboards, players, best scores) is the user's setting, read at
- * every look at an entry, so that a change applies to what is already stored.
+ * The osu! API's answers kept on disk, one JSON file per answer. An expired one stays until a newer
+ * answer replaces it. The pictures (`pictures.ts`) are in a folder within, counted and cleared too.
  */
 
 import { createHash } from 'node:crypto';
@@ -42,6 +33,10 @@ export const CACHE_LIFETIMES: Readonly<Record<Exclude<CacheKind, SettingKind>, n
 export interface CacheEntry<T> {
   value: T;
   storedAt: number;
+}
+
+export interface KeptEntry<T> extends CacheEntry<T> {
+  expired: boolean;
 }
 
 /**
@@ -102,6 +97,12 @@ export class ApiCache {
 
   /** The fresh entry of `key`, or null (missing, expired, or unreadable). */
   async get<T>(kind: CacheKind, key: string): Promise<CacheEntry<T> | null> {
+    const kept = await this.kept<T>(kind, key);
+    return kept === null || kept.expired ? null : { value: kept.value, storedAt: kept.storedAt };
+  }
+
+  /** The entry of `key`, however old; null when it is missing or unreadable. */
+  async kept<T>(kind: CacheKind, key: string): Promise<KeptEntry<T> | null> {
     const fullKey = `${kind}:${key}`;
     let entry: unknown;
     try {
@@ -117,8 +118,8 @@ export class ApiCache {
     const refreshMs = SETTING_KINDS.has(kind)
       ? await Promise.resolve(this.refreshMs()).catch(() => DEFAULT_API_REFRESH_MS)
       : DEFAULT_API_REFRESH_MS;
-    if (age < 0 || age >= lifetimeOf(kind, entry.value, refreshMs)) return null;
-    return { value: entry.value as T, storedAt: entry.storedAt };
+    const expired = age < 0 || age >= lifetimeOf(kind, entry.value, refreshMs);
+    return { value: entry.value as T, storedAt: entry.storedAt, expired };
   }
 
   /** Stores `value` (JSON-serialisable) under `key`. */
@@ -127,6 +128,10 @@ export class ApiCache {
     const entry = { version: CACHE_VERSIONS[kind], key: fullKey, storedAt: this.now(), value };
     await mkdir(this.folder, { recursive: true });
     await writeFileAtomic(this.fileOf(fullKey), JSON.stringify(entry));
+  }
+
+  async remove(kind: CacheKind, key: string): Promise<void> {
+    await rm(this.fileOf(`${kind}:${key}`), { force: true });
   }
 
   /** Total size of the cache, bytes, the pictures in it included (`StorageUsage.apiCache`). */
