@@ -69,11 +69,11 @@ function library(unlisted: readonly UnlistedSkin[], preset = farEverywhere()): v
   });
 }
 
-async function newProject() {
+async function newProject(prefs = DEFAULT_PREFS) {
   const started = await startStudioProject(openProject('replay:1', SCENES, projectMemory()), {
     scenes: SCENES,
     autoPlay: false,
-    prefs: DEFAULT_PREFS,
+    prefs,
   });
   return { started, ...projectOf(started, DEFAULT_TIMELINE_RULES, FACTS, PLAYER_DIM) };
 }
@@ -125,6 +125,14 @@ describe('a new project started from a layout preset whose skin', () => {
       'imported:near',
     );
   });
+});
+
+it('a new project keeps the skin of the settings that is away', async () => {
+  forgetLayoutPreset();
+  library([{ ...FAR, state: 'away' }]);
+  const { project, started } = await newProject({ ...DEFAULT_PREFS, skinId: FAR.id });
+  expect(started.notice).toBeNull();
+  expect(playfieldClipsOf(project.timeline)[0]!.look.skinId).toBe(FAR.id);
 });
 
 describe('what later clips of a project start with', () => {

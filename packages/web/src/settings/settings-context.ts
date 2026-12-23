@@ -13,6 +13,7 @@ import type {
   OsuApiStatus,
   PickedFolder,
   SkinInfo,
+  SkinPresence,
   StorageUsage,
   StoredLayoutPreset,
   UpdateStatus,
@@ -63,6 +64,8 @@ export interface SettingsData {
   /** Whether ffmpeg is being looked for or tested. */
   ffmpegBusy: boolean;
   skins: readonly SkinInfo[] | null;
+  /** Where the skin chosen stands; null until it is asked for. */
+  skinsFound: ReadonlyMap<string, SkinPresence> | null;
   /** The user's layout presets; null until read. */
   layoutPresets: readonly StoredLayoutPreset[] | null;
 }

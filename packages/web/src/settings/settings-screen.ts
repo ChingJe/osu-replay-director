@@ -77,6 +77,7 @@ function mountSettings(
     ffmpeg: null,
     ffmpegBusy: false,
     skins: null,
+    skinsFound: null,
     layoutPresets: null,
   };
   const wizard: WizardState = {
