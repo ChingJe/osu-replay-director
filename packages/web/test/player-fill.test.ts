@@ -83,7 +83,7 @@ const target = (...clips: string[]) => ({
 });
 
 const fill = (state: StudioState, to: Parameters<typeof fillPlayerIn>[0]['target']) =>
-  fillPlayerIn({ state, userId: 7, target: to, data: null, toast });
+  fillPlayerIn({ state, userId: 7, target: to, toast });
 
 describe('fillPlayerIn', () => {
   it('copies only the pictures the clips show, and writes the clips named in one step', async () => {

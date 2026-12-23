@@ -47,21 +47,9 @@ function found(patch: Partial<OsuUser> = {}, pictures: Partial<FoundPlayer> = {}
   return { user: user(patch), avatar: null, cover: null, badges: [], ...pictures };
 }
 
-/** The website's data of the replay's own player, of whom the fill must leave nothing. */
-const DATA = user({
-  badgeList: [
-    { imageUrl: 'https://assets.ppy.sh/profile-badges/one.png', description: 'One' },
-    { imageUrl: 'https://assets.ppy.sh/profile-badges/two.png', description: 'Two' },
-  ],
-  monthlyPlayCounts: [
-    { month: '2025-01', count: 10 },
-    { month: '2025-02', count: 20 },
-  ],
-});
-
 describe('filledPlayer', () => {
   it('writes each value of the player found, the play time in whole hours', () => {
-    expect(filledPlayer(found(), null)).toEqual({
+    expect(filledPlayer(found())).toEqual({
       name: 'Invented Player',
       country: 'NO',
       globalRank: 1234,
@@ -73,6 +61,8 @@ describe('filledPlayer', () => {
       playTime: 678,
       avatar: { asset: null, frame: FRAMED },
       cover: { asset: null, frame: FRAMED },
+      ownBadgesOnly: true,
+      ownMonthlyOnly: true,
     });
   });
 
@@ -85,7 +75,6 @@ describe('filledPlayer', () => {
         pp: null,
         accuracy: null,
       }),
-      null,
     );
     expect(values.country).toBeNull();
     expect(values.globalRank).toBeNull();
@@ -96,19 +85,23 @@ describe('filledPlayer', () => {
     expect(values).not.toHaveProperty('badges');
   });
 
+  it('marks the badges and the months as the clip’s own, also when the player has none', () => {
+    expect(filledPlayer(found())).toMatchObject({ ownBadgesOnly: true, ownMonthlyOnly: true });
+  });
+
   it('never writes the place or the pp the play adds', () => {
-    const values = filledPlayer(found(), DATA);
+    const values = filledPlayer(found());
     expect(values).not.toHaveProperty('place');
     expect(values).not.toHaveProperty('ppGain');
   });
 
   it('gives each picture as the player has it, framed afresh', () => {
-    const values = filledPlayer(found({}, { avatar: file('a'), cover: file('c') }), null);
+    const values = filledPlayer(found({}, { avatar: file('a'), cover: file('c') }));
     expect(values.avatar).toEqual({ asset: file('a'), frame: FRAMED });
     expect(values.cover).toEqual({ asset: file('c'), frame: FRAMED });
   });
 
-  it('writes 0 for the months of the data the player has not', () => {
+  it('writes the player’s own months', () => {
     const values = filledPlayer(
       found({
         monthlyPlayCounts: [
@@ -116,13 +109,8 @@ describe('filledPlayer', () => {
           { month: '2025-03', count: 7 },
         ],
       }),
-      DATA,
     );
-    expect(values.monthly).toEqual({ '2025-01': 0, '2025-02': 5, '2025-03': 7 });
-  });
-
-  it('writes 0 for every month of the data when the player has no month', () => {
-    expect(filledPlayer(found(), DATA).monthly).toEqual({ '2025-01': 0, '2025-02': 0 });
+    expect(values.monthly).toEqual({ '2025-02': 5, '2025-03': 7 });
   });
 
   it('keeps the newest months when there are more than a clip stores', () => {
@@ -130,20 +118,20 @@ describe('filledPlayer', () => {
       month: `${1900 + Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, '0')}`,
       count: 1,
     }));
-    const values = filledPlayer(found({ monthlyPlayCounts: months }), null);
+    const values = filledPlayer(found({ monthlyPlayCounts: months }));
     const kept = Object.keys(values.monthly!).sort();
     expect(kept).toHaveLength(600);
     expect(kept.at(-1)).toBe(months.at(-1)!.month);
     expect(kept[0]).toBe(months[100]!.month);
   });
 
-  it('leaves off the badges of the data and adds those whose picture was had, at most 16', () => {
+  it('adds the badges whose picture was had, at most 16', () => {
     const badges = Array.from({ length: 20 }, (_, index) => ({
       picture: file(String.fromCharCode(97 + index)),
       description: `Badge ${index}`,
     }));
-    const values = filledPlayer(found({}, { badges }), DATA);
-    expect(values.badges!.removed).toEqual(DATA.badgeList.map((badge) => badge.imageUrl));
+    const values = filledPlayer(found({}, { badges }));
+    expect(values.badges!.removed).toEqual([]);
     expect(values.badges!.added).toHaveLength(16);
     expect(values.badges!.added[0]).toEqual({
       id: 'filled-1',
@@ -157,13 +145,11 @@ describe('filledPlayer', () => {
     const long = `${'x'.repeat(39)}\u{1F600} with. a dot`;
     const values = filledPlayer(
       found({ username: long }, { badges: [{ picture: file('a'), description: long }] }),
-      null,
     );
     expect(values.name).toBe('x'.repeat(39));
     expect(values.badges!.added[0]!.label).toBe('x'.repeat(39));
     const dotted = filledPlayer(
       found({}, { badges: [{ picture: file('a'), description: 'Cup 2.0 winner' }] }),
-      null,
     );
     expect(dotted.badges!.added[0]!.label).toBe('Cup 2.0 winner');
   });
@@ -188,7 +174,6 @@ describe('filledPlayer', () => {
         },
         { badges: [{ picture: file('a'), description: '' }] },
       ),
-      { ...DATA, badgeList: [DATA.badgeList[0]!, DATA.badgeList[0]!] },
     );
     expect(() => checkPlayerOverrides(odd, 'player')).not.toThrow();
     expect(odd.name).toBe('xy');
@@ -237,7 +222,7 @@ describe('foundPlayerWithin', () => {
 });
 
 describe('filledThumbnail', () => {
-  const values = filledPlayer(found({}, { avatar: file('a') }), null);
+  const values = filledPlayer(found({}, { avatar: file('a') }));
   const design = newThumbnailDesign(CLASSIC_THEME);
   const facts: ThumbnailFacts = {
     values: { player: 'Replay Player', country: 'FI', rank: '7' },

@@ -66,7 +66,7 @@ describe('a picture chosen while something else changed', () => {
     const card = playerCardIn(state);
     const { files, choose } = chooser();
     const ctx = { state, files, sceneData: null } as unknown as PanelContext;
-    const { below } = badgesControl(ctx, [card], { write: () => {}, reset: () => {} });
+    const { below } = badgesControl(ctx, [card]);
     find([below!], '[data-studio="player-badge-add"]').click();
     state.edit({
       op: 'setPlayer',

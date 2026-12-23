@@ -437,6 +437,8 @@ describe('fillPlayer', () => {
     globalRank: 12,
     avatar: OWN,
     cover: PLAIN,
+    ownBadgesOnly: true,
+    ownMonthlyOnly: true,
   };
   /** A player tag, a results card and a player card, which show different fields. */
   const cards = (): EditTimeline =>

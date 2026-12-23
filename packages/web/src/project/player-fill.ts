@@ -15,7 +15,6 @@ import type {
   AssetRef,
   FoundPlayer,
   OsuPlayerCopy,
-  OsuUser,
   PlayerCopyPicture,
   PlayerField,
 } from '@ord/core';
@@ -41,8 +40,6 @@ export interface PlayerFill {
   readonly state: StudioState;
   readonly userId: number;
   readonly target: FillTarget;
-  /** The website's profile of the replay's own player, whose badges and months must not stay. */
-  readonly data: Readonly<OsuUser> | null;
   toast(message: string, kind?: ToastKind): void;
 }
 
@@ -89,10 +86,9 @@ function filled(
   state: StudioState,
   target: FillTarget,
   found: Readonly<FoundPlayer>,
-  data: Readonly<OsuUser> | null,
 ): StudioProject | null {
   const project = state.committed;
-  const player = filledPlayer(found, data);
+  const player = filledPlayer(found);
   if (target.kind === 'thumbnail') {
     return { ...project, thumbnail: filledThumbnail(project.thumbnail, player) };
   }
@@ -105,13 +101,8 @@ function filled(
   return result.ok ? { ...project, timeline: result.timeline } : null;
 }
 
-function write(
-  state: StudioState,
-  target: FillTarget,
-  found: Readonly<FoundPlayer>,
-  data: Readonly<OsuUser> | null,
-): boolean {
-  const player = filledPlayer(found, data);
+function write(state: StudioState, target: FillTarget, found: Readonly<FoundPlayer>): boolean {
+  const player = filledPlayer(found);
   const outcome =
     target.kind === 'thumbnail'
       ? state.commit(
@@ -134,7 +125,7 @@ function sayLeftOut(refused: number, full: number, toast: PlayerFill['toast']): 
   }
 }
 
-async function copyAndWrite({ state, userId, target, data, toast }: PlayerFill): Promise<void> {
+async function copyAndWrite({ state, userId, target, toast }: PlayerFill): Promise<void> {
   const work = new LaterEdit(state);
   const pictures = picturesFor(target);
   const copy = await call('osuApi.copyPlayer', { userId, pictures });
@@ -151,10 +142,10 @@ async function copyAndWrite({ state, userId, target, data, toast }: PlayerFill):
   }
   const found = foundIn(copy);
   // The files the project names apart from the pictures this fill writes.
-  const without = filled(state, to, { ...found, avatar: null, cover: null, badges: [] }, data);
+  const without = filled(state, to, { ...found, avatar: null, cover: null, badges: [] });
   const used = new Set(without === null ? [] : assetKeysIn(JSON.stringify(without)));
   const within = foundPlayerWithin(found, used);
-  if (!write(state, to, within.found, data)) return;
+  if (!write(state, to, within.found)) return;
   toast(`Filled in ${username}. Undo takes it back in one step.`);
   sayLeftOut(copy.refused, within.left, toast);
 }

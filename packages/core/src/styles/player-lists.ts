@@ -40,7 +40,7 @@ export interface PlayerBadges {
   added: AddedBadge[];
 }
 
-/** The plays per month a clip typed, by month (`YYYY-MM`); a month not here follows the website. */
+/** The plays per month a clip typed, by month (`YYYY-MM`). */
 export type PlayerMonthly = Record<string, number>;
 
 /** What the lists may hold. */

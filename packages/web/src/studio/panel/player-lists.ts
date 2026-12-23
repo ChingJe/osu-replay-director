@@ -2,12 +2,18 @@
  * The Player section's two list fields: the badges (leave one of the website's off, add a picture
  * of your own) and the plays per month (a count typed for each month). The value is each clip's
  * own; with several clips selected the rows edit together only while the clips show the same list
- * (`Mixed` otherwise: Reset makes them one list again), so that one edit never overwrites what
- * another clip has.
+ * (`Mixed` otherwise: Reset makes them one list again), and an edit changes each clip's own, so
+ * that one never overwrites what another clip has.
  */
 
 import { PLAYER_LIST_LIMITS, badgeLabelOf, playerValues, shownMonthly } from '@ord/core';
-import type { PlayerBadges, PlayerMonthly, SceneData, ShownBadge } from '@ord/core';
+import type {
+  PlayerBadges,
+  PlayerMonthly,
+  PlayerOverrides,
+  SceneData,
+  ShownBadge,
+} from '@ord/core';
 import { styledClipsOf } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -19,12 +25,6 @@ import type { PanelContext } from './context.ts';
 import { gridMonths, monthLabel } from './month-grid.ts';
 
 type StyledClip = ElementClip | SceneClip;
-
-/** What the two list fields write and take back: one value for all the clips, or none (the data's). */
-export interface ListFieldEdit<T> {
-  write(value: T): void;
-  reset(): void;
-}
 
 /** The player of the play as a clip shows it (its own values on the data). */
 function shownOf(ctx: PanelContext, clip: StyledClip): ReturnType<typeof playerValues> | null {
@@ -59,29 +59,65 @@ function badgeBox(ctx: PanelContext, badge: ShownBadge): HTMLElement {
   return box;
 }
 
+type ListOf<F extends 'badges' | 'monthly'> = NonNullable<PlayerOverrides[F]>;
+
+/**
+ * Changes the list `field` of each clip of `those`, one edit for the clips that have the same;
+ * `change` gives undefined to take the clip's entries away, null to leave the clip as it is.
+ */
+function editEach<F extends 'badges' | 'monthly'>(
+  state: PanelContext['state'],
+  those: readonly StyledClip[],
+  field: F,
+  change: (own: ListOf<F> | undefined) => ListOf<F> | undefined | null,
+): void {
+  const ids = new Set(those.map((clip) => clip.id));
+  const groups = new Map<string, { own: ListOf<F> | undefined; clips: string[] }>();
+  for (const clip of styledClipsOf(state.committed.timeline)) {
+    if (!ids.has(clip.id)) continue;
+    const own = clip.player?.[field] as ListOf<F> | undefined;
+    const key = JSON.stringify(own ?? null);
+    const group: { own: ListOf<F> | undefined; clips: string[] } = groups.get(key) ?? {
+      own,
+      clips: [],
+    };
+    group.clips.push(clip.id);
+    groups.set(key, group);
+  }
+  const edits = [...groups.values()].flatMap(({ own, clips }) => {
+    const value = change(own);
+    return value === null ? [] : [{ op: 'setPlayer' as const, clips, field, value }];
+  });
+  if (edits.length > 0) void state.edit(edits);
+}
+
+const NO_BADGES: PlayerBadges = Object.freeze({ removed: [], added: [] });
+
 function addBadge(
   state: PanelContext['state'],
   those: readonly StyledClip[],
   picture: PlayerBadges['added'][number]['picture'],
 ): void {
-  const ids = new Set(those.map((clip) => clip.id));
-  const groups = new Map<string, { now: PlayerBadges; clips: string[] }>();
-  for (const clip of styledClipsOf(state.committed.timeline)) {
-    const now = clip.player?.badges ?? { removed: [], added: [] };
-    if (!ids.has(clip.id) || now.added.length >= PLAYER_LIST_LIMITS.addedBadges) continue;
-    const key = JSON.stringify(now);
-    const group = groups.get(key) ?? { now, clips: [] };
-    group.clips.push(clip.id);
-    groups.set(key, group);
-  }
   const badge = { id: newBadgeName(), picture, label: badgeLabelOf(picture.name) };
-  const edits = [...groups.values()].map(({ now, clips }) => ({
-    op: 'setPlayer' as const,
-    clips,
-    field: 'badges' as const,
-    value: { ...now, added: [...now.added, badge] },
-  }));
-  if (edits.length > 0) void state.edit(edits);
+  editEach(state, those, 'badges', (own = NO_BADGES) =>
+    own.added.length >= PLAYER_LIST_LIMITS.addedBadges
+      ? null
+      : { ...own, added: [...own.added, badge] },
+  );
+}
+
+function removeBadge(
+  state: PanelContext['state'],
+  those: readonly StyledClip[],
+  badge: ShownBadge,
+): void {
+  editEach(state, those, 'badges', (own = NO_BADGES) => {
+    const next =
+      badge.own === null
+        ? { ...own, removed: [...own.removed, badge.key] }
+        : { ...own, added: own.added.filter((added) => added.id !== badge.key) };
+    return next.removed.length === 0 && next.added.length === 0 ? undefined : next;
+  });
 }
 
 /**
@@ -91,10 +127,8 @@ function addBadge(
 export function badgesControl(
   ctx: PanelContext,
   those: readonly StyledClip[],
-  edit: ListFieldEdit<PlayerBadges>,
 ): { control: HTMLElement; below: HTMLElement | null } {
   const lists = those.map((clip) => shownOf(ctx, clip)?.badges?.list ?? []);
-  const typed = those.map((clip) => clip.player?.badges);
   const mixed = lists.some((list) => JSON.stringify(list) !== JSON.stringify(lists[0]));
   const first = lists[0] ?? [];
   const label = mixed
@@ -108,11 +142,7 @@ export function badgesControl(
       'These clips show different badges. Reset them to follow the website, then change them together.';
     return { control, below: null };
   }
-  const current: PlayerBadges = typed[0] ?? { removed: [], added: [] };
-  const write = (next: PlayerBadges): void => {
-    if (next.removed.length === 0 && next.added.length === 0) edit.reset();
-    else edit.write(next);
-  };
+  const current = those[0]?.player?.badges ?? NO_BADGES;
   const cells = first.map((badge) => {
     const remove = el('button', {
       class: 'player-badge__x',
@@ -124,13 +154,7 @@ export function badgesControl(
       },
     });
     remove.append(icon('x', 'sm'));
-    remove.addEventListener('click', () => {
-      write(
-        badge.own === null
-          ? { ...current, removed: [...current.removed, badge.key] }
-          : { ...current, added: current.added.filter((added) => added.id !== badge.key) },
-      );
-    });
+    remove.addEventListener('click', () => removeBadge(ctx.state, those, badge));
     const cell = el('span', { class: 'player-badge' }, [badgeBox(ctx, badge), remove]);
     cell.dataset.tip = badge.description;
     return cell;
@@ -167,13 +191,12 @@ export function badgesControl(
 
 /**
  * The plays-per-month field of `those`: a cell for each of the newest twelve months, typed with
- * the count the clips show for it (the website's count as the hint); an emptied cell goes back to
- * the website's.
+ * the count the clips show for it (the website's count as the hint, unless a clip shows its own
+ * months alone); an emptied cell takes the typed count away.
  */
 export function monthlyControl(
   ctx: PanelContext,
   those: readonly StyledClip[],
-  edit: ListFieldEdit<PlayerMonthly>,
 ): { control: HTMLElement; below: HTMLElement | null } {
   const shown = those.map((clip) => shownOf(ctx, clip)?.monthly ?? []);
   const mixed = shown.some((list) => JSON.stringify(list) !== JSON.stringify(shown[0]));
@@ -183,13 +206,13 @@ export function monthlyControl(
       'These clips show different counts. Reset them to follow the website, then change them together.';
     return { control, below: null };
   }
-  const website = ctx.sceneData?.player.online?.monthlyPlayCounts ?? [];
+  const ownOnly = those.some((clip) => clip.player?.ownMonthlyOnly === true);
+  const website = ownOnly ? [] : (ctx.sceneData?.player.online?.monthlyPlayCounts ?? []);
   const hint = new Map(shownMonthly(undefined, website).map((entry) => [entry.month, entry.count]));
   const months = gridMonths(shown[0] ?? [], ctx.sceneData?.player.playedAt ?? null);
-  const typed = those[0]?.player?.monthly ?? {};
   const counts = new Map((shown[0] ?? []).map((entry) => [entry.month, entry.count]));
   const cells = months.map((month) => {
-    const edited = Object.hasOwn(typed, month);
+    const edited = those.some((clip) => Object.hasOwn(clip.player?.monthly ?? {}, month));
     const input = el('input', {
       attrs: {
         type: 'text',
@@ -208,9 +231,8 @@ export function monthlyControl(
         input.value = kept;
         return;
       }
-      const next = { ...typed } as PlayerMonthly;
-      if (raw === '') delete next[month];
-      else {
+      let count: number | null = null;
+      if (raw !== '') {
         const value = NUMBER_KINDS.playCount!.parse(raw);
         if (value === undefined || value === null) {
           input.value = kept;
@@ -218,11 +240,15 @@ export function monthlyControl(
           return;
         }
         input.removeAttribute('aria-invalid');
-        next[month] = value;
+        count = value;
       }
       kept = raw;
-      if (Object.keys(next).length === 0) edit.reset();
-      else edit.write(next);
+      editEach(ctx.state, those, 'monthly', (own) => {
+        const next: PlayerMonthly = { ...own };
+        if (count === null) delete next[month];
+        else next[month] = count;
+        return Object.keys(next).length === 0 ? undefined : next;
+      });
     };
     input.addEventListener('change', done);
     input.addEventListener('blur', done);

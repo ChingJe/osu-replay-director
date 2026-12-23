@@ -114,6 +114,9 @@ export function playerValues(
   const user = source.online;
   const country = ownOr(player, 'country', user?.countryCode ?? null);
   const playTime = player?.playTime;
+  const ownBadges = player?.ownBadgesOnly === true;
+  const badgeSource = ownBadges ? null : user;
+  const monthlySource = player?.ownMonthlyOnly === true ? null : user;
   return {
     name: player?.name ?? source.name,
     country,
@@ -133,10 +136,10 @@ export function playerValues(
     avatar: pictureOf(player, 'avatar'),
     cover: pictureOf(player, 'cover'),
     badges:
-      user === null && player?.badges === undefined
+      user === null && player?.badges === undefined && !ownBadges
         ? null
-        : shownBadges(player?.badges, user?.badgeList ?? [], user?.badges ?? 0),
-    monthly: shownMonthly(player?.monthly, user?.monthlyPlayCounts ?? []),
+        : shownBadges(player?.badges, badgeSource?.badgeList ?? [], badgeSource?.badges ?? 0),
+    monthly: shownMonthly(player?.monthly, monthlySource?.monthlyPlayCounts ?? []),
     ppGain: player?.ppGain ?? null,
   };
 }

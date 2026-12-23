@@ -58,27 +58,20 @@ function framed(asset: AssetRef | null): FramedPicture {
   return { asset, frame: { ...DEFAULT_PICTURE_FRAME } };
 }
 
-/** The player's months, with 0 for each month only the replay's player has. */
-function monthsOf(user: Readonly<OsuUser>, data: Readonly<OsuUser> | null): PlayerMonthly {
-  const counts = new Map<string, number>();
-  for (const { month } of data?.monthlyPlayCounts ?? []) counts.set(month, 0);
+function monthsOf(user: Readonly<OsuUser>): PlayerMonthly {
   const { min, max } = PLAYER_LIST_LIMITS.count;
-  for (const { month, count } of user.monthlyPlayCounts) {
-    counts.set(month, Math.min(max, Math.max(min, Math.floor(count))));
-  }
-  const newest = [...counts]
-    .filter(([month]) => /^\d{4}-(?:0[1-9]|1[0-2])$/.test(month))
-    .sort(([a], [b]) => (a < b ? -1 : 1))
+  const newest = user.monthlyPlayCounts
+    .filter(({ month }) => /^\d{4}-(?:0[1-9]|1[0-2])$/.test(month))
+    .sort((a, b) => (a.month < b.month ? -1 : 1))
     .slice(-PLAYER_LIST_LIMITS.months);
-  return Object.fromEntries(newest);
+  return Object.fromEntries(
+    newest.map(({ month, count }) => [month, Math.min(max, Math.max(min, Math.floor(count)))]),
+  );
 }
 
-function badgesOf(found: Readonly<FoundPlayer>, data: Readonly<OsuUser> | null): PlayerBadges {
-  const addresses = (data?.badgeList ?? [])
-    .map((badge) => badge.imageUrl)
-    .filter((url) => url !== '' && url.length <= PLAYER_LIST_LIMITS.badgeAddress);
+function badgesOf(found: Readonly<FoundPlayer>): PlayerBadges {
   return {
-    removed: [...new Set(addresses)].slice(0, PLAYER_LIST_LIMITS.removedBadges),
+    removed: [],
     added: found.badges.slice(0, PLAYER_LIST_LIMITS.addedBadges).map((badge, index) => ({
       id: `filled-${index + 1}`,
       picture: badge.picture,
@@ -88,14 +81,10 @@ function badgesOf(found: Readonly<FoundPlayer>, data: Readonly<OsuUser> | null):
 }
 
 /**
- * The values of `found` as a clip stores them. `data` is the website's profile of the replay's
- * own player, whose badges and months must not show among the filled ones. A value the player
- * has not is written as none where the field has one, and is left out where it has not.
+ * The values of `found` as a clip stores them. A value the player has not is written as none
+ * where the field has one, and is left out where it has not.
  */
-export function filledPlayer(
-  found: Readonly<FoundPlayer>,
-  data: Readonly<OsuUser> | null,
-): PlayerOverrides {
+export function filledPlayer(found: Readonly<FoundPlayer>): PlayerOverrides {
   const { user } = found;
   const { rank, pp, accuracy, level, playCount, playTime } = PLAYER_LIMITS;
   const values: PlayerOverrides = {
@@ -105,6 +94,8 @@ export function filledPlayer(
     countryRank: whole(user.countryRank, rank),
     avatar: framed(found.avatar),
     cover: framed(found.cover),
+    ownBadgesOnly: true,
+    ownMonthlyOnly: true,
   };
   const name = cut(user.username, PLAYER_LIMITS.name);
   if (name !== '') values.name = name;
@@ -118,9 +109,9 @@ export function filledPlayer(
   for (const [field, value] of Object.entries(numbers)) {
     if (value !== null) values[field as keyof typeof numbers] = value;
   }
-  const badges = badgesOf(found, data);
-  if (badges.removed.length > 0 || badges.added.length > 0) values.badges = badges;
-  const monthly = monthsOf(user, data);
+  const badges = badgesOf(found);
+  if (badges.added.length > 0) values.badges = badges;
+  const monthly = monthsOf(user);
   if (Object.keys(monthly).length > 0) values.monthly = monthly;
   return values;
 }

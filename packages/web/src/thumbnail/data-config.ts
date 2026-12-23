@@ -69,7 +69,6 @@ export function dataTabConfig(parts: DataTabParts): DataPanelConfig {
         state,
         userId: player.userId,
         target: { kind: 'thumbnail' },
-        data: null,
         toast: parts.toast,
       }),
   };

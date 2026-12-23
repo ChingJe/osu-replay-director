@@ -8,9 +8,11 @@
  */
 
 import {
+  FILLED_PLAYER_FIELDS,
   PLAYER_FIELDS,
   PLAYER_LIMITS,
   NULLABLE_NUMBER_FIELDS,
+  hasPlayerValue,
   isChosenPicture,
   isPictureField,
   overriddenFields,
@@ -28,6 +30,7 @@ import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
 import { countryControl, pictureControl } from '../../ui/player-controls.ts';
 import { playerFill } from '../../ui/player-fill-list.ts';
+import type { PlayerFillParts } from '../../ui/player-fill-list.ts';
 import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import { showToast } from '../../ui/toast.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -70,12 +73,15 @@ const TIPS: Readonly<Partial<Record<PlayerField, string>>> = {
   cover: 'The picture across the top of the card, under its frame.',
   badges:
     'The badges the card shows: leave one of the website’s off, or add a picture of your own.',
-  monthly: 'The plays of each of the newest twelve months. Empty follows the website.',
+  monthly: 'The plays of each of the newest twelve months.',
   ppGain:
     'Worked out from the top plays this clip shows and the pp of this play. Typed here, it is the pp gain this clip shows.',
   place:
     'Worked out from this clip’s Data and the website’s scores. Typed here, it is the place this clip shows.',
 };
+
+/** Added to the months' tip while an emptied cell goes back to the website's count. */
+const MONTHS_FOLLOW = 'Empty follows the website.';
 
 /** Where the data's value of a field comes from, for the tip of a row. */
 const SOURCES: Partial<Record<PlayerField, string>> = {
@@ -186,25 +192,9 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
     overriddenFields(entry.clip.player).some((field) => resets.includes(field)),
   );
   const tip = ownValuesTip(clips.length > 1);
-  const fill = playerFill({
-    key: `clips:${ids(shown).join(',')}`,
-    marker: ['data-studio', 'player-fill'],
-    toast: showToast,
-    choose: (player) =>
-      void fillPlayerIn({
-        state,
-        userId: player.userId,
-        target: {
-          kind: 'clips',
-          clips: ids(shown),
-          fields: [...new Set(shown.flatMap((entry) => entry.fields))],
-        },
-        data: ctx.sceneData?.player.online ?? null,
-        toast: showToast,
-      }),
-  });
-  const head = heading(state, ctx, ids(shown), resets, anyTyped, tip, fill.button);
-  const rows: HTMLElement[] = [head, ...fill.under(head)];
+  const fill = fillFor(state, shown);
+  const head = heading(state, ctx, ids(shown), resets, anyTyped, tip, fill?.button ?? null);
+  const rows: HTMLElement[] = [head, ...(fill?.under(head) ?? [])];
   const line = ctx.websiteLine(
     'player',
     playerNeeds(
@@ -229,6 +219,28 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
   return rows;
 }
 
+/** Filling in from a player looked up before; null when the clips offer none of what it writes. */
+function fillFor(
+  state: StudioState,
+  shown: readonly { clip: StyledClip; fields: readonly PlayerField[] }[],
+): PlayerFillParts | null {
+  const fields = [...new Set(shown.flatMap((entry) => entry.fields))];
+  if (!FILLED_PLAYER_FIELDS.some((field) => fields.includes(field))) return null;
+  const clips = shown.map((entry) => entry.clip.id);
+  return playerFill({
+    key: `clips:${clips.join(',')}`,
+    marker: ['data-studio', 'player-fill'],
+    toast: showToast,
+    choose: (player) =>
+      void fillPlayerIn({
+        state,
+        userId: player.userId,
+        target: { kind: 'clips', clips, fields },
+        toast: showToast,
+      }),
+  });
+}
+
 /** The section's heading: its name, and the buttons that select, fill in and reset. */
 function heading(
   state: StudioState,
@@ -237,7 +249,7 @@ function heading(
   resets: readonly PlayerField[],
   anyTyped: boolean,
   tip: string,
-  fill: HTMLButtonElement,
+  fill: HTMLButtonElement | null,
 ): HTMLElement {
   const select = el('button', {
     class: 'icon-btn icon-btn--sm',
@@ -301,7 +313,7 @@ function fieldRow(
   const { state } = ctx;
   const ids = those.map((entry) => entry.clip.id);
   const typed = those.map((entry) => typedOf(entry.clip, field));
-  const anyTyped = typed.some((value) => value !== undefined);
+  const anyTyped = those.some((entry) => hasPlayerValue(entry.clip.player, field));
   const mixed = !allSame(typed);
   const write = (value: PlayerOverrides[PlayerField]): void => {
     void state.edit({ op: 'setPlayer', clips: [...ids], field, value });
@@ -309,6 +321,8 @@ function fieldRow(
   const reset = (): void => {
     void state.edit({ op: 'resetPlayer', clips: [...ids], fields: [field] });
   };
+  const follows =
+    field === 'monthly' && !those.some((entry) => entry.clip.player?.ownMonthlyOnly === true);
   const list = field === 'badges' || field === 'monthly';
   const dataValue = dataText(
     field,
@@ -318,6 +332,7 @@ function fieldRow(
   );
   const from = SOURCES[field] ?? 'website';
   let tip = TIPS[field] === undefined ? '' : `${TIPS[field]} `;
+  if (follows) tip += `${MONTHS_FOLLOW} `;
   if (selected > 1) {
     tip += `Shown by ${those.length} of the ${selected} selected clips.`;
   } else if (anyTyped) {
@@ -366,20 +381,9 @@ function fieldRow(
       data: data?.country ?? null,
       choose: (code) => write(code),
     });
-  } else if (field === 'badges') {
-    const built = badgesControl(
-      ctx,
-      those.map((entry) => entry.clip),
-      { write: (value) => write(value), reset },
-    );
-    control = built.control;
-    below = built.below;
-  } else if (field === 'monthly') {
-    const built = monthlyControl(
-      ctx,
-      those.map((entry) => entry.clip),
-      { write: (value) => write(value), reset },
-    );
+  } else if (field === 'badges' || field === 'monthly') {
+    const clips = those.map((entry) => entry.clip);
+    const built = field === 'badges' ? badgesControl(ctx, clips) : monthlyControl(ctx, clips);
     control = built.control;
     below = built.below;
   } else {

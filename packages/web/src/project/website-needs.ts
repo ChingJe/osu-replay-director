@@ -1,9 +1,11 @@
 /** What the clips of a project draw of the osu! website, by their styles and the values typed over. */
 
 import {
+  OWN_ONLY_MARKS,
   beatmapFieldsOf,
   boardQueryKey,
   boardQueryOf,
+  hasPlayerValue,
   overriddenFields,
   playerFieldsOf,
   readsBoard,
@@ -18,6 +20,7 @@ import type {
   BoardQuery,
   CardPlaceJudge,
   PlayerField,
+  PlayerOverrides,
   StyledType,
   StyleRegistry,
 } from '@ord/core';
@@ -43,8 +46,8 @@ export const NO_NEEDS: WebsiteNeeds = Object.freeze({
   boards: Object.freeze([]),
 });
 
-/** Fields where a clip's own values leave some of the website's drawn: an export needs those. */
-const ADDED_TO: ReadonlySet<PlayerField> = new Set(['badges', 'monthly']);
+/** Fields where a clip's own values leave some of the website's drawn, unless the list is marked. */
+const ADDED_TO: Readonly<Partial<Record<PlayerField, keyof PlayerOverrides>>> = OWN_ONLY_MARKS;
 const OF_THE_PLAY: ReadonlySet<PlayerField> = new Set(['name', 'place']);
 
 type Part = PlayerField | 'topPlays';
@@ -110,7 +113,7 @@ function shownProfileFields(styles: StyleRegistry, clip: StyledClip): PlayerFiel
 
 /** The fields of the Player section the website is still to fill in for `clip`. */
 function untypedFields(styles: StyleRegistry, clip: StyledClip): PlayerField[] {
-  return shownProfileFields(styles, clip).filter((field) => clip.player?.[field] === undefined);
+  return shownProfileFields(styles, clip).filter((field) => !hasPlayerValue(clip.player, field));
 }
 
 /** The values of the website's profile `clip` draws, for what an export's video lacks of them. */
@@ -118,7 +121,8 @@ export function profileFields(styles: StyleRegistry, clip: StyledClip): PlayerFi
   const pictures = picturesOf(clip);
   return shownProfileFields(styles, clip).filter((field) => {
     if (field === 'avatar') return pictures.player || pictures.rows;
-    return ADDED_TO.has(field) || clip.player?.[field] === undefined;
+    const mark = ADDED_TO[field];
+    return mark === undefined ? !hasPlayerValue(clip.player, field) : clip.player?.[mark] !== true;
   });
 }
 

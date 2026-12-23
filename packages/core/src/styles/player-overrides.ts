@@ -54,10 +54,14 @@ export interface PlayerOverrides {
   playTime?: number;
   /** The picture across the top of the profile (a card). */
   cover?: FramedPicture;
-  /** The badges: the website's with some left off, and the user's own. */
+  /** The website's badges to leave off, and the user's own. */
   badges?: PlayerBadges;
-  /** The plays per month, the counts typed for some months (the others follow the website). */
+  /** The plays per month, the counts typed for some months. */
   monthly?: PlayerMonthly;
+  /** The clip's badges are all there are: none of the website's, and not its number of them. */
+  ownBadgesOnly?: true;
+  /** As `ownBadgesOnly`, for the plays per month. */
+  ownMonthlyOnly?: true;
   /** The play's place on the board the clip ranks it among (a card); null: none. */
   place?: number | null;
   /** The pp this play adds to the player's total (a card); typed, it is shown as it is. */
@@ -83,6 +87,23 @@ export const PLAYER_FIELDS = [
   'ppGain',
 ] as const;
 export type PlayerField = (typeof PLAYER_FIELDS)[number];
+
+/** The mark that goes with a list: stored beside it, and taken away with it. */
+export const OWN_ONLY_MARKS = Object.freeze({
+  badges: 'ownBadgesOnly',
+  monthly: 'ownMonthlyOnly',
+} as const satisfies Partial<Record<PlayerField, keyof PlayerOverrides>>);
+
+/** Whether `player` has a value of its own for `field`: its entries, or its mark. */
+export function hasPlayerValue(
+  player: Readonly<PlayerOverrides> | undefined,
+  field: PlayerField,
+): boolean {
+  if (player === undefined) return false;
+  const marks: Partial<Record<PlayerField, keyof PlayerOverrides>> = OWN_ONLY_MARKS;
+  const mark = marks[field];
+  return Object.hasOwn(player, field) || (mark !== undefined && player[mark] === true);
+}
 
 /** The fields that hold a framed picture. */
 export const PICTURE_FIELDS: readonly PlayerField[] = ['avatar', 'cover'];
@@ -137,8 +158,14 @@ function checkRank(value: unknown, path: string, limits: { min: number; max: num
  * clamped), and at least one of them (an empty set of overrides is not stored).
  */
 export function checkPlayerOverrides(value: unknown, path: string): void {
-  const fields: Fields = object(value, path, [], PLAYER_FIELDS);
+  const marks = Object.values(OWN_ONLY_MARKS);
+  const fields: Fields = object(value, path, [], [...PLAYER_FIELDS, ...marks]);
   if (Object.keys(fields).length === 0) fail(path, 'left out when it has no field');
+  for (const mark of marks) {
+    if (fields[mark] !== undefined && fields[mark] !== true) {
+      fail(`${path}.${mark}`, 'true or left out');
+    }
+  }
   const { rank, place, pp, accuracy, level, playCount, playTime, ppGain } = PLAYER_LIMITS;
   const at = (field: string): string => `${path}.${field}`;
   if (fields.name !== undefined) text(fields.name, at('name'), PLAYER_LIMITS.name);
@@ -178,5 +205,5 @@ export function playerPictures(player: Readonly<PlayerOverrides> | undefined): A
 
 /** The fields `player` overrides, in the inspector's order. */
 export function overriddenFields(player: Readonly<PlayerOverrides> | undefined): PlayerField[] {
-  return PLAYER_FIELDS.filter((field) => player !== undefined && Object.hasOwn(player, field));
+  return PLAYER_FIELDS.filter((field) => hasPlayerValue(player, field));
 }
