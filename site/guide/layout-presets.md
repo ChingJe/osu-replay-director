@@ -73,8 +73,9 @@ A layout preset is made for one shape of video: that of the project it was saved
   - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none.
   - **Block Vertical**: square black, yellow and white blocks set edge to edge.
   - **Hairline Vertical**: light type and thin lines on no plates. The letters of its vertical styles
-    have a thin edge, so that they also read on a bright background; the hit error, the accuracy and
-    the strain graph have none, so darken a bright background or change their **Ink**.
+    have a thin edge, so that they also read on a bright background; the health bar, the
+    hit error, the accuracy and the strain graph have none, so darken a bright background or change
+    their **Ink**.
   - **Arcade Vertical**: slanted plates either side of a round picture that pulses with the beat, and
     the largest combo.
 - When the style of a card or an element has a vertical version (see
