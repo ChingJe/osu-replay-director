@@ -1,7 +1,7 @@
 /** The list of players looked up before: its button, its rows, the search, the keys and staying open across a redraw. */
 import type { OsuKnownPlayer } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { FakeElement, documentListeners, installFakeDom } from './fake-dom.ts';
+import { FakeElement, fireOnDocument, installFakeDom } from './fake-dom.ts';
 
 const call = vi.hoisted(() => vi.fn());
 vi.mock('../src/ipc.ts', () => ({ call, onEvent: vi.fn(), IpcCallError: class extends Error {} }));
@@ -155,15 +155,37 @@ describe('the list of players looked up before', () => {
     expect(first.body.querySelector('.player-fill')).toBeNull();
 
     const second = await opened();
-    const press = (target: FakeElement): void => {
-      for (const { type, signal, listener } of documentListeners) {
-        if (type === 'pointerdown' && signal?.aborted !== true) listener({ target });
-      }
-    };
-    press(second.rows()[0]!);
-    expect(second.body.querySelector('.player-fill')).not.toBeNull();
-    press(FakeElement.body);
-    expect(second.body.querySelector('.player-fill')).toBeNull();
+    fireOnDocument('pointerdown', { target: second.rows()[0] });
+    fireOnDocument('pointerup');
+    fireOnDocument('pointerdown', { target: FakeElement.body });
+    fireOnDocument('pointerup');
+    await vi.waitFor(() => expect(second.body.querySelector('.player-fill')).toBeNull());
+    expect(second.button.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('stays until a press outside it has been delivered, so that nothing under it moves', async () => {
+    for (const release of ['pointerup', 'pointercancel']) {
+      const drawn = await opened();
+      fireOnDocument('pointerdown', { target: FakeElement.body });
+      expect(drawn.body.querySelector('.player-fill')).not.toBeNull();
+      fireOnDocument(release);
+      // The click of this press is still to come.
+      expect(drawn.body.querySelector('.player-fill')).not.toBeNull();
+      await vi.waitFor(() => expect(drawn.body.querySelector('.player-fill')).toBeNull());
+    }
+  });
+
+  it('leaves the focus to what was pressed, also when the section is drawn again meanwhile', async () => {
+    const drawn = panel('pressed');
+    drawn.button.dispatch('click');
+    await Promise.resolve();
+    drawn.body.querySelector('input')!.dispatch('focusin');
+    fireOnDocument('pointerdown', { target: FakeElement.body });
+    FakeElement.focused = null;
+    panel('pressed');
+    await Promise.resolve();
+    expect(FakeElement.focused).toBeNull();
+    fireOnDocument('pointerup');
   });
 
   it('stays open, with the focus, when its section is drawn again', async () => {

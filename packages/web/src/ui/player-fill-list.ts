@@ -1,7 +1,6 @@
 /**
- * The button of a Player section and the list it opens under the section's heading: the players
- * looked up before, to fill in from. One list is open at a time, and it is the same element when
- * its section is drawn again.
+ * The button of a Player section and the list of players looked up before that it opens. One list
+ * is open at a time, and it is the same element when its section is drawn again.
  */
 
 import type { OsuKnownPlayer } from '@ord/core';
@@ -185,11 +184,24 @@ function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLE
   rows.addEventListener('scroll', () => {
     scrolled = rows.scrollTop;
   });
+  // Closing at the press would move up what is under the list, and the click would miss it. The
+  // click comes in the same task as the release.
+  const closeAfterPress = (): void => {
+    held = null;
+    for (const type of ['pointerup', 'pointercancel']) {
+      document.addEventListener(type, () => setTimeout(list.close, 0), {
+        capture: true,
+        once: true,
+        signal: lifetime.signal,
+      });
+    }
+  };
   closeWhenLeft(
     (target) => element.contains(target) || list.button.contains(target),
     // Leaving the window gives the keyboard back; a press elsewhere moves the focus by itself.
     (cause) => {
-      if (cause === 'blur' && element.contains(document.activeElement)) leave();
+      if (cause === 'pointer') closeAfterPress();
+      else if (element.contains(document.activeElement)) leave();
       else list.close();
     },
     lifetime.signal,
