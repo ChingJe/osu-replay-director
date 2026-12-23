@@ -114,7 +114,7 @@ describe('the Dark edge of the vertical results of Arc', () => {
     const preset = builtinAsLayoutPreset(builtinLayoutPresetById('builtin:arc-vertical')!);
     const [results] = preset.parts.scenes!.results;
     expect(results!.options.edge).toBe(true);
-    results!.options.edge = false;
+    results!.options = { ...results!.options, edge: false };
     const read = readLayoutPresetJson(JSON.stringify(preset));
     if ('error' in read) throw new Error(read.error);
     expect(read.layoutPreset.parts.scenes!.results[0]!.options.edge).toBe(false);
