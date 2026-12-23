@@ -65,6 +65,7 @@ export function thumbnailStyleRows(
         hasOption: input.hasOption,
         leaderboards: false,
         draft,
+        line: input.line ?? null,
       }),
   };
 }

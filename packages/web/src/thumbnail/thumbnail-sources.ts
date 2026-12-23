@@ -18,6 +18,8 @@ export interface SourcesConfig {
   toast(message: string, kind?: ToastKind): void;
   /** Data or a picture arrived (or failed to). */
   changed(): void;
+  /** Another one once the website has told something new, which the data is read again for. */
+  version?(): number;
 }
 
 /** The data shown: whether it is being read, read, or failed to be (key '' before the first read). */
@@ -42,6 +44,9 @@ function boardOf(design: Readonly<ThumbnailDesign>): BoardQuery {
 export class ThumbnailSources {
   private readonly config: SourcesConfig;
   private shown: Shown = { key: '', state: 'failed' };
+  /** The read under way: an earlier one that ends after it is not shown. */
+  private reading = 0;
+  private readVersion: number | undefined;
   private readonly cache = new PictureCache();
   private background: ImageBitmap | null = null;
   private avatar: ImageBitmap | null = null;
@@ -91,7 +96,12 @@ export class ThumbnailSources {
     this.drawn = shownPictures(design);
     // Another board (the Data tab changed) reads the place again.
     const query = boardOf(design);
+    const version = this.config.version?.();
     if (this.shown.key !== dataKeyOf(query)) this.track(this.readData(query));
+    else if (version !== this.readVersion && this.shown.state !== 'failed') {
+      this.track(this.readData(query, true));
+    }
+    this.readVersion = version;
     this.readAssets(design);
   }
 
@@ -110,11 +120,16 @@ export class ThumbnailSources {
     void work.finally(() => this.pending.delete(work));
   }
 
-  private async readData(query: Readonly<BoardQuery>): Promise<void> {
+  /** `again`: what is shown of the same board stays until the new data is in. */
+  private async readData(query: Readonly<BoardQuery>, again = false): Promise<void> {
     const key = dataKeyOf(query);
-    this.shown = { key, state: 'reading' };
-    this.background = null;
-    this.avatar = null;
+    const read = ++this.reading;
+    const stale = (): boolean => this.reading !== read || this.shown.key !== key;
+    if (!again) {
+      this.shown = { key, state: 'reading' };
+      this.background = null;
+      this.avatar = null;
+    }
     let data: SourceData | null = null;
     try {
       data = await this.config.projectData(query);
@@ -122,8 +137,9 @@ export class ThumbnailSources {
       console.error(error);
       this.config.toast(`The thumbnail’s data could not be read: ${describeError(error)}`, 'error');
     }
-    if (this.shown.key !== key) return;
+    if (stale()) return;
     if (data === null) {
+      if (this.shown.state === 'ready') return;
       this.shown = { key, state: 'failed' };
       this.config.changed();
       return;
@@ -134,7 +150,7 @@ export class ThumbnailSources {
       data.backgroundUrl === null ? null : this.cache.get(data.backgroundUrl),
       data.avatarUrl === null ? null : this.cache.get(data.avatarUrl),
     ]);
-    if (this.shown.key !== key) return;
+    if (stale()) return;
     this.shown = { key, state: 'ready', data };
     this.background = background;
     this.avatar = avatar;

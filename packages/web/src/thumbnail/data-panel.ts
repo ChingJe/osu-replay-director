@@ -31,6 +31,8 @@ export interface DataPanelConfig {
   toast(message: string): void;
   /** The rows that say which scores the thumbnail's place is among (its own Data), above the tokens. */
   boardRows(): HTMLElement[];
+  /** The Player section's line about the website's data it lacks. */
+  playerLine(): HTMLElement | null;
 }
 
 /** The tokens the Player section edits, as the Fields list's rows would. */
@@ -234,7 +236,9 @@ function playerSection(config: DataPanelConfig): HTMLElement {
       without('country', 'Thumbnail country'),
     ),
   );
+  const line = config.playerLine();
   const heading = section('Player', [
+    ...(line === null ? [] : [line]),
     tokenRow(config, 'player', false),
     countryRow,
     avatarRow,

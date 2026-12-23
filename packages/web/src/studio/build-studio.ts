@@ -680,6 +680,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       files,
     ),
     replayMods: () => config.parts().rules.mods.map((mod) => mod.acronym),
+    website,
     pause: () => config.controller.pause(),
     toast: (message, kind) => config.toast(message, kind),
     changed: () => hooks.changed('selection'),

@@ -12,6 +12,7 @@ import { PLAYER_SHORTCUTS, STUDIO_SHORTCUTS, matchShortcut } from '../../keys/sh
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import type { SourceData } from '../../thumbnail/source-data.ts';
 import type { ThumbnailStyleRows } from '../../thumbnail/style-input.ts';
+import type { WebsiteStatus } from '../../project/website-status.ts';
 import { ThumbnailWorkspace } from '../../thumbnail/thumbnail-workspace.ts';
 import { Segmented } from '../../ui/segmented.ts';
 import type { ToastKind } from '../../messages.ts';
@@ -40,6 +41,8 @@ export interface StudioWorkspacesConfig {
   readonly styleRows: ThumbnailStyleRows;
   /** The acronyms of the replay's mods ("Same as replay" lists those). */
   replayMods(): readonly string[];
+  /** What the panels lack of the osu! website. */
+  readonly website: WebsiteStatus;
   pause(): void;
   toast(message: string, kind?: ToastKind): void;
   /** The workspace shown changed (the video's panels are drawn again when it is theirs). */
@@ -105,6 +108,7 @@ export class StudioWorkspaces {
       state: config.state,
       styleRows: config.styleRows,
       replayMods: () => config.replayMods(),
+      website: config.website,
       projectData: (query) => config.thumbnail.projectData(query),
       save: (draw) => config.thumbnail.save(draw),
       layoutPresets: config.layoutPresets,

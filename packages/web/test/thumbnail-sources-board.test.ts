@@ -31,4 +31,25 @@ describe('the thumbnail sources', () => {
     expect(asked[1]).not.toBe(asked[0]);
     expect(JSON.parse(asked[1]!).slice(0, 2)).toEqual(['score', 50]);
   });
+
+  it('read the data again once the website tells something new, showing the old until then', async () => {
+    let version = 0;
+    const projectData = vi.fn(async () => ({ ...DATA, label: `play ${version}` }) as never);
+    const sources = new ThumbnailSources({
+      projectData,
+      toast: () => {},
+      changed: () => {},
+      version: () => version,
+    });
+    const design = newThumbnailDesign();
+    sources.follow(design);
+    await sources.ready();
+    sources.follow(design);
+    expect(projectData).toHaveBeenCalledTimes(1);
+    version = 1;
+    sources.follow(design);
+    expect(sources.data?.label).toBe('play 0');
+    await sources.ready();
+    expect(sources.data?.label).toBe('play 1');
+  });
 });
