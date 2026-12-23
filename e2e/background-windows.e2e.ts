@@ -62,6 +62,17 @@ describe('a window in the background', () => {
     if (process.platform === 'win32') expect(state.focused).toBe(false);
   });
 
+  it.skipIf(process.platform !== 'win32')(
+    'has no frame on Windows and the content of the framed window',
+    async () => {
+      const size = await launched.app.evaluate(({ BrowserWindow }) => {
+        const window = BrowserWindow.getAllWindows()[0]!;
+        return { window: window.getSize(), content: window.getContentSize() };
+      });
+      expect(size).toEqual({ window: [1264, 761], content: [1264, 761] });
+    },
+  );
+
   // Electron implements window opacity on Windows only (of the two platforms tested), so the
   // assertion discriminates there; the unit tests of the options guard the other platforms.
   it.skipIf(process.platform !== 'win32')(

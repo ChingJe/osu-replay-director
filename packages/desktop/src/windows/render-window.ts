@@ -27,7 +27,7 @@ export interface RenderWindowOptions {
   preload: string;
   /** The export page's URL (production or the dev server; see `appPages`). */
   pageUrl: string;
-  /** Test runs on a desktop (see `background-windows.ts`): the window is created fully transparent on Windows. */
+  /** Test runs on a desktop (see `background-windows.ts`): nothing of the window can be seen on Windows. */
   background?: boolean;
   /** Where the window's own events are written (the application's log); nowhere when absent. */
   log?: RenderWindowLog;
@@ -40,7 +40,7 @@ export function createRenderWindow(options: RenderWindowOptions): BrowserWindow 
     height: 180,
     show: false,
     title: 'osu-replay-director',
-    ...invisibleWindowOptions(options.background ?? false),
+    ...invisibleWindowOptions(options.background ?? false, 320, 180),
     webPreferences: secureWebPreferences(options.preload, { backgroundThrottling: false }),
   });
   // It never goes anywhere else and opens nothing.

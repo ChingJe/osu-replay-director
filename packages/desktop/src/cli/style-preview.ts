@@ -23,6 +23,10 @@ import type { Picture } from './preview-output.ts';
 import { previewPlan } from './style-preview-job.ts';
 import type { PreviewPlan } from './style-preview-job.ts';
 import type { StyleHost } from './style-run.ts';
+import {
+  backgroundWindowsRequested,
+  invisibleWindowOptions,
+} from '../windows/background-windows.ts';
 import { targetProblem } from './style-cli.ts';
 import type { OsuRule, StyleIo } from './style-cli.ts';
 
@@ -93,6 +97,7 @@ async function draw(plan: PreviewPlan, host: StyleHost): Promise<PageAnswer> {
     width: 320,
     height: 180,
     show: false,
+    ...invisibleWindowOptions(backgroundWindowsRequested(host.packaged, process.env), 320, 180),
     webPreferences: {
       contextIsolation: true,
       sandbox: true,
