@@ -1,7 +1,6 @@
 /**
- * What a job of the preview waits for when the cards are judged first (`previewOnline` with
- * `judge`): the judgement is inside the same bounded wait as the boards, the user is told once,
- * and the boards are asked for after it.
+ * What a saved frame waits for when the cards are judged first (`previewOnline` with `judge`): the
+ * user is told once, and the boards are asked for after it.
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { BoardQuery } from '@ord/core';
@@ -25,26 +24,13 @@ function fakeFeed() {
         return Promise.resolve(PARTS);
       },
       exportedBoards: () => [],
+      topPlays: () => Promise.resolve(null),
+      own: Promise.resolve(null),
     },
   };
 }
 
-describe('the judgement of the cards in a job of the preview', () => {
-  it('is waited for no longer than the rest of the online data: a hung one leaves a loading answer', async () => {
-    const { feed } = fakeFeed();
-    const waiting = vi.fn();
-    const answer = await previewOnline(ASK, feed, TIMELINE, {
-      waiting,
-      open: () => true,
-      boards: () => [],
-      judge: () => new Promise(() => {}),
-      waitMs: 30,
-    });
-    expect(answer).toBe('loading');
-    // Told once, though both the judgement and the boards had something to wait for.
-    expect(waiting).toHaveBeenCalledTimes(1);
-  });
-
+describe('the judgement of the cards in a saved frame', () => {
   it('asks for the boards after the cards are judged, and tells the user once', async () => {
     const { feed, log } = fakeFeed();
     const waiting = vi.fn();
@@ -70,7 +56,7 @@ describe('the judgement of the cards in a job of the preview', () => {
     await previewOnline(ASK, feed, TIMELINE, {
       waiting: () => {},
       open: () => true,
-      boards: [],
+      boards: () => [],
     });
     expect(log).toEqual(['current 0']);
   });

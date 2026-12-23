@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFile, readdir, rm, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PictureAnswer } from '@ord/core';
 import { SVG_FILE, solidPng } from '../../../../test-support/images.ts';
 import { resolveOrdUrl } from '../../src/ord-url.ts';
 import { PictureStore } from '../../src/osu-api/pictures.ts';
@@ -124,6 +125,92 @@ beforeEach(async () => {
 afterEach(() => removeTempRoot(root));
 
 describe('PictureStore', () => {
+  describe('with an end its caller sets', () => {
+    const OTHER = `${ADDRESS}&v=2`;
+
+    it('gives at the end what has come, null for the rest, and keeps what comes later', async () => {
+      let answerNow = (): void => {};
+      const slow = new Promise<void>((resolve) => {
+        answerNow = resolve;
+      });
+      website.on(`GET ${ADDRESS}`, picture());
+      website.on(`GET ${OTHER}`, async () => {
+        await slow;
+        return picture();
+      });
+      const pictures = store({ sleep: clock.sleep });
+      await pictures.download([ADDRESS]);
+      const heard = vi.fn();
+      const asked = pictures.download([ADDRESS, OTHER], 5_000).finally(heard);
+      await until(() => pictureRequests().length === 2 && clock.sleepers > 0);
+      await clock.advance(4_999);
+      expect(heard).not.toHaveBeenCalled();
+      await clock.advance(1);
+      expect(await asked).toEqual([SHA256, null]);
+      const later = pictures.download([OTHER], 5_000);
+      answerNow();
+      expect(await later).toEqual([SHA256]);
+      expect(pictureRequests()).toEqual([ADDRESS, OTHER]);
+      expect(clock.sleepers).toBe(0);
+    });
+
+    it('gives the kept ones to a caller without any time left', async () => {
+      website.on(`GET ${ADDRESS}`, picture());
+      const pictures = store({ sleep: clock.sleep });
+      await pictures.download([ADDRESS]);
+      const asked = pictures.download([ADDRESS], 0);
+      await clock.advance(0);
+      expect(await asked).toEqual([SHA256]);
+    });
+
+    /** `count` addresses of a host that takes 15 s to say that it has no picture there. */
+    function slowHost(first: number, count: number): string[] {
+      const addresses = Array.from(
+        { length: count },
+        (_, n) => `https://a.ppy.sh/${first + n}.png`,
+      );
+      for (const address of addresses) {
+        website.on(`GET ${address}`, async () => {
+          await clock.sleep(15_000);
+          return { status: 404 };
+        });
+      }
+      return addresses;
+    }
+    const slowStore = () => store({ cache: new MemoryCache({ folder }), sleep: clock.sleep });
+    const lost = (answers: PictureAnswer[]) => answers.filter((answer) => answer === null).length;
+    async function after(ms: number, asked: Promise<PictureAnswer[]>): Promise<PictureAnswer[]> {
+      await until(() => clock.sleepers > 0);
+      for (let passed = 0; passed < ms; passed += 5000) {
+        await clock.advance(5000);
+        // Nothing is written to the disk: the next downloads start within the turn.
+        await nextTurn();
+      }
+      return asked;
+    }
+
+    it('gives up what has not started at the end, so that the next caller has all of its time', async () => {
+      const pictures = slowStore();
+      for (const first of [1000, 2000, 3000]) {
+        const addresses = slowHost(first, 40);
+        const answers = await after(35_000, pictures.download(addresses, 35_000));
+        // Two rounds of eight; a later caller waits for the end of the one under way before it.
+        expect(lost(answers)).toBe(first === 1000 ? 24 : 32);
+      }
+      expect(pictureRequests()).toHaveLength(24 + 16 + 16);
+    });
+
+    it('gives up nothing that another caller still waits for', async () => {
+      const pictures = slowStore();
+      const addresses = slowHost(1000, 24);
+      const hurried = pictures.download(addresses, 20_000);
+      const patient = pictures.download(addresses);
+      expect(lost(await after(20_000, hurried))).toBe(16);
+      expect(await after(40_000, patient)).toEqual(addresses.map(() => false));
+      expect(pictureRequests()).toHaveLength(24);
+    });
+  });
+
   it('downloads a picture without a token, keeps it by its hash and never again', async () => {
     website.on(`GET ${ADDRESS}`, picture());
     const pictures = store();
@@ -300,10 +387,10 @@ describe('PictureStore', () => {
     expect(logs.length).toBe(cases.length);
   });
 
-  it('remembers an address the host has no picture at', async () => {
+  it('tells an address the host has no picture at, and remembers it', async () => {
     website.on(`GET ${ADDRESS}`, { status: 404 });
-    expect(await store().download([ADDRESS])).toEqual([null]);
-    expect(await store().download([ADDRESS])).toEqual([null]);
+    expect(await store().download([ADDRESS])).toEqual([false]);
+    expect(await store().download([ADDRESS])).toEqual([false]);
     expect(pictureRequests()).toEqual([ADDRESS]);
     // For a day only: then the host is asked again.
     await clock.advance(24 * 3600_000 - 1);
@@ -354,7 +441,7 @@ describe('PictureStore', () => {
   async function eightToWrite(): Promise<{
     addresses: string[];
     pictures: PictureStore;
-    all: Promise<(string | null)[]>;
+    all: Promise<PictureAnswer[]>;
   }> {
     const addresses = Array.from({ length: 8 }, (_, n) => `https://a.ppy.sh/${6400000 + n}?1.png`);
     for (const address of addresses) website.on(`GET ${address}`, picture());

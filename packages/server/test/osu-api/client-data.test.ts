@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { OsuBeatmap, OsuScore } from '@ord/core';
+import type { OsuApiAnswer, OsuBeatmap, OsuScore } from '@ord/core';
 import { CACHE_LIFETIMES } from '../../src/osu-api/cache.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { flush } from './fake-clock.ts';
-import { fixture, setupClient } from './fake-website.ts';
+import { fixture, setupClient as setup } from './fake-website.ts';
 
 const MD5 = '0123456789abcdef0123456789abcdef';
 
@@ -100,6 +100,26 @@ beforeEach(async () => {
 
 afterEach(() => removeTempRoot(root));
 
+/** `setup`, with a client whose reads give their values alone: when and how is not looked at here. */
+function setupClient(folder: string) {
+  const { client, ...rest } = setup(folder);
+  const valueAlone = async <T>(answer: Promise<OsuApiAnswer<T>>): Promise<T> =>
+    (await answer).value;
+  const reads = {
+    beatmap: (md5: string) => valueAlone(client.beatmap(md5)),
+    leaderboard: (...asked: [number, readonly string[], number]) =>
+      valueAlone(client.leaderboard(...asked)),
+    user: (who: Parameters<typeof client.user>[0]) => valueAlone(client.user(who)),
+    userBest: (userId: number, limit: number) => valueAlone(client.userBest(userId, limit)),
+    cachedBeatmap: (md5: string) => client.cachedBeatmap(md5),
+    cachedLeaderboard: (...asked: [number, readonly string[], number]) =>
+      client.cachedLeaderboard(...asked),
+    score: (link: Parameters<typeof client.score>[0]) => client.score(link),
+    downloadReplay: (link: Parameters<typeof client.score>[0]) => client.downloadReplay(link),
+  };
+  return { ...rest, client: reads };
+}
+
 describe('beatmaps', () => {
   it('looks a difficulty up by MD5', async () => {
     const { client, website } = setupClient(root);
@@ -140,11 +160,11 @@ describe('beatmaps', () => {
   it('answers only what was kept when asked so, sending nothing', async () => {
     const { client, website } = setupClient(root);
     website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
-    expect(await client.beatmap(MD5, true)).toBeNull();
+    expect(await client.cachedBeatmap(MD5)).toBeNull();
     expect(website.sent).toEqual([]);
     await client.beatmap(MD5);
     const sent = website.sent.length;
-    expect(await client.beatmap(MD5, true)).toEqual(BEATMAP);
+    expect(await client.cachedBeatmap(MD5)).toEqual(BEATMAP);
     expect(website.sent).toHaveLength(sent);
   });
 
@@ -623,6 +643,29 @@ describe('scores and replays', () => {
     // A 404 is an answer: the score is cached with it.
     await client.score({ kind: 'score', id: 5000000001 });
     expect(website.apiRequests()).toHaveLength(2);
+  });
+
+  it('is not given an expired beatmap with a score when the lookup fails', async () => {
+    const { client, website, clock } = setupClient(root);
+    const { id } = fixture('score-lazer') as { id: number };
+    website.on('GET /beatmaps/lookup', { json: { ...fixture('beatmap-lookup'), passcount: 1 } });
+    expect(await client.beatmap(MD5)).toMatchObject({ passCount: 1 });
+    clock.time += 31 * 24 * 3600_000;
+    website.on(`GET /scores/${id}`, { json: fixture('score-lazer') });
+    website.on('GET /beatmaps/lookup', { status: 503, json: {} });
+    const { beatmap } = await client.score({ kind: 'score', id });
+    expect(beatmap).toEqual({ ...BEATMAP, rankedDate: null });
+  });
+
+  it('takes any 404 of a replay download as the website’s word that it has none', async () => {
+    const { client, website } = setupClient(root);
+    const { id } = fixture('score-lazer') as { id: number };
+    website.on(`GET /scores/${id}`, { json: fixture('score-lazer') });
+    website.on('GET /beatmaps/lookup', { json: fixture('beatmap-lookup') });
+    website.on(`GET /scores/${id}/download`, { status: 404 });
+    await expect(client.downloadReplay({ kind: 'score', id })).rejects.toMatchObject({
+      code: 'REPLAY_UNAVAILABLE',
+    });
   });
 
   it('does not cache a score whose beatmap lookup failed for now', async () => {

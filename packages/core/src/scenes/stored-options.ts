@@ -22,6 +22,7 @@ import type { PlayerField } from '../styles/player-overrides.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
+import type { TextToken } from '../text-template.ts';
 
 /**
  * `stored` completed with the defaults of `style`'s options. (A look stored before an option
@@ -73,17 +74,24 @@ export function boardQueryOf(styles: StyleRegistry, owner: BoardOwner): BoardQue
  * Data options say.
  */
 export function readsBoard(styles: StyleRegistry, owner: BoardOwner): boolean {
-  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId);
+  const { style } = resolveStyle(styles, owner.type, owner.styleId);
   if (style === null) return false;
   // The thumbnail's place (`{rank}`, the `#1` badge, the caption) is the play's whatever its style reads.
   if (owner.type === 'leaderboard' || owner.type === 'thumbnail') return true;
   if (style.needs.includes('board')) return true;
+  return writesToken(styles, owner, 'rank');
+}
+
+/** Whether a text option of the clip `owner`, as the options are resolved, has the token `{token}`. */
+export function writesToken(styles: StyleRegistry, owner: BoardOwner, token: TextToken): boolean {
+  const { style, warning } = resolveStyle(styles, owner.type, owner.styleId);
+  if (style === null) return false;
   const { values } = resolveStoredOptions(style, warning === null ? owner.options : {});
   return style.options.some(
     (spec) =>
       spec.kind === 'template' &&
       typeof values[spec.key] === 'string' &&
-      (values[spec.key] as string).includes('{rank}'),
+      (values[spec.key] as string).includes(`{${token}}`),
   );
 }
 

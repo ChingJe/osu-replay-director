@@ -279,27 +279,51 @@ export class ProjectSkins {
   }
 
   /**
-   * Has `save` write the project's thumbnail as a picture of the design it is given, after the
-   * same steps as an export; null when it is not saved after all.
+   * Has `save` write a thumbnail as a picture of the design it is given, after the same steps as an
+   * export: the project's, or `exported`, which the studio may have changed since. Null when it is
+   * not saved after all.
    */
   async saveThumbnail<T>(
     save: (design: Readonly<ThumbnailDesign>) => Promise<T>,
+    exported?: Readonly<ThumbnailDesign>,
   ): Promise<T | null> {
     const release = this.hold();
     try {
       const state = this.host.state();
       if (state === null) return null;
+      const { skinId } = exported ?? state.committed.thumbnail;
+      const isStudios = skinId === state.committed.thumbnail.skinId;
       const without =
-        state.committed.thumbnail.skinId === undefined && !this.waitsToBeKept(state, 'thumbnail')
+        skinId === undefined && !(isStudios && this.waitsToBeKept(state, 'thumbnail'))
           ? new Set<string>()
-          : await this.before('thumbnail');
+          : await (isStudios ? this.before('thumbnail') : this.beforeOther(skinId!));
       if (without === null) return null;
-      const { committed } = state;
-      const drawn = withoutSkins(committed, without, currentStyles())?.changes.thumbnail;
-      return await save(drawn ?? committed.thumbnail);
+      const { thumbnail } = state.committed;
+      const lost = new Set(without);
+      if (isStudios && skinId !== undefined && thumbnail.skinId !== skinId) {
+        // Gone, and replaced in the project: `exported` still names it, now and when made again.
+        lost.add(skinId);
+        this.agreed.add(skinId);
+      }
+      const design = exported ?? thumbnail;
+      const drawn = withoutThumbnailSkin({ thumbnail: design }, lost)?.changes.thumbnail;
+      return await save(drawn ?? design);
     } finally {
       release();
     }
+  }
+
+  /** As {@link before} a thumbnail whose skin `id` is not that of the studio's: the project stays as it is. */
+  private async beforeOther(id: string): Promise<ReadonlySet<string> | null> {
+    const found = (await askForSkins([id]))?.get(id) ?? absentSkin(id);
+    if (found === null || found.state === 'here') return new Set();
+    const lost = new Set([id]);
+    if (this.agreed.has(id)) return lost;
+    const uses = { skin: false, icons: true };
+    const missed = [{ id, name: found.name }];
+    if (!(await askToExportWithout(missed, uses, defaultSkinName(), 'thumbnail'))) return null;
+    if (this.holds > 0) this.agreed.add(id);
+    return lost;
   }
 
   private async before(made: MadeWithSkins): Promise<ReadonlySet<string> | null> {

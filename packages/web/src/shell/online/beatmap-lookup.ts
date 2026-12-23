@@ -46,7 +46,7 @@ export class BeatmapLookup {
   private lookUp(md5: string): void {
     this.update(md5, { kind: 'loading' });
     call('osuApi.beatmap', { md5 }).then(
-      (beatmap) =>
+      ({ value: beatmap }) =>
         this.update(md5, beatmap === null ? { kind: 'notOnWebsite' } : { kind: 'found', beatmap }),
       (error: unknown) => this.update(md5, { kind: 'failed', error }),
     );

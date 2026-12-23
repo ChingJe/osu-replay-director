@@ -52,7 +52,8 @@ export type FakeFilteredBoards = Readonly<Record<string, readonly (readonly [str
  * `avatars`, every player has a profile picture on the image host (`avatarAddress`), which
  * `osuApi.pictures` downloads as it does (see `fakeImageHost`); without, none has. With `boards`,
  * a leaderboard asked for with mods is answered from them as the website does, the cache has the
- * ones that answered before, and the mods asked for are kept (`leaderboardAsks`); a request listed in `failing`
+ * ones that answered before, and the mods the website itself was asked for are kept
+ * (`leaderboardAsks`); a request listed in `failing`
  * (its mods written together) fails as one over the rate limit does. With `realPerformance` the
  * pp channels are left to the .NET helper, whose stars, pp and strains belong to the beatmap
  * (the made-up ones do not: see `PP_PER_OBJECT`).
@@ -264,6 +265,8 @@ export async function fakeOnlineAnswers(
             const mods = (request.mods as string[] | undefined) ?? [];
             if (boards !== null && mods.length > 0) {
               const key = mods.join('');
+              // Like the API client: what it keeps answers, and the website is not asked.
+              if (kept.has(key) && away.since === null) return filtered(mods);
               mineAsks.push(key);
               if (failingNow.includes(key)) {
                 return { __error: { code: 'API_RATE_LIMITED', message: 'over the limit' } };
@@ -353,17 +356,36 @@ export async function fakeOnlineAnswers(
             return undefined;
         }
       };
+      const reads = ['osuApi.beatmap', 'osuApi.leaderboard', 'osuApi.user', 'osuApi.userBest'];
       const asks: string[] = [];
       (globalThis as { __ordOnlineAsks?: string[] }).__ordOnlineAsks = asks;
       (globalThis as { __ordLeaderboardAsks?: string[] }).__ordLeaderboardAsks = mineAsks;
-      handlers.set('ord:invoke', (event, channel, request) => {
+      const away = {
+        since: null as number | null,
+        silence: null as Promise<void> | null,
+        expired: [] as string[],
+      };
+      (globalThis as { __ordWebsiteAway?: typeof away }).__ordWebsiteAway = away;
+      handlers.set('ord:invoke', async (event, channel, request) => {
         if (String(channel).startsWith('osuApi.') && channel !== 'osuApi.pictures') {
           asks.push(String(channel));
         }
         const value = answer(String(channel), (request ?? {}) as Record<string, unknown>);
         if (value === undefined) return original(event, channel, request);
         const failure = (value as { __error?: unknown } | null)?.__error;
-        return failure === undefined ? { ok: true, value } : { ok: false, error: failure };
+        if (failure !== undefined) return { ok: false, error: failure };
+        if (!reads.includes(String(channel))) return { ok: true, value };
+        const code = 'API_UNREACHABLE';
+        if (away.silence !== null) {
+          await away.silence;
+          return { ok: false, error: { code, message: 'no answer' } };
+        }
+        if (away.since === null) return { ok: true, value: { value, fetchedAt: 0, expired: null } };
+        if ((request as { allowExpired?: boolean }).allowExpired !== true) {
+          return { ok: false, error: { code, message: 'no website' } };
+        }
+        away.expired.push(String(channel));
+        return { ok: true, value: { value, fetchedAt: away.since, expired: code } };
       });
     },
     {
@@ -403,19 +425,22 @@ export async function fakeOnlineOf(
     const result = await invokeResult(page, channel, request);
     return result.ok ? result.value : null;
   };
-  const beatmap = await asked('osuApi.beatmap', { md5: input.md5 });
+  const beatmap = (await asked('osuApi.beatmap', { md5: input.md5 }))?.value ?? null;
   const board =
     beatmap === null
       ? null
-      : await asked('osuApi.leaderboard', {
-          beatmapId: beatmap.beatmapId,
-          mods: [],
-          limit: LEADERBOARD_SIZE,
-        });
-  const player = await asked('osuApi.user', { username: input.playerName });
+      : ((
+          await asked('osuApi.leaderboard', {
+            beatmapId: beatmap.beatmapId,
+            mods: [],
+            limit: LEADERBOARD_SIZE,
+          })
+        )?.value ?? null);
+  const player = (await asked('osuApi.user', { username: input.playerName }))?.value ?? null;
   const topPlays =
     input.topPlays && player !== null
-      ? await asked('osuApi.userBest', { userId: player.userId, limit: TOP_PLAYS_SIZE })
+      ? ((await asked('osuApi.userBest', { userId: player.userId, limit: TOP_PLAYS_SIZE }))
+          ?.value ?? null)
       : null;
   return {
     beatmap,
@@ -435,7 +460,10 @@ export async function fakeOnlineOf(
   };
 }
 
-/** The mods of the filtered leaderboards asked for since `fakeOnlineAnswers` (with `boards`), in order. */
+/**
+ * The mods of the filtered leaderboards the website was asked for since `fakeOnlineAnswers` (with
+ * `boards`), in order: not of those the API client's cache answered.
+ */
 export function leaderboardAsks(launchedApp: LaunchedApp): Promise<string[]> {
   return launchedApp.app.evaluate(() => [
     ...((globalThis as { __ordLeaderboardAsks?: string[] }).__ordLeaderboardAsks ?? []),
@@ -460,6 +488,46 @@ export function failLeaderboardRequests(
     },
     [...keys],
   );
+}
+
+/**
+ * From now on the website cannot be reached and every answer kept of it has expired, had at
+ * `since`: a read that allows an expired answer gets it, any other fails.
+ */
+export async function takeWebsiteAway(launchedApp: LaunchedApp, since: number): Promise<void> {
+  await launchedApp.app.evaluate((_, since) => {
+    const { __ordWebsiteAway: away } = globalThis as {
+      __ordWebsiteAway?: { since: number | null };
+    };
+    if (away === undefined) throw new Error('fakeOnlineAnswers was not called.');
+    away.since = since;
+  }, since);
+}
+
+/**
+ * From now on the website answers nothing, and no answer of it is kept. The function returned ends
+ * the application's wait for every answer, now and later, as its own time limits do.
+ */
+export async function silenceWebsite(launchedApp: LaunchedApp): Promise<() => Promise<void>> {
+  await launchedApp.app.evaluate(() => {
+    const { __ordWebsiteAway: away } = globalThis as {
+      __ordWebsiteAway?: { silence: Promise<void> | null; giveUp?: () => void };
+    };
+    if (away === undefined) throw new Error('fakeOnlineAnswers was not called.');
+    away.silence = new Promise((resolve) => (away.giveUp = resolve));
+  });
+  return () =>
+    launchedApp.app.evaluate(() =>
+      (globalThis as { __ordWebsiteAway?: { giveUp(): void } }).__ordWebsiteAway!.giveUp(),
+    );
+}
+
+/** The channels that gave an expired answer since `takeWebsiteAway`, in order. */
+export function expiredAnswers(launchedApp: LaunchedApp): Promise<string[]> {
+  return launchedApp.app.evaluate(() => [
+    ...((globalThis as { __ordWebsiteAway?: { expired: string[] } }).__ordWebsiteAway?.expired ??
+      []),
+  ]);
 }
 
 /** The `osuApi.*` channels (but `osuApi.pictures`) asked since `fakeOnlineAnswers`, in order. */

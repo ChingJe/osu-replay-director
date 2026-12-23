@@ -1,16 +1,13 @@
 /**
- * What the scenes show of the osu! website, loaded through the application's osu! API client
- * (which keeps its answers and limits how often it asks): the beatmap's page and the player's
- * best scores and their pictures; and the player's avatar, which the widgets' sources already have. Without the API,
- * or for what the website does not know, each is null, and the scenes leave out what depends on
- * it.
+ * What the scenes show of the osu! website besides what the widgets draw: the player's best scores
+ * and the pictures. What cannot be had is null, and the scenes leave out what depends on it.
  */
 
-import { TOP_PLAYS_SIZE } from '@ord/core';
 import type { OsuBeatmap, OsuScore, OsuUser, PictureRef, WidgetSources } from '@ord/core';
 import { call } from '../ipc.ts';
 import { loadPictures, loadScenePictures } from '../playback/online-pictures.ts';
 import type { Ask } from '../playback/online-play.ts';
+import type { WidgetFeed } from '../playback/widget-sources.ts';
 import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
 
 export interface SceneOnline {
@@ -33,36 +30,33 @@ export function loadCoverRefs(urls: readonly string[]): Promise<PictureRef[]> {
 
 /**
  * The website's pictures a play's scenes show (the player's cover and badges, the covers of the
- * best scores in view, with this play at `topPlayIndex` among them), downloaded; none when the
- * API is not connected (`online` false), without a profile, or when they cannot be had.
+ * best scores in view, with this play at `topPlayIndex` among them), downloaded; none without a
+ * profile, or when they cannot be had.
  */
 export function loadScenePictureRefs(
   player: OsuUser | null,
   topPlays: readonly OsuScore[],
   topPlayIndex: number | null,
-  online: boolean,
+  feed: Pick<WidgetFeed, 'noting'> | null,
 ): Promise<PictureRef[]> {
-  return online && player !== null
-    ? loadScenePictures(ask, player, topPlays, topPlayIndex)
-    : Promise.resolve([]);
+  return player === null
+    ? Promise.resolve([])
+    : loadScenePictures(feed?.noting(ask) ?? ask, player, topPlays, topPlayIndex);
 }
 
 /**
- * The website's parts of a play's scenes: of the difficulty `md5`, and of the player the widgets'
- * sources know; nothing is asked for when `online` is false (the API is not connected).
+ * The website's parts of a play's scenes: of the difficulty `md5` (null: the library does not list
+ * it, and nothing is asked), and of the player `feed` knows.
  */
 export async function loadSceneOnline(
   widgets: WidgetSources,
-  md5: string,
-  online: boolean,
+  feed: Pick<WidgetFeed, 'beatmapOf' | 'topPlays'> | null,
+  md5: string | null,
 ): Promise<SceneOnline> {
-  const userId = widgets.player?.userId;
-  const [onlineBeatmap, topPlays] = await Promise.all([
-    online ? call('osuApi.beatmap', { md5 }).catch(() => null) : Promise.resolve(null),
-    online && userId !== undefined
-      ? call('osuApi.userBest', { userId, limit: TOP_PLAYS_SIZE }).catch(() => null)
-      : Promise.resolve(null),
-  ]);
-  const avatar = avatarOf(widgets, userId);
+  const [onlineBeatmap, topPlays] =
+    feed === null || md5 === null
+      ? [null, null]
+      : await Promise.all([feed.beatmapOf(md5), feed.topPlays()]);
+  const avatar = avatarOf(widgets, widgets.player?.userId);
   return { onlineBeatmap, topPlays, avatarUrl: avatar === null ? null : pictureUrl(avatar) };
 }

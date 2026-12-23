@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   DEFAULT_BOARD_QUERY,
   boardRows,
+  exportBoardKey,
   modsFilterFromOptions,
   playEndPlace,
   widgetFrameAt,
@@ -19,9 +20,11 @@ import type {
   OsuBeatmap,
   WidgetSources,
 } from '@ord/core';
+import { replyOn } from '../../../test-support/website-answer.ts';
 import { sampleScore } from '../../../test-support/scene-data.ts';
 import { BoardPool } from '../src/playback/board-pool.ts';
 import type { Ask } from '../src/playback/online-play.ts';
+import { websiteOf } from './website-of.ts';
 
 const RANKED = { beatmapId: 42, status: 'ranked' } as OsuBeatmap;
 const UNRANKED = { beatmapId: 42, status: 'graveyard' } as OsuBeatmap;
@@ -54,7 +57,9 @@ function website() {
   const ask = ((channel: string, request: { mods: string[] }) =>
     channel === 'osuApi.leaderboard'
       ? new Promise((resolve) => {
-          held.set(request.mods.join(''), (scores) => resolve(scores === null ? null : { scores }));
+          held.set(request.mods.join(''), (scores) =>
+            resolve(scores === null ? null : replyOn(channel, { scores })),
+          );
         })
       : Promise.resolve(null)) as unknown as Ask;
   const answer = async (mods: string, scores: readonly unknown[] | null): Promise<void> => {
@@ -66,7 +71,7 @@ function website() {
 }
 
 function poolOf(beatmap: OsuBeatmap | null, ask: Ask | null = null, now?: () => number): BoardPool {
-  const pool = new BoardPool(beatmap, [], 'lazer', ask, null, now);
+  const pool = new BoardPool(beatmap, [], 'lazer', ask && websiteOf(ask, now));
   pool.setPlay({ client: 'lazer', hasPp: true });
   return pool;
 }
@@ -193,7 +198,8 @@ describe('the rows a clip added, where the website has no board', () => {
   it('leave the play drawn where the website has a board, with every row unticked', () => {
     const pool = poolOf(RANKED);
     const score = sampleScore(100, { userId: 7, username: 'Player three', beatmapId: 42 });
-    pool.record([], [score]);
+    const { filter } = exportBoardKey(DEFAULT_BOARD_QUERY);
+    pool.seed([{ filter, order: null, scores: [score], incomplete: false, limits: [] }]);
     const none = unticked('one', 'two');
     const edits = { ...none.rows!.edits, [`s:${score.scoreId}`]: { shown: false } };
     expect(drawn(pool, { ...none, rows: { ...TWO_ROWS, edits } })).toEqual(['1 Player']);

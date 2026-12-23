@@ -4,18 +4,11 @@
  * job without the record (an earlier version's) asks for every card's board as it always did.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  BUILTIN_STYLES,
-  DEFAULT_BOARD_QUERY,
-  SAMPLE_SCENE_DATA,
-  checkExportJob,
-  parseExportJob,
-} from '@ord/core';
+import { BUILTIN_STYLES, SAMPLE_SCENE_DATA, checkExportJob, parseExportJob } from '@ord/core';
 import type { BoardQuery, CardPlaceJudge, ExportJob } from '@ord/core';
 import type { EditContext, EditTimeline } from '@ord/core/edit';
 import { buildExportJob } from '../src/export/build-job.ts';
 import type { ExportJobSource } from '../src/export/build-job.ts';
-import { askThrough, loadPlayOnline } from '../src/playback/online-play.ts';
 import { projectBoardQueries } from '../src/playback/project-boards.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { cardPlaceJudge } from '../src/scenes/card-places.ts';
@@ -113,36 +106,5 @@ describe('the boards a command-line export asks for', () => {
       orders(projectBoardQueries(timeline, null, BUILTIN_STYLES, judge));
     expect(asked((card) => recorded.includes(card.id))).toEqual(['pp']);
     expect(asked(undefined)).toEqual(['pp', 'score']);
-  });
-
-  it('are those a function of what the website told names, when the play is loaded', async () => {
-    const requests: string[] = [];
-    const answers: Record<string, unknown> = {
-      'osuApi.beatmap': { beatmapId: 5, status: 'ranked' },
-      'osuApi.leaderboard': { scores: [] },
-    };
-    const bridge = {
-      invoke: async (channel: string) => {
-        if (channel === 'osuApi.leaderboard') requests.push(channel);
-        const value = answers[channel];
-        return value === undefined ? { ok: false } : { ok: true, value };
-      },
-    };
-    const load = (queries: readonly BoardQuery[]) =>
-      loadPlayOnline(askThrough(bridge as never), {
-        md5: 'ab'.repeat(16),
-        playerName: '',
-        replayMods: [],
-        client: 'lazer',
-        queries: async (parts) => (parts.beatmap === null ? [] : queries),
-        online: true,
-        topPlays: false,
-        avatars: false,
-        replayId: null,
-      });
-    await load([]);
-    expect(requests).toEqual([]);
-    await load([DEFAULT_BOARD_QUERY]);
-    expect(requests.length).toBeGreaterThan(0);
   });
 });

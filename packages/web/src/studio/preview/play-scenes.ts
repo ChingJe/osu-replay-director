@@ -10,7 +10,6 @@
 import { DEFAULT_BOARD_QUERY } from '@ord/core';
 import type { BoardQuery, PictureRef, SceneData } from '@ord/core';
 import { playSceneInput } from '../../export/scene-play.ts';
-import { askApiUsable } from '../../playback/api-usable.ts';
 import type { PlayTarget } from '../../playback/load.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
 import { difficultyMd5 } from '../../playback/widget-sources.ts';
@@ -75,20 +74,13 @@ export async function loadPlayScenes(parts: {
   const widgets = session.widgetSources;
   if (widgets == null) return null;
   const { data, rules, replay } = parts.setup;
-  const [md5, online] = await Promise.all([
-    // The playback looked the difficulty up already: the library's whole listing is not asked for
-    // again at each change of the boards. A lookup that found nothing is tried again, as the
-    // library may not have listed the difficulty yet.
-    replay?.beatmapMd5 ??
-      (async () =>
-        (await session.widgetFeed?.md5Of(parts.target)) ?? difficultyMd5(parts.target))(),
-    askApiUsable(),
-  ]);
-  const { onlineBeatmap, topPlays, avatarUrl } = await loadSceneOnline(
-    widgets,
-    md5 ?? '',
-    online && md5 !== null,
-  );
+  const feed = session.widgetFeed;
+  // The playback looked the difficulty up already: the library's whole listing is not asked for
+  // again at each change of the boards. A lookup that found nothing is tried again, as the
+  // library may not have listed the difficulty yet.
+  const md5 =
+    replay?.beatmapMd5 ?? (await feed?.md5Of(parts.target)) ?? (await difficultyMd5(parts.target));
+  const { onlineBeatmap, topPlays, avatarUrl } = await loadSceneOnline(widgets, feed ?? null, md5);
   if (signal.aborted) return null;
   const input = {
     widgets,
@@ -107,10 +99,10 @@ export async function loadPlayScenes(parts: {
   if (signal.aborted) return null;
   // The pictures in view depend on the place this play takes among the best scores.
   const pictures = await loadScenePictureRefs(
-    widgets.player,
+    md5 === null ? null : widgets.player,
     sceneData.online?.topPlays ?? [],
     sceneData.online?.topPlayIndex ?? null,
-    online && md5 !== null,
+    feed ?? null,
   );
   if (signal.aborted) return null;
   const dataFor = sceneDataFor({ ...input, pictures });
