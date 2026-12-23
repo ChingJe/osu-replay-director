@@ -8,7 +8,11 @@ import { describe, expect, it } from 'vitest';
 import type { GroupFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, leftOf, setDrawing, state } from './set-pack-draw.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
-import { CHECKED_SETS } from './set-pack-states.ts';
+import { CHECKED_SETS, frameIn } from './set-pack-states.ts';
+import { SET_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
+import { FONT_IDS } from '../src/theme/theme.ts';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
@@ -52,6 +56,34 @@ describe('the accuracy of a set with labels', () => {
       );
     });
   }
+});
+
+describe('the accuracy on paper', () => {
+  it.each(FONT_IDS)(
+    'has one size for the whole play and room for 100.00% with SS in %s',
+    (font) => {
+      const riso = CHECKED_SETS.find(({ tokens }) => tokens.id === 'riso')!;
+      const theme = { ...riso.theme, fonts: { ...riso.theme.fonts, numbers: font } };
+      const manifest = SET_MANIFESTS.find(({ id }) => id === 'builtin:accuracy.riso')!;
+      const measurer = fontMeasurer(theme.fonts);
+      const drawn = (percent: string, grade: string) => {
+        const values = { 'accuracy.text': percent, grade };
+        const frame = frameIn(manifest, state('normal', { values, measurer }), theme);
+        return checkTextBoxes(frame, manifest.box, measurer, theme.fonts).texts;
+      };
+      const perfect = drawn('100.00', 'SS');
+      const usual = drawn('98.42', 'S');
+      for (const id of ['value', 'over']) {
+        const [one, other] = [perfect, usual].map((texts) => texts.find((text) => text.id === id)!);
+        expect(one!.size * one!.shrink, id).toBe(other!.size * other!.shrink);
+      }
+      const off = 4;
+      for (const { id, x0, x1 } of perfect) {
+        expect(x0, id!).toBeGreaterThanOrEqual(2);
+        expect(x1, id!).toBeLessThanOrEqual(manifest.box.width - off - 1);
+      }
+    },
+  );
 });
 
 describe('the hit error counts', () => {

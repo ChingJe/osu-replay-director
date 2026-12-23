@@ -112,39 +112,48 @@ export function paperScore(
   ];
 }
 
-/** The least space between the accuracy's line and the sides of its plate, px. */
-const EDGE = 5;
+/**
+ * The size of the accuracy: the one at which `100.00%` with `SS` fits the plate, so that it is the
+ * same for the whole play. Two of the fonts are too wide for the size of the row.
+ */
+const accuracySize = (size: number): string =>
+  `match(theme.numbersFont, 'inter', 19.3, 'newsreader', 20, ${size})`;
+
+/** How much nearer to the number a grade of two letters stands, px. */
+const WIDE_GRADE_SHIFT = 5;
 
 /** The accuracy with the grade after it, printed twice: the second ink under the grade's accent. */
 export function paperAccuracy(tokens: SetTokens, shape: TopRowPaper): StyleNode[] {
   const { secondInk } = shape;
   const gradeRoom = `length(grade ?? '') * ${shape.gradeWidth}`;
-  const grade = (id: string, extra: Partial<StyleNode>): StyleNode =>
-    number(tokens, shape, { id, text: '{grade}', align: 'left', ...extra });
+  const size = accuracySize(tokens.topRow.size);
+  const shift = `(length(grade ?? '') > 1 ? ${WIDE_GRADE_SHIFT} : 0)`;
+  const grade = (id: string, off: number, extra: Partial<StyleNode>): StyleNode => ({
+    ...number(tokens, shape, { id, text: '{grade}', align: 'left', x: `${off} - ${shift}` }),
+    size,
+    ...extra,
+  });
   return [
     plate(shape, 'theme.surface'),
     line(
       shape,
       [
-        number(tokens, shape, {
-          id: 'value',
-          text: '{accuracy.text}%',
-          tabular: true,
-          maxWidth: `box.width - ${shape.off + 2 * EDGE} - (var(--grade) ? ${gradeRoom} + ${shape.gradeGap} : 0)`,
-          shrink: 'both',
-        }),
+        {
+          ...number(tokens, shape, { id: 'value', text: '{accuracy.text}%', tabular: true }),
+          size,
+        },
         {
           type: 'group',
           id: 'grade-print',
           visible: 'var(--grade)',
-          width: gradeRoom,
+          width: `${gradeRoom} - ${shift}`,
           height: `box.height - ${shape.off}`,
           children: [
-            {
-              ...grade('under', { colour: secondInk, x: shape.gradeOff }),
+            grade('under', shape.gradeOff, {
+              colour: secondInk,
               y: `${middle(shape)} + ${shape.gradeOff}`,
-            },
-            { ...grade('over', { colour: 'theme.accent' }), blend: 'multiply' },
+            }),
+            grade('over', 0, { colour: 'theme.accent', blend: 'multiply' }),
           ],
         },
       ],
