@@ -1,7 +1,7 @@
 /** What a vertical version is made of, from projects as the studio makes them for real plays. */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS, builtinSceneLooks } from '@ord/core';
-import type { BuiltinLayoutPreset, SkinInfo } from '@ord/core';
+import type { SkinInfo } from '@ord/core';
 import {
   applyEdit,
   backgroundsOfCards,
