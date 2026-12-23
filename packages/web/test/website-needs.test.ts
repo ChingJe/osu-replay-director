@@ -115,6 +115,28 @@ describe('what a video draws of the website', () => {
     expect(beatmapNeeds(currentStyles(), cardClipsOf(text))).toEqual(NOTHING);
   });
 
+  it.each([
+    ['a card', 'results', 'results', 'builtin:results.arc'],
+    ['a text that writes the place', 'leaderboard', 'text', 'builtin:text.plain'],
+    ['an information bar', 'leaderboard', 'mapInfo', 'builtin:mapInfo.broadcast'],
+  ] as const)('asks no board of %s whose place is typed', (_, from, type, styleId) => {
+    const timeline = only(from, (clip) => {
+      if (clip.kind === 'element') Object.assign(clip, { type, styleId, options: {} });
+      if (type === 'text') clip.options = { text: '#{rank}' };
+    });
+    expect(needsOf(timeline).boards).toHaveLength(1);
+    for (const clip of styledClipsOf(timeline)) clip.player = { place: 3 };
+    expect(needsOf(timeline).boards).toEqual([]);
+  });
+
+  it('asks a leaderboard’s board whatever place is typed, for its rows', () => {
+    const vertical = only('leaderboard', (clip) => {
+      clip.styleId = 'builtin:leaderboard.arc-vertical';
+      clip.player = { place: 3 };
+    });
+    expect(needsOf(vertical).boards).toHaveLength(1);
+  });
+
   it('asks no board of a card that draws no place', () => {
     const results = only('results');
     const styles = currentStyles();

@@ -103,11 +103,12 @@ export function drawsTopPlays(styles: StyleRegistry, clip: StyledClip): boolean 
   return topPlayNames(styles, clip).length > 0 || untypedFields(styles, clip).includes('ppGain');
 }
 
-/** Whether `clip` ranks the play on a board: a card whose place is typed, and lists no rows, does not. */
+/** Whether `clip` ranks the play on a board: one whose place is typed does so only to list rows. */
 export function drawsBoard(styles: StyleRegistry, clip: StyledClip): boolean {
-  if (!readsBoard(styles, ownerOf(clip))) return false;
-  if (clip.kind !== 'scene' || clip.player?.place === undefined) return true;
-  const style = resolveStyle(styles, clip.scene, clip.styleId).style;
+  const owner = ownerOf(clip);
+  if (!readsBoard(styles, owner)) return false;
+  if (owner.type === 'leaderboard' || clip.player?.place === undefined) return true;
+  const { style } = resolveStyle(styles, owner.type, clip.styleId);
   return style?.reads?.items['leaderboard.rows'] !== undefined;
 }
 
