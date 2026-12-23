@@ -30,6 +30,12 @@ function clipIn(tracks: LayoutPresetTracks): LayoutPresetElementClip {
   return (track as { clips: LayoutPresetElementClip[] }).clips[0]!;
 }
 
+/** The first switch of `options`, turned the other way: an option its style does not have is not compared. */
+function otherOption(options: object): Record<string, boolean> {
+  const [key, value] = Object.entries(options).find(([, own]) => typeof own === 'boolean')!;
+  return { [key]: value !== true };
+}
+
 describe('the comparison of saved element clips', () => {
   it('finds no change in the same tracks', () => {
     expect(tracksChange(tracksOf(), tracksOf(), TRACKS_CONTEXT)).toBeNull();
@@ -61,7 +67,7 @@ describe('the comparison of saved element clips', () => {
         typeof value === 'string'
           ? `${value}*`
           : typeof value === 'object' && value !== null
-            ? { ...value, changed: true }
+            ? { ...value, ...(field === 'options' ? otherOption(value) : { changed: true }) }
             : 'changed';
       expect(tracksChange(base, now, TRACKS_CONTEXT), field).not.toBeNull();
     }
