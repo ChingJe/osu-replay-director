@@ -59,23 +59,19 @@ export const KNOWN_STYLE_FINDINGS: string[] = [
     (state) =>
       `builtin:results.riso, ${state}: same-row: grade-letter-ink and grade-letter: "${grade(state)}" and "${grade(state)}" overlap by 168.2 across`,
   ),
-  'builtin:beatmapCard.arc-vertical, long-names: squashed: mapper: "WWWWWWWWWWWWWWW" [634.8, 1453.8] to [904.8, 1472.8] is shrunk to 0.48',
-  'builtin:results.arc-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [260.0, 1428.4] to [650.0, 1456.3] is shrunk to 0.48',
+  'builtin:results.arc-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
   'builtin:results.block-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
   'builtin:results.hairline-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
-  'builtin:beatmapCard.arcade-vertical, long-names: squashed: mapper: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
   'builtin:results.arcade-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
-  'builtin:beatmapCard.riso-vertical, long-names: squashed: mapper: "WWWWWWWWWWWWWWW" [631.1, 1444.7] to [891.1, 1466.2] is shrunk to 0.52',
   ...RESULTS_GRADED.flatMap((state) => [
     ...(state === 'long-names'
       ? [
-          'builtin:results.riso-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [288.0, 1408.4] to [636.0, 1434.0] is shrunk to 0.44',
+          'builtin:results.riso-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
         ]
       : []),
     `builtin:results.riso-vertical, ${state}: same-row: grade-letter-ink and grade-letter: "${grade(state)}" and "${grade(state)}" overlap by 242.0 across`,
   ]),
-  'builtin:beatmapCard.facet-vertical, long-names: squashed: mapper: "WWWWWWWWWWWWWWW" [625.1, 1440.3] to [895.1, 1462.6] is shrunk to 0.54',
-  'builtin:results.facet-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [274.0, 1408.3] to [640.0, 1438.2] is shrunk to 0.52',
+  'builtin:results.facet-vertical, long-names: squashed: player-name: "WWWWWWWWWWWWWWW" [#, #] to [#, #] is shrunk to #',
   ...THUMBNAIL_GRADED.map(
     (state) =>
       `builtin:thumbnail.riso, ${state}: same-row: grade-ink and grade: "${grade(state)}" and "${grade(state)}" overlap by 203.0 across`,
