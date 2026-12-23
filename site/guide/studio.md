@@ -410,7 +410,9 @@ each of them, and a field says **Mixed** when theirs differ.
 A card you add from the **Media** tab starts with the values of the first card of its kind that has
 them on. When none has, it starts with those of its style: 70 % and 28 px in the Arc style. The built-in
 results cards of a 9:16 project start with 0 % and 10 px instead, so that the play stays in view under
-them. The cards of a new 16:9 project have none. This is what lets the results lie over the end of the
+them. That does not cover a card with a background clip of its own, as the results of a failed play
+have: there the background clip is dimmed and blurred as the style says. The cards of a new 16:9 project
+have none. This is what lets the results lie over the end of the
 play: see [Start or end the video at the playhead](/guide/timeline#start-or-end-the-video-at-the-playhead).
 
 ## Layout presets
