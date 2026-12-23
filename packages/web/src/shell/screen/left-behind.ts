@@ -5,9 +5,14 @@ import { showToast } from '../../ui/toast.ts';
 
 const SHOWN_MS = 20_000;
 
-export function leftBehindText({ what, folder, names, count }: OfferedLeftBehind): string {
+export function leftBehindText(left: OfferedLeftBehind): string {
+  const { what, folder, names, count } = left;
   if (what === 'library') {
     return `Your earlier library is still in ${folder}. To open it, choose “Use an existing folder…” in Settings → Library.`;
+  }
+  if (what === 'part') {
+    const held = `${folder} holds only the old files that were not removed yet.`;
+    return `Your library was moved to ${left.complete}. Connect its drive, then choose “Use an existing folder…” in Settings → Library to open it.${count > 0 ? ` ${held}` : ''}`;
   }
   const more = count > names.length ? ` and ${count - names.length} more` : '';
   if (what === 'copies') {

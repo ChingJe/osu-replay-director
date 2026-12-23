@@ -1,6 +1,6 @@
-import { mkdir, rm } from 'node:fs/promises';
+import { lstat, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import type { LeftBehind } from '@ord/core';
+import type { LeftBehind, LeftFiles } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { readOwnJson } from '../fs/own-json.ts';
@@ -29,12 +29,21 @@ export interface MoveRecord {
   dirs: ReadonlySet<string>;
   /** What the user heard of already, while other files are still to be removed. */
   told?: LeftBehind | undefined;
+  /** A library was opened in `from` since: nothing there is of this move any more. */
+  reopened?: true | undefined;
+}
+
+/** An old library that lacks files; it never takes the place of the library again. */
+export interface PartLibrary {
+  folder: string;
+  complete: string;
 }
 
 export interface MoveRecords {
   move: MoveRecord | null;
   /** Not told yet. */
   left: LeftBehind[];
+  parts: PartLibrary[];
 }
 
 function isText(value: unknown): value is string {
@@ -46,17 +55,29 @@ function parseLeft(value: unknown): LeftBehind | null {
   if (typeof value.count !== 'number') return null;
   const { what, folder, count } = value;
   const names = value.names.filter(isText);
-  return { what: what === 'copies' || what === 'library' ? what : 'old', folder, names, count };
+  const files = { folder, names, count };
+  if (what === 'part') {
+    return isText(value.complete) ? { what, ...files, complete: value.complete } : null;
+  }
+  return { what: what === 'copies' || what === 'library' ? what : 'old', ...files };
+}
+
+function parsePart(value: unknown): PartLibrary | null {
+  if (!isRecord(value) || !isText(value.folder) || !isText(value.complete)) return null;
+  return { folder: value.folder, complete: value.complete };
 }
 
 /** Null when nothing of it stays. */
 export function leftIn(
-  what: LeftBehind['what'],
+  what: Exclude<LeftBehind['what'], 'part'>,
   folder: string,
   names: readonly string[],
 ): LeftBehind | null {
-  if (names.length === 0) return null;
-  return { what, folder, names: names.slice(0, NAMES_TOLD), count: names.length };
+  return names.length === 0 ? null : { what, ...firstOf(folder, names) };
+}
+
+export function firstOf(folder: string, names: readonly string[]): LeftFiles {
+  return { folder, names: names.slice(0, NAMES_TOLD), count: names.length };
 }
 
 function parseReal(value: unknown): MoveRecord['real'] | null {
@@ -82,19 +103,25 @@ function parseMove(value: unknown): MoveRecord | null {
   const told = parseLeft(value.told) ?? undefined;
   const dirs = new Set(value.dirs.filter(isText));
   const { id, from, to, aside } = value;
-  return { id, from, to, real, aside, files, dirs, told };
+  const reopened = value.reopened === true ? true : undefined;
+  return { id, from, to, real, aside, files, dirs, told, reopened };
 }
 
 function parse(value: unknown): MoveRecords | null {
   if (!isRecord(value) || value.version !== VERSION) return null;
   const left = (Array.isArray(value.left) ? value.left : []).map(parseLeft);
-  return { move: parseMove(value.move), left: left.filter((each) => each !== null) };
+  const parts = (Array.isArray(value.parts) ? value.parts : []).map(parsePart);
+  return {
+    move: parseMove(value.move),
+    left: left.filter((each) => each !== null),
+    parts: parts.filter((each) => each !== null),
+  };
 }
 
-function textOf({ move, left }: MoveRecords): string {
+function textOf({ move, left, parts }: MoveRecords): string {
   const files = [...(move?.files ?? [])].map(([name, pair]) => [name, ...pair]);
   const written = move === null ? null : { ...move, files, dirs: [...move.dirs] };
-  return JSON.stringify({ version: VERSION, move: written, left });
+  return JSON.stringify({ version: VERSION, move: written, left, parts });
 }
 
 export class MoveRecordFile {
@@ -109,7 +136,7 @@ export class MoveRecordFile {
 
   /** Nothing when the file cannot be used. */
   async read(): Promise<MoveRecords> {
-    const nothing: MoveRecords = { move: null, left: [] };
+    const nothing: MoveRecords = { move: null, left: [], parts: [] };
     try {
       const read = await readOwnJson(this.#file, parse);
       if (read.state === 'ok') return read.value;
@@ -123,11 +150,30 @@ export class MoveRecordFile {
   update(change: (records: MoveRecords) => MoveRecords): Promise<void> {
     const edit = this.#edits.then(async () => {
       const next = change(await this.read());
-      if (next.move === null && next.left.length === 0) return rm(this.#file, { force: true });
+      const nothing = next.move === null && next.left.length + next.parts.length === 0;
+      if (nothing) return rm(this.#file, { force: true });
       await mkdir(path.dirname(this.#file), { recursive: true });
       await writeFileAtomic(this.#file, textOf(next));
     });
     this.#edits = edit.catch(() => {});
     return edit;
   }
+}
+
+/** Whether `folder` still holds everything of the old library that the move copied. */
+export async function isWholeIn(folder: string, { files, dirs }: MoveRecord): Promise<boolean> {
+  const at = (name: string) => lstat(path.join(folder, name)).catch(() => null);
+  for (const name of dirs) if ((await at(name))?.isDirectory() !== true) return false;
+  for (const name of files.keys()) if ((await at(name))?.isFile() !== true) return false;
+  return true;
+}
+
+/** The old folders of moves that hold only a part of a library. */
+export async function partFolders(
+  settingsFile: string,
+  warn: (message: string, error?: unknown) => void,
+): Promise<string[]> {
+  const { move, parts } = await new MoveRecordFile(settingsFile, warn).read();
+  const folders = parts.map(({ folder }) => folder);
+  return move === null || (await isWholeIn(move.aside, move)) ? folders : [...folders, move.aside];
 }

@@ -708,7 +708,7 @@ export class LibraryLocationService {
 
   /** Goes on removing the old files of a move that the application ended in; never fails. */
   removeLeftover(): Promise<void> {
-    if (!this.#moving) this.#cleaning = this.#old.clean();
+    if (!this.#moving) this.#cleaning = this.#old.start();
     return this.#cleaning;
   }
 

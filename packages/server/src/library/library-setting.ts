@@ -183,12 +183,13 @@ export function isAsideOf(name: string, folder: string, caseInsensitive: boolean
 
 /**
  * Renames the one folder a move set aside from `folder` back; false when there is not exactly
- * one. `folder` is missing, or with `replaceSkeleton` an empty skeleton, which is removed first.
+ * one that is not in `parts`. `folder` is missing, or with `replaceSkeleton` an empty skeleton, which is removed first.
  */
 export async function restoreAside(
   folder: string,
   warn: (message: string, error?: unknown) => void,
   replaceSkeleton: boolean,
+  parts: readonly string[],
 ): Promise<boolean> {
   let names: string[];
   try {
@@ -200,7 +201,9 @@ export async function restoreAside(
   const candidates: string[] = [];
   for (const name of names) {
     const candidate = path.join(path.dirname(folder), name);
-    if (isAsideOf(name, folder, caseInsensitive) && (await isFolder(candidate))) {
+    if (!isAsideOf(name, folder, caseInsensitive)) continue;
+    const isPart = parts.some((part) => path.relative(part, candidate) === '');
+    if (!isPart && (await isFolder(candidate))) {
       candidates.push(candidate);
     }
   }

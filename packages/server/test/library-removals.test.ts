@@ -9,9 +9,7 @@ const REMOVES = /\b(?:rm|rmdir|unlink)(?:Sync)?\b/;
 const ALLOWED: Record<string, string[]> = {
   'remove-twin.ts': ['await unlink(files[0]);', 'await rmdir(folder);'],
   // `library-move.json`, the record of the move.
-  'move-record.ts': [
-    'if (next.move === null && next.left.length === 0) return rm(this.#file, { force: true });',
-  ],
+  'move-record.ts': ['if (nothing) return rm(this.#file, { force: true });'],
   // The file made to see whether a folder can be written.
   'move-fs.ts': ['await unlink(probe).catch(() => {});'],
   // The empty folders a library makes when it opens; a folder with anything in it stays.

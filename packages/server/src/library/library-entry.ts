@@ -1,4 +1,5 @@
 import path from 'node:path';
+import { partFolders } from './move-record.ts';
 import { OrdError } from '../errors.ts';
 import { isFolder } from '../fs/is-folder.ts';
 import { knownSongsText } from '../installs/known-songs.ts';
@@ -137,11 +138,13 @@ async function chosenDir({ settingsFile, warn }: EntryOptions): Promise<string |
   return null;
 }
 
-async function isThere(folder: string, warn: EntryOptions['warn']): Promise<boolean> {
-  if (!(await isFolder(folder))) return restoreAside(folder, warn, false);
+async function isThere(folder: string, { settingsFile, warn }: EntryOptions): Promise<boolean> {
+  const restore = async (replaceSkeleton: boolean) =>
+    restoreAside(folder, warn, replaceSkeleton, await partFolders(settingsFile, warn));
+  if (!(await isFolder(folder))) return restore(false);
   // Only the empty folders a library makes when it opens, while the library itself is aside
   // (a run opened the folder after a move failed): the library is renamed back in their place.
-  if (await isEmptySkeleton(folder)) await restoreAside(folder, warn, true);
+  if (await isEmptySkeleton(folder)) await restore(true);
   return true;
 }
 
@@ -151,7 +154,8 @@ async function isThere(folder: string, warn: EntryOptions['warn']): Promise<bool
  *
  * A folder the settings name (or the default one) that is missing while a move's renamed-aside
  * copy of it is beside it (the application ended while a failed move was being undone) is
- * renamed back first, also in place of the empty folders a library makes when it opens.
+ * renamed back first, also in place of the empty folders a library makes when it opens; not one
+ * that holds only a part of a library.
  *
  * The folder the settings name is passed over for the default one, with the setting kept, when it
  * is not there (a drive that is not connected, say; it is not created) and when it is closed (see
@@ -172,8 +176,8 @@ export async function resolveLibraryDir(options: EntryOptions, open?: string): P
   }
   const chosen = await chosenDir(options);
   if (chosen === null || chosen === defaultDir) {
-    await isThere(defaultDir, warn);
-  } else if (await isThere(chosen, warn)) {
+    await isThere(defaultDir, options);
+  } else if (await isThere(chosen, options)) {
     const closed = await enterLibrary(chosen, options, open === defaultDir ? 'stay' : 'default');
     if (closed === null) return chosen;
     memory.passedOver = { dir: chosen, closed };

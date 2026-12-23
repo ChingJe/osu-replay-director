@@ -126,12 +126,17 @@ describe.each(['verify', 'settings', 'switch', 'reopen'] as const)(
 
 describe('a reset while the new place of a move is away', () => {
   /** Ends a move from `from` at `step`, takes the new folder away and starts again. */
-  async function interrupted(from: string, step: MoveStep): Promise<LibraryLocationService> {
+  async function interrupted(
+    from: string,
+    step: MoveStep,
+    which = 1,
+  ): Promise<LibraryLocationService> {
     const places = { library, settingsFile, defaultDir: old };
     if (from !== old) await moveService(places).use(from);
     await new Promise<void>((resolve, reject) => {
+      let calls = 0;
       const beforeStep = (reached: MoveStep) => {
-        if (reached !== step) return undefined;
+        if (reached !== step || ++calls !== which) return undefined;
         resolve();
         return new Promise<void>(() => {});
       };
@@ -156,6 +161,73 @@ describe('a reset while the new place of a move is away', () => {
     expect(left).toMatchObject({ what: 'library' });
     expect(path.basename(left!.folder)).toMatch(step === 'switch' ? /^x$/ : /^x\.ord-moved-/);
     expect(await snapshotTree(left!.folder)).toEqual(before);
+  });
+
+  const backAgain = () => rename(path.join(root, 'taken out'), path.join(root, 'new'));
+
+  it('says where all of it is when the old folder holds only a part', async () => {
+    const from = path.join(root, 'x');
+    await importBytes((await openTestLibrary(from)).library, root, 'mine.osz', oneSet);
+    await writeFile(path.join(from, 'settings.json'), 'portable');
+    const before = await textsIn([from]);
+    const started = await interrupted(from, 'remove', 2);
+    await started.resetLocation();
+    const [left, ...more] = await started.leftBehind(false);
+    expect(more).toEqual([]);
+    expect(left).toMatchObject({ what: 'part', complete: path.join(root, 'new') });
+    expect(path.basename(left!.folder)).toMatch(/^x\.ord-moved-/);
+    await backAgain();
+    await started.use((left as { complete: string }).complete);
+    expect(await textsIn([library.dataDir()])).toEqual(expect.arrayContaining(before));
+    expect(await started.leftBehind(false)).toEqual([]);
+  });
+
+  it('never opens a part of the default library in its place', async () => {
+    const started = await interrupted(old, 'remove', 2);
+    await started.resetLocation();
+    const [left] = await started.leftBehind(false);
+    expect(left).toMatchObject({ what: 'part', complete: path.join(root, 'new') });
+    expect(await started.leftBehind(true)).toEqual([]);
+    for (const _start of [1, 2]) {
+      library = await openAtStart(settingsFile, old);
+      await moveService({ library, settingsFile, defaultDir: old }).removeLeftover();
+      expect(existsSync(left!.folder)).toBe(true);
+      expect(await textsIn([old])).toEqual([]);
+    }
+  });
+
+  it('opens no part either when the settings are lost', async () => {
+    await interrupted(old, 'remove', 2);
+    await rm(settingsFile);
+    library = await openAtStart(settingsFile, old);
+    expect(await textsIn([old])).toEqual([]);
+  });
+
+  it('says it when the default folder itself holds the part, and at the next start', async () => {
+    await writeFile(path.join(old, 'notes.txt'), 'theirs');
+    let started = await interrupted(old, 'remove', 2);
+    const part = { what: 'part', folder: old, complete: path.join(root, 'new') };
+    expect(await started.leftBehind(false)).toMatchObject([part]);
+    expect(await started.leftBehind(true)).toEqual([]);
+    await started.resetLocation();
+    for (const told of [[part], []]) {
+      library = await openAtStart(settingsFile, old);
+      started = moveService({ library, settingsFile, defaultDir: old });
+      await started.removeLeftover();
+      expect(library.dataDir()).toBe(old);
+      expect(await started.leftBehind(false)).toMatchObject(told);
+      await started.leftBehind(true);
+    }
+  });
+
+  it('says where the library is when nothing is left in the old folder', async () => {
+    const started = await interrupted(old, 'reopen');
+    const { movedFrom } = await readLibrarySettings(settingsFile);
+    await rename(movedFrom!, path.join(root, 'gone'));
+    await started.resetLocation();
+    expect(await started.leftBehind(false)).toMatchObject([
+      { what: 'part', count: 0, complete: path.join(root, 'new') },
+    ]);
   });
 
   it('says nothing more once the user has chosen it again', async () => {

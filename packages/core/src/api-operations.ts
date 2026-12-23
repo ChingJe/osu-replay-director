@@ -53,13 +53,25 @@ export interface LibraryLocation {
 }
 
 /** Files that a move of the library left where the user may not look for them. */
-export interface LeftBehind {
-  /**
-   * `old`: things of the user, or changed meanwhile, in the old folder. `copies`: what a move that
-   * failed made in the new folder and may not remove. `library`: the old folder whole, when the user
-   * gave the new one up.
-   */
-  what: 'old' | 'copies' | 'library';
+export type LeftBehind = LeftFiles &
+  (
+    | {
+        /**
+         * `old`: things of the user, or changed meanwhile, in the old folder. `copies`: what a move
+         * that failed made in the new folder and may not remove. `library`: the old folder whole,
+         * when the user gave the new one up.
+         */
+        what: 'old' | 'copies' | 'library';
+      }
+    | {
+        /** The old folder with some of its files, or none, when the user gave the new one up. */
+        what: 'part';
+        /** Where the whole library is, absolute; its drive may be away. */
+        complete: string;
+      }
+  );
+
+export interface LeftFiles {
   /** Where it is now, absolute. */
   folder: string;
   /** The first few of them, relative to `folder`. */
@@ -67,10 +79,10 @@ export interface LeftBehind {
   count: number;
 }
 
-export interface OfferedLeftBehind extends LeftBehind {
+export type OfferedLeftBehind = LeftBehind & {
   /** Names `folder` for `library.openLeft`. */
   token: string;
-}
+};
 
 /** A linked folder of the library whose drive the start waits for. */
 export interface LinkWait {

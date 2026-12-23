@@ -19,8 +19,8 @@ import {
 } from './library-setting.ts';
 import type { LibrarySetting } from './library-setting.ts';
 import { ignoresCaseIn } from './move-fs.ts';
-import { MoveRecordFile, leftIn } from './move-record.ts';
-import type { MoveRecord } from './move-record.ts';
+import { MoveRecordFile, firstOf, isWholeIn, leftIn } from './move-record.ts';
+import type { MoveRecord, PartLibrary } from './move-record.ts';
 import { PhaseReporter } from './move-progress.ts';
 import { ownName } from './own-names.ts';
 import { placeAt, removeEmptyFolder, removeTwin } from './remove-twin.ts';
@@ -70,16 +70,17 @@ export class OldLibrary {
 
   record(move: MoveRecord | null, unflushed: ReadonlySet<string> = new Set()): Promise<void> {
     this.#unflushed = unflushed;
-    return this.#record.update(({ left }) => ({ move, left }));
+    return this.#record.update((records) => ({ ...records, move }));
   }
 
   async leftBehind(): Promise<LeftBehind[]> {
     const { left } = await this.#record.read();
     const open = this.#options.openLibrary();
     const there = await Promise.all(
-      left.map(async ({ what, folder }) => {
-        if (!(await isFolder(folder))) return false;
-        return what !== 'library' || !(await sameFolder(folder, open));
+      left.map(async (found) => {
+        if (found.what === 'part') return !(await sameFolder(found.complete, open));
+        if (!(await isFolder(found.folder))) return false;
+        return found.what !== 'library' || !(await sameFolder(found.folder, open));
       }),
     );
     return left.filter((_, i) => there[i]);
@@ -94,11 +95,35 @@ export class OldLibrary {
   }
 
   #tell(found: LeftBehind): Promise<void> {
-    return this.#record.update(({ move, left }) => ({ move, left: withLeft(left, found) }));
+    return this.#record.update((records) => ({
+      ...records,
+      left: withLeft(records.left, found),
+    }));
   }
 
   told(): Promise<void> {
-    return this.#record.update(({ move }) => ({ move, left: [] }));
+    return this.#record.update((records) => ({ ...records, left: [] }));
+  }
+
+  /** What a start does: `clean`, or a word about a part of a library that is open instead of it. */
+  async start(): Promise<void> {
+    const { settingsFile, openLibrary, warn } = this.#options;
+    const setting = await readLibrarySettings(settingsFile).catch(() => null);
+    if (setting?.movedFrom !== null) return this.clean();
+    try {
+      const { parts } = await this.#record.read();
+      for (const part of parts) {
+        const isOpen = await sameFolder(part.folder, openLibrary());
+        if (isOpen) await this.#tell(await partIn(part));
+        if (!isOpen && (await isFolder(part.folder))) continue;
+        await this.#record.update((records) => ({
+          ...records,
+          parts: records.parts.filter(({ folder }) => folder !== part.folder),
+        }));
+      }
+    } catch (error) {
+      warn('The parts of earlier libraries could not be looked at.', error);
+    }
   }
 
   /** Never fails: problems are logged, and the next start or move tries again. */
@@ -109,13 +134,12 @@ export class OldLibrary {
       if (setting.movedFrom === null) return;
       const found = await this.#look(setting, setting.movedFrom);
       if (found.state === 'waiting') {
-        // Without its id the move has no record, and only the folder set aside is ever cleaned.
-        const { moveId, ...recordless } = setting;
-        if (found.reopened && moveId !== undefined) await writeSetting(recordless);
+        if (found.reopened) await this.#keepFrom(setting, setting.movedFrom);
         return;
       }
       if (found.state === 'ready' && (await this.#empty(found.old, inMove))) return;
-      if (found.state !== 'ready') await this.giveUp(setting);
+      if (found.state === 'void') await this.giveUp(setting);
+      if (found.state === 'gone') await this.record(null);
       await writeSetting(withoutMove(setting));
     } catch (error) {
       warn('The old library folder could not be tidied.', error);
@@ -150,16 +174,47 @@ export class OldLibrary {
     );
   }
 
-  /** Ends the move `setting` names for good, noting where the old library is for the user. */
+  /** From here on only the folder set aside is cleaned, not the library opened in the old place. */
+  async #keepFrom(setting: LibrarySetting, aside: string): Promise<void> {
+    const { move } = (await this.#foldersOf(setting, aside))[0]!;
+    if (move === null) {
+      const { moveId, ...recordless } = setting;
+      if (moveId !== undefined) await this.#options.writeSetting(recordless);
+    } else if (move.reopened === undefined) {
+      const reopened = { ...move, reopened: true as const };
+      await this.#record.update((records) => ({ ...records, move: reopened }));
+    }
+  }
+
+  /** Ends the move `setting` names for good, noting for the user where the library is. */
   async giveUp(setting: LibrarySetting): Promise<void> {
     if (setting.movedFrom === null) return;
-    const open = this.#options.openLibrary();
-    for (const { folder } of await this.#foldersOf(setting, setting.movedFrom)) {
-      if (!(await isFolder(folder)) || (await overlapsAny([folder], open))) continue;
-      const found = leftIn('library', folder, await readdir(folder));
-      if (found !== null) await this.#tell(found);
-    }
+    await this.#note(setting, setting.movedFrom);
     await this.record(null);
+  }
+
+  async #note(setting: LibrarySetting, aside: string): Promise<void> {
+    const { defaultDir, openLibrary } = this.#options;
+    const folders = await this.#foldersOf(setting, aside);
+    const complete = folders[0]!.move?.to ?? setting.dir ?? defaultDir;
+    let found = false;
+    for (const { folder, move } of folders) {
+      if (!(await isFolder(folder))) continue;
+      found = true;
+      if (move !== null && (await isWholeIn(folder, move))) {
+        if (await overlapsAny([folder], openLibrary())) continue;
+        await this.#tell({ what: 'library', ...firstOf(folder, await readdir(folder)) });
+        continue;
+      }
+      const part = { folder, complete };
+      const left = await partIn(part);
+      await this.#record.update((records) => ({
+        ...records,
+        left: withLeft(records.left, left),
+        parts: [...records.parts.filter((other) => other.folder !== folder), part],
+      }));
+    }
+    if (!found) await this.#tell(await partIn({ folder: aside, complete }));
   }
 
   /** Where the old library may be. */
@@ -167,7 +222,7 @@ export class OldLibrary {
     const { move: recorded } = await this.#record.read();
     const move = recorded !== null && recorded.id === setting.moveId ? recorded : null;
     const set = { folder: aside, real: move?.real.aside, aside, move };
-    if (setting.moveId === undefined) return [set];
+    if (setting.moveId === undefined || move?.reopened === true) return [set];
     return [set, { ...set, folder: move?.from ?? nameBeforeAside(aside), real: move?.real.from }];
   }
 
@@ -197,15 +252,16 @@ export class OldLibrary {
     await removal.run();
     const { kept, later } = removal;
     if (kept.length === 0) {
-      await this.#record.update(({ left }) => ({ move: later ? move : null, left }));
+      await this.#record.update((records) => ({ ...records, move: later ? move : null }));
       return later;
     }
     const folder = old.folder === aside ? await this.#nameBack(aside) : old.folder;
     const found = leftIn('old', folder, kept)!;
     const known = isDeepStrictEqual(found, move?.told);
-    await this.#record.update(({ left }) => ({
+    await this.#record.update((records) => ({
+      ...records,
       move: later && move !== null ? { ...move, told: found } : null,
-      left: known ? left : withLeft(left, found),
+      left: known ? records.left : withLeft(records.left, found),
     }));
     return later;
   }
@@ -230,6 +286,11 @@ export class OldLibrary {
 
 function withLeft(left: LeftBehind[], found: LeftBehind): LeftBehind[] {
   return left.some((other) => isDeepStrictEqual(other, found)) ? left : [...left, found];
+}
+
+async function partIn({ folder, complete }: PartLibrary): Promise<LeftBehind> {
+  const names = await readdir(folder).catch(() => []);
+  return { what: 'part', ...firstOf(folder, names), complete };
 }
 
 /** One pass over an old folder. */

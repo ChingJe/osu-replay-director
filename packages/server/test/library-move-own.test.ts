@@ -731,8 +731,6 @@ it('names the place that is away, until the user goes back to the old folder', a
       message: expect.stringMatching(/new cannot be reached.*Check that its drive is connected/),
     });
   }
-  // The empty library in the old place is one of the user's now: it is not cleaned either.
-  expect((await readLibrarySettings(settingsFile)).moveId).toBeUndefined();
   await started.resetLocation();
   expect(await readLibrarySettings(settingsFile)).toEqual({ dir: null, movedFrom: null });
   await restart();

@@ -47,6 +47,11 @@ it('says what else may be left where', () => {
   expect(leftBehindText({ ...left, what: 'library' })).toMatch(
     /^Your earlier library is still in \/old\. .*Use an existing folder/,
   );
+  const part = { ...left, what: 'part', complete: '/new' } as const;
+  expect(leftBehindText(part)).toBe(
+    'Your library was moved to /new. Connect its drive, then choose “Use an existing folder…” in Settings → Library to open it. /old holds only the old files that were not removed yet.',
+  );
+  expect(leftBehindText({ ...part, names: [], count: 0 })).toMatch(/to open it\.$/);
   expect(leftBehindText({ ...left, what: 'copies' })).toMatch(
     /^Left in the new folder .* failed, \/old: osu!, maps, a\.txt and 2 more\./,
   );
