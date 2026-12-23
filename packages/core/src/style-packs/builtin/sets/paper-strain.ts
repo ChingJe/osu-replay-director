@@ -75,7 +75,8 @@ export function paperStrain(
       { key: 'title', kind: 'boolean', label: 'Title', default: true },
       { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
-      DIM_PLAYED,
+      // On dark paper the whole graph is dimmed already.
+      { ...DIM_PLAYED, enabledIf: 'not var(--darkPaper)' },
       { key: 'darkPaper', kind: 'boolean', label: 'Dark paper', default: false },
       { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },
     ],

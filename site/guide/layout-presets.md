@@ -73,8 +73,9 @@ A layout preset is made for one shape of video: that of the project it was saved
   counts the 100s, 50s, misses and slider breaks. One on the right shows the keys the play uses,
   with each press rising from its key; it is dark, as the buttons of YouTube Shorts, TikTok and
   Reels are drawn over it. In the strain graph the part already played is darker (**Dim the part
-  played**), for the title of the video that a phone writes there. A speed mod that runs at a rate
-  of its own has it written after it (`DT 1.15×`):
+  played**), for the title of the video that a phone writes there; in Riso the whole graph is on
+  darker paper instead. A speed mod that runs at a rate of its own has it written after it
+  (`DT 1.15×`):
   - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none. **Dark edge**,
     which this layout preset turns on, keeps those two and the accuracy readable on a bright
     background. The words on no plate of the results card have the same option.
@@ -87,7 +88,7 @@ A layout preset is made for one shape of video: that of the project it was saved
     the largest combo.
   - **Riso Vertical**: sheets of paper printed in pink and blue, the combo and the pp on tickets whose
     stub has the highest combo and the pp of a full combo. **Dark paper**, which this layout preset
-    turns on, prints the strain graph on darker paper.
+    turns on, prints the strain graph on darker paper (**Dim the part played** is greyed then).
   - **Visor Vertical**: brackets and thin scales on no plates. The letters and lines have a dark
     edge, so that they also read on a bright background. On the health bar, the hit error and the
     accuracy it is the option **Dark edge**, which this layout preset turns on; on the strain graph

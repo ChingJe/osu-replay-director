@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import { isEnabled } from '../src/style-packs/evaluate.ts';
 import { TIME } from '../src/style-folders/hud-states.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { colourAt, contrast, paintedOf } from './painted-frame.ts';
@@ -91,4 +92,16 @@ it('has a white title read on the whole paper of the vertical Riso layout preset
   expect(options.darkPaper).toBe(true);
   expect(least(true)).toBeGreaterThanOrEqual(4.5);
   expect(least(false)).toBeLessThan(1.5);
+});
+
+it('greys the dimming of the part played in Riso while the graph is on dark paper', () => {
+  const { manifest } = BUILTIN_PACKS.find(
+    (pack) => pack.manifest.id === 'builtin:strainGraph.riso',
+  )!;
+  const { enabledIf } = manifest.params!.find(({ key }) => key === 'dimPlayed')!;
+  expect(enabledIf).toBeDefined();
+  expect(isEnabled(enabledIf!, { darkPaper: true })).toBe(false);
+  expect(isEnabled(enabledIf!, { darkPaper: false })).toBe(true);
+  const drawn = (dimPlayed: boolean) => sides('riso', { darkPaper: true, dimPlayed });
+  expect(drawn(true)).toEqual(drawn(false));
 });
