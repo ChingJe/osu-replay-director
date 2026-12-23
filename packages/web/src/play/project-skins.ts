@@ -92,7 +92,7 @@ export class ProjectSkins {
   private readonly next = new Set<string>();
   private stopFollowing: (() => void) | null = null;
   private exporting = false;
-  /** Held back by {@link keepsPlayback}. */
+  /** See {@link followLater}. */
   private followOwed = false;
   /** The skins the user exports without, as long as the playback is held. */
   private readonly agreed = new Set<string>();
@@ -346,10 +346,13 @@ export class ProjectSkins {
     };
   }
 
-  /** Whether the playback is held although the project has another look; it follows when the last hold ends. */
-  keepsPlayback(): boolean {
-    if (this.holds > 0) this.followOwed = true;
+  get held(): boolean {
     return this.holds > 0;
+  }
+
+  /** The playback held is of another skin than the project: it follows when the last hold ends. */
+  followLater(): void {
+    this.followOwed = true;
   }
 
   /** After a change of the project: an undo can bring back a skin that has come or gone since. */

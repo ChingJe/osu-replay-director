@@ -686,13 +686,13 @@ describe('an export of a project whose skins are gone', () => {
     expect(await skins.beforeExport()).toEqual(new Set());
     expect(skinsOf(state.timeline)).toEqual([DEFAULT_SKIN_ID]);
     expect(world.toasts).toEqual([expect.stringMatching(/ Undo brings your choice back\.$/)]);
-    // The view asks before it mounts the playback again in the skin replaced.
-    expect(skins.keepsPlayback()).toBe(true);
+    expect(skins.held).toBe(true);
+    skins.followLater();
     expect(skinsOf((await exportJob(state, new Set())).timeline)).toEqual([DEFAULT_SKIN_ID]);
     expect(follow).not.toHaveBeenCalled();
     release();
     expect(follow).toHaveBeenCalledTimes(1);
-    expect(skins.keepsPlayback()).toBe(false);
+    expect(skins.held).toBe(false);
     state.undo();
     expect(skinsOf(state.timeline)).toEqual([MINE]);
     expect(state.undoLabel).toBeNull();
