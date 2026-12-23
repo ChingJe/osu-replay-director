@@ -338,7 +338,7 @@ export class LinkModel {
       ...rest,
       revision: 0,
       shownLayout: shown.layout?.sha256 ?? shownLayout,
-      applied: applied === null ? null : { number: applied.number, sha256: applied.sha256 },
+      applied: applied === null ? null : { ...applied, layout: '' },
     });
   }
 

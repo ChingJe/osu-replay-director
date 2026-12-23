@@ -5,6 +5,7 @@ import { PLACES } from '../../../test-support/look-follow-fixtures.ts';
 import type { VersionSpec } from '../../../test-support/look-follow-fixtures.ts';
 import { until } from '../../../test-support/timing.ts';
 import { applyFolderChanges, installedLook } from '../src/layout-presets/look-steps.ts';
+import { isEchoed, versionIdOf } from '../src/project/look-plan.ts';
 import { StyleLinks } from '../src/project/style-links.ts';
 import { installedPacks, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { settle } from './style-folder-fixtures.ts';
@@ -294,6 +295,18 @@ describe('a look the page follows', () => {
 });
 
 describe('the base of a merge and what comes before the version is put in', () => {
+  it('tells a version of this run from one of an earlier run with the same number and layout', () => {
+    const folder = new LookFolder();
+    folder.save(SPEC);
+    folder.applied = folder.appliedAs(1);
+    const told = { ...versionIdOf(folder.state, 1), parts: null, frame: 'horizontal' as const };
+    expect(isEchoed(folder.state.applied, told)).toBe(true);
+    const later = folder.restarted(spec((s) => (s.places['styles/combo'].box = 300)));
+    const saved = { ...versionIdOf(later.state, 1), parts: null, frame: 'horizontal' as const };
+    expect(saved).toMatchObject({ number: told.number, sha256: told.sha256 });
+    expect(isEchoed(later.state.applied, saved)).toBe(false);
+  });
+
   it('merges against the drafts of the version the main process says was applied, not one with the same layout', async () => {
     // Versions 1 and 3 have the very same layout text (a size of 80) but not the same styles: the
     // style of version 3 takes no size above 45, so the project drawn in it has the default, 10.
