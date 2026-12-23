@@ -11,8 +11,8 @@ import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
 import { LaterEdit } from './later-edit.ts';
 import type { LookFit } from './look-fit.ts';
-import { appliedVersion, isReshaped } from './look-plan.ts';
-import type { LookPlan, ToldVersion } from './look-plan.ts';
+import { appliedVersion, isReshaped, versionIdOf } from './look-plan.ts';
+import type { LookPlan, ToldVersion, VersionId } from './look-plan.ts';
 import { LookModified } from './look-modified.ts';
 import type { LookDifferences } from './look-modified.ts';
 import { LinkApplier } from './style-link-apply.ts';
@@ -73,8 +73,6 @@ function afterMs(ms: number, run: () => void): () => void {
   const timer = setTimeout(run, ms);
   return () => clearTimeout(timer);
 }
-
-type VersionId = Pick<ToldVersion, 'number' | 'sha256'>;
 
 /** A step of the history that put a look in another shape than the one the project had. */
 interface ShapeStep {
@@ -377,11 +375,13 @@ export class StyleLinks {
     given: readonly string[],
     look?: Pick<LookPlan, 'next' | 'frame'>,
   ): Promise<void> {
-    const sha256 = this.known.get(link)?.versions.find((v) => v.number === number)?.layout;
+    const state = this.known.get(link);
+    const version =
+      state === undefined ? { number, sha256: undefined, styles: {} } : versionIdOf(state, number);
     if (look !== undefined) {
-      this.last.set(link, { number, sha256, parts: look.next, frame: look.frame });
+      this.last.set(link, { ...version, parts: look.next, frame: look.frame });
     }
-    await this.tellApplied(link, { number, sha256 }, given);
+    await this.tellApplied(link, version, given);
   }
 
   private async tellApplied(link: string, version: VersionId, given: readonly string[]) {

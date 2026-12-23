@@ -17,7 +17,15 @@ import {
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { modIconsGroup } from './mod-icons.ts';
-import { plateInk, setManifest, setText, slantedPlate } from './tokens.ts';
+import {
+  plateInk,
+  readableOn,
+  readableOnSurface,
+  rowInks,
+  setManifest,
+  setText,
+  slantedPlate,
+} from './tokens.ts';
 import type { LeaderboardSlabs } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -34,8 +42,8 @@ function rowInk(shape: LeaderboardSlabs): {
 } {
   const onAccent = plateInk('theme.accent', shape.ink);
   return {
-    ink: `item.live ? ${onAccent} : theme.text`,
-    muted: `item.live ? ${plateInk('theme.accent', shape.ink, 'muted')} : theme.muted`,
+    ink: `item.live ? ${onAccent} : var(--ink)`,
+    muted: `item.live ? ${plateInk('theme.accent', shape.ink, 'muted')} : var(--muted)`,
     onAccent,
     onMods: plateInk('theme.text', shape.ink),
   };
@@ -96,7 +104,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
             align: 'center',
             size: rank.size,
             weight: 900,
-            colour: 'theme.text',
+            colour: 'var(--rank)',
             maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
           }),
         ],
@@ -152,7 +160,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         y: lower,
         align: 'right',
         weight: 900,
-        colour: shape.missColour,
+        colour: 'item.live ? var(--missLive) : var(--miss)',
         // The misses end where the combo's room begins: three digits fit, more are squeezed.
         maxWidth: fromRight.combo - fromRight.miss - 8,
       }),
@@ -168,7 +176,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         shrink: 'both',
         minShrink: 0.4,
         weight: 900,
-        colour: `item.live ? ${onAccent} : item.grade.colour`,
+        colour: `item.live ? ${onAccent} : ${readableOnSurface('item.grade.colour', { keep: 0.5 })}`,
       }),
       small({
         id: 'accuracy',
@@ -251,7 +259,13 @@ export function leaderboardSlabs(tokens: SetTokens, shape: LeaderboardSlabs): St
       'Rows on dark plates with the rank in a ring, the name, the pp, the accuracy and the mods.',
     ...boxAndPlace('leaderboard'),
     params: boardParams(false, tokens.leaderboard.otherRows),
-    vars: boardVars(tokens),
+    vars: {
+      ...boardVars(tokens),
+      ...rowInks({ colour: shape.missColour }),
+      // The look's own accent is this close to the red of the misses.
+      missLive: readableOn('theme.accent', shape.missColour, { least: 2.6, keep: 0.5 }),
+      rank: readableOn(shape.rank.fill, 'theme.text', { stays: 'theme.edited.text' }),
+    },
     root: setBoardRoot([
       ...boardRows([content(tokens, shape)], {
         left: row.left,

@@ -10,7 +10,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { ACCENT_PARAM, builtinManifest, oneLine } from '../shared.ts';
 import { titleY } from './font-lifts.ts';
 import { avatar } from './thumbnail-parts.ts';
-import { STARS_END, stars } from './thumbnail-stars.ts';
+import { STARS_END, STARS_X, stars } from './thumbnail-stars.ts';
 import type { LookId } from '../../../theme/looks.ts';
 import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
@@ -60,6 +60,8 @@ const PP_UNIT_DROP = 0.22;
  * wide.
  */
 const DIFF_ROOM = 520;
+
+const RESULT_GAP = 12;
 
 /** `match` on the kind of result: the colour of a full combo, a miss and slider breaks only. */
 function byKind(fc: string, miss: string, sliderBreak: string): string {
@@ -121,7 +123,11 @@ function result(look: SetLook): StyleNode {
         weight: look.weight.big,
         colour: ink('text'),
         shadow: look.shadow,
-        extra: { letterSpacing: `${look.bigSpacing} * var(--resSize)` },
+        extra: {
+          letterSpacing: `${look.bigSpacing} * var(--resSize)`,
+          maxWidth: STARS_X - 42 - 2 * padX - RESULT_GAP,
+          shrink: 'both',
+        },
       }),
       setText({
         outline: look.outline,

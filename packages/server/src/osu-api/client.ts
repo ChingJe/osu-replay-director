@@ -178,6 +178,8 @@ export class OsuApiClient implements OsuApiService {
   private readonly baseUrl: string;
   private loaded: Promise<void> | null = null;
   private credentials: OsuApiCredentials | null = null;
+  /** What to tell when a newer version stored the credentials. */
+  private newerFile: OrdError | null = null;
   /** The keychain, asked once with the stored credentials; null until then. */
   private keychain: KeychainInfo | null = null;
   /** Changes whenever the credentials do, so that late answers for old ones are dropped. */
@@ -231,6 +233,7 @@ export class OsuApiClient implements OsuApiService {
         'This system offers no keychain to keep the osu! API secret in.',
       );
     }
+    if (this.newerFile !== null) throw this.newerFile;
     const token = await this.tokens.request(credentials);
     await this.store.save(credentials);
     this.generation++;
@@ -431,6 +434,7 @@ export class OsuApiClient implements OsuApiService {
         this.keychain = await this.store.keychain();
         this.credentials = await this.store.load();
       } catch (error) {
+        if (error instanceof OrdError && error.code === 'NEWER_VERSION') this.newerFile = error;
         this.log(`osu! API: the stored credentials could not be read (${errorName(error)}).`);
         this.keychain ??= NO_KEYCHAIN;
         this.credentials = null;
@@ -442,6 +446,7 @@ export class OsuApiClient implements OsuApiService {
 
   private state(): OsuApiState {
     if (this.keychain?.available === false) return 'keychainUnavailable';
+    if (this.newerFile !== null) return 'newerFile';
     if (this.credentials === null) return 'notConfigured';
     return this.contact ?? 'connected';
   }

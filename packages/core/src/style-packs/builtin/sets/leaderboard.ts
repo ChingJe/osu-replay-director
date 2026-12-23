@@ -23,12 +23,22 @@ import { modIconsGroup } from './mod-icons.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { leaderboardPaper } from './paper-leaderboard.ts';
 import { CUT_COLOURS, cutPlate } from '../cut-draw.ts';
-import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
+import { platePalette, readableOn, rowInks, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardBlocks, LeaderboardCut, LeaderboardPlain } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
 /** The rows of a leaderboard that have a profile picture: plain, or on blocks. */
 type Rows = LeaderboardPlain | LeaderboardBlocks | LeaderboardCut;
+
+/**
+ * How much higher the grade stands on the picture in the fonts whose capitals reach lower than
+ * those of the looks' own, so that it does not hang off the picture.
+ */
+const GRADE_LIFT =
+  "(theme.numbersFont == 'saira-semi-condensed' or theme.numbersFont == 'outfit' ? 0 : 1)";
+
+/** How much higher the initial stands on the picture, clear of the lifted grade in the tallest font. */
+const INITIAL_LIFT = "(theme.numbersFont == 'newsreader' ? 1 : 0)";
 
 /** The `Mods gap` option: the space between the pp column and the mods column. */
 const MODS_GAP_KEY = 'modsGap';
@@ -62,6 +72,30 @@ function cell(
   return setText(tokens, { ...spec, weight: spec.weight ?? 600 });
 }
 
+/** The variables of the texts' colours on the plates (`rowInks`); `Live` is the play's row. */
+function plateInks(tokens: SetTokens, shape: LeaderboardBlocks | LeaderboardCut) {
+  const { onLight, raised } = platePalette(tokens);
+  const cut = shape.kind === 'cut';
+  const live = cut ? 'theme.accent' : 'theme.text';
+  const miss = { colour: 'theme.judgement.miss', stays: 'theme.edited.judgement.miss' };
+  const inks = rowInks(miss);
+  return {
+    ...inks,
+    rank: cut ? inks.ink : readableOn(raised, 'theme.text', { stays: 'theme.edited.text' }),
+    inkLive: readableOn(live, onLight),
+    mutedLive: readableOn(live, shape.liveMuted, { least: shape.liveContrast.muted, keep: 0.3 }),
+    missLive: readableOn(live, miss.colour, {
+      least: shape.liveContrast.miss,
+      keep: 0.5,
+      stays: miss.stays,
+    }),
+    rankLive: readableOn('theme.accent', onLight),
+  };
+}
+
+const plateInkOf = (name: 'ink' | 'muted' | 'miss' | 'rank'): string =>
+  `item.live ? var(--${name}Live) : var(--${name})`;
+
 /** The grade of a row: its colour, at the place and the width the caller gives. */
 function gradeCell(
   tokens: SetTokens,
@@ -69,7 +103,7 @@ function gradeCell(
     readonly id: string;
     readonly visible: string;
     readonly x: number;
-    readonly y: number;
+    readonly y: number | string;
     readonly align: 'right' | 'center';
     readonly maxWidth: number;
   },
@@ -109,7 +143,10 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
         visible: 'item.avatar == null',
         text: "{initial(item.name) ?? '?'}",
         x: side / 2,
-        y: side / 2 - avatar.initialLift,
+        y:
+          shape.kind === 'plain'
+            ? side / 2 - avatar.initialLift
+            : `${side / 2 - avatar.initialLift} - ${INITIAL_LIFT}`,
         align: 'center',
         size: 17,
         weight: 800,
@@ -131,12 +168,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
   const misses = '(item.count.miss ?? 0)';
   const comboRight = `${right(fromRight.combo)} - (${misses} >= 1000 ? ${comboGives.thousands} : ${misses} >= 100 ? ${comboGives.hundreds} : 0)`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
-  const text =
-    shape.kind === 'plain'
-      ? 'theme.text'
-      : `item.live ? ${platePalette(tokens).onLight} : theme.text`;
-  const muted =
-    shape.kind === 'plain' ? 'theme.muted' : `item.live ? ${shape.liveMuted} : theme.muted`;
+  const plain = shape.kind === 'plain';
+  const text = plain ? 'theme.text' : plateInkOf('ink');
+  const muted = plain ? 'theme.muted' : plateInkOf('muted');
   const plates: StyleNode[] =
     shape.kind === 'plain'
       ? []
@@ -181,7 +215,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         align: 'center',
         size: rank.size,
         weight: 800,
-        colour: shape.kind === 'plain' ? 'theme.muted' : text,
+        colour: plain ? 'theme.muted' : plateInkOf('rank'),
         maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
       }),
       pictureNodes(tokens, shape),
@@ -192,7 +226,10 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         id: 'grade',
         visible: 'var(--avatars)',
         x: shape.grade.withAvatar.x,
-        y: shape.grade.withAvatar.y,
+        y:
+          shape.kind === 'plain'
+            ? shape.grade.withAvatar.y
+            : `${shape.grade.withAvatar.y} - ${GRADE_LIFT}`,
         align: 'right',
         maxWidth: shape.avatar.side - 8,
       }),
@@ -238,8 +275,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
           size: 14,
           colour: muted,
           tabular: true,
-          maxWidth: `${right(fromRight.combo)} - var(--nameX) - ${Math.ceil(14 * 3.9)} - 8`,
-          endBefore: { node: 'combo', gap: 7 },
+          endBefore: { node: 'combo', gap: 5 },
           shrink: 'both',
         }),
         cell(tokens, {
@@ -262,7 +298,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         align: 'right',
         size: 14,
         weight: 700,
-        colour: 'theme.judgement.miss',
+        colour: plain ? 'theme.judgement.miss' : plateInkOf('miss'),
         tabular: true,
       }),
       cell(tokens, {
@@ -354,7 +390,9 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
     ),
     vars: {
       ...boardVars(tokens),
-      ...(shape.kind === 'plain' ? { gapShift: `var(--${MODS_GAP_KEY}) - ${shape.modsGap}` } : {}),
+      ...(shape.kind === 'plain'
+        ? { gapShift: `var(--${MODS_GAP_KEY}) - ${shape.modsGap}` }
+        : plateInks(tokens, shape)),
       nameX: `var(--avatars) ? ${nameX.withAvatar} : ${nameX.without}`,
       // Without pictures the rank moves up and the grade sits under it.
       rankY: `var(--avatars) ? ${rank.withAvatarY} : ${rank.withoutY}`,
@@ -406,6 +444,7 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
         y: `var(--listRows) * var(--rowHeight) + ${footer / 2}`,
         align: 'center',
         size: 14,
+        ...(shape.kind === 'plain' ? {} : { colour: 'var(--muted)' }),
         italic: footerItalic,
       }),
     ]),

@@ -8,7 +8,14 @@ import type { LibraryLocation, LibraryProblem, LocalSourceStatus } from '@ord/co
 import { audibleVolume } from '../../audio/volume.ts';
 import { currentMutes } from '../../audio/volume-sync.ts';
 import { el } from '../../dom.ts';
-import { call, dropFiles, dropProjectFile, onEvent, onLibraryChanged } from '../../ipc.ts';
+import {
+  IpcCallError,
+  call,
+  dropFiles,
+  dropProjectFile,
+  onEvent,
+  onLibraryChanged,
+} from '../../ipc.ts';
 import { DifficultyLoader } from '../../library/difficulty-loader.ts';
 import { describeError, describeIpcError, importSummary } from '../../messages.ts';
 import { DEFAULT_PREFS } from '../../prefs/prefs.ts';
@@ -36,6 +43,7 @@ import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
 import type { LibraryViewOptions } from './library-types.ts';
 import { openMoveDialog } from './library-dialogs.ts';
+import { refreshAssets } from '../../assets/asset-catalogue.ts';
 import { libraryNotice } from './library-notice.ts';
 import { PreviewPlayer } from '../detail/preview-audio.ts';
 
@@ -249,6 +257,7 @@ export class LibraryScreen {
     if (this.disposed) return;
     console.error(error);
     showToast(describeError(error), 'error');
+    if (error instanceof IpcCallError && error.code === 'FOLDER_UNREACHABLE') this.#askProblem();
   }
 
   #stopFileWork(): void {
@@ -270,18 +279,34 @@ export class LibraryScreen {
     this.data.moving = false;
     if (location !== null) {
       this.footer.querySelector('[data-field="dataDir"]')?.replaceChildren(location.path);
-      this.#showProblem(location.problem);
+      this.showProblem(location.problem);
     }
     this.data.refresh().catch((error) => this.reportError(error));
   }
 
-  #showProblem(problem: LibraryProblem | null): void {
+  #askProblem(): void {
+    call('library.problem', {}).then(
+      (problem) => {
+        if (!this.disposed) this.showProblem(problem);
+      },
+      (error) => this.reportError(error),
+    );
+  }
+
+  showProblem(problem: LibraryProblem | null): void {
     const move = (): void =>
       openMoveDialog({
         prepare: () => this.prepareMove(),
         onFinished: (location) => this.moved(location),
       });
-    this.#notice.replaceChildren(...(problem === null ? [] : [libraryNotice(problem, move)]));
+    const reread = (still: LibraryProblem): void => {
+      this.showProblem(still);
+      this.tabs.projects.reload();
+      void refreshAssets();
+      this.data.refresh().catch((error) => this.reportError(error));
+    };
+    const notice = problem === null ? [] : [libraryNotice(problem, move, reread)];
+    this.#notice.replaceChildren(...notice);
   }
 
   /** Takes prefs changed in the settings; the screen's own part (its tab, filter…) stays. */
@@ -315,14 +340,9 @@ export class LibraryScreen {
       },
       (error) => this.reportError(error),
     );
-    call('library.problem', {}).then(
-      (problem) => {
-        if (!this.disposed) this.#showProblem(problem);
-      },
-      (error) => this.reportError(error),
-    );
+    this.#askProblem();
     this.#stopProblems = onEvent(window.ord, 'library.problemChanged', ({ problem }) =>
-      this.#showProblem(problem),
+      this.showProblem(problem),
     );
     this.render();
     this.data.refresh().catch((error) => this.reportError(error));

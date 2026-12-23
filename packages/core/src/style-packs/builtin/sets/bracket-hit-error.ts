@@ -70,6 +70,8 @@ export function bracketMeanTick(shape: HitErrorBracket, at: string): StyleNode {
   };
 }
 
+const CELL_GAP = 1;
+
 /** A count's name in its judgement's colour and its number, both shrunk evenly to fit the cell. */
 export function bracketCountParts(
   tokens: SetTokens,
@@ -79,7 +81,7 @@ export function bracketCountParts(
     readonly label: string;
     readonly value: string;
     readonly colour: string;
-    readonly labelRoom: number;
+    readonly labelRoom: string;
   },
 ): StyleNode[] {
   const { count } = shape;
@@ -104,7 +106,7 @@ export function bracketCountParts(
       size: count.valueSize,
       weight: tokens.numberWeight,
       tabular: true,
-      maxWidth: `var(--cellWidth) - ${count.gap} - ${spec.labelRoom}`,
+      maxWidth: `var(--cellWidth) - ${count.gap + CELL_GAP} - ${spec.labelRoom}`,
       shrink: 'both',
     }),
   ];

@@ -61,7 +61,10 @@ async function makeLibrary(folder: string): Promise<void> {
   await importBytes((await openTestLibrary(folder)).library, root, 'mine.osz', oneSet);
 }
 
-async function start(chosen?: string): Promise<LibraryLocationService> {
+async function start(
+  chosen?: string,
+  mustChooseOsu?: () => Promise<boolean>,
+): Promise<LibraryLocationService> {
   if (chosen !== undefined) {
     await writeFile(settingsFile, JSON.stringify({ version: 1, libraryDir: chosen }));
   }
@@ -83,6 +86,7 @@ async function start(chosen?: string): Promise<LibraryLocationService> {
     cacheDir: path.join(root, 'cache'),
     overlapsOsu: (folder) => sources.osuFolders.overlap(folder),
     osuFolderIn: (folder) => sources.osuFolders.foundIn(folder),
+    ...(mustChooseOsu === undefined ? {} : { mustChooseOsu }),
     onSwitch: () => {},
     onProgress: () => {},
   });
@@ -296,5 +300,75 @@ it('does not move a library that holds a Songs folder named by hand', async () =
   expect(await location.checkMove(path.join(root, 'moved'))).toMatchObject({
     problem: 'holdsOsu',
     place: songsPath,
+  });
+});
+
+describe('a library with a Songs folder of an osu! that is not chosen', () => {
+  let chosen: string;
+  const outside = () => path.join(root, 'moved');
+  const beatmapsIn = async (folder: string): Promise<string> => {
+    for (const name of ['1 a - b', '2 a - b']) {
+      await mkdir(path.join(folder, name), { recursive: true });
+      await writeFile(path.join(folder, name, 'a.osu'), 'x');
+    }
+    return folder;
+  };
+  const staysPut = async (location: LibraryLocationService, songs: string): Promise<void> => {
+    const before = await contents(chosen);
+    expect(await location.checkMove(outside())).toMatchObject({
+      problem: 'holdsOsu',
+      place: songs,
+    });
+    await expect(location.move(outside())).rejects.toThrow(songs);
+    expect(await contents(chosen)).toEqual(before);
+    expect(existsSync(outside())).toBe(false);
+  };
+  beforeEach(async () => {
+    chosen = path.join(root, 'games');
+    await makeLibrary(chosen);
+  });
+
+  it('is not moved, though nobody remembers the folder', async () => {
+    const songs = await beatmapsIn(path.join(chosen, 'maps'));
+    await staysPut(await start(chosen), songs);
+  });
+
+  it('is not moved with one that was chosen before, however deep', async () => {
+    const songs = await beatmapsIn(path.join(chosen, 'old', 'games', 'maps'));
+    const first = await makeStable(path.join(root, 'first'));
+    const second = await makeStable(path.join(root, 'second'));
+    const choice = { source: 'stable', mode: 'manual' } as const;
+    await sources.configure({ ...choice, path: first, songsPath: songs });
+    await sources.configure({ ...choice, path: second });
+    await sources.idle();
+    await staysPut(await start(chosen), songs);
+  });
+
+  it('is not moved when the folder comes after the check', async () => {
+    let checks = 0;
+    const songs = path.join(chosen, 'maps');
+    const location = await start(chosen, async () => {
+      if (++checks > 1) await beatmapsIn(songs);
+      return false;
+    });
+    expect((await location.checkMove(outside())).problem).toBeNull();
+    await expect(location.move(outside())).rejects.toThrow(songs);
+    expect(existsSync(outside())).toBe(false);
+    expect(existsSync(path.join(songs, '1 a - b', 'a.osu'))).toBe(true);
+  });
+
+  it('is moved with its own beatmaps, once taken for Songs, and other things of the user', async () => {
+    const own = path.join(chosen, 'songs');
+    const knownSongs = [own, path.join(chosen, 'notes')];
+    await writeFile(
+      path.join(root, 'settings', 'local-sources.json'),
+      JSON.stringify({ version: 1, stable: { mode: 'off' }, lazer: { mode: 'off' }, knownSongs }),
+    );
+    await mkdir(path.join(chosen, 'notes', 'holiday'), { recursive: true });
+    await writeFile(path.join(chosen, 'notes', 'a.txt'), 'x');
+    const location = await start(chosen);
+    await location.move(outside());
+    expect(existsSync(path.join(outside(), 'notes', 'a.txt'))).toBe(true);
+    expect(await sets()).toHaveLength(1);
   });
 });

@@ -62,6 +62,12 @@ const SETS_BY_LOOK: Record<LookId, number> = {
   facet: 10,
 };
 
+/** The spacing of the texts that write a share of the theme's (the score line of the rows). */
+const TIGHTER: Record<string, readonly string[]> = {
+  'builtin:leaderboard.hairline': ['0.08em'],
+  'builtin:leaderboard.hairline-chase': ['0.08em'],
+};
+
 /** `counts` of the packs `ids`, by the look each belongs to (`standalone` for none). */
 function perLook(ids: readonly string[]): Record<string, number> {
   const counts: Record<string, number> = {};
@@ -86,7 +92,7 @@ describe('the letter spacing the built-in styles were made for', () => {
       expect(
         [...new Set(fittingNodes(manifest.root).map((node) => node.fitSpacing))],
         manifest.id,
-      ).toEqual([`${designSpacingOf(manifest.id)}em`]);
+      ).toEqual([...(TIGHTER[manifest.id] ?? []), `${designSpacingOf(manifest.id)}em`]);
     }
   });
 

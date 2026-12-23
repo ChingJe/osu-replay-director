@@ -41,7 +41,7 @@ export const READABLE_SHRINK = 0.55;
 
 /** The `fitSpacing` of a text that keeps the room it has at a letter spacing of `em` em. */
 export function fitSpacingIn(em: number): string {
-  return `${em}em`;
+  return `${Number(em.toFixed(4))}em`;
 }
 
 /**
@@ -307,6 +307,30 @@ export function themeLabel(spec: {
     ...(spec.fitsSpacing === true ? { fitSpacing: fitSpacingIn(STANDALONE_FIT_SPACING) } : {}),
     colour: spec.colour ?? 'theme.muted',
     uppercase: 'theme.uppercase',
+  };
+}
+
+/**
+ * The numbers of an info box in a row that ends at the right `padding`: wider than `room`, they are
+ * drawn smaller as a whole, about the right edge and the middle, so that they stay clear of the label.
+ */
+export function boxNumbers(padding: number, room: number, children: StyleNode[]): StyleNode {
+  return {
+    type: 'group',
+    id: 'numbers',
+    width: `box.width - ${padding}`,
+    layout: { direction: 'row', align: 'end' },
+    children: [
+      {
+        type: 'group',
+        id: 'line',
+        hug: true,
+        origin: ['100%', '50%'],
+        fitWidth: room,
+        layout: { direction: 'row' },
+        children,
+      },
+    ],
   };
 }
 

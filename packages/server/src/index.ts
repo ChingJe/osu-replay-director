@@ -19,6 +19,7 @@ export type { TrashItem } from './fs/trash.ts';
 export { writeFileAtomic } from './fs/atomic-write.ts';
 export { filesystemFailure } from './fs/failures.ts';
 export { isFolder } from './fs/is-folder.ts';
+export { keepDamaged, readOwnJson, refuseLater } from './fs/own-json.ts';
 export { DirectoryListings } from './directory-listings.ts';
 export { resolveOrdUrl } from './ord-url.ts';
 export type { OrdRoots } from './ord-url.ts';

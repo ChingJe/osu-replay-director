@@ -39,6 +39,7 @@ import { lazerCacheDir } from './installs/lazer/lazer-scan.ts';
 import { LOCAL_SOURCES_FILE } from './installs/settings.ts';
 import { leadsElsewhere } from './installs/library-places.ts';
 import { CLEAR_OF_OSU } from './installs/osu-folders.ts';
+import { knownSongsText } from './installs/known-songs.ts';
 import { LocalSources } from './installs/sources.ts';
 import { openLibrary } from './library/library.ts';
 import { LibraryLocationService } from './library/library-location.ts';
@@ -253,7 +254,13 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   });
   const appSettings = path.join(settingsDir, APP_SETTINGS_FILE);
   const fixed = options.dataDirFixed ?? false;
-  const inOsu = (folder: string) => local.osuFolders.contain(folder);
+  let osuAt = '';
+  const inOsu = async (folder: string): Promise<boolean> => {
+    if (!(await local.osuFolders.contain(folder))) return false;
+    const songs = await local.osuFolders.knownSongsAt(folder);
+    osuAt = songs === null ? 'an osu! folder' : knownSongsText(songs);
+    return true;
+  };
   for (const [named, inside, variable] of [
     [fixed, () => anyLibraryFolder(options.dataDir, inOsu), 'ORD_DATA_DIR'],
     [options.cacheDirFixed ?? false, () => inOsu(cacheDir), 'ORD_CACHE_DIR'],
@@ -261,7 +268,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     if (named && (await inside())) {
       throw new OrdError(
         'BAD_REQUEST',
-        `The folder ${variable} names is inside an osu! folder, which is never written to. Name another folder.`,
+        `The folder ${variable} names is inside ${osuAt}, which is never written to. Name another folder.`,
       );
     }
   }
@@ -320,7 +327,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       builtinSkins: options.builtinSkins,
       onChange: () => listings.clear(),
       local,
-      refuseWrites: () => libraryLocation.refuseWrites(['songs', 'skins', 'replays', 'scratch']),
+      refuseWrites: (kinds) => libraryLocation.refuseWrites([...kinds, 'scratch']),
       logger: log,
     }),
     performance,
@@ -330,6 +337,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     library,
     cacheDir,
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
+    knownSongsAt: (folder) => local.osuFolders.knownSongsAt(folder),
     osuFolderIn: (folder) => local.osuFolders.foundIn(folder),
     mustChooseOsu: () => local.osuFolders.mustChooseAgain(),
     onProblem: (problem) => emit('library.problemChanged', { problem }),
@@ -413,6 +421,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     defaultFolder: options.defaultVideoFolder,
     tempFolder: path.join(cacheDir, 'export-temp'),
     describe: (job) => describeExportJob(library, job, Date.now()),
+    knownSongsAt: (folder) => local.osuFolders.knownSongsAt(folder),
     overlapsOsu: (folder) => local.osuFolders.overlap(folder),
     libraryMoving: () => libraryLocation.moving,
     ffmpeg: () => ffmpeg.status(),
@@ -565,7 +574,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     appVersion: options.appVersion,
     emit: (state) => emit('styleFolders.changed', state),
     refuseWrite: (folder) => local.osuFolders.refuse(folder),
-    suspended: async () => libraryLocation.moving || !libraryLocation.writable('styleDrafts'),
+    suspended: async () =>
+      libraryLocation.moving || !(await libraryLocation.writable('styleDrafts')),
     warn: (message, error) => log.warn(message, error),
   });
   const layoutPresets = new LayoutPresetService({

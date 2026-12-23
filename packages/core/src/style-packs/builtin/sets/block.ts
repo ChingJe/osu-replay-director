@@ -93,6 +93,7 @@ export const BLOCK_TOKENS: SetTokens = {
       rankCell: 30,
       height: 42,
       liveMuted: '#555555',
+      liveContrast: { muted: 4.5, miss: 2.5 },
       avatar: { x: 34, side: 34, radius: 0, initialLift: 0 },
       nameX: { withAvatar: 72, without: 48 },
       fromRight: { pp: 52, miss: 110, combo: 128, mods: 46 },

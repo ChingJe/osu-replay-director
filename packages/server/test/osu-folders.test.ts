@@ -1,12 +1,15 @@
-import { mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import type { LocalSourceMode } from '@ord/core';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
 import { ExportQueue } from '../src/export/queue.ts';
 import { allOsuFolders, nodeDetectHost } from '../src/installs/detect.ts';
 import type { DetectHost } from '../src/installs/detect.ts';
+import { songsToRemember } from '../src/installs/known-songs.ts';
+import { osuFoldersOf } from '../src/installs/osu-folders.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
 import { StyleLinkService } from '../src/style-folders/links.ts';
@@ -24,15 +27,18 @@ let root: string;
 let home: string;
 let sources: LocalSources;
 
-beforeEach(async () => {
-  root = await makeTempRoot();
-  home = path.join(root, 'home');
-  sources = new LocalSources({
+const makeSources = () =>
+  new LocalSources({
     settingsFile: path.join(root, 'settings', 'local-sources.json'),
     cacheDir: path.join(root, 'cache'),
     helper: null,
     host: { ...nodeDetectHost(), env: {}, homedir: home, queryRegistry: async () => null },
   });
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  home = path.join(root, 'home');
+  sources = makeSources();
 });
 afterEach(async () => {
   await sources.close();
@@ -161,6 +167,181 @@ describe('the folders of osu!', () => {
       expect(sources.statuses()[0]).toMatchObject({ mode, path: null, songsPath: null });
     },
   );
+
+  describe('with the Songs folder of a stable that is no longer chosen', () => {
+    let songs: string;
+    let first: string;
+    const file = () => path.join(root, 'settings', 'local-sources.json');
+    const saved = async () =>
+      JSON.parse(await readFile(file(), 'utf8')) as { knownSongs?: string[] };
+    const choose = async (folder: string, songsPath?: string): Promise<void> => {
+      const choice = { source: 'stable', mode: 'manual', path: folder } as const;
+      await sources.configure(songsPath === undefined ? choice : { ...choice, songsPath });
+    };
+    const later = (settings = file()) =>
+      osuFoldersOf(path.dirname(settings), false).contain(path.join(songs, 'Videos', 'a.mp4'));
+
+    beforeEach(async () => {
+      first = await makeStable(path.join(root, 'games', 'first'));
+      songs = path.join(root, 'disk2', 'Beatmaps');
+      await mkdir(path.dirname(songs));
+      await moveFolder(path.join(first, 'Songs'), songs);
+    });
+
+    it('keep it, and that of every one before it, also after a restart', async () => {
+      const second = await makeStable(path.join(root, 'games', 'second'));
+      const others = path.join(root, 'disk3', 'Beatmaps');
+      await mkdir(path.dirname(others));
+      await moveFolder(path.join(second, 'Songs'), others);
+      const third = await makeStable(path.join(root, 'games', 'third'));
+      await choose(first, songs);
+      await sources.idle();
+      await choose(second, `${others}${path.sep}`);
+      await choose(third);
+      await sources.idle();
+      for (const folder of [songs, others]) {
+        expect(await sources.osuFolders.overlap(path.join(folder, 'Videos'))).toBe(true);
+        await expect(sources.osuFolders.refuse(path.join(folder, 'a.mp4'))).rejects.toMatchObject({
+          code: 'WRITE_FAILED',
+        });
+      }
+      expect(await later()).toBe(true);
+      expect((await saved()).knownSongs).toEqual(expect.arrayContaining([songs, others]));
+      expect(JSON.stringify(sources.statuses())).not.toContain('disk2');
+    });
+
+    it('keep one that a version before this one had chosen, before it was read', async () => {
+      await mkdir(path.dirname(file()), { recursive: true });
+      const stable = { mode: 'off', path: first, songsPath: songs };
+      await writeFile(file(), JSON.stringify({ version: 1, stable, lazer: { mode: 'off' } }));
+      await choose(await makeStable(path.join(root, 'games', 'second')));
+      expect(await sources.osuFolders.contain(path.join(songs, 'a.mp4'))).toBe(true);
+    });
+
+    it('keep the place a link in the osu! folder led to', async () => {
+      await symlink(songs, path.join(first, 'Songs'), 'junction');
+      await choose(first);
+      await sources.idle();
+      await choose(await makeStable(path.join(root, 'games', 'second')));
+      expect(await sources.osuFolders.contain(path.join(songs, 'a.mp4'))).toBe(true);
+      const link = path.join(root, 'link');
+      await symlink(songs, link, 'junction');
+      expect(await sources.osuFolders.contain(path.join(link, 'a.mp4'))).toBe(true);
+    });
+
+    it('let one go that is not there any more, or was named by mistake', async () => {
+      const videos = path.join(root, 'videos');
+      await mkdir(path.join(videos, 'holiday'), { recursive: true });
+      await choose(first, videos);
+      await choose(first, songs);
+      await sources.idle();
+      await choose(await makeStable(path.join(root, 'games', 'second')));
+      expect(await sources.osuFolders.contain(path.join(videos, 'a.mp4'))).toBe(false);
+      await moveFolder(songs, path.join(root, 'moved'));
+      expect(await sources.osuFolders.contain(path.join(songs, 'a.mp4'))).toBe(false);
+    });
+
+    const beatmapIn = async (folder: string, name: string): Promise<void> => {
+      await mkdir(path.join(folder, name), { recursive: true });
+      await writeFile(path.join(folder, name, 'a.osu'), 'x');
+    };
+
+    it('let one go that was named by mistake though a beatmap is among its things', async () => {
+      const stuff = path.join(root, 'stuff');
+      await beatmapIn(stuff, '1 a - b');
+      for (const name of ['holiday', 'work']) await mkdir(path.join(stuff, name));
+      await choose(first, stuff);
+      await sources.idle();
+      await choose(first, songs);
+      await sources.idle();
+      const target = path.join(stuff, 'Videos', 'a.mp4');
+      await expect(sources.osuFolders.refuse(target)).resolves.toBeUndefined();
+      expect(await sources.osuFolders.overlap(path.dirname(target))).toBe(false);
+      expect(await osuFoldersOf(path.dirname(file()), false).contain(target)).toBe(false);
+    });
+
+    it('let one go that was emptied and is used for other things', async () => {
+      const second = await makeStable(path.join(root, 'games', 'second'));
+      await choose(first, songs);
+      await sources.idle();
+      await choose(second);
+      await expect(sources.osuFolders.refuse(path.join(songs, 'a.mp4'))).rejects.toMatchObject({
+        code: 'WRITE_FAILED',
+        message: expect.stringMatching(/found before/),
+      });
+      await expect(sources.osuFolders.refuse(path.join(songs, 'a.mp4'))).rejects.toThrow(songs);
+      for (const name of await readdir(songs))
+        await rm(path.join(songs, name), { recursive: true });
+      expect(await later()).toBe(false);
+      await mkdir(path.join(songs, 'holiday'));
+      await beatmapIn(songs, 'one left');
+      expect(await later()).toBe(false);
+      await beatmapIn(songs, 'another');
+      expect(await later()).toBe(true);
+    });
+
+    it('count links to files, and links that lead nowhere, as no beatmaps', async () => {
+      const stuff = path.join(root, 'stuff');
+      for (const name of ['holiday', 'work'])
+        await mkdir(path.join(stuff, name), { recursive: true });
+      await beatmapIn(stuff, '1 a - b');
+      await writeFile(path.join(root, 'a.txt'), 'x');
+      for (const name of ['c', 'd', 'e']) {
+        await symlink(path.join(root, 'a.txt'), path.join(stuff, name), 'junction');
+        await symlink(path.join(root, 'nowhere'), path.join(stuff, `${name}2`), 'junction');
+      }
+      await mkdir(path.dirname(file()), { recursive: true });
+      const off = { stable: { mode: 'off' }, lazer: { mode: 'off' } };
+      await writeFile(file(), JSON.stringify({ version: 1, ...off, knownSongs: [stuff] }));
+      expect(await sources.osuFolders.contain(path.join(stuff, 'a.mp4'))).toBe(false);
+    });
+
+    it('never remember the root of a drive', async () => {
+      const holders = { library: undefined, personal: [] };
+      expect(await songsToRemember(path.parse(root).root, holders)).toEqual([]);
+      expect(await songsToRemember(songs, holders)).toEqual([songs]);
+    });
+
+    it.each(['', 'Desktop', 'Documents', 'Downloads'])(
+      'never remember the home folder’s “%s”',
+      async (name) => {
+        const folder = path.join(home, name);
+        await beatmapIn(folder, '1 a - b');
+        const link = path.join(root, 'link');
+        await symlink(folder, link, 'junction');
+        await choose(first, link);
+        await sources.idle();
+        await choose(first, folder);
+        await sources.idle();
+        await choose(first, songs);
+        await sources.idle();
+        expect((await saved()).knownSongs ?? []).not.toContain(folder);
+        expect(await sources.osuFolders.contain(path.join(folder, 'a.mp4'))).toBe(false);
+      },
+    );
+
+    it('remember the one a scan found', async () => {
+      await symlink(songs, path.join(first, 'Songs'), 'junction');
+      await choose(first);
+      await sources.idle();
+      expect((await saved()).knownSongs).toEqual([songs]);
+    });
+
+    it.each([
+      ['damaged', '{"half'],
+      ['of a newer version', JSON.stringify({ version: 99, stable: { mode: 'auto' } })],
+    ])('leave settings that are %s as they are when a scan finds one', async (_, text) => {
+      await mkdir(path.dirname(file()), { recursive: true });
+      await writeFile(file(), text);
+      const auto = await makeStable(autoStableFolder(home));
+      await rm(path.join(auto, 'Songs'), { recursive: true });
+      await symlink(songs, path.join(auto, 'Songs'), 'junction');
+      await sources.start();
+      await sources.idle();
+      expect(sources.listBeatmapSets('stable')).not.toEqual([]);
+      expect(await readFile(file(), 'utf8')).toBe(text);
+    });
+  });
 
   it('are known by any two of the database, the program and Songs', async () => {
     const parts = { 'osu!.db': false, 'osu!.exe': false, Songs: true };

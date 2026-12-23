@@ -44,6 +44,13 @@ describe('the thousands of the combo', () => {
       expect([0, 999, 1000, 12_345].map(value)).toEqual(['0', '999', '1,000', '12,345']);
     });
 
+    it(`has the tail of the comma inside its box, in ${style.manifest.id}`, () => {
+      const { texts } = drawn(style, 1234, {});
+      const value = texts.find((text) => text.id === 'value');
+      expect(value?.commas).toBeGreaterThan(0);
+      expect(value!.commas).toBeLessThanOrEqual(style.manifest.box.height + 0.5);
+    });
+
     it(`fit with five digits, in ${style.manifest.id}`, () => {
       for (const combo of [8888, 12_345, 88_888]) {
         for (const max of [true, false]) {

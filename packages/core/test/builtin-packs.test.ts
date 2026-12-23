@@ -430,9 +430,9 @@ describe('the classic combo', () => {
     expect(label).toMatchObject({ text: 'COMBO', size: 13, weight: 700 });
     expect(value).toMatchObject({ text: '12', size: 64 });
     expect(suffix).toMatchObject({ text: 'x', size: 36, opacity: 0.9 });
-    // The tops are 75.25 px down less the ascent of each line (0.96875 of its size).
-    expect(value!.y).toBe(13.25);
-    expect(suffix!.y).toBe(40.375);
+    // The tops are 72.75 px down less the ascent of each line (0.96875 of its size).
+    expect(value!.y).toBe(10.75);
+    expect(suffix!.y).toBe(37.875);
   });
 
   it('puts the x after the digits and the comma, 0.64453125 and 0.2445 of the size, and no further than the box allows', () => {
@@ -1222,18 +1222,34 @@ describe('the player info', () => {
     expect(tag!.children[0]).toMatchObject({ x: 76, y: 45 });
   });
 
-  it('lays the country, the mods and the rank out left to right, at most six mods', () => {
+  it('lays the country, the mods and the rank out left to right', () => {
+    const nodes = frame({
+      'player.country': 'JP',
+      'player.globalRank': 1234,
+      'play.modList': mods('HD', 'DT', 'HR'),
+    });
+    const country = nodes.find((node) => node.id === 'country') as GroupFrame;
+    expect(country.x).toBe(76);
+    const tags = (nodes.find((node) => node.id === 'mods') as GroupFrame).children as GroupFrame[];
+    expect(tags.map((tag) => tag.x)).toEqual([112, 148, 184]);
+    const rank = nodes.find((node) => node.id === 'rank') as TextFrame;
+    expect(rank).toMatchObject({ text: '#1,234', x: 76 + 36 * 4 });
+  });
+
+  it('draws the line smaller as a whole when the mods and the rank would run past the box', () => {
     const nodes = frame({
       'player.country': 'JP',
       'player.globalRank': 1234,
       'play.modList': mods('HD', 'DT', 'HR', 'FL', 'SO', 'NF', 'EZ'),
     });
-    const country = nodes.find((node) => node.id === 'country') as GroupFrame;
-    expect(country.x).toBe(76);
-    const tags = (nodes.find((node) => node.id === 'mods') as GroupFrame).children as GroupFrame[];
-    expect(tags.map((tag) => tag.x)).toEqual([112, 148, 184, 220, 256, 292]);
-    const rank = nodes.find((node) => node.id === 'rank') as TextFrame;
-    expect(rank).toMatchObject({ text: '#1,234', x: 76 + 36 * 7 });
+    expect(nodes.filter(({ id }) => id === 'country' || id === 'mods' || id === 'rank')).toEqual(
+      [],
+    );
+    const line = nodes.find((node) => node.id === 'details-icons') as GroupFrame;
+    expect(texts([line])).toEqual(['JP', 'HD', 'DT', 'HR', 'FL', 'SO', 'NF', '#1,234']);
+    expect(line.x).toBe(76);
+    expect(line.width * line.scaleX).toBeCloseTo(300 - 76 - 4, 6);
+    expect(line.scaleY).toBe(line.scaleX);
   });
 
   it('starts the rank after the tags there are, and omits what is not known', () => {

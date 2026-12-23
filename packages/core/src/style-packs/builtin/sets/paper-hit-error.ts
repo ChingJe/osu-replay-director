@@ -12,6 +12,8 @@ import type { HitErrorPaper } from './paper-token-types.ts';
 
 const UR_TEXT = "{hitError.unstableRate == null ? '—' : fixed(hitError.unstableRate, 2)}";
 
+const PLATE_EDGE = 3;
+
 /** The plate under the panel's contents, `shape.off` px short of the box either way. */
 export function paperHitErrorPlate(shape: HitErrorPaper): StyleNode {
   return paperPlate(shape, 'plate', {
@@ -80,10 +82,16 @@ export function paperMeanTick(
 export function paperCountParts(
   tokens: SetTokens,
   shape: HitErrorPaper,
-  spec: { id: 'ok' | 'meh' | 'miss' | 'break'; label: string; colour: string; value: string },
+  spec: {
+    id: 'ok' | 'meh' | 'miss' | 'break';
+    label: string;
+    colour: string;
+    value: string;
+    nameShare: string;
+  },
 ): StyleNode[] {
   const { count } = shape;
-  const room = count.labelRoom[spec.id];
+  const room = `${count.labelRoom[spec.id]} * ${spec.nameShare}`;
   return [
     {
       ...paperLabel(tokens, count.labelSize, {
@@ -95,7 +103,7 @@ export function paperCountParts(
         shrink: 'both',
         fitsSpacing: true,
       }),
-      plate: { fill: spec.colour, padding: [3, 1] },
+      plate: { fill: spec.colour, padding: [PLATE_EDGE, 1] },
     },
     paperNumber(tokens, {
       id: `${spec.id}-value`,
@@ -103,7 +111,7 @@ export function paperCountParts(
       y: tokens.hitError.countY,
       size: count.valueSize,
       tabular: true,
-      maxWidth: `var(--cellWidth) - 6 - ${room}`,
+      maxWidth: `var(--cellWidth) - 6 - ${room} - (${spec.nameShare} < 1 ? ${2 * PLATE_EDGE} : 0)`,
       shrink: 'both',
     }),
   ];

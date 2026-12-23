@@ -187,6 +187,10 @@ It also adds `scene.finalTag`, a yes or no a results card can read: yes when the
 it shows the final result while the play still goes on. A card that reads it gets the “Final result”
 switch in the inspector.
 
+And it adds `theme.edited.text`, `theme.edited.muted` and `theme.edited.judgement.miss`: true when
+that colour was picked for the clip, false when it is the one of the theme the clip started from. A
+style that writes a text in another colour where it could not be read can leave a picked one alone.
+
 A pack of version 5 needs a release of osu-replay-director after 0.3.0, like one of version 4.
 
 ### A style for vertical videos

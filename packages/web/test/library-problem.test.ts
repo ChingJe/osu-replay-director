@@ -47,6 +47,19 @@ it('does not call the files of osu! safe while the open library writes among the
   expect(words.advice).not.toContain('stay as they are');
 });
 
+it('says which folder is away, where it leads and what to do', () => {
+  const words = libraryProblemWords({
+    kind: 'folderAway',
+    folder: 'D:\\Mine\\projects',
+    place: 'E:\\Projects',
+    away: ['D:\\Mine\\projects'],
+  });
+  expect(words).toMatchObject({ path: 'D:\\Mine\\projects', retry: true });
+  expect(words.advice).toContain('E:\\Projects');
+  expect(words.advice).toContain('Nothing is saved in it');
+  expect(words.advice).toContain('Connect the drive, then try again');
+});
+
 it.each(['osuData', 'writesOsu', 'unconfirmed'] as const)(
   'says to copy the files before the link into osu! goes (%s)',
   (kind) => {
@@ -74,5 +87,21 @@ describe('canReset', () => {
     expect(canReset({ ...location, problem: INSIDE })).toBe(false);
     expect(canReset({ ...location, problem: { kind: 'newer', file: '/a.json' } })).toBe(false);
     expect(canReset({ ...location, problem: { ...INSIDE, kind: 'writesOsu' } })).toBe(false);
+    const away = {
+      kind: 'folderAway',
+      folder: '/library/projects',
+      place: '/disk',
+      away: [],
+    } as const;
+    expect(canReset({ ...location, problem: away })).toBe(false);
   });
 });
+
+it.each(['osuData', 'writesOsu', 'insideOsu'] as const)(
+  'names the Songs folder found before that %s is about',
+  (kind) => {
+    const about = { kind, folder: 'D:\\Mine', songs: 'E:\\Songs' };
+    expect(libraryProblemWords(about).advice).toMatch(/^E:\\Songs was found before/);
+    expect(libraryProblemWords({ kind, folder: 'D:\\Mine' }).advice).not.toContain('found before');
+  },
+);

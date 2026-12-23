@@ -88,6 +88,8 @@ export interface TextBox {
    * than the box (see the head of this file); left out for a text measured by its box.
    */
   readonly glyphs?: { readonly y0: number; readonly y1: number };
+  /** Where the tails of a number's commas end, in the frame's pixels (no rule reads it); left out for a text with none. */
+  readonly commas?: number;
 }
 
 /** The share of the text's height the round letters reach beyond the baseline and the capital height. */
@@ -99,6 +101,16 @@ export const OVERSHOOT = 0.025;
  * dips under the baseline and rises over the capital height in most fonts.
  */
 export const FLAT_GLYPHS = /^[A-IK-PR-Z0-9 .:#%+\-x]+$/u;
+
+/** How far a comma reaches under the baseline at a weight up to 400, 700 and 900, in sizes of the text. */
+const COMMA_DEPTH: Readonly<Record<string, readonly [number, number, number]>> = {
+  inter: [0.141, 0.157, 0.172],
+  outfit: [0.141, 0.172, 0.188],
+  nunito: [0.125, 0.141, 0.157],
+  newsreader: [0.172, 0.172, 0.188],
+  'saira-semi-condensed': [0.141, 0.157, 0.172],
+  'jetbrains-mono': [0.172, 0.172, 0.172],
+};
 
 export interface Violation {
   readonly rule: TextRule;
@@ -210,6 +222,16 @@ function glyphRange(
   return [baseline - metrics.capHeight * scale - height * OVERSHOOT, baseline + height * OVERSHOOT];
 }
 
+/** The y the commas of a number on one line reach, in the node's own pixels; null for other texts. */
+function commaTail(node: TextFrame, fonts: Readonly<Record<string, string>>): number | null {
+  const depths = COMMA_DEPTH[fonts[node.font] ?? node.font];
+  if (depths === undefined || !/\d,\d/.test(node.text) || node.lines.length > 0) return null;
+  const depth = depths[node.weight <= 400 ? 0 : node.weight <= 700 ? 1 : 2];
+  // A text squeezed in width only keeps the height of its letters.
+  const scale = (node.shrinkBoth === true ? node.shrink : 1) * (node.fitScale ?? 1);
+  return localBox(node).y0 + node.ascent + depth * node.size * scale;
+}
+
 /** Whether `map` keeps horizontal and vertical lines so: a quarter turn or none. */
 function isAxisAligned(map: Map2): boolean {
   const flat = Math.abs(map.b) < 1e-6 && Math.abs(map.c) < 1e-6;
@@ -269,6 +291,7 @@ function walk(
       ]);
       glyphs = { y0: top, y1: bottom };
     }
+    const tail = commaTail(node, into.fonts);
     const text = {
       id: node.id,
       text: node.text,
@@ -281,6 +304,7 @@ function walk(
       size: node.size,
       lines: Math.max(1, node.lines.length),
       ...(glyphs === undefined ? {} : { glyphs }),
+      ...(tail === null ? {} : { commas: corners(map, [[local.x0, tail]])[3] }),
       order,
       clips,
     };

@@ -69,6 +69,8 @@ export interface LayoutSpec {
   sizes: Partial<Record<Place, number>>;
   /** The box of an element in the file; absent: the style's own place. */
   boxes: Partial<Record<'combo' | 'pp', { x: number; y: number; width: number; height: number }>>;
+  /** How big an element is drawn (a vertical layout only). */
+  scales?: Partial<Record<'combo' | 'pp', number>>;
   /** The accent an element's own theme changes, over the shared one. */
   accents: Partial<Record<Place, string>>;
   /** Elements the file leaves out (the folder still has their styles): the version has no track for them. */
@@ -153,6 +155,7 @@ export function layoutOf(spec: LayoutSpec): LayoutFile {
             combo: {
               ...choice('styles/combo'),
               ...(spec.boxes.combo === undefined ? {} : { box: spec.boxes.combo }),
+              ...(spec.scales?.combo === undefined ? {} : { scale: spec.scales.combo }),
             },
           }),
       ...(spec.omit?.includes('pp') === true
@@ -161,6 +164,7 @@ export function layoutOf(spec: LayoutSpec): LayoutFile {
             pp: {
               ...choice('styles/pp'),
               ...(spec.boxes.pp === undefined ? {} : { box: spec.boxes.pp }),
+              ...(spec.scales?.pp === undefined ? {} : { scale: spec.scales.pp }),
             },
           }),
     },

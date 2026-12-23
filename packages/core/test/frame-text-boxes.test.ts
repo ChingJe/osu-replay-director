@@ -170,6 +170,20 @@ describe('the rules', () => {
     expect(rules([text({ x: 0, y: 190 })])).toEqual(['outside-pack']);
   });
 
+  it('says where the tails of the commas of a number end', () => {
+    const tail = (node: Partial<TextFrame>): number | undefined =>
+      checkTextBoxes([text({ x: 0, y: 100, font: 'inter', text: '1,234', ...node })], PACK)
+        .texts[0]!.commas;
+    // The baseline is 16 px down; at weight 400 a comma of 20 px reaches 0.141 of the size under it.
+    expect(tail({})).toBeCloseTo(118.82, 9);
+    expect(tail({ weight: 900 })).toBeCloseTo(119.44, 9);
+    expect(tail({ shrink: 0.5, shrinkBoth: true, ascent: 8, descent: 2 })).toBeCloseTo(109.41, 9);
+    // Squeezed in width only, a letter keeps its height.
+    expect(tail({ shrink: 0.5 })).toBeCloseTo(118.82, 9);
+    expect(tail({ text: '1234' })).toBeUndefined();
+    expect(tail({ text: 'one, two' })).toBeUndefined();
+  });
+
   it('finds a text cut by a group that clips, and leaves out one that is wholly cut', () => {
     const window = (child: FrameNode) =>
       group({ x: 0, y: 0, width: 150, height: 100, clip: true, children: [child] });

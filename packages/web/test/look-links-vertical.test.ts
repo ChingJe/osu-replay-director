@@ -183,6 +183,24 @@ describe('a horizontal look folder in a vertical project', () => {
     links.dispose();
   });
 
+  it('stays as small when only the natural size of a style changes', async () => {
+    const { folder, link, state, links, put } = await open('vertical');
+    await put();
+    for (const box of [300, 260]) {
+      const wide = spec();
+      for (const place of PLACES) wide.places[place].box = box;
+      const { n } = folder.save(wide);
+      link.emit(folder.state);
+      await until(() => comboOf(state.committed).styleId === folder.draft('styles/combo', n), {
+        what: `version ${n} drawn`,
+      });
+      await settle();
+      expect(rects(state.committed)).toEqual(both(1100));
+      expect(links.modified(LOOK_LINK).lines).toEqual([]);
+    }
+    links.dispose();
+  });
+
   it('keeps what the person moved, and Apply folder changes puts it at 56% again', async () => {
     const { folder, state, links, put, save } = await open('vertical');
     await put();
