@@ -66,7 +66,7 @@ function top(context: PartContext): StyleNode {
         size: 44,
         weight: 800,
         colour: inkOn('theme.text'),
-        room: bpm - 24,
+        room: bpm - 16,
       }),
     ]),
   ]);
