@@ -347,11 +347,12 @@ clip saved without the option keeps the 4 px it always had.
 Some elements have a second way to be drawn, listed right after the look's own style in **Style**.
 **Rank chase** (the leaderboard, in every look) adds how far the player is behind the row above and
 ahead of the row below; a gap under **Near level** stands out. **Chips** turns the two marks off,
-and they are not drawn when a board of many rows leaves no room for them. The Arc look has three
-more: **Difficulty badge** (the stars) puts the rating on the colour of its difficulty, **Combo
-track** (the combo) shows the combo against the full combo of the beatmap, with a mark at the best
-so far and **FC** while nothing has been missed, and **Histogram** (the hit error) shows every hit
-of the play from early to late. The built-in layout presets use none of them.
+and they are not drawn when a board of many rows leaves no room for them. **Difficulty badge** (the
+stars, in every look but Hairline) puts the rating on the colour of its difficulty, or on the theme's
+accent with **Difficulty colour** off. The Arc look has two more: **Combo track** (the combo) shows
+the combo against the full combo of the beatmap, with a mark at the best so far and **FC** while
+nothing has been missed, and **Histogram** (the hit error) shows every hit of the play from early to
+late. The built-in layout presets use none of them.
 
 The **Mods** element writes the mods of the play, one mark each in the order the game lists them, and
 after them the speed (`1.30×`) when the play's speed mod runs at a rate of its own. It draws nothing
