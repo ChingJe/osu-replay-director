@@ -3,6 +3,7 @@ import type { EditTimeline } from '../edit-timeline.ts';
 import { shown } from '../card-backgrounds.ts';
 import { linkOf } from '../links.ts';
 import { lengthLimits } from '../length-limits.ts';
+import { EDIT_LIMITS } from '../limits.ts';
 import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { playfieldClipsOf } from '../playfield-look.ts';
 import { startsBeforePlayIsOver } from '../final-tag.ts';
@@ -10,10 +11,12 @@ import { followSound, replayedEnd } from './card-song.ts';
 import {
   dropLinksOf,
   endOf,
+  newId,
   placeOf,
   refuse,
   removeClips,
   snap,
+  sortLinks,
   touch,
   trackLabel,
 } from './draft.ts';
@@ -265,8 +268,8 @@ export function lockedPastEnd(timeline: Readonly<EditTimeline>): string[] {
 }
 
 /**
- * Takes the clips the card came to lie over out of its link: it left them where they were, and as
- * its own they would change the end when the video is ended here again.
+ * Takes the clips the card came to lie over out of its link, into one of their own: it left them
+ * where they were, and as its own they would change the end when the video is ended here again.
  */
 function dropStrays(draft: Draft, { card, with: along }: Carried): void {
   const { clip } = placeOf(draft, card.id);
@@ -274,7 +277,13 @@ function dropStrays(draft: Draft, { card, with: along }: Carried): void {
   const strays = [...companions(draft.tl, clip)].filter(
     (id) => !along.has(id) && !placeOf(draft, id).track.locked,
   );
-  if (strays.length > 0) dropLinksOf(draft, new Set(strays));
+  if (strays.length === 0) return;
+  const fadesLinked = linkOf(draft.tl, card.id)!.fadesLinked;
+  dropLinksOf(draft, new Set(strays));
+  if (strays.length < 2 || draft.tl.links.length >= EDIT_LIMITS.links) return;
+  const clips = strays.sort();
+  draft.tl.links.push({ id: newId(draft, `link-${clips[0]!}`), clips, fadesLinked });
+  sortLinks(draft);
 }
 
 /** What the card shows of the play at its new place: the same moment, and whether that is before the end. */

@@ -227,6 +227,27 @@ describe('ending the video with a card that has nothing of its own under it', ()
     expect(why(made, 20_000, 'end')).toBe('The video already ends here');
   });
 
+  it('leaves the linked clips it comes to lie over a link of their own, and those on a locked track', () => {
+    const value = (locked: boolean) => {
+      const made = project(over);
+      made.audio.push(audioTrack('voice', [media('m', 22_000, 2000)]));
+      made.video.push(videoTrack('texts', [element('t', 'text', 21_000, 2000, { replay: null })]));
+      made.links[2]!.clips = ['m', 'r', 's', 't'];
+      made.video.at(-1)!.locked = locked;
+      return made;
+    };
+    const linksOf = (made: EditTimeline) => made.links.map(({ clips }) => clips);
+    const free = ok(value(false), end(20_000)).timeline;
+    expect(linksOf(free)).toContainEqual(['m', 't']);
+    expect(linksOf(free)).toContainEqual(['r', 's']);
+    const held = ok(value(true), end(20_000)).timeline;
+    expect(linksOf(held)).toContainEqual(['r', 's', 't']);
+    expect(linksOf(held).flat()).not.toContain('m');
+    for (const made of [free, held]) {
+      expect(why(made, 20_000, 'end')).toBe('The video already ends here');
+    }
+  });
+
   it('gives a play that was cut where the card starts its length back', () => {
     const cut = ok(project(), end(20_000)).timeline;
     cut.video[0]!.clips.pop();
