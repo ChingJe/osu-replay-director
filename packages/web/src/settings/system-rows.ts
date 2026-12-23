@@ -223,7 +223,7 @@ export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLEl
 // ---- Library ------------------------------------------------------------------------------------
 
 /**
- * A failed move's problem that lasts until the app restarts, which the row keeps showing after
+ * A failed move's problem that lasts, which the row keeps showing after
  * the dialog's toast is gone; null for any other outcome.
  */
 export function lastingMoveProblem(error: unknown): SettingsData['moveProblem'] {

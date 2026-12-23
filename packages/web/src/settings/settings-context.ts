@@ -49,7 +49,7 @@ export interface SettingsData {
   /** Why the location could not be read; null when it could. */
   locationError: string | null;
   /**
-   * What the last move left wrong until the app restarts (RESTART_REQUIRED, OLD_LIBRARY_LEFT);
+   * What the last move left wrong (RESTART_REQUIRED until the app restarts, or OLD_LIBRARY_LEFT);
    * null otherwise.
    */
   moveProblem: { code: 'RESTART_REQUIRED' | 'OLD_LIBRARY_LEFT'; text: string } | null;

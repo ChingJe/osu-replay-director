@@ -107,7 +107,8 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     id: 'data-folder',
     category: 'general',
     label: 'Library folder',
-    description: 'Where the app keeps imported beatmaps, skins and replays.',
+    description:
+      'Where the app keeps imported beatmaps, skins and replays, your projects, layout presets and media.',
     keywords: 'data folder path open files',
     help: 'settings-general',
   },

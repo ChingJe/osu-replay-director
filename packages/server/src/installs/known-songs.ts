@@ -1,7 +1,6 @@
 import type { Dirent } from 'node:fs';
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { dataPaths } from '../data-dir.ts';
 import { folderContains } from '../inside.ts';
 import type { DetectHost } from './detect.ts';
 import { caseInsensitiveAt, insideAny, realPathOrGiven, sameFolder } from './folder-overlap.ts';
@@ -93,40 +92,32 @@ async function isSongsNow(folder: string): Promise<boolean> {
 }
 
 /**
- * Which of the folders remembered (`known`) and those directly in `library` (`beside`) to look
- * into: what is in the library, but for the folders it made itself.
+ * Which of the remembered (`known`) folders to look into: those within the library's own folders
+ * `own`. Those folders themselves are no Songs folder of osu!, whatever they hold.
  * @internal Exported for tests.
  */
 export function mayBeSongs(
-  library: string,
+  own: readonly string[],
   known: readonly string[],
-  beside: readonly string[],
   ignoresCase: boolean,
 ): string[] {
-  const { root: _, ...made } = dataPaths(library);
-  const isOwn = (folder: string): boolean =>
-    Object.values(made).some(
-      (own) => folderContains(own, folder, ignoresCase) && folderContains(folder, own, ignoresCase),
-    );
-  const remembered = known.filter((folder) => folderContains(library, folder, ignoresCase));
-  return [...remembered, ...beside].filter((folder) => !isOwn(folder));
+  const contains = (a: string, b: string): boolean => folderContains(a, b, ignoresCase);
+  return known.filter(
+    (songs) =>
+      own.some((folder) => contains(folder, songs)) &&
+      !own.some((folder) => contains(folder, songs) && contains(songs, folder)),
+  );
 }
 
-/**
- * A Songs folder in the library folder `library`, remembered (`known`) or not: moving the library
- * would take it from its osu!. The folders the library made itself are none, whatever they hold.
- */
+/** A remembered (`known`) Songs folder within the library's own folders `own`. */
 export async function songsWithin(
-  library: string,
+  own: readonly string[],
   known: readonly string[],
 ): Promise<string | null> {
-  const real = await realPathOrGiven(library);
-  const ignoresCase = await caseInsensitiveAt(real);
-  const entries = await listed(real);
-  const beside = Array.isArray(entries)
-    ? entries.filter((entry) => entry.isDirectory()).map(({ name }) => path.join(real, name))
-    : [];
-  for (const folder of mayBeSongs(real, known, beside, ignoresCase)) {
+  const folders = await Promise.all(own.map(realPathOrGiven));
+  const songs = await Promise.all(known.map(realPathOrGiven));
+  const ignoresCase = (await Promise.all(folders.map(caseInsensitiveAt))).includes(true);
+  for (const folder of mayBeSongs(folders, songs, ignoresCase)) {
     if (await isSongsNow(folder)) return folder;
   }
   return null;

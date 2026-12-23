@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { CHOOSE_OSU_AGAIN } from '@ord/core';
+import { dataPaths } from '../data-dir.ts';
 import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { folderContains } from '../inside.ts';
@@ -75,10 +76,17 @@ export class OsuFolders {
     return knownSongsHolding(knownSongs, real, () => caseInsensitiveAt(real));
   }
 
-  /** The folder of osu! that moving the library `folder` would take along. */
-  async foundIn(folder: string): Promise<string | null> {
-    for (const osu of await this.#found()) if (await insideAny([folder], osu)) return osu;
-    return songsWithin(folder, (await this.#known()).settings.knownSongs ?? []);
+  /**
+   * The folder of osu! that moving the library `library` would take files from: what else is in
+   * the library folder stays there, only the application's own folders move.
+   */
+  async foundIn(library: string): Promise<string | null> {
+    const { root: _, ...folders } = dataPaths(library);
+    const own = Object.values(folders);
+    for (const osu of await this.#found()) {
+      if ((await insideAny([library], osu)) && (await overlapsAny(own, osu))) return osu;
+    }
+    return songsWithin(own, (await this.#known()).settings.knownSongs ?? []);
   }
 
   /** Rejects with `NEWER_VERSION` when a newer version wrote what was chosen. */

@@ -37,6 +37,7 @@ import type {
   LibraryProblem,
   LinkWait,
   MoveProgress,
+  OfferedLeftBehind,
   OfferedMoveCheck,
   OfferedUseCheck,
   PickedFolder,
@@ -133,8 +134,8 @@ export const API_ERROR_CODES = [
   /** A library move failed in a way that leaves the library unusable until the app restarts. */
   'RESTART_REQUIRED',
   /**
-   * The old folder of an earlier library move could not all be removed yet; the library is not
-   * moved again until it is gone (the next start tries again, or the user deletes it).
+   * Another program holds files open that an earlier library move is still to remove from the old
+   * folder; the library is not moved again until they are gone (each move and start tries again).
    */
   'OLD_LIBRARY_LEFT',
   /** The helper program that computes star ratings and pp is missing or does not work. */
@@ -346,7 +347,8 @@ export interface IpcContract
   /**
    * Moves the library to the folder `token` names (`OfferedMoveCheck.token`: the checked
    * `target`, used as it is; NOT_FOUND for a token the main process does not know): copies and
-   * verifies every file, switches to the new folder, then removes the old files. On any failure
+   * verifies every file of the library, switches to the new folder, then removes the old files that
+   * have not changed since. Whatever else is in the old folder stays there (`library.leftBehind`). On any failure
    * the copy is removed and the library stays where it was. Answers when done; progress comes as
    * `library.moveProgress` events. The cache folder is separate and does not move.
    *
@@ -403,6 +405,13 @@ export interface IpcContract
    */
   'library.openChosen': { request: EmptyRequest; response: LibraryLocation };
   /**
+   * What moves of the library left behind and the user was not told yet; answers once the old files
+   * of a move that was cut short are removed. With `told` they were shown, and are not answered again.
+   */
+  'library.leftBehind': { request: { told?: boolean }; response: OfferedLeftBehind[] };
+  /** Opens the folder `token` names (`OfferedLeftBehind.token`) in the system's file manager. */
+  'library.openLeft': { request: { token: string }; response: null };
+  /**
    * Star rating, SS pp, strain graph and the build-up of the star rating of a difficulty under
    * some mods. NOT_FOUND for a set or MD5 not in the library; HELPER_UNAVAILABLE.
    */
@@ -448,6 +457,8 @@ export const IPC_CHANNELS = [
   'library.use',
   'library.problem',
   'library.openChosen',
+  'library.leftBehind',
+  'library.openLeft',
   'pp.difficulty',
   'pp.play',
   ...EXPORT_IPC_CHANNELS,

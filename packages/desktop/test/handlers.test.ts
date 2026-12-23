@@ -7,6 +7,7 @@ import type {
   DeleteResult,
   FfmpegInfo,
   ImportResult,
+  LeftBehind,
   IpcEventName,
   IpcEvents,
   LibraryItemKey,
@@ -115,6 +116,7 @@ function setup(results: ImportResult[] = []) {
     resetLocation: vi.fn(async () => location),
     problem: vi.fn(async (): Promise<LibraryProblem | null> => null),
     openChosen: vi.fn(async () => ({ ...location, path: '/drive', isDefault: false })),
+    leftBehind: vi.fn(async (_told: boolean): Promise<LeftBehind[]> => []),
     refuseWrites: vi.fn(async (_places: readonly string[]) => {}),
     checkUse: vi.fn(async (target: string) => ({
       target,
@@ -672,6 +674,27 @@ describe('library files', () => {
     expect(await handlers['library.problem']({})).toEqual(problem);
     expect((await handlers['library.openChosen']({})).path).toBe('/drive');
     expect(libraryLocation.openChosen).toHaveBeenCalledOnce();
+  });
+
+  it('opens only a folder that a move left something in', async () => {
+    const { handlers, libraryLocation, context } = setup();
+    const folder = await mkdtemp(path.join(tmpdir(), 'ord-left-'));
+    try {
+      libraryLocation.leftBehind.mockResolvedValueOnce([
+        { what: 'old', folder, names: ['osu!'], count: 1 },
+      ]);
+      const [left] = await handlers['library.leftBehind']({});
+      expect(left).toMatchObject({ folder, names: ['osu!'], count: 1 });
+      await handlers['library.openLeft']({ token: left!.token });
+      expect(context.openFolder).toHaveBeenCalledWith(folder);
+      await expect(handlers['library.openLeft']({ token: folder })).rejects.toMatchObject({
+        code: 'NOT_FOUND',
+      });
+      await handlers['library.leftBehind']({ told: true });
+      expect(libraryLocation.leftBehind).toHaveBeenLastCalledWith(true);
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
   });
 
   it('answers app.info while the problem of the library is still being looked for', async () => {

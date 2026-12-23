@@ -677,6 +677,7 @@ describe('library.move', () => {
     expect(await readLibrarySettings(settingsFile)).toEqual({
       dir: target,
       movedFrom: path.join(root, 'app', aside!),
+      moveId: expect.any(String),
     });
 
     // The next start opens the copy with every item and removes the old folder.
@@ -759,11 +760,13 @@ describe('library.move', () => {
     },
   );
 
-  it('keeps the move when old files cannot be removed, and says so in the log', async () => {
+  it('keeps the move when old files are held by a program, and removes them later', async () => {
     const target = path.join(root, 'target');
     const location = await service({
       beforeStep: (step, file) => {
-        if (step === 'remove' && file?.endsWith('.osr')) throw new Error('remove failed');
+        if (step === 'remove' && file?.endsWith('.osr')) {
+          throw Object.assign(new Error('held'), { code: 'EBUSY' });
+        }
       },
     }).move(target);
     expect(location.path).toBe(target);
@@ -773,15 +776,10 @@ describe('library.move', () => {
     const [aside] = await asideOf(defaultDir);
     const leftover = path.join(path.dirname(defaultDir), aside!);
     expect((await readLibrarySettings(settingsFile)).movedFrom).toBe(leftover);
-    // Another move would forget it: refused until it is gone.
-    expect(await errorCode(service().move(path.join(root, 'next')))).toBe('OLD_LIBRARY_LEFT');
-    expect(existsSync(path.join(root, 'next'))).toBe(false);
+    expect(await service().leftBehind(false)).toEqual([]);
     await service().removeLeftover();
     expect(existsSync(leftover)).toBe(false);
     expect(await readLibrarySettings(settingsFile)).toEqual({ dir: target, movedFrom: null });
-    expect(warnings.at(-1)).toMatch(
-      /^Removing .*, the old folder of an unfinished library move\.$/,
-    );
     expect((await service().move(path.join(root, 'next'))).path).toBe(path.join(root, 'next'));
   });
 

@@ -232,7 +232,9 @@ What the application keeps of its own is stored in the library folder:
 | Linux    | `$XDG_DATA_HOME/osu-replay-director/library` (default `~/.local/share/...`) |
 
 The library folder can also be moved in Settings → Library → Location, which
-moves the files for you. Set `ORD_DATA_DIR` to use a different folder (see
+moves the app's own files for you and leaves everything else in the old folder
+(`packages/server/src/library/own-names.ts` lists what is the app's). What a move
+is still to remove is kept in `library-move.json` in the settings folder. Set `ORD_DATA_DIR` to use a different folder (see
 [Environment variables](#environment-variables)); the tests always use a
 temporary one.
 

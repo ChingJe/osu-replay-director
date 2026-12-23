@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -20,13 +20,16 @@ describe('readTree', () => {
     await mkdir(path.join(root, 'songs', 'a'), { recursive: true });
     await mkdir(path.join(root, 'skins'));
     await writeFile(path.join(root, 'songs', 'a', 'x.osu'), '12345');
-    await writeFile(path.join(root, 'top.txt'), '123');
+    await writeFile(path.join(root, 'settings.json'), '123');
+    await writeFile(path.join(root, 'top.txt'), '1234');
+    await mkdir(path.join(root, 'osu!'));
     const tree = await readTree(root);
     expect(tree.dirs).toEqual(['skins', 'songs', path.join('songs', 'a')]);
     expect(tree.files).toEqual([
+      { path: 'settings.json', size: 3 },
       { path: path.join('songs', 'a', 'x.osu'), size: 5 },
-      { path: 'top.txt', size: 3 },
     ]);
+    expect(tree.others).toEqual(['osu!', 'top.txt']);
     expect(tree.bytes).toBe(8);
   });
 
@@ -36,32 +39,34 @@ describe('readTree', () => {
       files: [],
       links: [],
       bytes: 0,
+      others: [],
     });
   });
 
   it('names the links to folders, there or not, and does not follow them', async () => {
     await mkdir(path.join(root, 'outside'));
     await mkdir(path.join(root, 'lib', 'songs'), { recursive: true });
-    await symlink(path.join(root, 'outside'), path.join(root, 'lib', 'a'), 'junction');
+    await symlink(path.join(root, 'outside'), path.join(root, 'lib', 'assets'), 'junction');
     await symlink(path.join(root, 'gone'), path.join(root, 'lib', 'songs', 'b'), 'junction');
     const { links } = await readTree(path.join(root, 'lib'));
-    expect(links).toEqual(['a', path.join('songs', 'b')]);
+    expect(links).toEqual(['assets', path.join('songs', 'b')]);
   });
 
   it('counts a link to a file as the file and does not follow a link to a folder', async () => {
     await mkdir(path.join(root, 'outside'));
     await writeFile(path.join(root, 'outside', 'big.bin'), 'x'.repeat(100));
-    await mkdir(path.join(root, 'lib'));
-    await writeFile(path.join(root, 'lib', 'real.txt'), 'abc');
+    const songs = path.join(root, 'lib', 'songs');
+    await mkdir(songs, { recursive: true });
+    await writeFile(path.join(songs, 'real.txt'), 'abc');
     try {
-      await symlink(path.join(root, 'lib', 'real.txt'), path.join(root, 'lib', 'file-link'));
-      await symlink(path.join(root, 'outside'), path.join(root, 'lib', 'folder-link'), 'dir');
+      await symlink(path.join(songs, 'real.txt'), path.join(songs, 'file-link'));
+      await symlink(path.join(root, 'outside'), path.join(songs, 'folder-link'), 'dir');
     } catch {
       // Links need a privilege on some systems: nothing to test there.
       return;
     }
     const tree = await readTree(path.join(root, 'lib'));
-    expect(tree.files.map((file) => file.path)).toEqual(['file-link', 'real.txt']);
+    expect(tree.files.map((file) => path.basename(file.path))).toEqual(['file-link', 'real.txt']);
     expect(tree.bytes).toBe(6);
   });
 });
@@ -91,7 +96,6 @@ describe('freeSpace and isWritable', () => {
 
   it('leave no probe file behind', async () => {
     await isWritable(root);
-    const tree = await readTree(root);
-    expect(tree.files).toEqual([]);
+    expect(await readdir(root)).toEqual([]);
   });
 });

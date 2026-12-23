@@ -52,16 +52,19 @@ describe('folders that differ only in case', () => {
 });
 
 describe('the folders of a library that may be the Songs of osu!', () => {
-  const library = path.resolve('/Games/Library');
-  const known = path.resolve('/games/library/Old/Maps');
-  const beside = [path.join(library, 'Songs'), path.join(library, 'maps')];
+  const own = [path.resolve('/Games/Library/songs'), path.resolve('/Games/Library/skins')];
+  const within = path.resolve('/games/library/SONGS/Old/Maps');
+  const itself = path.resolve('/Games/Library/Songs');
+  const beside = path.resolve('/Games/Library/maps');
+  const known = [itself, beside, within];
 
   it('are told from its own, and found, in any case where case is ignored', () => {
-    expect(mayBeSongs(library, [known], beside, true)).toEqual([known, beside[1]]);
+    expect(mayBeSongs(own, known, true)).toEqual([within]);
   });
 
   // Node compares the paths of Windows without their case, whatever it is asked.
   it.skipIf(process.platform === 'win32')('are others where case matters', () => {
-    expect(mayBeSongs(library, [known], beside, false)).toEqual(beside);
+    const lower = path.join(own[0]!, 'Old');
+    expect(mayBeSongs(own, [...known, lower], false)).toEqual([lower]);
   });
 });

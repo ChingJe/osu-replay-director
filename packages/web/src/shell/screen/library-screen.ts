@@ -42,6 +42,7 @@ import {
 import type { ScreenState } from './library-state.ts';
 import { LibraryTabs } from './library-tabs.ts';
 import type { LibraryViewOptions } from './library-types.ts';
+import { tellLeftBehind } from './left-behind.ts';
 import { openMoveDialog } from './library-dialogs.ts';
 import { refreshAssets } from '../../assets/asset-catalogue.ts';
 import { libraryNotice } from './library-notice.ts';
@@ -341,6 +342,7 @@ export class LibraryScreen {
       (error) => this.reportError(error),
     );
     this.#askProblem();
+    void tellLeftBehind();
     this.#stopProblems = onEvent(window.ord, 'library.problemChanged', ({ problem }) =>
       this.showProblem(problem),
     );

@@ -275,35 +275,7 @@ describe('a library that would write among the files of osu!', () => {
   });
 });
 
-it('does not move a library that holds an osu! folder', async () => {
-  const chosen = path.join(root, 'games');
-  await makeLibrary(chosen);
-  const stable = await makeStable(path.join(chosen, 'osu!'));
-  const before = await contents(stable);
-  const location = await start(chosen);
-  const outside = path.join(root, 'moved');
-  expect(await location.checkMove(outside)).toMatchObject({ problem: 'holdsOsu', place: stable });
-  await expect(location.move(outside)).rejects.toMatchObject({ code: 'WRITE_FAILED' });
-  expect(await contents(stable)).toEqual(before);
-  expect(existsSync(outside)).toBe(false);
-});
-
-it('does not move a library that holds a Songs folder named by hand', async () => {
-  const chosen = path.join(root, 'games');
-  await makeLibrary(chosen);
-  const stable = await makeStable(path.join(root, 'elsewhere', 'osu!'));
-  const songsPath = path.join(chosen, 'maps');
-  await rename(path.join(stable, 'Songs'), songsPath);
-  await sources.configure({ source: 'stable', mode: 'manual', path: stable, songsPath });
-  await sources.idle();
-  const location = await start(chosen);
-  expect(await location.checkMove(path.join(root, 'moved'))).toMatchObject({
-    problem: 'holdsOsu',
-    place: songsPath,
-  });
-});
-
-describe('a library with a Songs folder of an osu! that is not chosen', () => {
+describe('a library with osu! in its folder', () => {
   let chosen: string;
   const outside = () => path.join(root, 'moved');
   const beatmapsIn = async (folder: string): Promise<string> => {
@@ -313,62 +285,97 @@ describe('a library with a Songs folder of an osu! that is not chosen', () => {
     }
     return folder;
   };
-  const staysPut = async (location: LibraryLocationService, songs: string): Promise<void> => {
-    const before = await contents(chosen);
-    expect(await location.checkMove(outside())).toMatchObject({
-      problem: 'holdsOsu',
-      place: songs,
-    });
-    await expect(location.move(outside())).rejects.toThrow(songs);
-    expect(await contents(chosen)).toEqual(before);
-    expect(existsSync(outside())).toBe(false);
+  const nameSongs = async (songsPath: string): Promise<void> => {
+    const osu = path.join(root, 'elsewhere', 'osu!');
+    if (!existsSync(osu)) await makeStable(osu);
+    await sources.configure({ source: 'stable', mode: 'manual', path: osu, songsPath });
+    await sources.idle();
   };
   beforeEach(async () => {
     chosen = path.join(root, 'games');
     await makeLibrary(chosen);
   });
 
-  it('is not moved, though nobody remembers the folder', async () => {
-    const songs = await beatmapsIn(path.join(chosen, 'maps'));
-    await staysPut(await start(chosen), songs);
+  const beside: [string, () => Promise<string>][] = [
+    ['an osu! that is found', () => makeStable(path.join(chosen, 'osu!'))],
+    ['an osu!lazer', () => makeLazer(path.join(chosen, 'lazer'))],
+    ['a Songs folder nobody knows', () => beatmapsIn(path.join(chosen, 'old', 'maps'))],
+    [
+      'the Songs folder named by hand',
+      async () => {
+        const songs = await beatmapsIn(path.join(chosen, 'maps'));
+        await nameSongs(songs);
+        return songs;
+      },
+    ],
+  ];
+  it.each(beside)('is moved without %s, which stays as it is', async (_what, make) => {
+    const theirs = await make();
+    const before = await snapshotTree(theirs);
+    const location = await start(chosen);
+    expect((await location.checkMove(outside())).problem).toBeNull();
+    await location.move(outside());
+    expect(await snapshotTree(theirs)).toEqual(before);
+    expect(await sets()).toEqual(['imported:mine']);
+    expect(existsSync(path.join(chosen, 'songs'))).toBe(false);
   });
 
-  it('is not moved with one that was chosen before, however deep', async () => {
-    const songs = await beatmapsIn(path.join(chosen, 'old', 'games', 'maps'));
-    const first = await makeStable(path.join(root, 'first'));
-    const second = await makeStable(path.join(root, 'second'));
-    const choice = { source: 'stable', mode: 'manual' } as const;
-    await sources.configure({ ...choice, path: first, songsPath: songs });
-    await sources.configure({ ...choice, path: second });
-    await sources.idle();
-    await staysPut(await start(chosen), songs);
+  const among: [string, () => Promise<string>][] = [
+    [
+      'its songs are the Songs of osu!',
+      async () => {
+        await nameSongs(path.join(chosen, 'songs'));
+        return path.join(chosen, 'songs');
+      },
+    ],
+    ['one of its folders holds osu!', () => makeStable(path.join(chosen, 'assets', 'osu!'))],
+    [
+      'one of its folders holds a Songs folder found before',
+      async () => {
+        const songs = await beatmapsIn(path.join(chosen, 'songs', 'theirs'));
+        await nameSongs(songs);
+        await nameSongs(path.join(root, 'elsewhere', 'osu!', 'Songs'));
+        return songs;
+      },
+    ],
+    [
+      'osu! was installed into it',
+      async () => {
+        await writeFile(path.join(chosen, 'osu!.exe'), 'x');
+        await writeFile(path.join(chosen, 'osu!.db'), 'x');
+        return chosen;
+      },
+    ],
+  ];
+  it.each(among)('is not moved when %s', async (_what, make) => {
+    const location = await start(chosen);
+    const place = await make();
+    const before = await contents(chosen);
+    expect(await location.checkMove(outside())).toMatchObject({ problem: 'holdsOsu', place });
+    await expect(location.move(outside())).rejects.toThrow(place);
+    expect(await contents(chosen)).toEqual(before);
+    expect(existsSync(outside())).toBe(false);
   });
 
-  it('is not moved when the folder comes after the check', async () => {
+  it('is not moved when osu! comes into one of its folders after the check', async () => {
     let checks = 0;
-    const songs = path.join(chosen, 'maps');
     const location = await start(chosen, async () => {
-      if (++checks > 1) await beatmapsIn(songs);
+      if (++checks > 1) await makeStable(path.join(chosen, 'assets', 'osu!'));
       return false;
     });
     expect((await location.checkMove(outside())).problem).toBeNull();
-    await expect(location.move(outside())).rejects.toThrow(songs);
+    await expect(location.move(outside())).rejects.toThrow('osu!');
     expect(existsSync(outside())).toBe(false);
-    expect(existsSync(path.join(songs, '1 a - b', 'a.osu'))).toBe(true);
   });
 
-  it('is moved with its own beatmaps, once taken for Songs, and other things of the user', async () => {
-    const own = path.join(chosen, 'songs');
-    const knownSongs = [own, path.join(chosen, 'notes')];
+  it('is moved with its own beatmaps, once taken for Songs', async () => {
+    const knownSongs = [path.join(chosen, 'songs')];
     await writeFile(
       path.join(root, 'settings', 'local-sources.json'),
       JSON.stringify({ version: 1, stable: { mode: 'off' }, lazer: { mode: 'off' }, knownSongs }),
     );
-    await mkdir(path.join(chosen, 'notes', 'holiday'), { recursive: true });
-    await writeFile(path.join(chosen, 'notes', 'a.txt'), 'x');
     const location = await start(chosen);
     await location.move(outside());
-    expect(existsSync(path.join(outside(), 'notes', 'a.txt'))).toBe(true);
     expect(await sets()).toHaveLength(1);
   });
 });

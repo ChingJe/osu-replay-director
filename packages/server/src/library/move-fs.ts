@@ -7,9 +7,12 @@ import { randomUUID } from 'node:crypto';
 import type { Dirent } from 'node:fs';
 import { readdir, stat, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { dataPaths } from '../data-dir.ts';
 import { existingAncestor } from '../fs/free-space.ts';
+import { caseInsensitiveAt } from '../installs/folder-overlap.ts';
+import { ownName, writeCheckName } from './own-names.ts';
 
-/** The files of a folder, relative to it, and their sizes. */
+/** What a library folder holds of the application's own (see `ownName`), relative to it. */
 export interface Tree {
   /** Every folder below the root (not the root), parents before their children. */
   dirs: string[];
@@ -17,14 +20,22 @@ export interface Tree {
   /** What they lead to is not in `files`. */
   links: string[];
   bytes: number;
+  /** The other entries of the root, which are not looked into. */
+  others: string[];
+}
+
+export async function ignoresCaseIn(library: string): Promise<boolean> {
+  return caseInsensitiveAt(dataPaths(library).songs);
 }
 
 /**
- * Every file below `root`. A link counts as what it points to when that is a file; other links
- * are listed and not followed (what they point to is not the library's to copy or remove).
+ * The application's own files in the library folder `root`. A link counts as what it points to
+ * when that is a file; other links are listed and not followed (what they point to is not the
+ * library's to copy or remove).
  */
 export async function readTree(root: string): Promise<Tree> {
-  const tree: Tree = { dirs: [], files: [], links: [], bytes: 0 };
+  const tree: Tree = { dirs: [], files: [], links: [], bytes: 0, others: [] };
+  const ignoresCase = await ignoresCaseIn(root);
   const walk = async (relative: string): Promise<void> => {
     let entries: Dirent[];
     try {
@@ -35,7 +46,12 @@ export async function readTree(root: string): Promise<Tree> {
     }
     entries.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
     for (const entry of entries) {
-      const child = path.join(relative, entry.name);
+      const name = relative === '' ? ownName(entry, ignoresCase) : entry.name;
+      if (name === null) {
+        tree.others.push(entry.name);
+        continue;
+      }
+      const child = path.join(relative, name);
       if (entry.isDirectory()) {
         tree.dirs.push(child);
         await walk(child);
@@ -55,6 +71,7 @@ export async function readTree(root: string): Promise<Tree> {
   return tree;
 }
 
+/** The osu! folder among the application's own folders, or the library folder itself. */
 export function osuInTree(tree: Tree): string | null {
   const names = new Map<string, Set<string>>();
   const add = (entry: string): void => {
@@ -62,7 +79,7 @@ export function osuInTree(tree: Tree): string | null {
     names.set(folder, (names.get(folder) ?? new Set()).add(path.basename(entry).toLowerCase()));
   };
   for (const file of tree.files) add(file.path);
-  for (const dir of tree.dirs) add(dir);
+  for (const entry of [...tree.dirs, ...tree.others]) add(entry);
   for (const [folder, held] of names) {
     const stable = ['osu!.db', 'osu!.exe', 'songs'].filter((name) => held.has(name)).length;
     if (stable >= 2 || (held.has('client.realm') && held.has('files'))) return folder;
@@ -90,7 +107,7 @@ export async function underFile(target: string): Promise<boolean> {
 export async function isWritable(target: string): Promise<boolean> {
   const dir = await existingAncestor(target);
   if (dir === null) return false;
-  const probe = path.join(dir, `.ord-write-check-${randomUUID()}`);
+  const probe = path.join(dir, writeCheckName(randomUUID()));
   try {
     await writeFile(probe, '');
   } catch {

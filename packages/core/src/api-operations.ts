@@ -41,7 +41,7 @@ export interface LibraryLocation {
    * it cannot be moved, and `library.move` and `library.resetLocation` fail with BAD_REQUEST.
    */
   fixed: boolean;
-  /** Files in the library folder now (every file in it). */
+  /** The library's files now; other things in its folder do not count. */
   files: number;
   /** Their total size, bytes. */
   bytes: number;
@@ -51,6 +51,40 @@ export interface LibraryLocation {
    */
   problem: LibraryProblem | null;
 }
+
+/** Files that a move of the library left where the user may not look for them. */
+export type LeftBehind = LeftFiles &
+  (
+    | {
+        /**
+         * `old`: things of the user, or changed meanwhile, in the old folder. `copies`: what a move
+         * that failed made in the new folder and may not remove.
+         */
+        what: 'old' | 'copies';
+      }
+    | {
+        /**
+         * When the user gave the new folder up: the old one, whole (`library`) or with some of its
+         * files or none (`part`).
+         */
+        what: 'library' | 'part';
+        /** The new folder, absolute: the whole library, and what was added since; may be away. */
+        complete: string;
+      }
+  );
+
+export interface LeftFiles {
+  /** Where it is now, absolute. */
+  folder: string;
+  /** The first few of them, relative to `folder`. */
+  names: string[];
+  count: number;
+}
+
+export type OfferedLeftBehind = LeftBehind & {
+  /** Names `folder` for `library.openLeft`. */
+  token: string;
+};
 
 /** A linked folder of the library whose drive the start waits for. */
 export interface LinkWait {

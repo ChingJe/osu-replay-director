@@ -93,6 +93,8 @@ function handlers(overrides: Partial<IpcHandlers> = {}): IpcHandlers {
     'library.use': async ({ token }) => ({ ...location, path: token, isDefault: false }),
     'library.problem': async () => null,
     'library.openChosen': async () => location,
+    'library.leftBehind': async () => [],
+    'library.openLeft': async () => null,
     'pp.difficulty': async () => difficulty,
     'pp.play': async ({ snapshots }) => ({
       points: snapshots.map(({ time }) => ({ time, starRating: 1, pp: 1, fcPp: 1 })),
@@ -642,6 +644,9 @@ describe('library operation and pp channels', () => {
     ['library.resetLocation', {}],
     ['library.problem', {}],
     ['library.problem', { again: true }],
+    ['library.leftBehind', {}],
+    ['library.leftBehind', { told: true }],
+    ['library.openLeft', { token: TOKEN }],
     ['library.openChosen', {}],
     ['pp.difficulty', { beatmap, mods: [] }],
     [

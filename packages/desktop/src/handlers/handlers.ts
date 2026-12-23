@@ -112,6 +112,7 @@ export interface HandlerContext
     | 'use'
     | 'problem'
     | 'openChosen'
+    | 'leftBehind'
     | 'refuseWrites'
   >;
   /** Moves a file or folder to the system's trash (Electron's `shell.trashItem`). */
@@ -356,6 +357,10 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     MAX_OFFERED_USE_TARGETS,
     'That folder is no longer at hand; choose it again.',
   );
+  const leftFolders = createOfferedPaths(
+    MAX_OFFERED_FOLDERS,
+    'The old library folder is no longer at hand.',
+  );
   const executables = createOfferedPaths(
     MAX_OFFERED_EXECUTABLES,
     'That program is no longer at hand; choose it again.',
@@ -502,6 +507,19 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
     'library.use': ({ token }) => libraryLocation.use(useTargets.path(token)),
     'library.problem': ({ again }) => libraryLocation.problem(again === true),
     'library.openChosen': () => libraryLocation.openChosen(),
+    'library.leftBehind': async ({ told }) =>
+      (await libraryLocation.leftBehind(told === true)).map((left) => ({
+        ...left,
+        token: leftFolders.offer(left.folder),
+      })),
+    'library.openLeft': async ({ token }) => {
+      const folder = leftFolders.path(token);
+      if (!(await isFolder(folder))) {
+        throw new OrdError('NOT_FOUND', 'The old library folder is no longer there.');
+      }
+      await context.openFolder(folder);
+      return null;
+    },
     'pp.difficulty': (request) => context.performance.difficulty(request),
     'pp.play': (request) => context.performance.play(request),
     'window.isFullScreen': async () => context.isFullScreen(),

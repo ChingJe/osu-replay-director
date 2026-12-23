@@ -63,7 +63,7 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, Told>> = {
   ],
   OLD_LIBRARY_LEFT: [
     'general',
-    'The old folder of an earlier library move is still there. Restart the application to remove it, then try again.',
+    'The old folder of an earlier library move is still there, because another program uses files in it. Close that program, then try again.',
   ],
   RESTART_REQUIRED: [
     'general',
@@ -192,7 +192,7 @@ export const MOVE_PROBLEM_TEXTS: Readonly<Record<MoveProblem, string>> = {
   linkedFolder:
     'The library holds a link to another folder, whose files would not be moved. Replace the link with the folder itself, then try again:',
   holdsOsu:
-    'The library folder holds an osu! folder, which is never moved. Move osu! out of it, then try again:',
+    'A folder of the library that would move is, or holds, an osu! folder, which is never moved. Move osu! out of it, then try again:',
   same: 'This already is the library folder.',
   insideLibrary: 'The new folder cannot be inside the current library folder.',
   containsLibrary: 'The new folder cannot contain the current library folder.',

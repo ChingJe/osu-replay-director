@@ -9,7 +9,7 @@ export function problemError(problem: MoveProblem, place: string | null = null):
     case 'holdsOsu':
       return new OrdError(
         'WRITE_FAILED',
-        `${place} is an osu! folder inside the library folder, so nothing was moved. Move osu! out of it first.`,
+        `${place} is an osu! folder among the folders of the library that would move, so nothing was moved. Move osu! out of them first.`,
       );
     case 'linkedFolder':
       return new OrdError(

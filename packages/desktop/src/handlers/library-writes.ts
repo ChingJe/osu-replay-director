@@ -39,6 +39,8 @@ export const LIBRARY_WRITES = {
   'library.use': OWN_CHECK,
   'library.problem': NOTHING,
   'library.openChosen': OWN_CHECK,
+  'library.leftBehind': NOTHING,
+  'library.openLeft': NOTHING,
   'pp.difficulty': NOTHING,
   'pp.play': NOTHING,
   'assets.list': NOTHING,

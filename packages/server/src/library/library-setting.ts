@@ -2,10 +2,11 @@
  * The library folder the user chose, kept in `app-settings.json` in the application's settings
  * folder.
  *
- * The file is `{ "version": 1, "libraryDir": "...", "movedFrom": "..." }`. No `libraryDir` means
- * the default folder. `movedFrom` names the old folder of a move, renamed aside, that is still to
- * be removed (see `library-location.ts`). `linkedFolders` are the places links of a library lead
- * to that the user confirmed (see `library-entry.ts`).
+ * The file is `{ "version": 1, "libraryDir": "...", "movedFrom": "...", "moveId": "..." }`. No
+ * `libraryDir` means the default folder. `movedFrom` names the old folder of a move, renamed
+ * aside, that is still to be removed, and `moveId` the record of that move (see
+ * `old-library.ts`). `linkedFolders` are the places links of a library lead to that the user
+ * confirmed (see `library-entry.ts`).
  */
 
 import { mkdir, readdir, rename, rmdir } from 'node:fs/promises';
@@ -49,12 +50,23 @@ export interface LibrarySetting {
   dir: string | null;
   /** The old folder of a move, renamed aside and not removed yet. */
   movedFrom: string | null;
+  /** Absent for a move by an earlier version. */
+  moveId?: string;
   linkedFolders?: readonly string[];
+}
+
+export function withoutMove({ moveId: _, ...setting }: LibrarySetting): LibrarySetting {
+  return { ...setting, movedFrom: null };
 }
 
 /** The name a move gives the old folder `from` while it switches (`<from>.ord-moved-<tag>`). */
 export function asideName(from: string, tag: string): string {
   return `${from}${ASIDE_MARKER}${tag}`;
+}
+
+/** The name the folder `aside` had before {@link asideName} was given to it. */
+export function nameBeforeAside(aside: string): string {
+  return aside.slice(0, aside.toLowerCase().lastIndexOf(ASIDE_MARKER));
 }
 
 /** Whether `folder` is a name {@link asideName} gives (only such folders are ever removed). */
@@ -75,6 +87,7 @@ function parseSetting(parsed: unknown): LibrarySetting | null {
   return {
     dir: absoluteOrNull(parsed.libraryDir),
     movedFrom: movedFrom !== null && isAsideName(movedFrom) ? movedFrom : null,
+    ...(typeof parsed.moveId === 'string' ? { moveId: parsed.moveId } : {}),
     ...(linkedFolders.length > 0 ? { linkedFolders } : {}),
   };
 }
@@ -97,6 +110,7 @@ export async function writeLibrarySetting(file: string, setting: LibrarySetting)
   const json: Record<string, unknown> = { version: SETTINGS_VERSION };
   if (setting.dir !== null) json.libraryDir = setting.dir;
   if (setting.movedFrom !== null) json.movedFrom = setting.movedFrom;
+  if (setting.moveId !== undefined) json.moveId = setting.moveId;
   if (setting.linkedFolders !== undefined) json.linkedFolders = setting.linkedFolders;
   await mkdir(path.dirname(file), { recursive: true });
   await keepDamaged(file, parseSetting);
@@ -169,12 +183,13 @@ export function isAsideOf(name: string, folder: string, caseInsensitive: boolean
 
 /**
  * Renames the one folder a move set aside from `folder` back; false when there is not exactly
- * one. `folder` is missing, or with `replaceSkeleton` an empty skeleton, which is removed first.
+ * one that is not in `parts`. `folder` is missing, or with `replaceSkeleton` an empty skeleton, which is removed first.
  */
 export async function restoreAside(
   folder: string,
   warn: (message: string, error?: unknown) => void,
   replaceSkeleton: boolean,
+  parts: readonly string[],
 ): Promise<boolean> {
   let names: string[];
   try {
@@ -186,7 +201,9 @@ export async function restoreAside(
   const candidates: string[] = [];
   for (const name of names) {
     const candidate = path.join(path.dirname(folder), name);
-    if (isAsideOf(name, folder, caseInsensitive) && (await isFolder(candidate))) {
+    if (!isAsideOf(name, folder, caseInsensitive)) continue;
+    const isPart = parts.some((part) => path.relative(part, candidate) === '');
+    if (!isPart && (await isFolder(candidate))) {
       candidates.push(candidate);
     }
   }
