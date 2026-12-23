@@ -12,11 +12,12 @@ export async function openLibraryFromMedia(page: Page): Promise<void> {
   await page.waitForSelector(`${LIBRARY}[open] [data-library-file]`);
 }
 
-/** Selects the files `keys` (the first by a click, the rest with Ctrl). */
+/** Selects the files `keys` and no others. */
 export async function selectFiles(page: Page, keys: readonly string[]): Promise<void> {
-  for (const [index, key] of keys.entries()) {
-    await page.click(libraryFile(key), { modifiers: index === 0 ? [] : ['Control'] });
-  }
+  const all = `${LIBRARY} input[data-library-all]`;
+  await page.check(all);
+  await page.uncheck(all);
+  for (const key of keys) await page.click(libraryFile(key), { modifiers: ['Control'] });
 }
 
 /** Closes the window with its Close button. */

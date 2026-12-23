@@ -13,6 +13,7 @@ import type { IconName } from '../../ui/icons.ts';
 import { keepingFocus } from '../../ui/keep-focus.ts';
 import { rowKey } from '../../ui/list-keys.ts';
 import { ListSelection, nearestKept } from '../../ui/list-selection.ts';
+import type { PressResult } from '../../ui/list-selection.ts';
 import { isFolded, takeRevealed, toggleFolded, unfold } from './project-groups.ts';
 import { ProjectPictures } from './project-pictures.ts';
 import { pickBox, unreadableRow, versionRow } from './project-rows.ts';
@@ -26,8 +27,10 @@ export interface ProjectsTabOptions {
   onOpen(project: ProjectSummary): void;
   /** The items of a project's menu (also its right-click menu). */
   menu(project: ProjectSummary): DropdownItem[];
-  /** One project was selected in place of all others; null: nothing is selected any more. */
+  /** One project is selected in place of all others; null: nothing is selected any more. */
   onSelect(id: string | null): void;
+  /** The project `onSelect` named last. */
+  heard(): string | null;
   onExport(projects: readonly ProjectSummary[]): void;
   onDelete(projects: readonly ProjectSummary[]): void;
   /** The "Import project…" button. */
@@ -87,6 +90,8 @@ export class ProjectsTab {
   private listed: readonly ProjectSummary[] = [];
   private listedText = '';
   private search = '';
+  /** What was heard before the last press, or before the first of a double click. */
+  private heardBefore: string | null = null;
 
   constructor(options: ProjectsTabOptions) {
     this.options = options;
@@ -140,9 +145,6 @@ export class ProjectsTab {
         'aria-multiselectable': 'true',
         tabindex: '-1',
       },
-    });
-    this.list.addEventListener('click', (event) => {
-      if (event.target === this.list) this.clearSelection();
     });
     this.list.addEventListener('keydown', (event) => this.listKey(event));
     this.pictures = new ProjectPictures(this.list);
@@ -301,6 +303,14 @@ export class ProjectsTab {
     this.options.onSelect(null);
   }
 
+  private pressed(result: PressResult, id: string): void {
+    this.drawSelection();
+    const { heard, onSelect } = this.options;
+    if (result !== 'undone') this.heardBefore = heard();
+    if (result === 'alone') onSelect(id);
+    else if (result === 'undone' && heard() !== this.heardBefore) onSelect(this.heardBefore);
+  }
+
   private rows(): HTMLElement[] {
     return [...this.list.querySelectorAll<HTMLElement>('[data-project]')];
   }
@@ -393,10 +403,7 @@ export class ProjectsTab {
     });
     row.addEventListener('click', (event) => {
       if (inControl(event)) return;
-      const plain = !event.shiftKey && !event.ctrlKey;
-      selection.press(id, this.keys(), event);
-      this.drawSelection();
-      if (plain) this.options.onSelect(id);
+      this.pressed(selection.press(id, this.keys(), event), id);
     });
     row.addEventListener('dblclick', (event) => {
       if (!inControl(event) && !event.ctrlKey && !event.shiftKey) open();
@@ -597,9 +604,12 @@ export class ProjectsTab {
       else {
         const plain = keys.includes(opens.id) ? opens.id : keys[0]!;
         const id = event.shiftKey ? keys.at(-1)! : plain;
-        this.selection.press(id, this.keys(), event);
-        this.drawSelection();
-        if (!event.shiftKey) this.options.onSelect(id);
+        this.pressed(
+          event.shiftKey
+            ? this.selection.press(id, this.keys(), event)
+            : this.selection.pressHead(group.key, id, keys, event.detail),
+          id,
+        );
       }
       this.focusCursor();
     });

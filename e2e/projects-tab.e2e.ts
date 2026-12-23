@@ -368,6 +368,33 @@ describe('the Projects tab', () => {
     expect(await names(realKey)).toEqual([`${title} 2`, title]);
   });
 
+  it('ticks or clears a row by a click on its name once several are ticked', async () => {
+    const [first] = (await invoke(page, 'projects.list', {})).filter((each) => !each.damaged);
+    for (const name of ['Cut 3', 'Cut 4', 'Cut 5', 'Cut 6']) {
+      await invoke(page, 'projects.duplicate', { id: first!.id, name });
+    }
+    await page.click('.tabs [data-tab="beatmaps"]');
+    await projectsTab();
+    await page.waitForSelector(`${LIST}[data-count="6"]`);
+    for (const index of [0, 1, 2, 3, 4]) {
+      await row(realKey, index).locator('[data-project-check]').click();
+    }
+    expect(await count()).toBe('5 of 6 selected');
+    const sixth = row(realKey, 5);
+    await sixth.locator('.project-row__name b').click();
+    expect(await count()).toBe('6 of 6 selected');
+    await sixth.locator('.project-row__name b').click();
+    expect(await count()).toBe('5 of 6 selected');
+    expect(await sixth.getAttribute('aria-selected')).toBe('false');
+    const [area, last] = [(await page.locator(LIST).boundingBox())!, (await sixth.boundingBox())!];
+    const below = last.y + last.height + 20;
+    expect(below).toBeLessThan(area.y + area.height);
+    await page.mouse.click(area.x + area.width / 2, below);
+    expect(await count()).toBe('5 of 6 selected');
+    await page.keyboard.press('Escape');
+    expect(await count()).toBe('6 versions · 1 replay');
+  });
+
   it('logged no console errors', () => {
     expect(launched.consoleErrors).toEqual([]);
   });

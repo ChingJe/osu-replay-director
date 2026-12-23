@@ -64,6 +64,11 @@
 .library__head .library__cell:last-child {
   border-right: 0;
 }
+.library__head .library__check {
+  justify-content: center;
+  /* As wide as the border on its other side, so that the box is over those of the rows. */
+  padding-left: 1px;
+}
 .library__head .library__cell--right {
   justify-content: flex-end;
 }
@@ -192,6 +197,20 @@
   padding: var(--space-6);
   color: var(--color-text-3);
   text-align: center;
+}
+.library__totals {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.library__clear {
+  flex: none;
+}
+/* Keeps its place: a long message beside it would wrap anew, and the bar change its height. */
+.library__clear.btn[hidden] {
+  display: inline-flex;
+  visibility: hidden;
 }
 .library__status {
   flex: 1;
