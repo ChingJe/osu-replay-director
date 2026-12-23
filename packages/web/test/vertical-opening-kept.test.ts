@@ -92,6 +92,7 @@ describe('what of the user keeps the opening', () => {
   it.each([
     ['a background on a track of its own', background('mine', 1000, 3000)],
     ['a background that ends with the cards', background('mine', 4000, 6000)],
+    ['a background just as long as a card', background('mine', 5000, 5000)],
   ])('is %s', async (_, clip) => {
     const was = changed(({ video }) => video.push(videoTrack('user', [clip])));
     const made = await vertical(was, PASSED);

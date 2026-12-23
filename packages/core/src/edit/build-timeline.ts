@@ -139,7 +139,7 @@ function sequenceClips(
 export const cardMusicId = (sceneId: string): string => `${sceneId}-music`;
 
 /** The id of the background clip under the scene clip `sceneId`. */
-function sceneBackgroundId(sceneId: string): string {
+export function sceneBackgroundId(sceneId: string): string {
   return `background-${sceneId}`;
 }
 
