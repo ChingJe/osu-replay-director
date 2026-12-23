@@ -15,7 +15,13 @@ import { sameData } from '@ord/core';
 import { isApiUsable } from './api-usable.ts';
 
 export type MissingReason =
-  'notConfigured' | 'keychainUnavailable' | 'unreachable' | 'refused' | 'other';
+  | 'notConfigured'
+  | 'keychainUnavailable'
+  /** A newer version of the application stored the credentials. */
+  | 'newerFile'
+  | 'unreachable'
+  | 'refused'
+  | 'other';
 
 /** What became of a question. `none`: the website said that there is no such thing. */
 export type WebsiteRead<T> =
@@ -46,6 +52,7 @@ const GRACE_MS = 1000;
 const BARRING: ReadonlySet<string> = new Set<MissingReason>([
   'notConfigured',
   'keychainUnavailable',
+  'newerFile',
 ]);
 
 interface Asked {
@@ -76,7 +83,7 @@ function reasonOfCode(code: ApiErrorCode): MissingReason {
 
 function reasonOfState(state: OsuApiState): MissingReason | null {
   if (isApiUsable(state)) return null;
-  return state === 'keychainUnavailable' ? 'keychainUnavailable' : 'notConfigured';
+  return state === 'keychainUnavailable' || state === 'newerFile' ? state : 'notConfigured';
 }
 
 export function valueIn<T>(read: WebsiteRead<T> | null): T | null {

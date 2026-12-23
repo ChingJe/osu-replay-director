@@ -137,7 +137,7 @@ describe('the questions of a play', () => {
 
   it.each([
     ['notConfigured', 'notConfigured'],
-    ['newerFile', 'notConfigured'],
+    ['newerFile', 'newerFile'],
     ['keychainUnavailable', 'keychainUnavailable'],
     [null, 'other'],
   ] as const)('are not asked while the osu! API is %s', async (state, reason) => {
@@ -182,6 +182,7 @@ describe('the questions of a play', () => {
 it.each([
   ['notConfigured', false],
   ['keychainUnavailable', false],
+  ['newerFile', false],
   ['unreachable', true],
   ['refused', true],
   ['other', true],
