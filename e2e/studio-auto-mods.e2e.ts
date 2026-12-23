@@ -345,7 +345,7 @@ describe('Auto’s mods in the studio', () => {
     await page.focus(`${POP} [data-auto-mod="DT"]`);
     await page.keyboard.press('Space');
     // From the last mod: the speed, Cancel, Apply.
-    await page.focus(`${POP} [data-auto-mod="FL"]`);
+    await page.focus(`${POP} [data-auto-mod="NF"]`);
     const order: (string | undefined)[] = [];
     for (let i = 0; i < 3; i++) {
       await page.keyboard.press('Tab');
