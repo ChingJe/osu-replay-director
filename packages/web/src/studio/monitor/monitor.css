@@ -33,7 +33,8 @@
   cursor: default;
 }
 .studio-monhead--icons :is(.studio-save-frame, .studio-move-edges) > span:not(.spinner),
-.studio-monhead--bare > :is(.studio-panel__title, .studio-readout--scene) {
+.studio-monhead--bare > :is(.studio-panel__title, .studio-readout--scene),
+.studio-monhead--short .studio-badge__more {
   display: none;
 }
 .studio-save-frame .spinner {

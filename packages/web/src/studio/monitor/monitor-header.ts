@@ -58,7 +58,11 @@ export function exactText(progress: number | null): string {
 }
 
 /** What the header gives up when it is too narrow, in order. */
-const FIT_STEPS = ['studio-monhead--icons', 'studio-monhead--bare'] as const;
+const FIT_STEPS = [
+  'studio-monhead--icons',
+  'studio-monhead--bare',
+  'studio-monhead--short',
+] as const;
 
 export interface PlatformAreasHost extends CustomAreasHost {
   get(): PlatformAreas;
@@ -346,12 +350,24 @@ export class MonitorHeader {
     if (this.badges.dataset.marks !== shown) {
       this.badges.dataset.marks = shown;
       this.badges.replaceChildren(
-        ...badges.map((badge) =>
-          el('span', {
-            class: badge.neutral === true ? 'studio-badge studio-badge--plain' : 'studio-badge',
-            text: badge.text,
-            attrs: { 'data-badge': badge.id, 'data-tip': badge.tip, tabindex: '0' },
-          }),
+        ...badges.map(({ id, text, more = '', tip, neutral = false }) =>
+          el(
+            'span',
+            {
+              class: neutral ? 'studio-badge studio-badge--plain' : 'studio-badge',
+              attrs: {
+                role: 'note',
+                'aria-label': text,
+                'data-badge': id,
+                'data-tip': tip,
+                tabindex: '0',
+              },
+            },
+            [
+              text.slice(0, text.length - more.length),
+              el('span', { class: 'studio-badge__more', text: more }),
+            ],
+          ),
         ),
       );
     }
