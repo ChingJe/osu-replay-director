@@ -127,7 +127,7 @@ describe('the export queue panel', () => {
   it('closes at Esc, unless a dialog is over it', () => {
     openPanel([item('a', 'queued')]);
     const panel = rowOf('a').closest('[hidden], .queue-panel')!;
-    const escape = (): boolean => {
+    const pressEscape = (): boolean => {
       const event = { code: 'Escape', preventDefault: vi.fn(), stopPropagation: vi.fn() };
       (onWindow.get('keydown') as unknown as (event: object) => void)(event);
       return event.preventDefault.mock.calls.length > 0;
@@ -135,10 +135,10 @@ describe('the export queue panel', () => {
     const dialog = new FakeElement('dialog');
     dialog.showModal();
     FakeElement.body.append(dialog);
-    expect(escape()).toBe(false);
+    expect(pressEscape()).toBe(false);
     expect(panel.hidden).toBe(false);
     dialog.remove();
-    expect(escape()).toBe(true);
+    expect(pressEscape()).toBe(true);
     expect(panel.hidden).toBe(true);
   });
 

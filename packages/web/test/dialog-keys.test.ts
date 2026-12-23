@@ -81,19 +81,19 @@ describe('the player’s keys', () => {
 });
 
 describe('a dialog that may not be closed now', () => {
-  const escape = (): boolean => fireOnDocument('keydown', { key: 'Escape' });
+  const pressEscape = (): boolean => fireOnDocument('keydown', { key: 'Escape' });
 
   it('keeps Esc from the browser, which would close it at the second', () => {
     let done = false;
     const { close } = openDialog({ title: 'Moving', name: 'moving', canClose: () => done });
-    expect(escape()).toBe(true);
+    expect(pressEscape()).toBe(true);
     expect(fireOnDocument('keydown', { key: 'a' })).toBe(false);
     const top = openDialog({ title: 'Top', name: 'top' });
-    expect(escape()).toBe(false);
+    expect(pressEscape()).toBe(false);
     top.close();
     expect(top.dialog.open).toBe(false);
     done = true;
-    expect(escape()).toBe(false);
+    expect(pressEscape()).toBe(false);
     close();
   });
 
