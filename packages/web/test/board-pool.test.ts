@@ -419,6 +419,18 @@ describe('the boards as an export job keeps them', () => {
     expect(pool.exported([custom('DT')])).toMatchObject([{ scores: null, incomplete: false }]);
   });
 
+  it('counts none as failed while the osu! API is not set up', async () => {
+    const { bridge } = bridgeOf({});
+    const error = { code: 'API_NOT_CONFIGURED', message: 'x' };
+    const invoke = async (channel: 'osuApi.beatmap', request: never) =>
+      String(channel) === 'osuApi.leaderboard'
+        ? { ok: false, error }
+        : bridge.invoke(channel, request);
+    const { pool } = await load({ invoke } as never, custom('DT'), [], [DEFAULT_BOARD_QUERY]);
+    const none = { scores: null, incomplete: false };
+    expect(pool.exported([custom('DT'), DEFAULT_BOARD_QUERY])).toMatchObject([none, none]);
+  });
+
   it('keeps each filter once, and a filtered one for each order', async () => {
     const { bridge } = bridgeOf({ '': [score(1, 500)], DT: [score(2, 800)] });
     const dt = custom('DT', 'score');

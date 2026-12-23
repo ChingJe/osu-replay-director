@@ -172,10 +172,6 @@ function sameRows(a: readonly LocalRow[], b: readonly LocalRow[]): boolean {
   return a.length === b.length && JSON.stringify(a) === JSON.stringify(b);
 }
 
-function hasNoAnswer(read: WebsiteRead<OsuLeaderboard> | null): boolean {
-  return read === null || read.state === 'missing';
-}
-
 export class BoardPool {
   private beatmap: OsuBeatmap | null;
   private readonly replayMods: readonly string[];
@@ -245,7 +241,6 @@ export class BoardPool {
     return this.changes;
   }
 
-  /** Another answer about the difficulty: its boards are asked for from here on. */
   setBeatmap(beatmap: OsuBeatmap | null): void {
     this.beatmap = beatmap;
     this.changed();
@@ -420,7 +415,7 @@ export class BoardPool {
       if (this.warned.has(key) || !this.incomplete(query)) continue;
       this.warned.add(key);
       const reads = this.readsOf(query);
-      const failed = reads.filter(hasNoAnswer).length;
+      const failed = reads.filter(isLost).length;
       console.warn(`The leaderboard is incomplete: ${failed} of ${reads.length} requests failed.`);
     }
   }
@@ -441,7 +436,7 @@ export class BoardPool {
       const answer = valueIn(read);
       return answer === null ? [] : [answer.scores];
     });
-    const incomplete = reads.some(hasNoAnswer);
+    const incomplete = reads.some(isLost);
     if (query.mods.mode === 'global') {
       const scores = answered[0] ?? null;
       return scores === null
