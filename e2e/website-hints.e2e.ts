@@ -111,7 +111,6 @@ describe('a studio with the osu! API not set up', () => {
     await fakeOnlineAnswers(launched);
     await notSetUp(launched);
     await openSyntheticReplayStudio(launched);
-    await openStudio(page);
   }, 240_000);
 
   afterAll(async () => {
