@@ -40,11 +40,16 @@ describe('the views of the clips of one video', () => {
     },
   );
 
-  it('stay with their clips when all are split where the clock stands', () => {
-    const studio = views();
-    studio.show({ a: 1000, b: 1800 });
-    expect(studio.show({ laterB: 1800, laterA: 1000 })).toEqual({ laterB: 'v1', laterA: 'v0' });
-  });
+  it.each([800, 1500, 10_000])(
+    'stay with their clips, %i ms apart, when all are split where the clock stands',
+    (apart) => {
+      const studio = views();
+      const [a, b] = [1000, 1000 + apart];
+      studio.show({ a, b });
+      expect(studio.show({ laterB: b, laterA: a })).toEqual({ laterB: 'v1', laterA: 'v0' });
+      expect(studio.show({ a, b })).toEqual({ a: 'v0', b: 'v1' });
+    },
+  );
 
   it('go each to the nearest of the clips that start, taken as a whole', () => {
     const studio = views();

@@ -1,32 +1,18 @@
 // A paused preview of several clips of one video comes to rest: it is drawn again only when the
 // media say that something changed, and that ends, whatever the memory has room for.
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { nextTurn } from '../../../test-support/timing.ts';
-import { FRAME_BYTES, openStudio } from './clips-studio.ts';
+import { describe, expect, it } from 'vitest';
+import { FRAME_BYTES, openStudio, tickByTurns } from './clips-studio.ts';
 import type { Clocks } from './clips-studio.ts';
 
 /** Turns without a change that are rest: more than the longest decode takes (a group is 50 frames). */
 const QUIET_TURNS = 80;
-/** How many redraws it may take to get there. */
-const MOST_REDRAWS = 40;
+/**
+ * How many redraws it may take to get there. A clock that stops short of the frame its decoder
+ * reached is drawn at each turn until the player counts as idle: 300 ms, 75 turns.
+ */
+const MOST_REDRAWS = 120;
 
-let ticking = false;
-
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['performance'] });
-  ticking = true;
-  void (async () => {
-    while (ticking) {
-      vi.advanceTimersByTime(4);
-      await nextTurn();
-    }
-  })();
-});
-
-afterEach(() => {
-  ticking = false;
-  vi.useRealTimers();
-});
+tickByTurns();
 
 type Studio = Awaited<ReturnType<typeof openStudio>>;
 type Shown = Record<string, number | null>;

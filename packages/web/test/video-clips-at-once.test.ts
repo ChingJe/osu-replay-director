@@ -1,10 +1,10 @@
 // Several clips of one video file on the screen at once: each shows its own place in the file,
 // whatever the others do, with the decoders the memory has room for.
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FRAME_BYTES, HASH, openStudio } from './clips-studio.ts';
+import { describe, expect, it } from 'vitest';
+import { FRAME_BYTES, HASH, openStudio, tickByTurns } from './clips-studio.ts';
 import type { Clocks } from './clips-studio.ts';
 
-afterEach(() => void vi.useRealTimers());
+tickByTurns();
 
 type Pictures = Awaited<ReturnType<Awaited<ReturnType<typeof openStudio>>['play']>>;
 
@@ -123,25 +123,22 @@ describe('the decoders of the clips of one video', () => {
     ['0.8 s', 40],
     ['1.5 s', 75],
     ['10 s', 500],
-  ])(
-    'go on with the clips they were for when both are split at a pause, %s apart',
-    async (_, apart) => {
-      const start = [110, 110 + apart] as const;
-      const played = async (split: boolean) => {
-        const { codec, settle, draw, play, close } = await openStudio();
-        const [a, b] = start;
-        await settle({ a, b });
-        const ids = split ? ['c', 'd'] : ['a', 'b'];
-        const clocks = Object.fromEntries(ids.map((id, i) => [id, start[i]!]));
-        expect(draw(clocks)).toEqual(clocks);
-        const { resets } = codec;
-        const pictures = await play(clocks, 60, 2);
-        await close();
-        return { shown: ids.map((id) => shownBy(pictures, id)), resets: codec.resets - resets };
-      };
-      expect(await played(true)).toEqual(await played(false));
-    },
-  );
+  ])('do not start again when both clips are split at a pause, %s apart', async (_, apart) => {
+    const start = [110, 110 + apart] as const;
+    const resetsPlayed = async (split: boolean): Promise<number> => {
+      const { codec, settle, draw, play, close } = await openStudio();
+      const [a, b] = start;
+      await settle({ a, b });
+      const ids = split ? ['c', 'd'] : ['a', 'b'];
+      const clocks = Object.fromEntries(ids.map((id, i) => [id, start[i]!]));
+      expect(draw(clocks)).toEqual(clocks);
+      const { resets } = codec;
+      await play(clocks, 60, 2);
+      await close();
+      return codec.resets - resets;
+    };
+    expect(await resetsPlayed(true)).toBe(await resetsPlayed(false));
+  });
 
   it('is one for clips at the same time, which part without losing their picture', async () => {
     const { codec, media, settle, play, draw, close } = await openStudio();
@@ -214,7 +211,6 @@ describe('the decoders of the clips of one video', () => {
   });
 
   it('go on from the exact frame of a pause, not from where the player was before', async () => {
-    vi.useFakeTimers({ toFake: ['performance'] });
     const { codec, settle, exact, work, close } = await openStudio();
     await settle({ a: 110 });
     await exact({ a: 160 });

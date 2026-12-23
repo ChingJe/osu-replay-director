@@ -1,6 +1,6 @@
 /** Several clips of one video on the screen, with made-up decoders that a test drives chunk by chunk. */
 import { Texture } from 'pixi.js';
-import { expect } from 'vitest';
+import { afterEach, beforeEach, expect, vi } from 'vitest';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
@@ -36,6 +36,31 @@ const NO_PICTURES: PictureDecoder = {
   still: async () => Texture.EMPTY,
   animation: async () => ({ count: 0, frame: async () => Texture.EMPTY, close: () => {} }),
 };
+
+/** What a turn of the event loop takes on the clock of `tickByTurns`, ms. */
+const TURN_MS = 4;
+
+/** For each test of the file: the time goes on with the turns, so that a slow machine is never late. */
+export function tickByTurns(): void {
+  let stop = (): void => {};
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    let ticking = true;
+    stop = () => {
+      ticking = false;
+    };
+    void (async () => {
+      while (ticking) {
+        vi.advanceTimersByTime(TURN_MS);
+        await nextTurn();
+      }
+    })();
+  });
+  afterEach(() => {
+    stop();
+    vi.useRealTimers();
+  });
+}
 
 /** The frame of the file each clip on the screen is at, by clip. */
 export type Clocks = Readonly<Record<string, number>>;
