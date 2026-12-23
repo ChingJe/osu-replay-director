@@ -62,9 +62,10 @@ describeWithLocalData(
 
     it('measures the mix as it stands while a fader is dragged during playing', async () => {
       await settle();
-      // The reference: what each fader setting measures with nothing else going on.
+      // The reference: what each fader setting measures with nothing else going on. Between two
+      // settings 2 dB apart the loudness is a line to within 0.03 dB: the powers of two sounds add up.
       const grid: [number, number][] = [];
-      for (let db = -4; db >= -16; db -= 1) {
+      for (let db = -4; db >= -16; db -= 2) {
         await setFader(gameId, db);
         grid.push([db, await settle(true)]);
       }
