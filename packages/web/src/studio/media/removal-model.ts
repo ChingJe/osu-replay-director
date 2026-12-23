@@ -5,8 +5,9 @@
  * they share this; `library-removal.ts` draws it.
  */
 
-import type { AssetUsage } from '@ord/core';
+import type { AssetUsage, KeptCopies } from '@ord/core';
 import { formatBytes, plural } from '../../text-format.ts';
+import { exportCopiesText, otherCopies } from './kept-copies.ts';
 
 /** Delete a copy from the library (to the system's trash), or remove a linked file's link. */
 export type RemovalAct = 'delete' | 'unlink';
@@ -52,7 +53,7 @@ export interface RemovalFacts {
   readonly unsure: string | null;
   /** The export queue, as a sentence; null when no job uses the files. */
   readonly queued: string | null;
-  /** The exports a newer version left, as a sentence; null when none uses the files. */
+  /** The exports this version cannot read and the copies kept of other files, as sentences; null when none uses the files. */
   readonly kept: string | null;
   /** The files only what the page holds names (an open studio's history), as a sentence; null for none. */
   readonly held: string | null;
@@ -75,7 +76,7 @@ export interface RemovalInput {
 /** Most places told for one user before "…". */
 const MAX_PLACES = 3;
 
-const wordFor = (count: number, one: string, many: string): string => (count === 1 ? one : many);
+const wordFor = <T extends string>(count: number, one: T, many: T): T => (count === 1 ? one : many);
 
 /** "2 projects and 1 layout preset" ("2 other projects" when the current project is left out). */
 function usersText(projects: number, presets: number, other: boolean): string {
@@ -163,6 +164,35 @@ export function trashFate(count: number, bytes: number): string {
     : `The ${count} files (${size}) go to the system’s trash, not deleted for good.`;
 }
 
+/** The names of the copies that use any of the files; without the queue's when one of its exports is in none. */
+function copiesOf(usage: readonly AssetUsage[]): KeptCopies {
+  const union = (kind: keyof KeptCopies): string[] => [
+    ...new Set(usage.flatMap((entry) => entry.keptIn?.[kind] ?? [])),
+  ];
+  const allNamed = usage.every(
+    (entry) => entry.keptJobs === undefined || entry.keptIn?.exports !== undefined,
+  );
+  return {
+    exports: allNamed ? union('exports') : [],
+    projects: union('projects'),
+    layoutPresets: union('layoutPresets'),
+    settings: union('settings'),
+  };
+}
+
+function keptText(usage: readonly AssetUsage[], them: 'it' | 'them'): string | null {
+  const copies = copiesOf(usage);
+  const sentences = otherCopies(copies, them).map((use) => use.sentence);
+  if (usage.some((entry) => entry.keptJobs !== undefined)) {
+    const named = exportCopiesText(copies);
+    const where = named === null ? '' : ` (${named})`;
+    sentences.unshift(
+      `Exports that this version cannot read were kept${where}, and they use ${them}; one that a later version makes ends with a warning.`,
+    );
+  }
+  return sentences.length === 0 ? null : sentences.join(' ');
+}
+
 /** The sentences of the confirmation of `input`. */
 export function describeRemoval(input: RemovalInput): RemovalFacts {
   const { act, files, currentProjectId } = input;
@@ -170,7 +200,6 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
   const users = usersOf(input);
   const projects = users.filter((user) => user.kind === 'project').length;
   const queuedJobs = input.usage.reduce((sum, entry) => sum + entry.queuedJobs, 0);
-  const keptJobs = input.usage.reduce((sum, entry) => sum + (entry.keptJobs ?? 0), 0);
   const unreadable = input.usage.reduce((most, entry) => Math.max(most, entry.unreadable), 0);
   const [only] = files;
   const held = files.filter(
@@ -237,10 +266,7 @@ export function describeRemoval(input: RemovalInput): RemovalFacts {
       queuedJobs === 0
         ? null
         : `${plural(queuedJobs, 'job')} in the export queue ${wordFor(queuedJobs, 'uses', 'use')} ${them}; ${wordFor(queuedJobs, 'it ends', 'they end')} with a warning.`,
-    kept:
-      keptJobs === 0
-        ? null
-        : `Exports that this version cannot read were kept, and they use ${them}; one that a later version makes ends with a warning.`,
+    kept: keptText(input.usage, them),
     held:
       held.length === 0
         ? null

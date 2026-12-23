@@ -41,6 +41,7 @@ import type { DataPaths } from '../data-dir.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import type { TrashItem } from '../fs/trash.ts';
+import type { NamedKeys } from '../fs/used-keys.ts';
 import { fileSha256, readLayoutPresetArchive, writeLayoutPresetArchive } from './archive.ts';
 import type { StylePackTarget } from './archive.ts';
 import { AssetLibrary } from '../assets/asset-library.ts';
@@ -176,6 +177,11 @@ export class LayoutPresetService {
   /** The hashes in the layout preset files that cannot be read as layout presets, one set for each. */
   unreadableUses(): Promise<Set<string>[]> {
     return this.#store.unreadableHashes();
+  }
+
+  /** The files that each copy kept of a layout preset's file names. */
+  copyUses(): Promise<NamedKeys[]> {
+    return this.#store.copies();
   }
 
   /**

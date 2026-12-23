@@ -54,6 +54,7 @@ async function tidy(): Promise<void> {
   await tidySettingsFolder({
     folder,
     files: FILES,
+    keepEveryCopyOf: ['export-queue.json'],
     now: NOW,
     warn: (message) => warnings.push(message),
   });
@@ -161,6 +162,19 @@ describe('copies of an unreadable file that were set aside', () => {
       'machine-settings.json.damaged-4',
       'machine-settings.json.damaged-5',
     ]);
+  });
+
+  it('keeps every copy of a file whose copies are the only record of something', async () => {
+    const copiesOf = (file: string) =>
+      [1, 2, 3, 4, 5].map((n) => `${file}.damaged${n === 1 ? '' : `-${n}`}`);
+    const queue = copiesOf('export-queue.json');
+    const settings = copiesOf('machine-settings.json');
+    for (const copies of [queue, settings]) {
+      for (const [index, name] of copies.entries()) await put(name, (9 - index) * DAY);
+    }
+    await put(`export-queue.json.${UUID}.tmp`, DAY);
+    await tidy();
+    expect(await names()).toEqual([...queue, ...settings.slice(2)].sort());
   });
 
   it('keeps everything while there are no more than the limit', async () => {

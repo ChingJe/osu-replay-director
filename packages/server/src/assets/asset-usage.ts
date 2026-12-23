@@ -6,7 +6,18 @@
  */
 
 import { isLinkKey } from '@ord/core';
-import type { AssetUsage } from '@ord/core';
+import type { AssetUsage, KeptCopies } from '@ord/core';
+import type { NamedKeys } from '../fs/used-keys.ts';
+
+export interface KeptJob {
+  /** The hashes it names. */
+  readonly hashes: readonly string[];
+  /** The name of the copy of the queue's file it is in; null for the file itself. */
+  readonly copy: string | null;
+}
+
+const COPIED_KINDS = ['projects', 'layoutPresets', 'settings'] as const;
+type CopiedKind = (typeof COPIED_KINDS)[number];
 
 /** Where the uses are read from. */
 export interface AssetUsageSources {
@@ -20,8 +31,10 @@ export interface AssetUsageSources {
   unsure?(): Promise<string | null>;
   /** The hashes each unfinished job of the export queue lists. */
   queuedJobs(): readonly (readonly string[])[];
-  /** The hashes each export that this version cannot read names. */
-  keptJobs?(): Promise<readonly (readonly string[])[]>;
+  /** The exports that this version cannot read. */
+  keptJobs?(): Promise<readonly KeptJob[]>;
+  /** What the copies kept of these files name. */
+  copies?(): Promise<Record<CopiedKind, readonly NamedKeys[]>>;
   /**
    * Where in the project or layout preset `id` each of the files `hashes` is used (reads its
    * file once for all of them).
@@ -47,11 +60,12 @@ export async function assetUsage(
   requested: readonly string[] | null,
   withPlaces = false,
 ): Promise<AssetUsage[]> {
-  const [projects, layoutPresets, unreadable, kept, unsure] = await Promise.all([
+  const [projects, layoutPresets, unreadable, kept, copies, unsure] = await Promise.all([
     sources.projects(),
     sources.layoutPresets(),
     sources.unreadable(),
     sources.keptJobs?.() ?? [],
+    sources.copies?.() ?? { projects: [], layoutPresets: [], settings: [] },
     sources.unsure?.() ?? null,
   ]);
   const jobs = sources.queuedJobs();
@@ -60,7 +74,8 @@ export async function assetUsage(
       ...projects.flatMap((project) => [...project.hashes]),
       ...layoutPresets.flatMap((preset) => [...preset.hashes]),
       ...jobs.flat(),
-      ...kept.flat(),
+      ...kept.flatMap((job) => job.hashes),
+      ...COPIED_KINDS.flatMap((kind) => copies[kind].flatMap((copy) => [...copy.keys])),
     ]),
   ];
   // The hashes a file is named by: its own, and the library's copy of a link.
@@ -89,11 +104,22 @@ export async function assetUsage(
   };
   const names = (sha256: string, hashes: ReadonlySet<string>): boolean =>
     aliases.get(sha256)!.some((hash) => hashes.has(hash));
-  const jobsNaming = (sha256: string, among: readonly (readonly string[])[]): number =>
-    among.filter((hashes) => names(sha256, new Set(hashes))).length;
-  const keptJobs = (sha256: string): { keptJobs?: number } => {
-    const count = jobsNaming(sha256, kept);
-    return count === 0 ? {} : { keptJobs: count };
+  const keptUses = (sha256: string): Pick<AssetUsage, 'keptJobs' | 'keptIn'> => {
+    const jobsNaming = kept.filter((job) => names(sha256, new Set(job.hashes)));
+    const ofJobs = jobsNaming.flatMap((job) => job.copy ?? []);
+    const keptIn: KeptCopies = {
+      ...(ofJobs.length === 0 || ofJobs.length < jobsNaming.length
+        ? {}
+        : { exports: [...new Set(ofJobs)] }),
+    };
+    for (const kind of COPIED_KINDS) {
+      const naming = copies[kind].filter((copy) => names(sha256, copy.keys));
+      if (naming.length > 0) keptIn[kind] = naming.map((copy) => copy.name);
+    }
+    return {
+      ...(jobsNaming.length === 0 ? {} : { keptJobs: jobsNaming.length }),
+      ...(Object.keys(keptIn).length === 0 ? {} : { keptIn }),
+    };
   };
   return Promise.all(
     files.map(async (sha256) => ({
@@ -112,8 +138,8 @@ export async function assetUsage(
           .map(({ id, name }) => ({ id, name })),
         sha256,
       ),
-      queuedJobs: jobsNaming(sha256, jobs),
-      ...keptJobs(sha256),
+      queuedJobs: jobs.filter((hashes) => names(sha256, new Set(hashes))).length,
+      ...keptUses(sha256),
       unreadable: unreadable.filter((hashes) => names(sha256, hashes)).length,
       ...(unsure === null || isLinkKey(sha256) ? {} : { note: unsure }),
     })),
