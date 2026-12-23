@@ -279,3 +279,15 @@ describe('the rest of a vertical version', () => {
     },
   );
 });
+
+it('opens again as it was saved, wherever the play failed and at any rate', async () => {
+  for (const clockRate of [0.75, 1, 1.1, 1.25, 1.5]) {
+    for (let failTime = 9000.1; failTime < 28_000; failTime += 1266.32) {
+      const play = { ...FAILED.play, end: 40_000, clockRate, failTime };
+      const facts = { ...FAILED, play };
+      const { timeline } = await vertical(horizontal(facts), facts);
+      const effect = clipsOf(timeline).find(({ kind }) => kind === 'fail')!;
+      expect(find(timeline, 'fail-audio')!.start).toBe(effect.start);
+    }
+  }
+});

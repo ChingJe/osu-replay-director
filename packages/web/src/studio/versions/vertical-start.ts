@@ -4,6 +4,7 @@ import {
   backgroundsOfCards,
   behindField,
   cardClipsOf,
+  fitTimelineToPlay,
   holdsPlay,
   newClipTheme,
   openedOnPlay,
@@ -57,7 +58,8 @@ function overPlay(
   const ended = resultsOverPlay(timeline, context, (card) => cardBackgroundOf('results', card));
   const cards = withStoryboardOff(withBehindResults(ended ?? timeline));
   const opened = openedOnPlay(cards, context);
-  const made = opened?.timeline ?? cards;
+  // As opening its file does: a last bit off would make the saved project a changed one.
+  const made = fitTimelineToPlay(opened?.timeline ?? cards, context.facts);
   const taken = opened?.taken ?? 0;
   const out = marks.out !== null && marks.out <= taken ? null : marks.out;
   const map = (time: number): number => Math.max(0, time - taken);
