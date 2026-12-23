@@ -96,6 +96,7 @@ export const FACET_TOKENS: SetTokens = {
       height: 42,
       cut: 9,
       liveMuted: '#3a2d63',
+      liveContrast: { muted: 4, miss: 1 },
       avatar: { x: 34, side: 34, radius: 0, initialLift: 0 },
       nameX: { withAvatar: 72, without: 48 },
       fromRight: { pp: 52, miss: 110, combo: 129, mods: 46 },

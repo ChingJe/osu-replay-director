@@ -46,6 +46,25 @@ export function plateInk(plate: string, ink: PlateInk, which: 'ink' | 'muted' = 
 }
 
 /**
+ * `colour` as a text on `plate` is written in: itself where its contrast (WCAG 2, 1 to 21) is `least`
+ * or more, else black or white, whichever the plate takes, with a share `keep` of the colour in it:
+ * less on a plate between light and dark, where only the plain ink reads. `least` is under 4.5
+ * only where a look's own theme is.
+ */
+export function readableOn(
+  plate: string,
+  colour: string,
+  { least = 4.5, keep = 0 }: { readonly least?: number; readonly keep?: number } = {},
+): string {
+  const [under, over] = [`luma(${plate})`, `luma(${colour})`];
+  const contrast = `(max(${under}, ${over}) + 0.05) / (min(${under}, ${over}) + 0.05)`;
+  const ink = `(${under} > 0.179 ? #000000 : #ffffff)`;
+  const other =
+    keep === 0 ? ink : `mix(${ink}, ${colour}, ${keep} * min(1, abs(${under} - 0.179) * 6))`;
+  return `(${contrast} >= ${least} ? ${colour} : ${other})`;
+}
+
+/**
  * How far lower a small text of `small` px goes than the middle line it shares with a larger
  * text of `large` px, so that the two stand on one baseline.
  */
