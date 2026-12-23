@@ -144,9 +144,19 @@ drawn at a lower resolution while the video plays; paused, it is the exported pi
 **Safe areas** above the monitor draws the title and action safe areas over the picture. In a
 vertical project it is a list instead: choose **YouTube Shorts**, **TikTok**, **Reels** or **All
 platforms** to shade what the app's own buttons and text cover on a phone. These are estimates (the
-platforms publish numbers for ads only). A drag on the picture snaps to the edges of what the chosen
-platform covers; while the list is on **Off**, to those of **All platforms**. The choice is
-remembered on this computer, and nothing of it is in the video.
+platforms publish numbers for ads only). For another app, or when one has moved its buttons, choose
+**Custom** and type how much is covered at the **Top**, **Bottom**, **Left** and **Right**, in
+pixels of a 1080 × 1920 video. A drag on the picture snaps to the edges of what the chosen platform
+covers; while the list is on **Off**, to those of **All platforms**. The choice is remembered on
+this computer, and nothing of it is in the video.
+
+**Move to edges**, beside the list, makes the most of the room the platform leaves: everything above
+the gameplay moves together to the top edge of the safe area, and everything below it to the bottom
+edge. Sizes and the distances within each group stay, pictures and videos are left alone, and one
+Ctrl+Z takes it all back. It happens once: choose another platform later and nothing moves until you
+press it again. The notice names what had to stay behind: elements on locked tracks, and those in
+the covered part that there is no room for. It also names elements below the gameplay that reach
+into the covered left or right side, which you move yourself.
 
 **Save frame** above the monitor (Ctrl+Shift+E) keeps the frame at the playhead as a PNG picture, at
 the size the video is exported at and the same as that frame of the video. While the video plays, it
