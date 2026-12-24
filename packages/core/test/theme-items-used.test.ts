@@ -178,6 +178,8 @@ describe('what a pack reads', () => {
 
   it('has every name of the catalogue stand for some item', () => {
     for (const name of themeValues(CLASSIC_THEME).keys()) {
+      // `text.shadow`, which no row sets.
+      if (name === 'theme.shadow') continue;
       const style = styleOf({ root: [{ type: 'rect', fill: name }] });
       expect(items(style).length, name).toBeGreaterThan(0);
     }
@@ -319,7 +321,8 @@ describe('what a pack reads', () => {
       root: [{ type: 'text', text: 'x {theme.shadow}', colour: '#ffffff', font: 'inter' }],
       keyframes: { pop: { '0%': { fill: 'theme.accent' } } },
     });
-    expect(items(style)).toEqual(['accent', 'textShadow']);
+    // `theme.shadow` reads no row's field: the shadow row replaces shadows whatever a style reads.
+    expect(items(style)).toEqual(['accent']);
   });
 
   it('counts the role of a colour or font option, only where the option is used', () => {
@@ -415,7 +418,15 @@ describe('a pack of a third party', () => {
     const styles = registryWithPacks(BUILTIN_STYLES, [style]);
     const clip = element('s', 'score', 0, 3000, { styleId: style.id, options: { flag: true } });
     // Every text of a pack can be outlined, whatever the pack reads.
-    const outline = ['textOutline', 'textOutlineColour'];
+    const outline = [
+      'textOutline',
+      'textOutlineColour',
+      'textShadow',
+      'shadowDistance',
+      'shadowBlur',
+      'shadowAngle',
+      'shadowColour',
+    ];
     // The rows of the group its letters fall into come with them.
     expect([...themeItemsUsedBy(clip, styles)]).toEqual([
       'muted',
@@ -458,6 +469,10 @@ describe('the items of a clip’s theme that its style draws', () => {
         'textOutline.others',
         'textOutlineColour.others',
         'textShadow',
+        'shadowDistance',
+        'shadowBlur',
+        'shadowAngle',
+        'shadowColour',
       ].sort(),
     );
     expect(themeItemsUsedBy({ ...freeze, style: 'classic' }, BUILTIN_STYLES).size).toBe(0);

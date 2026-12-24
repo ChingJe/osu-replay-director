@@ -6,6 +6,7 @@
 import { AUTO_ITEM } from '@ord/core';
 import type { ThemeItem } from '@ord/core';
 import { el } from '../../dom.ts';
+import type { colourSwatch } from '../../ui/colour-pair.ts';
 import { icon } from '../../ui/icons.ts';
 import { numberField } from '../../ui/options-form.ts';
 import type { ThemeEdits } from '../../ui/theme-edits.ts';
@@ -22,14 +23,23 @@ const SHAPES: Readonly<Record<string, NumberShape>> = {
   percent: { scale: 100, unit: '%', decimals: 0 },
   spacing: { scale: 1, unit: 'em', decimals: 2 },
   radius: { scale: 1, unit: 'px', decimals: 0 },
+  degrees: { scale: 1, unit: '°', decimals: 0 },
 };
 
 /** How many pixels of a drag make a step of one, where the whole range would be too slow. */
-const PER_PIXEL: Readonly<Record<string, number>> = { textOutline: 1 / 8 };
+const PER_PIXEL: Readonly<Record<string, number>> = {
+  textOutline: 1 / 8,
+  textShadow: 1 / 4,
+  shadowDistance: 1 / 8,
+  shadowBlur: 1 / 8,
+};
 
 /** The control of a number item: a field to type in or drag (a percentage shows 0–100). */
 export function numberControl(model: ThemeRowModel, edits: ThemeEdits): HTMLElement {
-  const item = model.item as Extract<ThemeItem, { kind: 'percent' | 'spacing' | 'radius' }>;
+  const item = model.item as Extract<
+    ThemeItem,
+    { kind: 'percent' | 'spacing' | 'radius' | 'degrees' }
+  >;
   const shape = SHAPES[item.kind]!;
   const { scale, decimals } = shape;
   const low = item.min * scale;
@@ -62,11 +72,12 @@ export function numberControl(model: ThemeRowModel, edits: ThemeEdits): HTMLElem
         }),
     onCommit: (value) => edits.set(item, stored(value)),
     // An emptied field of an item a theme may lack goes back to having none.
-    ...(item.kind === 'percent' && item.optional === true
+    ...(item.optional === true
       ? {
+          // What is shown stays where there is nothing of the theme's own to take away.
           onClear: () => {
+            input.value = String(shownValue ?? '');
             if (model.edited) edits.set(item, AUTO_ITEM);
-            else input.value = String(shownValue ?? '');
           },
         }
       : {}),
@@ -74,6 +85,68 @@ export function numberControl(model: ThemeRowModel, edits: ThemeEdits): HTMLElem
   const input = field.querySelector('input')!;
   if (shownValue === null) input.setAttribute('placeholder', 'Mixed');
   return field;
+}
+
+/** Whether the rows behind an arrow are unfolded, and what unfolds them. */
+export interface RowFold {
+  readonly open: boolean;
+  readonly toggle: () => void;
+}
+
+/**
+ * The arrow and the name of a row that has more rows behind it, under the name `name`; `inside`:
+ * one of those rows has a value of its own.
+ */
+export function foldButton(
+  label: string,
+  name: string,
+  fold: RowFold,
+  inside: boolean,
+): HTMLElement {
+  const button = el(
+    'button',
+    {
+      class: `studio-theme__unfold${inside ? ' is-inside' : ''}`,
+      attrs: {
+        type: 'button',
+        'aria-expanded': String(fold.open),
+        'data-studio': name,
+        'data-focus-key': name,
+      },
+    },
+    [icon('chevron-down', 'sm'), el('span', { class: 'studio-row__label', text: label })],
+  );
+  button.addEventListener('click', fold.toggle);
+  return button;
+}
+
+/** The reset of a row, when there is something for it to put back. */
+export function backWhen(
+  shown: boolean,
+  label: string,
+  name: string,
+  tip: string,
+  reset: () => void,
+): HTMLElement | undefined {
+  return shown ? withBack(resetButton(label, name, reset), tip) : undefined;
+}
+
+/** What a swatch or a colour field of an optional item takes: emptied, it has no value of its own. */
+export function optionalColour(
+  model: ThemeRowModel,
+  name: string,
+  off: boolean,
+  edits: ThemeEdits,
+): Parameters<typeof colourSwatch>[0] {
+  return {
+    value: model.value as string | null,
+    name,
+    disabled: off,
+    onChange: (colour) => edits.set(model.item, colour),
+    onClear: () => {
+      if (model.edited) edits.set(model.item, AUTO_ITEM);
+    },
+  };
 }
 
 /** Turns off every control in `node`: a row the style does not draw from. */

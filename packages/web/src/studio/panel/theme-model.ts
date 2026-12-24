@@ -15,7 +15,7 @@ import {
   groupOutline,
   isBuiltinThemeId,
   isThemeUnedited,
-  outlineShown,
+  letterItemShown,
   themeItemOf,
   themeItemValue,
   themeResetItems,
@@ -86,7 +86,7 @@ function shownValues(
   view: Pick<ThemeView, 'themes' | 'outlines'>,
   item: Readonly<ThemeItem>,
 ): ThemeItemValue[] {
-  return view.themes.map((theme, at) => outlineShown(theme, view.outlines[at]!, item));
+  return view.themes.map((theme, at) => letterItemShown(theme, view.outlines[at]!, item));
 }
 
 /** The value the row of `item` shows; null when the themes differ. */
@@ -144,13 +144,17 @@ export function themeRows(view: ThemeView): Map<string, ThemeRowModel> {
 }
 
 /**
- * For a detail of another row: that row's label while none of the themes draws it above 0, the
- * groups of letters it unfolds into included.
+ * For a detail of another row: that row's label while none of the themes has it set above 0. The
+ * outline colour waits for a width that is drawn, the style's own or a group's; the rows of the
+ * shadow wait for a strength of the theme's own.
  */
 function unsetAbove(view: ThemeView, item: Readonly<ThemeItem>): string | undefined {
   if (item.under === undefined) return undefined;
-  const above = themeResetItems(item.under);
-  return someEdge(view, above.items) ? undefined : themeItemOf(item.under)!.label;
+  const set =
+    item.under === 'textShadow'
+      ? view.themes.some((theme) => (theme.text.shadowOpacity ?? 0) > 0)
+      : someEdge(view, themeResetItems(item.under).items);
+  return set ? undefined : themeItemOf(item.under)!.label;
 }
 
 /** What the themes are based on, as the section says it. */

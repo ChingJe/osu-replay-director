@@ -39,6 +39,7 @@ const facts = (own = 0, drawn: Edges = NONE): OutlineFacts => ({
   groups: new Set(OUTLINE_GROUPS),
   own: own === 0 ? NONE : edges(own),
   drawn: drawn.groups,
+  shadow: 0,
 });
 
 const set = (theme: ComponentTheme, ...items: [ThemeItemId, unknown][]): ComponentTheme =>

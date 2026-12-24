@@ -196,7 +196,10 @@ export function cardText(context: PartContext, spec: CardTextSpec): StyleNode {
     };
     node.bleed = 4;
   }
-  if (picture?.shadow != null) node.shadow = { ...picture.shadow };
+  if (picture?.shadow != null) {
+    node.shadow = { ...picture.shadow };
+    node.shadowIsPrint = true;
+  }
   return node;
 }
 

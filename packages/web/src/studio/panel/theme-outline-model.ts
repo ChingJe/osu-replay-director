@@ -7,7 +7,7 @@ import {
   OUTLINE_GROUPS,
   OUTLINE_GROUP_NAMES,
   groupOutline,
-  outlineShown,
+  letterItemShown,
   themeItemOf,
   themeItemValue,
   themeResetItems,
@@ -75,7 +75,7 @@ function groupBack(view: ThemeView, group: OutlineGroup): string {
   const width = rowValue(back, widthOf(group));
   if (width === null) return 'Back to each clip’s own';
   const follows = back.themes.every((theme, at) => {
-    const shown = (item: ThemeItem) => outlineShown(theme, back.outlines[at]!, item);
+    const shown = (item: ThemeItem) => letterItemShown(theme, back.outlines[at]!, item);
     return shown(colourOf(group)) === shown(COLOUR);
   });
   const colour = follows ? 'the colour above' : (rowValue(back, colourOf(group)) ?? 'its own');

@@ -20,8 +20,9 @@ import { createSwitch } from '../../ui/switch.ts';
 import type { ThemeEdits } from '../../ui/theme-edits.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import { numberControl, resetButton, switchOff, themeRow, withBack } from './theme-controls.ts';
+import type { RowFold } from './theme-controls.ts';
 import { outlineRows } from './theme-outline-rows.ts';
-import type { OutlineFold } from './theme-outline-rows.ts';
+import { shadowRows } from './theme-shadow-rows.ts';
 import {
   BASE_CHOICES,
   MIXED_TIP,
@@ -35,8 +36,9 @@ import type { ThemeRowModel, ThemeView } from './theme-model.ts';
 
 /** Where the open or folded state of the section is kept (the style picker's folds, same place). */
 const THEME_FOLD_KEY = 'theme';
-/** And that of the groups of letters under `Text outline`. */
+/** And those of the rows behind `Text outline` and behind `Text shadow`. */
 const OUTLINE_FOLD_KEY = 'textOutline';
+const SHADOW_FOLD_KEY = 'textShadow';
 
 /** What the section is made from. */
 export interface ThemeSectionInput extends ThemeView {
@@ -154,6 +156,7 @@ function controlOf(model: ThemeRowModel, edits: ThemeEdits): HTMLElement {
     case 'percent':
     case 'spacing':
     case 'radius':
+    case 'degrees':
       return numberControl(model, edits);
     case 'font':
       return fontControl(model, edits);
@@ -262,16 +265,26 @@ const GROUPS = [
 ] as const;
 
 /** The rows of the open section: `Based on`, then the three groups. */
-function openRows(view: ThemeView, edits: ThemeEdits, fold: OutlineFold): HTMLElement[] {
+function openRows(
+  view: ThemeView,
+  edits: ThemeEdits,
+  folds: { readonly outline: RowFold; readonly shadow: RowFold },
+): HTMLElement[] {
   const rows = themeRows(view);
   const parts: HTMLElement[] = [basedOnRow(view, edits)];
   for (const group of GROUPS) {
     parts.push(groupHeading(group.title));
     for (const model of rows.values()) {
       if (model.item.section !== group.section) continue;
-      // The outline's rows are drawn together, at the place of the first.
-      if (model.item.id === 'textOutline') parts.push(...outlineRows(view, rows, edits, fold));
+      // The outline's rows are drawn together, at the place of the first, and the shadow's too.
+      if (model.item.id === 'textOutline') {
+        parts.push(...outlineRows(view, rows, edits, folds.outline));
+      }
+      if (model.item.id === 'textShadow') {
+        parts.push(...shadowRows(view, rows, edits, folds.shadow));
+      }
       if (model.item.id.startsWith('textOutline')) continue;
+      if (model.item.id === 'textShadow' || model.item.under === 'textShadow') continue;
       // The four judgement colours are one row, at the place of the first.
       if (model.item.id.startsWith('judgement.')) {
         if (model.item.id === 'judgement.great') parts.push(judgementsRow(rows, view, edits));
@@ -358,17 +371,20 @@ export function themeSection(input: ThemeSectionInput): HTMLElement {
       input.folds.setOpen(THEME_FOLD_KEY, !open);
       draw();
     };
-    const unfolded = input.folds.isOpen(OUTLINE_FOLD_KEY, false);
-    const fold = {
-      open: unfolded,
-      toggle: (): void => {
-        input.folds.setOpen(OUTLINE_FOLD_KEY, !unfolded);
-        keepingFocus(root, draw);
-      },
+    const foldOf = (key: string): RowFold => {
+      const unfolded = input.folds.isOpen(key, false);
+      return {
+        open: unfolded,
+        toggle: (): void => {
+          input.folds.setOpen(key, !unfolded);
+          keepingFocus(root, draw);
+        },
+      };
     };
+    const folds = { outline: foldOf(OUTLINE_FOLD_KEY), shadow: foldOf(SHADOW_FOLD_KEY) };
     root.replaceChildren(
       heading(input, input.edits, open, toggle),
-      ...(open ? openRows(input, input.edits, fold) : []),
+      ...(open ? openRows(input, input.edits, folds) : []),
     );
   };
   draw();

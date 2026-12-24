@@ -448,7 +448,7 @@ export { sceneClock, sceneTimingOf } from './style-packs/scene-timing.ts';
 export type { ResolvedSceneTiming, SceneClock } from './style-packs/scene-timing.ts';
 export { paramValues } from './style-packs/run/param-values.ts';
 export { themeOutline } from './style-packs/run/theme-outline.ts';
-export { outlineShown } from './style-packs/outline-defaults.ts';
+export { letterItemShown } from './style-packs/outline-defaults.ts';
 export { roleColour, themeValues } from './style-packs/run/theme-values.ts';
 export { colourNumber, colourOfHex } from './style-packs/run/values.ts';
 export type {
@@ -503,8 +503,9 @@ export {
   OUTLINE_GROUP_NAMES,
   groupOutline,
   isBuiltinThemeId,
+  themeShadow,
 } from './theme/theme.ts';
-export type { BuiltinThemeId, OutlineGroup } from './theme/theme.ts';
+export type { BuiltinThemeId, OutlineGroup, ThemeShadow } from './theme/theme.ts';
 export {
   themeAfterStyleChange,
   /** @internal Not used by another package yet. */

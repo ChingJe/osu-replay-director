@@ -69,7 +69,16 @@ function themeSchema(partial: boolean): Record<string, unknown> {
         letterSpacing: { type: 'number', minimum: -0.1, maximum: 0.5 },
         uppercaseLabels: { type: 'boolean' },
       },
-      { outline: outlineWidth, outlineColour: colour, outlineGroups },
+      {
+        outline: outlineWidth,
+        outlineColour: colour,
+        outlineGroups,
+        shadowOpacity: unit,
+        shadowDistance: { type: 'number', minimum: 0, maximum: 0.25 },
+        shadowBlur: { type: 'number', minimum: 0, maximum: 0.4 },
+        shadowAngle: { type: 'integer', minimum: 0, maximum: 359 },
+        shadowColour: colour,
+      },
     ),
     motion: object({
       enterMs: { type: 'number', minimum: 0, maximum: 3000 },

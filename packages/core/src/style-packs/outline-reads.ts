@@ -1,6 +1,7 @@
 /**
- * What the outline rows of the Inspector know of a style: the groups its letters fall into, read
- * from the pack (see `run/theme-outline.ts`), and the edges it is drawn with, from its frames.
+ * What the outline and shadow rows of the Inspector know of a style: the groups its letters fall
+ * into, read from the pack (see `run/theme-outline.ts`), and the edges and shadows it is drawn
+ * with, from its frames.
  */
 
 import type { OptionValues } from '../styles/option-schema.ts';
@@ -40,11 +41,21 @@ export interface OutlineFacts {
    * style's left out; none while the theme sets no width.
    */
   readonly drawn: Edges['groups'];
+  /**
+   * The strength, 0–1 in whole hundredths, of the shadow the style draws itself under the largest
+   * letters that have one; 0 where none has.
+   */
+  readonly shadow: number;
 }
 
 const NO_EDGES: Edges = { all: null, groups: {} };
 
-export const NO_OUTLINE_FACTS: OutlineFacts = { groups: new Set(), own: NO_EDGES, drawn: {} };
+export const NO_OUTLINE_FACTS: OutlineFacts = {
+  groups: new Set(),
+  own: NO_EDGES,
+  drawn: {},
+  shadow: 0,
+};
 
 const WIDEST_SHARE = 12;
 
@@ -78,8 +89,18 @@ function edgesOf(texts: readonly DrawnText[]): Edges {
   return { all: widest(texts), groups };
 }
 
-/** `theme` without what it sets of the outline: what a style draws itself. */
-function withoutOutline(theme: Readonly<ComponentTheme>): ComponentTheme {
+/** A second print written as a shadow is none. */
+function shadowStrength(texts: readonly DrawnText[]): number {
+  let found: DrawnText | null = null;
+  for (const text of texts) {
+    if (text.printed || text.shadow === null || text.shadow.colour.a <= 0) continue;
+    if (found === null || text.size > found.size) found = text;
+  }
+  return found === null ? 0 : Math.round(100 * found.shadow!.colour.a) / 100;
+}
+
+/** `theme` without what it sets of the outline and the shadow: what a style draws itself. */
+function withoutLetterSettings(theme: Readonly<ComponentTheme>): ComponentTheme {
   const { shadow, letterSpacing, uppercaseLabels } = theme.text;
   return { ...theme, text: { shadow, letterSpacing, uppercaseLabels } };
 }
@@ -93,13 +114,14 @@ export function outlineFacts(
   theme: Readonly<ComponentTheme>,
   draw: (theme: Readonly<ComponentTheme>) => readonly DrawnText[],
 ): OutlineFacts {
-  const bare = withoutOutline(theme);
-  const own = edgesOf(draw(bare));
+  const bare = withoutLetterSettings(theme);
+  const texts = draw(bare);
+  const [own, shadow] = [edgesOf(texts), shadowStrength(texts)];
   const widths = OUTLINE_GROUPS.map((group) => groupOutline(theme, group).width);
-  if (widths.every((width) => width === undefined)) return { groups, own, drawn: {} };
+  if (widths.every((width) => width === undefined)) return { groups, own, drawn: {}, shadow };
   const wide = { ...bare, text: { ...bare.text, outline: SOME_WIDTH } };
   const drawn = edgesOf(draw(wide).filter((text) => !text.kept)).groups;
-  return { groups, own, drawn };
+  return { groups, own, drawn, shadow };
 }
 
 /** A colour a text may have: a role of the theme, plain white (which a tint colours), or another. */
@@ -282,18 +304,24 @@ function groupsOf(
   return reading.groups;
 }
 
-const hasEdge = (nodes: readonly StyleNode[]): boolean =>
+const someText = (nodes: readonly StyleNode[], property: 'outline' | 'shadow'): boolean =>
   nodes.some(
     (node) =>
-      (node.type === 'text' && node.outline !== undefined) ||
-      hasEdge((node.children ?? []) as StyleNode[]) ||
-      (node.item !== undefined && hasEdge([node.item as StyleNode])),
+      (node.type === 'text' && node[property] !== undefined) ||
+      someText((node.children ?? []) as StyleNode[], property) ||
+      (node.item !== undefined && someText([node.item as StyleNode], property)),
   );
 
 /** Whether some text of `style` can have an edge of the style's own, in any state of the play. */
 export function canOutline(style: StyleDefinition): boolean {
   const manifest = manifestOf(style);
-  return manifest !== undefined && hasEdge(manifest.root);
+  return manifest !== undefined && someText(manifest.root, 'outline');
+}
+
+/** The same of a shadow. */
+export function canShadow(style: StyleDefinition): boolean {
+  const manifest = manifestOf(style);
+  return manifest !== undefined && someText(manifest.root, 'shadow');
 }
 
 /** How many answers are kept for one style before they start over. */

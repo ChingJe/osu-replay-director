@@ -18,7 +18,7 @@ import {
   withThemeItem,
   withThemeItemReset,
 } from '../src/theme/theme-items.ts';
-import { outlineShown } from '../src/style-packs/outline-defaults.ts';
+import { letterItemShown } from '../src/style-packs/outline-defaults.ts';
 import { NO_OUTLINE_FACTS } from '../src/style-packs/outline-reads.ts';
 import type { ElementClip } from '../src/edit/edit-timeline.ts';
 import type { ThemeItemId } from '../src/theme/theme-items.ts';
@@ -56,7 +56,7 @@ describe('the outline of a theme’s text', () => {
       expect(() => withThemeItem(ARC, colour, value), String(value)).toThrow();
     }
     // Only an optional item takes Auto.
-    expect(() => withThemeItem(ARC, themeItemOf('textShadow')!, AUTO_ITEM)).toThrow();
+    expect(() => withThemeItem(ARC, themeItemOf('accent')!, AUTO_ITEM)).toThrow();
   });
 
   it('is checked where it is, and a theme without it passes as before', () => {
@@ -301,7 +301,7 @@ describe('writing what an outline item stands at anyway', () => {
 
 describe('the automatic colour of the outline of a group', () => {
   const shown = (theme: ComponentTheme, id: ThemeItemId) =>
-    outlineShown(withThemeItem(theme, 'textOutline', 0.08), NO_OUTLINE_FACTS, themeItemOf(id)!);
+    letterItemShown(withThemeItem(theme, 'textOutline', 0.08), NO_OUTLINE_FACTS, themeItemOf(id)!);
 
   it('is the surface, or black or white where the group’s colour is too close to it', () => {
     expect(shown(ARC, 'textOutlineColour.text')).toBe(ARC.colours.surface);

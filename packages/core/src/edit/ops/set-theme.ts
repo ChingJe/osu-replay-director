@@ -19,7 +19,7 @@ import {
   withThemeReset,
 } from '../../theme/theme-items.ts';
 import type { ThemeItem, ThemeItemValue, ThemeResetTarget } from '../../theme/theme-items.ts';
-import { isRedundantOutline } from '../clip-outline.ts';
+import { isRedundantLetterItem } from '../clip-outline.ts';
 import type { ElementClip, FailClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -56,7 +56,7 @@ function itemOf(id: string): ThemeItem {
   return item;
 }
 
-/** `value`, or nothing of its own for `clip` where an outline item draws the same without it. */
+/** `value`, or nothing of its own for `clip` where an optional item draws the same without it. */
 function stored(
   draft: Draft,
   clip: Readonly<ElementClip | SceneClip | FailClip>,
@@ -64,7 +64,7 @@ function stored(
   value: ThemeItemValue,
 ): ThemeItemValue {
   if (item.optional !== true || value === AUTO_ITEM) return value;
-  return isRedundantOutline(clip, draft.ctx.styles, item, value) ? AUTO_ITEM : value;
+  return isRedundantLetterItem(clip, draft.ctx.styles, item, value) ? AUTO_ITEM : value;
 }
 
 export function setThemeItem(draft: Draft, edit: SetThemeItem): Outcome {
