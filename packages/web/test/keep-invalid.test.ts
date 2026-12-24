@@ -9,31 +9,52 @@ import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
 import { newState } from './project-fixtures.ts';
 import { FAILED, wholeProject } from './skin-project.ts';
 
-/** The number the panel's field has of its own, as it is written; empty for none. */
+/** The number the panel's second field has of its own, as it is written; empty for none. */
 let typed = '';
+/** The rows picked in the list. */
+let picked: readonly string[] = [];
+/** Whether the fields are in the Rows section, which is drawn again alone when the boards change. */
+let inRows = false;
+let boardsVersion = 0;
+
+function textField(name: string, value: string): HTMLElement {
+  const control = valueTextControl<number>({
+    name,
+    label: name,
+    typed: value,
+    mixed: false,
+    hint: '12',
+    maxLength: 8,
+    number: true,
+    parse: (text) => (/^\d+$/.test(text) ? Number(text) : undefined),
+    write: (written) => {
+      typed = String(written);
+    },
+    reset: () => {
+      typed = '';
+    },
+  });
+  const input = (control as unknown as FakeElement).children[0]!;
+  Object.assign(input, { value, defaultValue: value });
+  return control;
+}
+
+const fields = (): HTMLElement[] => [textField('other', typed), textField('rank', typed)];
 
 vi.mock('../src/studio/panel/clip-panel.ts', () => ({
   clipPanel: () => {
-    const control = valueTextControl<number>({
-      name: 'rank',
-      label: 'Rank',
-      typed,
-      mixed: false,
-      hint: '12',
-      maxLength: 8,
-      number: true,
-      parse: (text) => (/^\d+$/.test(text) ? Number(text) : undefined),
-      write: (value) => {
-        typed = String(value);
-      },
-      reset: () => {
-        typed = '';
-      },
-    });
-    const input = (control as unknown as FakeElement).children[0]!;
-    Object.assign(input, { value: typed, defaultValue: typed });
-    return [control];
+    if (!inRows) return fields();
+    const host = document.createElement('div');
+    host.className = 'rows-host';
+    host.append(...fields());
+    return [host];
   },
+}));
+
+vi.mock('../src/studio/panel/board-rows.ts', () => ({
+  ROWS_HOST: 'rows-host',
+  drawRows: () => fields(),
+  listedBoardKey: () => null,
 }));
 
 const { Inspector } = await import('../src/studio/panel/inspector.ts');
@@ -47,6 +68,9 @@ const tagged = (tag: string) => ({
 
 beforeEach(() => {
   typed = '';
+  picked = [];
+  inRows = false;
+  boardsVersion = 0;
   installFakeDom();
   vi.stubGlobal('HTMLInputElement', tagged('INPUT'));
   vi.stubGlobal('HTMLTextAreaElement', tagged('TEXTAREA'));
@@ -59,7 +83,6 @@ function shownInspector() {
   const state = newState(wholeProject(), FAILED);
   const clips = state.timeline.video.flatMap((track) => track.clips.map((clip) => clip.id));
   state.selectClip(clips[0]!);
-  const none: readonly unknown[] = [];
   const inspector = new Inspector({
     state,
     seed: () => ({}),
@@ -68,8 +91,12 @@ function shownInspector() {
     replayMods: () => [],
     drawnMods: () => [],
     newRow: () => null,
-    boardsVersion: () => 0,
-    rowSelection: { subscribe: () => () => undefined, rowsFor: () => none },
+    boardsVersion: () => boardsVersion,
+    rowSelection: {
+      subscribe: () => () => undefined,
+      rowsFor: () => picked,
+      goesTo: () => null,
+    },
     rowPictures: () => ({}),
     boxes: () => new Map(),
     sceneData: () => null,
@@ -81,7 +108,8 @@ function shownInspector() {
   const root = inspector.element as unknown as FakeElement;
   FakeElement.body.append(root);
   inspector.update();
-  const field = () => allOf(root, 'input')[0] as Field;
+  const field = () => allOf(root, '[data-field="rank"]')[0] as Field;
+  const other = () => allOf(root, '[data-field="other"]')[0] as Field;
   const type = (text: string): void => {
     field().value = text;
     field().dispatch('input');
@@ -93,7 +121,7 @@ function shownInspector() {
     field().dispatch('blur');
   };
   const marked = () => field().getAttribute('aria-invalid') === 'true';
-  return { inspector, state, clips, field, type, enter, marked };
+  return { inspector, state, clips, field, other, type, enter, marked };
 }
 
 describe('a field whose entry was refused', () => {
@@ -107,6 +135,34 @@ describe('a field whose entry was refused', () => {
     expect(marked()).toBe(true);
     inspector.redraw();
     expect(marked()).toBe(true);
+  });
+
+  it('is the only one marked in the panel drawn again', () => {
+    const { inspector, other, enter, marked } = shownInspector();
+    enter('abc');
+    inspector.redraw();
+    expect(marked()).toBe(true);
+    expect(other().getAttribute('aria-invalid')).toBeNull();
+  });
+
+  it('is still marked when the Rows section alone is drawn again', () => {
+    inRows = true;
+    const { inspector, field, enter, marked } = shownInspector();
+    enter('abc');
+    const before = field();
+    boardsVersion++;
+    inspector.update();
+    expect(field()).not.toBe(before);
+    expect(marked()).toBe(true);
+  });
+
+  it('is not marked once other rows are picked', () => {
+    picked = ['one'];
+    const { inspector, enter, marked } = shownInspector();
+    enter('abc');
+    picked = ['two'];
+    inspector.update();
+    expect(marked()).toBe(false);
   });
 
   it('loses its mark as soon as it is typed in again', () => {
