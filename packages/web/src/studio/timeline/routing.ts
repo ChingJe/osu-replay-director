@@ -382,6 +382,14 @@ export class PointerRouter {
     // it. A press on a clip of a selection of several keeps the selection, so that the whole
     // selection can be dragged.
     const group = clickedClips(state.timeline, id, alone);
+    // An edge of a selection that is more, or less, than a click gives trims all of it.
+    const together =
+      edge !== undefined &&
+      !additive &&
+      !alone &&
+      current.length > 1 &&
+      current.includes(id) &&
+      (current.length !== group.length || !group.every((entry) => current.includes(entry)));
     let clips: string[];
     if (additive) {
       clips = current.includes(id)
@@ -389,7 +397,7 @@ export class PointerRouter {
         : [...current.filter((entry) => !group.includes(entry)), ...group];
       state.select({ clips });
       if (!clips.includes(id)) return;
-    } else if (current.includes(id) && current.length > 1 && edge === undefined) {
+    } else if (together || (current.includes(id) && current.length > 1 && edge === undefined)) {
       clips = [...current];
     } else {
       clips = group;
@@ -400,7 +408,13 @@ export class PointerRouter {
     if (edge !== undefined) {
       const length = clipDuration(place, state.timeline.clockRate);
       const from = edge === 'start' ? place.start : place.start + length;
-      this.host.setDrag(trimDrag(pointer, event, [id], edge, from, alone));
+      if (!together) {
+        this.host.setDrag(trimDrag(pointer, event, [id], edge, from, alone));
+        return;
+      }
+      const trimmed = [id, ...clips.filter((entry) => entry !== id)];
+      const trim = trimDrag(pointer, event, trimmed, edge, from, false);
+      this.host.setDrag(onClickSelect(trim, event, () => state.select({ clips: group })));
       return;
     }
     // Alt drags this clip alone: the rest of the selection and the linked clips stay.

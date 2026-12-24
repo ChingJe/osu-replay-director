@@ -51,6 +51,9 @@ The keys are the Premiere set, which is the default. **Settings → Keyboard sho
 DaVinci Resolve set and lets you rebind any key; F1 lists them all. Splitting a clip copies its style,
 options and transform, so the two halves can then look different.
 
+To trim several clips together, select them and drag an edge of one: the same edge of every selected clip
+moves by the same length, and the drag stops where the first of them can go no further.
+
 <Shot name="timeline-razor" caption="The Razor tool is on: click a clip to cut it" />
 
 <Shot name="timeline-clip-menu" caption="The right-click menu of a clip" />

@@ -42,6 +42,7 @@ import type { EditContext, EditResult, TimelineEdit } from './timeline-edit.ts';
 import { addTrack, moveTracks, removeTrack, setGroup, setTrack } from './tracks.ts';
 import { addTransition, removeTransition, setTransition } from './transitions.ts';
 import { trimClips } from './trim.ts';
+import { trimTogether } from './trim-together.ts';
 import { endVideoAt, startVideoAt } from './video-ends.ts';
 
 /** Runs one edit on the draft. */
@@ -52,6 +53,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return moveClips(draft, edit);
     case 'trim':
       return trimClips(draft, edit);
+    case 'trimTogether':
+      return trimTogether(draft, edit);
     case 'split':
       return splitClips(draft, edit);
     case 'splitAll':
@@ -216,6 +219,7 @@ export function applyToDraft(
       history: outcome.history ?? true,
       ...(outcome.notes === undefined ? {} : { notes: outcome.notes }),
       ...(outcome.cutShort === undefined ? {} : { cutShort: outcome.cutShort }),
+      ...(outcome.stopped === undefined ? {} : { stopped: outcome.stopped }),
     };
   } catch (error) {
     // A value rejected by a field check is a refusal as well.

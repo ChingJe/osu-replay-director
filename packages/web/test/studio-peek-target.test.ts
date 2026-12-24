@@ -130,6 +130,20 @@ describe('the frame shown while a clip’s in or out point is dragged', () => {
     expect(show(after, [video, other])?.clip).toBe(other);
     expect(show(after, [other, video])?.clip).toBe(video);
   });
+
+  it('is of the pressed clip when the edges of several are dragged, else none', () => {
+    const ends = apply(before, {
+      op: 'trimTogether',
+      clips: [video, picture, other],
+      edge: 'end',
+      to: 104_000,
+    });
+    const shown = (held: string) =>
+      peekTarget(before, ends, isVideo, [video, picture, other], FRAME, held);
+    expect(shown(video)?.clip).toBe(video);
+    expect(shown(other)?.clip).toBe(other);
+    expect(shown(picture)).toBeNull();
+  });
 });
 
 describe('a time in a file', () => {
