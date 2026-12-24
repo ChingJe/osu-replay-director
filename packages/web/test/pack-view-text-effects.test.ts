@@ -230,6 +230,30 @@ describe('the layers of a text with a glow and an outline', () => {
     expect(far[0].position.y - far[1].position.y).toBe(3);
   });
 
+  it('keep room under the last of lines higher than the font, moving nothing', () => {
+    const lines = {
+      wrap: true,
+      size: 40,
+      ascent: 38,
+      descent: 10,
+      lineHeight: 1.4,
+    };
+    const glyphsOf = (change: Partial<TextFrame>) => layersOf(textFrame(change)).at(-1)!;
+    const bare = glyphsOf(lines);
+    for (const joined of [true, false]) {
+      const passes = layersOf(
+        textFrame({ ...lines, outline: { width: 3.2, colour: RED, joined } }),
+      );
+      const ringed = passes.at(joined ? -1 : 0)!;
+      // Below the last baseline's line: half the line's spare height, then the whole stroke.
+      const reach = (1.4 * 40 - 48) / 2 + 48 + 2 * 3.2;
+      expect(reach - 1.4 * 40).toBeGreaterThan(0);
+      expect(ringed.style.padding).toBeGreaterThanOrEqual(reach - 1.4 * 40);
+      expect(passes.at(-1)!.position.y).toBe(joined ? bare.position.y - 3.2 : bare.position.y);
+    }
+    expect(bare.style.padding).toBe(0);
+  });
+
   it('place the outline of lines that are higher than the font and the stroke without making room for it', () => {
     // A line height of two sizes (20 px) is higher than the font (10) and the stroke (6) together:
     // the picture is no higher for the stroke, so only the half stroke is moved.

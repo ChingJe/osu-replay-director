@@ -87,6 +87,28 @@ function shadowKey(shadow: FrameShadow): string {
   return `${shadow.x}|${shadow.y}|${shadow.blur}|${colour.r}|${colour.g}|${colour.b}|${colour.a}`;
 }
 
+/** The height of the font's box in the text's own units, before a shrink. */
+function fontHeight(node: TextFrame): number {
+  return (
+    (node.ascent + node.descent) /
+    ((node.shrinkBoth === true ? node.shrink : 1) * (node.fitScale ?? 1))
+  );
+}
+
+/**
+ * The room a stroke needs below the last line. PixiJS centres the glyphs in a line higher than the
+ * font, but makes its picture no higher for the stroke there.
+ */
+function strokeRoom(node: TextFrame, strokeWidth: number): number {
+  if (node.lineHeight === undefined) return 0;
+  const line = node.lineHeight * node.size;
+  const font = fontHeight(node);
+  return Math.max(
+    0,
+    Math.ceil((line + font) / 2 + strokeWidth - Math.max(line, font + strokeWidth)),
+  );
+}
+
 /** The text's PixiJS style for `shadow`. */
 function dropShadowOf(shadow: FrameShadow): NonNullable<TextStyle['dropShadow']> {
   return {
@@ -177,7 +199,7 @@ function placeText(text: Text, node: TextFrame, grow: number, strokeWidth: numbe
   const lineHeight = node.lineHeight === undefined ? 0 : node.lineHeight * node.size * shrinkY;
   // The stroke adds its width to the picture's width, and to its height as far as the lines
   // are not already higher than the font plus the stroke.
-  const font = (node.ascent + node.descent) / shrinkY;
+  const font = fontHeight(node);
   const line = node.lineHeight === undefined ? font : node.lineHeight * node.size;
   const taller = Math.max(line, font + strokeWidth) - Math.max(line, font);
   const half = strokeWidth / 2;
@@ -254,7 +276,7 @@ export class TextView extends NodeView {
     stroke: number,
   ): void {
     const { text } = pass;
-    setBase(text.style, node, context, padding);
+    setBase(text.style, node, context, padding + strokeRoom(node, stroke));
     if (text.text !== node.text) text.text = node.text;
     const resolution = Math.max(1, context.resolution);
     if (text.resolution !== resolution) text.resolution = resolution;
