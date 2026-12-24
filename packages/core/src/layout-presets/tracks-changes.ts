@@ -32,6 +32,7 @@ import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { sameData } from '../same-data.ts';
 import { digestOf, madeMemory, orderChanged } from './made-changes.ts';
 import type { MadeMemory } from './made-changes.ts';
+import { ownOptions, ownTheme } from './made-content.ts';
 
 /**
  * What a layout preset's parts are compared in: the structure of the project's play and its frame
@@ -62,19 +63,6 @@ function savedTracks(tracks: Readonly<LayoutPresetTracks>): Map<string, SavedTra
     if (!('role' in entry)) found.set(entry.id, entry);
   }
   return found;
-}
-
-/** The options that are not the style's own: an option added to it later changes no digest. */
-export function ownOptions(
-  options: Readonly<Record<string, unknown>>,
-  styleId: string,
-  styles: StyleRegistry,
-): Record<string, unknown> {
-  const style = styles.get(styleId);
-  const usual = style === undefined ? {} : resolveStoredOptions(style, {}).values;
-  return Object.fromEntries(
-    Object.entries(options).filter(([key, value]) => !sameData(value, usual[key])),
-  );
 }
 
 /** Whether `track` holds element clips of types seen only at times, and nothing else. */
@@ -179,6 +167,7 @@ function trackContent(
       replay: clip.replay,
       ...Object.fromEntries(PRESET_LOOK_FIELDS.map((f) => [f, presetLookValue(look, f)])),
       options: ownOptions(look.options, look.styleId, styles),
+      theme: ownTheme(look.theme),
     };
   });
   return {

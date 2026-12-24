@@ -3,20 +3,62 @@
  * changes afterwards is told: a digest of each item's content, by item; an order as its ids.
  */
 
+import type { GameplayLook } from '../export/job.ts';
 import { sameData } from '../same-data.ts';
-import { hashOf } from '../style-packs/run/text-functions.ts';
+import type { SceneKind } from '../scene-kinds.ts';
 
 export type MadeChanges = Readonly<Record<string, string | readonly string[]>>;
+
+type CardItem = 'style' | 'options' | 'theme' | 'icons' | 'hidden' | 'behind';
+type RuleItem =
+  | 'playerCard'
+  | 'beatmapCard'
+  | 'results'
+  | 'introMusic'
+  | 'outroMusic'
+  | 'failureScreen'
+  | 'failureTiming'
+  | 'cardTransitions'
+  | 'gameplayVolume'
+  | 'cardMusicVolume'
+  | 'musicVolume'
+  | 'hitSoundsVolume'
+  | 'effectsVolume'
+  | 'masterVolume'
+  | 'normalizeLoudness'
+  | 'targetLoudness';
+type ExportItem =
+  | 'resolution'
+  | 'frameRate'
+  | 'quality'
+  | 'encoder'
+  | 'encoderOptions'
+  | 'motionBlur'
+  | 'motionBlurOptions'
+  | 'fileName';
+type ThumbnailItem =
+  'style' | 'styleOptions' | 'theme' | 'modIcons' | 'styleHidden' | 'order' | `layer:${string}`;
+
+// Stored in project files: a key that is renamed or reused makes stored projects say "Modified".
+export type MadeKey =
+  | `scenes:${SceneKind}:${number}:${CardItem}`
+  | `timeline:${RuleItem}`
+  | `tracks:${'playfield' | 'order' | `track:${string}`}`
+  | `skin:${'name' | keyof GameplayLook}`
+  | `cursor:${'style' | 'options'}`
+  | `export:${ExportItem}`
+  | `thumb:${ThumbnailItem}`
+  | `youtube:${'title' | 'description'}`;
 
 /** Asked only of an item that differs from the layout preset's; the content is made only if needed. */
 export interface MadeMemory {
   /** Whether `content` is what item `key` had when the project was made. */
-  has(key: string, content: () => unknown): boolean;
+  has(key: MadeKey, content: () => unknown): boolean;
   /**
    * The order of `key` when the project was made, null when not remembered. A recording keeps
    * `ids`, the order now.
    */
-  order(key: string, ids: readonly string[]): readonly string[] | null;
+  order(key: MadeKey, ids: readonly string[]): readonly string[] | null;
 }
 
 /**
@@ -62,10 +104,21 @@ function canonical(value: unknown): string {
   return `{${fields.join(',')}}`;
 }
 
+/** 32-bit FNV-1a of the UTF-16 code units, in hex. */
+function fnv1a(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let at = 0; at < text.length; at++) {
+    hash = Math.imul(hash ^ text.charCodeAt(at), 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+// Never change this, `canonical` included: project files keep digests without their content, so
+// a stored one cannot be converted. Layers, transforms and transitions are hashed whole: a field
+// one of them gains has to be optional, and absent when it has its default.
 export function digestOf(content: unknown): string {
   const text = canonical(content);
-  const hex = (of: string): string => hashOf(of).toString(16).padStart(8, '0');
-  return hex(text) + hex(`#${text}`);
+  return fnv1a(text) + fnv1a(`#${text}`);
 }
 
 export function madeMemory(made: MadeChanges | null | undefined): MadeMemory {
@@ -103,15 +156,18 @@ export function recordingMemory(): { memory: MadeMemory; made: MadeChanges } {
 
 const isText = (value: unknown): boolean => typeof value === 'string' && value.length <= MAX_TEXT;
 
-/** The made changes stored as `value`; null when there are none or they are not that. */
+const isItem = ([key, item]: [string, unknown]): boolean =>
+  isText(key) &&
+  (Array.isArray(item) ? item.length <= MAX_ITEMS && item.every(isText) : isText(item));
+
+/**
+ * The made changes stored as `value`, without the items that are not a digest or a list of ids;
+ * null when none is left.
+ */
 export function readMadeChanges(value: unknown): MadeChanges | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const entries = Object.entries(value);
-  if (entries.length === 0 || entries.length > MAX_ITEMS) return null;
-  const read = entries.every(
-    ([key, item]) =>
-      isText(key) &&
-      (Array.isArray(item) ? item.length <= MAX_ITEMS && item.every(isText) : isText(item)),
-  );
-  return read ? (value as MadeChanges) : null;
+  if (entries.length > MAX_ITEMS) return null;
+  const read = entries.filter(isItem);
+  return read.length === 0 ? null : (Object.fromEntries(read) as MadeChanges);
 }
