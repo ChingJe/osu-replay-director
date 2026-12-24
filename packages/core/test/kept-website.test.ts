@@ -10,7 +10,7 @@ const stored = (): KeptWebsite =>
   ) as KeptWebsite;
 
 /** `change` applied to the stored sample reads as nothing. */
-function refused(change: (kept: any) => void): void {
+function refused(change: (kept: KeptWebsite) => void): void {
   const kept = stored();
   change(kept);
   expect(readKeptWebsite(kept)).toBeNull();
@@ -34,18 +34,18 @@ describe('readKeptWebsite', () => {
     for (const value of [undefined, null, 'x', [], {}, { boards: [], avatars: [] }]) {
       expect(readKeptWebsite(value)).toBeNull();
     }
-    refused((kept) => (kept.extra = 1));
-    refused((kept) => (kept.beatmap = { value: kept.beatmap.value }));
-    refused((kept) => (kept.beatmap.value.status = 'gone'));
-    refused((kept) => (kept.player.value.username = 'x'.repeat(65)));
-    refused((kept) => (kept.player.fetchedAt = -1));
-    refused((kept) => (kept.topPlays.value[0].accuracy = 2));
-    refused((kept) => (kept.boards[0].mods = ['hd']));
+    refused((kept) => Object.assign(kept, { extra: 1 }));
+    refused((kept) => Reflect.deleteProperty(kept.beatmap!, 'fetchedAt'));
+    refused((kept) => Object.assign(kept.beatmap!.value!, { status: 'gone' }));
+    refused((kept) => Object.assign(kept.player!.value!, { username: 'x'.repeat(65) }));
+    refused((kept) => (kept.player!.fetchedAt = -1));
+    refused((kept) => (kept.topPlays!.value![0]!.accuracy = 2));
+    refused((kept) => (kept.boards[0]!.mods = ['hd']));
     refused((kept) => kept.boards.push({ mods: ['DT', 'HD'], scores: null, fetchedAt: 1 }));
-    refused((kept) => (kept.avatars[1].userId = kept.avatars[0].userId));
-    refused((kept) => (kept.avatars[0].sha256 = '../x'));
-    refused((kept) => (kept.pictures[0].url = 'https://example.com/a.png'));
-    refused((kept) => kept.pictures.push({ ...kept.pictures[0] }));
+    refused((kept) => (kept.avatars[1]!.userId = kept.avatars[0]!.userId));
+    refused((kept) => (kept.avatars[0]!.sha256 = '../x'));
+    refused((kept) => (kept.pictures[0]!.url = 'https://example.com/a.png'));
+    refused((kept) => kept.pictures.push({ ...kept.pictures[0]! }));
   });
 
   it('holds as many boards and pictures as a project may, and no more', () => {
