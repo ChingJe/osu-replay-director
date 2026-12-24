@@ -86,11 +86,10 @@ before you create the folder.
 
 - A look made from a vertical layout preset, or from a vertical (9:16) project as it looks now, is a
   vertical one: its `layout.json` says `"shape": "vertical"`, and its boxes are places in a frame of
-  1080 × 1920. `playfield` is the box of the osu! playfield,
-  when the layout puts it somewhere else than usual, as **Arc Vertical** and the other built-in
-  vertical ones do. It is 4:3 (give or take a pixel) and for vertical looks only. The play moves with
-  it as the elements do with theirs; if you moved the play yourself, it stays and the line says
-  `Playfield: position and size`.
+  1080 × 1920. `playfield` is the box of the osu! playfield, when the layout puts it somewhere else
+  than usual, as **Arc Vertical** and the other built-in vertical ones do. It is 4:3 (give or take a
+  pixel) and for vertical looks only. The play moves with it as the elements do with theirs; if you
+  moved the play yourself, it stays and the line says `Playfield: position and size`.
 - A horizontal look cannot be put in a vertical project, nor a vertical one in a horizontal project:
   the studio says which videos the look is for. That holds too when you change `shape` in a folder
   that a project follows: the project takes nothing of it until you change it back.
