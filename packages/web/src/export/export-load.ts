@@ -208,9 +208,9 @@ export async function loadPictures(job: {
     for (const each of releases) each();
   };
   try {
-    const avatars = await media.loadWebsite(job.online.avatars, 'profile picture');
+    const avatars = await media.loadWebsite(job.online.avatars);
     releases.push(avatars.release);
-    const others = await media.loadWebsite(job.online.pictures, 'cover or badge');
+    const others = await media.loadWebsite(job.online.pictures);
     releases.push(others.release);
     return {
       release,

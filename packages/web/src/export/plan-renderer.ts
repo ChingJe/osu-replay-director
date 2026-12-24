@@ -51,7 +51,7 @@ import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
 import type { ElementLayers } from '../render/hud/element-layers.ts';
 import { styleDefaultBox } from '../render/hud/hud-styles.ts';
-import { mediaNeeds, mediaSources } from './clip-media.ts';
+import { mediaNeeds, mediaSources, websitePicturesOf } from './clip-media.ts';
 import type { ClipMedia } from './clip-media.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
@@ -127,12 +127,13 @@ export class PlanRenderer {
   /** What the warm-up's search knows of the frames of `planner`. */
   private frameKeys: FrameKeys;
   private readonly setup: PlanRenderSetup;
-  /** The file and looping of each picture and video clip: what its frames are decoded from. */
+  /** What each clip shows of the library and the website: what its frames are decoded from. */
   private mediaOf: ReadonlyMap<string, ClipMedia>;
   /** The skins whose mod icons the clips draw: loaded before a frame is drawn that waits for its media. */
   private iconSkins: ReadonlySet<string>;
   private readonly run: FrameRun;
   private disposed = false;
+  private sceneData: SceneData | null;
   private readonly warmed = new WeakSet<SceneView>();
   readonly warnings: readonly string[];
   /** The boxes of the clips that have none of their own (`PlanInput.resolvedRects`). */
@@ -141,6 +142,7 @@ export class PlanRenderer {
   constructor(setup: PlanRenderSetup, project: PlanProject) {
     this.setup = setup;
     this.scenes = project.scenes;
+    this.sceneData = project.sceneData;
     const game = setup.games.host;
     const { timeline } = project;
     // The looks some clip has, but not those whose file the library lacks: nothing is made of
@@ -317,15 +319,16 @@ export class PlanRenderer {
   }
 
   /** Decodes the frames of the pictures and videos the plans show. */
-  private async prepareMedia(
-    plans: readonly FramePlan[],
-    wait: boolean,
-  ): Promise<void> {
+  private async prepareMedia(plans: readonly FramePlan[], wait: boolean): Promise<void> {
     // A frame never depends on how fast a skin loaded: an export waits for the mod icons.
     if (wait && this.iconSkins.size > 0) await windowModIcons().ready(this.iconSkins);
     const layers = plans.map((plan) => clipLayers(plan.layers));
     await this.prepareStoryboard(layers.flat(), wait);
-    const { files, pictures } = mediaNeeds(this.mediaOf, layers);
+    const { files, pictures } = mediaNeeds(
+      this.mediaOf,
+      layers,
+      websitePicturesOf(this.setup.widgets.sources, this.sceneData),
+    );
     windowAssetMedia().onScreen(files);
     const needs = [...files, ...pictures];
     if (needs.length === 0) return;
@@ -350,6 +353,7 @@ export class PlanRenderer {
     heldScenes?: HeldScenes,
   ): void {
     this.scenes = scenes;
+    this.sceneData = sceneData;
     this.compositor.setScenes(scenes, sceneData, heldScenes);
     this.warmScenes();
   }

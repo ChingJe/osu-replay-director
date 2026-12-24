@@ -11,7 +11,7 @@ import { until } from '../../../test-support/timing.ts';
 import { element, timeline, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { CTX } from '../../core/test/edit-ops-fixtures.ts';
 import { input, planAt } from '../../core/test/edit-plan-fixtures.ts';
-import { mediaNeeds, mediaSources } from '../src/export/clip-media.ts';
+import { mediaNeeds, mediaSources, websitePicturesOf } from '../src/export/clip-media.ts';
 import { ElementLayers } from '../src/render/hud/element-layers.ts';
 import type { AssetMedia } from '../src/render/media/asset-media.ts';
 import { pictureKey } from '../src/render/media/pictures.ts';
@@ -125,7 +125,7 @@ describe('an animated picture in an element of a video', () => {
     const shown: (number | null)[] = [];
     for (const time of times) {
       const plan = clipLayers(planAt(input(value), time).layers);
-      await media.prepare(mediaNeeds(sources, [plan]).pictures);
+      await media.prepare(mediaNeeds(sources, [plan], websitePicturesOf(null, null)).pictures);
       const layer = plan.find((one) => one.kind === 'element')!;
       const { front } = layers.show(layer.look, null, 'auto', STATE, 500, layer.clock);
       shown.push(frameShown(front));
