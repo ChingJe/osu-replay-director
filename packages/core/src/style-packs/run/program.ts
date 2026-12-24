@@ -136,9 +136,9 @@ export interface PackProgram {
   readonly keyframes: ReadonlyMap<string, readonly PropertyStops[]>;
   /** Every value of the play the pack reads, by name. */
   readonly values: readonly string[];
-  /** Whether it reads the play's history (events, `since`, `transition`, `failed`, `follow`). */
   /** Whether the theme's text outline is drawn on the pack's texts. */
   readonly outlined: boolean;
+  /** Whether it reads the play's history (events, `since`, `transition`, `failed`, `follow`). */
   readonly needsPlay: boolean;
   /** The window of a leaderboard that follows the play; null for a pack without `follow`. */
   readonly follow: CompiledFollow | null;

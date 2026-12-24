@@ -1,6 +1,5 @@
-import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
-import { SECONDARY_TEXT } from '../../shared.ts';
+import { SECONDARY_TEXT, onChip } from '../../shared.ts';
 import { ACCENT, fitSize, lengthOf, present } from '../expr.ts';
 import { lookFigures } from '../look-faces.ts';
 import { cardText, label, placed } from '../parts/index.ts';

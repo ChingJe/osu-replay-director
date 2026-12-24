@@ -3,10 +3,9 @@
  * them. What more mods there are than the lines hold two by two is on the last line, drawn smaller.
  */
 
-import { onChip } from '../shared.ts';
 import type { StyleNode } from '../../types.ts';
 import { MODS_TEXT_FLOOR } from '../leaderboard-shared.ts';
-import { ROW_SPEED_TEXT } from '../shared.ts';
+import { ROW_SPEED_TEXT, onChip } from '../shared.ts';
 import { MOD_ICON_HEIGHT, modIconsGroup } from './mod-icons.ts';
 import type { ModBadgeLook } from './mod-icons.ts';
 

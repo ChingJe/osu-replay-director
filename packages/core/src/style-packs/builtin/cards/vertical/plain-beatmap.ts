@@ -1,6 +1,5 @@
-import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
-import { SECONDARY_TEXT } from '../../shared.ts';
+import { SECONDARY_TEXT, onChip } from '../../shared.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';

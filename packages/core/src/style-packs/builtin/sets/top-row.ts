@@ -1,6 +1,5 @@
-import { onChip } from '../shared.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { READY, starPoints } from '../shared.ts';
+import { READY, starPoints, onChip } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { cutAccuracy, cutBpm, cutScore, cutStars } from './cut-top-row.ts';
 import { bracketAccuracy, bracketBpm, bracketScore, bracketStars } from './bracket-top-row.ts';

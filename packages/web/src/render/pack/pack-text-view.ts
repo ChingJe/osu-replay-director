@@ -1,13 +1,5 @@
 /**
- * Draws the text node of a style pack's frame: the glyphs with their shadow, and the effects a
- * text can have round them. A text without a glow or an outline, or with an outline that is
- * `joined`, is one Pixi `Text`, which draws its own shadow. With either otherwise, the text is drawn in layers from the back, as a CSS text would
- * paint them: the shadow, then the glow (a layer per strength), then the outline, then the glyphs
- * over all of them. Every layer is a `Text` with the same font and place, differing in what makes
- * it look as it does, so that no effect changes where the text is or how wide it is.
- *
- * A gradient colour is the glyphs' fill, laid over the box of the text's lines (`colourBox`) in
- * the coordinates of the text's own picture.
+ * Draws a text node of a style pack's frame, in layers where its glow or outline asks for them.
  */
 
 import { CanvasTextMetrics, Container, FillGradient, Text } from 'pixi.js';

@@ -1,7 +1,6 @@
-import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { edgeAgainst } from '../../edge-draw.ts';
-import { SECONDARY_TEXT } from '../../shared.ts';
+import { SECONDARY_TEXT, onChip } from '../../shared.ts';
 import { EDGE_PARAM, withEdgeOption } from '../../switched-edge.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { avatar, modChips, placed } from '../parts/index.ts';

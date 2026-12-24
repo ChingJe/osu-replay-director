@@ -6,10 +6,9 @@
  * light or dark seam where the antialiased edges meet at a fractional position.
  */
 
-import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { inkRect } from '../../paper-draw.ts';
-import { CLEAR } from '../../shared.ts';
+import { CLEAR, onChip } from '../../shared.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
 import { CUT_COLOURS, cutChip, cutEdge } from '../../cut-draw.ts';
 import { RULE_COLOUR, num } from '../expr.ts';

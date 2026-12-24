@@ -6,10 +6,9 @@
  * then drawn smaller as a whole when they do not fit, as on a leaderboard (`mod-icons.ts`).
  */
 
-import { onChip } from '../shared.ts';
 import { STYLE_PACK_LIMITS } from '../../../styles/style-pack-limits.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { OWN_SPEED, READY, SPEED_TEXT, withSpeed } from '../shared.ts';
+import { OWN_SPEED, READY, SPEED_TEXT, withSpeed, onChip } from '../shared.ts';
 import { cutChip, cutPlate } from '../cut-draw.ts';
 import { bracketBadge, bracketMark } from './bracket-mods.ts';
 import { FIT_WIDTH } from './fit.ts';

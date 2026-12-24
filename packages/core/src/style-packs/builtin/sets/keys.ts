@@ -1,6 +1,5 @@
-import { onChip } from '../shared.ts';
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { READABLE_SHRINK } from '../shared.ts';
+import { READABLE_SHRINK, onChip } from '../shared.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import { bracketRow } from './bracket-keys.ts';

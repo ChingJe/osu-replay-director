@@ -1,6 +1,5 @@
-import { onChip } from '../shared.ts';
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { READY } from '../shared.ts';
+import { READY, onChip } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { brackets } from '../bracket-draw.ts';
 import { cutEdge, cutPlate } from '../cut-draw.ts';
@@ -399,7 +398,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
 }
 
 /** `nodes` marked while the combo's plate flashes, where the plate is what flashes. */
-function onFlashingPlate(breakFlash: unknown, nodes: StyleNode[]): StyleNode[] {
+export function onFlashingPlate(breakFlash: unknown, nodes: StyleNode[]): StyleNode[] {
   return breakFlash === 'plate' ? nodes.map((node) => onChip(node, WHILE_FLASHING)) : nodes;
 }
 

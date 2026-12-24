@@ -1,4 +1,3 @@
-import { onChip } from '../shared.ts';
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import {
@@ -21,7 +20,7 @@ import {
 import type { DrawnTrack } from './combo-track-values.ts';
 import {
   BREAK_FLASH,
-  WHILE_FLASHING,
+  onFlashingPlate,
   breakKeyframes,
   burstFrame,
   burstKeyframes,
@@ -150,36 +149,37 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackShape): StyleP
         ...(burst === null ? {} : burstKeyframes(burst)),
       },
       root: [
-        // A plate that flashes in the colour of a break is a chip while it does.
-        ((known: StyleNode) => (breakFlash === 'plate' ? onChip(known, WHILE_FLASHING) : known))({
-          type: 'group',
-          id: 'known',
-          visible: READY,
-          width: 'box.width',
-          height: 'box.height',
-          children: [
-            ...counterBacking(tokens, {
-              side: 'left',
-              width,
-              height,
-              ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
-              ...(rule === undefined ? {} : { rule }),
-            }),
-            // The numbers' shake moves a group of its own: the keyframes set its x from 0.
-            burst === null
-              ? numbers
-              : {
-                  type: 'group',
-                  id: 'shake',
-                  animations: [shakeAnimation(burst)],
-                  children: [numbers],
-                },
-            { type: 'group', id: 'length', visible: LENGTH_KNOWN, children: nodes },
-            ...(burst === null
-              ? []
-              : [burstFrame(burst, { width, height }, tokens.counters.breakColour)]),
-          ],
-        }),
+        ...onFlashingPlate(breakFlash, [
+          {
+            type: 'group',
+            id: 'known',
+            visible: READY,
+            width: 'box.width',
+            height: 'box.height',
+            children: [
+              ...counterBacking(tokens, {
+                side: 'left',
+                width,
+                height,
+                ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
+                ...(rule === undefined ? {} : { rule }),
+              }),
+              // The numbers' shake moves a group of its own: the keyframes set its x from 0.
+              burst === null
+                ? numbers
+                : {
+                    type: 'group',
+                    id: 'shake',
+                    animations: [shakeAnimation(burst)],
+                    children: [numbers],
+                  },
+              { type: 'group', id: 'length', visible: LENGTH_KNOWN, children: nodes },
+              ...(burst === null
+                ? []
+                : [burstFrame(burst, { width, height }, tokens.counters.breakColour)]),
+            ],
+          },
+        ]),
       ],
     },
     { id: 'track', name: 'Combo track' },
