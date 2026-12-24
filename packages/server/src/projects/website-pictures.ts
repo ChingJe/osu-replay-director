@@ -9,6 +9,7 @@ import path from 'node:path';
 import { IMAGE_TYPES, assetEntryName } from '@ord/core';
 import type { ImageType, PictureAnswer } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { requireReachable } from '../fs/reachable.ts';
 import { pictureFileName, removeUnusedPictures } from '../osu-api/pictures.ts';
 import type { PictureStore } from '../osu-api/pictures.ts';
 
@@ -22,6 +23,8 @@ export interface WebsitePictureOptions {
 
 export class WebsitePictures {
   readonly #options: WebsitePictureOptions;
+  /** The last copying or cleaning asked for: each waits for the one before. */
+  #last: Promise<unknown> = Promise.resolve();
 
   constructor(options: WebsitePictureOptions) {
     this.#options = options;
@@ -31,13 +34,23 @@ export class WebsitePictures {
   async keep(urls: readonly string[]): Promise<PictureAnswer[]> {
     await this.#options.refuseWrites?.();
     const had = await this.#options.pictures.download(urls);
-    const folder = this.#options.folder();
-    const answers: PictureAnswer[] = [];
-    for (const [index, url] of urls.entries()) {
-      const told = had[index] ?? null;
-      answers.push(typeof told === 'string' ? await this.#copy(folder, url) : told);
-    }
-    return answers;
+    return this.#inTurn(async () => {
+      const folder = this.#options.folder();
+      // Nothing is made where a library on a drive that was taken out was.
+      await requireReachable(folder, 'The library folder', 'the website data was not kept');
+      const answers: PictureAnswer[] = [];
+      for (const [index, url] of urls.entries()) {
+        const told = had[index] ?? null;
+        answers.push(typeof told === 'string' ? await this.#copy(folder, url) : told);
+      }
+      return answers;
+    });
+  }
+
+  #inTurn<T>(work: () => Promise<T>): Promise<T> {
+    const done = this.#last.then(work);
+    this.#last = done.catch(() => {});
+    return done;
   }
 
   async #copy(folder: string, url: string): Promise<string | null> {
@@ -51,7 +64,10 @@ export class WebsitePictures {
       () => false,
     );
     if (!there) {
-      await mkdir(folder, { recursive: true });
+      // Not with the folders above it: the library is not made anew.
+      await mkdir(folder).catch((error: unknown) => {
+        if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      });
       await writeFileAtomic(file, picture.bytes);
     }
     return picture.sha256;
@@ -70,9 +86,19 @@ export class WebsitePictures {
 
   /**
    * As `PictureStore.prune`, on the library's folder; the days count from the last cleaning that
-   * found the picture named.
+   * found the picture named. Fails, nothing removed, when the library is another one after
+   * `inUse` was read.
    */
   prune(inUse: () => Promise<Iterable<string>>, now = Date.now()): Promise<number> {
-    return removeUnusedPictures(this.#options.folder(), inUse, now, { renew: true });
+    // A copy made between a file's date being read and its removal would be lost.
+    return this.#inTurn(() => {
+      const folder = this.#options.folder();
+      const used = async () => {
+        const names = await inUse();
+        if (this.#options.folder() !== folder) throw new Error('The library folder changed.');
+        return names;
+      };
+      return removeUnusedPictures(folder, used, now, { renew: true });
+    });
   }
 }

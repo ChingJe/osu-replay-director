@@ -3,12 +3,13 @@
  * there while a project or an export names them.
  */
 import { createHash } from 'node:crypto';
-import { mkdir, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, readdir, rename, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectMeta } from '@ord/core';
 import { solidPng } from '../../../test-support/images.ts';
-import { until } from '../../../test-support/timing.ts';
+import { quietFor, settlesWithin, until } from '../../../test-support/timing.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
 import type { OrdRoots } from '../src/ord-url.ts';
 import { ApiCache } from '../src/osu-api/cache.ts';
@@ -49,7 +50,7 @@ function stores() {
     fetch: website.fetch,
   });
   const kept = new WebsitePictures({ folder: () => folder, pictures });
-  return { website, cacheDir, cached, folder, kept };
+  return { website, cacheDir, cached, folder, pictures, kept };
 }
 
 const longAgo = (file: string) => {
@@ -106,6 +107,53 @@ describe('the cleaning of the kept pictures', () => {
     expect(await kept.prune(async () => [], now + 59 * DAY)).toBe(0);
     expect(await kept.prune(async () => [], now + 61 * DAY)).toBe(1);
   });
+
+  it('is over before a picture is copied, so that the copy stays', async () => {
+    const { kept, folder } = stores();
+    await kept.keep([ADDRESS]);
+    await longAgo(path.join(folder, `${SHA256}.png`));
+    let name!: (used: string[]) => void;
+    const pruning = kept.prune(() => new Promise<string[]>((resolve) => (name = resolve)));
+    const keeping = kept.keep([ADDRESS]);
+    expect(await settlesWithin(keeping, 200)).toBe(false);
+    name([]);
+    expect(await pruning).toBe(1);
+    expect(await keeping).toEqual([SHA256]);
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+  });
+
+  it('removes nothing when the library is another one once it was told what is named', async () => {
+    const { folder, pictures } = stores();
+    const other = path.join(root, 'other', 'website-pictures');
+    let at = folder;
+    const kept = new WebsitePictures({ folder: () => at, pictures });
+    await mkdir(folder, { recursive: true });
+    await writeFile(path.join(folder, `${SHA256}.png`), PICTURE);
+    await longAgo(path.join(folder, `${SHA256}.png`));
+    const moved = async () => {
+      at = other;
+      return [];
+    };
+    await expect(kept.prune(moved)).rejects.toThrow('The library folder changed.');
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+  });
+});
+
+describe('a picture to keep while the library is not there', () => {
+  it('is refused as other writes are, and no folder is made where it was', async () => {
+    const { pictures } = stores();
+    const library = path.join(root, 'drive', 'library');
+    const kept = new WebsitePictures({
+      folder: () => path.join(library, 'website-pictures'),
+      pictures,
+    });
+    await expect(kept.keep([ADDRESS])).rejects.toMatchObject({
+      code: 'FOLDER_UNREACHABLE',
+      message:
+        'The library folder cannot be reached; the website data was not kept. Check that its drive is connected, then try again.',
+    });
+    expect(existsSync(path.join(root, 'drive'))).toBe(false);
+  });
 });
 
 describe('the kept pictures when the app starts', () => {
@@ -138,6 +186,8 @@ describe('the kept pictures when the app starts', () => {
       appVersion: '0.0.0-test',
       ...mediaWorkers(),
       encryption: noKeychain,
+      // A link of the library is taken as for this app alone.
+      askLinks: async () => true,
       defaultVideoFolder: path.join(root, 'Videos'),
       fetch: async () => {
         throw new Error('No network in tests.');
@@ -175,6 +225,26 @@ describe('the kept pictures when the app starts', () => {
     services.start({ libraryPerformance: false });
     await until(async () => (await readdir(folder)).length === 3);
     expect(await names(folder)).toEqual(['1', '2', '4']);
+    await services.close();
+  });
+
+  it('are all left while the folder leads into osu!’s own', async () => {
+    const folder = await leftBehind();
+    // A library that leads elsewhere is compared with the osu! folders.
+    const elsewhere = path.join(root, 'elsewhere');
+    await rename(folder, elsewhere);
+    await symlink(elsewhere, folder, 'junction');
+    const { services } = await app();
+    vi.spyOn(services.local.osuFolders, 'look').mockResolvedValueOnce({
+      own: { folder, places: ['websitePictures'] },
+      inside: false,
+      outward: [],
+    });
+    await services.libraryLocation.osuFoldersChanged();
+    services.start({ libraryPerformance: false });
+    await services.local.idle();
+    await quietFor(300);
+    expect(await names(folder)).toEqual(['1', '2', '3', '4']);
     await services.close();
   });
 
