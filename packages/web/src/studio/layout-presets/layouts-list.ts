@@ -40,7 +40,6 @@ interface Row {
 
 function rowOf({ current, shape }: LayoutListSource, row: Row): HTMLElement {
   const isCurrent = row.id === current?.id;
-  const presetShape = shapeOfLayoutPreset(row.preset);
   const button = el(
     'button',
     {
@@ -53,21 +52,18 @@ function rowOf({ current, shape }: LayoutListSource, row: Row): HTMLElement {
       },
     },
     [
-      layoutThumb(row.preset.parts.tracks, presetShape),
+      layoutThumb(row.preset.parts.tracks, shape),
       el('span', { class: 'studio-layout-preset__text' }, [
         el('span', { class: 'studio-layout-preset__name' }, [
           row.name,
           isCurrent && current?.modified === true
             ? el('span', { class: 'studio-modified-badge', text: 'Modified' })
             : null,
-          row.id === selectedLayoutPreset(presetShape)?.id ? startMark(presetShape) : null,
+          row.id === selectedLayoutPreset(shape)?.id ? startMark(shape) : null,
         ]),
         row.description === undefined
           ? null
           : el('span', { class: 'studio-layout-preset__desc', text: row.description }),
-        presetShape === shape
-          ? null
-          : el('span', { class: 'studio-layout-preset__desc', text: 'Shrinks to 56%' }),
       ]),
     ],
   );
@@ -76,8 +72,8 @@ function rowOf({ current, shape }: LayoutListSource, row: Row): HTMLElement {
   return el('div', { class: 'studio-layout-preset-row' }, [button, row.menu]);
 }
 
-function builtinRows(source: LayoutListSource, shape: FrameShape): HTMLElement[] {
-  return BUILTIN_LAYOUT_PRESETS.filter((preset) => shapeOfLayoutPreset(preset) === shape).map(
+function builtinRows(source: LayoutListSource): HTMLElement[] {
+  return BUILTIN_LAYOUT_PRESETS.filter((preset) => shapeOfLayoutPreset(preset) === source.shape).map(
     (preset) =>
       rowOf(source, {
         id: preset.id,
@@ -89,9 +85,9 @@ function builtinRows(source: LayoutListSource, shape: FrameShape): HTMLElement[]
   );
 }
 
-function ownRows(source: LayoutListSource, shape: FrameShape): HTMLElement[] {
+function ownRows(source: LayoutListSource): HTMLElement[] {
   return source.presets
-    .filter((stored) => shapeOfLayoutPreset(stored.layoutPreset) === shape)
+    .filter((stored) => shapeOfLayoutPreset(stored.layoutPreset) === source.shape)
     .map((stored) => {
       const { manifest } = stored.layoutPreset;
       const by = manifest.author === '' ? '' : ` · by ${manifest.author}`;
@@ -133,45 +129,14 @@ function endOf(source: LayoutListSource, empty: boolean): HTMLElement[] {
 }
 
 export function layoutList(source: LayoutListSource): HTMLElement[] {
-  const { bins, shape } = source;
-  if (shape === 'horizontal') {
-    const builtins = builtinRows(source, shape);
-    const mine = [...ownRows(source, shape), ...newerPresetRows(source.newer)];
-    return [
-      ...bin(bins, { id: 'layouts-builtin', title: 'Built-in', count: builtins.length }, builtins),
-      ...bin(bins, { id: 'layouts-mine', title: 'Mine', count: mine.length }, [
-        ...mine,
-        ...endOf(source, mine.length === 0),
-      ]),
-    ];
-  }
-  const vertical = [
-    ...builtinRows(source, 'vertical'),
-    ...ownRows(source, 'vertical'),
-    ...newerPresetRows(source.newer),
-  ];
-  const horizontal = [...builtinRows(source, 'horizontal'), ...ownRows(source, 'horizontal')];
+  const { bins } = source;
+  const builtins = builtinRows(source);
+  const mine = [...ownRows(source), ...newerPresetRows(source.newer)];
   return [
-    ...bin(bins, { id: 'layouts-vertical', title: 'Vertical', count: vertical.length }, [
-      ...vertical,
-      ...endOf(source, vertical.length === 0),
+    ...bin(bins, { id: 'layouts-builtin', title: 'Built-in', count: builtins.length }, builtins),
+    ...bin(bins, { id: 'layouts-mine', title: 'Mine', count: mine.length }, [
+      ...mine,
+      ...endOf(source, mine.length === 0),
     ]),
-    ...bin(
-      bins,
-      { id: 'layouts-horizontal', title: 'Horizontal', count: horizontal.length },
-      horizontal,
-    ),
   ];
-}
-
-export function elsewhereNote(
-  presets: readonly StoredLayoutPreset[],
-  shape: FrameShape,
-): HTMLElement[] {
-  if (shape === 'vertical') return [];
-  const all = [...BUILTIN_LAYOUT_PRESETS, ...presets.map(({ layoutPreset }) => layoutPreset)];
-  const count = all.filter((preset) => shapeOfLayoutPreset(preset) === 'vertical').length;
-  if (count === 0) return [];
-  const text = `${count} vertical layouts are in 9:16 projects`;
-  return [el('p', { class: 'studio-empty', text, attrs: { 'data-studio': 'vertical-layouts' } })];
 }

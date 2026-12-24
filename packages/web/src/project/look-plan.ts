@@ -208,7 +208,8 @@ export function shapeOfShown(state: StyleFolderState): Pick<LayoutPreset, 'shape
 
 /** Why the version shown cannot be put in a project of `timeline`; null when it can. */
 export function lookMisfit(state: StyleFolderState, timeline: FitInto['timeline']): string | null {
-  return state.kind === 'look' ? misfitOf(shapeOfShown(state), timeline) : null;
+  if (state.kind !== 'look' || isShrunkFor(shapeOfShown(state), timeline)) return null;
+  return misfitOf(shapeOfShown(state), timeline);
 }
 
 /** Reads the skins that say how the look is made smaller; null when it is not, or nothing reads them. */

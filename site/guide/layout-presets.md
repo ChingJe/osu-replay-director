@@ -59,14 +59,11 @@ put back to what its new style starts with. The cards' times, cuts and places st
 
 ### Vertical projects
 
-A layout preset is made for one shape of video: that of the project it was saved from.
+A layout preset is made for one shape of video: that of the project it was saved from. The
+**Layouts** tab of a project lists those of its own shape alone, under **Built-in** and **Mine**.
 
-- In a **vertical** (9:16) project the **Layouts** tab has two groups. **Vertical** holds the layout
-  presets made for it, which are applied as they are. **Horizontal** holds the others, marked
-  **Shrinks to 56%**: applying one puts the whole horizontal picture, smaller, in the middle of the
-  frame. A blurred background fills the rest, with the song and the difficulty above the picture and
-  the player and the mods below it; these are ordinary clips you can change or delete. The message
-  that appears has an **Undo**, and the layout preset's own file does not change.
+- A layout preset of the other shape cannot be applied. You can still import one: it is kept for
+  projects of its shape, and the dialog says which those are.
 - The built-in ones made for vertical videos have the song and the player at the top, the
   playfield under them, and then the hit error, the combo, the pp, the accuracy and your place on
   the leaderboard, with a beatmap card and a results card of the same look. A column on the left
@@ -100,17 +97,6 @@ A layout preset is made for one shape of video: that of the project it was saved
     the same option puts a dark plate behind the lines.
   - **Facet Vertical**: plates with cut corners either side of the player's picture, and the grade in a
     diamond on the results card.
-- When the style of a card or an element has a vertical version (see
-  [Style packs](/guide/style-packs)), it is drawn in that instead of being made smaller: a card
-  fills the frame, and an element goes to the place its vertical style has. An element whose vertical
-  style has its place over the picture, like the hit error and the keys of the built-in looks, stays
-  in the picture as it was.
-- In a **horizontal** project vertical layout presets cannot be applied. They are not listed; the
-  last line of the tab says how many there are. You can still import one: it is kept for your 9:16
-  projects.
-- **Save to layout preset** in a vertical project made with a horizontal layout preset asks for a
-  name and saves a new, vertical one, which puts the same picture in the middle of another vertical
-  project.
 
 ## New projects
 
@@ -158,8 +144,7 @@ An element drawn from the skin you saved the layout preset with takes the skin o
 another skin keeps it. The video opens and ends as it does with a built-in vertical layout preset.
 
 While **Follow the last applied layout preset** is on, applying a vertical layout preset to a 9:16
-project chooses it here. A horizontal one, which is made smaller there, changes neither list. In a 9:16
-project the **Layouts** tab marks the one chosen with an icon.
+project chooses it here. In a 9:16 project the **Layouts** tab marks the one chosen with an icon.
 
 When the layout preset you chose was deleted, cannot be read or is horizontal by now, the vertical form
 of the project's look is offered instead, and a notice says so.

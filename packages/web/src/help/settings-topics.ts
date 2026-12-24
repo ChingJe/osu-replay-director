@@ -176,7 +176,7 @@ export const SETTINGS_TOPICS: readonly HelpTopic[] = [
     [
       'The first choice when 9:16 or “Make vertical version…” asks what a vertical version starts from. “The look of the 16:9 project” is the vertical form of the project’s built-in layout preset (Arc Vertical when it has none). The list also has the built-in vertical layout presets and your own vertical ones. A vertical version you already have keeps its own look.',
       'One of your own gives its places, styles and colours. The skin and look of the play, the player’s name and picture, the sound and the cut come from the 16:9 version, and the video opens and ends as with a built-in one.',
-      '“Follow the last applied layout preset” sets this list too, when you apply a vertical layout preset to a 9:16 project. Applying a horizontal one there, which makes it smaller, changes neither list.',
+      '“Follow the last applied layout preset” sets this list too, when you apply a vertical layout preset to a 9:16 project.',
       'A layout preset that was deleted, cannot be read or is horizontal by now shows as “The look of the 16:9 project” here, and the next vertical version starts from that.',
     ],
     ['vertical', '9:16', 'layout preset', 'template', 'start', 'shorts', 'tiktok', 'reels'],

@@ -141,7 +141,6 @@ function setup(
     state,
     bins: { isOpen: () => true, setOpen: () => {} },
     skinPictures: () => Promise.reject(new Error('no skins in this test')),
-    statusChanged: () => {},
     layoutPresets,
     prefs: () => prefs,
     applyPrefs: () => {},

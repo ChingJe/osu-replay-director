@@ -314,7 +314,6 @@ describe('what is changed after a vertical version is made', () => {
     const state = new StudioState(project, () => editContext(PASSED));
     const apply = new LayoutsApply({
       state,
-      fitter,
       prefs: () => DEFAULT_PREFS,
       applyPrefs: () => {},
       toast: () => {},

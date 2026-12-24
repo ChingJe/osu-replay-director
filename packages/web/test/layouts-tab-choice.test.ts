@@ -102,7 +102,6 @@ function tab(): { actions: Actions; toast: ReturnType<typeof vi.fn> } {
     state: newState(loadProject('replay:1', SCENES, projectMemory())),
     bins: { isOpen: () => true, setOpen: () => {} },
     skinPictures: () => Promise.reject(new Error('no skins in this test')),
-    statusChanged: () => {},
     layoutPresets: library,
     prefs: () => DEFAULT_PREFS,
     applyPrefs: () => {},

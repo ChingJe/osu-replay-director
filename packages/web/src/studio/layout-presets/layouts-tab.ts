@@ -70,7 +70,7 @@ import { modifiedBox, unavailableBox } from './layouts-modified.ts';
 import { LayoutsApply } from './layouts-apply.ts';
 import { LayoutsLook } from './layouts-look.ts';
 import { LookFolders } from './look-folders.ts';
-import { elsewhereNote, layoutList } from './layouts-list.ts';
+import { layoutList } from './layouts-list.ts';
 
 /**
  * The parts `chosen` of `offered`, as they are over the layout preset that is replaced (`over`). A
@@ -103,7 +103,6 @@ export interface LayoutsTabConfig {
   readonly skinPictures: LoadSkinPictures;
   /** The tab's content is stale (the layout presets or the skins were read again). */
   changed(): void;
-  statusChanged(): void;
 }
 
 export class LayoutsTab {
@@ -129,10 +128,7 @@ export class LayoutsTab {
       prefs: () => config.prefs(),
       skins,
       fitter,
-      changed: () => {
-        config.changed();
-        config.statusChanged();
-      },
+      changed: () => config.changed(),
     });
     this.applying = new LayoutsApply({
       state: config.state,
@@ -140,7 +136,6 @@ export class LayoutsTab {
       applyPrefs: (next) => config.applyPrefs(next),
       toast: config.toast,
       skins,
-      fitter,
     });
     this.stopLayoutPresets = config.layoutPresets.subscribe(() => config.changed());
     // The row that new projects start from carries a mark: drawn again when it changes.
@@ -246,7 +241,6 @@ export class LayoutsTab {
         pickFile: () => void this.pickFile(),
       }),
       ...this.folders.render(),
-      ...elsewhereNote(layoutPresets.layoutPresets, shapeOf(state.project.timeline)),
     ];
   }
 
@@ -323,14 +317,7 @@ export class LayoutsTab {
       const later = ` · ${fallbacks} element${fallbacks === 1 ? '' : 's'} in a style that comes later, shown in the default style for now`;
       this.applying.tellWhole(name, applied, fallbacks === 0 ? '' : later);
     };
-    if (this.applying.isReady(preset)) {
-      put();
-      return;
-    }
-    const work = new LaterEdit(this.config.state);
-    void this.applying.whenReady(preset, work, name).then((ready) => {
-      if (ready) put();
-    });
+    put();
   }
 
   /** The dialog that applies some of the parts of `stored` to the project. */
@@ -341,7 +328,7 @@ export class LayoutsTab {
       const chosen = layoutPresetWithParts(layoutPreset, parts);
       const work = new LaterEdit(this.config.state);
       void this.readSkins().then(async () => {
-        if (!(await this.applying.whenReady(chosen, work, name))) return;
+        if (!(await this.applying.whenReady(work, name))) return;
         // Every part: the project is then made with it; some: it keeps the one it had.
         // The theme of a version 1 file is no part to choose: the parts the user can tick are these.
         const whole =
@@ -370,7 +357,7 @@ export class LayoutsTab {
     const { layoutPreset } = stored;
     const { name } = layoutPreset.manifest;
     const done = imported === null ? undefined : 'imported';
-    if (!(await this.applying.whenReady(layoutPreset, work, name, done))) return;
+    if (!(await this.applying.whenReady(work, name, done))) return;
     const id = layoutPresetKey(stored.id);
     const applied = this.applying.put(layoutPreset, id, `Apply ${name}`);
     if (applied === null) return;
@@ -492,14 +479,9 @@ export class LayoutsTab {
 
   /**
    * Saves the look in place of the parts `stored` has, in one click (the whole time line, as it
-   * is now). A built-in layout preset cannot be written to: saving then asks for a name; so it does
-   * for one of the other shape than the project, which keeps its shape.
+   * is now). A built-in layout preset cannot be written to: saving then asks for a name.
    */
   private async saveTo(stored: StoredLayoutPreset): Promise<void> {
-    if (shapeOfLayoutPreset(stored.layoutPreset) !== shapeOf(this.config.state.project.timeline)) {
-      await this.saveAsNew();
-      return;
-    }
     try {
       const work = new LaterEdit(this.config.state);
       await this.skinsRead;
@@ -621,7 +603,7 @@ export class LayoutsTab {
       await this.config.layoutPresets.refresh();
       if (stored === null) {
         const { name } = layoutPreset.manifest;
-        if (!(await this.applying.whenReady(layoutPreset, work, name))) return;
+        if (!(await this.applying.whenReady(work, name))) return;
         const applied = this.applying.put(layoutPreset, null, `Apply parts of ${name}`);
         if (applied !== null) this.applying.tellParts(name, choice.parts.length, applied);
         return;
@@ -629,7 +611,8 @@ export class LayoutsTab {
       if (choice.apply) await this.applyLayoutPreset(stored, true, work);
       else {
         const elsewhere = misfitOf(layoutPreset, this.config.state.project.timeline) !== null;
-        const where = elsewhere ? ' · it is listed in 9:16 projects' : '';
+        const videos = shapeOfLayoutPreset(layoutPreset) === 'vertical' ? '9:16' : '16:9';
+        const where = elsewhere ? ` · it is listed in ${videos} projects` : '';
         this.config.toast(`Imported ${stored.layoutPreset.manifest.name}${where}`, 'success');
       }
     } catch (error) {

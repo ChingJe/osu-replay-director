@@ -48,9 +48,11 @@ export function misfitOf(
   preset: Pick<LayoutPreset, 'shape'>,
   timeline: Readonly<Pick<EditTimeline, 'shape'>>,
 ): string | null {
-  return shapeOfLayoutPreset(preset) === 'vertical' && shapeOf(timeline) === 'horizontal'
+  const shape = shapeOfLayoutPreset(preset);
+  if (shape === shapeOf(timeline)) return null;
+  return shape === 'vertical'
     ? 'This layout preset is for vertical (9:16) videos, and this project is horizontal.'
-    : null;
+    : 'This layout preset is for horizontal (16:9) videos, and this project is vertical.';
 }
 
 /** Null when its skins were not prepared: nothing of the look can be put in the project then. */

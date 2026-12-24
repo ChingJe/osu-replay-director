@@ -42,7 +42,6 @@ async function panel(shape: FrameShape = 'horizontal'): Promise<FakeElement[]> {
     toast: () => {},
     skinPictures: () => Promise.reject(new Error('no skins in this test')),
     changed: () => {},
-    statusChanged: () => {},
   });
   await library.refresh();
   return tab.render() as unknown as FakeElement[];
@@ -87,7 +86,7 @@ const own = (id: string, shape: FrameShape) => ({
 
 it.each([
   ['horizontal', 'layouts-mine', 'Mine 1'],
-  ['vertical', 'layouts-vertical', 'Mine 2'],
+  ['vertical', 'layouts-mine', 'Mine 2'],
 ] as const)(
   'puts them after the user’s own of the project’s shape: %s, in %s',
   async (shape, group, last) => {
@@ -117,13 +116,16 @@ it.each([
   },
 );
 
-it('does not call a group empty that has only such ones, nor the vertical one, which has a built-in', async () => {
-  expect(said(await panel())).toHaveLength(1);
-  expect(said(await panel('vertical'), 'layouts-vertical')).toEqual([]);
+it('does not call a group empty that has only such ones, whatever the project’s shape', async () => {
+  for (const shape of ['horizontal', 'vertical'] as const) {
+    expect(said(await panel(shape)), shape).toHaveLength(1);
+  }
   answers['layoutPresets.listNewer'] = { ok: true, value: [{ id: 'a1', name: 'Channel look' }] };
-  expect(said(await panel())).toEqual([]);
-  expect(said(await panel('vertical'), 'layouts-vertical')).toEqual([]);
+  for (const shape of ['horizontal', 'vertical'] as const) {
+    expect(said(await panel(shape)), shape).toEqual([]);
+  }
 });
+
 
 it('lists the others all the same when they cannot be told', async () => {
   const error = { code: 'INTERNAL', message: 'EIO: i/o error, read' };

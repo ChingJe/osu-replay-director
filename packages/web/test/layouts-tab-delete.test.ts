@@ -93,7 +93,6 @@ function setup(script: Partial<Script>, refresh?: () => Promise<void>) {
     state: newState(loadProject('replay:1', SCENES, projectMemory())),
     bins: { isOpen: () => true, setOpen: () => {} },
     skinPictures: () => Promise.reject(new Error('no skins in this test')),
-    statusChanged: () => {},
     layoutPresets,
     prefs: () => DEFAULT_PREFS,
     applyPrefs: () => {},

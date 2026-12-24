@@ -573,7 +573,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     prefs: () => config.prefs(),
     applyPrefs: (next) => config.applyPrefs(next),
     toast: (message, kind) => config.toast(message, kind),
-    statusChanged: () => hooks.updateStatus(),
     skinPictures,
   });
 

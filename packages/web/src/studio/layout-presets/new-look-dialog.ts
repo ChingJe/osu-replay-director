@@ -68,7 +68,10 @@ export function startOptions(
 ): { value: string; label: string }[] {
   const fitting = <T>(entries: readonly T[], presetOf: (entry: T) => Pick<LayoutPreset, 'shape'>) =>
     entries
-      .filter((entry) => misfitOf(presetOf(entry), timeline) === null)
+      .filter(
+        (entry) =>
+          misfitOf(presetOf(entry), timeline) === null || isShrunkFor(presetOf(entry), timeline),
+      )
       .toSorted(
         (a, b) =>
           Number(isShrunkFor(presetOf(a), timeline)) - Number(isShrunkFor(presetOf(b), timeline)),
