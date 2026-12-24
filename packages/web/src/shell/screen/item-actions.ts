@@ -36,7 +36,7 @@ export interface ItemActionsOptions {
   openInStudio(replay: IndexedReplay): void;
   /** The vertical version the replay opens with; null when it has none, or it is not known yet. */
   verticalVersion(replay: IndexedReplay): string | null;
-  /** Opens the vertical version `id` in the studio; null: asks there what a new one starts from. */
+  /** Opens the vertical version `id` in the studio; null: makes it there. */
   openVertical(replay: IndexedReplay, id: string | null): void;
   onError(error: unknown): void;
 }
