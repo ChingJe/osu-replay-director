@@ -72,7 +72,7 @@ function elementsChange(
   const old = new Map(before.map((element) => [element.id, element]));
   const ids = new Set(after.map((element) => element.id));
   const made = (id: string, element: unknown): boolean =>
-    memory.has(`${part}:layer:${id}`, element);
+    memory.has(`${part}:layer:${id}`, () => element);
   const added = after.filter((e) => !old.has(e.id) && !made(e.id, e)).length;
   const removed = before.filter((e) => !ids.has(e.id) && !made(e.id, null)).length;
   const changed = after.filter((element) => {
@@ -139,7 +139,7 @@ function compare(
     content: unknown,
     key = `${part}:${label}`,
   ): void => {
-    if (!memory.has(key, content)) changes.push({ part, label, from: '', to: 'changed' });
+    if (!memory.has(key, () => content)) changes.push({ part, label, from: '', to: 'changed' });
   };
   const push = (
     part: LayoutPresetPart,
@@ -148,7 +148,7 @@ function compare(
     to: unknown,
     key = `${part}:${label}`,
   ): void => {
-    if (sameData(from, to) || memory.has(key, to)) return;
+    if (sameData(from, to) || memory.has(key, () => to)) return;
     changes.push({ part, label, from: words(from), to: words(to) });
   };
   const styleName = (id: string): string => registry.get(id)?.name ?? id;
@@ -178,8 +178,8 @@ function compare(
         const options = (): Record<string, unknown> =>
           ownOptions(completed(after) as Record<string, unknown>, after.styleId, registry);
         if (before.styleId !== after.styleId) {
-          const styleMade = memory.has(key('style'), after.styleId);
-          const optionsMade = memory.has(key('options'), options());
+          const styleMade = memory.has(key('style'), () => after.styleId);
+          const optionsMade = memory.has(key('options'), options);
           if (!styleMade) {
             const [from, to] = [styleName(before.styleId), styleName(after.styleId)];
             changes.push({ part: 'scenes', label, from, to });

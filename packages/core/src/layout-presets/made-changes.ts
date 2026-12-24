@@ -7,10 +7,10 @@ import { hashOf } from '../style-packs/run/text-functions.ts';
 
 export type MadeChanges = Readonly<Record<string, string | readonly string[]>>;
 
-/** Asked only of an item that differs from the layout preset's. */
+/** Asked only of an item that differs from the layout preset's; the content is made only if needed. */
 export interface MadeMemory {
   /** Whether `content` is what item `key` had when the project was made. */
-  has(key: string, content: unknown): boolean;
+  has(key: string, content: () => unknown): boolean;
   /** Whether the ids of `ids` known then are still in the order they had. */
   hasOrder(key: string, ids: readonly string[]): boolean;
 }
@@ -39,7 +39,11 @@ export function digestOf(content: unknown): string {
 export function madeMemory(made: MadeChanges | null | undefined): MadeMemory {
   const of = (key: string) => (made && Object.hasOwn(made, key) ? made[key] : undefined);
   return {
-    has: (key, content) => of(key) === digestOf(content),
+    has: (key, content) => {
+      // Asked on every redraw of a drag: a project with no record pays for no digest.
+      const then = of(key);
+      return then !== undefined && then === digestOf(content());
+    },
     hasOrder: (key, ids) => {
       const then = of(key);
       if (!Array.isArray(then)) return false;
@@ -57,7 +61,7 @@ export function recordingMemory(): { memory: MadeMemory; made: MadeChanges } {
     made,
     memory: {
       has: (key, content) => {
-        made[key] = digestOf(content);
+        made[key] = digestOf(content());
         return false;
       },
       hasOrder: (key, ids) => {

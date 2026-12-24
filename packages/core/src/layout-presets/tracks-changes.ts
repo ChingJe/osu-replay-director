@@ -216,7 +216,7 @@ export function tracksChange(
     ),
   );
   const made = (id: string, track: SavedTrack | null): boolean =>
-    memory.has(`tracks:track:${id}`, track && trackContent(track, now, context.styles));
+    memory.has(`tracks:track:${id}`, () => track && trackContent(track, now, context.styles));
   let changed = 0;
   let added = 0;
   for (const [id, track] of after) {
@@ -228,7 +228,7 @@ export function tracksChange(
   // The playfield keeps its clips' look in its place.
   const place = placeOf(now, 'playfield')?.transform;
   if (!sameData(placeOf(saved, 'playfield')?.transform, place)) {
-    if (!memory.has('tracks:playfield', place ?? null)) changed++;
+    if (!memory.has('tracks:playfield', () => place ?? null)) changed++;
   }
   const removed = [...before.keys()].filter((id) => !after.has(id) && !made(id, null)).length;
   const common = (list: Iterable<string>, other: Map<string, SavedTrack>): string[] =>
