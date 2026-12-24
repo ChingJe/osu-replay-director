@@ -535,7 +535,8 @@ export function blocksDrawing(shape: VerticalBlocks): VerticalDrawing {
         'A strip of blocks: the star rating, the title of the song and the name of the difficulty.',
       playerInfo:
         'A framed square profile picture between the name on one side and the global rank and the mods on the other.',
-      combo: 'The combo in large figures on a block, and on one under it the highest so far while that is higher.',
+      combo:
+        'The combo in large figures on a block, and on one under it the highest so far while that is higher.',
       pp: 'The pp so far on a block in the accent, the pp as a full combo from here on under it.',
       leaderboard:
         'The place of the play on the leaderboard on a block, how far the next place is over who holds it on another.',

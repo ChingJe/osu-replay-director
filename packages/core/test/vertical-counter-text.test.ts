@@ -202,7 +202,8 @@ describe.each(LOOKS)('the sizes of the vertical counters of %s in its own fonts'
       const manifest = counterOf(look, type);
       for (const values of [alone(9999), both(1111), both(8888), both(9998)]) {
         const frame = frameOf(look, type, values, { labels });
-        for (const [id, { size }] of written(frame)) expect(size, `${id}`).toBeGreaterThanOrEqual(26);
+        for (const [id, { size }] of written(frame))
+          expect(size, `${id}`).toBeGreaterThanOrEqual(26);
         expect(checkTextBoxes(frame, manifest.box, measurer).violations).toEqual([]);
       }
       const huge = type === 'combo' ? combo(12, 99_999) : pp(99_999, 99_999);

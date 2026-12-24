@@ -505,7 +505,8 @@ export function cutDrawing(shape: VerticalCut): VerticalDrawing {
         'The title of the song on a cut plate, its star rating and the name of the difficulty on another under it.',
       playerInfo:
         'A profile picture in a cut frame, the name, the mods and the global rank on cut plates beside it.',
-      combo: 'The combo on a cut plate, the highest so far on its raised foot while that is higher.',
+      combo:
+        'The combo on a cut plate, the highest so far on its raised foot while that is higher.',
       pp: 'The pp so far on a cut plate, the pp as a full combo from here on on its raised foot.',
       leaderboard:
         'The place of the play on the leaderboard, how far the next place is and who holds it, on a cut plate.',
