@@ -1,6 +1,7 @@
 /** Small parts the property panel is made of: headings, notes, buttons and name-value rows. */
 
 import { el } from '../../dom.ts';
+import { tipWhenClipped } from '../../ui/clipped-tip.ts';
 
 /** A section heading. */
 export function section(text: string): HTMLElement {
@@ -71,6 +72,15 @@ export function button(
 /** A row of buttons. */
 export function actions(...buttons: HTMLElement[]): HTMLElement {
   return el('div', { class: 'studio-actions' }, buttons);
+}
+
+/** An `infoRow` labelled with a name the user gave: one line, the whole name its tip when cut. */
+export function namedInfoRow(name: string, value: string): HTMLElement {
+  const row = infoRow(name, value);
+  const label = row.querySelector<HTMLElement>('.studio-row__label')!;
+  label.classList.add('studio-row__label--named');
+  tipWhenClipped(label);
+  return row;
 }
 
 /** A row that shows a value and cannot change it: `label` then `value`. */

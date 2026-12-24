@@ -98,10 +98,13 @@
   min-width: 40px;
 }
 .studio-row__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  overflow-wrap: break-word;
   color: var(--color-text-2);
+}
+.studio-row__mixed {
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
 }
 /* A label that has help (shown on hover) is underlined with dots, as the hint that it has. */
 .studio-row__label--help {
@@ -484,10 +487,9 @@
   align-items: center;
   min-width: 0;
 }
-/* `Theme numbers` is 98 px wide: it may run into the gap before its control rather than be cut. */
+/* `Theme numbers` is 98 px wide: it may run into the gap before its control rather than wrap. */
 .studio-row--theme .studio-row__label {
-  overflow: visible;
-  text-overflow: clip;
+  white-space: nowrap;
 }
 .studio-row--theme-under .studio-row__label {
   padding-left: 8px;

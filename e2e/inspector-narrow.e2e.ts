@@ -20,6 +20,7 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { clickClip } from './studio-elements.ts';
+import { saveShot } from './shots.ts';
 import { setInspectorWidth } from './theme-section.ts';
 import { calendarNow } from './timing.ts';
 
@@ -149,6 +150,111 @@ async function cutOptions(): Promise<string[]> {
   );
 }
 
+/** The name of every option of the built-in styles. */
+const OPTION_NAMES = [
+  ...new Set(BUILTIN_STYLES.styles.flatMap((style) => style.options.map((spec) => spec.label))),
+];
+
+type Added = Extract<VideoClip, { kind: 'element' }>['type'];
+
+/** Adds a `type` element and draws it in a built-in style that has the option `name`. */
+async function showOption(type: Added, name: string): Promise<void> {
+  const style = BUILTIN_STYLES.styles.find(
+    (one) => one.type === type && one.options.some((spec) => spec.label === name),
+  );
+  expect(style, `a ${type} style with the option ${name}`).toBeDefined();
+  const add = { op: 'addElement' as const, type, at: 0 };
+  expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), add)).toBeNull();
+  const clip = (
+    await savedWhen(page, (t) => elementsOf(t, type).length > 0).then((t) => elementsOf(t, type))
+  ).at(-1)!;
+  await clickClip(page, clip.id);
+  const change = { op: 'setLook' as const, clips: [clip.id], styleId: style!.id };
+  expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), change)).toBeNull();
+  await waitForInspector(page, [clip.id]);
+}
+
+function elementsOf(timeline: EditTimeline, type: Added): VideoClip[] {
+  return timeline.video
+    .flatMap((track) => track.clips)
+    .filter((clip) => clip.kind === 'element' && clip.type === type);
+}
+
+/** The row of the inspector that is labelled `name`, scrolled into view. */
+async function rowNamed(name: string): Promise<void> {
+  await page
+    .locator('[data-studio="inspector"] .studio-row', { hasText: name })
+    .first()
+    .evaluate((row) => row.scrollIntoView({ block: 'center' }));
+}
+
+/** A row of a panel to give other names: by default a switch row of a style's options. */
+interface RowSite {
+  readonly panel: string;
+  readonly row: string;
+}
+
+const OPTION_ROW: RowSite = {
+  panel: '[data-studio="inspector"]',
+  row: '.studio-row[data-prop^="option:"]:has(.switch)',
+};
+
+/**
+ * A real row given each of `names` in turn: the names that are not shown whole, are over a
+ * control of the row or make it wider than the panel, and how high the label and the row are.
+ */
+async function rowsNamed(names: readonly string[], site: RowSite = OPTION_ROW) {
+  return page.$eval(
+    site.panel,
+    (panel, { all, selector }) => {
+      const real = panel.querySelector(selector)!;
+      const row = real.cloneNode(true) as HTMLElement;
+      real.after(row);
+      const label = row.querySelector<HTMLElement>('.studio-row__label')!;
+      const edge = panel.getBoundingClientRect().left + panel.clientLeft + panel.clientWidth;
+      const cut: string[] = [];
+      const heights: Record<string, { label: number; row: number }> = {};
+      for (const name of all) {
+        label.firstChild!.textContent = name;
+        const text = document.createRange();
+        text.selectNode(label.firstChild!);
+        const box = label.getBoundingClientRect();
+        const shown = [...text.getClientRects()].every(
+          (line) => line.right <= box.right + 0.5 && line.bottom <= box.bottom + 0.5,
+        );
+        const parts = [...row.children].map((part) => part.getBoundingClientRect());
+        const past = Math.max(...parts.map((part) => part.right - edge));
+        const over = [...row.children].some((part) => {
+          const other = part.getBoundingClientRect();
+          return (
+            part !== label &&
+            other.left < box.right - 0.5 &&
+            other.right > box.left + 0.5 &&
+            other.top < box.bottom - 0.5 &&
+            other.bottom > box.top + 0.5
+          );
+        });
+        if (!shown || over || label.scrollWidth > label.clientWidth || past > 0.5) cut.push(name);
+        heights[name] = { label: box.height, row: row.getBoundingClientRect().height };
+      }
+      row.remove();
+      return { cut, heights };
+    },
+    { all: names, selector: site.row },
+  );
+}
+
+/** A real row of `site` shows a name of two lines whole, beside or under its controls. */
+async function showsTwoLines(site: RowSite, name: string): Promise<void> {
+  const { cut, heights } = await rowsNamed(['Name', name], site);
+  expect(cut, site.row).toEqual([]);
+  expect(heights[name]!.label, site.row).toBeGreaterThan(1.5 * heights['Name']!.label);
+  expect(heights[name]!.row, site.row).toBeGreaterThanOrEqual(heights[name]!.label);
+}
+
+/** Longer than a whole line of the narrowest panel, for the rows whose label has all of it. */
+const TWO_LINE_SENTENCE = 'Dim the part of the graph that the play has not yet reached at all';
+
 /** Drags the inspector to its narrowest and waits until it is marked narrow. */
 async function narrowest(): Promise<void> {
   await setInspectorWidth(page, NARROWEST);
@@ -220,10 +326,62 @@ describe('the inspector at its narrowest width', () => {
     expect(wide).toEqual({});
   });
 
+  it('shows every option name of the built-in styles whole, on a second line when long', async () => {
+    await setInspectorWidth(page, 300);
+    await showOption('playerInfo', 'Shake on a miss');
+    for (const width of [200, NARROWEST, 300]) {
+      await setInspectorWidth(page, width);
+      const { cut, heights } = await rowsNamed(OPTION_NAMES);
+      expect(cut, `at ${width}`).toEqual([]);
+      const one = heights['Name']!;
+      const two = heights['Shake on a miss']!;
+      expect(one.row, `at ${width}`).toBe(28);
+      expect(two.label, `at ${width}`).toBe(2 * one.label);
+      expect(two.row, `at ${width}`).toBeGreaterThanOrEqual(two.label);
+    }
+    await setInspectorWidth(page, NARROWEST);
+    await rowNamed('Shake on a miss');
+    await saveShot(page.locator('.studio-insp'), 'option-names-player-info');
+    const longest = OPTION_NAMES.reduce((a, b) => (b.length > a.length ? b : a));
+    await showOption('strainGraph', longest);
+    await rowNamed(longest);
+    await saveShot(page.locator('.studio-insp'), 'option-names-longest');
+  });
+
+  it('wraps the name of a row with a reset, a stacked row and a switch at the end', async () => {
+    await setInspectorWidth(page, NARROWEST);
+    const inspector = '[data-studio="inspector"]';
+    const all = await savedTimeline(page);
+    await clickClip(page, elementsOf(all, 'playerInfo').at(-1)!.id);
+    await waitForInspector(page);
+    await showsTwoLines(
+      { panel: inspector, row: '.studio-row--player:has(.player-reset)' },
+      'Dim the part not played',
+    );
+    await clickClip(page, elementsOf(all, 'leaderboard')[0]!.id);
+    await waitForInspector(page);
+    await showsTwoLines({ panel: inspector, row: '.studio-row--stack' }, TWO_LINE_SENTENCE);
+    await clickClip(page, all.video.find((track) => track.id === 'playfield')!.clips[0]!.id);
+    await waitForInspector(page);
+    await showsTwoLines({ panel: inspector, row: '.studio-row--switch' }, TWO_LINE_SENTENCE);
+  });
+
   it('has none for several clips selected together', async () => {
     await narrowest();
     await selectTogether(['player-card', 'beatmap-card']);
     expect(await overflowOf('[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
+    // A track's name is the user's text: its row stays one line, and the tip has it whole.
+    const track = (await savedTimeline(page)).video.find((one) =>
+      one.clips.some((clip) => clip.id === 'player-card'),
+    )!;
+    const name = 'My very own long track name here';
+    const rename = { op: 'setTrack' as const, track: track.id, patch: { name } };
+    expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), rename)).toBeNull();
+    await selectTogether(['player-card', 'results']);
+    const label = page.locator('[data-studio="inspector"] .studio-row__label', { hasText: name });
+    await label.first().hover();
+    expect(await label.first().getAttribute('data-tip')).toBe(name);
+    expect((await label.first().boundingBox())!.height).toBeLessThan(20);
   });
 
   it('has none for the project panel', async () => {
@@ -241,6 +399,10 @@ describe('the inspector at its narrowest width', () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('.playback[data-workspace="thumbnail"] .thumb-props');
     expect(await overflowOf('.thumb-insp')).toEqual({ scroll: 0, over: [] });
+    await page.click('.thumb-insp [data-tab="data"]');
+    for (const row of ['.studio-row', '.studio-row--player']) {
+      await showsTwoLines({ panel: '.thumb-insp', row }, 'Dim the part not played');
+    }
   });
 });
 

@@ -1071,7 +1071,10 @@ describe('the section in an inspector 248 and 320 px wide', () => {
       // The label of a row is not cut by the reset, which is not there at rest.
       for (const label of await page.$$eval(`${INSPECTOR} .studio-row--theme`, (rows) =>
         rows.map((node) => {
-          const text = node.querySelector('.studio-row__label')!.getBoundingClientRect();
+          // The text, which may run out of the label's box.
+          const range = document.createRange();
+          range.selectNodeContents(node.querySelector('.studio-row__label')!);
+          const text = range.getBoundingClientRect();
           const control = node.children[1]!.getBoundingClientRect();
           return { right: text.right, left: control.left };
         }),
