@@ -136,7 +136,7 @@ function unkeptPictures(kept: KeptWebsite): Wanted {
 }
 
 /** The addresses of the pictures the data names that it does not keep yet. */
-function unkeptUrls(kept: KeptWebsite): string[] {
+export function unkeptUrls(kept: KeptWebsite): string[] {
   const { faces, others } = unkeptPictures(kept);
   return [...new Set([...faces.map((face) => face.url), ...others])];
 }
@@ -162,7 +162,9 @@ export function newSince(kept: KeptWebsite, grown: KeptWebsite): KeptWebsite {
   const hadPictures = new Set(kept.pictures.map((picture) => picture.url));
   return {
     ...added,
-    avatars: grown.avatars.filter(({ userId }) => players.has(userId) || !hadFaces.has(userId)),
+    avatars: grown.avatars.filter(
+      ({ userId }) => players.has(userId) || !hadFaces.has(userId),
+    ),
     pictures: grown.pictures.filter(({ url }) => named.has(url) || !hadPictures.has(url)),
   };
 }
@@ -170,17 +172,18 @@ export function newSince(kept: KeptWebsite, grown: KeptWebsite): KeptWebsite {
 /**
  * `kept` with the pictures it names that `keep` could copy (by address, in order; at most
  * `batch` at a call), as many as a project holds. One that cannot be had now is the one
- * `before` kept of the address.
+ * `before` kept of the address. With `wanted`, only the addresses it takes are asked for.
  */
 export async function withPictures(
   kept: KeptWebsite,
   keep: (urls: string[]) => Promise<readonly PictureAnswer[]>,
   batch: number,
   before?: KeptWebsite,
+  wanted: (url: string) => boolean = () => true,
 ): Promise<KeptWebsite> {
   const { faces, others } = unkeptPictures(kept);
   const had = before === undefined ? new Map<string, string>() : keptPictures(before);
-  const urls = unkeptUrls(kept);
+  const urls = unkeptUrls(kept).filter(wanted);
   const hashes = new Map<string, string>();
   for (let from = 0; from < urls.length; from += batch) {
     const asked = urls.slice(from, from + batch);
