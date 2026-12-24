@@ -5,6 +5,7 @@
  * only, so what draws a scene can change without touching them.
  */
 
+import type { OwnValues } from '@ord/core/edit';
 import type { Container } from 'pixi.js';
 import type { HudState } from '../render/types.ts';
 
@@ -14,7 +15,18 @@ export interface SceneShown {
   readonly live: Readonly<HudState> | null;
   /** Whether the card says that its result is the final one. */
   readonly finalTag: boolean;
+  /** The clip's own values (see `ShownValues`); absent: those the view was made with. */
+  readonly own?: OwnValues | undefined;
 }
+
+/**
+ * What the cards whose look has no view yet show meanwhile, by clip: the view each showed last and
+ * the own values it showed it with.
+ */
+export type HeldScenes = ReadonlyMap<
+  string,
+  { readonly view: SceneView; readonly own: OwnValues | undefined }
+>;
 
 export interface SceneView {
   /** What the scene draws, in the frame's pixels; the caller puts it on its stage. */
@@ -26,5 +38,7 @@ export interface SceneView {
    * clip `shown` tells of: clips of one look share a view, so each says it every time.
    */
   update(sceneTime: number, duration: number, shown?: Readonly<SceneShown>): void;
+  /** Settles once the pictures it draws are loaded, or cannot be; it is laid out before. */
+  loadPictures(): Promise<void>;
   destroy(): void;
 }

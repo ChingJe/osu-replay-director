@@ -1,13 +1,9 @@
-/**
- * The looks the cards of a time line are drawn in, for the preview: one view is made for each
- * distinct look, and the preview's parts are made again only when the set of looks changes (so
- * restyling a card does, while splitting, moving or trimming cards does not).
- */
+/** The looks the cards of a time line are drawn in, for the preview: one view is made for each distinct look. */
 
 import { cardChangesOf, resolveSceneChoice } from '@ord/core';
 import type { CardChanges, SceneChoice, SceneKind } from '@ord/core';
 import { cardClipsOf, cardLookKey } from '@ord/core/edit';
-import type { EditTimeline } from '@ord/core/edit';
+import type { EditTimeline, SceneClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 
 /** What a card is drawn from besides the play's data. */
@@ -16,6 +12,8 @@ export interface CardLook {
   readonly look: SceneChoice;
   /** The card's own player values, beatmap values and best scores; absent: the data's. */
   readonly own: CardChanges;
+  /** The clips of the look. */
+  readonly cards: SceneClip[];
 }
 
 /**
@@ -29,11 +27,14 @@ export function cardLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Map<
   const styles = currentStyles();
   for (const card of cardClipsOf(timeline)) {
     const key = cardLookKey(card);
-    if (!looks.has(key)) {
+    const known = looks.get(key);
+    if (known !== undefined) known.cards.push(card);
+    else {
       looks.set(key, {
         kind: card.scene,
         look: resolveSceneChoice(card.scene, card, styles).choice,
         own: cardChangesOf(card),
+        cards: [card],
       });
     }
   }
@@ -50,9 +51,4 @@ export function failLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): unkn
       clip.kind === 'fail' ? [[clip.id, clip.style, clip.theme]] : [],
     ),
   );
-}
-
-/** The keys of the distinct looks of the cards of `timeline`, sorted: what decides whether the parts are made again. */
-export function cardLookKeys(timeline: Readonly<Pick<EditTimeline, 'video'>>): string[] {
-  return [...new Set(cardClipsOf(timeline).map(cardLookKey))].sort();
 }

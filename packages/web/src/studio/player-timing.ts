@@ -66,8 +66,21 @@ function elementsOf(plan: FramePlan): Map<string, ElementShown> {
   return new Map(
     layersShown(plan).flatMap(({ layer, ...shown }): [string, ElementShown][] => {
       if (layer.kind !== 'element') return [];
-      const { clipId, look, track, anchor, placement, clock } = layer;
-      return [[clipId, { look, track, anchor, placement, clock, ...shown }]];
+      const { clipId, look, own, track, anchor, placement, clock } = layer;
+      return [
+        [
+          clipId,
+          {
+            look,
+            ...(own === undefined ? {} : { own }),
+            track,
+            anchor,
+            placement,
+            clock,
+            ...shown,
+          },
+        ],
+      ];
     }),
   );
 }

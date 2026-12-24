@@ -20,6 +20,7 @@ import type { Texture } from 'pixi.js';
 import {
   DEFAULT_BOARD_QUERY,
   sceneClock,
+  sceneDataForCard,
   scenePlayData,
   sceneTimingOf,
   sceneValues,
@@ -46,6 +47,7 @@ import { pictureKey } from '../render/media/pictures.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import type { DrawablePicture } from '../render/pack/pack-view.ts';
+import { ShownValues } from '../render/shown-values.ts';
 import { loadTexture } from './scene-images.ts';
 import { LiveValues } from './live-values.ts';
 import type { SceneShown, SceneView } from './scene-view.ts';
@@ -134,9 +136,12 @@ export class ScenePackView implements SceneView {
   private readonly timing: ResolvedSceneTiming;
   /** The values of the play's result. */
   private values: Map<string, Value>;
-  private readonly live: LiveValues;
+  private live: LiveValues;
   private readonly textures: Texture[];
-  private readonly data: SceneData;
+  private data: SceneData;
+  /** The values of the card drawn: `data` has them. */
+  private readonly own: ShownValues;
+  private readonly board: Readonly<BoardQuery>;
   private readonly images: ScenePictures;
   /** The skin of the mod icons, when the card chose one and its pack lists mods. */
   private readonly skinId: string | null;
@@ -174,6 +179,8 @@ export class ScenePackView implements SceneView {
     this.hiddenMods = hiddenMods ?? [];
     this.timing = sceneTimingOf(pack.manifest);
     this.data = data;
+    this.own = new ShownValues({ player: data.player.overrides, topPlays: data.topPlays });
+    this.board = board ?? DEFAULT_BOARD_QUERY;
     this.images = images;
     this.textures = [images.avatar, images.background].filter(
       (texture): texture is Texture => texture !== null,
@@ -194,7 +201,7 @@ export class ScenePackView implements SceneView {
     this.stopIcons =
       this.skinId === null ? null : this.modIcons.subscribe(() => this.media.announce());
     this.values = this.valuesNow(data);
-    this.live = new LiveValues(data, board ?? DEFAULT_BOARD_QUERY, (at) => this.valuesNow(at));
+    this.live = this.liveNow();
     this.box = { width: pack.manifest.box.width, height: pack.manifest.box.height };
     this.renderer.resize(this.box.width, this.box.height);
     if (siteKey !== undefined) {
@@ -243,9 +250,20 @@ export class ScenePackView implements SceneView {
     return values;
   }
 
+  private liveNow(): LiveValues {
+    return new LiveValues(this.data, this.board, (at) => this.valuesNow(at));
+  }
+
   /** Resolves once the pack's own pictures and fonts have loaded. */
   get ready(): Promise<void> {
     return this.renderer.ready;
+  }
+
+  async loadPictures(): Promise<void> {
+    const { settle, natural, out } = this.timing;
+    // A frame takes the pictures it draws: at rest and right before the exit a card has drawn all.
+    for (const at of [settle, natural - out]) this.update(at, natural);
+    await Promise.all([...this.held.values()].map((picture) => picture.loaded));
   }
 
   layout(frame: { width: number; height: number }): void {
@@ -258,8 +276,13 @@ export class ScenePackView implements SceneView {
   update(
     sceneTime: number,
     duration: number,
-    { live, finalTag }: Readonly<SceneShown> = { live: null, finalTag: false },
+    { live, finalTag, own }: Readonly<SceneShown> = { live: null, finalTag: false },
   ): void {
+    if (this.own.take(own)) {
+      this.data = sceneDataForCard(this.data, this.own.values);
+      this.values = this.valuesNow(this.data);
+      this.live = this.liveNow();
+    }
     // A skin's icons that were not loaded when the values were made are in them from the frame
     // after they are (and the values are made again only then).
     if (this.skinId !== null && this.modIcons.hasIcons(this.skinId) !== this.iconsSeen) {

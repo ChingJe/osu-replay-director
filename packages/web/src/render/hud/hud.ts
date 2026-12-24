@@ -17,6 +17,7 @@
 
 import { Container } from 'pixi.js';
 import { lookKey } from '@ord/core/edit';
+import type { OwnValues } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
 import { ELEMENT_TYPE_INFO, REFERENCE_FRAMES, referenceScale, shapeOfSize } from '@ord/core';
 import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
@@ -147,6 +148,8 @@ interface PlacedPart {
   shown: Shown | null;
   /** Where its clip is in its file now (see `ElementShown.clock`); null where the video's own time stands. */
   fileClock: number | null;
+  /** The own values of its clip (see `ElementShown.own`). */
+  own: OwnValues | undefined;
   /** Whether the part was last told to show. */
   visible: boolean;
 }
@@ -165,10 +168,15 @@ interface Shown {
  * which loaded skin each part that draws the skin's pictures is made with (`skinSourceOf`).
  */
 function structureOf(look: Readonly<VideoLook>): string {
-  return JSON.stringify([
-    look.looks ?? [],
-    (look.looks ?? []).map((part) => skinSourceOf(part, look)?.token ?? null),
-  ]);
+  return JSON.stringify(
+    (look.looks ?? []).map((part) => [
+      part.key,
+      lookKey(part),
+      'track' in part ? part.track : null,
+      part.environment ?? null,
+      skinSourceOf(part, look)?.token ?? null,
+    ]),
+  );
 }
 
 /** A front waiting for the next skin health bar, and the holder it follows without one. */
@@ -266,6 +274,7 @@ export class Hud {
         holders,
         shown: null,
         fileClock: null,
+        own: undefined,
         visible: false,
       });
     }
@@ -420,8 +429,17 @@ export class Hud {
     if (skinId !== null) timed.skinId = skinId;
     for (const placed of this.parts) {
       // A picture or video plays its file from where its own clip starts.
-      const { fileClock } = placed;
-      placed.part.update(fileClock === null ? timed : { ...timed, videoTime: fileClock }, time);
+      const { fileClock, own } = placed;
+      placed.part.update(
+        fileClock === null && own === undefined
+          ? timed
+          : {
+              ...timed,
+              ...(fileClock === null ? {} : { videoTime: fileClock }),
+              ...(own === undefined ? {} : { own }),
+            },
+        time,
+      );
     }
   }
 
@@ -441,6 +459,7 @@ export class Hud {
     for (const placed of this.parts) {
       const clip = byLook.get(placed.look.key);
       placed.fileClock = clip?.clock ?? null;
+      placed.own = clip?.own;
       for (const holder of placed.holders) this.stack.dissolve(holder, clip?.side ?? null);
       const next = shownOf(placed, clip, frame.frame);
       if (sameShown(next, placed.shown)) continue;

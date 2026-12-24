@@ -400,6 +400,15 @@ export class AssetMedia {
     picture.close();
   }
 
+  /** Keeps the pictures in use now until the returned function is called, while what draws them is made again. */
+  keepPictures(): () => void {
+    const kept = [...this.pictures.values()];
+    for (const picture of kept) picture.users++;
+    return () => {
+      for (const picture of kept.splice(0)) this.release(picture);
+    };
+  }
+
   /** The video `sha256`, loaded on first use. */
   private video(sha256: string): VideoClip {
     let video = this.videos.get(sha256);

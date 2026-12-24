@@ -85,12 +85,11 @@ vi.mock('../src/scenes/create-scene-view.ts', () => ({
   scenePackOf: () => null,
   createSceneView: async ({ styleId }: { styleId: string }) => {
     if (fakes.viewFails || styleId === 'broken') throw new Error('The card cannot be drawn.');
-    return { layout: () => {}, destroy: () => {} };
+    return { layout: () => {}, loadPictures: async () => {}, destroy: () => {} };
   },
 }));
 vi.mock('../src/studio/preview/card-looks.ts', () => ({
   cardLooks: () => fakes.looks,
-  cardLookKeys: () => [],
   failLooks: () => [],
 }));
 vi.mock('@ord/core', async (original) => ({
@@ -101,7 +100,7 @@ vi.mock('@ord/core', async (original) => ({
 vi.mock('@ord/core/edit', async (original) => ({
   ...(await original<typeof import('@ord/core/edit')>()),
   clipLayers: () => fakes.shows,
-  cardLookKey: () => 'card',
+  cardLookKey: (card: object) => JSON.stringify(card),
   primaryPlayfieldLook: () => ({ skinId: 'skin' }),
   skinEnvironmentOf: () => ({ skin: 'skin' }),
   skinEnvironmentsOf: () => ({ drawn: [{ skin: 'other' }], elementsOnly: [], of: () => null }),
@@ -177,7 +176,8 @@ describe('a frame saved as a picture', () => {
 
     const made = { games: null, makeShot: null };
     expect({ ...saved.setup, ...made }).toEqual({ ...ofExport.setup, ...made });
-    expect(saved.project).toEqual(ofExport.project);
+    // No card still waits for its view.
+    expect(saved.project).toEqual({ ...(ofExport.project as object), heldScenes: new Map() });
     expect(saved.renders.map((render) => render.index)).toEqual([61]);
     const { options } = saved.renders[0]!;
     // The run-up the export has, whole, with every picture decoded.
@@ -193,7 +193,9 @@ describe('a frame saved as a picture', () => {
 
   it('is not saved without the card it shows', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    fakes.looks = new Map([['card', { kind: 'results', look: { styleId: 's' }, own: {} }]]);
+    fakes.looks = new Map([
+      ['card', { kind: 'results', look: { styleId: 's' }, own: {}, cards: [] }],
+    ]);
     fakes.shows = [{ kind: 'scene', look: 'card' }];
     fakes.viewFails = true;
     await expect(draw(0)).rejects.toThrow('A card in this frame could not be drawn.');
@@ -205,7 +207,7 @@ describe('a frame saved as a picture', () => {
 
   it('is saved when only a card elsewhere in the video cannot be drawn', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    const look = { kind: 'results', look: { styleId: 's' }, own: {} };
+    const look = { kind: 'results', look: { styleId: 's' }, own: {}, cards: [] };
     fakes.looks = new Map([
       ['card', look],
       ['broken', { ...look, look: { styleId: 'broken' } }],

@@ -8,12 +8,13 @@
  */
 
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
-import type { VideoClip } from '../edit-timeline.ts';
+import type { ElementClip, SceneClip, VideoClip } from '../edit-timeline.ts';
 import { cardLookKey } from '../card-look.ts';
 import { failSpans, storyboardTime } from '../fail-clock.ts';
 import type { FailSpan } from '../fail-clock.ts';
 import { elementClipFile } from '../element-look.ts';
-import { lookKey } from '../clip-look.ts';
+import { lookKey, ownValuesOf } from '../clip-look.ts';
+import type { OwnValues } from '../clip-look.ts';
 import type {
   ClipLayer,
   FramePlan,
@@ -40,6 +41,11 @@ import type { FrameSelection, TrackPick } from './select.ts';
 import { clampMaxWins, ease, fadeBlack, fraction } from './window-math.ts';
 
 type PlayLayer = Extract<ClipLayer, { kind: 'play' }>;
+
+function ownField(clip: Readonly<ElementClip | SceneClip>): { own?: OwnValues } {
+  const own = ownValuesOf(clip);
+  return own === undefined ? {} : { own };
+}
 
 /**
  * The plan of the frame at `frameTime`, as drawn at `time` (a subframe's), given the picks the
@@ -152,6 +158,7 @@ export function planOfSelection(
           track: index,
           scene: clip.scene,
           look: cardLookKey(clip),
+          ...ownField(clip),
           sceneTime: clampMaxWins(clip.inPoint + (time - clip.start), 0, sceneDuration),
           sceneDuration,
           placement: place(clip),
@@ -179,6 +186,7 @@ export function planOfSelection(
           track: index,
           type: clip.type,
           look: lookKey(clip),
+          ...ownField(clip),
           anchor: clip.anchor,
           placement: place(clip),
           // A file goes on from its start past its end only with the Loop option; otherwise it

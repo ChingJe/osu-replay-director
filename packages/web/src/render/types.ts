@@ -33,6 +33,7 @@ import type {
 import type {
   ElementLook,
   FailClip,
+  OwnValues,
   Placement,
   PlayfieldClip,
   SkinEnvironment,
@@ -171,6 +172,8 @@ export interface HudState {
   videoTime?: number;
   /** The clip an element is drawn for, which a video keeps its frame by; absent in the player. */
   clipId?: string;
+  /** The own values of the clip an element is drawn for (see `ShownValues`); absent: those it was made with. */
+  own?: OwnValues;
   /**
    * The id of the skin the video draws the play with at the frame's moment (`VideoLook.skinAt`):
    * what the `{skin}` of a text is the name of. Absent where it is not known: the text then
@@ -537,6 +540,8 @@ export type SceneAt = (moment: Moment | null) => SceneShown | null;
 export interface ElementShown {
   /** The key of the clip's look (`lookKey`). */
   readonly look: string;
+  /** The clip's own values (`HudState.own`); absent: none. */
+  readonly own?: OwnValues;
   /** The place of the clip's track (`StackedLook.track`). */
   readonly track: number;
   readonly anchor: Anchor;

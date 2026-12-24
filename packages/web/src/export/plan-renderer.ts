@@ -65,7 +65,7 @@ import type { MediaNeed } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { HudState, PartLook, RendererConfig } from '../render/types.ts';
 import type { SkinResolver } from '../skin/types.ts';
-import type { SceneView } from '../scenes/scene-view.ts';
+import type { HeldScenes, SceneView } from '../scenes/scene-view.ts';
 import { IDENTITY } from '../geometry/affine.ts';
 import { Compositor } from './compose/compositor.ts';
 import type { PlayGames } from './play-games.ts';
@@ -111,6 +111,7 @@ export interface PlanProject {
   readonly offline: ReadonlyMap<string, string>;
   /** The cards' views by look (`lookKey`; none without scene data); the caller owns them. */
   readonly scenes: ReadonlyMap<string, SceneView>;
+  readonly heldScenes?: HeldScenes;
   /** What the failure effect reads; null without it (a failure shows the play only). */
   readonly sceneData: SceneData | null;
   /** What elements show where the play's result is (cards, or no play). */
@@ -139,6 +140,7 @@ export class PlanRenderer {
   private iconSkins: ReadonlySet<string>;
   private readonly run: FrameRun;
   private disposed = false;
+  private readonly warmed = new WeakSet<SceneView>();
   readonly warnings: readonly string[];
   /** The boxes of the clips that have none of their own (`PlanInput.resolvedRects`). */
   readonly resolvedRects: ReadonlyMap<string, LayoutRect>;
@@ -215,6 +217,7 @@ export class PlanRenderer {
       size: setup.size,
       makeShot: (index) => this.makeShot(index),
       scenes: project.scenes,
+      heldScenes: project.heldScenes,
       sceneData: project.sceneData,
       storyboard: setup.play.data.storyboard,
       elements,
@@ -348,12 +351,16 @@ export class PlanRenderer {
 
   /**
    * The scenes' views and data were made after the renderer: its cards and failure effect are
-   * drawn from them from now on, and the views are warmed. Nothing the playbacks go on from
+   * drawn from them from now on, and the new views are warmed. Nothing the playbacks go on from
    * changes, so a warm-up under way carries on.
    */
-  setScenes(scenes: ReadonlyMap<string, SceneView>, sceneData: SceneData | null): void {
+  setScenes(
+    scenes: ReadonlyMap<string, SceneView>,
+    sceneData: SceneData | null,
+    heldScenes?: HeldScenes,
+  ): void {
     this.scenes = scenes;
-    this.compositor.setScenes(scenes, sceneData);
+    this.compositor.setScenes(scenes, sceneData, heldScenes);
     this.warmScenes();
   }
 
@@ -364,10 +371,12 @@ export class PlanRenderer {
    * frames it draws are not the video's: nothing of the playbacks or the elements is touched.
    */
   warmScenes(): void {
-    if (this.disposed || this.scenes.size === 0) return;
+    const views = [...this.scenes.values()].filter((view) => !this.warmed.has(view));
+    if (this.disposed || views.length === 0) return;
     const kit = this.compositor.drawing;
     const target = kit.texture('warm');
-    for (const view of this.scenes.values()) {
+    for (const view of views) {
+      this.warmed.add(view);
       // As a card on its own, whole: its entrance and exit play, nothing of the play behind it.
       view.update(WARM_SCENE_MS, 2 * WARM_SCENE_MS);
       kit.drawMapped([view.display], IDENTITY, 1, null, target);
