@@ -68,8 +68,11 @@ export class WebsitePictures {
     return null;
   }
 
-  /** As `PictureStore.prune`, on the library's folder. */
+  /**
+   * As `PictureStore.prune`, on the library's folder; the days count from the last cleaning that
+   * found the picture named.
+   */
   prune(inUse: () => Promise<Iterable<string>>, now = Date.now()): Promise<number> {
-    return removeUnusedPictures(this.#options.folder(), inUse, now);
+    return removeUnusedPictures(this.#options.folder(), inUse, now, { renew: true });
   }
 }

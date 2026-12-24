@@ -113,11 +113,13 @@ type Remembered = KeptPicture | null;
 /**
  * Deletes the picture files of `folder` unused for {@link UNUSED_PICTURE_DAYS} days, but those
  * `inUse` names by hash; how many were deleted. `inUse` is asked only when there is a folder.
+ * With `renew`, a file it names counts as used at `now`.
  */
 export async function removeUnusedPictures(
   folder: string,
   inUse: () => Promise<Iterable<string>>,
   now: number,
+  { renew = false } = {},
 ): Promise<number> {
   let names: string[];
   try {
@@ -130,8 +132,12 @@ export async function removeUnusedPictures(
   let removed = 0;
   for (const name of names) {
     const sha256 = PICTURE_FILE.exec(name)?.[1];
-    if (sha256 === undefined || kept.has(sha256)) continue;
+    if (sha256 === undefined) continue;
     const file = path.join(folder, name);
+    if (kept.has(sha256)) {
+      if (renew) await utimes(file, new Date(now), new Date(now)).catch(() => {});
+      continue;
+    }
     const info = await stat(file).catch(() => null);
     if (info === null || !info.isFile() || info.mtimeMs >= before) continue;
     await rm(file, { force: true });

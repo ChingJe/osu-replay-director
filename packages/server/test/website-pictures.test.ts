@@ -52,6 +52,11 @@ function stores() {
   return { website, cacheDir, cached, folder, kept };
 }
 
+const longAgo = (file: string) => {
+  const old = (Date.now() - 61 * DAY) / 1000;
+  return utimes(file, old, old);
+};
+
 const roots = (pictures: string, websitePictures: string): OrdRoots => ({
   songs: root,
   skins: root,
@@ -88,6 +93,18 @@ describe('a picture a project keeps', () => {
     });
     const moving = { ...served, importedUnavailable: () => true };
     expect(await resolveOrdUrl(url, moving)).toMatchObject({ ok: false, status: 404 });
+  });
+});
+
+describe('the cleaning of the kept pictures', () => {
+  it('counts the two months from the last cleaning that found the picture named', async () => {
+    const { kept, folder } = stores();
+    await kept.keep([ADDRESS]);
+    await longAgo(path.join(folder, `${SHA256}.png`));
+    const now = Date.now();
+    expect(await kept.prune(async () => [SHA256], now)).toBe(0);
+    expect(await kept.prune(async () => [], now + 59 * DAY)).toBe(0);
+    expect(await kept.prune(async () => [], now + 61 * DAY)).toBe(1);
   });
 });
 
