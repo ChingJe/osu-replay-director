@@ -674,6 +674,8 @@ function nodes(context: PartContext, tokens: CardTokens): StyleNode[] {
               colour: tokens.inks.stars.ink,
               font: 'numbers',
               flat: true,
+              // It stands on the plate of `stars-plate`, where there is one.
+              extra: drawsPlate(tokens) ? { onChip: true } : {},
             }),
     ],
     { motion: motions.from(40, 0, { delay: 240, duration: 520 }) },

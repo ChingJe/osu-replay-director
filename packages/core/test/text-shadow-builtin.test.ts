@@ -90,6 +90,24 @@ describe('a set shadow on every built-in style', () => {
     expect(checked).toBeGreaterThan(DRAWN.length);
   });
 
+  it('is on no letters that stand on the plate another text draws for them', () => {
+    // The rating of the beatmap card stands on the plate of an unseen copy of it.
+    let plates = 0;
+    for (const style of DRAWN) {
+      const drawn = texts(style, shadowed(themeOf(style)));
+      for (const under of drawn) {
+        if (under.plate?.fill == null || under.colour.a > 0) continue;
+        for (const text of drawn) {
+          const same = text.text === under.text && text.x === under.x && text.y === under.y;
+          if (!same || text.colour.a === 0) continue;
+          plates += 1;
+          expect([style.id, text.id, text.shadow]).toEqual([style.id, text.id, null]);
+        }
+      }
+    }
+    expect(plates).toBeGreaterThan(0);
+  });
+
   it('at 0 leaves no text a shadow, hard shadows and chips included', () => {
     for (const style of DRAWN) {
       const left = texts(style, shadowed(themeOf(style), 0)).filter((text) => text.shadow !== null);
