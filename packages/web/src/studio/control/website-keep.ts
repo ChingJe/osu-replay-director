@@ -9,7 +9,7 @@ import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { isApiUsable } from '../../playback/api-usable.ts';
-import { collectKept, mergeKept, withPictures } from '../../playback/kept-collect.ts';
+import { collectKept, mergeKept, newSince, withPictures } from '../../playback/kept-collect.ts';
 import type { Taken } from '../../playback/kept-collect.ts';
 import { isGrownFrom } from '../../playback/kept-website.ts';
 import { askOnlineParts, loadTopPlays, onlineReads } from '../../playback/online-play.ts';
@@ -223,16 +223,12 @@ export class WebsiteKeep {
     this.growing = true;
     const work = new LaterEdit(state);
     try {
-      const added = await this.pictured(more);
+      const grown = await this.pictured(more);
       if (work.status !== 'here') return;
-      const made = new Map<KeptWebsite, KeptWebsite>();
-      state.rewrite((project) => {
-        const { website } = project;
-        if (website === undefined) return project;
-        const next = made.get(website) ?? mergeKept(website, added);
-        made.set(website, next);
-        return next === website ? project : { ...project, website: next };
-      });
+      // Updated or undone meanwhile: what is new is told of the data kept then.
+      if (state.committed.website === kept) {
+        this.addToSteps(newSince(kept, grown));
+      }
     } catch (error) {
       console.warn('The website data could not be added to what is kept:', error);
       return;
@@ -241,6 +237,17 @@ export class WebsiteKeep {
     }
     // What came while the pictures were copied.
     await this.grow();
+  }
+
+  private addToSteps(added: KeptWebsite): void {
+    const made = new Map<KeptWebsite, KeptWebsite>();
+    this.config.state.rewrite((project) => {
+      const { website } = project;
+      if (website === undefined) return project;
+      const next = made.get(website) ?? mergeKept(website, added);
+      made.set(website, next);
+      return next === website ? project : { ...project, website: next };
+    });
   }
 
   dispose(): void {

@@ -12,7 +12,7 @@ import {
   setupClient,
 } from '../../../test-support/website-application.ts';
 import type { ClientSetup } from '../../../test-support/website-application.ts';
-import { until } from '../../../test-support/timing.ts';
+import { quietFor, until } from '../../../test-support/timing.ts';
 import { boardNeeds } from '../src/project/website-needs.ts';
 import { clipBoards } from './clip-boards.ts';
 import { serve } from './website-play.ts';
@@ -23,15 +23,25 @@ vi.mock('../src/page-log.ts', () => ({ logToApp: () => {} }));
 const DAY = 24 * 3600_000;
 const PICTURE = 'e'.repeat(64);
 
-export const filtered = (...combos: string[]): BoardQuery => ({
+const filtered = (...combos: string[]): BoardQuery => ({
   ...DEFAULT_BOARD_QUERY,
   mods: { ...DEFAULT_BOARD_QUERY.mods, mode: 'custom', combos, hd: false },
 });
 const HD = filtered('HD');
+/** As the app names the boards in use: by a function, asked again when the data changes. */
+const inUse = (query: BoardQuery) => () => clipBoards([query]);
 
 let root: string;
 let app: ClientSetup;
-let pictures: (url: string) => PictureAnswer | Promise<PictureAnswer>;
+/** What the picture host gives, to the play and to a copy. */
+let pictures: (url: string) => PictureAnswer;
+/** What a copy of pictures into the library answers instead; null: as the host gives. */
+let copy: ((urls: string[], give: () => Promise<unknown>) => Promise<unknown>) | null;
+/** An answer of the website as the page gets it, changed. */
+let spoil: (channel: string, value: never) => void;
+/** The addresses asked for, by the play and for copies. */
+let drawn: string[];
+let copied: string[][];
 const toast = vi.fn();
 
 beforeEach(async () => {
@@ -39,9 +49,25 @@ beforeEach(async () => {
   app = setupClient(root);
   serve(app);
   pictures = () => PICTURE;
+  copy = null;
+  spoil = () => {};
+  drawn = [];
+  copied = [];
   toast.mockReset();
   const bridge = bridgeTo(app, (url) => pictures(url));
-  vi.stubGlobal('window', { ord: { ...bridge, on: () => () => {} } as unknown as OrdBridge });
+  const give = bridge.invoke as unknown as (channel: string, request: never) => Promise<unknown>;
+  const invoke = async (channel: string, request: never) => {
+    const { urls } = request as { urls: string[] };
+    if (channel === 'osuApi.pictures') drawn.push(...urls);
+    if (channel === 'projects.keepPictures') {
+      copied.push(urls);
+      if (copy !== null) return copy(urls, () => give(channel, request));
+    }
+    const answer = (await give(channel, request)) as { value?: { value?: unknown } };
+    if (answer.value?.value != null) spoil(channel, answer.value.value as never);
+    return answer;
+  };
+  vi.stubGlobal('window', { ord: { invoke, on: () => () => {} } as unknown as OrdBridge });
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
@@ -66,13 +92,13 @@ const modsKept = ({ state }: Awaited<ReturnType<typeof kept>>) =>
 describe('a board asked for after Keep', () => {
   it('is not kept from an expired answer, which is shown with its line until Retry has it anew', async () => {
     const before = await openStudio(toast);
-    await before.feed.ensure(clipBoards([HD]));
+    await before.feed.ensure(inUse(HD));
     app.clock.time += 40 * DAY;
     const opened = await kept();
     const { state, feed, status } = opened;
     const hint = () => status.hint('board', boardNeeds([HD]))?.text ?? '';
     app.website.offline = new TypeError('fetch failed');
-    await feed.ensure(clipBoards([HD]));
+    await feed.ensure(inUse(HD));
     await until(() => hint().includes('Showing its data of'));
     expect(modsKept(opened)).toEqual(['']);
 
@@ -83,5 +109,57 @@ describe('a board asked for after Keep', () => {
     expect(requests()).toBe(sent + 1);
     expect(state.committed.website!.boards[1]!.fetchedAt).toBe(app.clock.time);
     await until(() => status.hint('board', boardNeeds([HD])) === null);
+  });
+});
+
+describe('what is added to the steps of the history', () => {
+  const DT = filtered('DT');
+
+  it('is what is new since: the step of Update gets no board back that Update dropped', async () => {
+    const opened = await kept();
+    const { state, feed, keeper } = opened;
+    await feed.ensure(inUse(HD));
+    await until(() => modsKept(opened).includes('HD'));
+    keeper.update();
+    await idle(opened);
+    expect(modsKept(opened)).toEqual(['HD']);
+    state.undo();
+    expect(modsKept(opened)).toEqual(['', 'HD']);
+    await feed.ensure(inUse(DT));
+    await until(() => modsKept(opened).includes('DT'));
+    state.redo();
+    expect(modsKept(opened)).toContain('DT');
+    expect(modsKept(opened)).not.toContain('');
+  });
+
+  it('leaves the data of an Update made while the pictures were copied as it is', async () => {
+    pictures = () => null;
+    const opened = await kept();
+    const { feed, keeper } = opened;
+    let release = (): void => {};
+    let held: Promise<unknown> | null = null;
+    copy = (_urls, give) => {
+      if (held !== null) return give();
+      held = new Promise<void>((resolve) => (release = resolve)).then(give);
+      return held;
+    };
+    await feed.ensure(inUse(HD));
+    await until(() => held !== null);
+    keeper.update();
+    await idle(opened);
+    release();
+    await quietFor(100);
+    expect(modsKept(opened)).toEqual(['HD']);
+  });
+
+  it('goes into every step that keeps data, not into the open one alone', async () => {
+    const opened = await kept();
+    const { state, feed } = opened;
+    state.commit({ layoutPresetId: 'another' }, 'Import');
+    state.undo();
+    await feed.ensure(inUse(HD));
+    await until(() => modsKept(opened).includes('HD'));
+    state.redo();
+    expect(modsKept(opened)).toContain('HD');
   });
 });

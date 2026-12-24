@@ -135,6 +135,38 @@ function unkeptPictures(kept: KeptWebsite): Wanted {
   };
 }
 
+/** The addresses of the pictures the data names that it does not keep yet. */
+function unkeptUrls(kept: KeptWebsite): string[] {
+  const { faces, others } = unkeptPictures(kept);
+  return [...new Set([...faces.map((face) => face.url), ...others])];
+}
+
+/**
+ * What `grown` holds that is new since `kept`: its new parts and boards with the pictures they
+ * name, and the pictures `kept` lacks.
+ */
+export function newSince(kept: KeptWebsite, grown: KeptWebsite): KeptWebsite {
+  const parts = (['beatmap', 'player', 'topPlays'] as const).filter(
+    (part) => kept[part] === undefined && grown[part] !== undefined,
+  );
+  const hadBoards = new Set(kept.boards.map((board) => keptBoardKey(board.mods)));
+  const added: KeptWebsite = {
+    ...Object.fromEntries(parts.map((part) => [part, grown[part]])),
+    boards: grown.boards.filter((board) => !hadBoards.has(keptBoardKey(board.mods))),
+    avatars: [],
+    pictures: [],
+  };
+  const players = new Set(keptUsers(added).map((user) => user.userId));
+  const named = new Set(unkeptUrls(added));
+  const hadFaces = new Set(kept.avatars.map((avatar) => avatar.userId));
+  const hadPictures = new Set(kept.pictures.map((picture) => picture.url));
+  return {
+    ...added,
+    avatars: grown.avatars.filter(({ userId }) => players.has(userId) || !hadFaces.has(userId)),
+    pictures: grown.pictures.filter(({ url }) => named.has(url) || !hadPictures.has(url)),
+  };
+}
+
 /**
  * `kept` with the pictures it names that `keep` could copy (by address, in order; at most
  * `batch` at a call), as many as a project holds. One that cannot be had now is the one
@@ -148,7 +180,7 @@ export async function withPictures(
 ): Promise<KeptWebsite> {
   const { faces, others } = unkeptPictures(kept);
   const had = before === undefined ? new Map<string, string>() : keptPictures(before);
-  const urls = [...new Set([...faces.map((face) => face.url), ...others])];
+  const urls = unkeptUrls(kept);
   const hashes = new Map<string, string>();
   for (let from = 0; from < urls.length; from += batch) {
     const asked = urls.slice(from, from + batch);
