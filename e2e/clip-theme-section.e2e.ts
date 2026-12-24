@@ -503,7 +503,7 @@ describe('several clips selected together', () => {
     expect(await savedThemes(page)).toEqual(before);
   });
 
-  it('take a whole built-in theme from Based on, and then nothing reads Mixed', async () => {
+  it('take a whole built-in theme from Based on, and then only shadows of their own differ', async () => {
     await selectTogether(['player-card', 'beatmap-card', elementId]);
     await setThemeOpen(page, true);
     await chooseOption(page, 'theme-base', 'block');
@@ -511,10 +511,20 @@ describe('several clips selected together', () => {
     for (const id of ['player-card', 'beatmap-card', elementId]) {
       expect(after[id], id).toEqual(BUILTIN_THEMES.block);
     }
+    // Each style still draws the shadow it wrote itself, and the three differ: the row says so.
     expect(
-      await page.locator(`${INSPECTOR} [data-studio="theme-section"] [data-mixed]`).count(),
-    ).toBe(0);
+      await page.$$eval(`${INSPECTOR} [data-studio="theme-section"] [data-mixed]`, (rows) =>
+        rows.map((node) => node.getAttribute('data-prop')),
+      ),
+    ).toEqual(['theme:textShadow']);
     expect(await page.textContent(`${row('base')} .select__btn .val`)).toBe('Block');
+    const strengths = new Set<string>();
+    for (const id of ['player-card', 'beatmap-card', elementId]) {
+      await selectClipAndShow(page, `[data-clip="${id}"]`);
+      await setThemeOpen(page, true);
+      strengths.add(await page.locator(`${row('textShadow')} input`).inputValue());
+    }
+    expect(strengths.size).toBeGreaterThan(1);
     await undo(page);
   });
 
