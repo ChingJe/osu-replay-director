@@ -309,7 +309,15 @@ class FrameBuilder {
         return frame;
       }
       case 'text':
-        return textNode(node, base, values, inherited, this.#scope, this.#measurer);
+        return textNode(
+          node,
+          base,
+          values,
+          inherited,
+          this.#scope,
+          this.#measurer,
+          this.#program.outlined ? this.#scope.theme : null,
+        );
     }
   }
 

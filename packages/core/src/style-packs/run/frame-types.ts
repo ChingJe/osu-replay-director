@@ -40,6 +40,8 @@ export interface LineStroke extends FrameStroke {
 export interface FrameOutline {
   readonly width: number;
   readonly colour: Colour;
+  /** Drawn in one picture with the glyphs, so that their shadow is cast by the outlined letters. */
+  joined?: true;
 }
 
 /** The glow of a text: a blur round the glyphs that does not move, drawn in `strength` layers. */

@@ -7,7 +7,7 @@ import type { ExprScope } from './check-scope.ts';
 import { PARAMETER_REFERENCE } from './keyword-parameters.ts';
 import { LINE_HEIGHTS, STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import type { PackContext } from './pack-context.ts';
-import { FORMAT_VERSION_3 } from './types.ts';
+import { FORMAT_VERSION_3, FORMAT_VERSION_5 } from './types.ts';
 import { checkEndBefore } from './validate-end-before.ts';
 import {
   checkGlow,
@@ -129,6 +129,9 @@ export function checkText(
   if (Object.hasOwn(node, 'plate')) checkPlate(context, `${path}.plate`, node.plate, scope);
   if (Object.hasOwn(node, 'outline')) checkOutline(context, `${path}.outline`, node.outline, scope);
   if (Object.hasOwn(node, 'glow')) checkGlow(context, `${path}.glow`, node.glow, scope);
+  if (Object.hasOwn(node, 'onChip') && context.has(`${path}.onChip`, FORMAT_VERSION_5)) {
+    checkValue(context, `${path}.onChip`, node.onChip, 'boolean', scope);
+  }
 }
 
 /**
