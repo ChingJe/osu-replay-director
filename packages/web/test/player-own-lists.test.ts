@@ -186,6 +186,16 @@ describe('editing marked lists', () => {
     expect(badgesShown()).toBe('Mixed');
   });
 
+  it('says how many the card writes, also when no picture stands for them', () => {
+    const { draw } = studio(
+      { ownBadgesOnly: true, badges: { removed: [], added: [], unlisted: 20 } },
+      { ownBadgesOnly: true, badges: { removed: [], added: [ADDED], unlisted: 1 } },
+    );
+    draw(1);
+    expect(badgesShown()).toBe('20 badges');
+    expect(FakeElement.body.querySelector('[data-studio="player-badge-remove"]')).toBeNull();
+  });
+
   it('keeps the badges only counted while one is left to take away, and no longer', () => {
     const other = { ...ADDED, id: 'b' };
     const { draw, player } = studio({

@@ -21,6 +21,7 @@ import { pictureUrl } from '../../render/media/pictures.ts';
 import { icon } from '../../ui/icons.ts';
 import { pickPicture } from '../../ui/player-controls.ts';
 import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
+import { formatCount } from '../../text-format.ts';
 import type { PanelContext } from './context.ts';
 import { gridMonths, monthLabel } from './month-grid.ts';
 
@@ -134,12 +135,9 @@ export function badgesControl(
   });
   // Clips can list the same pictures and still write other numbers.
   const mixed = shown.some((badges) => JSON.stringify(badges) !== JSON.stringify(shown[0]));
-  const first = shown[0]?.list ?? [];
-  const label = mixed
-    ? 'Mixed'
-    : first.length === 0
-      ? 'None'
-      : `${first.length} ${first.length === 1 ? 'badge' : 'badges'}`;
+  const { list: first, total } = shown[0] ?? { list: [], total: 0 };
+  const count = total === 0 ? 'None' : `${formatCount(total)} ${total === 1 ? 'badge' : 'badges'}`;
+  const label = mixed ? 'Mixed' : count;
   const control = el('span', { class: 'player-badges__count', text: label });
   if (mixed) {
     control.dataset.tip =
