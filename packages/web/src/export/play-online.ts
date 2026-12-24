@@ -21,7 +21,7 @@ import { PlayWebsite } from '../playback/play-website.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 import { loadPlayValues, widgetSources } from '../playback/widget-load.ts';
 import type { WidgetPlayInput } from '../playback/widget-load.ts';
-import { orUnjudged } from '../playback/widget-sources.ts';
+import { orUnjudged } from '../playback/feed-widgets.ts';
 import type { CardPlacesData, OwnPlay, WidgetFeed } from '../playback/widget-sources.ts';
 import { scenePlayOf } from '../scenes/build-scene-data.ts';
 import type { ExportPlay } from './export-play.ts';

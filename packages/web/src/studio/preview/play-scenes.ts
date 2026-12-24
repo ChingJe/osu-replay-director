@@ -12,7 +12,7 @@ import type { BoardQuery, PictureRef, SceneData } from '@ord/core';
 import { playSceneInput } from '../../export/scene-play.ts';
 import type { PlayTarget } from '../../playback/load.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
-import { difficultyMd5 } from '../../playback/widget-sources.ts';
+import { difficultyMd5 } from '../../playback/feed-widgets.ts';
 import { buildSceneData, sceneDataFor } from '../../scenes/build-scene-data.ts';
 import {
   loadCoverRefs,

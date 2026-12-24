@@ -49,7 +49,8 @@ import type { ReplayNotice } from './replay-source.ts';
 import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
-import { WidgetFeed, feedWidgets } from './widget-sources.ts';
+import { feedWidgets } from './feed-widgets.ts';
+import { WidgetFeed } from './widget-sources.ts';
 import type { ProjectBoards } from './project-boards.ts';
 import type { CardPlacesData } from './widget-sources.ts';
 
