@@ -267,6 +267,18 @@ describe.each(Object.entries(KINDS))('%s', (name, kind) => {
 });
 
 describe('a play looked at after the lifetimes of its answers', () => {
+  it('complains of none of them while nobody was refused a newer one', async () => {
+    const { opened } = await open();
+    const { feed, state, status } = opened;
+    status.follow();
+    app.clock.time += LONG;
+    expect(feed.reads!.player).toMatchObject({ state: 'expired', reason: null });
+    expect(status.hint('board', boardNeeds([HD]))).toBeNull();
+    expect(status.badge(state.timeline, false)).toBeNull();
+    // So that an export still says it is waiting.
+    expect(feed.isWanting).toBe(true);
+  });
+
   it('asks each of them again, once, also for an export', async () => {
     // The board the video draws, so that the export needs no other one.
     wanted = [DEFAULT_BOARD_QUERY];

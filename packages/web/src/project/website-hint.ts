@@ -65,8 +65,11 @@ function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null
     const had = parts.every((part) => part?.state === 'fresh' || part?.state === 'none');
     return had ? null : { why: state as MissingReason, since: null };
   }
-  // A part not asked for because the API was not set up then is being asked for again.
-  const short = parts.filter(isWanting);
+  // A part not asked for because the API was not set up then is being asked for again; one that
+  // has only aged, which nobody refused, lacks nothing.
+  const short = parts.filter(
+    (part) => isWanting(part) && part !== null && 'reason' in part && part.reason !== null,
+  );
   const why = REASONS.find((reason) =>
     short.some((part) => part !== null && 'reason' in part && part.reason === reason),
   );

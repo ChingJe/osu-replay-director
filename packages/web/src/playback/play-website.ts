@@ -35,8 +35,8 @@ export type WebsiteRead<T> =
       readonly state: 'expired';
       readonly value: T;
       readonly fetchedAt: number;
-      /** Why the website gave no newer one. */
-      readonly reason: MissingReason;
+      /** Why the website gave no newer one; null: the answer has aged, and nobody refused. */
+      readonly reason: MissingReason | null;
     }
   | { readonly state: 'none'; readonly fetchedAt: number }
   | {
@@ -103,13 +103,13 @@ export function valueIn<T>(read: WebsiteRead<T> | null): T | null {
 
 function hasReason(
   read: WebsiteRead<unknown>,
-): read is Extract<WebsiteRead<unknown>, { reason: MissingReason }> {
+): read is Extract<WebsiteRead<unknown>, { reason: MissingReason | null }> {
   return read.state === 'expired' || read.state === 'missing';
 }
 
 /** Whether the website, asked `read`'s question again, could give more. */
 export function isWanting(read: WebsiteRead<unknown> | null): boolean {
-  return read !== null && hasReason(read) && !BARRING.has(read.reason);
+  return read !== null && hasReason(read) && (read.reason === null || !BARRING.has(read.reason));
 }
 
 /** Whether `read` is missing though the osu! API is set up. */
@@ -198,7 +198,7 @@ export class PlayWebsite {
     if (value === null) return { state: 'none', fetchedAt };
     return this.isCurrent(key, told)
       ? { state: 'fresh', value, fetchedAt }
-      : { state: 'expired', value, fetchedAt, reason: why ?? 'other' };
+      : { state: 'expired', value, fetchedAt, reason: why };
   }
 
   /** What is known; null while the question was not answered yet, or never asked. */
