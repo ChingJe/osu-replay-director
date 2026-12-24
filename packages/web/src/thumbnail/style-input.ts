@@ -4,7 +4,7 @@
  */
 
 import {
-  THEME_ITEMS,
+  themeResetItems,
   THUMBNAIL_TYPE,
   applyStyle,
   baseThemeOf,
@@ -132,13 +132,9 @@ function themeEditsOf(host: StyleInputHost): ThemeEdits {
         host.commit(withTheme(withThemeReset(theme())), 'Reset theme of Thumbnail');
         return;
       }
-      const items =
-        target === 'judgements'
-          ? THEME_ITEMS.filter((item) => item.id.startsWith('judgement.'))
-          : [target];
+      const { items, label } = themeResetItems(target);
       const reset = items.reduce((now, item) => withThemeItemReset(now, item), theme());
-      const what = target === 'judgements' ? 'Judgements' : target.label;
-      host.commit(withTheme(reset), `Reset ${what} of Thumbnail`);
+      host.commit(withTheme(reset), `Reset ${label} of Thumbnail`);
     },
   };
 }

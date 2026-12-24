@@ -55,6 +55,19 @@ export type Easing = (typeof EASINGS)[number];
 export const PLATES = ['solid', 'outline', 'none'] as const;
 export type Plate = (typeof PLATES)[number];
 
+/**
+ * The groups an outline is set for, by the theme colour the style draws the letters in; `others`
+ * are the letters in any other colour.
+ */
+export const OUTLINE_GROUPS = ['text', 'accent', 'muted', 'others'] as const;
+export type OutlineGroup = (typeof OUTLINE_GROUPS)[number];
+
+/** What one group of letters has of its own; what is absent follows `outline` and `outlineColour`. */
+export interface OutlineGroupStyle {
+  width?: number;
+  colour?: string;
+}
+
 export interface ComponentTheme {
   /**
    * The built-in theme it started from (`classic` and those that come with later styles); the
@@ -95,6 +108,7 @@ export interface ComponentTheme {
     outline?: number;
     /** `#rrggbb`; absent: the surface colour, or black or white where that is too close to the text's. */
     outlineColour?: string;
+    outlineGroups?: Partial<Record<OutlineGroup, OutlineGroupStyle>>;
   };
   motion: {
     /** How long an element takes to enter, ms (0–3,000). */
@@ -401,6 +415,15 @@ export function isColourValue(value: unknown): value is ColourValue {
   );
 }
 
+function checkOutlineGroups(value: unknown, path: string): void {
+  const groups = object(value, path, [], OUTLINE_GROUPS);
+  for (const [name, stored] of Object.entries(groups)) {
+    const group = object(stored, `${path}.${name}`, [], ['width', 'colour']);
+    if (Object.hasOwn(group, 'width')) number(group.width, `${path}.${name}.width`, 0, 0.12);
+    if (Object.hasOwn(group, 'colour')) hexColour(group.colour, `${path}.${name}.colour`);
+  }
+}
+
 /** Throws `Invalid` at the first field of `value` that is not a valid {@link ComponentTheme}. */
 export function checkComponentTheme(value: unknown, path: string): void {
   const fields = object(value, path, [
@@ -449,7 +472,7 @@ export function checkComponentTheme(value: unknown, path: string): void {
     fields.text,
     `${path}.text`,
     ['shadow', 'letterSpacing', 'uppercaseLabels'],
-    ['outline', 'outlineColour'],
+    ['outline', 'outlineColour', 'outlineGroups'],
   );
   number(textStyle.shadow, `${path}.text.shadow`, 0, 1);
   number(textStyle.letterSpacing, `${path}.text.letterSpacing`, -0.1, 0.5);
@@ -459,6 +482,9 @@ export function checkComponentTheme(value: unknown, path: string): void {
   }
   if (Object.hasOwn(textStyle, 'outlineColour')) {
     hexColour(textStyle.outlineColour, `${path}.text.outlineColour`);
+  }
+  if (Object.hasOwn(textStyle, 'outlineGroups')) {
+    checkOutlineGroups(textStyle.outlineGroups, `${path}.text.outlineGroups`);
   }
   const motion = object(fields.motion, `${path}.motion`, ['enterMs', 'stagger', 'easing']);
   number(motion.enterMs, `${path}.motion.enterMs`, 0, 3000);

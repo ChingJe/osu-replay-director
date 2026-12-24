@@ -158,7 +158,7 @@ describe('a theme in a layout preset', () => {
 describe('the catalogue of what a person can change', () => {
   it('lists Based on and every item of a theme, for an element, the three cards and a failure effect', () => {
     const ids = ['theme:base', ...THEME_ITEMS.map((item) => `theme:${item.id}`)];
-    expect(ids).toHaveLength(23);
+    expect(ids).toHaveLength(31);
     const properties = clipProperties(BUILTIN_STYLES);
     const owners = PROPERTY_OWNERS.filter(
       (owner) => owner.startsWith('element:') || owner.startsWith('scene:') || owner === 'fail',

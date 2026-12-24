@@ -69,8 +69,7 @@ function edits(): ThemeEdits & { calls: unknown[][] } {
     finish: (item) => void calls.push(['finish', item.id]),
     cancel: () => void calls.push(['cancel']),
     setBase: (id) => void calls.push(['base', id]),
-    reset: (target) =>
-      void calls.push(['reset', target === null || target === 'judgements' ? target : target.id]),
+    reset: (target) => void calls.push(['reset', target]),
   };
 }
 

@@ -498,9 +498,10 @@ export {
   BUILTIN_THEMES,
   BUILTIN_THEME_IDS,
   BUILTIN_THEME_NAMES,
+  OUTLINE_GROUPS,
   isBuiltinThemeId,
 } from './theme/theme.ts';
-export type { BuiltinThemeId } from './theme/theme.ts';
+export type { BuiltinThemeId, OutlineGroup } from './theme/theme.ts';
 export {
   themeAfterStyleChange,
   /** @internal Not used by another package yet. */
@@ -518,6 +519,7 @@ export {
   /** @internal Not used by another package yet. */
   themeItemSamples,
   themeItemValue,
+  themeResetItems,
   withBuiltinTheme,
   withThemeItemReset,
   withThemeReset,
@@ -529,6 +531,7 @@ export type {
   /** @internal Not used by another package yet. */
   ThemeItemSection,
   ThemeItemValue,
+  ThemeResetTarget,
 } from './theme/theme-items.ts';
 export {
   applyBuiltinLayoutPreset,

@@ -47,9 +47,7 @@ export function themeEdits(
       void state.edit({
         op: 'resetThemeItems',
         clips: based,
-        ...(target === null
-          ? {}
-          : { item: target === 'judgements' ? target : (target.id as ThemeItemId) }),
+        ...(target === null ? {} : { item: target }),
       });
     },
   };

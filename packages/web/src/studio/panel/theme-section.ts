@@ -9,7 +9,7 @@
  */
 
 import { AUTO_ITEM, FONT_IDS, PLATES, themeItemOf } from '@ord/core';
-import type { BuiltinThemeId, ThemeItem } from '@ord/core';
+import type { BuiltinThemeId, ThemeItem, ThemeItemId } from '@ord/core';
 import { el } from '../../dom.ts';
 import { colourPair, colourSwatch } from '../../ui/colour-pair.ts';
 import { icon } from '../../ui/icons.ts';
@@ -300,9 +300,9 @@ function themeRow(
 function itemRow(model: ThemeRowModel, view: ThemeView, edits: ThemeEdits): HTMLElement {
   const { item } = model;
   const backText = backTip(view.themes);
-  const back = (target: Readonly<ThemeItem>): HTMLElement =>
+  const back = (): HTMLElement =>
     withBack(
-      resetButton(`Reset ${item.label}`, `theme-reset-${item.id}`, () => edits.reset(target)),
+      resetButton(`Reset ${item.label}`, `theme-reset-${item.id}`, () => edits.reset(item.id as ThemeItemId)),
       backText,
     );
   const surface = sharedValue(view.themes, themeItemOf('surface')!) as string | null;
@@ -321,7 +321,7 @@ function itemRow(model: ThemeRowModel, view: ThemeView, edits: ThemeEdits): HTML
       edited: model.edited,
       mixed: model.value === null,
     },
-    model.edited ? back(item) : undefined,
+    model.edited ? back() : undefined,
   );
 }
 
@@ -401,7 +401,7 @@ function openRows(view: ThemeView, edits: ThemeEdits): HTMLElement[] {
   for (const group of GROUPS) {
     parts.push(groupHeading(group.title));
     for (const model of rows.values()) {
-      if (model.item.section !== group.section) continue;
+      if (model.item.section !== group.section || model.item.group !== undefined) continue;
       // The four judgement colours are one row, at the place of the first.
       if (model.item.id.startsWith('judgement.')) {
         if (model.item.id === 'judgement.great') parts.push(judgementsRow(rows, view, edits));

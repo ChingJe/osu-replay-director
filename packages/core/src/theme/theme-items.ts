@@ -11,8 +11,8 @@
  */
 
 import { HEX_COLOUR, copyData } from '../field-checks.ts';
-import { BUILTIN_THEMES, FONT_IDS, PLATES, isBuiltinThemeId } from './theme.ts';
-import type { BuiltinThemeId, ComponentTheme } from './theme.ts';
+import { BUILTIN_THEMES, FONT_IDS, OUTLINE_GROUPS, PLATES, isBuiltinThemeId } from './theme.ts';
+import type { BuiltinThemeId, ComponentTheme, OutlineGroup } from './theme.ts';
 
 /** The value of an item: a colour, a number, a font id, a plate or a switch. */
 export type ThemeItemValue = string | number | boolean;
@@ -35,6 +35,8 @@ interface ItemBase {
   readonly optional?: true;
   /** The id of the item whose row this one is a detail of. */
   readonly under?: ThemeItemId;
+  /** The group of letters an outline item is for; absent: every group that has none of its own. */
+  readonly group?: OutlineGroup;
 }
 
 /**
@@ -84,6 +86,41 @@ const percent = (
   max: 1,
   step: 0.01,
 });
+/** The widest outline, a share of the letter height. */
+const WIDEST_OUTLINE = 0.12;
+
+const GROUP_LABELS: Readonly<Record<OutlineGroup, string>> = {
+  text: 'Text',
+  accent: 'Accent',
+  muted: 'Muted',
+  others: 'Others',
+};
+
+/** The width and the colour of the outline of one group of letters. */
+const outlineOfGroup = (group: OutlineGroup): ThemeItem[] => [
+  {
+    ...percent(
+      `textOutline.${group}`,
+      ['text', 'outlineGroups', group, 'width'],
+      `${GROUP_LABELS[group]} outline`,
+      'type',
+    ),
+    max: WIDEST_OUTLINE,
+    optional: true,
+    group,
+  },
+  {
+    ...colour(
+      `textOutlineColour.${group}`,
+      ['text', 'outlineGroups', group, 'colour'],
+      `${GROUP_LABELS[group]} outline colour`,
+      'type',
+    ),
+    optional: true,
+    group,
+  },
+];
+
 const font = (role: string): ThemeItem => ({
   id: `fonts.${role}`,
   path: ['fonts', role],
@@ -114,7 +151,7 @@ export const THEME_ITEMS: readonly ThemeItem[] = Object.freeze([
   font('numbers'),
   {
     ...percent('textOutline', ['text', 'outline'], 'Text outline', 'type'),
-    max: 0.12,
+    max: WIDEST_OUTLINE,
     optional: true,
   },
   {
@@ -122,6 +159,7 @@ export const THEME_ITEMS: readonly ThemeItem[] = Object.freeze([
     optional: true,
     under: 'textOutline',
   },
+  ...OUTLINE_GROUPS.flatMap(outlineOfGroup),
   percent('textShadow', ['text', 'shadow'], 'Text shadow', 'type'),
   {
     id: 'letterSpacing',
@@ -178,6 +216,8 @@ export type ThemeItemId =
   | 'fonts.numbers'
   | 'textOutline'
   | 'textOutlineColour'
+  | `textOutline.${OutlineGroup}`
+  | `textOutlineColour.${OutlineGroup}`
   | 'letterSpacing'
   | 'uppercaseLabels'
   | 'textShadow'
@@ -198,7 +238,7 @@ export function themeItemValue(
   item: Readonly<ThemeItem>,
 ): ThemeItemValue {
   let at: unknown = theme;
-  for (const key of item.path) at = (at as Record<string, unknown>)[key];
+  for (const key of item.path) at = (at as Record<string, unknown> | undefined)?.[key];
   return (at ?? AUTO_ITEM) as ThemeItemValue;
 }
 
@@ -263,12 +303,56 @@ export function withThemeItem(
       ? onStep(value as number, item.step)
       : value;
   const copy = copyData(theme) as ComponentTheme;
-  let at = copy as unknown as Record<string, unknown>;
-  for (const key of item.path.slice(0, -1)) at = at[key] as Record<string, unknown>;
-  const last = item.path[item.path.length - 1]!;
-  if (stored === AUTO_ITEM) delete at[last];
-  else at[last] = stored;
+  if (stored === AUTO_ITEM) remove(copy as unknown as Record<string, unknown>, item.path);
+  else {
+    let at = copy as unknown as Record<string, unknown>;
+    for (const key of item.path.slice(0, -1)) {
+      at = (at[key] ??= {}) as Record<string, unknown>;
+    }
+    at[item.path[item.path.length - 1]!] = stored;
+  }
   return copy;
+}
+
+/** Takes the field at `path` out of `at`, and every object that leaves empty on the way. */
+function remove(at: Record<string, unknown>, path: readonly string[]): void {
+  const [key, ...rest] = path;
+  const inner = at[key!] as Record<string, unknown> | undefined;
+  if (rest.length === 0) delete at[key!];
+  else if (inner !== undefined) {
+    remove(inner, rest);
+    if (Object.keys(inner).length === 0) delete at[key!];
+  }
+}
+
+/**
+ * What a reset in the Inspector is named after: an item, the four judgement colours, or one group
+ * of letters.
+ */
+export type ThemeResetTarget = ThemeItemId | 'judgements' | `outlineGroup.${OutlineGroup}`;
+
+/**
+ * The items the reset of `target` puts back, and what a step of the history calls them. The width
+ * row of the outline takes the widths of the groups with it, the colour row their colours.
+ */
+export function themeResetItems(target: ThemeResetTarget): { items: ThemeItem[]; label: string } {
+  if (target === 'judgements') {
+    return {
+      items: THEME_ITEMS.filter((item) => item.id.startsWith('judgement.')),
+      label: 'Judgements',
+    };
+  }
+  const group = OUTLINE_GROUPS.find((name) => target === `outlineGroup.${name}`);
+  if (group !== undefined) {
+    return { items: outlineOfGroup(group), label: `${GROUP_LABELS[group]} outline` };
+  }
+  const item = themeItemOf(target);
+  if (item === undefined) throw new ThemeItemError(`There is no theme item ${target}`);
+  const withGroups = item.id === 'textOutline' || item.id === 'textOutlineColour';
+  const items = withGroups
+    ? [item, ...OUTLINE_GROUPS.map((name) => themeItemOf(`${item.id}.${name}`)!)]
+    : [item];
+  return { items, label: item.label };
 }
 
 /** A copy of `theme` that is the built-in theme `id`, whole (its `baseId` too). */
@@ -352,10 +436,12 @@ export function themeItemSamples(
   let candidates: ThemeItemValue[];
   switch (item.kind) {
     case 'colour':
-      candidates = ['#12ab34', '#ab3412'];
+      // A group starts as the row above, so its samples are not that row's.
+      candidates = item.group === undefined ? ['#12ab34', '#ab3412'] : ['#34ab12', '#1234ab'];
       break;
     case 'percent':
-      candidates = [0, 0.07, item.max];
+      // Where a theme lacks the item, a sample that is not what its row already shows.
+      candidates = item.optional === true ? [item.max, 0.07] : [0, 0.07, item.max];
       break;
     case 'spacing':
       candidates = [-0.1, 0.13, 0.5];

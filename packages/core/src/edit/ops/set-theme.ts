@@ -11,12 +11,13 @@ import {
   ThemeItemError,
   baseThemeOf,
   themeItemOf,
+  themeResetItems,
   withBuiltinTheme,
   withThemeItem,
   withThemeItemReset,
   withThemeReset,
 } from '../../theme/theme-items.ts';
-import type { ThemeItem } from '../../theme/theme-items.ts';
+import type { ThemeItem, ThemeResetTarget } from '../../theme/theme-items.ts';
 import type { ElementClip, FailClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -74,24 +75,29 @@ export function setThemeBase(draft: Draft, edit: SetThemeBase): Outcome {
   return { label: `Theme of ${name}` };
 }
 
-/** The four judgement colours, which the Inspector shows (and puts back) as one row. */
-const JUDGEMENT_ITEMS = ['judgement.great', 'judgement.ok', 'judgement.meh', 'judgement.miss'];
+/** The items a reset of `target` puts back; refuses a target that is none. */
+function resetOf(target: ThemeResetTarget): ReturnType<typeof themeResetItems> {
+  try {
+    return themeResetItems(target);
+  } catch (error) {
+    if (error instanceof ThemeItemError) refuse(error.message);
+    throw error;
+  }
+}
 
 export function resetThemeItems(draft: Draft, edit: ResetThemeItems): Outcome {
-  const items =
-    edit.item === undefined
-      ? null
-      : (edit.item === 'judgements' ? JUDGEMENT_ITEMS : [edit.item]).map(itemOf);
-  const what = edit.item === 'judgements' ? 'Judgements' : items?.[0]?.label;
+  const target = edit.item === undefined ? null : resetOf(edit.item);
   const { clips, name } = themedClips(draft, edit.clips);
   for (const clip of clips) {
     if (baseThemeOf(clip.theme) === undefined) {
       refuse(`The theme of ${clipName(clip)} is not based on a built-in theme`);
     }
     let theme = clip.theme;
-    if (items === null) theme = withThemeReset(theme);
-    else for (const item of items) theme = withThemeItemReset(theme, item);
+    if (target === null) theme = withThemeReset(theme);
+    else for (const item of target.items) theme = withThemeItemReset(theme, item);
     clip.theme = theme;
   }
-  return { label: items === null ? `Reset theme of ${name}` : `Reset ${what} of ${name}` };
+  return {
+    label: target === null ? `Reset theme of ${name}` : `Reset ${target.label} of ${name}`,
+  };
 }

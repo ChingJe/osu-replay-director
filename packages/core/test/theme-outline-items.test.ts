@@ -14,6 +14,7 @@ import {
   isThemeUnedited,
   themeItemOf,
   themeItemValue,
+  themeResetItems,
   withThemeItem,
   withThemeItemReset,
 } from '../src/theme/theme-items.ts';
@@ -147,6 +148,81 @@ describe('the outline in a layout folder', () => {
     }
     preset = structuredClone(preset);
     const { again } = roundTrip(preset);
+    for (const [type, theme] of themesOf(preset)) expect(again.get(type), type).toEqual(theme);
+  });
+});
+
+describe('the outline of one group of letters', () => {
+  const groupWidth = themeItemOf('textOutline.accent')!;
+  const groupColour = themeItemOf('textOutlineColour.accent')!;
+
+  it('is stored for what was set alone, and putting it back leaves no empty object', () => {
+    for (const id of BUILTIN_THEME_IDS) {
+      expect(BUILTIN_THEMES[id].text, id).not.toHaveProperty('outlineGroups');
+    }
+    const narrow = withThemeItem(ARC, groupWidth, 0.02);
+    expect(narrow.text.outlineGroups).toEqual({ accent: { width: 0.02 } });
+    expect(narrow.text).not.toHaveProperty('outline');
+    const both = withThemeItem(narrow, groupColour, '#102030');
+    expect(both.text.outlineGroups).toEqual({ accent: { width: 0.02, colour: '#102030' } });
+    expect(editedThemeItems(both)).toEqual([groupWidth, groupColour]);
+    expect(withThemeItemReset(both, groupColour)).toEqual(narrow);
+    const back = withThemeItemReset(narrow, groupWidth);
+    expect(back).toEqual(ARC);
+    expect(Object.keys(back.text)).toEqual(Object.keys(ARC.text));
+    expect(withThemeItem(ARC, groupWidth, AUTO_ITEM)).toEqual(ARC);
+  });
+
+  it('is what a reset of the outline rows takes along, each row its own field', () => {
+    const ids = (target: Parameters<typeof themeResetItems>[0]) =>
+      themeResetItems(target).items.map((item) => item.id);
+    expect(ids('textOutline')).toEqual([
+      'textOutline',
+      'textOutline.text',
+      'textOutline.accent',
+      'textOutline.muted',
+      'textOutline.others',
+    ]);
+    expect(ids('textOutlineColour')).toEqual([
+      'textOutlineColour',
+      'textOutlineColour.text',
+      'textOutlineColour.accent',
+      'textOutlineColour.muted',
+      'textOutlineColour.others',
+    ]);
+    expect(ids('outlineGroup.accent')).toEqual(['textOutline.accent', 'textOutlineColour.accent']);
+    expect(themeResetItems('outlineGroup.accent').label).toBe('Accent outline');
+    expect(ids('judgements')).toHaveLength(4);
+    expect(ids('accent')).toEqual(['accent']);
+  });
+
+  it('is checked with the ranges of the two fields of the whole outline', () => {
+    const wrong = (outlineGroups: unknown) =>
+      problem({ ...ARC, text: { ...ARC.text, outlineGroups } });
+    expect(wrong({})).toBeNull();
+    expect(wrong({ muted: {} })).toBeNull();
+    expect(wrong({ text: { width: 0 }, others: { colour: '#000000' } })).toBeNull();
+    expect(wrong({ text: { width: 0.2 } })).toContain('outlineGroups.text.width');
+    expect(wrong({ text: { colour: 'red' } })).toContain('outlineGroups.text.colour');
+    expect(wrong({ text: { share: 0.02 } })).toContain('outlineGroups.text');
+    expect(wrong({ soft: { width: 0.02 } })).toContain('outlineGroups');
+    expect(wrong(undefined)).toContain('outlineGroups');
+  });
+
+  it('comes back from a layout folder for the elements that have it and no other', () => {
+    const set = (theme: ComponentTheme) =>
+      withThemeItem(withThemeItem(theme, groupWidth, 0.02), groupColour, '#102030');
+    const preset = withTheme('combo', set);
+    const { layout, unheld } = presetToLookFolder(preset);
+    expect(unheld).toEqual([]);
+    expect(readLayoutFile(structuredClone(layout)).problems).toEqual([]);
+    expect(layout.theme).not.toHaveProperty('text.outlineGroups');
+    const again = themesOf(
+      lookFolderToPreset(
+        { layout, styles: new Map() },
+        { appVersion: 'x', createdAt: 'y' },
+      ) as never,
+    );
     for (const [type, theme] of themesOf(preset)) expect(again.get(type), type).toEqual(theme);
   });
 });

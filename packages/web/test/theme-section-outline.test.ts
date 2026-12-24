@@ -30,8 +30,7 @@ function build(themes: ComponentTheme[], used: ReadonlySet<ThemeItemId> = ALL) {
     finish: () => undefined,
     cancel: () => undefined,
     setBase: () => undefined,
-    reset: (target) =>
-      void calls.push(['reset', target === null || target === 'judgements' ? target : target.id]),
+    reset: (target) => void calls.push(['reset', target]),
   };
   const root = themeSection({
     themes,
