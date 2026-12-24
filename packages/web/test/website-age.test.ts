@@ -17,6 +17,7 @@ import type { ClientSetup } from '../../../test-support/website-application.ts';
 import { quietFor, until } from '../../../test-support/timing.ts';
 import { previewJobOnline } from '../src/export/play-online.ts';
 import type { FeedReads } from '../src/playback/widget-sources.ts';
+import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
 import { boardNeeds } from '../src/project/website-needs.ts';
 import { clipBoards } from './clip-boards.ts';
 import { MD5, PLAYER, ROUTES, serve } from './website-play.ts';
@@ -405,6 +406,57 @@ describe('a play looked at after the lifetimes of its answers', () => {
       value: { userId: USER_ID },
       fetchedAt: app.clock.time,
     });
+  });
+});
+
+describe('what was asked again is shown in the preview', () => {
+  it('follows the setting of the lifetime', async () => {
+    const before = loadPrefs();
+    const { opened } = await open();
+    const stateOf = () => opened.feed.reads!.player!.state;
+    app.clock.time += 20 * MINUTE;
+    expect(stateOf()).toBe('fresh');
+    savePrefs({ ...before, apiRefreshMs: 15 * MINUTE });
+    expect(stateOf()).toBe('expired');
+    savePrefs({ ...before, apiRefreshMs: 360 * MINUTE });
+    app.clock.time += 120 * MINUTE;
+    expect(stateOf()).toBe('fresh');
+    savePrefs(before);
+  });
+
+  it('gives the player, and the pictures of a board’s new players', async () => {
+    wanted = [DEFAULT_BOARD_QUERY];
+    const { opened } = await open();
+    const { feed } = opened;
+    app.clock.time += LONG;
+    const user = fixture('user') as { statistics: object };
+    const statistics = { ...user.statistics, global_rank: 7 };
+    app.website.on(ROUTES.player, { json: { ...user, statistics } });
+    const board = fixture('leaderboard') as { scores: { user: object }[] };
+    const [first] = board.scores;
+    const newcomer = { ...first!.user, id: 4242, avatar_url: 'https://a.ppy.sh/4242?1.png' };
+    const scores = [{ ...first, user_id: 4242, user: newcomer }];
+    app.website.on(ROUTES.board, { json: { ...board, scores } });
+    await feed.renew();
+    expect(feed.online!.player).toMatchObject({ globalRank: 7 });
+    await until(() => feed.sources!.avatars.some((avatar) => avatar.userId === 4242));
+  });
+
+  it('gives the scenes the best scores', async () => {
+    const { opened } = await open();
+    const { feed } = opened;
+    app.clock.time += 40 * MINUTE;
+    // The rest are had anew, so that the best scores are alone in being old later.
+    await KINDS.player!.anew();
+    await KINDS.board!.anew();
+    feed.website!.lookAgain();
+    await feed.ensure(clipBoards(wanted));
+    app.clock.time += 30 * MINUTE;
+    app.website.on(ROUTES.best, { json: [] });
+    const version = feed.boardsVersion;
+    await feed.renew();
+    expect(feed.boardsVersion).toBeGreaterThan(version);
+    expect(feed.reads!.topPlays).toMatchObject({ state: 'fresh', value: [] });
   });
 });
 

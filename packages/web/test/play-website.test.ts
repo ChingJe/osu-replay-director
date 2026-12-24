@@ -253,6 +253,31 @@ describe('the questions of a play', () => {
     expect(await ask(website)).toEqual({ state: 'missing', reason: 'other' });
   });
 
+  it('are not asked by a renewal where nothing was ever had', async () => {
+    const { app, website } = application();
+    const [channel, question] = KINDS[0];
+    await website.renew(channel, question);
+    expect(app.asked).toEqual([]);
+    await ask(website);
+    app.time = 30_000;
+    expect(website.isDue(channel, question)).toBe(false);
+    await website.renew(channel, question);
+    expect(app.asked).toHaveLength(1);
+  });
+
+  it('tell that one is being asked before it is answered', async () => {
+    const { app, website } = application();
+    let answer: (reply: Reply) => void = () => {};
+    app.reply = new Promise((resolve) => (answer = resolve));
+    const heard = vi.fn();
+    website.onAsking(heard);
+    const asked = ask(website);
+    expect(heard).toHaveBeenCalledTimes(1);
+    answer({ code: 'API_ERROR' });
+    await asked;
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
   it('tell of another answer, and not of the same one again', async () => {
     const { app, website } = application();
     const heard: string[] = [];
