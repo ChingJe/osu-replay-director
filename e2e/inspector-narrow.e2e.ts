@@ -169,7 +169,7 @@ async function showOption(type: Added, name: string): Promise<void> {
     await savedWhen(page, (t) => elementsOf(t, type).length > 0).then((t) => elementsOf(t, type))
   ).at(-1)!;
   await clickClip(page, clip.id);
-  const change = { op: 'setLook' as const, clips: [clip.id], styleId: style.id };
+  const change = { op: 'setLook' as const, clips: [clip.id], styleId: style!.id };
   expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), change)).toBeNull();
   await waitForInspector(page, [clip.id]);
 }
@@ -188,15 +188,26 @@ async function rowNamed(name: string): Promise<void> {
     .evaluate((row) => row.scrollIntoView({ block: 'center' }));
 }
 
+/** A row of a panel to give other names: by default a switch row of a style's options. */
+interface RowSite {
+  readonly panel: string;
+  readonly row: string;
+}
+
+const OPTION_ROW: RowSite = {
+  panel: '[data-studio="inspector"]',
+  row: '.studio-row[data-prop^="option:"]:has(.switch)',
+};
+
 /**
- * A real option row of the inspector given each of `names` in turn: the names that are not shown
- * whole or make the row wider than the panel, and how high the label and the row are for each.
+ * A real row given each of `names` in turn: the names that are not shown whole, are over a
+ * control of the row or make it wider than the panel, and how high the label and the row are.
  */
-async function rowsNamed(names: readonly string[]) {
+async function rowsNamed(names: readonly string[], site: RowSite = OPTION_ROW) {
   return page.$eval(
-    '[data-studio="inspector"]',
-    (panel, all) => {
-      const real = panel.querySelector('.studio-row[data-prop^="option:"]:has(.switch)')!;
+    site.panel,
+    (panel, { all, selector }) => {
+      const real = panel.querySelector(selector)!;
       const row = real.cloneNode(true) as HTMLElement;
       real.after(row);
       const label = row.querySelector<HTMLElement>('.studio-row__label')!;
@@ -204,25 +215,45 @@ async function rowsNamed(names: readonly string[]) {
       const cut: string[] = [];
       const heights: Record<string, { label: number; row: number }> = {};
       for (const name of all) {
-        label.textContent = name;
+        label.firstChild!.textContent = name;
         const text = document.createRange();
-        text.selectNodeContents(label);
+        text.selectNode(label.firstChild!);
         const box = label.getBoundingClientRect();
         const shown = [...text.getClientRects()].every(
           (line) => line.right <= box.right + 0.5 && line.bottom <= box.bottom + 0.5,
         );
-        const past = Math.max(
-          ...[row, ...row.children].map((part) => part.getBoundingClientRect().right - edge),
-        );
-        if (!shown || label.scrollWidth > label.clientWidth || past > 0.5) cut.push(name);
+        const parts = [...row.children].map((part) => part.getBoundingClientRect());
+        const past = Math.max(...parts.map((part) => part.right - edge));
+        const over = [...row.children].some((part) => {
+          const other = part.getBoundingClientRect();
+          return (
+            part !== label &&
+            other.left < box.right - 0.5 &&
+            other.right > box.left + 0.5 &&
+            other.top < box.bottom - 0.5 &&
+            other.bottom > box.top + 0.5
+          );
+        });
+        if (!shown || over || label.scrollWidth > label.clientWidth || past > 0.5) cut.push(name);
         heights[name] = { label: box.height, row: row.getBoundingClientRect().height };
       }
       row.remove();
       return { cut, heights };
     },
-    names,
+    { all: names, selector: site.row },
   );
 }
+
+/** A real row of `site` shows a name of two lines whole, beside or under its controls. */
+async function showsTwoLines(site: RowSite, name: string): Promise<void> {
+  const { cut, heights } = await rowsNamed(['Name', name], site);
+  expect(cut, site.row).toEqual([]);
+  expect(heights[name]!.label, site.row).toBeGreaterThan(1.5 * heights['Name']!.label);
+  expect(heights[name]!.row, site.row).toBeGreaterThanOrEqual(heights[name]!.label);
+}
+
+/** Longer than a whole line of the narrowest panel, for the rows whose label has all of it. */
+const TWO_LINE_SENTENCE = 'Dim the part of the graph that the play has not yet reached at all';
 
 /** Drags the inspector to its narrowest and waits until it is marked narrow. */
 async function narrowest(): Promise<void> {
@@ -317,6 +348,24 @@ describe('the inspector at its narrowest width', () => {
     await saveShot(page.locator('.studio-insp'), 'option-names-longest');
   });
 
+  it('wraps the name of a row with a reset, a stacked row and a switch at the end', async () => {
+    await setInspectorWidth(page, NARROWEST);
+    const inspector = '[data-studio="inspector"]';
+    const all = await savedTimeline(page);
+    await clickClip(page, elementsOf(all, 'playerInfo').at(-1)!.id);
+    await waitForInspector(page);
+    await showsTwoLines(
+      { panel: inspector, row: '.studio-row--player:has(.player-reset)' },
+      'Dim the part not played',
+    );
+    await clickClip(page, elementsOf(all, 'leaderboard')[0]!.id);
+    await waitForInspector(page);
+    await showsTwoLines({ panel: inspector, row: '.studio-row--stack' }, TWO_LINE_SENTENCE);
+    await clickClip(page, all.video.find((track) => track.id === 'playfield')!.clips[0]!.id);
+    await waitForInspector(page);
+    await showsTwoLines({ panel: inspector, row: '.studio-row--switch' }, TWO_LINE_SENTENCE);
+  });
+
   it('has none for several clips selected together', async () => {
     await narrowest();
     await selectTogether(['player-card', 'beatmap-card']);
@@ -350,6 +399,10 @@ describe('the inspector at its narrowest width', () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('.playback[data-workspace="thumbnail"] .thumb-props');
     expect(await overflowOf('.thumb-insp')).toEqual({ scroll: 0, over: [] });
+    await page.click('.thumb-insp [data-tab="data"]');
+    for (const row of ['.studio-row', '.studio-row--player']) {
+      await showsTwoLines({ panel: '.thumb-insp', row }, 'Dim the part not played');
+    }
   });
 });
 
