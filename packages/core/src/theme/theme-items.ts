@@ -42,6 +42,11 @@ interface ItemBase {
   readonly optional?: true;
   /** The id of the item whose row this one is a detail of. */
   readonly under?: ThemeItemId;
+  /**
+   * A second field the item stands for: it counts as edited where this one differs from the
+   * built-in theme, and its reset writes it back. Setting a value leaves it alone.
+   */
+  readonly also?: readonly string[];
   /** The group of letters an outline item is for; absent: every group that has none of its own. */
   readonly group?: OutlineGroup;
 }
@@ -53,6 +58,7 @@ interface ItemBase {
  *   divided by 100, so that 7 is stored as 0.07 and not as 0.07000000000000001).
  * - `spacing`: ems between letters, in steps of 0.01.
  * - `radius`: reference pixels, whole numbers.
+ * - `degrees`: whole degrees, 0 to the right, clockwise.
  * - `font`, `plate`, `toggle`: one of the shipped fonts, one of the plates, a switch.
  */
 export type ThemeItem = ItemBase &
@@ -61,6 +67,7 @@ export type ThemeItem = ItemBase &
     | { readonly kind: 'percent'; readonly min: 0; readonly max: number; readonly step: 0.01 }
     | { readonly kind: 'spacing'; readonly min: -0.1; readonly max: 0.5; readonly step: 0.01 }
     | { readonly kind: 'radius'; readonly min: 0; readonly max: 64; readonly step: 1 }
+    | { readonly kind: 'degrees'; readonly min: 0; readonly max: 359; readonly step: 1 }
     | { readonly kind: 'font' }
     | { readonly kind: 'plate' }
     | { readonly kind: 'toggle' }
@@ -121,6 +128,28 @@ const outlineOfGroup = (group: OutlineGroup): ThemeItem[] => [
   },
 ];
 
+/** A row behind the arrow of `Text shadow`. */
+const ofShadow = (item: ThemeItem): ThemeItem => ({ ...item, optional: true, under: 'textShadow' });
+
+const shadowShare = (id: string, label: string, max: number): ThemeItem =>
+  ofShadow({ ...percent(id, ['text', id], label, 'type'), max });
+
+const SHADOW_DETAILS: readonly ThemeItem[] = [
+  shadowShare('shadowDistance', 'Shadow distance', 0.25),
+  shadowShare('shadowBlur', 'Shadow blur', 0.4),
+  ofShadow({
+    id: 'shadowAngle',
+    path: ['text', 'shadowAngle'],
+    label: 'Shadow angle',
+    section: 'type',
+    kind: 'degrees',
+    min: 0,
+    max: 359,
+    step: 1,
+  }),
+  ofShadow(colour('shadowColour', ['text', 'shadowColour'], 'Shadow colour', 'type')),
+];
+
 const font = (role: string): ThemeItem => ({
   id: `fonts.${role}`,
   path: ['fonts', role],
@@ -160,7 +189,12 @@ export const THEME_ITEMS: readonly ThemeItem[] = Object.freeze([
     under: 'textOutline',
   },
   ...OUTLINE_GROUPS.flatMap(outlineOfGroup),
-  percent('textShadow', ['text', 'shadow'], 'Text shadow', 'type'),
+  {
+    ...percent('textShadow', ['text', 'shadowOpacity'], 'Text shadow', 'type'),
+    optional: true,
+    also: ['text', 'shadow'],
+  },
+  ...SHADOW_DETAILS,
   {
     id: 'letterSpacing',
     path: ['text', 'letterSpacing'],
@@ -221,6 +255,10 @@ export type ThemeItemId =
   | 'letterSpacing'
   | 'uppercaseLabels'
   | 'textShadow'
+  | 'shadowDistance'
+  | 'shadowBlur'
+  | 'shadowAngle'
+  | 'shadowColour'
   | 'plate'
   | 'card.plate'
   | 'card.radius';
@@ -232,14 +270,18 @@ export function themeItemOf(id: string): ThemeItem | undefined {
   return BY_ID.get(id);
 }
 
+function valueAt(theme: Readonly<ComponentTheme>, path: readonly string[]): ThemeItemValue {
+  let at: unknown = theme;
+  for (const key of path) at = (at as Record<string, unknown> | undefined)?.[key];
+  return (at ?? AUTO_ITEM) as ThemeItemValue;
+}
+
 /** The value `theme` has for `item`. */
 export function themeItemValue(
   theme: Readonly<ComponentTheme>,
   item: Readonly<ThemeItem>,
 ): ThemeItemValue {
-  let at: unknown = theme;
-  for (const key of item.path) at = (at as Record<string, unknown> | undefined)?.[key];
-  return (at ?? AUTO_ITEM) as ThemeItemValue;
+  return valueAt(theme, item.path);
 }
 
 /** `value` rounded to a multiple of `step` (steps that are hundredths come out as `n / 100`). */
@@ -261,6 +303,7 @@ export function themeItemProblem(item: Readonly<ThemeItem>, value: unknown): str
     case 'percent':
     case 'spacing':
     case 'radius':
+    case 'degrees':
       return typeof value === 'number' &&
         Number.isFinite(value) &&
         value >= item.min &&
@@ -286,7 +329,7 @@ export class ThemeItemError extends Error {}
 /**
  * A copy of `theme` with `value` as the value of `item`. Every layer of the copy is a new object.
  * `itemOrId` is the item or its id. A number is put on the item's step (the percentages and the letter spacing to hundredths, the
- * corners to whole pixels). Throws {@link ThemeItemError} for a value the item does not take.
+ * corners to whole pixels, an angle to whole degrees). Throws {@link ThemeItemError} for a value the item does not take.
  */
 export function withThemeItem(
   theme: Readonly<ComponentTheme>,
@@ -297,22 +340,24 @@ export function withThemeItem(
   if (item === undefined) throw new ThemeItemError(`There is no theme item ${String(itemOrId)}`);
   const problem = themeItemProblem(item, value);
   if (problem !== null) throw new ThemeItemError(problem);
-  const stored =
-    value !== AUTO_ITEM &&
-    (item.kind === 'percent' || item.kind === 'spacing' || item.kind === 'radius')
-      ? onStep(value as number, item.step)
-      : value;
+  const stored = value !== AUTO_ITEM && 'step' in item ? onStep(value as number, item.step) : value;
   const copy = copyData(theme) as ComponentTheme;
-  if (stored === AUTO_ITEM) remove(copy as unknown as Record<string, unknown>, item.path);
-  else {
-    let at = copy as unknown as Record<string, unknown>;
-    for (const key of item.path.slice(0, -1)) {
-      at[key] ??= {};
-      at = at[key] as Record<string, unknown>;
-    }
-    at[item.path[item.path.length - 1]!] = stored;
-  }
+  write(copy, item.path, stored as ThemeItemValue);
   return copy;
+}
+
+/** Puts `value` at `path` of `theme`; {@link AUTO_ITEM} takes the field away. */
+function write(theme: ComponentTheme, path: readonly string[], value: ThemeItemValue): void {
+  if (value === AUTO_ITEM) {
+    remove(theme as unknown as Record<string, unknown>, path);
+    return;
+  }
+  let at = theme as unknown as Record<string, unknown>;
+  for (const key of path.slice(0, -1)) {
+    at[key] ??= {};
+    at = at[key] as Record<string, unknown>;
+  }
+  at[path[path.length - 1]!] = value;
 }
 
 /** Takes the field at `path` out of `at`, and every object that leaves empty on the way. */
@@ -334,7 +379,8 @@ export type ThemeResetTarget = ThemeItemId | 'judgements' | `outlineGroup.${Outl
 
 /**
  * The items the reset of `target` puts back, and what a step of the history calls them. The width
- * row of the outline takes the widths of the groups with it, the colour row their colours.
+ * row of the outline takes the widths of the groups with it, the colour row their colours, and
+ * `Text shadow` the rows behind it.
  */
 export function themeResetItems(target: ThemeResetTarget): { items: ThemeItem[]; label: string } {
   if (target === 'judgements') {
@@ -350,9 +396,11 @@ export function themeResetItems(target: ThemeResetTarget): { items: ThemeItem[];
   const item = themeItemOf(target);
   if (item === undefined) throw new ThemeItemError(`There is no theme item ${target}`);
   const withGroups = item.id === 'textOutline' || item.id === 'textOutlineColour';
-  const items = withGroups
-    ? [item, ...OUTLINE_GROUPS.map((name) => themeItemOf(`${item.id}.${name}`)!)]
-    : [item];
+  if (withGroups) {
+    const groups = OUTLINE_GROUPS.map((name) => themeItemOf(`${item.id}.${name}`)!);
+    return { items: [item, ...groups], label: item.label };
+  }
+  const items = item.id === 'textShadow' ? [item, ...SHADOW_DETAILS] : [item];
   return { items, label: item.label };
 }
 
@@ -366,11 +414,22 @@ export function baseThemeOf(theme: Readonly<ComponentTheme>): Readonly<Component
   return isBuiltinThemeId(theme.baseId) ? BUILTIN_THEMES[theme.baseId] : undefined;
 }
 
+/** Whether a field `item` stands for differs between `theme` and `base`. */
+function differs(
+  theme: Readonly<ComponentTheme>,
+  base: Readonly<ComponentTheme>,
+  { path, also }: Readonly<ThemeItem>,
+): boolean {
+  return [path, ...(also === undefined ? [] : [also])].some(
+    (at) => valueAt(theme, at) !== valueAt(base, at),
+  );
+}
+
 /** The items of `theme` whose value is not the one of the built-in theme it started from. */
 export function editedThemeItems(theme: Readonly<ComponentTheme>): ThemeItem[] {
   const base = baseThemeOf(theme);
   if (base === undefined) return [];
-  return THEME_ITEMS.filter((item) => themeItemValue(theme, item) !== themeItemValue(base, item));
+  return THEME_ITEMS.filter((item) => differs(theme, base, item));
 }
 
 /**
@@ -379,8 +438,7 @@ export function editedThemeItems(theme: Readonly<ComponentTheme>): ThemeItem[] {
  */
 export function isThemeItemEdited(theme: Readonly<ComponentTheme>, id: ThemeItemId): boolean {
   const base = baseThemeOf(theme);
-  const item = themeItemOf(id)!;
-  return base === undefined || themeItemValue(theme, item) !== themeItemValue(base, item);
+  return base === undefined || differs(theme, base, themeItemOf(id)!);
 }
 
 /** `value` with the fields of every object in order of their names; an empty object is left out. */
@@ -415,7 +473,9 @@ export function withThemeItemReset(
 ): ComponentTheme {
   const base = baseThemeOf(theme);
   if (base === undefined) throw new ThemeItemError(`${theme.baseId} is not a built-in theme`);
-  return withThemeItem(theme, item, themeItemValue(base, item));
+  const reset = withThemeItem(theme, item, themeItemValue(base, item));
+  if (item.also !== undefined) write(reset, item.also, valueAt(base, item.also));
+  return reset;
 }
 
 /**
@@ -439,6 +499,9 @@ export function themeItemSamples(
 ): ThemeItemValue[] {
   let candidates: ThemeItemValue[];
   switch (item.kind) {
+    case 'degrees':
+      candidates = [200, 270];
+      break;
     case 'colour':
       candidates =
         item.group !== undefined

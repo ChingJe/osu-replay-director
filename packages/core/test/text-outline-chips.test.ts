@@ -135,6 +135,11 @@ function unringed(
   const found: [string, boolean][] = [];
   const painting = [...paintedOf(nodes)];
   const ids = new Set(painting.map(({ node }) => node.id));
+  const platedTexts = new Set(
+    painting.flatMap(({ node }) =>
+      node.type === 'text' && node.plate !== undefined ? [node.id] : [],
+    ),
+  );
   for (const painted of painting) {
     const { node } = painted;
     if (node.type !== 'text') {
@@ -143,9 +148,8 @@ function unringed(
     }
     if (node.text === '' || painted.opacity === 0 || isOutlined(node)) continue;
     // A card's label may stand on the plate of the unseen text that sizes it.
-    if (node.id?.endsWith('-text') === true && ids.has(node.id.replace(/-text$/, '-sizer'))) {
-      continue;
-    }
+    const stem = node.id?.endsWith('-text') === true ? node.id.slice(0, -'-text'.length) : null;
+    if (stem !== null && (ids.has(`${stem}-sizer`) || platedTexts.has(`${stem}-plate`))) continue;
     // The big grade letters are marked whatever they stand on, and the upper of two prints is.
     if (node.plate !== undefined || node.colour.a === 0 || node.blend === 'multiply') continue;
     if (node.id?.startsWith('grade-letter')) continue;

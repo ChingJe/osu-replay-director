@@ -63,6 +63,8 @@ export interface LetterTag {
   readonly group: OutlineGroup;
   /** On a chip or a plate of the style's own, which keeps the style's edge at any width but 0. */
   readonly kept: boolean;
+  /** Its `shadow` is a second print of the letters, not a shadow (`shadowIsPrint`). */
+  readonly printed: boolean;
 }
 
 /** The theme value that asks for each text to carry what it fell into. */
@@ -104,6 +106,16 @@ function lettersOf(frame: TextFrame, { colour, tint }: LetterColours): Colour[] 
 const isSeen = ({ fill, stroke }: TextPlate): boolean =>
   !isColour(fill) || fill.a > 0 || (stroke !== null && stroke.colour.a > 0);
 
+/** Whether the letters of `frame` stand on a chip or a plate the style colours itself. */
+export const isKept = (frame: TextFrame, onChip: boolean): boolean =>
+  onChip || (frame.plate !== undefined && isSeen(frame.plate));
+
+/** What the style says of a text that is no property of its frame. */
+export interface LetterSays {
+  readonly onChip: boolean;
+  readonly printed: boolean;
+}
+
 /**
  * Gives `frame` the outline of `theme`, by the colours `ownColours` its style gives it, so that the
  * edge stays while an animation changes them. A text on something the style colours itself
@@ -114,11 +126,11 @@ export function outlineByTheme(
   frame: Mutable<TextFrame>,
   theme: ReadonlyMap<string, Value>,
   ownColours: LetterColours,
-  onChip: boolean,
+  { onChip, printed }: LetterSays,
 ): void {
   const group = groupOf(ownColours, frame.gradient !== undefined);
-  const kept = onChip || (frame.plate !== undefined && isSeen(frame.plate));
-  if (theme.get(TAG_LETTERS) === true) Object.assign(frame, { [TAG]: { group, kept } });
+  const kept = isKept(frame, onChip);
+  if (theme.get(TAG_LETTERS) === true) Object.assign(frame, { [TAG]: { group, kept, printed } });
   const share = theme.get(`theme.outline.${group}`);
   const chosen = theme.get(`theme.outlineColour.${group}`) ?? null;
   const own = frame.outline;

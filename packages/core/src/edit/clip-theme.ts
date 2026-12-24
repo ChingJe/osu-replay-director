@@ -6,12 +6,13 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import type { OutlineFacts } from '../style-packs/outline-reads.ts';
+import type { LetterFacts } from '../style-packs/letter-reads.ts';
 import { isPackStyle, themeItemsUsed } from '../style-packs/theme-reads.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import { themeResetItems } from '../theme/theme-items.ts';
 import type { ThemeItemId } from '../theme/theme-items.ts';
-import { drawnStyle, outlineFactsOfClip } from './clip-outline.ts';
+import { drawnStyle, letterFactsOfClip } from './clip-letters.ts';
 import type { EditTimeline, ElementClip, FailClip, SceneClip } from './edit-timeline.ts';
 
 /** A clip that is drawn with a component theme of its own. */
@@ -60,6 +61,9 @@ export function withClipTheme(
   return result;
 }
 
+/** `Text shadow` and the rows behind it. */
+const SHADOW_ITEMS = themeResetItems('textShadow').items.map((item) => item.id as ThemeItemId);
+
 /**
  * The items of its theme the Freeze failure effect draws from: the stamp's letters and frame
  * (the Miss colour), the line under it, and the shadow of its text. The Classic one draws from none.
@@ -69,16 +73,20 @@ const FREEZE_ITEMS: readonly ThemeItemId[] = [
   'judgement.miss',
   'fonts.display',
   'fonts.body',
-  'textShadow',
+  ...SHADOW_ITEMS,
   'textOutline',
   'textOutlineColour',
 ];
 
 /** The items the program draws on every text of a style pack, whatever the pack reads. */
-const PACK_TEXT_ITEMS: readonly ThemeItemId[] = ['textOutline', 'textOutlineColour'];
+const PACK_TEXT_ITEMS: readonly ThemeItemId[] = [
+  'textOutline',
+  'textOutlineColour',
+  ...SHADOW_ITEMS,
+];
 
 /** The items of the groups some letters of `facts` fall into. */
-const groupItems = ({ groups }: OutlineFacts): ThemeItemId[] =>
+const groupItems = ({ groups }: LetterFacts): ThemeItemId[] =>
   [...groups].flatMap((group) => [`textOutline.${group}`, `textOutlineColour.${group}`] as const);
 
 /**
@@ -92,13 +100,13 @@ export function themeItemsUsedBy(
 ): ReadonlySet<ThemeItemId> {
   if (clip.kind === 'fail') {
     if (clip.style !== 'freeze') return new Set();
-    return new Set([...FREEZE_ITEMS, ...groupItems(outlineFactsOfClip(clip, styles))]);
+    return new Set([...FREEZE_ITEMS, ...groupItems(letterFactsOfClip(clip, styles))]);
   }
   const drawn = drawnStyle(clip, styles);
   if (drawn === null) return new Set();
   const read = themeItemsUsed(drawn.style, drawn.options);
   if (!isPackStyle(drawn.style)) return read;
-  const letters = groupItems(outlineFactsOfClip(clip, styles));
+  const letters = groupItems(letterFactsOfClip(clip, styles));
   return new Set([...read, ...PACK_TEXT_ITEMS, ...letters]);
 }
 

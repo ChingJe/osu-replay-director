@@ -6,7 +6,7 @@
 
 import { baseThemeOf } from '@ord/core';
 import type { ComponentTheme, StyledType, ThemeItem, ThemeItemId } from '@ord/core';
-import { outlineFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
+import { letterFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
 import type { ThemedClip, TimelineEdit } from '@ord/core/edit';
 import type { StudioState } from '../../project/studio-state.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -62,7 +62,7 @@ export function themeSectionOf(
   return themeSection({
     themes: clips.map((clip) => clip.theme),
     used: themeItemsUsedByAny(clips, currentStyles()),
-    outlines: clips.map((clip) => outlineFactsOfClip(clip, currentStyles())),
+    letters: clips.map((clip) => letterFactsOfClip(clip, currentStyles())),
     owner: 'clips',
     folds,
     edits: themeEdits(state, clips),

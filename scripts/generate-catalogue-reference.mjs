@@ -212,6 +212,7 @@ function versionAdditions() {
     ...(added.get(FORMAT_VERSION_5) ?? []),
     '`orientation` of a style made for vertical videos',
     '`onChip` of a text',
+    '`shadowIsPrint` of a text',
   ]);
   return added;
 }

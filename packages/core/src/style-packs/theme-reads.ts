@@ -80,7 +80,9 @@ const NAME_ITEMS: Readonly<Record<string, readonly ThemeItemId[]>> = Object.free
   'edited.muted': ['muted'],
   'edited.judgement.miss': ['judgement.miss'],
   plate: ['plate'],
-  shadow: ['textShadow'],
+  // `theme.shadow` is `text.shadow`, which no row writes: the Text shadow row replaces the shadow
+  // of every text whatever a style reads.
+  shadow: [],
   letterSpacing: ['letterSpacing'],
   uppercase: ['uppercaseLabels'],
   'card.plate': ['card.plate'],

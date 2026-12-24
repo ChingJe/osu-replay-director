@@ -10,7 +10,7 @@ import {
 } from '@ord/core';
 import type { ComponentTheme, OutlineGroup, ThemeResetTarget } from '@ord/core';
 import { BUILTIN_STYLES } from '../../core/src/style-packs/builtin-styles.ts';
-import { outlineFactsOf } from '../../core/src/style-packs/outline-reads.ts';
+import { letterFactsOf } from '../../core/src/style-packs/letter-reads.ts';
 import type { StyleDefinition } from '../../core/src/styles/registry.ts';
 import { rowValue } from '../src/studio/panel/theme-model.ts';
 import type { ThemeView } from '../src/studio/panel/theme-model.ts';
@@ -26,7 +26,7 @@ const viewOf = (style: StyleDefinition, theme: ComponentTheme): ThemeView => ({
   themes: [theme],
   used: new Set(),
   owner: 'clips',
-  outlines: [outlineFactsOf(style, {}, theme)],
+  letters: [letterFactsOf(style, {}, theme)],
 });
 
 function themeOf({ id }: StyleDefinition): ComponentTheme {
@@ -35,7 +35,7 @@ function themeOf({ id }: StyleDefinition): ComponentTheme {
 }
 
 const EDGED = BUILTIN_STYLES.styles.filter(
-  (style) => outlineFactsOf(style, {}, themeOf(style)).own.all !== null,
+  (style) => letterFactsOf(style, {}, themeOf(style)).own.all !== null,
 );
 
 /** `theme` as it is after the reset of `target`. */
@@ -74,7 +74,7 @@ describe('the tips of the outline resets', () => {
     expect(EDGED.length).toBeGreaterThan(20);
     for (const style of EDGED) {
       const base = themeOf(style);
-      const { groups } = outlineFactsOf(style, {}, base);
+      const { groups } = letterFactsOf(style, {}, base);
       const coloured = withThemeItem(base, 'textOutlineColour', '#ff0000');
       check(style, coloured, []);
       check(style, withThemeItem(coloured, 'textOutline', 0.08), groups);

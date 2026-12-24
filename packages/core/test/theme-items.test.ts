@@ -11,6 +11,7 @@ import {
 } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import {
+  AUTO_ITEM,
   THEME_ITEMS,
   baseThemeOf,
   editedThemeItems,
@@ -53,6 +54,10 @@ const ITEM_IDS: readonly ThemeItemId[] = [
   'textOutline.others',
   'textOutlineColour.others',
   'textShadow',
+  'shadowDistance',
+  'shadowBlur',
+  'shadowAngle',
+  'shadowColour',
   'letterSpacing',
   'uppercaseLabels',
   'plate',
@@ -69,10 +74,11 @@ function objectsIn(value: unknown): object[] {
 }
 
 describe('the items of a theme', () => {
-  it('are the thirty that have something drawn from them, without motion and the card shadow', () => {
+  it('are the thirty-four that have something drawn from them, without motion and the card shadow', () => {
     expect(THEME_ITEMS.map((entry) => entry.id)).toEqual(ITEM_IDS);
     const paths = THEME_ITEMS.map((entry) => entry.path.join('.'));
     expect(new Set(paths).size).toBe(paths.length);
+    const stoodFor = THEME_ITEMS.flatMap((entry) => (entry.also ? [entry.also.join('.')] : []));
     expect(paths).not.toContain('card.shadow');
     expect(paths.some((path) => path.startsWith('motion'))).toBe(false);
     // Every other field of a theme is an item's.
@@ -83,7 +89,7 @@ describe('the items of a theme', () => {
           : [`${prefix}${key}`],
       );
     const rest = fields(CLASSIC_THEME, '').filter(
-      (path) => !paths.includes(path) && path !== 'baseId',
+      (path) => !paths.includes(path) && !stoodFor.includes(path) && path !== 'baseId',
     );
     expect(rest).toEqual(['card.shadow', 'motion.enterMs', 'motion.stagger', 'motion.easing']);
   });
@@ -93,7 +99,7 @@ describe('the items of a theme', () => {
     expect(themeItemValue(arc, item('accent'))).toBe('#4aa3df');
     expect(themeItemValue(arc, item('judgement.miss'))).toBe('#ff6b6b');
     expect(themeItemValue(arc, item('fonts.numbers'))).toBe('nunito');
-    expect(themeItemValue(arc, item('textShadow'))).toBe(0);
+    expect(themeItemValue(arc, item('textShadow'))).toBe(AUTO_ITEM);
     expect(themeItemValue(arc, item('card.radius'))).toBe(4);
     expect(themeItemValue(BUILTIN_THEMES.hairline, item('plate'))).toBe('none');
   });
@@ -141,6 +147,10 @@ describe('what an item takes', () => {
     'textOutline.others': [true],
     'textOutlineColour.others': ['#fff'],
     textShadow: [-0.5, 1.2],
+    shadowDistance: [-0.01, 0.26, '0.08'],
+    shadowBlur: [-0.01, 0.41, null],
+    shadowAngle: [-1, 360, '45', Number.NaN],
+    shadowColour: ['black', '#FFFFFF', 1],
     plate: ['dashed', 'Solid', true],
     'card.plate': ['filled', 0],
     'card.radius': [-1, 64.5, 65, 100, Number.NaN],
@@ -167,6 +177,11 @@ describe('what an item takes', () => {
       ['letterSpacing', -0.1],
       ['letterSpacing', 0.5],
       ['textShadow', 1],
+      ['shadowDistance', 0.25],
+      ['shadowBlur', 0.4],
+      ['shadowAngle', 0],
+      ['shadowAngle', 359],
+      ['shadowColour', '#000000'],
       ['card.radius', 0],
       ['card.radius', 64],
       ['fonts.display', 'newsreader'],

@@ -658,7 +658,10 @@ export const THEME_INFO: Readonly<Record<string, NameInfo>> = dict<NameInfo>({
   // of the shadow under free text (0–1), the extra space between the letters of labels (in ems)
   // and whether labels are in capitals.
   'theme.plate': field('text', 'How the theme draws plates: `solid`, `outline` or `none`.'),
-  'theme.shadow': field('number', 'Strength of the shadow under free text, 0 to 1.'),
+  'theme.shadow': field(
+    'number',
+    'Strength, 0 to 1, for a shadow a style draws itself, as the built-in plain styles do. No row of the Theme section sets it, and a shadow set in `Text shadow` replaces what a style draws from it.',
+  ),
   'theme.letterSpacing': field('number', 'Extra space between the letters of labels.', 'em'),
   'theme.uppercase': field('boolean', 'True when labels are in capitals.'),
   // How the theme draws the cards of the scenes: the plate (`solid`, `outline` or `none`) and the

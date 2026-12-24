@@ -56,6 +56,8 @@ export interface FrameShadow {
   readonly y: number;
   readonly blur: number;
   readonly colour: Colour;
+  /** Set for the shadow of the theme's `Text shadow`, cast by the letters and their outline. */
+  readonly themed?: true;
 }
 
 /** Corner radii: top left, top right, bottom right, bottom left. */
@@ -207,6 +209,11 @@ export interface TextFrame extends FrameBase {
   /** The lines of a text that wraps as drawn: where and how large; empty without `wrap`. */
   readonly lines: readonly TextLine[];
   readonly shadow: FrameShadow | null;
+  /**
+   * A second print of the letters that the style writes as their shadow (`shadowIsPrint`), over
+   * the theme's `shadow`; set only where the theme has one, and otherwise it is `shadow`.
+   */
+  readonly print?: FrameShadow;
   /** The band round the glyphs, under their fill and over the glow; left out without one. */
   readonly outline?: FrameOutline;
   /** The glow round the glyphs, over the shadow and under the outline; left out without one. */

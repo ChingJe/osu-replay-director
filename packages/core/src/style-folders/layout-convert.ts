@@ -273,11 +273,11 @@ function sharedTheme(themes: readonly ComponentTheme[]): ComponentTheme {
   }
   const shared = copyData(best) as ComponentTheme;
   // An entry's override cannot take a field away, so an optional one is shared only if all have it.
-  return keepingCommonOutline(shared, themes);
+  return keepingCommonFields(shared, themes);
 }
 
-/** `shared` without the fields of the outline that some theme of `themes` does not have. */
-function keepingCommonOutline(
+/** `shared` without the optional fields that some theme of `themes` does not have. */
+function keepingCommonFields(
   shared: ComponentTheme,
   themes: readonly ComponentTheme[],
 ): ComponentTheme {

@@ -6,7 +6,7 @@
  */
 
 import { isBoardDataKey } from '@ord/core';
-import { clipHasSkin, outlineFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
+import { clipHasSkin, letterFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
 import type { ElementClip } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { drawnStylesOf } from '../../render/hud/hud-styles.ts';
@@ -61,7 +61,7 @@ export function styleRows(
     themeSection: {
       themes: elements.map((clip) => clip.theme),
       used: themeItemsUsedByAny(elements, currentStyles()),
-      outlines: elements.map((clip) => outlineFactsOfClip(clip, currentStyles())),
+      letters: elements.map((clip) => letterFactsOfClip(clip, currentStyles())),
       edits: themeEdits(state, elements),
     },
     ...lookEdits(state, clips, type),

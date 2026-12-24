@@ -1,18 +1,18 @@
 /**
- * What the outline items of a theme stand at where the theme does not set them, which is what is
- * drawn then: what the Inspector shows.
+ * What the outline and shadow items of a theme stand at where the theme does not set them, which is
+ * what is drawn then: what the Inspector shows.
  */
 
-import { groupOutline } from '../theme/theme.ts';
+import { THEME_SHADOW_DEFAULTS, groupOutline } from '../theme/theme.ts';
 import type { ComponentTheme, OutlineGroup } from '../theme/theme.ts';
 import type { ThemeItem, ThemeItemValue } from '../theme/theme-items.ts';
-import type { OutlineFacts } from './outline-reads.ts';
+import type { LetterFacts } from './letter-reads.ts';
 import { automaticOutlineColour } from './run/theme-outline.ts';
 
 /** The colour of the edge of `group`, which has none of its own and no row above to follow. */
 function groupColour(
   theme: Readonly<ComponentTheme>,
-  { own, drawn }: OutlineFacts,
+  { own, drawn }: LetterFacts,
   group: OutlineGroup,
 ): string {
   const { surface } = theme.colours;
@@ -24,12 +24,23 @@ function groupColour(
   return automaticOutlineColour(surface, [ink]);
 }
 
-/** The value the outline item `item` of `theme` has without a field of its own. */
-export function outlineDefault(
+/** What the rows behind `Text shadow` stand at, whatever the style. */
+const SHADOW_DETAILS: Readonly<Record<string, number | string>> = {
+  shadowDistance: THEME_SHADOW_DEFAULTS.distance,
+  shadowBlur: THEME_SHADOW_DEFAULTS.blur,
+  shadowAngle: THEME_SHADOW_DEFAULTS.angle,
+  shadowColour: THEME_SHADOW_DEFAULTS.colour,
+};
+
+/** The value the optional item `item` of `theme` has without a field of its own. */
+export function letterItemDefault(
   theme: Readonly<ComponentTheme>,
-  facts: OutlineFacts,
+  facts: LetterFacts,
   item: Readonly<ThemeItem>,
 ): number | string {
+  if (item.id === 'textShadow') return facts.shadow;
+  const detail = SHADOW_DETAILS[item.id];
+  if (detail !== undefined) return detail;
   const { group } = item;
   if (item.kind === 'percent') {
     if (group === undefined) return facts.own.all?.share ?? 0;
@@ -41,12 +52,12 @@ export function outlineDefault(
 }
 
 /** The value `item` of `theme` shows: its own, else its default. */
-export function outlineShown(
+export function letterItemShown(
   theme: Readonly<ComponentTheme>,
-  facts: OutlineFacts,
+  facts: LetterFacts,
   item: Readonly<ThemeItem>,
 ): ThemeItemValue {
   let at: unknown = theme;
   for (const key of item.path) at = (at as Record<string, unknown> | undefined)?.[key];
-  return (at as ThemeItemValue | undefined) ?? outlineDefault(theme, facts, item);
+  return (at as ThemeItemValue | undefined) ?? letterItemDefault(theme, facts, item);
 }

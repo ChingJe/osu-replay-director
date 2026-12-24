@@ -1,9 +1,9 @@
 // What the outline rows know of a style: the groups its letters fall into and the edge it draws
 // itself, read from the pack.
 import { describe, expect, it } from 'vitest';
-import { outlineFactsOfClip } from '../src/edit/index.ts';
+import { letterFactsOfClip } from '../src/edit/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { outlineFactsOf } from '../src/style-packs/outline-reads.ts';
+import { letterFactsOf } from '../src/style-packs/letter-reads.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { withThemeItem } from '../src/theme/theme-items.ts';
@@ -16,7 +16,7 @@ const ARC = BUILTIN_THEMES.arc;
 function facts(root: unknown[], params: unknown[] = [], theme = ARC) {
   const manifest = packWith({ formatVersion: 5, root, params });
   const style = packStyleDefinition(manifest, [], 'f'.repeat(64));
-  const found = outlineFactsOf(style, {}, theme);
+  const found = letterFactsOf(style, {}, theme);
   return { ...found, groups: [...found.groups].sort() };
 }
 
@@ -110,14 +110,14 @@ describe('the made-up play a pack is drawn in', () => {
       params: [{ key: 'big', kind: 'boolean', label: 'Big', default: false }],
     });
     const style = packStyleDefinition(manifest, [], 'f'.repeat(64));
-    const share = (big: boolean) => outlineFactsOf(style, { big }, ARC).own.all?.share;
+    const share = (big: boolean) => letterFactsOf(style, { big }, ARC).own.all?.share;
     expect([share(false), share(true), share(false)]).toEqual([0.04, 0.02, 0.04]);
   });
 });
 
 describe('the built-in styles', () => {
   const own = (id: string): number =>
-    outlineFactsOf(BUILTIN_STYLES.get(id)!, {}, ARC).own.all?.share ?? 0;
+    letterFactsOf(BUILTIN_STYLES.get(id)!, {}, ARC).own.all?.share ?? 0;
 
   it('have an edge of their own where they are drawn with one', () => {
     expect(own('builtin:score.arc')).toBe(0);
@@ -127,14 +127,14 @@ describe('the built-in styles', () => {
   });
 
   it('give a results card all four groups, and the stamp of Freeze two', () => {
-    const card = outlineFactsOf(BUILTIN_STYLES.get('builtin:results.arc')!, {}, ARC);
+    const card = letterFactsOf(BUILTIN_STYLES.get('builtin:results.arc')!, {}, ARC);
     expect([...card.groups].sort()).toEqual(['accent', 'muted', 'others', 'text']);
     const freeze = fail('f', 0);
-    expect([...outlineFactsOfClip(freeze, BUILTIN_STYLES).groups]).toEqual(['text', 'others']);
-    expect(outlineFactsOfClip({ ...freeze, style: 'classic' }, BUILTIN_STYLES).groups.size).toBe(0);
+    expect([...letterFactsOfClip(freeze, BUILTIN_STYLES).groups]).toEqual(['text', 'others']);
+    expect(letterFactsOfClip({ ...freeze, style: 'classic' }, BUILTIN_STYLES).groups.size).toBe(0);
     const skip = element('k', 'skip', 0, 1000);
-    expect(outlineFactsOfClip(skip, BUILTIN_STYLES).groups.size).toBe(0);
+    expect(letterFactsOfClip(skip, BUILTIN_STYLES).groups.size).toBe(0);
     const set = withThemeItem(ARC, 'textOutline.muted', 0.02);
-    expect(outlineFactsOf(BUILTIN_STYLES.get('builtin:results.arc')!, {}, set).groups.size).toBe(4);
+    expect(letterFactsOf(BUILTIN_STYLES.get('builtin:results.arc')!, {}, set).groups.size).toBe(4);
   });
 });

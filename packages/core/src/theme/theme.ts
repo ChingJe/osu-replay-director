@@ -15,6 +15,7 @@ import {
   boolean,
   copyData,
   hexColour,
+  integer,
   number,
   object,
   oneOf,
@@ -69,6 +70,27 @@ export const OUTLINE_GROUP_NAMES: Readonly<Record<OutlineGroup, string>> = {
   others: 'Others',
 };
 
+/** The shadow a theme sets on the letters, every part filled in. */
+export interface ThemeShadow {
+  /** 0–1. */
+  readonly opacity: number;
+  /** A share of the letter height, as `blur` is. */
+  readonly distance: number;
+  readonly blur: number;
+  /** Degrees, 0 to the right, clockwise. */
+  readonly angle: number;
+  /** `#rrggbb`. */
+  readonly colour: string;
+}
+
+/** What the parts of a set shadow are where a theme does not have them. */
+export const THEME_SHADOW_DEFAULTS: Readonly<Omit<ThemeShadow, 'opacity'>> = Object.freeze({
+  distance: 0.08,
+  blur: 0.15,
+  angle: 45,
+  colour: '#000000',
+});
+
 /** What one group of letters has of its own; what is absent follows `outline` and `outlineColour`. */
 export interface OutlineGroupStyle {
   width?: number;
@@ -106,7 +128,7 @@ export interface ComponentTheme {
     shadow: number;
   };
   text: {
-    /** Strength of the text's shadow, 0–1. */
+    /** Strength of the soft shadow of the Classic styles and the Freeze effect, 0–1. */
     shadow: number;
     /** Extra space between letters of labels, in ems (-0.1–0.5). */
     letterSpacing: number;
@@ -116,6 +138,15 @@ export interface ComponentTheme {
     /** `#rrggbb`; absent: the surface colour, or black or white where that is too close to the text's. */
     outlineColour?: string;
     outlineGroups?: Partial<Record<OutlineGroup, OutlineGroupStyle>>;
+    /** Strength of the shadow cast by the letters, 0–1; absent: each style's own shadow. */
+    shadowOpacity?: number;
+    /** A share of the letter height (0–0.25), as `shadowBlur` is (0–0.4). */
+    shadowDistance?: number;
+    shadowBlur?: number;
+    /** Whole degrees from 0 to 359, 0 to the right, clockwise. */
+    shadowAngle?: number;
+    /** `#rrggbb`. */
+    shadowColour?: string;
   };
   motion: {
     /** How long an element takes to enter, ms (0–3,000). */
@@ -413,6 +444,19 @@ export function groupOutline(
   };
 }
 
+/** The shadow `theme` sets on the letters; null where each style draws its own. */
+export function themeShadow(theme: Readonly<ComponentTheme>): ThemeShadow | null {
+  const { shadowOpacity, shadowDistance, shadowBlur, shadowAngle, shadowColour } = theme.text;
+  if (shadowOpacity === undefined) return null;
+  return {
+    opacity: shadowOpacity,
+    distance: shadowDistance ?? THEME_SHADOW_DEFAULTS.distance,
+    blur: shadowBlur ?? THEME_SHADOW_DEFAULTS.blur,
+    angle: shadowAngle ?? THEME_SHADOW_DEFAULTS.angle,
+    colour: shadowColour ?? THEME_SHADOW_DEFAULTS.colour,
+  };
+}
+
 /** Whether `id` is the id of a built-in theme. */
 export function isBuiltinThemeId(id: string): id is BuiltinThemeId {
   return Object.hasOwn(BUILTIN_THEMES, id);
@@ -440,6 +484,24 @@ function checkOutlineGroups(value: unknown, path: string): void {
     const group = object(stored, `${path}.${name}`, [], ['width', 'colour']);
     if (Object.hasOwn(group, 'width')) number(group.width, `${path}.${name}.width`, 0, 0.12);
     if (Object.hasOwn(group, 'colour')) hexColour(group.colour, `${path}.${name}.colour`);
+  }
+}
+
+function checkShadow(fields: Fields, path: string): void {
+  if (Object.hasOwn(fields, 'shadowOpacity')) {
+    number(fields.shadowOpacity, `${path}.shadowOpacity`, 0, 1);
+  }
+  if (Object.hasOwn(fields, 'shadowDistance')) {
+    number(fields.shadowDistance, `${path}.shadowDistance`, 0, 0.25);
+  }
+  if (Object.hasOwn(fields, 'shadowBlur')) {
+    number(fields.shadowBlur, `${path}.shadowBlur`, 0, 0.4);
+  }
+  if (Object.hasOwn(fields, 'shadowAngle')) {
+    integer(fields.shadowAngle, `${path}.shadowAngle`, 0, 359);
+  }
+  if (Object.hasOwn(fields, 'shadowColour')) {
+    hexColour(fields.shadowColour, `${path}.shadowColour`);
   }
 }
 
@@ -491,7 +553,16 @@ export function checkComponentTheme(value: unknown, path: string): void {
     fields.text,
     `${path}.text`,
     ['shadow', 'letterSpacing', 'uppercaseLabels'],
-    ['outline', 'outlineColour', 'outlineGroups'],
+    [
+      'outline',
+      'outlineColour',
+      'outlineGroups',
+      'shadowOpacity',
+      'shadowDistance',
+      'shadowBlur',
+      'shadowAngle',
+      'shadowColour',
+    ],
   );
   number(textStyle.shadow, `${path}.text.shadow`, 0, 1);
   number(textStyle.letterSpacing, `${path}.text.letterSpacing`, -0.1, 0.5);
@@ -505,6 +576,7 @@ export function checkComponentTheme(value: unknown, path: string): void {
   if (Object.hasOwn(textStyle, 'outlineGroups')) {
     checkOutlineGroups(textStyle.outlineGroups, `${path}.text.outlineGroups`);
   }
+  checkShadow(textStyle, `${path}.text`);
   const motion = object(fields.motion, `${path}.motion`, ['enterMs', 'stagger', 'easing']);
   number(motion.enterMs, `${path}.motion.enterMs`, 0, 3000);
   number(motion.stagger, `${path}.motion.stagger`, 0, 2);
