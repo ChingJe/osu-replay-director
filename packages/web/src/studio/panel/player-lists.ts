@@ -289,6 +289,7 @@ export function monthlyControl(
         input.value = kept;
         return;
       }
+      input.removeAttribute('aria-invalid');
       let count: number | null = null;
       if (raw !== '') {
         const value = NUMBER_KINDS.playCount!.parse(raw);
@@ -297,7 +298,6 @@ export function monthlyControl(
           input.setAttribute('aria-invalid', 'true');
           return;
         }
-        input.removeAttribute('aria-invalid');
         count = value;
       }
       kept = raw;

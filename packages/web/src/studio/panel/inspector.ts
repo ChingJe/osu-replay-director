@@ -31,6 +31,7 @@ import type { WebsiteKeep } from '../control/website-keep.ts';
 import { HeldLines, websiteLine } from '../../ui/website-line.ts';
 import { holdWhilePressed } from '../../ui/press-hold.ts';
 import { keepingFocus } from '../../ui/keep-focus.ts';
+import { keepingInvalid } from '../../ui/keep-invalid.ts';
 import type { PressHold } from '../../ui/press-hold.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
@@ -381,7 +382,8 @@ export class Inspector {
     if (held !== null) held.dataset.replaced = '';
     // A list the user has open in a row of the section stays open (see `keepingOpenMenu`).
     const rows = drawRows(this.context(), clips);
-    keepingFocus(host, () => keepingOpenMenu(host, () => host.replaceChildren(...rows)));
+    const replace = (): void => keepingOpenMenu(host, () => host.replaceChildren(...rows));
+    keepingFocus(host, () => keepingInvalid(this.body, this.fieldsOf(), replace));
     const list = host.querySelector('.studio-rows');
     if (list !== null) list.scrollTop = scrolled;
     if (held !== null) keepTyping(held, this.body);
@@ -389,6 +391,11 @@ export class Inspector {
 
   /** The selection the panel was drawn for (another one starts the leaderboard builder over). */
   private drawnFor: unknown = null;
+  /** The selected things and the rows picked in them: what the fields of the panel are of. */
+  private fieldsOf(): string {
+    const { selected } = this.config.state;
+    return JSON.stringify([shownKey(selected), this.config.rowSelection.rowsFor(selected.clips)]);
+  }
 
   private draw(typing: boolean): void {
     this.lines.start(this.config.website.version);
@@ -415,7 +422,9 @@ export class Inspector {
     const scrolled = this.body.querySelector('.studio-rows')?.scrollTop ?? 0;
     const before = this.body.dataset.shows;
     // A list the user has open (a select, a menu) stays open when its row is drawn again.
-    keepingOpenMenu(this.body, () => this.body.replaceChildren(...rows));
+    const replace = (): void =>
+      keepingOpenMenu(this.body, () => this.body.replaceChildren(...rows));
+    keepingInvalid(this.body, this.fieldsOf(), replace);
     // What the list just put on the page was made from.
     this.rowsDrawn = this.drawnRowsNow();
     this.body.dataset.shows = key;

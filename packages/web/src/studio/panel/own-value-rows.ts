@@ -52,6 +52,7 @@ export function valueTextControl<T>(config: ValueTextConfig<T>): HTMLElement {
       input.value = kept;
       return;
     }
+    input.removeAttribute('aria-invalid');
     if (raw === '') {
       kept = '';
       config.reset();
@@ -63,7 +64,6 @@ export function valueTextControl<T>(config: ValueTextConfig<T>): HTMLElement {
       input.setAttribute('aria-invalid', 'true');
       return;
     }
-    input.removeAttribute('aria-invalid');
     kept = raw;
     config.write(value);
   };
