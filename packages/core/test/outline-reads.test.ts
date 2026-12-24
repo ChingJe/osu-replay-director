@@ -86,6 +86,8 @@ describe('the edge a pack draws itself', () => {
     expect(share([text({ size: 400, outline: outline(1) })])).toBe(0.01);
     expect(share([text({ size: 20, outline: outline(10) })])).toBe(0.12);
     expect(share([text({ size: 20 })])).toBe(0);
+    const unseen = text({ size: 100, outline: { width: 1, colour: '#00000000' } });
+    expect(share([unseen, text({ size: 25, outline: outline(1) })])).toBe(0.04);
     const played = outline('combo * 0 + 2');
     expect(share([text({ size: 25, outline: played })])).toBe(0.08);
     const off = [{ key: 'edge', kind: 'boolean', label: 'Edge', default: false }];

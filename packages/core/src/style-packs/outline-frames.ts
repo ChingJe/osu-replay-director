@@ -67,7 +67,12 @@ function momentsOf(manifest: Readonly<StylePackManifest>): Moment[] {
     return [
       ofPlay(START_VALUES, 0),
       ofPlay({}, TIME),
-      ofPlay(AFTER_BREAK.values, AFTER_BREAK.time, AFTER_BREAK.events),
+      // At a speed of its own too: a style writes such a speed only then.
+      ofPlay(
+        { ...AFTER_BREAK.values, rate: 1.37, 'rate.normal': 1.5 },
+        AFTER_BREAK.time,
+        AFTER_BREAK.events,
+      ),
     ];
   }
   const timing = sceneTimingOf({ ...manifest, scene });
@@ -82,7 +87,8 @@ function collect(nodes: readonly FrameNode[], into: DrawnText[]): void {
   for (const node of nodes) {
     if (node.opacity === 0) continue;
     if (node.type === 'group') collect(node.children, into);
-    if (node.type !== 'text' || node.text === '') continue;
+    // An edge takes the opacity of its letters: with none, neither is seen.
+    if (node.type !== 'text' || node.text === '' || node.outline?.colour.a === 0) continue;
     const tag = letterTag(node);
     if (tag !== undefined) into.push({ ...tag, size: node.size, outline: node.outline ?? null });
   }
