@@ -153,6 +153,44 @@ describe('what is added to the steps of the history', () => {
     expect(modsKept(opened)).toEqual(['HD']);
   });
 
+  it('leaves out a board of the data before an Update made while its pictures were copied', async () => {
+    pictures = () => null;
+    const opened = await kept();
+    const { feed, keeper } = opened;
+    let release = (): void => {};
+    let held: Promise<unknown> | null = null;
+    copy = (_urls, give) => {
+      if (held !== null) return give();
+      held = new Promise<void>((resolve) => (release = resolve)).then(give);
+      return held;
+    };
+    await feed.ensure(inUse(HD));
+    await until(() => held !== null);
+    await feed.ensure(inUse(DT));
+    keeper.update();
+    await idle(opened);
+    // The query of DT asks for NC too.
+    expect(modsKept(opened)).toEqual(['DT', 'NC']);
+    release();
+    await quietFor(100);
+    expect(modsKept(opened)).toEqual(['DT', 'NC']);
+  });
+
+  it('takes the pictures of its players to the steps that lack them', async () => {
+    const opened = await kept();
+    const { state, feed } = opened;
+    const full = state.committed.website!;
+    // The faces of players who are on the board asked for next, too.
+    expect(full.avatars.length).toBeGreaterThan(0);
+    state.commit({ website: { boards: [], avatars: [], pictures: [] } }, 'Without them');
+    state.undo();
+    await feed.ensure(inUse(HD));
+    await until(() => modsKept(opened).includes('HD'));
+    state.redo();
+    expect(modsKept(opened)).toEqual(['HD']);
+    expect(state.committed.website!.avatars).toEqual(full.avatars);
+  });
+
   it('goes into every step that keeps data, not into the open one alone', async () => {
     const opened = await kept();
     const { state, feed } = opened;

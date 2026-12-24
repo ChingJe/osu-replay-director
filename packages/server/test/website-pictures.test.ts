@@ -156,6 +156,15 @@ describe('a picture to keep while the library is not there', () => {
     expect(existsSync(folder)).toBe(false);
   });
 
+  it('does not stop the copies asked for after one that failed', async () => {
+    const { pictures, folder } = stores();
+    let at = path.join(root, 'drive', 'library', 'website-pictures');
+    const kept = new WebsitePictures({ folder: () => at, pictures });
+    await expect(kept.keep([ADDRESS])).rejects.toMatchObject({ code: 'FOLDER_UNREACHABLE' });
+    at = folder;
+    expect(await kept.keep([ADDRESS])).toEqual([SHA256]);
+  });
+
   it('is refused as other writes are, and no folder is made where it was', async () => {
     const { pictures } = stores();
     const library = path.join(root, 'drive', 'library');
