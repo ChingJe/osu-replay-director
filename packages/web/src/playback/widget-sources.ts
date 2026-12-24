@@ -462,8 +462,10 @@ export class WidgetFeed {
     const queries = everyBoard(apart);
     // Nothing was loaded (no API, no window): nothing to bring up to date.
     if (this.online === null || this.play === null) return;
-    if (this.partsDue) await this.renew();
     const { pool } = this.play;
+    const { beatmap } = this.online;
+    // Beside the boards: none of them waits for a part that is slow to come.
+    const parts = this.partsDue ? this.renew([]) : null;
     // The boards asked for decide whose pictures are in view: a set of boards that is not the one
     // shown shows (and brings) its own players' pictures even when no request was needed.
     const other =
@@ -473,6 +475,18 @@ export class WidgetFeed {
     this.matched = apart.clips;
     pool.setMatched(apart.clips);
     if (other) this.tellReads();
+    await this.loadBoards(pool, queries, other);
+    await parts;
+    // Another difficulty has boards of its own.
+    if (!sameData(beatmap, this.online.beatmap)) await this.loadBoards(pool, this.pictured, false);
+  }
+
+  /** Loads what is not known of the boards `queries`; shows them when something came, or `other`. */
+  private async loadBoards(
+    pool: BoardPool,
+    queries: readonly Readonly<BoardQuery>[],
+    other: boolean,
+  ): Promise<void> {
     const before = pool.version;
     await pool.ensure(queries);
     if (pool.version !== before || other) this.showBoards();
@@ -570,17 +584,17 @@ export class WidgetFeed {
   }
 
   /**
-   * Asks again for what the play holds of the website and is no longer current, waits for what
-   * is being asked, and shows what came.
+   * Asks again for what the play holds of the website and is no longer current, its parts and the
+   * boards `queries`, waits for what is being asked, and shows what came.
    */
-  async renew(): Promise<void> {
+  async renew(queries = this.pictured): Promise<void> {
     await this.settled;
     const { website, play } = this;
     if (website === null || play === null) return;
     const { asked, pool } = play;
-    if (!this.partsDue && !pool.isDue(this.pictured) && !this.isAsking) return;
+    if (!this.partsDue && !pool.isDue(queries) && !this.isAsking) return;
     const { version } = pool;
-    await Promise.all([renewParts(website, asked), pool.renew(this.pictured)]);
+    await Promise.all([renewParts(website, asked), pool.renew(queries)]);
     this.adopt();
     const { topPlays } = onlineReads(website, asked);
     if (topPlays !== null) this.giveTopPlays(valueIn(topPlays));

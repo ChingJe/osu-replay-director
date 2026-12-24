@@ -316,6 +316,32 @@ describe('a play looked at after the lifetimes of its answers', () => {
     expect(told.mock.calls.length).toBeGreaterThan(before);
   });
 
+  it('shows another board at once, and asks nothing of the one no longer used', async () => {
+    const { opened } = await open();
+    const { feed } = opened;
+    app.clock.time += LONG;
+    await app.client.leaderboard(BEATMAP_ID, [], 100);
+    const sent = sentTo(KINDS.board!);
+    hold('osuApi.user');
+    wanted = [DEFAULT_BOARD_QUERY];
+    const used = feed.ensure(clipBoards(wanted));
+    await until(() => feed.pool!.boardFor(DEFAULT_BOARD_QUERY) !== null);
+    release();
+    await used;
+    expect(sentTo(KINDS.board!)).toBe(sent);
+  });
+
+  it('asks the boards of the difficulty the website names now', async () => {
+    const { opened } = await open();
+    app.clock.time += LONG;
+    const beatmapId = BEATMAP_ID + 1;
+    const json = { ...(fixture('beatmap-lookup') as object), id: beatmapId };
+    app.website.on(ROUTES.beatmap, { json });
+    app.website.on(`GET /beatmaps/${beatmapId}/scores`, () => ({ json: fixture('leaderboard') }));
+    await use(opened, HD);
+    expect(opened.feed.reads!.boards).toMatchObject([{ state: 'fresh', value: { beatmapId } }]);
+  });
+
   it('is to be loaded again once a part is old, though the board in use is not', async () => {
     const { opened } = await open();
     app.clock.time += 30 * MINUTE;
