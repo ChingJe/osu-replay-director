@@ -156,15 +156,18 @@ export function recordingMemory(): { memory: MadeMemory; made: MadeChanges } {
 
 const isText = (value: unknown): boolean => typeof value === 'string' && value.length <= MAX_TEXT;
 
-/** The made changes stored as `value`; null when there are none or they are not that. */
+const isItem = ([key, item]: [string, unknown]): boolean =>
+  isText(key) &&
+  (Array.isArray(item) ? item.length <= MAX_ITEMS && item.every(isText) : isText(item));
+
+/**
+ * The made changes stored as `value`, without the items that are not a digest or a list of ids;
+ * null when none is left.
+ */
 export function readMadeChanges(value: unknown): MadeChanges | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
   const entries = Object.entries(value);
-  if (entries.length === 0 || entries.length > MAX_ITEMS) return null;
-  const read = entries.every(
-    ([key, item]) =>
-      isText(key) &&
-      (Array.isArray(item) ? item.length <= MAX_ITEMS && item.every(isText) : isText(item)),
-  );
-  return read ? (value as MadeChanges) : null;
+  if (entries.length > MAX_ITEMS) return null;
+  const read = entries.filter(isItem);
+  return read.length === 0 ? null : (Object.fromEntries(read) as MadeChanges);
 }

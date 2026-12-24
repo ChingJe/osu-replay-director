@@ -171,9 +171,12 @@ describe('the changes a project was made with', () => {
     expect(digestOf({ ...content, a: { d: 'y', c: true } })).not.toBe(digestOf(content));
   });
 
-  it('is read only when every item of it is a text or a list of texts', () => {
+  it('is read item by item, each a text or a list of texts', () => {
     const made = { 'thumb:order': ['a'], 'thumb:layer:a': digestOf(1) };
     expect(readMadeChanges(made)).toEqual(made);
+    // Another version may store a kind of item this one does not know.
+    const other = { 'thumb:later': 1, 'tracks:later': { a: 'b' }, 'skin:later': [1] };
+    expect(readMadeChanges({ ...made, ...other })).toEqual(made);
     for (const damaged of [undefined, null, 'x', [], {}, { a: 1 }, { a: [1] }, { a: {} }]) {
       expect(readMadeChanges(damaged)).toBeNull();
     }
