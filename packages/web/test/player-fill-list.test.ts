@@ -1,6 +1,7 @@
 /** The list of players looked up before: its button, its rows, the search, the keys, and what leaves it open. */
 import type { OsuKnownPlayer } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTurn } from '../../../test-support/timing.ts';
 import { FakeElement, documentListeners, installFakeDom } from './fake-dom.ts';
 
 const call = vi.hoisted(() => vi.fn());
@@ -265,7 +266,7 @@ describe('the list of players looked up before', () => {
       const elsewhere = new FakeElement('input');
       FakeElement.focused = elsewhere;
       fail(new Error('no'));
-      await new Promise((done) => setTimeout(done, 0));
+      await nextTurn();
       expect(toast).not.toHaveBeenCalled();
       expect(FakeElement.focused).toBe(elsewhere);
       expect(drawn.button.getAttribute('aria-expanded')).toBe('false');
@@ -281,7 +282,7 @@ describe('the list of players looked up before', () => {
     drawn.button.dispatch('click');
     fail(new Error('no'));
     await vi.waitFor(() => expect(drawn.body.querySelector('.player-fill__row')).not.toBeNull());
-    await new Promise((done) => setTimeout(done, 0));
+    await nextTurn();
     expect(toast).not.toHaveBeenCalled();
     expect(drawn.body.querySelector('.player-fill')).not.toBeNull();
     expect(drawn.button.getAttribute('aria-expanded')).toBe('true');
