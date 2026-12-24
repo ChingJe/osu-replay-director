@@ -726,6 +726,18 @@ describe('library files', () => {
     expect((await handlers['library.location']({})).path).toBe('/data');
   });
 
+  it('imports no project while the folder of the website pictures takes no writes', async () => {
+    const { handlers, libraryLocation } = setup();
+    libraryLocation.refuseWrites.mockImplementation(async (places) => {
+      if (places.includes('websitePictures')) {
+        throw new OrdError('WRITE_FAILED', 'Not among the files of osu!.');
+      }
+    });
+    await expect(
+      handlers['projects.import']({ token: 'a'.repeat(32), sha256: 'b'.repeat(64) }),
+    ).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+  });
+
   it('moves only to a target library.checkMove answered, never to a picked folder as is', async () => {
     const { handlers, libraryLocation, library } = setup();
     const dispatch = createDispatcher(handlers, () => {});

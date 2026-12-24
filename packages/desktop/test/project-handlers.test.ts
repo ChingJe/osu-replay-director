@@ -771,10 +771,10 @@ describe('project files', () => {
   it('are not exported with a file packed twice, one that is not a hash, or too many', async () => {
     const { dispatch } = setup();
     const id = 'a'.repeat(12);
-    const code = async (assets: unknown, replay: unknown = true) => {
+    const code = async (assets: unknown, replay: unknown = true, website: unknown = false) => {
       const result = await dispatch('projects.exportFile', {
         id,
-        pack: { assets, replay, beatmapSet: false, website: false },
+        pack: { assets, replay, beatmapSet: false, website },
       });
       return result.ok ? 'ok' : result.error.code;
     };
@@ -789,6 +789,8 @@ describe('project files', () => {
       await code(Array.from({ length: 101 }, (_, i) => i.toString(16).padStart(64, '0'))),
     ).toBe('INVALID_CALL');
     expect(await code([], 'yes')).toBe('INVALID_CALL');
+    expect(await code([], true, 'no')).toBe('INVALID_CALL');
+    expect(await code([], true, null)).toBe('INVALID_CALL');
   });
 
   it('are refused by the dispatcher when the request is not what the channel takes', async () => {
