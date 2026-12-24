@@ -4,7 +4,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm, rmdir, utimes } from 'node:fs/promises';
+import { lstat, mkdir, readFile, rm, rmdir, utimes } from 'node:fs/promises';
 import path from 'node:path';
 import { IMAGE_TYPES, assetEntryName } from '@ord/core';
 import type { ImageType, PictureAnswer } from '@ord/core';
@@ -31,6 +31,14 @@ function touch(file: string): Promise<boolean> {
   return utimes(file, now, now).then(
     () => true,
     () => false,
+  );
+}
+
+/** Whether anything is at `file`, readable or not. */
+function isThere(file: string): Promise<boolean> {
+  return lstat(file).then(
+    () => true,
+    (error: unknown) => (error as NodeJS.ErrnoException).code !== 'ENOENT',
   );
 }
 
@@ -66,15 +74,18 @@ export class WebsitePictures {
   }
 
   /**
-   * Copies `pictures`, files the caller has checked against their hashes, into the library: all
-   * of them, or, when one cannot be copied, none that was not there.
+   * Copies `pictures`, files the caller has checked against their hashes, into the library and
+   * does `next` before any cleaning: when a copy or `next` fails, none that was not there stays.
    */
-  async add(pictures: readonly { sha256: string; type: ImageType; file: string }[]): Promise<void> {
-    if (pictures.length === 0) return;
+  async add(
+    pictures: readonly { sha256: string; type: ImageType; file: string }[],
+    next: () => Promise<void>,
+  ): Promise<void> {
+    if (pictures.length === 0) return next();
     await this.#options.refuseWrites?.();
     await this.#inTurn(async () => {
       const folder = await this.#reachable('nothing was imported');
-      const written: string[] = [];
+      const added: string[] = [];
       let made = false;
       try {
         made = await makeFolder(folder);
@@ -83,12 +94,14 @@ export class WebsitePictures {
           // One cut short, or changed since, is written again.
           if ((await this.bytes(picture.sha256)) !== null) await touch(file);
           else {
+            const there = await isThere(file);
             await writeFileAtomic(file, await readFile(picture.file));
-            written.push(file);
+            if (!there) added.push(file);
           }
         }
+        await next();
       } catch (error) {
-        for (const file of written) await rm(file, { force: true }).catch(() => {});
+        for (const file of added) await rm(file, { force: true }).catch(() => {});
         if (made) await rmdir(folder).catch(() => {});
         throw filesystemFailure(error, 'nothing was imported', 'both') ?? error;
       }

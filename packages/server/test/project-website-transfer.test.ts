@@ -289,6 +289,28 @@ describe('the pictures of the website data a project file brings', () => {
     expect(await namesIn(picturesOf('b'))).toEqual([]);
   });
 
+  it('are taken back when the asset files cannot be kept', async () => {
+    const b = await start('b');
+    const logo = solidPng(4, 4, [9, 9, 9, 255]);
+    // A folder with something in it where the asset file would take its name.
+    const assets = dataPaths(path.join(root, 'b', 'library')).assets;
+    await mkdir(path.join(assets, `${sha256Hex(logo)}.png`, 'in the way'), { recursive: true });
+    const archive = sampleProjectArchive(AUTO, {
+      project: { website: KEPT },
+      website: [listed(FACE)],
+      assets: [{ ...listed(logo), name: 'logo.png', packed: true }],
+    });
+    const file = await fileOn(
+      projectArchiveBytes(archive, { assets: new Map([[sha256Hex(logo), logo]]) }, [
+        entryOf(listed(FACE), FACE),
+      ]),
+    );
+    const preview = await b.projects.previewImport(file);
+    await expect(b.projects.import(file, preview.sha256)).rejects.toThrow();
+    expect(await b.projects.list()).toEqual([]);
+    expect(await namesIn(picturesOf('b'))).toEqual([]);
+  });
+
   it('that cannot be written leave nothing of the import behind', async () => {
     const b = await start('b');
     const library = path.join(root, 'b', 'library');

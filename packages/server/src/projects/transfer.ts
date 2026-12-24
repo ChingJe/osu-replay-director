@@ -497,9 +497,10 @@ export class ProjectTransfer {
               'That project file changed after it was previewed; import it again.',
             );
           }
-          // Before the asset files are kept, so that a failure here leaves neither.
-          await this.#options.websitePictures.add(namedPictures(archive.project, pictures));
-          await adding.keep();
+          // The asset folder's turn is held here: nothing may take it while holding the pictures'.
+          await this.#options.websitePictures.add(namedPictures(archive.project, pictures), () =>
+            adding.keep(),
+          );
         } catch (error) {
           await adding.drop();
           throw error;
