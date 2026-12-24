@@ -520,6 +520,15 @@ describe('Update now while the clock moves', () => {
     expect(kept.boards).toEqual([]);
   });
 
+  it('puts back no board of a difficulty that has lost its leaderboard', async () => {
+    const { opened } = await old();
+    const json = { ...(fixture('beatmap-lookup') as object), status: 'pending' };
+    app.website.on(ROUTES.beatmap, { json });
+    const kept = await update(opened);
+    expect(kept.beatmap).toMatchObject({ value: { status: 'pending' } });
+    expect(kept.boards).toEqual([]);
+  });
+
   it('takes the word that the website no longer has the player', async () => {
     const { opened, at } = await old();
     app.website.on(ROUTES.player, { status: 404, json: { error: null } });

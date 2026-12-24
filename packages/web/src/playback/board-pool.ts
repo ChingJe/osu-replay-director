@@ -239,9 +239,9 @@ export class BoardPool {
     return new BoardPool(beatmap, this.replayMods, this.client, website);
   }
 
-  /** What the board `query` names asks of the website. */
-  questionsOf(query: Readonly<BoardQuery>): BoardQuestion[] {
-    return this.requestsOf(query).map((mods) => this.question(mods));
+  /** What the board `query` names asks of the website of the difficulty `beatmap`. */
+  questionsOf(query: Readonly<BoardQuery>, beatmap = this.beatmap): BoardQuestion[] {
+    return this.requestsOf(query, beatmap).map((mods) => this.question(mods, beatmap));
   }
 
   /** The boards as the sources use them: asked with a query, answered with the board it names. */
@@ -280,10 +280,10 @@ export class BoardPool {
   }
 
   /** The requests (lists of mods) the website is asked for to make the board `query` names. */
-  requestsOf(query: Readonly<BoardQuery>): string[][] {
+  requestsOf(query: Readonly<BoardQuery>, beatmap = this.beatmap): string[][] {
     // The library's replays are not asked of the website.
     if (!usesWebsite(query)) return [];
-    if (this.beatmap === null || !hasLeaderboard(this.beatmap.status)) return [];
+    if (beatmap === null || !hasLeaderboard(beatmap.status)) return [];
     return query.mods.mode === 'global' ? [[]] : leaderboardRequests(query.mods, this.replayMods);
   }
 
@@ -347,8 +347,8 @@ export class BoardPool {
     return this.website?.isSettled('osuApi.leaderboard', this.question(mods)) ?? true;
   }
 
-  private question(mods: readonly string[]): BoardQuestion {
-    return { beatmapId: this.beatmap?.beatmapId ?? 0, mods: [...mods], limit: LEADERBOARD_SIZE };
+  private question(mods: readonly string[], beatmap = this.beatmap): BoardQuestion {
+    return { beatmapId: beatmap?.beatmapId ?? 0, mods: [...mods], limit: LEADERBOARD_SIZE };
   }
 
   /** What became of each request of the board `query` names; null for one not asked for yet. */

@@ -64,12 +64,7 @@ export function collectKept(
     ...(topPlays === undefined
       ? {}
       : { topPlays: topPlays as NonNullable<KeptWebsite['topPlays']> }),
-    // Until the play is drawn from newly kept data, its pool asks for the difficulty it had before.
-    boards: answeredBoards(
-      website,
-      boards.filter(({ beatmapId }) => !beatmap || beatmap.value?.beatmapId === beatmapId),
-      taken,
-    ),
+    boards: answeredBoards(website, boards, taken),
     avatars: [],
     pictures: [],
   };

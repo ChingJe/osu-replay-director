@@ -19,7 +19,7 @@ import {
 import type { BoardQuestion, Taken } from '../../playback/kept-collect.ts';
 import { isGrownFrom, keptPictures } from '../../playback/kept-website.ts';
 import { askOnlineParts, loadTopPlays, onlineReads } from '../../playback/online-play.ts';
-import { PlayWebsite } from '../../playback/play-website.ts';
+import { PlayWebsite, valueIn } from '../../playback/play-website.ts';
 import type { WebsiteRead } from '../../playback/play-website.ts';
 import type { WidgetFeed } from '../../playback/widget-sources.ts';
 import { LaterEdit, mayApply } from '../../project/later-edit.ts';
@@ -197,7 +197,10 @@ export class WebsiteKeep {
     { play, pool, queries }: Questions,
     taken: Taken,
   ): KeptWebsite {
-    const boards = queries.flatMap((query) => pool.questionsOf(query));
+    // Of the difficulty as the data taken names it: until the play is drawn from newly kept data,
+    // its pool has the one before.
+    const beatmap = valueIn(onlineReads(website, play).beatmap);
+    const boards = queries.flatMap((query) => pool.questionsOf(query, beatmap));
     return collectKept(website, play, boards, taken);
   }
 
