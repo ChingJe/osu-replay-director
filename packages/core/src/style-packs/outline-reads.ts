@@ -73,13 +73,10 @@ function withFlags(expr: Expr, theme: Readonly<ComponentTheme>): Expr {
       return { ...expr, arg: inner(expr.arg) };
     case 'binary':
       return { ...expr, left: inner(expr.left), right: inner(expr.right) };
-    case 'cond':
-      return {
-        ...expr,
-        test: inner(expr.test),
-        then: inner(expr.then),
-        otherwise: inner(expr.otherwise),
-      };
+    case 'cond': {
+      const then = inner(expr.then);
+      return { ...expr, test: inner(expr.test), then, otherwise: inner(expr.otherwise) };
+    }
     case 'call':
       return { ...expr, args: expr.args.map(inner) };
     default:
@@ -88,14 +85,18 @@ function withFlags(expr: Expr, theme: Readonly<ComponentTheme>): Expr {
 }
 
 /** The value of `expr` from the parameters alone; undefined when it needs the play. */
-function valueOf(reading: Reading, expr: Expr, seen = new Set<string>()): ParamValue | undefined {
+function knownValue(
+  reading: Reading,
+  expr: Expr,
+  seen = new Set<string>(),
+): ParamValue | undefined {
   const lookup: Lookup = (name) => {
     if (Object.hasOwn(reading.params, name)) return reading.params[name] ?? null;
     const source = Object.hasOwn(reading.vars, name) ? parsed(reading.vars[name]) : null;
     const value =
       source === null || seen.has(name)
         ? undefined
-        : valueOf(reading, source, new Set([...seen, name]));
+        : knownValue(reading, source, new Set([...seen, name]));
     if (value === undefined) throw new ExpressionError(`${name} needs the play`);
     return value;
   };
@@ -137,17 +138,18 @@ const union = <T>(...sets: readonly ReadonlySet<T>[]): Set<T> =>
 function branches(reading: Reading, expr: Extract<Expr, { kind: 'call' }>): readonly Expr[] | null {
   const args = expr.args;
   if (expr.name === 'match') {
-    const subject = valueOf(reading, args[0]!);
+    const subject = knownValue(reading, args[0]!);
     const results: Expr[] = [];
     for (let at = 1; at + 1 < args.length; at += 2) {
-      if (subject !== undefined && valueOf(reading, args[at]!) === subject) return [args[at + 1]!];
+      if (subject !== undefined && knownValue(reading, args[at]!) === subject)
+        return [args[at + 1]!];
       results.push(args[at + 1]!);
     }
     const otherwise = args[args.length - 1]!;
     return subject === undefined ? [...results, otherwise] : [otherwise];
   }
   if (expr.name === 'pick') {
-    const index = valueOf(reading, args[0]!);
+    const index = knownValue(reading, args[0]!);
     if (index === undefined) return args.slice(1);
     const chosen = typeof index === 'number' && index >= 0 ? args[index + 1] : undefined;
     return chosen === undefined ? [] : [chosen];
@@ -179,7 +181,7 @@ function tonesOf(reading: Reading, expr: Expr, seen = new Set<string>()): Set<To
       return tonesOf(reading, source, new Set([...seen, expr.name]));
     }
     case 'cond': {
-      const test = valueOf(reading, expr.test);
+      const test = knownValue(reading, expr.test);
       if (test === undefined) return union(of(expr.then), of(expr.otherwise));
       return of(test === true ? expr.then : expr.otherwise);
     }
@@ -190,7 +192,7 @@ function tonesOf(reading: Reading, expr: Expr, seen = new Set<string>()): Set<To
       if (chosen !== null) return union(new Set<Tone>(), ...chosen.map(of));
       if (expr.name === 'alpha') return of(expr.args[0]!);
       if (expr.name !== 'mix') return new Set(['other']);
-      const share = valueOf(reading, expr.args[2]!);
+      const share = knownValue(reading, expr.args[2]!);
       if (share === 0 || share === 1) return of(expr.args[share]!);
       const second = [...of(expr.args[1]!)];
       return new Set([...of(expr.args[0]!)].flatMap((a) => second.map((b) => mixed(a, b))));
@@ -237,7 +239,7 @@ function numberOf(reading: Reading, value: unknown): number | null {
   if (typeof value === 'number') return value;
   const expr = parsed(value);
   if (expr === null) return null;
-  const known = valueOf(reading, expr);
+  const known = knownValue(reading, expr);
   if (typeof known === 'number') return known;
   const first = /(?<![\w.])\d+(\.\d+)?/.exec(value as string)?.[0];
   return first === undefined ? null : Number(first);
@@ -247,7 +249,7 @@ const isTrue = (reading: Reading, value: unknown): boolean | undefined => {
   if (typeof value === 'boolean') return value;
   const expr = parsed(value);
   if (expr === null) return undefined;
-  const known = valueOf(reading, expr);
+  const known = knownValue(reading, expr);
   return known === undefined ? undefined : known === true;
 };
 

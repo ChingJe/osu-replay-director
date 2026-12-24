@@ -8,23 +8,26 @@
  * (which history step) is the caller's: the section tells it through `ThemeEdits`.
  */
 
-import { AUTO_ITEM, FONT_IDS, PLATES, themeItemOf } from '@ord/core';
+import { FONT_IDS, PLATES, themeItemOf } from '@ord/core';
 import type { BuiltinThemeId, ThemeItem, ThemeItemId } from '@ord/core';
 import { el } from '../../dom.ts';
 import { colourPair, colourSwatch } from '../../ui/colour-pair.ts';
 import { icon } from '../../ui/icons.ts';
-import { FONT_LABELS, numberField } from '../../ui/options-form.ts';
+import { keepingFocus } from '../../ui/keep-focus.ts';
+import { FONT_LABELS } from '../../ui/options-form.ts';
 import { Select } from '../../ui/select.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import type { ThemeEdits } from '../../ui/theme-edits.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
+import { numberControl, resetButton, switchOff, themeRow, withBack } from './theme-controls.ts';
+import { outlineRows } from './theme-outline-rows.ts';
+import type { OutlineFold } from './theme-outline-rows.ts';
 import {
   BASE_CHOICES,
   MIXED_TIP,
   baseModel,
   backTip,
   headModel,
-  sharedValue,
   themeRows,
   unusedTip,
 } from './theme-model.ts';
@@ -32,6 +35,8 @@ import type { ThemeRowModel, ThemeView } from './theme-model.ts';
 
 /** Where the open or folded state of the section is kept (the style picker's folds, same place). */
 const THEME_FOLD_KEY = 'theme';
+/** And that of the groups of letters under `Text outline`. */
+const OUTLINE_FOLD_KEY = 'textOutline';
 
 /** What the section is made from. */
 export interface ThemeSectionInput extends ThemeView {
@@ -69,73 +74,6 @@ function inkOn(colour: string): string {
     value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
   const luminance = 0.2126 * linear(r!) + 0.7152 * linear(g!) + 0.0722 * linear(b!);
   return luminance > 0.4 ? '#0c0c0e' : '#ffffff';
-}
-
-/** A number row's way of showing and storing its item: the shown number is the stored one times `scale`. */
-interface NumberShape {
-  readonly scale: number;
-  readonly unit: string;
-  readonly decimals: number;
-}
-
-const SHAPES: Readonly<Record<string, NumberShape>> = {
-  percent: { scale: 100, unit: '%', decimals: 0 },
-  spacing: { scale: 1, unit: 'em', decimals: 2 },
-  radius: { scale: 1, unit: 'px', decimals: 0 },
-};
-
-/** Where a step or a drag starts from where the theme has no number, and how far a drag goes. */
-const FROM_AUTO: Readonly<Record<string, { readonly start: number; readonly perPixel: number }>> = {
-  textOutline: { start: 8, perPixel: 1 / 8 },
-};
-
-/** The control of a number item: a field to type in or drag (a percentage shows 0–100). */
-function numberControl(model: ThemeRowModel, edits: ThemeEdits): HTMLElement {
-  const item = model.item as Extract<ThemeItem, { kind: 'percent' | 'spacing' | 'radius' }>;
-  const shape = SHAPES[item.kind]!;
-  const { scale, decimals } = shape;
-  const low = item.min * scale;
-  const high = item.max * scale;
-  const factor = 10 ** decimals;
-  // What the field shows is a whole number of percent (or hundredths, whole pixels); what is stored is it divided back.
-  const stored = (shown: number): number =>
-    Math.round(Math.min(high, Math.max(low, shown)) * factor) / factor / scale;
-  const auto = model.value === AUTO_ITEM ? FROM_AUTO[item.id] : undefined;
-  const shownValue =
-    typeof model.value === 'number' ? Math.round(model.value * scale * factor) / factor : null;
-  const field = numberField({
-    value: shownValue,
-    name: `theme-${item.id}`,
-    unit: shape.unit,
-    step: 1 / factor,
-    // A value that differs between the clips has no place to start a drag from.
-    ...(model.value === null
-      ? {}
-      : {
-          scrub: {
-            perPixel: auto?.perPixel ?? (high - low) / 240,
-            ...(auto === undefined ? {} : { read: () => auto.start }),
-            min: low,
-            max: high,
-            decimals,
-            live: (value: number) => edits.preview(item, stored(value)),
-            end: () => edits.finish(item),
-            cancel: () => edits.cancel(),
-          },
-        }),
-    onCommit: (value) => edits.set(item, stored(value)),
-  });
-  const input = field.querySelector('input')!;
-  if (shownValue === null) input.setAttribute('placeholder', auto === undefined ? 'Mixed' : 'Auto');
-  if (auto !== undefined) {
-    // The browser would step an empty field from 0.
-    input.addEventListener('keydown', (event) => {
-      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
-      event.preventDefault();
-      edits.set(item, stored(auto.start + (event.key === 'ArrowUp' ? 1 : -1) / factor));
-    });
-  }
-  return field;
 }
 
 /** The control of a font item. */
@@ -199,15 +137,14 @@ function judgementControl(
   );
 }
 
-/** The control of an item of any other kind; `surface` is what an unset colour is shown as. */
-function controlOf(model: ThemeRowModel, surface: string | null, edits: ThemeEdits): HTMLElement {
+/** The control of an item of any other kind. */
+function controlOf(model: ThemeRowModel, edits: ThemeEdits): HTMLElement {
   const { item } = model;
   switch (item.kind) {
     case 'colour':
       return colourPair(
         {
-          value: model.value === AUTO_ITEM ? null : (model.value as string | null),
-          ...(model.value === AUTO_ITEM ? { unset: { label: 'Auto', swatch: surface } } : {}),
+          value: model.value as string | null,
           name: item.label,
           disabled: !model.used,
           onChange: (colour) => edits.set(item, colour),
@@ -234,102 +171,32 @@ function controlOf(model: ThemeRowModel, surface: string | null, edits: ThemeEdi
   }
 }
 
-/** Turns off every control in `node`: a row the style does not draw from. */
-function switchOff(node: HTMLElement): void {
-  for (const control of node.querySelectorAll<HTMLInputElement | HTMLButtonElement>(
-    'input, button',
-  )) {
-    control.disabled = true;
-  }
-}
-
-/** The small button that puts back what it is beside. */
-function resetButton(label: string, name: string, onClick: () => void): HTMLButtonElement {
-  const button = el(
-    'button',
-    {
-      class: 'icon-btn icon-btn--sm',
-      attrs: { type: 'button', 'aria-label': label, 'data-studio': name },
-    },
-    [icon('rotate-ccw', 'sm')],
-  );
-  button.addEventListener('click', onClick);
-  return button;
-}
-
-/** The row that holds `control` under `label`; `rows` names the item its `data-prop`. */
-function themeRow(
-  label: string,
-  prop: string | null,
-  control: HTMLElement,
-  options: {
-    readonly tip?: string | undefined;
-    readonly under?: boolean;
-    readonly off?: boolean;
-    readonly edited?: boolean;
-    readonly mixed?: boolean;
-  },
-  back?: HTMLElement,
-): HTMLElement {
-  const labelCell = el('span', { class: 'studio-theme__label' }, [
-    el('span', { class: 'studio-row__label', text: label }),
-    back,
-  ]);
-  const row = el(
-    'div',
-    {
-      class: [
-        'studio-row',
-        'studio-row--theme',
-        options.under === true ? 'studio-row--theme-under' : '',
-        options.off === true ? 'studio-row--theme-off' : '',
-        options.edited === true ? 'studio-row--edited' : '',
-      ]
-        .filter(Boolean)
-        .join(' '),
-      ...(prop === null ? {} : { attrs: { 'data-prop': prop, 'data-focus-key': prop } }),
-    },
-    [labelCell, control],
-  );
-  if (options.tip !== undefined) row.dataset.tip = options.tip;
-  if (options.mixed === true) row.dataset.mixed = 'true';
-  return row;
-}
-
 /** The row of one item (the judgement colours are one row of four swatches). */
 function itemRow(model: ThemeRowModel, view: ThemeView, edits: ThemeEdits): HTMLElement {
   const { item } = model;
   const backText = backTip(view.themes);
   const back = (): HTMLElement =>
     withBack(
-      resetButton(`Reset ${item.label}`, `theme-reset-${item.id}`, () => edits.reset(item.id as ThemeItemId)),
+      resetButton(`Reset ${item.label}`, `theme-reset-${item.id}`, () =>
+        edits.reset(item.id as ThemeItemId),
+      ),
       backText,
     );
-  const surface = sharedValue(view.themes, themeItemOf('surface')!) as string | null;
-  const control = controlOf(model, surface, edits);
+  const control = controlOf(model, edits);
   if (!model.used) switchOff(control);
-  const off = model.waitsFor === undefined ? unusedTip(view) : `Set ${model.waitsFor} above first.`;
-  const tip = !model.used ? off : model.value === null ? MIXED_TIP : ITEM_TIPS[item.id];
+  const tip = !model.used ? unusedTip(view) : model.value === null ? MIXED_TIP : ITEM_TIPS[item.id];
   return themeRow(
     item.label,
     `theme:${item.id}`,
     control,
     {
       tip,
-      under: item.under !== undefined,
       off: !model.used,
       edited: model.edited,
       mixed: model.value === null,
     },
     model.edited ? back() : undefined,
   );
-}
-
-/** `button` with the tip `text`: it is the tooltip of the reset that floats over a label. */
-function withBack(button: HTMLButtonElement, text: string): HTMLElement {
-  button.classList.add('studio-theme__back');
-  button.dataset.tip = text;
-  return button;
 }
 
 /** The Judgements row: four swatches; edited and greyed as the four are. */
@@ -395,13 +262,16 @@ const GROUPS = [
 ] as const;
 
 /** The rows of the open section: `Based on`, then the three groups. */
-function openRows(view: ThemeView, edits: ThemeEdits): HTMLElement[] {
+function openRows(view: ThemeView, edits: ThemeEdits, fold: OutlineFold): HTMLElement[] {
   const rows = themeRows(view);
   const parts: HTMLElement[] = [basedOnRow(view, edits)];
   for (const group of GROUPS) {
     parts.push(groupHeading(group.title));
     for (const model of rows.values()) {
-      if (model.item.section !== group.section || model.item.group !== undefined) continue;
+      if (model.item.section !== group.section) continue;
+      // The outline's rows are drawn together, at the place of the first.
+      if (model.item.id === 'textOutline') parts.push(...outlineRows(view, rows, edits, fold));
+      if (model.item.id.startsWith('textOutline')) continue;
       // The four judgement colours are one row, at the place of the first.
       if (model.item.id.startsWith('judgement.')) {
         if (model.item.id === 'judgement.great') parts.push(judgementsRow(rows, view, edits));
@@ -488,9 +358,17 @@ export function themeSection(input: ThemeSectionInput): HTMLElement {
       input.folds.setOpen(THEME_FOLD_KEY, !open);
       draw();
     };
+    const unfolded = input.folds.isOpen(OUTLINE_FOLD_KEY, false);
+    const fold = {
+      open: unfolded,
+      toggle: (): void => {
+        input.folds.setOpen(OUTLINE_FOLD_KEY, !unfolded);
+        keepingFocus(root, draw);
+      },
+    };
     root.replaceChildren(
       heading(input, input.edits, open, toggle),
-      ...(open ? openRows(input, input.edits) : []),
+      ...(open ? openRows(input, input.edits, fold) : []),
     );
   };
   draw();

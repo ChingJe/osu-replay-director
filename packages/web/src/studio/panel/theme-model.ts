@@ -1,7 +1,7 @@
 /**
  * What the Inspector's Theme section shows for the themes of the things it is for (one clip,
  * several clips selected together, or the thumbnail), worked out without any DOM: the value of each
- * row (null where the themes differ), whether it is edited (differs from the built-in theme its
+ * row (null where the themes differ, and for an outline item the value drawn where none is stored), whether it is edited (differs from the built-in theme its
  * theme started from, in at least one of them), whether the style draws from it (a row the style
  * does not use is greyed out, and its value stays), and the heading's name, tips and accent.
  */
@@ -14,9 +14,12 @@ import {
   editedThemeItems,
   isBuiltinThemeId,
   isThemeUnedited,
+  outlineShown,
   themeItemOf,
   themeItemValue,
+  themeResetItems,
 } from '@ord/core';
+import type { OutlineFacts } from '@ord/core/edit';
 import type {
   BuiltinThemeId,
   ComponentTheme,
@@ -34,6 +37,8 @@ export interface ThemeView {
   readonly themes: readonly Readonly<ComponentTheme>[];
   /** The items at least one of them is drawn from. */
   readonly used: ReadonlySet<ThemeItemId>;
+  /** What is known of the letters each theme is drawn with, in the order of `themes`. */
+  readonly outlines: readonly OutlineFacts[];
   readonly owner: ThemeOwnerKind;
 }
 
@@ -61,15 +66,52 @@ export function unusedTip(view: Pick<ThemeView, 'themes' | 'owner'>): string {
 /** What a row says when its value differs between the clips shown. */
 export const MIXED_TIP = 'The selected clips differ: setting a value sets it for all of them';
 
+/** What all of `values` are, or null when they differ. */
+function shared<T>(values: readonly T[]): T | null {
+  const first = values[0];
+  return first !== undefined && values.every((value) => value === first) ? first : null;
+}
+
 /** The value of `item` in every theme, or null when they differ. */
 export function sharedValue(
   themes: readonly Readonly<ComponentTheme>[],
   item: Readonly<ThemeItem>,
 ): ThemeItemValue | null {
-  const first = themes[0];
-  if (first === undefined) return null;
-  const value = themeItemValue(first, item);
-  return themes.every((theme) => themeItemValue(theme, item) === value) ? value : null;
+  return shared(themes.map((theme) => themeItemValue(theme, item)));
+}
+
+/** What `item` is drawn with in each theme, its own value or what stands for none. */
+function shownValues(
+  view: Pick<ThemeView, 'themes' | 'outlines'>,
+  item: Readonly<ThemeItem>,
+): ThemeItemValue[] {
+  return view.themes.map((theme, at) => outlineShown(theme, view.outlines[at]!.own, item));
+}
+
+/** The value the row of `item` shows; null when the themes differ. */
+export const rowValue = (
+  view: Pick<ThemeView, 'themes' | 'outlines'>,
+  item: Readonly<ThemeItem>,
+): ThemeItemValue | null => shared(shownValues(view, item));
+
+/** Whether some theme draws a width above 0 by one of `items`. */
+export const someEdge = (
+  view: Pick<ThemeView, 'themes' | 'outlines'>,
+  items: readonly ThemeItem[],
+): boolean =>
+  items.some((item) =>
+    shownValues(view, item).some((value) => typeof value === 'number' && value > 0),
+  );
+
+/** Whether some letters shown take the surface colour for an edge the themes set. */
+function surfaceEdges(view: ThemeView): boolean {
+  return view.themes.some((theme, at) =>
+    [...view.outlines[at]!.groups].some((group) => {
+      const own = theme.text.outlineGroups?.[group];
+      const width = own?.width ?? theme.text.outline ?? 0;
+      return width > 0 && own?.colour === undefined && theme.text.outlineColour === undefined;
+    }),
+  );
 }
 
 /** The ids of the items edited in each theme. */
@@ -84,13 +126,14 @@ export function themeRows(view: ThemeView): Map<string, ThemeRowModel> {
   const edited = editedIn(view.themes);
   return new Map(
     THEME_ITEMS.map((item) => {
-      const used = view.used.has(item.id as ThemeItemId);
-      const waitsFor = used ? unsetAbove(view.themes, item) : undefined;
+      const used =
+        view.used.has(item.id as ThemeItemId) || (item.id === 'surface' && surfaceEdges(view));
+      const waitsFor = used ? unsetAbove(view, item) : undefined;
       return [
         item.id,
         {
           item,
-          value: sharedValue(view.themes, item),
+          value: rowValue(view, item),
           edited: edited.has(item.id),
           used: used && waitsFor === undefined,
           ...(waitsFor === undefined ? {} : { waitsFor }),
@@ -100,18 +143,14 @@ export function themeRows(view: ThemeView): Map<string, ThemeRowModel> {
   );
 }
 
-/** For a detail of another row: that row's label while none of the themes has it above 0. */
-function unsetAbove(
-  themes: readonly Readonly<ComponentTheme>[],
-  item: Readonly<ThemeItem>,
-): string | undefined {
+/**
+ * For a detail of another row: that row's label while none of the themes draws it above 0, the
+ * groups of letters it unfolds into included.
+ */
+function unsetAbove(view: ThemeView, item: Readonly<ThemeItem>): string | undefined {
   if (item.under === undefined) return undefined;
-  const parent = themeItemOf(item.under)!;
-  const set = themes.some((theme) => {
-    const value = themeItemValue(theme, parent);
-    return typeof value === 'number' && value > 0;
-  });
-  return set ? undefined : parent.label;
+  const above = themeResetItems(item.under);
+  return someEdge(view, above.items) ? undefined : themeItemOf(item.under)!.label;
 }
 
 /** What the themes are based on, as the section says it. */

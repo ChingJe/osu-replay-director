@@ -275,11 +275,7 @@ describe('writing what an outline item stands at anyway', () => {
   });
 
   it('keeps what a group has of its own when the row above changes', () => {
-    const theme = written(
-      'builtin:combo.arc',
-      ['textOutline.accent', 0.02],
-      ['textOutline', 0.08],
-    );
+    const theme = written('builtin:combo.arc', ['textOutline.accent', 0.02], ['textOutline', 0.08]);
     expect(theme.text.outlineGroups).toEqual({ accent: { width: 0.02 } });
   });
 });

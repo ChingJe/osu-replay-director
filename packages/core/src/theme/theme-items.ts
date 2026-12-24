@@ -307,7 +307,8 @@ export function withThemeItem(
   else {
     let at = copy as unknown as Record<string, unknown>;
     for (const key of item.path.slice(0, -1)) {
-      at = (at[key] ??= {}) as Record<string, unknown>;
+      at[key] ??= {};
+      at = at[key] as Record<string, unknown>;
     }
     at[item.path[item.path.length - 1]!] = stored;
   }

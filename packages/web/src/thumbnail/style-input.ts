@@ -34,7 +34,8 @@ import { planFolderUse } from '../project/style-folder-target.ts';
 import type { FolderTarget } from '../project/style-folder-target.ts';
 import { swapContext } from '../project/style-swap.ts';
 import { currentStyles, isDraftStyle } from '../render/pack/installed-packs.ts';
-import { swapThumbnailStyle } from '@ord/core/edit';
+import { NO_OUTLINE_FACTS, swapThumbnailStyle } from '@ord/core/edit';
+import type { OutlineFacts } from '@ord/core/edit';
 import type { ThemeEdits } from '../ui/theme-edits.ts';
 import type { ThumbnailScene } from './render.ts';
 import { resolvedStyle } from './style-layer.ts';
@@ -61,6 +62,7 @@ export interface ThumbnailStyleInput {
     readonly themes: readonly [Readonly<ComponentTheme>];
     /** The items its style draws from. */
     readonly used: ReadonlySet<ThemeItemId>;
+    readonly outlines: readonly [OutlineFacts];
     readonly edits: ThemeEdits;
   };
 }
@@ -181,6 +183,8 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
     themeSection: {
       themes: [scene.design.theme],
       used: themeItemsUsedByThumbnail(scene.design, currentStyles()),
+      // No outline of the theme is drawn on a thumbnail.
+      outlines: [NO_OUTLINE_FACTS],
       edits: themeEditsOf(host),
     },
     thumb: (style) => thumbnailStyleTile(style, scene, style.id === resolved.styleId),

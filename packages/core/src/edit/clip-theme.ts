@@ -105,9 +105,7 @@ export function outlineFactsOfClip(
     return { groups: new Set(['text', 'others']), own: 0, inks };
   }
   const drawn = drawnStyle(clip, styles);
-  return drawn === null
-    ? NO_OUTLINE_FACTS
-    : outlineFactsOf(drawn.style, drawn.options, clip.theme);
+  return drawn === null ? NO_OUTLINE_FACTS : outlineFactsOf(drawn.style, drawn.options, clip.theme);
 }
 
 /** The items of the groups some letters of `facts` fall into. */
