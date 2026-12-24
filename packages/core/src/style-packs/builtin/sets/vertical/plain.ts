@@ -178,14 +178,12 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
   ];
 }
 
-/** The baselines of the number: above a second line, and alone in the middle of the plate. */
-const BASELINE = { above: 106, alone: 121 } as const;
-
 function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? ${BASELINE.above} : ${BASELINE.alone}`,
+    y: [106, 121],
     size: 92,
+    fits: spec.side === 'left' ? 101 : 93,
     unitSize: 32,
   });
   const second = counterSecond(tokens, spec, { y: 154, size: 34, labelSize: 28 });
@@ -219,7 +217,7 @@ function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter)
           fitId: 'main-fit',
           width,
           height,
-          room: 300,
+          room: 294,
           gap: 4,
           align: 'center',
           keeps: '45%',
@@ -381,7 +379,7 @@ export function plainDrawing(shape: VerticalPlain): VerticalDrawing {
     describes: {
       mapInfo: 'The title of the song over its star rating and the name of the difficulty.',
       playerInfo: 'A square profile picture with the name, the mods and the global rank beside it.',
-      combo: 'The combo on a leaning plate, the highest combo so far under it.',
+      combo: 'The combo on a leaning plate, the highest so far under it while that is higher.',
       pp: 'The pp so far on a leaning plate, the pp as a full combo from here on under it.',
       leaderboard:
         'The place of the play on the leaderboard, how far the next place is and who holds it.',

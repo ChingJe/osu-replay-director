@@ -1,0 +1,215 @@
+/** The words of the vertical combo and pp: a second number only when it says something new. */
+import { describe, expect, it } from 'vitest';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
+import type { ElementClip } from '../src/edit/edit-timeline.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
+import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
+import type { LookId } from '../src/theme/looks.ts';
+import { BUILTIN_THEMES } from '../src/theme/theme.ts';
+import { withBuiltinTheme } from '../src/index.ts';
+import { byId } from './card-fixtures.ts';
+import { element, timeline, videoTrack } from './edit-fixtures.ts';
+import { clipOf, ok } from './edit-ops-fixtures.ts';
+import { frameIn } from './set-pack-states.ts';
+import { VERTICAL_LOOKS as LOOKS, written } from './vertical-fixtures.ts';
+
+type Counter = 'combo' | 'pp';
+type Values = Record<string, Value>;
+type Params = Record<string, boolean>;
+
+const manifestOf = (id: string): StylePackManifest =>
+  BUILTIN_PACKS.find(({ manifest }) => manifest.id === id)!.manifest;
+const counterOf = (look: LookId, type: Counter): StylePackManifest =>
+  manifestOf(`builtin:${type}.${look}-vertical`);
+
+const combo = (now: number, max: number): Values => ({ combo: now, 'combo.max': max });
+const pp = (now: number, fc: number | null): Values => ({ pp: now, 'pp.fcNow': fc });
+const UNBROKEN = combo(1173, 1173);
+const BROKEN = combo(212, 1173);
+
+/** The mark after a combo and the unit of a pp, as the look writes them. */
+const marksOf = (look: LookId) => ({
+  combo: look === 'block' ? 'X' : look === 'hairline' ? '×' : 'x',
+  pp: look === 'block' ? ' PP' : 'pp',
+});
+
+function frameOf(
+  look: LookId,
+  type: Counter,
+  values: Values,
+  params: Params = {},
+  manifest = counterOf(look, type),
+): FrameNode[] {
+  const theme = BUILTIN_THEMES[look];
+  const measurer = fontMeasurer(theme.fonts);
+  return frameIn(manifest, { name: 'counter', values, params, measurer }, theme);
+}
+
+const textOf = (frame: readonly FrameNode[], id: string): TextFrame | undefined =>
+  byId(frame, id)?.node as TextFrame | undefined;
+const second = (frame: readonly FrameNode[]): (string | undefined)[] => [
+  textOf(frame, 'second-label')?.text,
+  textOf(frame, 'second-value')?.text,
+];
+
+describe.each(LOOKS)('the vertical combo and pp of %s', (look) => {
+  const marks = marksOf(look);
+
+  it('writes the highest combo only while the combo is under it', () => {
+    const at = (values: Values, params?: Params) => second(frameOf(look, 'combo', values, params));
+    const best = [undefined, `/ 1,173${marks.combo}`];
+    const none = [undefined, undefined];
+    expect(at(UNBROKEN)).toEqual(none);
+    expect(at(combo(0, 1173))).toEqual(best);
+    expect(at(BROKEN)).toEqual(best);
+    expect(at(combo(1174, 1174))).toEqual(none);
+    expect(at(combo(0, 0))).toEqual(none);
+    expect(at(BROKEN, { max: false })).toEqual(none);
+    expect(at(BROKEN, { max: false, labels: true })).toEqual(none);
+  });
+
+  it('writes the pp of a full combo after a slash, and none without one', () => {
+    const at = (values: Values, params?: Params) => second(frameOf(look, 'pp', values, params));
+    const none = [undefined, undefined];
+    expect(at(pp(1434, 2105))).toEqual([undefined, `/ 2,105${marks.pp}`]);
+    expect(at(pp(1434, null))).toEqual(none);
+    expect(at(pp(1434, 2105), { fc: false })).toEqual(none);
+    expect(at(pp(1434, null), { labels: true })).toEqual(none);
+  });
+
+  it('names the second number in place of the slash with Labels on', () => {
+    for (const [type, values, label, value] of [
+      ['combo', BROKEN, 'best', `1,173${marks.combo}`],
+      ['pp', pp(1434, 2105), 'if fc', `2,105${marks.pp}`],
+    ] as const) {
+      const [name, number] = second(frameOf(look, type, values, { labels: true }));
+      expect(name?.toLowerCase()).toBe(label);
+      expect(number).toBe(value);
+    }
+    expect(second(frameOf(look, 'combo', UNBROKEN, { labels: true }))).toEqual([
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it('has Labels on each of the two styles, off to begin with', () => {
+    for (const type of ['combo', 'pp'] as const) {
+      const params = counterOf(look, type).params!;
+      const keys = params.map(({ key }) => key);
+      expect(keys.indexOf('labels')).toBe(keys.indexOf(type === 'combo' ? 'max' : 'fc') + 1);
+      expect(params.find(({ key }) => key === 'labels')).toMatchObject({
+        kind: 'boolean',
+        label: 'Labels',
+        default: false,
+      });
+    }
+  });
+
+  it('draws the number larger and lower when it stands alone, the second line under it', () => {
+    for (const [type, alone, both] of [
+      ['combo', UNBROKEN, BROKEN],
+      ['pp', pp(1434, null), pp(1434, 2105)],
+    ] as const) {
+      const one = frameOf(look, type, alone);
+      const two = frameOf(look, type, both);
+      expect(textOf(one, 'value')!.size, type).toBeGreaterThanOrEqual(textOf(two, 'value')!.size);
+      expect(byId(one, 'value')!.y, type).toBeGreaterThan(byId(two, 'value')!.y);
+      expect(byId(two, 'second-value')!.y, type).toBeGreaterThan(byId(two, 'value')!.y);
+    }
+    const size = (values: Values) => textOf(frameOf(look, 'combo', values), 'value')!.size;
+    // The digits of Arcade's combo already fill its slab.
+    expect(size(UNBROKEN) > size(BROKEN)).toBe(look !== 'arcade');
+  });
+
+  it('is the same frame when the video goes back to it', () => {
+    const plays = [UNBROKEN, combo(0, 1173), BROKEN, combo(1174, 1174), combo(0, 1174)];
+    const draw = (values: Values) => JSON.stringify(frameOf(look, 'combo', values));
+    const forth = plays.map(draw);
+    expect(plays.toReversed().map(draw).toReversed()).toEqual(forth);
+    expect(new Set(forth).size).toBe(plays.length);
+  });
+
+  it('keeps Labels to the clip it is set on', () => {
+    const styleId = `builtin:combo.${look}-vertical`;
+    const clip = (id: string, at: number) =>
+      element(id, 'combo', at, 3000, { styleId, theme: withBuiltinTheme(look) });
+    const base = timeline({ video: [videoTrack('clips', [clip('a', 0), clip('b', 4000)])] });
+    const next = ok(base, {
+      op: 'setLook',
+      clips: ['a'],
+      option: { key: 'labels', value: true },
+    }).timeline;
+    const drawn = (id: string) =>
+      second(frameOf(look, 'combo', BROKEN, (clipOf(next, id) as ElementClip).options as Params));
+    expect(drawn('a')[0]?.toLowerCase()).toBe('best');
+    expect(drawn('b')).toEqual([undefined, `/ 1,173${marks.combo}`]);
+    expect(clipOf(next, 'b')).toEqual(clipOf(base, 'b'));
+  });
+});
+
+/** Four digits, each of them: the widest of a font that does not give them all one width. */
+const USUAL = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => digit * 1111);
+const ALONE = 1.2;
+
+function sized(node: StyleNode, size: number): StyleNode {
+  if (node.id === 'value') return { ...node, size };
+  const { children } = node;
+  if (!Array.isArray(children)) return node;
+  return { ...node, children: (children as StyleNode[]).map((child) => sized(child, size)) };
+}
+
+describe.each(LOOKS)('the sizes of the vertical counters of %s in its own fonts', (look) => {
+  const measurer = fontMeasurer(BUILTIN_THEMES[look].fonts);
+
+  describe.each(['combo', 'pp'] as const)('the %s', (type) => {
+    const alone = (n: number): Values => (type === 'combo' ? combo(n, n) : pp(n, null));
+    const both = (n: number): Values => (type === 'combo' ? combo(n, n + 1) : pp(n, n));
+
+    it('draws the usual digits full size, with a second number and without', () => {
+      for (const values of USUAL.flatMap((n) => [alone(n), both(n)])) {
+        const frame = frameOf(look, type, values);
+        const [, drawn] = written(frame).find(([id]) => id === 'value')!;
+        expect(drawn.size, drawn.text).toBeCloseTo(textOf(frame, 'value')!.size, 6);
+      }
+    });
+
+    it('draws a number that is alone 1.2 times as large, or as large as they fit', () => {
+      const usual = textOf(frameOf(look, type, both(5000)), 'value')!.size;
+      const drawn = textOf(frameOf(look, type, alone(5000)), 'value')!.size;
+      const most = Math.round(usual * ALONE);
+      const off = type === 'combo' ? { max: false } : { fc: false };
+      const fits = (size: number): boolean => {
+        const manifest = counterOf(look, type);
+        const root = (manifest.root as StyleNode[]).map((node) => sized(node, size));
+        return USUAL.every((n) => {
+          const frame = frameOf(look, type, alone(n), off, { ...manifest, root });
+          const [, value] = written(frame).find(([id]) => id === 'value')!;
+          return value.size >= size - 1e-6;
+        });
+      };
+      expect(drawn).toBeLessThanOrEqual(most);
+      expect(drawn).toBeGreaterThanOrEqual(usual);
+      expect(fits(drawn)).toBe(true);
+      if (drawn < most) expect(fits(drawn + 1)).toBe(false);
+    });
+
+    it.each([false, true])('has its small words readable and in the box (labels: %s)', (labels) => {
+      const manifest = counterOf(look, type);
+      for (const values of [alone(9999), both(1111), both(8888), both(9998)]) {
+        const frame = frameOf(look, type, values, { labels });
+        for (const [id, { size }] of written(frame)) expect(size, `${id}`).toBeGreaterThanOrEqual(26);
+        expect(checkTextBoxes(frame, manifest.box, measurer).violations).toEqual([]);
+      }
+      const huge = type === 'combo' ? combo(12, 99_999) : pp(99_999, 99_999);
+      const { violations } = checkTextBoxes(
+        frameOf(look, type, huge, { labels }),
+        manifest.box,
+        measurer,
+      );
+      expect(violations.filter(({ rule }) => rule !== 'squashed')).toEqual([]);
+    });
+  });
+});

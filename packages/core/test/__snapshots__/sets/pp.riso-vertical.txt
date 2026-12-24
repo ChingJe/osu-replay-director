@@ -34,9 +34,8 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 55.2,133.8 218.6x34
-        text#second-label 0,27.2 0x0 "IF FC" body 28 w700 left/baseline #1d1b18
-        text#second-value 99.6,27.2 0x0 "1,477pp" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 88,133.8 153x34
+        text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w900 left/baseline #1d1b18
 
 ## low-health
 group#known 0,0 335x182
@@ -74,9 +73,8 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 55.2,133.8 218.6x34
-        text#second-label 0,27.2 0x0 "IF FC" body 28 w700 left/baseline #1d1b18
-        text#second-value 99.6,27.2 0x0 "1,477pp" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 88,133.8 153x34
+        text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w900 left/baseline #1d1b18
 
 ## after-break
 group#known 0,0 335x182
@@ -114,9 +112,8 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 55.2,133.8 218.6x34
-        text#second-label 0,27.2 0x0 "IF FC" body 28 w700 left/baseline #1d1b18
-        text#second-value 99.6,27.2 0x0 "1,477pp" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 88,133.8 153x34
+        text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w900 left/baseline #1d1b18
 
 ## kiai-beat
 group#known 0,0 335x182
@@ -154,9 +151,8 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 55.2,133.8 218.6x34
-        text#second-label 0,27.2 0x0 "IF FC" body 28 w700 left/baseline #1d1b18
-        text#second-value 99.6,27.2 0x0 "1,477pp" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 88,133.8 153x34
+        text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w900 left/baseline #1d1b18
 
 ## no-api
 group#known 0,0 335x182
@@ -194,9 +190,8 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 55.2,133.8 218.6x34
-        text#second-label 0,27.2 0x0 "IF FC" body 28 w700 left/baseline #1d1b18
-        text#second-value 99.6,27.2 0x0 "1,477pp" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 88,133.8 153x34
+        text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w900 left/baseline #1d1b18
 
 ## no-performance
 group#known 0,0 335x182
@@ -205,6 +200,6 @@ group#known 0,0 335x182
     rect#plate-paper 0,0 329x176 fill #eee5d3
   group#numbers 0,26 329x124
     group#main-line 0,0 329x124
-      group#main-fit 121,21.2 87x96
-        text#value 0,76.8 0x0 "—" numbers 96 w900 left/baseline #1d1b18
-        text#unit 51,76.8 0x0 "pp" numbers 36 w900 left/baseline #ff3d8b
+      group#main-fit 120.75,20.4 87.5x97
+        text#value 0,77.6 0x0 "—" numbers 97 w900 left/baseline #1d1b18
+        text#unit 51.5,77.6 0x0 "pp" numbers 36 w900 left/baseline #ff3d8b

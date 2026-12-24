@@ -214,12 +214,15 @@ describe.each(LOOKS)('the numbers of %s that grow during a play', (look) => {
     ['pp', 'value', 4],
     ['judgements', 'ok-value', 3],
   ] as const)('keep one size in the %s, the %s, up to %i digits', (type, id, digits) => {
-    const found = Array.from({ length: digits }, (_, at) => {
-      const value = Number('8'.repeat(at + 1));
-      const values = { combo: value, pp: value, 'count.ok': value };
-      return new Map(sizesOf(frameOf(look, type, { values }))).get(id)!;
-    });
-    expect(Math.max(...found) / Math.min(...found)).toBeLessThanOrEqual(1.06);
+    // A combo is as large as the highest so far or under it, and each has a size of its own.
+    for (const highest of [(combo: number) => combo, () => 99_999]) {
+      const found = Array.from({ length: digits }, (_, at) => {
+        const value = Number('8'.repeat(at + 1));
+        const values = { combo: value, 'combo.max': highest(value), pp: value, 'count.ok': value };
+        return new Map(sizesOf(frameOf(look, type, { values }))).get(id)!;
+      });
+      expect(Math.max(...found) / Math.min(...found)).toBeLessThanOrEqual(1.06);
+    }
   });
 });
 

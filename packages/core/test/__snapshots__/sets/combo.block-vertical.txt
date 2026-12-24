@@ -10,9 +10,8 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #26262a
     group#second-line 0,0 338x178
-      group#second-fit 95.28,137.8 147.44x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #c9ced4
-        text#second-value 147.44,27.2 0x0 "520X" numbers 34 w800 right/baseline #f4f4f0
+      group#second-fit 118,137.8 102x34
+        text#second-value 102,27.2 0x0 "/ 520X" numbers 34 w800 right/baseline #f4f4f0
 
 ## low-health
 group#known 0,0 338x178
@@ -26,9 +25,8 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #26262a
     group#second-line 0,0 338x178
-      group#second-fit 95.28,137.8 147.44x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #c9ced4
-        text#second-value 147.44,27.2 0x0 "520X" numbers 34 w800 right/baseline #f4f4f0
+      group#second-fit 118,137.8 102x34
+        text#second-value 102,27.2 0x0 "/ 520X" numbers 34 w800 right/baseline #f4f4f0
 
 ## after-break
 group#known 0,0 338x178
@@ -42,9 +40,8 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #26262a
     group#second-line 0,0 338x178
-      group#second-fit 95.28,137.8 147.44x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #c9ced4
-        text#second-value 147.44,27.2 0x0 "520X" numbers 34 w800 right/baseline #f4f4f0
+      group#second-fit 118,137.8 102x34
+        text#second-value 102,27.2 0x0 "/ 520X" numbers 34 w800 right/baseline #f4f4f0
 
 ## kiai-beat
 group#known 0,0 338x178
@@ -58,9 +55,8 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #26262a
     group#second-line 0,0 338x178
-      group#second-fit 95.28,137.8 147.44x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #c9ced4
-        text#second-value 147.44,27.2 0x0 "520X" numbers 34 w800 right/baseline #f4f4f0
+      group#second-fit 118,137.8 102x34
+        text#second-value 102,27.2 0x0 "/ 520X" numbers 34 w800 right/baseline #f4f4f0
 
 ## no-api
 group#known 0,0 338x178
@@ -74,9 +70,8 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #26262a
     group#second-line 0,0 338x178
-      group#second-fit 95.28,137.8 147.44x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #c9ced4
-        text#second-value 147.44,27.2 0x0 "520X" numbers 34 w800 right/baseline #f4f4f0
+      group#second-fit 118,137.8 102x34
+        text#second-value 102,27.2 0x0 "/ 520X" numbers 34 w800 right/baseline #f4f4f0
 
 ## no-performance
 group#known 0,0 338x178
@@ -90,6 +85,5 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #26262a
     group#second-line 0,0 338x178
-      group#second-fit 95.28,137.8 147.44x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #c9ced4
-        text#second-value 147.44,27.2 0x0 "520X" numbers 34 w800 right/baseline #f4f4f0
+      group#second-fit 118,137.8 102x34
+        text#second-value 102,27.2 0x0 "/ 520X" numbers 34 w800 right/baseline #f4f4f0

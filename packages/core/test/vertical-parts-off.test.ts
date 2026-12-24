@@ -104,7 +104,7 @@ const PARTS: readonly Part[] = [
   ].map(([element, option]) => ({
     element: element!,
     off: [option!],
-    gone: ['second-label', 'second-value'],
+    gone: ['second-value'],
     goneIn: { block: ['second-block'], riso: ['stub-plate', 'stub-hole'], facet: ['foot'] },
     moves: 'value',
   })),

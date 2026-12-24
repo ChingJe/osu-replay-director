@@ -1,4 +1,4 @@
-import type { StyleNode, StylePackManifest } from '../../../types.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, SIZE_PARAM, boardRoot } from '../../leaderboard-shared.ts';
 import { ACCENT_PARAM, READY, SHOW_MODS_PARAM } from '../../shared.ts';
 import { BREAK_FLASH, breakKeyframes } from '../counters.ts';
@@ -78,6 +78,18 @@ function playerStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackMani
   );
 }
 
+/** What tells the second number from the first where its name is not written. */
+const SLASH = "{var(--labels) ? '' : '/ '}";
+
+const labelsParam = (help: string, enabledIf: string): StyleParam => ({
+  key: 'labels',
+  kind: 'boolean',
+  label: 'Labels',
+  default: false,
+  help,
+  enabledIf,
+});
+
 function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
   const { pop, comboMark } = tokens.counters;
   return setManifest(
@@ -86,7 +98,10 @@ function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManif
     {
       description: drawing.describes.combo,
       ...verticalPlace(drawing.boxes.combo),
-      params: [{ key: 'max', kind: 'boolean', label: 'Highest combo', default: true }],
+      params: [
+        { key: 'max', kind: 'boolean', label: 'Highest combo', default: true },
+        labelsParam('Writes BEST before the highest combo.', 'var(--max)'),
+      ],
       keyframes: {
         pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
         ...breakKeyframes(tokens),
@@ -104,9 +119,9 @@ function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManif
             easing: pop.easing,
           },
           unit: comboMark,
-          second: 'var(--max)',
+          second: 'var(--max) and (combo.max ?? 0) > combo',
           label: 'best',
-          secondValue: `{thousands(combo.max ?? 0)}${comboMark}`,
+          secondValue: `${SLASH}{thousands(combo.max ?? 0)}${comboMark}`,
         }),
       ),
     },
@@ -121,7 +136,10 @@ function ppStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest
     {
       description: drawing.describes.pp,
       ...verticalPlace(drawing.boxes.pp),
-      params: [{ key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true }],
+      params: [
+        { key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true },
+        labelsParam('Writes IF FC before the full combo pp.', 'var(--fc)'),
+      ],
       vars: { now: PP_GLIDE, fcNow: 'transition(pp.fcNow, 400ms, out-quint)' },
       root: known(
         drawing.counter(tokens, {
@@ -130,7 +148,7 @@ function ppStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest
           unit: tokens.units.pp,
           second: 'var(--fc) and var(--fcNow) != null',
           label: 'if FC',
-          secondValue: `{thousands(var(--fcNow) ?? 0)}${tokens.units.pp}`,
+          secondValue: `${SLASH}{thousands(var(--fcNow) ?? 0)}${tokens.units.pp}`,
         }),
       ),
     },

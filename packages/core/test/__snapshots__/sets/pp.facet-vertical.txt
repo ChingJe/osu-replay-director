@@ -8,9 +8,8 @@ group#known 0,0 335x182
         text#value 144,76.8 0x0 "515" numbers 96 w600 right/baseline #f3efff
         text#unit 148,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 61,139.8 213x34
-      text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #a49dbb
-      text#second-value 94,27.2 0x0 "1,477pp" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 91,139.8 153x34
+      text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
 
 ## low-health
 group#known 0,0 335x182
@@ -22,9 +21,8 @@ group#known 0,0 335x182
         text#value 144,76.8 0x0 "515" numbers 96 w600 right/baseline #f3efff
         text#unit 148,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 61,139.8 213x34
-      text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #a49dbb
-      text#second-value 94,27.2 0x0 "1,477pp" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 91,139.8 153x34
+      text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
 
 ## after-break
 group#known 0,0 335x182
@@ -36,9 +34,8 @@ group#known 0,0 335x182
         text#value 144,76.8 0x0 "515" numbers 96 w600 right/baseline #f3efff
         text#unit 148,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 61,139.8 213x34
-      text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #a49dbb
-      text#second-value 94,27.2 0x0 "1,477pp" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 91,139.8 153x34
+      text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
 
 ## kiai-beat
 group#known 0,0 335x182
@@ -50,9 +47,8 @@ group#known 0,0 335x182
         text#value 144,76.8 0x0 "515" numbers 96 w600 right/baseline #f3efff
         text#unit 148,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 61,139.8 213x34
-      text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #a49dbb
-      text#second-value 94,27.2 0x0 "1,477pp" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 91,139.8 153x34
+      text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
 
 ## no-api
 group#known 0,0 335x182
@@ -64,9 +60,8 @@ group#known 0,0 335x182
         text#value 144,76.8 0x0 "515" numbers 96 w600 right/baseline #f3efff
         text#unit 148,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 61,139.8 213x34
-      text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #a49dbb
-      text#second-value 94,27.2 0x0 "1,477pp" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 91,139.8 153x34
+      text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
 
 ## no-performance
 group#known 0,0 335x182

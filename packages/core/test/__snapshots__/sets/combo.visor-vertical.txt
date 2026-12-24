@@ -10,14 +10,13 @@ group#known 0,0 335x182
     polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#numbers 0,0 335x182
-    group#main-line 18,0 299x182
+    group#main-line 16,0 303x182
       group#main-fit 0,35.2 149x86
         text#value 0,68.8 0x0 "412" numbers 86 w600 left/baseline #e6fff8
         text#unit 133,68.8 0x0 "x" numbers 32 w600 left/baseline #8fb9b0
-  group#second-line 18,0 299x182
-    group#second-fit 0,129.8 153.92x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w500 left/baseline #8fb9b0
-      text#second-value 85.92,27.2 0x0 "520x" numbers 34 w600 left/baseline #e6fff8
+  group#second-line 16,0 303x182
+    group#second-fit 0,129.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #e6fff8
 
 ## low-health
 group#known 0,0 335x182
@@ -31,14 +30,13 @@ group#known 0,0 335x182
     polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#numbers 0,0 335x182
-    group#main-line 18,0 299x182
+    group#main-line 16,0 303x182
       group#main-fit 0,35.2 149x86
         text#value 0,68.8 0x0 "412" numbers 86 w600 left/baseline #e6fff8
         text#unit 133,68.8 0x0 "x" numbers 32 w600 left/baseline #8fb9b0
-  group#second-line 18,0 299x182
-    group#second-fit 0,129.8 153.92x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w500 left/baseline #8fb9b0
-      text#second-value 85.92,27.2 0x0 "520x" numbers 34 w600 left/baseline #e6fff8
+  group#second-line 16,0 303x182
+    group#second-fit 0,129.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #e6fff8
 
 ## after-break
 group#known 0,0 335x182
@@ -52,14 +50,13 @@ group#known 0,0 335x182
     polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#numbers 0,0 335x182
-    group#main-line 18,0 299x182
+    group#main-line 16,0 303x182
       group#main-fit 0,35.2 63x86
         text#value 0,68.8 0x0 "0" numbers 86 w600 left/baseline #6aeed2
         text#unit 47,68.8 0x0 "x" numbers 32 w600 left/baseline #8fb9b0
-  group#second-line 18,0 299x182
-    group#second-fit 0,129.8 153.92x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w500 left/baseline #8fb9b0
-      text#second-value 85.92,27.2 0x0 "520x" numbers 34 w600 left/baseline #e6fff8
+  group#second-line 16,0 303x182
+    group#second-fit 0,129.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #e6fff8
 
 ## kiai-beat
 group#known 0,0 335x182
@@ -73,14 +70,13 @@ group#known 0,0 335x182
     polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#numbers 0,0 335x182
-    group#main-line 18,0 299x182
+    group#main-line 16,0 303x182
       group#main-fit 0,35.2 149x86
         text#value 0,68.8 0x0 "412" numbers 86 w600 left/baseline #e6fff8
         text#unit 133,68.8 0x0 "x" numbers 32 w600 left/baseline #8fb9b0
-  group#second-line 18,0 299x182
-    group#second-fit 0,129.8 153.92x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w500 left/baseline #8fb9b0
-      text#second-value 85.92,27.2 0x0 "520x" numbers 34 w600 left/baseline #e6fff8
+  group#second-line 16,0 303x182
+    group#second-fit 0,129.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #e6fff8
 
 ## no-api
 group#known 0,0 335x182
@@ -94,14 +90,13 @@ group#known 0,0 335x182
     polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#numbers 0,0 335x182
-    group#main-line 18,0 299x182
+    group#main-line 16,0 303x182
       group#main-fit 0,35.2 149x86
         text#value 0,68.8 0x0 "412" numbers 86 w600 left/baseline #e6fff8
         text#unit 133,68.8 0x0 "x" numbers 32 w600 left/baseline #8fb9b0
-  group#second-line 18,0 299x182
-    group#second-fit 0,129.8 153.92x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w500 left/baseline #8fb9b0
-      text#second-value 85.92,27.2 0x0 "520x" numbers 34 w600 left/baseline #e6fff8
+  group#second-line 16,0 303x182
+    group#second-fit 0,129.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #e6fff8
 
 ## no-performance
 group#known 0,0 335x182
@@ -115,11 +110,10 @@ group#known 0,0 335x182
     polygon#frame-br-edge 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 9 #03120f cap square scale -1,-1 translate 25.5,25.5 origin 0,0
     polygon#frame-br 303.5,150.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#numbers 0,0 335x182
-    group#main-line 18,0 299x182
+    group#main-line 16,0 303x182
       group#main-fit 0,35.2 149x86
         text#value 0,68.8 0x0 "412" numbers 86 w600 left/baseline #e6fff8
         text#unit 133,68.8 0x0 "x" numbers 32 w600 left/baseline #8fb9b0
-  group#second-line 18,0 299x182
-    group#second-fit 0,129.8 153.92x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w500 left/baseline #8fb9b0
-      text#second-value 85.92,27.2 0x0 "520x" numbers 34 w600 left/baseline #e6fff8
+  group#second-line 16,0 303x182
+    group#second-fit 0,129.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #e6fff8

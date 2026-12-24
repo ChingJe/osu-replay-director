@@ -277,7 +277,12 @@ function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter)
   const width = BOXES.combo.width - off;
   const height = BOXES.combo.height - off;
   const main = height - STUB;
-  const { value, unit } = counterNumber(tokens, spec, { y: 98, size: 96, unitSize: 36 });
+  const { value, unit } = counterNumber(tokens, spec, {
+    y: [98, 98],
+    size: 96,
+    fits: spec.side === 'left' ? 106 : 97,
+    unitSize: 36,
+  });
   const second = counterSecond(tokens, spec, { y: height - 15, size: 34, labelSize: 28 });
   return [
     paperPlate(shape, 'plate', { width, height, off }),
@@ -295,7 +300,7 @@ function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter)
           fitId: 'main-fit',
           width,
           height: main,
-          room: width - 28,
+          room: width - 22,
           gap: 3,
           align: 'center',
           keeps: '50%',
@@ -486,7 +491,7 @@ export function paperDrawing(shape: VerticalPaper): VerticalDrawing {
         'The title of the song on a paper plate, over its star rating and the name of the difficulty.',
       playerInfo:
         'A profile picture in a paper frame with the name, the mods and the global rank on chips beside it.',
-      combo: 'The combo on a paper ticket, the highest combo so far on its stub.',
+      combo: 'The combo on a paper ticket, the highest so far on its stub while that is higher.',
       pp: 'The pp so far on a paper ticket, the pp as a full combo from here on on its stub.',
       leaderboard:
         'The place of the play on the leaderboard, how far the next place is and who holds it, on a paper plate.',

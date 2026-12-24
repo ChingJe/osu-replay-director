@@ -281,8 +281,9 @@ const STRIP = 48;
 function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 105 : 129`,
+    y: [105, 129],
     size: 102,
+    fits: 106,
     unitSize: 40,
     unitInk: 'theme.accent',
     digits: 'end',
@@ -354,8 +355,9 @@ function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): St
   const strip = STRIP;
   const ink = plateInk('theme.accent', shape.ink);
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 102 : 126`,
+    y: [102, 126],
     size: 102,
+    fits: 103,
     unitSize: 36,
     ink,
     unitInk: ink,
@@ -374,7 +376,7 @@ function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): St
       fitId: 'main-fit',
       width,
       height,
-      room: width - 28,
+      room: width - 12,
       gap: 4,
       align: 'center',
       keeps: '40%',
@@ -533,7 +535,7 @@ export function blocksDrawing(shape: VerticalBlocks): VerticalDrawing {
         'A strip of blocks: the star rating, the title of the song and the name of the difficulty.',
       playerInfo:
         'A framed square profile picture between the name on one side and the global rank and the mods on the other.',
-      combo: 'The combo in large figures on a block, the highest combo so far on one under it.',
+      combo: 'The combo in large figures on a block, and on one under it the highest so far while that is higher.',
       pp: 'The pp so far on a block in the accent, the pp as a full combo from here on under it.',
       leaderboard:
         'The place of the play on the leaderboard on a block, how far the next place is over who holds it on another.',

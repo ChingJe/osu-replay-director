@@ -260,8 +260,9 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
   const { counterCut: cut } = shape;
   const corners = spec.side === 'left' ? 'tl bl' : 'tr br';
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 101 : 125`,
+    y: [101, 125],
     size: 96,
+    fits: spec.side === 'left' ? 105 : 96,
     unitSize: 36,
     digits: 'end',
   });
@@ -504,7 +505,7 @@ export function cutDrawing(shape: VerticalCut): VerticalDrawing {
         'The title of the song on a cut plate, its star rating and the name of the difficulty on another under it.',
       playerInfo:
         'A profile picture in a cut frame, the name, the mods and the global rank on cut plates beside it.',
-      combo: 'The combo on a cut plate, the highest combo so far on its raised foot.',
+      combo: 'The combo on a cut plate, the highest so far on its raised foot while that is higher.',
       pp: 'The pp so far on a cut plate, the pp as a full combo from here on on its raised foot.',
       leaderboard:
         'The place of the play on the leaderboard, how far the next place is and who holds it, on a cut plate.',

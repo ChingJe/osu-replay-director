@@ -205,7 +205,7 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
 
 function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
-  const margin = 18;
+  const margin = 16;
   const room = width - 2 * margin;
   const at = {
     x: margin,
@@ -215,8 +215,9 @@ function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounte
     ...(spec.side === 'left' ? {} : { align: 'end' as const }),
   } as const;
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 104 : 122`,
+    y: [104, 122],
     size: 86,
+    fits: spec.side === 'left' ? 93 : 86,
     unitSize: 32,
   });
   const second = counterSecond(tokens, spec, { y: 157, size: 34, labelSize: 28 });
@@ -455,7 +456,7 @@ export function bracketDrawing(shape: VerticalBracket): VerticalDrawing {
         'The title of the song in brackets, over its star rating and the name of the difficulty.',
       playerInfo:
         'A profile picture in brackets with the name, the mods and the global rank beside it.',
-      combo: 'The combo in brackets, the highest combo so far under it.',
+      combo: 'The combo in brackets, the highest so far under it while that is higher.',
       pp: 'The pp so far in brackets, the pp as a full combo from here on under it.',
       leaderboard:
         'The place of the play on the leaderboard, how far the next place is and who holds it, over a scale.',

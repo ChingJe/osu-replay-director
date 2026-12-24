@@ -238,14 +238,15 @@ function counter(tokens: SetTokens, shape: VerticalLines, spec: VerticalCounter)
   const align = spec.side === 'left' ? {} : ({ align: 'end' } as const);
   const digits = spec.side === 'left' ? 'close' : 'end';
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 142 : 124`,
+    y: [114, 124],
     size: 98,
+    fits: spec.side === 'left' ? 110 : 102,
     unitSize: 32,
     unitInk: INK,
     digits,
   });
   const second = counterSecond(tokens, spec, {
-    y: 38,
+    y: height - 14,
     size: 32,
     labelSize: 28,
     labelInk: INK,
@@ -254,17 +255,6 @@ function counter(tokens: SetTokens, shape: VerticalLines, spec: VerticalCounter)
   const row = { x: 4, width: width - 8, height, room: width - 12, ...align };
   return [
     ...line(shape, 'rule', { x: 0, y: 3, width, height: 2 }),
-    {
-      ...fittedRow({
-        ...row,
-        id: 'second',
-        fitId: 'second-fit',
-        gap: 12,
-        keeps: '25%',
-        children: [second.label, second.value],
-      }),
-      visible: spec.second,
-    },
     {
       type: 'group',
       id: 'numbers',
@@ -283,6 +273,17 @@ function counter(tokens: SetTokens, shape: VerticalLines, spec: VerticalCounter)
           children: [value, unit],
         }),
       ],
+    },
+    {
+      ...fittedRow({
+        ...row,
+        id: 'second',
+        fitId: 'second-fit',
+        gap: 12,
+        keeps: '85%',
+        children: [second.label, second.value],
+      }),
+      visible: spec.second,
     },
   ];
 }
@@ -431,8 +432,8 @@ export function linesDrawing(shape: VerticalLines): VerticalDrawing {
       playerInfo:
         'The profile picture and the name in italics, the mods and the global rank at the other side.',
       combo:
-        'The combo in large light figures under a thin rule, the highest combo so far over it.',
-      pp: 'The pp so far in large light figures under a thin rule, the pp as a full combo from here on over it.',
+        'The combo in large light figures under a thin rule, the highest so far under it while that is higher.',
+      pp: 'The pp so far in large light figures under a thin rule, the pp as a full combo from here on under it.',
       leaderboard:
         'The place of the play on the leaderboard in italics, how far the next place is and who holds it, over a thin bar.',
     },
