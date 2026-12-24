@@ -119,7 +119,6 @@ export { cropAt, numberAt, vec2At } from './keyframes.ts';
 export { MEDIA_ELEMENT_TYPES, timelineEnd } from './clips.ts';
 export {
   followPlayOnResults,
-  needsPlayback,
   readsReplay,
   replayClipOrigin,
   replayInPoint,

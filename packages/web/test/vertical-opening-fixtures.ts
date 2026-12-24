@@ -6,10 +6,10 @@ import {
   clipEnd,
   editTimelineProblem,
   playfieldClipsOf,
-  needsPlayback,
   replayClipOrigin,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, SceneClip, TimelineEdit, VideoClip } from '@ord/core/edit';
+import { needsPlayback } from '../../core/src/edit/replay.ts';
 import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
@@ -64,6 +64,7 @@ export async function vertical(was: StudioProject, facts: PlayFacts, name = 'Arc
       fitter,
       listSkins: async () => [],
       prefs: () => DEFAULT_PREFS,
+      read: async () => null,
       context: () => editContext(facts),
     },
     preset?.id.replace(/-vertical$/, '') ?? null,
