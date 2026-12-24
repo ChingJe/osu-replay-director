@@ -9,6 +9,12 @@
 .studio-row--player {
   grid-template-columns: 96px minmax(0, 1fr) 20px;
 }
+.studio-row--player:has(.player-year) {
+  grid-template-columns: minmax(0, 1fr) 20px auto;
+}
+.studio-row--player > .player-year {
+  order: 1;
+}
 /*
  * In a panel narrower than its usual width (`data-narrow`): a picture row, which needs room for a
  * thumbnail, "Choose…" and the no-picture button, wraps its control under the label.
@@ -211,6 +217,19 @@
 .player-badge:hover .player-badge__x,
 .player-badge__x:focus-visible {
   display: grid;
+}
+.player-year {
+  display: inline-flex;
+  align-items: center;
+}
+.player-year__name {
+  min-width: 4.5ch;
+  color: var(--color-text-2);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.player-year__name.is-edited {
+  color: var(--color-accent-hover, var(--color-accent));
 }
 .player-months {
   display: grid;

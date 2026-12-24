@@ -4,9 +4,12 @@ import { builtinSceneLooks } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { SceneClip } from '@ord/core/edit';
 import type { PanelContext } from '../src/studio/panel/context.ts';
+import { ShownYear } from '../src/studio/panel/month-grid.ts';
 import { clipPlayerRows } from '../src/studio/panel/player-data.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
+
+const monthYear = new ShownYear(() => undefined);
 
 const call = vi.hoisted(() => vi.fn());
 vi.mock('../src/ipc.ts', () => ({ call, onEvent: vi.fn(), IpcCallError: class extends Error {} }));
@@ -20,7 +23,13 @@ function panel(player?: SceneClip['player']) {
   if (player !== undefined) card.player = player;
   const edit = vi.spyOn(state, 'edit').mockReturnValue({ ok: true } as never);
   const rows = clipPlayerRows(
-    { state, sceneData: null, files: {}, websiteLine: () => null } as unknown as PanelContext,
+    {
+      state,
+      sceneData: null,
+      files: {},
+      monthYear,
+      websiteLine: () => null,
+    } as unknown as PanelContext,
     [card],
   ) as unknown as FakeElement[];
   FakeElement.body.append(...rows);
@@ -102,7 +111,13 @@ describe('filling in from the section’s heading', () => {
     const drawn = (written: string): FakeElement => {
       const clip = { ...text, options: { ...text.options, text: written } } as typeof text;
       const rows = clipPlayerRows(
-        { state, sceneData: null, files: {}, websiteLine: () => null } as unknown as PanelContext,
+        {
+          state,
+          sceneData: null,
+          files: {},
+          monthYear,
+          websiteLine: () => null,
+        } as unknown as PanelContext,
         [clip],
       ) as unknown as FakeElement[];
       FakeElement.body.replaceChildren(...rows);

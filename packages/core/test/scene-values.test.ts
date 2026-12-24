@@ -6,7 +6,9 @@
 import { describe, expect, it } from 'vitest';
 import { SCENE_FIELDS, sceneText } from '../src/scenes/scene-data.ts';
 import { sceneDataForCard } from '../src/scenes/player-values.ts';
+import type { OsuUser } from '../src/api-osu.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
+import type { PlayerMonthly } from '../src/styles/player-lists.ts';
 import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import {
   SCENE_FIELD_TYPES,
@@ -262,6 +264,38 @@ describe('the colours of a card', () => {
     data.beatmap.stars = null;
     expect(sceneValues(data).get('beatmap.stars.colour')).toBeNull();
     expect(sceneValues(data).get('beatmap.stars.textColour')).toBeNull();
+  });
+});
+
+describe('the plays per month of a card', () => {
+  /** The curve's months and counts of a card with the months `typed`, beside the website's. */
+  function curve(typed: PlayerMonthly, website: OsuUser['monthlyPlayCounts']) {
+    const data = sampleSceneData({ online: true, failed: false });
+    data.player.online!.monthlyPlayCounts = website;
+    const values = sceneValues(sceneDataForCard(data, { player: { monthly: typed } }));
+    return items(values, 'player.monthlyPlays').map((item) => [item.month, item.count, item.peak]);
+  }
+
+  it('go from the first typed to the last of a player with none, 0 between', () => {
+    expect(curve({ '2024-11': 4, '2025-02': 9 }, [])).toEqual([
+      ['Nov 2024', 4, false],
+      ['Dec 2024', 0, false],
+      ['Jan 2025', 0, false],
+      ['Feb 2025', 9, true],
+    ]);
+  });
+
+  it('are 0 for the months the website leaves out, and grow with a month typed outside', () => {
+    const website = [
+      { month: '2025-01', count: 50 },
+      { month: '2025-03', count: 20 },
+    ];
+    expect(curve({ '2025-04': 60, '2025-01': 10 }, website)).toEqual([
+      ['Jan 2025', 10, false],
+      ['Feb 2025', 0, false],
+      ['Mar 2025', 20, false],
+      ['Apr 2025', 60, true],
+    ]);
   });
 });
 

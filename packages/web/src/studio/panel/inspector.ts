@@ -39,6 +39,7 @@ import type { PanelContext, RowPictures } from './context.ts';
 import { ROWS_HOST, drawRows, listedBoardKey } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
 import { drawnRows } from '../../render/pack/board-row-sites.ts';
+import { ShownYear } from './month-grid.ts';
 import { ModsDraft } from './mods-draft.ts';
 import { RowsListCache, keptScroll } from './rows-list-cache.ts';
 import { keepTyping } from './keep-typing.ts';
@@ -213,6 +214,7 @@ export class Inspector {
       linksOf(state)?.version ?? 0,
       // The rows selected in the Rows list.
       this.config.rowSelection.rowsFor(state.selected.clips),
+      this.monthYear.yearFor(state.selected.clips),
       // The play's scene data, which the best scores of a results card are listed from.
       this.config.sceneData(),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
@@ -306,6 +308,7 @@ export class Inspector {
       rowSelection: this.config.rowSelection,
       rowsList: this.rowsList,
       modsDraft: this.modsDraft,
+      monthYear: this.monthYear,
       drawnRows: (clip) => drawnRows(lookKey(clip)),
       rowPictures: this.config.rowPictures(),
       boxes: this.config.boxes(),
@@ -331,6 +334,7 @@ export class Inspector {
   private readonly rowsList = new RowsListCache();
   /** The mods picked for the next leaderboard combination (see `ModsDraft`). */
   private readonly modsDraft = new ModsDraft();
+  private readonly monthYear = new ShownYear(() => this.update());
   /** The rows that were selected when the panel was last drawn (a change scrolls the list to them). */
   private pickedRows: readonly unknown[] | null = null;
 

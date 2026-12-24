@@ -15,6 +15,7 @@ import {
   hasFlashlightStrain,
   judgementItems,
   judgementTotal,
+  everyMonth,
   monthlyPlays,
   strainPoints,
   strainRangeMs,
@@ -307,7 +308,7 @@ export function sceneValues(
   const first = data.online?.previousFirst ?? null;
   const stars = data.beatmap.stars;
   const play = data.play;
-  const months = monthlyPlays(shownPlayer(data).monthly.slice(-STYLE_PACK_LIMITS.sceneMonths));
+  const months = monthlyPlays(everyMonth(shownPlayer(data).monthly, STYLE_PACK_LIMITS.sceneMonths));
   const topPlays = topPlayLists(data, icons);
   const set = (name: string, value: Value): void => {
     values.set(name, value);

@@ -225,6 +225,31 @@ export interface MonthlyPlays {
 /** The empty chart: a player with fewer than two months of plays has none. */
 const NO_PLAYS: MonthlyPlays = { points: [], ticks: [], span: '', peakCount: 1 };
 
+/**
+ * Every month from the first of `months` (oldest first, `month` as `YYYY-MM`) to the last, 0 for
+ * those it has no count of: a stretch without plays is as long on the chart as it was. Of more than
+ * `most`, the newest.
+ */
+export function everyMonth(
+  months: readonly { month: string; count: number }[],
+  most: number,
+): { month: string; count: number }[] {
+  const at = (month: string): number =>
+    Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1;
+  const counts = new Map(months.map(({ month, count }) => [at(month), count]));
+  const [first, last] = [months[0], months.at(-1)];
+  if (first === undefined || last === undefined) return [];
+  const start = Math.max(at(first.month), at(last.month) - most + 1);
+  return Array.from({ length: at(last.month) - start + 1 }, (_, index) => {
+    const month = start + index;
+    const year = String(Math.floor(month / 12)).padStart(4, '0');
+    return {
+      month: `${year}-${String((month % 12) + 1).padStart(2, '0')}`,
+      count: counts.get(month) ?? 0,
+    };
+  });
+}
+
 /** The plays per month (oldest first, `month` as `YYYY-MM`) as the chart draws them. */
 export function monthlyPlays(months: readonly { month: string; count: number }[]): MonthlyPlays {
   if (months.length < 2) return NO_PLAYS;
