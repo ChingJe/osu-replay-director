@@ -155,6 +155,18 @@ describe.each(KINDS)('%s', (channel, question, value) => {
     });
   });
 
+  it('gives way to the one that has just come though that is dated a little after now', async () => {
+    const { app, website } = application();
+    app.reply = fresh;
+    await website.have(channel, question);
+    app.date += LONG;
+    const newest = app.date + 1;
+    app.reply = { value: websiteAnswer(value, newest) };
+    await website.have(channel, question);
+    app.date = newest;
+    expect(website.known(channel, question)).toMatchObject({ state: 'fresh', fetchedAt: newest });
+  });
+
   it('is not replaced by one a job had from here before it was asked again', async () => {
     const { app, website } = application();
     app.reply = fresh;
@@ -188,6 +200,18 @@ describe.each(KINDS)('%s', (channel, question, value) => {
     website.forgetTries();
     await website.have(channel, question);
     expect(app.asked).toHaveLength(2);
+  });
+
+  it('is missing when it was none long ago and cannot be asked again', async () => {
+    const { app, website } = application();
+    app.reply = { value: websiteAnswer(null, NOW) };
+    expect(await website.have(channel, question)).toEqual({ state: 'none', fetchedAt: NOW });
+    app.date += LONG;
+    app.reply = { code: 'API_UNREACHABLE' };
+    expect(await website.have(channel, question)).toEqual({
+      state: 'missing',
+      reason: 'unreachable',
+    });
   });
 
   it.each([

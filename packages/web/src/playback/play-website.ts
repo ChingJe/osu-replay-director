@@ -180,16 +180,15 @@ export class PlayWebsite {
   }
 
   /**
-   * What is held once `told` has come. Of two answers the one dated later stays, unless that date
-   * is yet to come; an answer in hand also stays when even the cache has none any more. Why there
-   * is no newer one is what the last question said.
+   * What is held once `told` has come: the answer in hand only when it is dated later, and not
+   * later than now, or when even the cache has none any more. Why there is no newer one is what the
+   * last question said.
    */
   private newer(held: Told | null, told: Told): Told {
     if (held === null || 'state' in held) return told;
     if ('state' in told) return held.value === null ? told : { ...held, why: told.reason };
-    const [later, earlier] = held.fetchedAt > told.fetchedAt ? [held, told] : [told, held];
-    const stays = later.fetchedAt <= this.date() ? later : earlier;
-    return { ...stays, why: told.why };
+    const stays = held.fetchedAt > told.fetchedAt && held.fetchedAt <= this.date();
+    return { ...(stays ? held : told), why: told.why };
   }
 
   private readOf(key: string, told: Told): WebsiteRead<unknown> {
