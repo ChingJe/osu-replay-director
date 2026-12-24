@@ -5,6 +5,7 @@
  * enabled state, name, mod icon skin or replay offset differs, or when the clip, placed on this project's play,
  * starts or ends more than a frame away from where the layout preset's clip would be (the anchors
  * are not compared directly: the same clip can be anchored to different points of two plays).
+ * What a project had when it was made is not told (`MadeMemory`).
  */
 
 import { SEEN_AT_TIMES } from '../edit/appearance.ts';
@@ -29,6 +30,8 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { sameData } from '../same-data.ts';
+import { digestOf, madeMemory } from './made-changes.ts';
+import type { MadeMemory } from './made-changes.ts';
 
 /**
  * What a layout preset's parts are compared in: the structure of the project's play and its frame
@@ -59,6 +62,19 @@ function savedTracks(tracks: Readonly<LayoutPresetTracks>): Map<string, SavedTra
     if (!('role' in entry)) found.set(entry.id, entry);
   }
   return found;
+}
+
+/** The options that are not the style's own: an option added to it later changes no digest. */
+export function ownOptions(
+  options: Readonly<Record<string, unknown>>,
+  styleId: string,
+  styles: StyleRegistry,
+): Record<string, unknown> {
+  const style = styles.get(styleId);
+  const usual = style === undefined ? {} : resolveStoredOptions(style, {}).values;
+  return Object.fromEntries(
+    Object.entries(options).filter(([key, value]) => !sameData(value, usual[key])),
+  );
 }
 
 /** Whether `track` holds element clips of types seen only at times, and nothing else. */
@@ -146,6 +162,34 @@ function sameTrack(
   return left.every((clip, index) => sameClip(clip, right[index]!, context));
 }
 
+/** What of a saved track is compared, without the ids, which a track made again does not keep. */
+function trackContent(
+  track: SavedTrack,
+  tracks: Readonly<LayoutPresetTracks>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): unknown {
+  const clips = (track.clips as SavedClip[]).map((clip) => {
+    const { kind, disabled, name, timing } = clip;
+    const same = { kind, disabled, name, timing };
+    if (clip.kind === 'media') return { ...same, sha256: clip.source.asset.sha256 };
+    const look = comparedLook(clip, styles);
+    return {
+      ...same,
+      type: look.type,
+      replay: clip.replay,
+      ...Object.fromEntries(PRESET_LOOK_FIELDS.map((f) => [f, presetLookValue(look, f)])),
+      options: ownOptions(look.options, look.styleId, styles),
+    };
+  });
+  return {
+    kind: track.kind,
+    name: track.name,
+    folder: folderOf(tracks, track),
+    off: track.kind === 'video' ? track.disabled : track.muted,
+    clips: clips.map(digestOf).sort(),
+  };
+}
+
 /**
  * How `now` (the tracks of the project, `layoutPresetTracksOf`) differs from `saved` (the layout
  * preset's), told in words ("2 tracks changed, 1 added"); null when it does not.
@@ -154,6 +198,7 @@ export function tracksChange(
   given: Readonly<LayoutPresetTracks>,
   now: Readonly<LayoutPresetTracks>,
   context: TracksContext,
+  memory: MadeMemory = madeMemory(null),
 ): string | null {
   // A layout preset that names no skin for a skin element is compared as giving it the one its
   // playfield clips get.
@@ -170,20 +215,27 @@ export function tracksChange(
       ([id, track]) => after.has(id) || !seenOnlyAtTimes(track as SavedTrack),
     ),
   );
+  const made = (id: string, track: SavedTrack | null): boolean =>
+    memory.has(`tracks:track:${id}`, track && trackContent(track, now, context.styles));
   let changed = 0;
+  let added = 0;
   for (const [id, track] of after) {
     const was = before.get(id);
-    if (was !== undefined && !sameTrack(was, track, context, [saved, now])) changed++;
+    if (was === undefined) {
+      if (!made(id, track)) added++;
+    } else if (!sameTrack(was, track, context, [saved, now]) && !made(id, track)) changed++;
   }
   // The playfield keeps its clips' look in its place.
-  if (!sameData(placeOf(saved, 'playfield')?.transform, placeOf(now, 'playfield')?.transform)) {
-    changed++;
+  const place = placeOf(now, 'playfield')?.transform;
+  if (!sameData(placeOf(saved, 'playfield')?.transform, place)) {
+    if (!memory.has('tracks:playfield', place ?? null)) changed++;
   }
-  const added = [...after.keys()].filter((id) => !before.has(id)).length;
-  const removed = [...before.keys()].filter((id) => !after.has(id)).length;
+  const removed = [...before.keys()].filter((id) => !after.has(id) && !made(id, null)).length;
   const common = (list: Iterable<string>, other: Map<string, SavedTrack>): string[] =>
     [...list].filter((id) => other.has(id));
-  const reordered = !sameData(common(before.keys(), after), common(after.keys(), before));
+  const order = common(after.keys(), before);
+  const reordered =
+    !sameData(common(before.keys(), after), order) && !memory.hasOrder('tracks:order', order);
   // The ids in the lists above are in the order of video then audio tracks, as saved.
   if (changed + added + removed === 0 && !reordered) return null;
   const tracks = (count: number): string => `${count} track${count === 1 ? '' : 's'}`;

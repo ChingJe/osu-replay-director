@@ -569,7 +569,9 @@ export {
 } from './layout-presets/layout-preset-parts.ts';
 export { gameplayOfSeed, seedOfSkinPart } from './layout-presets/skin-part.ts';
 export { savedElementClips } from './edit/preset-tracks.ts';
-export { layoutPresetChanges } from './layout-presets/layout-preset-changes.ts';
+export { layoutPresetChanges, madeChangesOf } from './layout-presets/layout-preset-changes.ts';
+export { readMadeChanges } from './layout-presets/made-changes.ts';
+export type { MadeChanges } from './layout-presets/made-changes.ts';
 export { sameData } from './same-data.ts';
 export type { LayoutPresetChange } from './layout-presets/layout-preset-changes.ts';
 export { assetTypeOfBytes } from './asset-magic.ts';

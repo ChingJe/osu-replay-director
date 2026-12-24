@@ -16,7 +16,9 @@ import { withoutKept } from '../styles/kept-options.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 import { sameData } from '../same-data.ts';
-import { tracksChange } from './tracks-changes.ts';
+import { madeMemory, recordingMemory } from './made-changes.ts';
+import type { MadeChanges, MadeMemory } from './made-changes.ts';
+import { ownOptions, tracksChange } from './tracks-changes.ts';
 import type { TracksContext } from './tracks-changes.ts';
 
 export interface LayoutPresetChange {
@@ -65,18 +67,22 @@ function elementsChange(
   label: string,
   before: readonly { readonly id: string }[],
   after: readonly { readonly id: string }[],
+  memory: MadeMemory,
 ): LayoutPresetChange | null {
   const old = new Map(before.map((element) => [element.id, element]));
   const ids = new Set(after.map((element) => element.id));
-  const added = after.filter((element) => !old.has(element.id)).length;
-  const removed = before.filter((element) => !ids.has(element.id)).length;
+  const made = (id: string, element: unknown): boolean =>
+    memory.has(`${part}:layer:${id}`, element);
+  const added = after.filter((e) => !old.has(e.id) && !made(e.id, e)).length;
+  const removed = before.filter((e) => !ids.has(e.id) && !made(e.id, null)).length;
   const changed = after.filter((element) => {
     const was = old.get(element.id);
-    return was !== undefined && !sameData(was, element);
+    return was !== undefined && !sameData(was, element) && !made(element.id, element);
   }).length;
   const order = (list: readonly { readonly id: string }[]) =>
     list.filter((element) => old.has(element.id) && ids.has(element.id)).map((e) => e.id);
-  const reordered = !sameData(order(before), order(after));
+  const reordered =
+    !sameData(order(before), order(after)) && !memory.hasOrder(`${part}:order`, order(after));
   if (added + removed + changed === 0 && !reordered) return null;
   const elements = (count: number): string => `${count} element${count === 1 ? '' : 's'}`;
   const told = [
@@ -94,16 +100,56 @@ function elementsChange(
  * styles; `tracks` says where the clips of the tracks are on this project's play (and, with the
  * time line, which kinds of card it has). Each card is compared with the look applying the layout
  * preset would give it, so a project is not modified by applying or saving, only by a card changed.
+ * What differs still as it did when the project was made (`made`) is not a change either.
  */
 export function layoutPresetChanges(
   saved: Readonly<LayoutPresetParts>,
   now: Readonly<LayoutPresetParts>,
   tracks: TracksContext,
   registry: StyleRegistry = BUILTIN_STYLES,
+  made: MadeChanges | null = null,
+): LayoutPresetChange[] {
+  return compare(saved, now, tracks, registry, madeMemory(made));
+}
+
+/** What a project just made differs from the layout preset in, to be kept with it. */
+export function madeChangesOf(
+  saved: Readonly<LayoutPresetParts>,
+  now: Readonly<LayoutPresetParts>,
+  tracks: TracksContext,
+  registry: StyleRegistry = BUILTIN_STYLES,
+): MadeChanges {
+  const { memory, made } = recordingMemory();
+  compare(saved, now, tracks, registry, memory);
+  return made;
+}
+
+function compare(
+  saved: Readonly<LayoutPresetParts>,
+  now: Readonly<LayoutPresetParts>,
+  tracks: TracksContext,
+  registry: StyleRegistry,
+  memory: MadeMemory,
 ): LayoutPresetChange[] {
   const changes: LayoutPresetChange[] = [];
-  const push = (part: LayoutPresetPart, label: string, from: unknown, to: unknown): void => {
-    if (!sameData(from, to)) changes.push({ part, label, from: words(from), to: words(to) });
+  /** A change that is only told, unless `content` is what the project was made with. */
+  const told = (
+    part: LayoutPresetPart,
+    label: string,
+    content: unknown,
+    key = `${part}:${label}`,
+  ): void => {
+    if (!memory.has(key, content)) changes.push({ part, label, from: '', to: 'changed' });
+  };
+  const push = (
+    part: LayoutPresetPart,
+    label: string,
+    from: unknown,
+    to: unknown,
+    key = `${part}:${label}`,
+  ): void => {
+    if (sameData(from, to) || memory.has(key, to)) return;
+    changes.push({ part, label, from: words(from), to: words(to) });
   };
   const styleName = (id: string): string => registry.get(id)?.name ?? id;
   if (saved.scenes !== undefined && now.scenes !== undefined) {
@@ -127,20 +173,32 @@ export function layoutPresetChanges(
       for (const [n, after] of is.entries()) {
         const before = was[Math.min(n, was.length - 1)]!;
         const label = is.length > 1 ? `${name} ${n + 1}` : name;
+        // By place among the cards of the kind, not by the label, which a second card changes.
+        const key = (what: string): string => `scenes:${kind}:${n}:${what}`;
+        const options = (): Record<string, unknown> =>
+          ownOptions(completed(after) as Record<string, unknown>, after.styleId, registry);
         if (before.styleId !== after.styleId) {
-          push('scenes', label, styleName(before.styleId), styleName(after.styleId));
+          const styleMade = memory.has(key('style'), after.styleId);
+          const optionsMade = memory.has(key('options'), options());
+          if (!styleMade) {
+            const [from, to] = [styleName(before.styleId), styleName(after.styleId)];
+            changes.push({ part: 'scenes', label, from, to });
+          } else if (!optionsMade) {
+            changes.push({ part: 'scenes', label: `${label} options`, from: '', to: 'changed' });
+          }
         } else if (!sameData(completed(before), completed(after))) {
-          changes.push({ part: 'scenes', label: `${label} options`, from: '', to: 'changed' });
+          told('scenes', `${label} options`, options(), key('options'));
         }
         if (!sameData(before.theme, after.theme)) {
-          changes.push({ part: 'scenes', label: `${label} theme`, from: '', to: 'changed' });
+          told('scenes', `${label} theme`, after.theme, key('theme'));
         }
         // The skin of the mod icons, kept by name.
         if (before.skinName !== after.skinName) {
-          changes.push({ part: 'scenes', label: `${label} mod icons`, from: '', to: 'changed' });
+          told('scenes', `${label} mod icons`, after.skinName ?? null, key('icons'));
         }
-        if (!sameData(hiddenModsOf(before.hiddenMods), hiddenModsOf(after.hiddenMods))) {
-          changes.push({ part: 'scenes', label: `${label} hidden mods`, from: '', to: 'changed' });
+        const hidden = hiddenModsOf(after.hiddenMods);
+        if (!sameData(hiddenModsOf(before.hiddenMods), hidden)) {
+          told('scenes', `${label} hidden mods`, hidden, key('hidden'));
         }
         if (
           before.behind !== undefined &&
@@ -148,7 +206,7 @@ export function layoutPresetChanges(
           !sameData(behindField(before.behind), behindField(after.behind))
         ) {
           const what = `${label} dimming and blur`;
-          changes.push({ part: 'scenes', label: what, from: '', to: 'changed' });
+          told('scenes', what, behindField(after.behind), key('behind'));
         }
       }
     }
@@ -168,10 +226,11 @@ export function layoutPresetChanges(
       before.failure.effectMs !== after.failure.effectMs ||
       !sameData(before.failure.out, after.failure.out)
     ) {
-      changes.push({ part: 'timeline', label: 'Failure timing', from: '', to: 'changed' });
+      const { effectMs, out } = after.failure;
+      told('timeline', 'Failure timing', { effectMs, out });
     }
     if (!sameData(before.transitions, after.transitions)) {
-      changes.push({ part: 'timeline', label: 'Card transitions', from: '', to: 'changed' });
+      told('timeline', 'Card transitions', after.transitions);
     }
     const level = (db: number): string => `${db} dB`;
     const { gameplay: playBefore, master: masterBefore } = before.mix;
@@ -206,9 +265,8 @@ export function layoutPresetChanges(
     push('timeline', 'Target loudness', masterBefore.targetLufs, masterAfter.targetLufs);
   }
   if (saved.tracks !== undefined && now.tracks !== undefined) {
-    const told = tracksChange(saved.tracks, now.tracks, tracks);
-    if (told !== null)
-      changes.push({ part: 'tracks', label: 'Elements & tracks', from: '', to: told });
+    const to = tracksChange(saved.tracks, now.tracks, tracks, memory);
+    if (to !== null) changes.push({ part: 'tracks', label: 'Elements & tracks', from: '', to });
   }
   if (saved.skin !== undefined && now.skin !== undefined) {
     push('skin', 'Skin', saved.skin.name, now.skin.name);
@@ -221,14 +279,7 @@ export function layoutPresetChanges(
     const before = saved.cursor.auto;
     const after = now.cursor.auto;
     if (before.style !== after.style) push('cursor', 'Auto cursor', before.style, after.style);
-    else if (!sameData(before, after)) {
-      changes.push({
-        part: 'cursor',
-        label: 'Auto cursor options',
-        from: '',
-        to: 'changed',
-      });
-    }
+    else if (!sameData(before, after)) told('cursor', 'Auto cursor options', after);
   }
   if (saved.export !== undefined && now.export !== undefined) {
     const before = saved.export;
@@ -246,7 +297,7 @@ export function layoutPresetChanges(
       !sameData(before.video.encoder, after.video.encoder) &&
       encoder(before.video) === encoder(after.video)
     ) {
-      changes.push({ part: 'export', label: 'Encoder options', from: '', to: 'changed' });
+      told('export', 'Encoder options', after.video.encoder);
     }
     const blur = (video: typeof before.video) =>
       video.motionBlur.enabled ? `${video.motionBlur.frames} frames` : 'off';
@@ -255,12 +306,7 @@ export function layoutPresetChanges(
       !sameData(before.video.motionBlur, after.video.motionBlur) &&
       blur(before.video) === blur(after.video)
     ) {
-      changes.push({
-        part: 'export',
-        label: 'Motion blur shutter',
-        from: '',
-        to: 'changed',
-      });
+      told('export', 'Motion blur shutter', after.video.motionBlur);
     }
     push('export', 'File name', before.fileNameTemplate, after.fileNameTemplate);
   }
@@ -270,13 +316,11 @@ export function layoutPresetChanges(
     if (before.styleId !== after.styleId) {
       push('thumb', 'Thumbnail style', styleName(before.styleId), styleName(after.styleId));
     } else if (!sameData(withoutKept(before.options), withoutKept(after.options))) {
-      changes.push({ part: 'thumb', label: 'Thumbnail style options', from: '', to: 'changed' });
+      told('thumb', 'Thumbnail style options', withoutKept(after.options));
     }
-    if (!sameData(before.theme, after.theme)) {
-      changes.push({ part: 'thumb', label: 'Thumbnail theme', from: '', to: 'changed' });
-    }
+    if (!sameData(before.theme, after.theme)) told('thumb', 'Thumbnail theme', after.theme);
     if (before.skinName !== after.skinName) {
-      changes.push({ part: 'thumb', label: 'Thumbnail mod icons', from: '', to: 'changed' });
+      told('thumb', 'Thumbnail mod icons', after.skinName ?? null);
     }
     if (before.styleHidden !== after.styleHidden) {
       push(
@@ -284,18 +328,18 @@ export function layoutPresetChanges(
         'Thumbnail style',
         before.styleHidden ? 'hidden' : 'shown',
         after.styleHidden ? 'hidden' : 'shown',
+        'thumb:style hidden',
       );
     }
-    const change = elementsChange('thumb', 'Thumbnail', before.layers, after.layers);
+    const change = elementsChange('thumb', 'Thumbnail', before.layers, after.layers, memory);
     if (change !== null) changes.push(change);
   }
   if (saved.youtube !== undefined && now.youtube !== undefined) {
     // Templates are long texts: told changed, not quoted.
-    if (saved.youtube.title !== now.youtube.title) {
-      changes.push({ part: 'youtube', label: 'YouTube title', from: '', to: 'changed' });
-    }
-    if (saved.youtube.description !== now.youtube.description) {
-      changes.push({ part: 'youtube', label: 'YouTube description', from: '', to: 'changed' });
+    const { title, description } = now.youtube;
+    if (saved.youtube.title !== title) told('youtube', 'YouTube title', title);
+    if (saved.youtube.description !== description) {
+      told('youtube', 'YouTube description', description);
     }
   }
   return changes;
