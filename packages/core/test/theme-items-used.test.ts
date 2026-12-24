@@ -416,15 +416,29 @@ describe('a pack of a third party', () => {
     const clip = element('s', 'score', 0, 3000, { styleId: style.id, options: { flag: true } });
     // Every text of a pack can be outlined, whatever the pack reads.
     const outline = ['textOutline', 'textOutlineColour'];
-    expect([...themeItemsUsedBy(clip, styles)]).toEqual(['muted', ...outline]);
-    expect([...themeItemsUsedBy({ ...clip, options: {} }, styles)]).toEqual(outline);
+    // The rows of the group its letters fall into come with them.
+    expect([...themeItemsUsedBy(clip, styles)]).toEqual([
+      'muted',
+      ...outline,
+      'textOutline.muted',
+      'textOutlineColour.muted',
+    ]);
+    expect([...themeItemsUsedBy({ ...clip, options: {} }, styles)]).toEqual([
+      ...outline,
+      'textOutline.others',
+      'textOutlineColour.others',
+    ]);
     // A style the registry does not have is drawn in the type's default style, with its own options.
     const gone = element('s', 'score', 0, 3000, {
       styleId: 'gone:score.x',
       options: { flag: true },
     });
     const fallback = [...themeItemsUsedBy(gone, BUILTIN_STYLES)].sort();
-    expect(fallback).toEqual([...used('builtin:score.classic'), ...outline].sort());
+    const groups = ['accent', 'others'].flatMap((group) => [
+      `textOutline.${group}`,
+      `textOutlineColour.${group}`,
+    ]);
+    expect(fallback).toEqual([...used('builtin:score.classic'), ...outline, ...groups].sort());
   });
 });
 
@@ -439,6 +453,10 @@ describe('the items of a clip’s theme that its style draws', () => {
         'text',
         'textOutline',
         'textOutlineColour',
+        'textOutline.text',
+        'textOutlineColour.text',
+        'textOutline.others',
+        'textOutlineColour.others',
         'textShadow',
       ].sort(),
     );

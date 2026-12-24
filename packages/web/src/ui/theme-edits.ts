@@ -3,7 +3,7 @@
  * themes (the clips selected, or the thumbnail) turns each into a step of its history.
  */
 
-import type { BuiltinThemeId, ThemeItem } from '@ord/core';
+import type { BuiltinThemeId, ThemeItem, ThemeResetTarget } from '@ord/core';
 
 /** Every method is one step of the history, but the ones of a drag (`preview` and `cancel`). */
 export interface ThemeEdits {
@@ -16,8 +16,8 @@ export interface ThemeEdits {
   /** The whole theme becomes the built-in theme `id`. */
   setBase(id: BuiltinThemeId): void;
   /**
-   * `item` (the four judgement colours together for `judgements`, the whole theme for null) goes
-   * back to the built-in theme it started from.
+   * `target` (see `themeResetItems`; the whole theme for null) goes back to the built-in theme it
+   * started from.
    */
-  reset(item: Readonly<ThemeItem> | 'judgements' | null): void;
+  reset(target: ThemeResetTarget | null): void;
 }

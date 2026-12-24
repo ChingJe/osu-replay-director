@@ -20,8 +20,11 @@ export interface StampPalette {
   readonly fonts: Readonly<Record<'display' | 'body', string[]>>;
   /** The strength (0–1) of the soft shadow under text. */
   readonly textShadow: number;
-  /** The theme's outline round letters of `colour`, `size` px high; null without one. */
-  readonly outline: (colour: number, size: number) => TextOutline | null;
+  /**
+   * The theme's outline round the letters of the stamp (`failed`) or of the line under it
+   * (`text`), `size` px high; null without one.
+   */
+  readonly outline: (of: 'failed' | 'text', size: number) => TextOutline | null;
 }
 
 export interface TextOutline {
@@ -33,9 +36,15 @@ export interface TextOutline {
 
 function outlineOf(theme: Readonly<ComponentTheme>): StampPalette['outline'] {
   const values = themeValues(theme);
-  return (colour, size) => {
-    const letters = colourOfHex(`#${colour.toString(16).padStart(6, '0')}`)!;
-    const outline = themeOutline(values, [letters], size);
+  const fills = {
+    failed: widgetColours(theme).judgement.miss,
+    text: pixiColourOf(theme.colours.text),
+  };
+  return (of, size) => {
+    const letters = colourOfHex(`#${fills[of].toString(16).padStart(6, '0')}`)!;
+    // The stamp is in a judgement colour, which is no role's.
+    const group = of === 'text' ? 'text' : 'others';
+    const outline = themeOutline(values, group, [letters], size);
     if (outline === null) return null;
     return { colour: colourNumber(outline.colour), alpha: outline.colour.a, width: outline.width };
   };
@@ -142,7 +151,7 @@ export function drawStamp(
     .roundRect(-width / 2, -height / 2, width, height, fontSize * 0.17)
     .fill({ color: 0x140408, alpha: 0.45 })
     .stroke({ width: border, color: palette.failed, alignment: 0.5 });
-  ring(label, palette.outline(palette.failed, fontSize));
+  ring(label, palette.outline('failed', fontSize));
   label.x = fontSize * 0.06;
   stamp.addChild(frame, label);
   stamp.rotation = (-7 * Math.PI) / 180;
@@ -162,7 +171,7 @@ export function drawStampNote(
 ): Text {
   const size = 38;
   const label = line(content, { size, weight: 600, fill: palette.text, font: 'body' }, palette);
-  ring(label, palette.outline(palette.text, size));
+  ring(label, palette.outline('text', size));
   label.anchor.set(0.5, 0.5);
   label.position.set(0, box.y);
   return label;

@@ -4,12 +4,7 @@ import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import type { PlayRecord } from '../src/hud/play-record.ts';
 import { HIT_ERROR_BINS, hitBinsAt, recordHitBins } from '../src/hud/hit-bins.ts';
 import type { HitBinWindows } from '../src/hud/hit-bins.ts';
-import {
-  emptyBins,
-  fullBins,
-  moundBins,
-  sampleBins,
-} from '../src/style-folders/hit-bins-sample.ts';
+import { emptyBins, fullBins, moundBins, sampleBins } from '../src/style-packs/hit-bins-sample.ts';
 import {
   LISTED_SET_MANIFESTS,
   SETS,

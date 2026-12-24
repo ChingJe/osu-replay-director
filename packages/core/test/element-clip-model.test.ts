@@ -16,7 +16,7 @@ import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-pre
 import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
-import { moundBins } from '../src/style-folders/hit-bins-sample.ts';
+import { moundBins } from '../src/style-packs/hit-bins-sample.ts';
 import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';

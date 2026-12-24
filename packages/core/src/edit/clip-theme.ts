@@ -6,13 +6,13 @@
  */
 
 import { copyData } from '../field-checks.ts';
+import type { OutlineFacts } from '../style-packs/outline-reads.ts';
 import { isPackStyle, themeItemsUsed } from '../style-packs/theme-reads.ts';
-import { resolveStyle } from '../styles/registry.ts';
-import type { StyleRegistry } from '../styles/registry.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 import type { ThemeItemId } from '../theme/theme-items.ts';
+import { drawnStyle, outlineFactsOfClip } from './clip-outline.ts';
 import type { EditTimeline, ElementClip, FailClip, SceneClip } from './edit-timeline.ts';
-import { resolveStoredOptions } from '../scenes/stored-options.ts';
 
 /** A clip that is drawn with a component theme of its own. */
 export type ThemedClip = ElementClip | SceneClip | FailClip;
@@ -77,6 +77,10 @@ const FREEZE_ITEMS: readonly ThemeItemId[] = [
 /** The items the program draws on every text of a style pack, whatever the pack reads. */
 const PACK_TEXT_ITEMS: readonly ThemeItemId[] = ['textOutline', 'textOutlineColour'];
 
+/** The items of the groups some letters of `facts` fall into. */
+const groupItems = ({ groups }: OutlineFacts): ThemeItemId[] =>
+  [...groups].flatMap((group) => [`textOutline.${group}`, `textOutlineColour.${group}`] as const);
+
 /**
  * The items of its own theme `clip` is drawn from: those its style reads (see `themeItemsUsed`) for
  * an element or a card, a fixed list for a failure effect. An item that is not in it can be set
@@ -86,16 +90,16 @@ export function themeItemsUsedBy(
   clip: Readonly<ThemedClip>,
   styles: StyleRegistry,
 ): ReadonlySet<ThemeItemId> {
-  if (clip.kind === 'fail') return new Set(clip.style === 'freeze' ? FREEZE_ITEMS : []);
-  const type = clip.kind === 'scene' ? clip.scene : clip.type;
-  const { style, warning } = resolveStyle(styles, type, clip.styleId);
-  if (style === null) return new Set();
-  // A style that is not installed is drawn in the default one, with that one's own options.
-  const read = themeItemsUsed(
-    style,
-    resolveStoredOptions(style, warning === null ? clip.options : {}).values,
-  );
-  return isPackStyle(style) ? new Set([...read, ...PACK_TEXT_ITEMS]) : read;
+  if (clip.kind === 'fail') {
+    if (clip.style !== 'freeze') return new Set();
+    return new Set([...FREEZE_ITEMS, ...groupItems(outlineFactsOfClip(clip, styles))]);
+  }
+  const drawn = drawnStyle(clip, styles);
+  if (drawn === null) return new Set();
+  const read = themeItemsUsed(drawn.style, drawn.options);
+  if (!isPackStyle(drawn.style)) return read;
+  const letters = groupItems(outlineFactsOfClip(clip, styles));
+  return new Set([...read, ...PACK_TEXT_ITEMS, ...letters]);
 }
 
 /** The items at least one of `clips` is drawn from: what an edit of several clips can change. */

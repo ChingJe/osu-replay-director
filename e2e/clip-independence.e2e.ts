@@ -36,7 +36,7 @@ import { previewHash } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
 import { clickClip } from './studio-elements.ts';
-import { FOLD as THEME_FOLD, setThemeOpen } from './theme-section.ts';
+import { FOLD as THEME_FOLD, setOutlineOpen, setThemeOpen } from './theme-section.ts';
 
 let app: PreviewApp;
 let page: Page;
@@ -346,6 +346,7 @@ describe('the inspector', () => {
           problems.push(`${owner}: the folded Theme has no swatch for theme:accent`);
         }
         await setThemeOpen(page, true);
+        await setOutlineOpen(page, true);
       }
       const { controls, rows } = await inspectorRows();
       for (const control of controls.filter((entry) => entry.prop === null)) {

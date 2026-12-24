@@ -51,6 +51,7 @@ import { newThumbnailOptions } from '../edit/thumbnail-edit.ts';
 import { mergeTheme, themeOverride } from './theme-merge.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
+import { AUTO_ITEM, THEME_ITEMS, themeItemValue, withThemeItem } from '../theme/theme-items.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { FOLDER_STYLE, STYLE_FOLDER_FORMAT, STYLE_FOLDER_FORMAT_VERSION } from './layout-file.ts';
 import type { FolderElement, FolderStyleChoice, LayoutFile } from './layout-file.ts';
@@ -272,10 +273,22 @@ function sharedTheme(themes: readonly ComponentTheme[]): ComponentTheme {
   }
   const shared = copyData(best) as ComponentTheme;
   // An entry's override cannot take a field away, so an optional one is shared only if all have it.
-  for (const key of ['outline', 'outlineColour'] as const) {
-    if (themes.some((theme) => theme.text[key] === undefined)) delete shared.text[key];
+  return keepingCommonOutline(shared, themes);
+}
+
+/** `shared` without the fields of the outline that some theme of `themes` does not have. */
+function keepingCommonOutline(
+  shared: ComponentTheme,
+  themes: readonly ComponentTheme[],
+): ComponentTheme {
+  let kept = shared;
+  for (const item of THEME_ITEMS) {
+    if (item.optional !== true) continue;
+    if (themes.some((theme) => themeItemValue(theme, item) === AUTO_ITEM)) {
+      kept = withThemeItem(kept, item, AUTO_ITEM);
+    }
   }
-  return shared;
+  return kept;
 }
 
 /** The held style `held` as the schema of its options. */

@@ -96,6 +96,8 @@ function endingAtFloor(
 /** The text properties a node passes to the nodes under it. */
 export interface Inherited {
   readonly colour: Colour;
+  /** `colour` before any animation: what tells the group of letters an outline is set for. */
+  readonly ownColour: Colour;
   /** A gradient the text's colour is, set where a node wrote one; a plain colour clears it. */
   readonly gradient: Gradient | null;
   readonly font: string;
@@ -112,7 +114,7 @@ export function textNode(
   inherited: Inherited,
   scope: EvalScope,
   measurer: TextMeasurer,
-  theme: ReadonlyMap<string, Value> | null,
+  outlined: { theme: ReadonlyMap<string, Value>; tint: Colour | null } | null,
 ): FrameNode | null {
   let text = '';
   for (const part of node.template ?? []) {
@@ -301,6 +303,9 @@ export function textNode(
       }
     }
   }
-  if (theme !== null) outlineByTheme(frame, theme, values.get('onChip') === true);
+  if (outlined !== null) {
+    const own = { colour: inherited.ownColour, tint: outlined.tint };
+    outlineByTheme(frame, outlined.theme, own, values.get('onChip') === true);
+  }
   return frame;
 }

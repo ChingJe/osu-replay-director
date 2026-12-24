@@ -165,6 +165,8 @@ class FrameBuilder {
     // Each written property is evaluated once; the running animations then replace some.
     const values = new Map<string, Raw>();
     for (const [name, evaluate] of node.props) values.set(name, evaluate(scope));
+    const ownColour = paintOf(values.get('colour'));
+    const ownTint = values.get('tint');
     this.#animate(node, parent, values);
     // A property with no value leaves the node out; so does `visible: false`.
     for (const value of values.values()) if (hasNull(value)) return null;
@@ -218,6 +220,8 @@ class FrameBuilder {
     const inherited: Inherited = {
       colour: written === null || isGradient(written) ? parent.inherited.colour : written,
       gradient: written === null ? parent.inherited.gradient : isGradient(written) ? written : null,
+      ownColour:
+        ownColour === null || isGradient(ownColour) ? parent.inherited.ownColour : ownColour,
       font: typeof font === 'string' ? font : parent.inherited.font,
       size,
       weight: number(values.get('weight'), parent.inherited.weight),
@@ -316,7 +320,7 @@ class FrameBuilder {
           inherited,
           this.#scope,
           this.#measurer,
-          this.#program.outlined ? this.#scope.theme : null,
+          this.#program.outlined ? { theme: this.#scope.theme, tint: colourOrNull(ownTint) } : null,
         );
     }
   }
@@ -689,6 +693,12 @@ export function evaluateFrame(
   return builder.nodes(program.root, {
     width: scope.box.width,
     height: scope.box.height,
-    inherited: { ...root, gradient: null, italic: false, letterSpacing: 0 },
+    inherited: {
+      ...root,
+      ownColour: root.colour,
+      gradient: null,
+      italic: false,
+      letterSpacing: 0,
+    },
   });
 }

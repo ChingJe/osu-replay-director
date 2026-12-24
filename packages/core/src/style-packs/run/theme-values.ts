@@ -6,14 +6,25 @@
 
 import { isThemeItemEdited } from '../../theme/theme-items.ts';
 import type { ComponentTheme } from '../../theme/theme.ts';
-import { CLASSIC_THEME } from '../../theme/theme.ts';
+import { CLASSIC_THEME, OUTLINE_GROUPS, groupOutline } from '../../theme/theme.ts';
 import { colourOfHex, colourOfNumber, mixRgb } from './values.ts';
-import type { Colour, Value } from './values.ts';
+import type { Colour, ColourRole, Value } from './values.ts';
 
 /** The colour of `#rrggbb` (the theme's colours are always written so), with an opacity. */
 export function themeColour(hex: string, alpha = 1): Colour {
   const colour = colourOfHex(hex)!;
   return alpha === 1 ? colour : { ...colour, a: alpha };
+}
+
+/** `colour` marked as the theme's `role`, where the theme sets an outline by the role. */
+function ofRole(theme: Readonly<ComponentTheme>, colour: Colour, role: ColourRole): Colour {
+  return theme.text.outlineGroups === undefined ? colour : { ...colour, role };
+}
+
+/** The colour of the theme's `role`, as a name of the theme and as an option holding it. */
+export function roleColour(theme: Readonly<ComponentTheme>, role: ColourRole): Colour {
+  const hex = role === 'accent' ? theme.accent : theme.colours[role];
+  return ofRole(theme, themeColour(hex), role);
 }
 
 /** `a` mixed with `b` (`#rrggbb` both), `t` of the way (0–1), each channel rounded. */
@@ -45,11 +56,11 @@ export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value>
   const { colours } = theme;
   const tones = themeTones(theme);
   const values = new Map<string, Value>([
-    ['theme.accent', themeColour(theme.accent)],
-    ['theme.text', themeColour(colours.text)],
-    ['theme.muted', themeColour(colours.muted)],
-    ['theme.soft', colourOfNumber(tones.soft)],
-    ['theme.faint', colourOfNumber(tones.faint)],
+    ['theme.accent', roleColour(theme, 'accent')],
+    ['theme.text', roleColour(theme, 'text')],
+    ['theme.muted', roleColour(theme, 'muted')],
+    ['theme.soft', ofRole(theme, colourOfNumber(tones.soft), 'muted')],
+    ['theme.faint', ofRole(theme, colourOfNumber(tones.faint), 'muted')],
     ['theme.surface', themeColour(colours.surface, colours.surfaceAlpha)],
     ['theme.surfaceSolid', themeColour(colours.surface)],
     ['theme.surfaceAlpha', colours.surfaceAlpha],
@@ -74,9 +85,11 @@ export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value>
     ['theme.bodyFont', theme.fonts.body],
     ['theme.numbersFont', theme.fonts.numbers],
   ]);
-  // Read by the program alone, and only where the theme has them: see `theme-outline.ts`.
-  const { outline, outlineColour } = theme.text;
-  if (outline !== undefined) values.set('theme.outline', outline);
-  if (outlineColour !== undefined) values.set('theme.outlineColour', themeColour(outlineColour));
+  // Read by the program alone, and only where the theme sets them: see `theme-outline.ts`.
+  for (const group of OUTLINE_GROUPS) {
+    const { width, colour } = groupOutline(theme, group);
+    if (width !== undefined) values.set(`theme.outline.${group}`, width);
+    if (colour !== undefined) values.set(`theme.outlineColour.${group}`, themeColour(colour));
+  }
   return values;
 }

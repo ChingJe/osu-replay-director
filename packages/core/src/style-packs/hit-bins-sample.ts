@@ -5,7 +5,7 @@
  * a style something of the same shape to draw.
  */
 import { HIT_ERROR_BINS } from '../hud/hit-bins.ts';
-import type { Item } from '../style-packs/run/values.ts';
+import type { Item } from './run/values.ts';
 
 /** The sample play's hit windows (`hitWindow.great`, `.ok`, `.meh`), ms. */
 const WINDOWS = { great: 40, ok: 80, meh: 120 } as const;
