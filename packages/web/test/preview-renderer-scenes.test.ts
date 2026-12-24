@@ -492,7 +492,7 @@ describe('the cards of the preview when a card is given another look', () => {
     await draw(withCards({ a: 'red' }));
     await until(() => renderer.scenesPrepared, { what: 'the end of the failed view' });
     expect(said).toHaveBeenCalledTimes(1);
-    expect((fakes.made.at(-1)?.view as FakeView).destroyed).toBe(true);
+    expect((fakes.made.at(-1)!.view as FakeView).destroyed).toBe(true);
     expect(drawn('a', 'red')).toBe(before);
   });
 
