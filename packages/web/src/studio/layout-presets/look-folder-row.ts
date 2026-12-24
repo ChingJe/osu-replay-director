@@ -14,6 +14,7 @@ import { call } from '../../ipc.ts';
 import { applyFolderChanges } from '../../layout-presets/look-steps.ts';
 import { lookPartsOf } from '../../layout-presets/look-put-in.ts';
 import { newLayoutPreset } from '../../layout-presets/layout-preset-look.ts';
+import { lookMisfit } from '../../project/look-plan.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
@@ -138,6 +139,8 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
   const show = (number: number): void => void attempt(() => links.show(folder.link, number));
   const differences = links.modified(folder.link);
   const modified = differences.items.length > 0;
+  const misfit = lookMisfit(folder, state.committed.timeline);
+  const unfollowed = misfit === null ? [] : [misfit];
   const versionRow = el('div', { class: 'studio-folder__version' }, [
     arrow('previous', neighbour(folder, -1), show),
     el('span', {
@@ -181,7 +184,7 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
       el('div', { class: 'studio-folder__name', text: folder.name, attrs: { title: folder.name } }),
       versionRow,
       ...(modified ? [changes] : []),
-      problemRows(folder),
+      problemRows(folder, unfollowed),
       el('div', { class: 'studio-actions' }, [
         ...(modified
           ? [
@@ -204,6 +207,7 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
   announceFolder(folder.link, folder.name, versionText(folder), [
     ...folder.problems,
     ...(folder.omitted > 0 ? [`and ${folder.omitted} more`] : []),
+    ...unfollowed,
   ]);
   keepFocus(folder.link, group);
   return group;

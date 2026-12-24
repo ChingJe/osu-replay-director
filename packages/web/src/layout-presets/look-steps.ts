@@ -59,6 +59,8 @@ export async function installedLook(
 ): Promise<boolean> {
   const to = new Map<string, string>();
   const now = links.states().find((known) => known.link === folder.link) ?? folder;
+  const misfit = lookMisfit(now, state.committed.timeline);
+  if (misfit !== null) throw new Error(misfit);
   for (const [place, ids] of Object.entries(now.families)) {
     const id = installed.get(place);
     if (id !== undefined) for (const family of ids) to.set(family, id);

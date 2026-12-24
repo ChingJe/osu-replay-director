@@ -14,6 +14,7 @@ import { openImportDialog } from '../../layout-presets-ui/import-dialog.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import { putLookIn } from '../../layout-presets/look-put-in.ts';
 import { installedLook } from '../../layout-presets/look-steps.ts';
+import { attempt } from '../style/style-folder-rows.ts';
 import { describeError } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { LaterEdit, mayApply } from '../../project/later-edit.ts';
@@ -91,10 +92,12 @@ export class LookFolders {
       await refreshStylePacks().catch((error: unknown) => console.error(error));
       await layoutPresets.refresh();
       if (!(await mayApply(work, layoutPreset.manifest.name, showToast, 'installed'))) return;
-      const made = await installedLook(links, state, folder, styleIdsByRole(layoutPreset));
-      if (!made) showToast('No style of the folder was installed.', 'error');
+      await attempt(async () => {
+        const made = await installedLook(links, state, folder, styleIdsByRole(layoutPreset));
+        if (!made) showToast('No style of the folder was installed.', 'error');
+      });
     };
-    openImportDialog(preview, run, null, (name) =>
+    openImportDialog(preview, run, lookMisfit(folder, state.committed.timeline), (name) =>
       layoutPresets.nameRefusal(name, shapeOfLayoutPreset(preview.layoutPreset)),
     );
   }

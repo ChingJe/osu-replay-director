@@ -10,13 +10,14 @@ import { layoutPresetTracksOf, playfieldClipsOf } from '@ord/core/edit';
 import { presetToLookFolder } from '@ord/core/style-folders';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { putLookIn } from '../src/layout-presets/look-put-in.ts';
-import { applyFolderChanges } from '../src/layout-presets/look-steps.ts';
+import { applyFolderChanges, installedLook } from '../src/layout-presets/look-steps.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { StyleLinks } from '../src/project/style-links.ts';
 import type { ProjectMark } from '../src/project/style-links.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
-import { saveLayout } from '../src/studio/layout-presets/look-folder-row.ts';
+import { lookRow, saveLayout } from '../src/studio/layout-presets/look-folder-row.ts';
+import type { LookRowInput } from '../src/studio/layout-presets/look-folder-row.ts';
 import { LookFolders } from '../src/studio/layout-presets/look-folders.ts';
 import { projectSource, startOptions } from '../src/studio/layout-presets/new-look-dialog.ts';
 import {
@@ -29,6 +30,8 @@ import {
   studioProjectIn,
   studioState,
 } from './look-links-fixtures.ts';
+import { installFakeDom } from './fake-dom.ts';
+import type { FakeElement } from './fake-dom.ts';
 import { settle } from './style-folder-fixtures.ts';
 
 const toast = vi.hoisted(() => vi.fn());
@@ -36,6 +39,14 @@ vi.mock('../src/ui/toast.ts', async (original) => ({
   ...(await original<object>()),
   showToast: toast,
 }));
+const dialog = vi.hoisted(() => ({ misfit: null as string | null, run: null as unknown }));
+vi.mock('../src/layout-presets-ui/import-dialog.ts', () => ({
+  openImportDialog: (_preview: unknown, run: unknown, misfit: string | null) => {
+    dialog.run = run;
+    dialog.misfit = misfit;
+  },
+}));
+vi.mock('../src/project/pack-list.ts', () => ({ refreshStylePacks: async () => {} }));
 
 const BOX = { x: 1100, y: 40, width: 800, height: 300 };
 const spec = (layout: Partial<LayoutSpec> = {}): VersionSpec => ({
@@ -106,6 +117,8 @@ afterEach(() => setInstalledPacks([]));
 const VERTICAL = { shape: 'vertical' as const };
 const HORIZONTAL_ONLY =
   'This layout preset is for horizontal (16:9) videos, and this project is vertical.';
+const VERTICAL_ONLY =
+  'This layout preset is for vertical (9:16) videos, and this project is horizontal.';
 
 const foldersOf = ({ state }: Awaited<ReturnType<typeof open>>) =>
   new LookFolders({ state, prefs: () => DEFAULT_PREFS } as unknown as ConstructorParameters<
@@ -169,10 +182,75 @@ describe('a vertical look folder that is saved for horizontal videos while it is
   });
 });
 
+describe.each([
+  ['vertical', VERTICAL, {}, HORIZONTAL_ONLY],
+  ['horizontal', {}, VERTICAL, VERTICAL_ONLY],
+] as const)(
+  'a look folder saved for the other videos while a %s project follows it',
+  (shape, own, other, sentence) => {
+    async function followed() {
+      const opened = await open(shape === 'vertical' ? shape : undefined, own);
+      await opened.put();
+      await opened.emit({ ...other, accent: '#445566' });
+      return opened;
+    }
+    const INSTALLED = new Map([['styles/combo', 'builtin:combo.arc']]);
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('is not installed into the project, and is followed still', async () => {
+      const { folder, state, links } = await followed();
+      const before = state.committed;
+      await expect(installedLook(links, state, folder.state, INSTALLED)).rejects.toThrow(sentence);
+      expect(state.committed).toBe(before);
+      expect(folder.stopped).toEqual([]);
+      links.dispose();
+    });
+
+    it('says so at Install…, before the styles are kept and after', async () => {
+      const { folder, state, links } = await followed();
+      const before = state.committed;
+      const preset = newLayoutPreset('Shared', {}, '1.0.0', null);
+      const answers: Record<string, unknown> = {
+        'styleFolders.offer': 'token',
+        'layoutPresets.previewImport': { layoutPreset: preset, sha256: 'a', stylePacks: [] },
+        'layoutPresets.import': { layoutPreset: preset, stored: null },
+      };
+      vi.stubGlobal('window', {
+        ord: { invoke: async (channel: string) => ({ ok: true, value: answers[channel] }) },
+      });
+      const folders = new LookFolders({
+        state,
+        layoutPresets: { refresh: async () => {}, nameRefusal: () => null },
+      } as unknown as ConstructorParameters<typeof LookFolders>[0]) as unknown as {
+        install(links: StyleLinks, folder: StyleFolderState): Promise<void>;
+      };
+      await folders.install(links, folder.state);
+      expect(dialog.misfit).toBe(sentence);
+      toast.mockClear();
+      await (dialog.run as (choice: object) => Promise<void>)({ parts: [], name: 'Shared' });
+      expect(toast.mock.calls).toEqual([[sentence, 'error']]);
+      expect(state.committed).toBe(before);
+      links.dispose();
+    });
+
+    it('has a row that says so until it is back in the project’s shape', async () => {
+      const { folder, state, links, save } = await followed();
+      installFakeDom();
+      const told = (): string | null => {
+        const input = { links, state } as unknown as LookRowInput;
+        const row = lookRow(input, folder.state) as unknown as FakeElement;
+        return row.querySelector('[data-studio="folder-problems"]')!.textContent;
+      };
+      expect(told()).toBe(sentence);
+      await save({ ...own, accent: '#778899' });
+      expect(told()).toBe('');
+      links.dispose();
+    });
+  },
+);
+
 describe('a vertical look folder', () => {
   const vertical = { shape: 'vertical' as const };
-  const MISFIT =
-    'This layout preset is for vertical (9:16) videos, and this project is horizontal.';
 
   it('is refused by Open style folder… in a horizontal project before it is followed', async () => {
     const { folder, state, links } = await open(undefined, vertical);
@@ -184,7 +262,7 @@ describe('a vertical look folder', () => {
     >[0]) as unknown as { open(links: StyleLinks): Promise<void> };
     await folders.open(links);
     delete (globalThis as unknown as { window?: unknown }).window;
-    expect(toast.mock.calls).toEqual([[MISFIT, 'error']]);
+    expect(toast.mock.calls).toEqual([[VERTICAL_ONLY, 'error']]);
     expect(adopt).not.toHaveBeenCalled();
     expect(folder.stopped).toEqual([LOOK_LINK]);
     links.dispose();
@@ -206,7 +284,7 @@ describe('a vertical look folder', () => {
   it('is not put in a horizontal project, which is said', async () => {
     const { state, links, put } = await open(undefined, vertical);
     const before = state.committed;
-    await expect(put()).rejects.toThrow(MISFIT);
+    await expect(put()).rejects.toThrow(VERTICAL_ONLY);
     expect(state.committed).toBe(before);
     links.dispose();
   });
@@ -218,8 +296,10 @@ describe('a vertical look folder', () => {
     await emit(vertical);
     await emit({ ...vertical, accent: '#445566' });
     expect(state.committed).toBe(before);
-    expect(told).toEqual([`The style folder "my-look" was not put in the project. ${MISFIT}`]);
-    expect(applyFolderChanges(links, state, folder.state)).toBe(MISFIT);
+    expect(told).toEqual([
+      `The style folder "my-look" was not put in the project. ${VERTICAL_ONLY}`,
+    ]);
+    expect(applyFolderChanges(links, state, folder.state)).toBe(VERTICAL_ONLY);
     editClip(state, comboOf(state.committed).id, (clip) => ({
       ...clip,
       options: { ...clip.options, size: 44 },

@@ -106,11 +106,12 @@ export function useVersionOf(links: StyleLinks, folder: StyleFolderState): () =>
 }
 
 /** The lines that tell what is wrong with `folder`, one row each (what is not shown is counted). */
-export function problemRows(folder: StyleFolderState): HTMLElement {
+export function problemRows(folder: StyleFolderState, more: readonly string[] = []): HTMLElement {
   const line = (text: string): HTMLElement =>
     el('div', { class: 'studio-problem' }, [el('span', { text })]);
   const lines = folder.problems.map(line);
   if (folder.omitted > 0) lines.push(line(`and ${folder.omitted} more`));
+  lines.push(...more.map(line));
   return el(
     'div',
     { class: 'studio-folder__problems', attrs: { 'data-studio': 'folder-problems' } },
