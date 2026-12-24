@@ -531,7 +531,8 @@
 }
 .studio-outline__fold .icon {
   position: absolute;
-  right: 100%;
+  /* The panel's margin is 2 px narrower than the icon, whose glyph leaves that much empty. */
+  right: calc(100% - 2px);
   top: 50%;
   translate: 0 -50%;
   transition: rotate 0.12s;

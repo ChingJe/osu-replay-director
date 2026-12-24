@@ -534,6 +534,9 @@ describe('several clips selected together', () => {
     await undoNames(page, 'Accent outline of Results');
     expect((await themeOf('results')).text.outlineGroups).toEqual({ accent: { width: 0.02 } });
     expect(await monitorHash()).not.toBe(before);
+    await page
+      .locator(row('textOutline.others'))
+      .evaluate((node) => node.scrollIntoView({ block: 'end' }));
     await saveShot(page, 'theme-section-outline-groups');
     // Folded, the arrow and the tip of the row say which group was changed.
     await setOutlineOpen(page, false);
