@@ -9,9 +9,15 @@ import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { isApiUsable } from '../../playback/api-usable.ts';
-import { collectKept, mergeKept, newSince, withPictures } from '../../playback/kept-collect.ts';
+import {
+  collectKept,
+  mergeKept,
+  newSince,
+  unkeptUrls,
+  withPictures,
+} from '../../playback/kept-collect.ts';
 import type { Taken } from '../../playback/kept-collect.ts';
-import { isGrownFrom } from '../../playback/kept-website.ts';
+import { isGrownFrom, keptPictures } from '../../playback/kept-website.ts';
 import { askOnlineParts, loadTopPlays, onlineReads } from '../../playback/online-play.ts';
 import { PlayWebsite } from '../../playback/play-website.ts';
 import type { WebsiteRead } from '../../playback/play-website.ts';
@@ -38,6 +44,8 @@ export class WebsiteKeep {
   private readonly config: WebsiteKeepConfig;
   private work: 'keeping' | 'updating' | null = null;
   private growing = false;
+  /** Pictures the play had that could not be copied: they are not asked for again. */
+  private readonly uncopied = new Set<string>();
   private seen: KeptWebsite | undefined;
   private readonly stops: (() => void)[];
   private readonly listeners = new Set<() => void>();
@@ -208,8 +216,8 @@ export class WebsiteKeep {
   }
 
   /**
-   * Adds what the play has been told since to every step of the history that keeps data: this is
-   * no step of its own, and no undo takes it away.
+   * Adds what the play has been told and has drawn since to every step of the history that keeps
+   * data: this is no step of its own, and no undo takes it away.
    */
   private async grow(): Promise<void> {
     const { state } = this.config;
@@ -219,15 +227,26 @@ export class WebsiteKeep {
     if (feed === null || feed.website === null || feed.questions === null) return;
     // An expired answer is shown with its line and asked again, and is kept by `Keep` alone.
     const more = mergeKept(kept, this.collect(feed.website, feed.questions, 'fresh'));
-    if (more === kept) return;
+    const ofNew = new Set(unkeptUrls(newSince(kept, more)));
+    const wanted = (url: string): boolean =>
+      ofNew.has(url) || (feed.hadPictures.has(url) && !this.uncopied.has(url));
+    if (more === kept && !unkeptUrls(kept).some(wanted)) return;
     this.growing = true;
     const work = new LaterEdit(state);
     try {
-      const grown = await this.pictured(more);
+      const drawn: string[] = [];
+      const keep = (urls: string[]) => {
+        drawn.push(...urls.filter((url) => feed.hadPictures.has(url)));
+        return call('projects.keepPictures', { urls });
+      };
+      const grown = await withPictures(more, keep, MAX_PICTURES_PER_REQUEST, undefined, wanted);
       if (work.status !== 'here') return;
       // Updated or undone meanwhile: what is new is told of the data kept then.
       if (state.committed.website === kept) {
-        this.addToSteps(newSince(kept, grown));
+        const added = newSince(kept, grown);
+        this.addToSteps(added);
+        const copied = keptPictures(state.committed.website!);
+        for (const url of drawn) if (!copied.has(url)) this.uncopied.add(url);
       }
     } catch (error) {
       console.warn('The website data could not be added to what is kept:', error);

@@ -10,6 +10,8 @@ import type {
   BoardRowEntry,
   CardPlaceJudge,
   ExportBoard,
+  IpcRequest,
+  IpcResponse,
   KeptWebsite,
   LeaderboardOrder,
   LeaderboardSource,
@@ -134,6 +136,8 @@ export class WidgetFeed {
   private finish = () => {};
   private ask: Ask | null = null;
   readonly lostPictures = new Set<string>();
+  /** The addresses of the pictures the play has had. */
+  readonly hadPictures = new Set<string>();
   /** What the scenes were given last; undefined while they asked for none. */
   private givenTopPlays: readonly OsuScore[] | null | undefined;
   /** The API cache the pictures were downloaded into (`apiCacheGeneration`). */
@@ -346,11 +350,28 @@ export class WidgetFeed {
 
   /**
    * `ask`, which answers for the project's kept pictures itself; the scenes are made again when a
-   * picture that was lost before is had.
+   * picture that was lost before is had, and the pictures had are noted.
    */
   noting(ask: Ask): Ask {
     const kept = askingKept(() => this.website?.kept, ask);
-    return notingLost(kept, this.lostPictures, () => this.scenesChanged());
+    const lost = notingLost(kept, this.lostPictures, () => this.scenesChanged());
+    return async (channel, request) => {
+      const answer = await lost(channel, request);
+      if (channel === 'osuApi.pictures') {
+        const { urls } = request as IpcRequest<'osuApi.pictures'>;
+        this.noteHad(urls, answer as IpcResponse<'osuApi.pictures'> | null);
+      }
+      return answer;
+    };
+  }
+
+  private noteHad(urls: readonly string[], hashes: IpcResponse<'osuApi.pictures'> | null): void {
+    const before = this.hadPictures.size;
+    urls.forEach((url, index) => {
+      if (typeof hashes?.[index] === 'string') this.hadPictures.add(url);
+    });
+    // A project that keeps its data copies what is new.
+    if (this.hadPictures.size !== before) this.tellReads();
   }
 
   private giveTopPlays(topPlays: readonly OsuScore[] | null): void {

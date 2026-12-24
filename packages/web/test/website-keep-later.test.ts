@@ -163,3 +163,44 @@ describe('what is added to the steps of the history', () => {
     expect(modsKept(opened)).toContain('HD');
   });
 });
+
+describe('a picture the play had only after Keep', () => {
+  let had: boolean;
+  beforeEach(() => {
+    had = false;
+    pictures = () => (had ? PICTURE : null);
+  });
+
+  it('is copied into what is kept, with no step and no request of its own', async () => {
+    const opened = await kept();
+    const { state, feed } = opened;
+    const website = () => state.committed.website!;
+    expect(website().avatars).toEqual([]);
+    had = true;
+    const sent = requests();
+    drawn = [];
+    copied = [];
+    await feed.loadPictures();
+    await until(() => website().avatars.length > 0);
+    expect(website().avatars.every((avatar) => avatar.sha256 === PICTURE)).toBe(true);
+    // The player's cover and badges, which the play has not had, are not asked for.
+    expect(website().pictures).toEqual([]);
+    expect(copied.flat().filter((url) => !drawn.includes(url))).toEqual([]);
+    expect(requests()).toBe(sent);
+    state.undo();
+    expect(state.committed.website).toBeUndefined();
+  });
+
+  it('is not asked for again when it cannot be copied', async () => {
+    const opened = await kept();
+    copy = async (urls) => ({ ok: true, value: urls.map(() => null) });
+    had = true;
+    copied = [];
+    await opened.feed.loadPictures();
+    await until(() => copied.length > 0);
+    await opened.feed.loadPictures();
+    opened.status.retry();
+    await quietFor(200);
+    expect(copied).toHaveLength(1);
+  });
+});
