@@ -729,6 +729,7 @@ export {
 } from './style-packs/scene-style-timing.ts';
 export { SAMPLE_SCENE_DATA } from './scenes/sample-scene-data.ts';
 export {
+  PROJECT_ARCHIVE_ENTRIES,
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
   PROJECT_ARCHIVE_VERSION,
@@ -739,5 +740,6 @@ export {
   checkProjectArchive,
   projectArchiveFilesProblem,
   projectArchiveProblem,
+  websiteEntryName,
 } from './project/archive.ts';
-export type { ProjectArchive } from './project/archive.ts';
+export type { ArchivedPicture, ProjectArchive } from './project/archive.ts';
