@@ -160,8 +160,11 @@ export type ClipLayer =
       own?: OwnValues;
       anchor: Anchor;
       placement: Placement;
-      /** A picture's animation or a video's file time, ms: `media.inPoint + (t − clip start) × media.speed`; null for other types. */
-      clock: number | null;
+      /**
+       * The time of what moves in it, ms: a picture's or video's own file time, `media.inPoint +
+       * (t − clip start) × media.speed`; the clip's own time for the pictures any other type shows.
+       */
+      clock: number;
       /** The file's name when it is missing (a "Media offline" placeholder is drawn instead); null otherwise. */
       offline: { fileName: string } | null;
       /**

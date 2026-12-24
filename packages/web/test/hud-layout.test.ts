@@ -375,7 +375,7 @@ describe('an element as the time line shows it', () => {
       anchor: 'auto',
       placement,
       opacity,
-      clock: null,
+      clock: 0,
     };
   };
 

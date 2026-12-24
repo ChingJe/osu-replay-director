@@ -189,7 +189,7 @@ describe('two clips of one look in the export', () => {
       'auto',
       { ...STATE, combo: 12 },
       0,
-      null,
+      0,
     );
     const afterFirst = texts(first.front).join('');
     const second = layers.show(
@@ -198,7 +198,7 @@ describe('two clips of one look in the export', () => {
       'auto',
       { ...STATE, combo: 7 },
       0,
-      null,
+      0,
     );
     // One part: the holder is the same, brought to the state and the place of the last show.
     expect(second.front).toBe(first.front);
@@ -211,7 +211,7 @@ describe('two clips of one look in the export', () => {
       'auto',
       { ...STATE, combo: 12 },
       0,
-      null,
+      0,
     );
     expect(texts(again.front).join('')).toBe(afterFirst);
     expect(again.front.position.x).toBeCloseTo(100);

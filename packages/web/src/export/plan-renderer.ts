@@ -276,7 +276,7 @@ export class PlanRenderer {
     const { times, plans } = subframePlans(this.planner, fps, motionBlur, index);
     const compositor = this.compositor;
     compositor.beginFrame();
-    await this.prepareMedia(plans, times, wait);
+    await this.prepareMedia(plans, wait);
     if (plans.length === 1) {
       compositor.compose(plans[0]!, times[0]!, null);
     } else {
@@ -316,17 +316,16 @@ export class PlanRenderer {
     }
   }
 
-  /** Decodes the frames of the pictures and videos the plans show, each plan at its time of `times`. */
+  /** Decodes the frames of the pictures and videos the plans show. */
   private async prepareMedia(
     plans: readonly FramePlan[],
-    times: readonly number[],
     wait: boolean,
   ): Promise<void> {
     // A frame never depends on how fast a skin loaded: an export waits for the mod icons.
     if (wait && this.iconSkins.size > 0) await windowModIcons().ready(this.iconSkins);
     const layers = plans.map((plan) => clipLayers(plan.layers));
     await this.prepareStoryboard(layers.flat(), wait);
-    const { files, pictures } = mediaNeeds(this.mediaOf, layers, times);
+    const { files, pictures } = mediaNeeds(this.mediaOf, layers);
     windowAssetMedia().onScreen(files);
     const needs = [...files, ...pictures];
     if (needs.length === 0) return;

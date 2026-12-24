@@ -82,15 +82,15 @@ describe('the pictures inside the other clips of a time line', () => {
     expect(sources.get('card')?.pictures.toSorted()).toEqual([FILE_C, FILE_D]);
   });
 
-  it('are needed at the time they are drawn at: a card’s own, the video’s in an element', () => {
-    const tag = { kind: 'element', clipId: 'tag', clock: null, offline: null };
+  it('are needed at the time of their clip', () => {
+    const tag = (clock: number) => ({ kind: 'element', clipId: 'tag', clock, offline: null });
     const card = { kind: 'scene', clipId: 'card', sceneTime: 40 };
-    const plans = [[tag], [tag, card]] as unknown as ClipLayer[][];
-    const { files, pictures } = mediaNeeds(sources, plans, [1000, 1010]);
+    const plans = [[tag(20)], [tag(30), card]] as unknown as ClipLayer[][];
+    const { files, pictures } = mediaNeeds(sources, plans);
     expect(files).toEqual([]);
     expect(pictures.map(({ clip, file, time }) => [clip, file[0], time])).toEqual([
-      ['tag', 'a', 1000],
-      ['tag', 'a', 1010],
+      ['tag', 'a', 20],
+      ['tag', 'a', 30],
       ['card', 'c', 40],
       ['card', 'd', 40],
     ]);

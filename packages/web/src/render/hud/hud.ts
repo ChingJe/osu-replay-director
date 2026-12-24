@@ -146,7 +146,7 @@ interface PlacedPart {
   readonly holders: readonly Container[];
   /** What the time line shows of it now; null before the first `follow` (hidden). */
   shown: Shown | null;
-  /** Where its clip is in its file now (see `ElementShown.clock`); null where the video's own time stands. */
+  /** The time of the moving pictures of its clip (see `ElementShown.clock`); null while no clip shows it. */
   fileClock: number | null;
   /** The own values of its clip (see `ElementShown.own`). */
   own: OwnValues | undefined;
@@ -428,7 +428,7 @@ export class Hud {
     if (moment !== null) timed.videoTime = moment;
     if (skinId !== null) timed.skinId = skinId;
     for (const placed of this.parts) {
-      // A picture or video plays its file from where its own clip starts.
+      // A moving picture plays from where its own clip starts.
       const { fileClock, own } = placed;
       placed.part.update(
         fileClock === null && own === undefined

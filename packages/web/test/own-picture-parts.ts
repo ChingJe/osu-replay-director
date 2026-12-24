@@ -24,25 +24,27 @@ import type { HudState } from '../src/render/types.ts';
 import { ScenePackView } from '../src/scenes/scene-pack-view.ts';
 import type { ScenePackSource } from '../src/scenes/scene-pack-view.ts';
 
-/** A still picture, and an animation of three frames of 100 ms. */
+/** A still picture, an animation of three frames of 100 ms, and one that plays them once. */
 export const STILL = 'c'.repeat(64);
 export const GIF = 'd'.repeat(64);
+export const ONCE = 'e'.repeat(64);
 const RED = [255, 0, 0, 255] as const;
+const animation = (loops: number | null): Uint8Array =>
+  makeGif(
+    4,
+    2,
+    [RED, RED, RED, RED],
+    [0, 1, 2].map((colour) => ({ pixels: () => colour, delayMs: 100 })),
+    loops,
+  );
 const FILES = new Map([
   [STILL, solidPng(4, 2, RED)],
-  [
-    GIF,
-    makeGif(
-      4,
-      2,
-      [RED, RED, RED, RED],
-      [0, 1, 2].map((colour) => ({ pixels: () => colour, delayMs: 100 })),
-    ),
-  ],
+  [GIF, animation(0)],
+  [ONCE, animation(null)],
 ]);
 
 export const framed = (x: number, file = STILL): FramedPicture => ({
-  asset: { sha256: file, type: file === GIF ? 'gif' : 'png', name: 'mine' },
+  asset: { sha256: file, type: file === STILL ? 'png' : 'gif', name: 'mine' },
   frame: { x, y: 0, scale: 2 },
 });
 

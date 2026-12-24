@@ -171,10 +171,34 @@ describe('framePlanAt: media elements', () => {
     expect(ofKind(layersAt(fast, 5000), 'element')[0]!.clock).toBe(8500);
   });
 
-  it('gives other types no clock', () => {
+  /** The clock at `at` of the element a time line of `clips` shows there, its play at `clockRate`. */
+  const clockAt = (clips: ReturnType<typeof element>[], at: number, clockRate = 1): number =>
+    ofKind(
+      layersAt(input(timeline({ video: [videoTrack('m', clips)], clockRate })), at),
+      'element',
+    )[0]!.clock;
+
+  it('gives other types the time of their clip, from 0 where it starts', () => {
     for (const type of ['text', 'score', 'leaderboard'] as const) {
-      expect(ofKind(layersAt(media(type), 1700), 'element')[0]!.clock, type).toBeNull();
+      const clip = element('m1', type, 1000, 5000);
+      expect(clockAt([clip], 1000), type).toBe(0);
+      expect(clockAt([clip], 1700), type).toBe(700);
     }
+  });
+
+  it('goes on over a cut of the clip, and starts at 0 in one made longer to the left', () => {
+    const cut = [
+      element('m1', 'playerInfo', 1000, 700),
+      element('m2', 'playerInfo', 1700, 4300, { media: { inPoint: 700, speed: 1 } }),
+    ];
+    expect([1699, 1700, 1701].map((at) => clockAt(cut, at))).toEqual([699, 700, 701]);
+    const longer = element('m1', 'playerInfo', 500, 5500, { media: { inPoint: -500, speed: 1 } });
+    expect(clockAt([longer], 500)).toBe(0);
+  });
+
+  it('runs at the speed of the video whatever the play’s', () => {
+    const clip = element('m1', 'playerInfo', 1000, 5000, reads(3000));
+    expect(clockAt([clip], 1700, 1.5)).toBe(700);
   });
 
   it('marks a missing file with its name and still gives the clock', () => {

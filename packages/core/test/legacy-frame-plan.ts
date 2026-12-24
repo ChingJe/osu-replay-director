@@ -150,7 +150,7 @@ export function legacyFramePlan(
           placement: place(clip),
           clock: MEDIA_ELEMENT_TYPES.includes(clip.type)
             ? mediaClock(clip, clip.options.loop === true)
-            : null,
+            : Math.max(0, clip.media.inPoint) + (time - clip.start),
           offline: fileName === undefined ? null : { fileName },
           data,
         };

@@ -52,7 +52,7 @@ describe.each(Object.entries(cases))('%s, framed otherwise', (_name, { styleId, 
     });
     layers.layout(FULL_HD);
     const at = (x: number): string | null =>
-      pictureAt(layers.show(key, null, 'auto', STATE, 500, null, 'clip', own(x)).front);
+      pictureAt(layers.show(key, null, 'auto', STATE, 500, 0, 'clip', own(x)).front);
     await until(() => at(0) !== null, { what: 'the picture' });
     const centred = at(0);
     const left = at(-1);
@@ -90,7 +90,7 @@ describe.each(Object.entries(cases))('%s, framed otherwise', (_name, { styleId, 
                 crop: { left: 0, right: 0, top: 0, bottom: 0 },
               },
               opacity: 1,
-              clock: null,
+              clock: 0,
             } as unknown as ElementShown,
           ],
         ]),

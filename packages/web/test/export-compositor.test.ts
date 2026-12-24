@@ -188,7 +188,7 @@ function element(id: string, extra: Record<string, unknown> = {}): Layer {
     type: 'score',
     anchor: 'auto',
     placement: placement(),
-    clock: null,
+    clock: 0,
     offline: null,
     data: { kind: 'result' },
     card: null,

@@ -16,9 +16,8 @@ import { Widget } from './widget.ts';
 import type { WidgetColours } from './widget.ts';
 
 /**
- * The element's time: video ms since the gameplay began (an export's program time, across cuts),
- * or in the player, where there is no program, the beatmap time since the playback's start at
- * the play's speed. Animations show the frame of this time.
+ * The time of the element's moving pictures, ms: what its clip gives, or where there is no clip the
+ * beatmap time since the playback's start at the play's speed.
  */
 export function elementTime(state: Readonly<HudState>, time: number): number {
   if (state.videoTime !== undefined) return state.videoTime;

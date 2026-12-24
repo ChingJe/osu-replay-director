@@ -32,28 +32,26 @@ export function mediaSources(timeline: EditTimeline): ReadonlyMap<string, ClipMe
 }
 
 /**
- * The frames the layers show of `sources`, the layers of each plan at its time of `times` (video
- * ms): of the picture and video clips' own files, at the file times the layers give, and of the
- * pictures inside other clips, at the card's own time on a card and the video's on an element.
+ * The frames the layers of `plans` show of `sources`, at the times the layers give: of the picture
+ * and video clips' own files, and of the pictures inside other clips.
  */
 export function mediaNeeds(
   sources: ReadonlyMap<string, ClipMedia>,
   plans: readonly (readonly ClipLayer[])[],
-  times: readonly number[],
 ): { files: MediaNeed[]; pictures: MediaNeed[] } {
   const files: MediaNeed[] = [];
   const pictures: MediaNeed[] = [];
-  plans.forEach((layers, at) => {
+  for (const layers of plans) {
     for (const layer of layers) {
       if (layer.kind !== 'element' && layer.kind !== 'scene') continue;
       if (layer.kind === 'element' && layer.offline !== null) continue;
       const source = sources.get(layer.clipId);
       if (source === undefined) continue;
       const clip = layer.clipId;
-      const time = layer.kind === 'scene' ? layer.sceneTime : (layer.clock ?? times[at]!);
+      const time = layer.kind === 'scene' ? layer.sceneTime : layer.clock;
       if (source.file !== null) files.push({ ...source.file, clip, time });
       for (const file of source.pictures) pictures.push({ file, loop: false, clip, time });
     }
-  });
+  }
   return { files, pictures };
 }
