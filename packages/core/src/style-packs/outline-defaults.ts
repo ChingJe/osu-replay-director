@@ -1,39 +1,52 @@
 /**
- * What the outline items of a theme stand at where the theme does not set them: what the Inspector
- * shows, and the value that is not stored when it is written.
+ * What the outline items of a theme stand at where the theme does not set them, which is what is
+ * drawn then: what the Inspector shows.
  */
 
-import type { ComponentTheme } from '../theme/theme.ts';
+import { groupOutline } from '../theme/theme.ts';
+import type { ComponentTheme, OutlineGroup } from '../theme/theme.ts';
 import type { ThemeItem, ThemeItemValue } from '../theme/theme-items.ts';
+import type { OutlineFacts } from './outline-reads.ts';
 import { automaticOutlineColour } from './run/theme-outline.ts';
 
-/**
- * The value the outline item `item` of `theme` has without a field of its own; `own` is the width
- * the style draws itself. A group follows the row of every letter.
- */
-export function outlineDefault(
+/** The colour of the edge of `group`, which has none of its own and no row above to follow. */
+function groupColour(
   theme: Readonly<ComponentTheme>,
-  own: number,
-  item: Readonly<ThemeItem>,
-): number | string {
-  const { group } = item;
-  if (item.kind === 'percent') return group === undefined ? own : (theme.text.outline ?? own);
+  { own, drawn }: OutlineFacts,
+  group: OutlineGroup,
+): string {
   const { surface } = theme.colours;
-  if (group === undefined) return surface;
-  const chosen = theme.text.outlineColour;
-  if (chosen !== undefined) return chosen;
+  if (groupOutline(theme, group).width === undefined) return own.groups[group]?.colour ?? surface;
+  const edge = drawn.groups[group];
+  if (edge !== undefined) return edge.colour;
   if (group === 'others') return surface;
   const ink = group === 'accent' ? theme.accent : theme.colours[group];
   return automaticOutlineColour(surface, [ink]);
 }
 
+/** The value the outline item `item` of `theme` has without a field of its own. */
+export function outlineDefault(
+  theme: Readonly<ComponentTheme>,
+  facts: OutlineFacts,
+  item: Readonly<ThemeItem>,
+): number | string {
+  const { group } = item;
+  if (item.kind === 'percent') {
+    if (group === undefined) return facts.own.all?.share ?? 0;
+    return theme.text.outline ?? facts.own.groups[group]?.share ?? 0;
+  }
+  if (group !== undefined) return theme.text.outlineColour ?? groupColour(theme, facts, group);
+  const edges = theme.text.outline === undefined ? facts.own : facts.drawn;
+  return edges.all?.colour ?? theme.colours.surface;
+}
+
 /** The value `item` of `theme` shows: its own, else its default. */
 export function outlineShown(
   theme: Readonly<ComponentTheme>,
-  own: number,
+  facts: OutlineFacts,
   item: Readonly<ThemeItem>,
 ): ThemeItemValue {
   let at: unknown = theme;
   for (const key of item.path) at = (at as Record<string, unknown> | undefined)?.[key];
-  return (at as ThemeItemValue | undefined) ?? outlineDefault(theme, own, item);
+  return (at as ThemeItemValue | undefined) ?? outlineDefault(theme, facts, item);
 }

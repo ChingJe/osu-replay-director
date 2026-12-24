@@ -19,6 +19,7 @@ import {
   withThemeItemReset,
 } from '../src/theme/theme-items.ts';
 import { outlineShown } from '../src/style-packs/outline-defaults.ts';
+import { NO_OUTLINE_FACTS } from '../src/style-packs/outline-reads.ts';
 import type { ElementClip } from '../src/edit/edit-timeline.ts';
 import type { ThemeItemId } from '../src/theme/theme-items.ts';
 import { BUILTIN_THEMES, BUILTIN_THEME_IDS, checkComponentTheme } from '../src/theme/theme.ts';
@@ -244,12 +245,15 @@ describe('writing what an outline item stands at anyway', () => {
     return (now.video[0]!.clips[0] as ElementClip).theme;
   }
 
-  it('stores nothing: the style’s own width, the surface, and for a group the row above', () => {
+  it('stores nothing where the picture stays: no width, the surface, and for a group the row above', () => {
     expect(written('builtin:combo.arc', ['textOutline', 0])).toEqual(ARC);
     expect(written('builtin:combo.arc', ['textOutlineColour', ARC.colours.surface])).toEqual(ARC);
-    expect(written('builtin:combo.visor', ['textOutline', 0.04])).toEqual(ARC);
+    // The edge is 1 px on letters of 28 and of 20: neither 4 % nor the surface draws the same.
+    expect(written('builtin:combo.visor', ['textOutline', 0.04]).text.outline).toBe(0.04);
     expect(written('builtin:combo.visor', ['textOutline', 0]).text.outline).toBe(0);
-    expect(written('builtin:combo.visor', ['textOutline.accent', 0.04])).toEqual(ARC);
+    expect(
+      written('builtin:combo.visor', ['textOutlineColour', ARC.colours.surface]).text.outlineColour,
+    ).toBe(ARC.colours.surface);
     const whole = written('builtin:combo.arc', ['textOutline', 0.08]);
     expect(written('builtin:combo.arc', ['textOutline', 0.08], ['textOutline.text', 0.08])).toEqual(
       whole,
@@ -282,7 +286,7 @@ describe('writing what an outline item stands at anyway', () => {
 
 describe('the automatic colour of the outline of a group', () => {
   const shown = (theme: ComponentTheme, id: ThemeItemId) =>
-    outlineShown(theme, 0, themeItemOf(id)!);
+    outlineShown(withThemeItem(theme, 'textOutline', 0.08), NO_OUTLINE_FACTS, themeItemOf(id)!);
 
   it('is the surface, or black or white where the group’s colour is too close to it', () => {
     expect(shown(ARC, 'textOutlineColour.text')).toBe(ARC.colours.surface);

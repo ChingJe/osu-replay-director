@@ -6,7 +6,6 @@
  * theme stays as it was.
  */
 
-import { outlineDefault } from '../../style-packs/outline-defaults.ts';
 import { isBuiltinThemeId } from '../../theme/theme.ts';
 import {
   AUTO_ITEM,
@@ -20,7 +19,7 @@ import {
   withThemeReset,
 } from '../../theme/theme-items.ts';
 import type { ThemeItem, ThemeItemValue, ThemeResetTarget } from '../../theme/theme-items.ts';
-import { outlineFactsOfClip } from '../clip-theme.ts';
+import { isRedundantOutline } from '../clip-outline.ts';
 import type { ElementClip, FailClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -57,7 +56,7 @@ function itemOf(id: string): ThemeItem {
   return item;
 }
 
-/** `value`, or nothing of its own for `clip` where an outline item has that value without one. */
+/** `value`, or nothing of its own for `clip` where an outline item draws the same without it. */
 function stored(
   draft: Draft,
   clip: Readonly<ElementClip | SceneClip | FailClip>,
@@ -65,8 +64,7 @@ function stored(
   value: ThemeItemValue,
 ): ThemeItemValue {
   if (item.optional !== true || value === AUTO_ITEM) return value;
-  const { own } = outlineFactsOfClip(clip, draft.ctx.styles);
-  return value === outlineDefault(clip.theme, own, item) ? AUTO_ITEM : value;
+  return isRedundantOutline(clip, draft.ctx.styles, item, value) ? AUTO_ITEM : value;
 }
 
 export function setThemeItem(draft: Draft, edit: SetThemeItem): Outcome {

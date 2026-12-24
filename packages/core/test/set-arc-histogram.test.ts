@@ -7,12 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { ARC_TOKENS } from '../src/style-packs/builtin/sets/arc.ts';
 import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
-import {
-  fullBins,
-  emptyBins,
-  moundBins,
-  sampleBins,
-} from '../src/style-packs/hit-bins-sample.ts';
+import { fullBins, emptyBins, moundBins, sampleBins } from '../src/style-packs/hit-bins-sample.ts';
 import { HIT_ERROR_BINS } from '../src/hud/hit-bins.ts';
 import type { FrameNode, GroupFrame, RectFrame } from '../src/style-packs/run/frame-types.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';

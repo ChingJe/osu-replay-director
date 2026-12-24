@@ -22,10 +22,24 @@ const ARC: ComponentTheme = BUILTIN_THEMES.arc;
 const SURFACE = ARC.colours.surface;
 const ALL: ReadonlySet<ThemeItemId> = new Set(THEME_ITEMS.map((item) => item.id as ThemeItemId));
 
-const facts = (own = 0, groups: readonly OutlineGroup[] = OUTLINE_GROUPS, inks: string[] = []) => ({
-  groups: new Set(groups),
-  own,
-  inks,
+type Edges = OutlineFacts['drawn'];
+const NONE: Edges = { all: null, groups: {} };
+
+/** Every group of `groups` with an edge `share` high of the colour `colour`. */
+const edges = (
+  share: number,
+  colour = '#000000',
+  groups: readonly OutlineGroup[] = OUTLINE_GROUPS,
+): Edges => ({
+  all: { share, colour },
+  groups: Object.fromEntries(groups.map((group) => [group, { share, colour }])),
+});
+
+/** A style with letters of every group, an edge of its own `own` high, drawn as `drawn` says. */
+const facts = (own = 0, drawn: Edges = NONE): OutlineFacts => ({
+  groups: new Set(OUTLINE_GROUPS),
+  own: own === 0 ? NONE : edges(own),
+  drawn,
 });
 
 const set = (theme: ComponentTheme, ...items: [ThemeItemId, unknown][]): ComponentTheme =>
@@ -142,7 +156,15 @@ describe('the Text outline row', () => {
 });
 
 describe('the Outline colour row', () => {
-  it('shows the surface where no colour is chosen', () => {
+  it('shows the colour of the style’s own edge until a width is set, then what is drawn', () => {
+    const outlines = [facts(0.04, edges(0.08, '#ffffff'))];
+    expect(build([ARC], { outlines }).hex('textOutlineColour')).toBe('#000000');
+    expect(build([wide(0.08)], { outlines }).hex('textOutlineColour')).toBe('#ffffff');
+    const group = build([wide(0.08)], { open: true, outlines }).swatch('textOutlineColour.accent');
+    expect(group.getAttribute('value')).toBe('#ffffff');
+  });
+
+  it('shows the surface where nothing is drawn and no colour is chosen', () => {
     const { at, hex } = build([wide(0.08)]);
     expect(hex('textOutlineColour')).toBe(SURFACE);
     expect(at('textOutlineColour').className).not.toContain('studio-row--edited');
@@ -167,17 +189,23 @@ describe('the Outline colour row', () => {
 
   it('names the letters that take black or white for a colour nobody chose', () => {
     const dark = set(wide(0.08), ['accent', '#101418']);
-    expect(build([dark]).at('textOutlineColour').getAttribute('data-tip')).toBe(
-      'Accent letters take white',
-    );
-    const inks = [facts(0, ['text', 'others'], ['#111111'])];
+    const white = (group: OutlineGroup) => [facts(0, edges(0.08, '#ffffff', [group]))];
     expect(
-      build([wide(0.08)], { outlines: inks })
+      build([dark], { outlines: white('accent') })
+        .at('textOutlineColour')
+        .getAttribute('data-tip'),
+    ).toBe('Accent letters take white');
+    expect(
+      build([wide(0.08)], { outlines: white('others') })
         .at('textOutlineColour')
         .getAttribute('data-tip'),
     ).toBe('some other letters take white');
     const chosen = set(dark, ['textOutlineColour', '#336699']);
-    expect(build([chosen]).at('textOutlineColour').getAttribute('data-tip')).toBeNull();
+    expect(
+      build([chosen], { outlines: white('accent') })
+        .at('textOutlineColour')
+        .getAttribute('data-tip'),
+    ).toBeNull();
   });
 
   it('lets Theme surface be changed where an edge takes its colour from it', () => {

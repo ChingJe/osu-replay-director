@@ -117,7 +117,14 @@ function flashed(node: Json, time: number, theme: ComponentTheme, wrapped = fals
       },
     },
     root: wrapped
-      ? [{ type: 'group', animations: [flash], colour: node.colour, children: [{ type: 'text', text: 'abcd', size: 50 }] }]
+      ? [
+          {
+            type: 'group',
+            animations: [flash],
+            colour: node.colour,
+            children: [{ type: 'text', text: 'abcd', size: 50 }],
+          },
+        ]
       : [{ ...letters, animations: [flash] }],
   });
   const play = playData({ 'combo.break': [{ time: 0, data: {} }] });

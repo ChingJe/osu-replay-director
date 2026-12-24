@@ -5,7 +5,8 @@
 
 import {
   OUTLINE_GROUPS,
-  automaticOutlineColour,
+  OUTLINE_GROUP_NAMES,
+  groupOutline,
   themeItemOf,
   themeItemValue,
   AUTO_ITEM,
@@ -20,13 +21,6 @@ export const COLOUR = themeItemOf('textOutlineColour')!;
 export const widthOf = (group: OutlineGroup): ThemeItem => themeItemOf(`textOutline.${group}`)!;
 export const colourOf = (group: OutlineGroup): ThemeItem =>
   themeItemOf(`textOutlineColour.${group}`)!;
-
-export const GROUP_NAMES: Readonly<Record<OutlineGroup, string>> = {
-  text: 'Text',
-  accent: 'Accent',
-  muted: 'Muted',
-  others: 'Others',
-};
 
 export const GROUP_TIPS: Readonly<Record<OutlineGroup, string>> = {
   text: 'Letters in Theme text',
@@ -50,33 +44,27 @@ function changed(
   say: (value: ThemeItemValue | null) => string,
 ): string {
   return OUTLINE_GROUPS.filter((group) => view.themes.some((theme) => stored(theme, of(group))))
-    .map((group) => `${GROUP_NAMES[group]} ${say(rowValue(view, of(group)))}`)
+    .map((group) => `${OUTLINE_GROUP_NAMES[group]} ${say(rowValue(view, of(group)))}`)
     .join(', ');
 }
 
 const colourText = (value: ThemeItemValue | null): string =>
   value === null ? 'Mixed' : String(value);
 
-/** The names of the letters that take black, and white, where no colour is chosen for them. */
+/** The names of the letters drawn black, and white, where no colour is chosen for them. */
 function contrasted(view: ThemeView): string {
   const taken = new Map<string, Set<string>>();
   view.themes.forEach((theme, at) => {
-    const { groups, inks, own } = view.outlines[at]!;
     const { surface } = theme.colours;
-    if (theme.text.outlineColour !== undefined) return;
-    for (const group of groups) {
-      const set = theme.text.outlineGroups?.[group];
-      const width = set?.width ?? theme.text.outline ?? own;
-      if (width === 0 || set?.colour !== undefined) continue;
+    for (const [group, edge] of Object.entries(view.outlines[at]!.drawn.groups)) {
+      const { width, colour } = groupOutline(theme, group as OutlineGroup);
+      if (width === undefined || colour !== undefined || edge.colour === surface) continue;
+      if (edge.colour !== '#000000' && edge.colour !== '#ffffff') continue;
+      const name = edge.colour === '#000000' ? 'black' : 'white';
+      const names = taken.get(name) ?? new Set();
       const letters =
-        group === 'others' ? inks : [group === 'accent' ? theme.accent : theme.colours[group]];
-      for (const ink of letters) {
-        const colour = automaticOutlineColour(surface, [ink]);
-        if (colour === surface) continue;
-        const name = colour === '#000000' ? 'black' : 'white';
-        const names = taken.get(name) ?? new Set();
-        taken.set(name, names.add(group === 'others' ? 'some other' : GROUP_NAMES[group]));
-      }
+        group === 'others' ? 'some other' : OUTLINE_GROUP_NAMES[group as OutlineGroup];
+      taken.set(name, names.add(letters));
     }
   });
   return [...taken]
@@ -101,9 +89,8 @@ export interface OutlineModel {
 export function outlineModel(view: ThemeView): OutlineModel {
   const widths = changed(view, widthOf, percent);
   const colours = changed(view, colourOf, colourText);
-  const own = view.outlines.every((facts) => facts.own === view.outlines[0]!.own)
-    ? percent(view.outlines[0]?.own ?? 0)
-    : 'each clip’s own';
+  const owns = new Set(view.outlines.map((facts) => facts.own.all?.share ?? 0));
+  const own = owns.size === 1 ? percent([...owns][0]!) : 'each clip’s own';
   const surfaces = new Set(view.themes.map((theme) => theme.colours.surface));
   const surface = surfaces.size === 1 ? [...surfaces][0]! : 'each clip’s own';
   const above = rowValue(view, WIDTH);

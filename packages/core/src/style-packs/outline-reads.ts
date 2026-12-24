@@ -1,30 +1,104 @@
 /**
- * What the outline rows of the Inspector need to know of a style, read from its pack: the groups
- * its letters fall into (see `run/theme-outline.ts`) and the edge it draws itself.
+ * What the outline rows of the Inspector know of a style: the groups its letters fall into, read
+ * from the pack (see `run/theme-outline.ts`), and the edges it is drawn with, from its frames.
  */
 
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { StyleDefinition } from '../styles/registry.ts';
+import { OUTLINE_GROUPS, groupOutline } from '../theme/theme.ts';
 import type { ComponentTheme, OutlineGroup } from '../theme/theme.ts';
 import type { ParamValue } from './evaluate.ts';
 import { ExpressionError, parseExpression } from './expression.ts';
 import type { Expr } from './expression.ts';
+import { drawnTexts } from './outline-frames.ts';
+import type { DrawnText } from './outline-frames.ts';
+import type { Colour } from './run/values.ts';
 import { manifestOf, matchParts, matched, paramEvaluator, picked } from './theme-reads.ts';
-import type { StyleNode } from './types.ts';
+import type { StyleNode, StylePackManifest } from './types.ts';
+
+/** An edge as a row shows it. */
+export interface Edge {
+  /** The width as a share of the letter height, in whole hundredths. */
+  readonly share: number;
+  /** `#rrggbb` in lower case. */
+  readonly colour: string;
+}
+
+/** The edge of the largest letters that have one: of all, and of each group. */
+export interface Edges {
+  readonly all: Edge | null;
+  readonly groups: Readonly<Partial<Record<OutlineGroup, Edge>>>;
+}
 
 export interface OutlineFacts {
   /** The groups some letters of the style fall into. */
   readonly groups: ReadonlySet<OutlineGroup>;
+  /** The edges the style draws itself. */
+  readonly own: Edges;
   /**
-   * The edge of the largest letters the style outlines itself, a share of their height in whole
-   * hundredths; 0 where it outlines none.
+   * The edges the theme draws, texts on a chip or a plate of the style's left out, `all` also
+   * without the groups that have a colour of their own; none while the theme sets no width.
    */
-  readonly own: number;
-  /** The colours known here of the letters that are no role's, as `#rrggbb`. */
-  readonly inks: readonly string[];
+  readonly drawn: Edges;
 }
 
-export const NO_OUTLINE_FACTS: OutlineFacts = { groups: new Set(), own: 0, inks: [] };
+const NO_EDGES: Edges = { all: null, groups: {} };
+
+export const NO_OUTLINE_FACTS: OutlineFacts = { groups: new Set(), own: NO_EDGES, drawn: NO_EDGES };
+
+const WIDEST_SHARE = 12;
+
+const hex = ({ r, g, b }: Colour): string =>
+  `#${[r, g, b].map((part) => Math.round(part).toString(16).padStart(2, '0')).join('')}`;
+
+function edgeOf({ size, outline }: DrawnText): Edge {
+  const percent = Math.round((100 * outline!.width) / size);
+  return {
+    share: Math.min(WIDEST_SHARE, Math.max(1, percent)) / 100,
+    colour: hex(outline!.colour),
+  };
+}
+
+/** The edge of the largest of the letters of `texts` that have one; null when none has. */
+function widest(texts: readonly DrawnText[]): Edge | null {
+  let found: DrawnText | null = null;
+  for (const text of texts) {
+    if (text.outline === null || text.outline.width <= 0) continue;
+    if (found === null || text.size > found.size) found = text;
+  }
+  return found === null ? null : edgeOf(found);
+}
+
+function edgesOf(texts: readonly DrawnText[], all: readonly DrawnText[] = texts): Edges {
+  const groups: Partial<Record<OutlineGroup, Edge>> = {};
+  for (const group of OUTLINE_GROUPS) {
+    const edge = widest(texts.filter((text) => text.group === group));
+    if (edge !== null) groups[group] = edge;
+  }
+  return { all: widest(all), groups };
+}
+
+/** `theme` without what it sets of the outline: what a style draws itself. */
+function withoutOutline(theme: Readonly<ComponentTheme>): ComponentTheme {
+  const { shadow, letterSpacing, uppercaseLabels } = theme.text;
+  return { ...theme, text: { shadow, letterSpacing, uppercaseLabels } };
+}
+
+/** The facts of letters of `groups`, drawn by `draw` under a theme made from `theme`. */
+export function outlineFacts(
+  groups: ReadonlySet<OutlineGroup>,
+  theme: Readonly<ComponentTheme>,
+  draw: (theme: Readonly<ComponentTheme>) => readonly DrawnText[],
+): OutlineFacts {
+  const own = edgesOf(draw(withoutOutline(theme)));
+  const widths = OUTLINE_GROUPS.map((group) => groupOutline(theme, group).width);
+  if (widths.every((width) => width === undefined)) return { groups, own, drawn: NO_EDGES };
+  const texts = draw(theme).filter((text) => !text.kept);
+  const following = texts.filter(
+    (text) => theme.text.outlineGroups?.[text.group]?.colour === undefined,
+  );
+  return { groups, own, drawn: edgesOf(texts, following) };
+}
 
 /** A colour a text may have: a role of the theme, plain white (which a tint colours), or another. */
 type Tone = 'text' | 'accent' | 'muted' | 'white' | 'other';
@@ -34,20 +108,8 @@ interface Reading {
   readonly params: Readonly<Record<string, ParamValue>>;
   /** What an expression comes to from the parameters alone; undefined where it needs the play. */
   readonly value: (expr: Expr) => ParamValue | undefined;
-  readonly theme: Readonly<ComponentTheme>;
   readonly groups: Set<OutlineGroup>;
-  readonly inks: Set<string>;
-  edge: { readonly size: number; readonly width: number } | null;
 }
-
-/** What a node gives the texts under it. */
-interface Inherited {
-  readonly tones: ReadonlySet<Tone>;
-  readonly size: number;
-}
-
-const DEFAULT_SIZE = 16;
-const WIDEST_SHARE = 12;
 
 function parsed(value: unknown): Expr | null {
   if (typeof value !== 'string') return null;
@@ -62,22 +124,12 @@ function parsed(value: unknown): Expr | null {
 const isWhiteText = (text: string): boolean => /^#(fff|ffffff)(ff|f)?$/i.test(text);
 
 /** The tone of the fixed colour `text` (`#rgb`, `#rrggbb`, with or without opacity). */
-function fixed(reading: Reading, text: string): Tone {
-  const digits = text.slice(1);
-  const rgb = digits.length < 6 ? [...digits.slice(0, 3)].map((d) => d + d).join('') : digits;
-  reading.inks.add(`#${rgb.slice(0, 6).toLowerCase()}`);
-  return isWhiteText(text) ? 'white' : 'other';
-}
+const fixed = (text: string): Tone => (isWhiteText(text) ? 'white' : 'other');
 
-function ofName(reading: Reading, name: string): Tone {
+function ofName(name: string): Tone {
   if (name === 'theme.accent') return 'accent';
   if (name === 'theme.text') return 'text';
   if (name === 'theme.muted' || name === 'theme.soft' || name === 'theme.faint') return 'muted';
-  const judgement = /^theme\.judgement\.(great|ok|meh|miss)$/.exec(name)?.[1];
-  if (judgement !== undefined) {
-    const { colours } = reading.theme;
-    reading.inks.add(colours.judgement[judgement as keyof typeof colours.judgement]);
-  }
   return 'other';
 }
 
@@ -107,15 +159,15 @@ function tonesOf(reading: Reading, expr: Expr, seen = new Set<string>()): Set<To
     case 'null':
       return new Set();
     case 'colour':
-      return new Set([fixed(reading, expr.value)]);
+      return new Set([fixed(expr.value)]);
     case 'name':
-      return new Set([ofName(reading, expr.name)]);
+      return new Set([ofName(expr.name)]);
     case 'var': {
       if (Object.hasOwn(reading.params, expr.name)) {
         const value = reading.params[expr.name];
         if (value === 'text' || value === 'accent' || value === 'muted') return new Set([value]);
         if (typeof value !== 'string') return new Set();
-        return new Set([value.startsWith('#') ? fixed(reading, value) : 'other']);
+        return new Set([value.startsWith('#') ? fixed(value) : 'other']);
       }
       const source = Object.hasOwn(reading.vars, expr.name)
         ? parsed(reading.vars[expr.name])
@@ -177,17 +229,6 @@ function addGroups(reading: Reading, colours: ReadonlySet<Tone>, tint: unknown):
   }
 }
 
-/** The number `value` comes to; the first number written in it where it needs the play. */
-function numberOf(reading: Reading, value: unknown): number | null {
-  if (typeof value === 'number') return value;
-  const expr = parsed(value);
-  if (expr === null) return null;
-  const known = reading.value(expr);
-  if (typeof known === 'number') return known;
-  const first = /(?<![\w.])\d+(\.\d+)?/.exec(value as string)?.[0];
-  return first === undefined ? null : Number(first);
-}
-
 const isTrue = (reading: Reading, value: unknown): boolean | undefined => {
   if (typeof value === 'boolean') return value;
   const expr = parsed(value);
@@ -206,35 +247,86 @@ function onSeenPlate(node: StyleNode): boolean {
   return expr.kind === 'colour';
 }
 
-function readText(reading: Reading, node: StyleNode, from: Inherited): void {
-  if (isTrue(reading, node.onChip) === true || onSeenPlate(node)) return;
-  addGroups(reading, from.tones, node.tint);
-  const { width, colour } = (node.outline ?? {}) as { width?: unknown; colour?: unknown };
-  const px = colour === undefined ? null : numberOf(reading, width);
-  if (px === null || px <= 0) return;
-  if (reading.edge === null || from.size > reading.edge.size) {
-    reading.edge = { size: from.size, width: px };
-  }
+/** A text on a chip or a plate keeps its edge but for a width of 0: it counts where it has one. */
+function readText(reading: Reading, node: StyleNode, tones: ReadonlySet<Tone>): void {
+  const kept = isTrue(reading, node.onChip) === true || onSeenPlate(node);
+  if (!kept || node.outline !== undefined) addGroups(reading, tones, node.tint);
 }
 
-function walk(reading: Reading, nodes: readonly StyleNode[], parent: Inherited): void {
+function walk(reading: Reading, nodes: readonly StyleNode[], parent: ReadonlySet<Tone>): void {
   for (const node of nodes) {
     if (isTrue(reading, node.visible) === false) continue;
     const gradient = typeof node.colour === 'string' && /-gradient\(/.test(node.colour);
-    const from: Inherited = {
-      tones: gradient ? new Set(['other']) : written(reading, node.colour, parent.tones),
-      size: numberOf(reading, node.size) ?? parent.size,
-    };
-    if (node.type === 'text') readText(reading, node, from);
-    if (node.children !== undefined) walk(reading, node.children as StyleNode[], from);
-    if (node.item !== undefined) walk(reading, [node.item as StyleNode], from);
+    const tones: ReadonlySet<Tone> = gradient
+      ? new Set(['other'])
+      : written(reading, node.colour, parent);
+    if (node.type === 'text') readText(reading, node, tones);
+    if (node.children !== undefined) walk(reading, node.children as StyleNode[], tones);
+    if (node.item !== undefined) walk(reading, [node.item as StyleNode], tones);
   }
+}
+
+/** The groups some letters of `manifest` fall into with the parameter values `params`. */
+function groupsOf(
+  manifest: Readonly<StylePackManifest>,
+  params: Readonly<Record<string, ParamValue>>,
+): ReadonlySet<OutlineGroup> {
+  const vars = manifest.vars ?? {};
+  const value = paramEvaluator(params, (name) =>
+    Object.hasOwn(vars, name) ? (parsed(vars[name]) ?? undefined) : undefined,
+  );
+  const reading: Reading = { vars, params, value, groups: new Set() };
+  walk(reading, manifest.root, new Set(['text']));
+  return reading.groups;
+}
+
+const hasEdge = (nodes: readonly StyleNode[]): boolean =>
+  nodes.some(
+    (node) =>
+      (node.type === 'text' && node.outline !== undefined) ||
+      hasEdge((node.children ?? []) as StyleNode[]) ||
+      (node.item !== undefined && hasEdge([node.item as StyleNode])),
+  );
+
+/** Whether some text of `style` can have an edge of the style's own, in any state of the play. */
+export function canOutline(style: StyleDefinition): boolean {
+  const manifest = manifestOf(style);
+  return manifest !== undefined && hasEdge(manifest.root);
 }
 
 /** How many answers are kept for one style before they start over. */
 const REMEMBERED = 32;
 
-const ANSWERS = new WeakMap<StyleDefinition, Map<string, OutlineFacts>>();
+const ANSWERS = new WeakMap<StyleDefinition, Map<string, unknown>>();
+
+/** The answer of `make`, remembered for `style` under `key`. */
+function remembered<T>(style: StyleDefinition, key: string, make: () => T): T {
+  let answers = ANSWERS.get(style);
+  if (answers === undefined) {
+    answers = new Map();
+    ANSWERS.set(style, answers);
+  }
+  let answer = answers.get(key) as T | undefined;
+  if (answer === undefined) {
+    answer = make();
+    if (answers.size >= REMEMBERED) answers.clear();
+    answers.set(key, answer);
+  }
+  return answer;
+}
+
+/** The texts `style` draws with `options` under `theme`; none for a style that is no style pack. */
+export function styleTexts(
+  style: StyleDefinition,
+  options: OptionValues,
+  theme: Readonly<ComponentTheme>,
+): readonly DrawnText[] {
+  const manifest = manifestOf(style);
+  if (manifest === undefined) return [];
+  return remembered(style, JSON.stringify([options, theme]), () =>
+    drawnTexts(manifest, options, theme),
+  );
+}
 
 /**
  * The facts of `style` with the option values `options` under `theme`; a style that is no style
@@ -252,36 +344,8 @@ export function outlineFactsOf(
     const own = options[spec.key];
     params[spec.key] = (own === undefined ? spec.default : own) as ParamValue;
   }
-  const { judgement } = theme.colours;
-  const key = JSON.stringify([params, judgement]);
-  let answers = ANSWERS.get(style);
-  if (answers === undefined) {
-    answers = new Map();
-    ANSWERS.set(style, answers);
-  }
-  const remembered = answers.get(key);
-  if (remembered !== undefined) return remembered;
-  const vars = manifest.vars ?? {};
-  const value = paramEvaluator(params, (name) =>
-    Object.hasOwn(vars, name) ? (parsed(vars[name]) ?? undefined) : undefined,
+  const groups = remembered(style, `groups ${JSON.stringify(params)}`, () =>
+    groupsOf(manifest, params),
   );
-  const reading: Reading = {
-    vars,
-    params,
-    value,
-    theme,
-    groups: new Set(),
-    inks: new Set(),
-    edge: null,
-  };
-  walk(reading, manifest.root, { tones: new Set(['text']), size: DEFAULT_SIZE });
-  const { edge } = reading;
-  const percent =
-    edge === null
-      ? 0
-      : Math.min(WIDEST_SHARE, Math.max(1, Math.round((100 * edge.width) / edge.size)));
-  const facts = { groups: reading.groups, own: percent / 100, inks: [...reading.inks] };
-  if (answers.size >= REMEMBERED) answers.clear();
-  answers.set(key, facts);
-  return facts;
+  return outlineFacts(groups, theme, (under) => styleTexts(style, options, under));
 }

@@ -12,6 +12,7 @@ import {
   THEME_ITEMS,
   baseThemeOf,
   editedThemeItems,
+  groupOutline,
   isBuiltinThemeId,
   isThemeUnedited,
   outlineShown,
@@ -85,7 +86,7 @@ function shownValues(
   view: Pick<ThemeView, 'themes' | 'outlines'>,
   item: Readonly<ThemeItem>,
 ): ThemeItemValue[] {
-  return view.themes.map((theme, at) => outlineShown(theme, view.outlines[at]!.own, item));
+  return view.themes.map((theme, at) => outlineShown(theme, view.outlines[at]!, item));
 }
 
 /** The value the row of `item` shows; null when the themes differ. */
@@ -107,9 +108,8 @@ export const someEdge = (
 function surfaceEdges(view: ThemeView): boolean {
   return view.themes.some((theme, at) =>
     [...view.outlines[at]!.groups].some((group) => {
-      const own = theme.text.outlineGroups?.[group];
-      const width = own?.width ?? theme.text.outline ?? 0;
-      return width > 0 && own?.colour === undefined && theme.text.outlineColour === undefined;
+      const { width = 0, colour } = groupOutline(theme, group);
+      return width > 0 && colour === undefined;
     }),
   );
 }

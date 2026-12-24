@@ -48,10 +48,7 @@ describe('the groups of the letters of a pack', () => {
     ];
     expect(facts(root, params(true, 'accent')).groups).toEqual(['accent']);
     expect(facts(root, params(false, 'accent')).groups).toEqual(['muted']);
-    expect(facts(root, params(true, '#4aa3df'))).toMatchObject({
-      groups: ['others'],
-      inks: ['#4aa3df'],
-    });
+    expect(facts(root, params(true, '#4aa3df')).groups).toEqual(['others']);
   });
 
   it('counts every branch that depends on the play', () => {
@@ -75,20 +72,22 @@ describe('the groups of the letters of a pack', () => {
 describe('the edge a pack draws itself', () => {
   it('is the share of the largest outlined letters, a whole percent and never under 1', () => {
     const outline = (width: number | string) => ({ width, colour: '#000000' });
-    expect(facts([text({ size: 25, outline: outline(1) })]).own).toBe(0.04);
+    const share = (...of: Parameters<typeof facts>) => facts(...of).own.all?.share ?? 0;
+    expect(share([text({ size: 25, outline: outline(1) })])).toBe(0.04);
     expect(
-      facts([text({ size: 9, outline: outline(1) }), text({ size: 19, outline: outline(1) })]).own,
+      share([text({ size: 9, outline: outline(1) }), text({ size: 19, outline: outline(1) })]),
     ).toBe(0.05);
-    expect(facts([text({ size: 400, outline: outline(1) })]).own).toBe(0.01);
-    expect(facts([text({ size: 20, outline: outline(10) })]).own).toBe(0.12);
-    expect(facts([text({ size: 20 })]).own).toBe(0);
+    expect(share([text({ size: 400, outline: outline(1) })])).toBe(0.01);
+    expect(share([text({ size: 20, outline: outline(10) })])).toBe(0.12);
+    expect(share([text({ size: 20 })])).toBe(0);
     const off = [{ key: 'edge', kind: 'boolean', label: 'Edge', default: false }];
-    expect(facts([text({ size: 50, outline: outline('var(--edge) ? 3 : 0') })], off).own).toBe(0);
+    expect(share([text({ size: 50, outline: outline('var(--edge) ? 3 : 0') })], off)).toBe(0);
   });
 });
 
 describe('the built-in styles', () => {
-  const own = (id: string): number => outlineFactsOf(BUILTIN_STYLES.get(id)!, {}, ARC).own;
+  const own = (id: string): number =>
+    outlineFactsOf(BUILTIN_STYLES.get(id)!, {}, ARC).own.all?.share ?? 0;
 
   it('have an edge of their own where they are drawn with one', () => {
     expect(own('builtin:score.arc')).toBe(0);

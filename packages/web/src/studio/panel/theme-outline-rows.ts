@@ -3,7 +3,7 @@
  * groups of letters, and its colour.
  */
 
-import { OUTLINE_GROUPS } from '@ord/core';
+import { OUTLINE_GROUPS, OUTLINE_GROUP_NAMES } from '@ord/core';
 import type { OutlineGroup, ThemeItem } from '@ord/core';
 import { el } from '../../dom.ts';
 import { colourPair, colourSwatch } from '../../ui/colour-pair.ts';
@@ -14,7 +14,6 @@ import { MIXED_TIP, someEdge, unusedTip } from './theme-model.ts';
 import type { ThemeRowModel, ThemeView } from './theme-model.ts';
 import {
   COLOUR,
-  GROUP_NAMES,
   GROUP_TIPS,
   WIDTH,
   colourOf,
@@ -142,7 +141,7 @@ function groupRow(parts: Parts, group: OutlineGroup): HTMLElement {
   const { view, rows, edits, outline } = parts;
   const width = rows.get(widthOf(group).id)!;
   const colour = rows.get(colourOf(group).id)!;
-  const name = GROUP_NAMES[group];
+  const name = OUTLINE_GROUP_NAMES[group];
   const field = setting(numberControl(width, edits), width.item);
   field.querySelector('input')!.setAttribute('aria-label', `Outline of ${name}`);
   if (!width.used) switchOff(field);

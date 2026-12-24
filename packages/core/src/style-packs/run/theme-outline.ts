@@ -58,6 +58,22 @@ export function themeOutline(
 
 const isWhite = ({ r, g, b }: Colour): boolean => r === 255 && g === 255 && b === 255;
 
+/** What a text an outline was looked up for fell into. */
+export interface LetterTag {
+  readonly group: OutlineGroup;
+  /** On a chip or a plate of the style's own, which keeps the style's edge at any width but 0. */
+  readonly kept: boolean;
+}
+
+/** The theme value that asks for each text to carry what it fell into. */
+export const TAG_LETTERS = 'theme.tagLetters';
+
+// A property of the frame, so that it goes with the copies the layout makes of it.
+const TAG = Symbol('letters');
+
+export const letterTag = (frame: TextFrame): LetterTag | undefined =>
+  (frame as TextFrame & { [TAG]?: LetterTag })[TAG];
+
 /** The colours a style gives a text, before any animation of them. */
 export interface LetterColours {
   readonly colour: Colour;
@@ -101,6 +117,8 @@ export function outlineByTheme(
   onChip: boolean,
 ): void {
   const group = groupOf(ownColours, frame.gradient !== undefined);
+  const kept = onChip || (frame.plate !== undefined && isSeen(frame.plate));
+  if (theme.get(TAG_LETTERS) === true) Object.assign(frame, { [TAG]: { group, kept } });
   const share = theme.get(`theme.outline.${group}`);
   const chosen = theme.get(`theme.outlineColour.${group}`) ?? null;
   const own = frame.outline;
@@ -109,7 +127,7 @@ export function outlineByTheme(
     delete frame.outline;
     return;
   }
-  if (onChip || (frame.plate !== undefined && isSeen(frame.plate))) return;
+  if (kept) return;
   if (share === undefined) {
     frame.outline = { width: own!.width, colour: { ...(chosen as Colour), a: own!.colour.a } };
   } else {
