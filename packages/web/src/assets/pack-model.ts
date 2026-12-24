@@ -5,6 +5,7 @@
  */
 
 import { PROJECT_ARCHIVE_LIMITS, packingBlock, packingBlockText } from '@ord/core';
+import type { ProjectExportPlan } from '@ord/core';
 import { formatBytes } from '../text-format.ts';
 
 /**
@@ -57,18 +58,41 @@ export function replayBlock(bytes: number): string | null {
 /** What the row of a project's kept website data says of it. */
 export const WEBSITE_NOTE = 'Names, scores and avatars of the players on the leaderboards';
 
-/** Why the website data cannot be ticked; null when it can. */
-export function websiteBlock(pictureBytes: number): string | null {
-  return pictureBytes > PROJECT_ARCHIVE_LIMITS.websiteBytes
-    ? `Over ${formatBytes(PROJECT_ARCHIVE_LIMITS.websiteBytes)} of website pictures: too large to pack`
-    : null;
+/** The kept website pictures of one project, as an export plan tells them. */
+type WebsitePictures = Pick<
+  NonNullable<ProjectExportPlan['website']>,
+  'pictureBytes' | 'picturePixels'
+>;
+
+/** The bound of a project file the pictures are over, as a sentence says it; null when none. */
+function websiteOver({ pictureBytes, picturePixels }: WebsitePictures): string | null {
+  const { websiteBytes, websitePixels } = PROJECT_ARCHIVE_LIMITS;
+  if (pictureBytes > websiteBytes) return formatBytes(websiteBytes);
+  return picturePixels > websitePixels ? `${websitePixels / 1_000_000} million pixels` : null;
 }
 
-/** What is said of the projects whose website data is too large to pack; null when none is. */
-export function websiteLeftText(names: readonly string[]): string | null {
-  if (names.length === 0) return null;
-  const limit = formatBytes(PROJECT_ARCHIVE_LIMITS.websiteBytes);
-  return `Over ${limit} of website pictures, so no website data is packed for: ${listNames(names)}.`;
+/** Why the website data cannot be ticked; null when it can. */
+export function websiteBlock(website: WebsitePictures): string | null {
+  const over = websiteOver(website);
+  return over === null ? null : `Over ${over} of website pictures: too large to pack`;
+}
+
+/** What is said of those of `projects` whose website data is too large to pack; null when none is. */
+export function websiteLeftText(
+  projects: readonly (WebsitePictures & { readonly name: string })[],
+): string | null {
+  const left = new Map<string, string[]>();
+  for (const project of projects) {
+    const over = websiteOver(project);
+    if (over !== null) left.set(over, [...(left.get(over) ?? []), project.name]);
+  }
+  if (left.size === 0) return null;
+  return [...left]
+    .map(
+      ([over, names]) =>
+        `Over ${over} of website pictures, so no website data is packed for: ${listNames(names)}.`,
+    )
+    .join(' ');
 }
 
 /** Why the beatmap set cannot be ticked; null when it can. */

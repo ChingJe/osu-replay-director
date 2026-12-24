@@ -51,7 +51,7 @@ import {
   streamEntryToFile,
   utf8Strict,
 } from '../fs/zip.ts';
-import { readWebsitePicture } from './website-archive.ts';
+import { readWebsitePictures } from './website-archive.ts';
 
 const MISSING = 'That project file was not found.';
 
@@ -171,12 +171,7 @@ export async function readProjectArchive(
         targets.beatmapSet,
       );
     }
-    for (const picture of archive.website ?? []) {
-      const entry = byName.get(websiteEntryName(picture));
-      if (entry !== undefined) {
-        await readWebsitePicture(zip, entry, picture, targets.website, refused);
-      }
-    }
+    await readWebsitePictures(zip, byName, archive.website ?? [], targets.website, refused);
     return archive;
   } catch (error) {
     if (error instanceof OrdError) throw error;

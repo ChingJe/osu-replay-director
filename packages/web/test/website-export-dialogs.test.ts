@@ -18,9 +18,9 @@ const ticked = (element: FakeElement) => element as FakeElement & { checked: boo
 
 const HAD_AT = new Date(2026, 11, 22, 12).getTime();
 
-const keeping = (bytes: number, pictureBytes = bytes): ProjectExportPlan => ({
+const keeping = (bytes: number, pictureBytes = bytes, picturePixels = 0): ProjectExportPlan => ({
   ...PLAN,
-  website: { fetchedAt: HAD_AT, bytes, pictureBytes },
+  website: { fetchedAt: HAD_AT, bytes, pictureBytes, picturePixels },
 });
 
 async function openOne(plan: ProjectExportPlan) {
@@ -74,6 +74,23 @@ describe('the export dialog of one project', () => {
     expect(one.row().textContent).toContain('Over 300 MB of website pictures: too large to pack');
     expect(await one.sent()).toMatchObject({ website: false });
   });
+
+  it('cannot tick it with more than 400 million pixels of pictures, and says why', async () => {
+    const one = await openOne(keeping(2 * MB, MB, 400_000_001));
+    expect(one.box().disabled).toBe(true);
+    expect(one.box().checked).toBe(false);
+    expect(one.row().textContent).toContain(
+      'Over 400 million pixels of website pictures: too large to pack',
+    );
+    expect(one.total()).toBe('Total: 100 bytes (and the project)');
+    expect(await one.sent()).toMatchObject({ website: false });
+  });
+
+  it('can tick it with exactly 400 million pixels', async () => {
+    const one = await openOne(keeping(2 * MB, MB, 400_000_000));
+    expect(one.box().disabled).toBe(false);
+    expect(await one.sent()).toMatchObject({ website: true });
+  });
 });
 
 const DIALOG = 'export-projects';
@@ -125,6 +142,21 @@ describe('the export dialog of several projects', () => {
     const several = await openSeveral({ a2: keeping(302 * MB, 301 * MB), b1: keeping(MB) });
     expect(several.text()).toContain(
       'Over 300 MB of website pictures, so no website data is packed for: Cut a2.',
+    );
+    expect(await several.packs()).toEqual({ a1: false, a2: false, a3: false, b1: true });
+  });
+
+  it('names the projects over each bound apart', async () => {
+    const several = await openSeveral({
+      a1: keeping(302 * MB, 301 * MB),
+      a2: keeping(MB, MB, 400_000_001),
+      b1: keeping(MB),
+    });
+    expect(several.text()).toContain(
+      'Over 300 MB of website pictures, so no website data is packed for: Cut a1.',
+    );
+    expect(several.text()).toContain(
+      'Over 400 million pixels of website pictures, so no website data is packed for: Cut a2.',
     );
     expect(await several.packs()).toEqual({ a1: false, a2: false, a3: false, b1: true });
   });

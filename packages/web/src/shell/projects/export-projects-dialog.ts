@@ -36,8 +36,7 @@ function packOf(plan: ProjectExportPlan, taken: Taken): ProjectPack {
       taken.beatmapSets &&
       plan.beatmapSet !== null &&
       beatmapSetBlock(plan.beatmapSet.bytes) === null,
-    website:
-      taken.website && plan.website !== null && websiteBlock(plan.website.pictureBytes) === null,
+    website: taken.website && plan.website !== null && websiteBlock(plan.website) === null,
   };
 }
 
@@ -185,13 +184,13 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
       if (websiteRow.parentElement === null) takeAlong.append(websiteRow);
     }
     for (const box of boxes) box.draw();
-    const tooMany = taken.website
-      ? projects.filter((project) => {
+    const chosen = taken.website
+      ? projects.flatMap((project) => {
           const website = plans.get(project.id)?.website;
-          return website != null && websiteBlock(website.pictureBytes) !== null;
+          return website == null ? [] : [{ ...website, name: nameOfProject(project) }];
         })
       : [];
-    const left = websiteLeftText(tooMany.map(nameOfProject));
+    const left = websiteLeftText(chosen);
     websiteLeft.textContent = left ?? '';
     websiteLeft.hidden = left === null;
     const bytes = [...plans.values()].reduce((sum, plan) => sum + bytesOf(plan, taken), 0);

@@ -1,7 +1,7 @@
 /** The website data a project keeps and its pictures, as a `.ordproject` file takes them along. */
 
 import { writeFile } from 'node:fs/promises';
-import { PROJECT_ARCHIVE_LIMITS, readKeptWebsite } from '@ord/core';
+import { PROJECT_ARCHIVE_LIMITS, readKeptWebsite, statedSize, websiteEntryName } from '@ord/core';
 import type { ArchivedPicture, KeptWebsite, ProjectExportPlan } from '@ord/core';
 import type yauzl from 'yauzl';
 import { checkImage } from '../assets/image-check.ts';
@@ -40,22 +40,33 @@ export function namedPictures(project: unknown, pictures: readonly PictureFile[]
   return pictures.filter((picture) => named.has(picture.sha256));
 }
 
-/** The pictures of `kept` the library still has whole, and how many of them it has not. */
+/** The size in pixels of a picture, as its header states it; 0 when it cannot be read. */
+function pixelsOf(bytes: Uint8Array): number {
+  const size = statedSize(bytes);
+  return size === null ? 0 : size.width * size.height;
+}
+
+/**
+ * The pictures of `kept` the library still has whole, their sizes in pixels added up, and how many
+ * of them it has not.
+ */
 export async function keptPictureFiles(
   kept: KeptWebsite,
   pictures: Pick<WebsitePictures, 'bytes'>,
-): Promise<{ found: PictureFile[]; lost: number }> {
+): Promise<{ found: PictureFile[]; pixels: number; lost: number }> {
   const found: PictureFile[] = [];
+  let pixels = 0;
   let lost = 0;
   for (const sha256 of pictureHashes(kept)) {
     const picture = await pictures.bytes(sha256);
     if (picture === null) lost++;
     else {
       const { type, file, bytes } = picture;
+      pixels += pixelsOf(bytes);
       found.push({ sha256, type, bytes: bytes.length, file });
     }
   }
-  return { found, lost };
+  return { found, pixels, lost };
 }
 
 export function picturesSize(pictures: readonly ArchivedPicture[]): number {
@@ -67,7 +78,8 @@ export async function websitePlan(
   kept: KeptWebsite,
   pictures: Pick<WebsitePictures, 'bytes'>,
 ): Promise<NonNullable<ProjectExportPlan['website']>> {
-  const pictureBytes = picturesSize((await keptPictureFiles(kept, pictures)).found);
+  const { found, pixels } = await keptPictureFiles(kept, pictures);
+  const pictureBytes = picturesSize(found);
   const had = [kept.beatmap, kept.player, kept.topPlays, ...kept.boards].flatMap((part) =>
     part === undefined ? [] : [part.fetchedAt],
   );
@@ -75,37 +87,47 @@ export async function websitePlan(
     fetchedAt: had.length === 0 ? null : Math.min(...had),
     bytes: Buffer.byteLength(JSON.stringify(kept)) + pictureBytes,
     pictureBytes,
+    picturePixels: pixels,
   };
 }
 
 /**
- * Reads the website picture `picture` of an archive into the new file `place` gives (null: only
- * checks it). One with other bytes than its hash names is left out; one that is otherwise not
- * what the list says refuses the archive.
+ * Reads the website pictures `listed` that the archive has into the new files `place` gives (null:
+ * only checks them). One with other bytes than its hash names is left out; one that is otherwise
+ * not what the list says, or more pixels in all than a file may hold, refuses the archive.
  */
-export async function readWebsitePicture(
+export async function readWebsitePictures(
   zip: yauzl.ZipFile,
-  entry: yauzl.Entry,
-  picture: ArchivedPicture,
+  byName: ReadonlyMap<string, yauzl.Entry>,
+  listed: readonly ArchivedPicture[],
   place: (picture: ArchivedPicture) => string | null,
   refused: Refuse,
 ): Promise<void> {
-  const chunks: Buffer[] = [];
-  const limit = PROJECT_ARCHIVE_LIMITS.websitePictureBytes;
-  const streamed = await streamEntry(zip, entry, limit, null, chunks, refused);
-  if (streamed.sha256 !== picture.sha256) return;
-  if (streamed.length !== picture.bytes) {
-    throw refused('a website picture is not the size listed');
-  }
-  const bytes = Buffer.concat(chunks, streamed.length);
-  try {
-    if ((await checkImage(bytes)).type !== picture.type) {
-      throw new OrdError('UNSUPPORTED_TYPE', `It is not a ${picture.type} file.`);
+  const { websitePictureBytes, websitePixels } = PROJECT_ARCHIVE_LIMITS;
+  let pixels = 0;
+  for (const picture of listed) {
+    const entry = byName.get(websiteEntryName(picture));
+    if (entry === undefined) continue;
+    const chunks: Buffer[] = [];
+    const streamed = await streamEntry(zip, entry, websitePictureBytes, null, chunks, refused);
+    if (streamed.sha256 !== picture.sha256) continue;
+    if (streamed.length !== picture.bytes) {
+      throw refused('a website picture is not the size listed');
     }
-  } catch (error) {
-    if (!(error instanceof OrdError)) throw error;
-    throw refused(`a website picture cannot be used (${error.message.replace(/\.$/, '')})`);
+    const bytes = Buffer.concat(chunks, streamed.length);
+    pixels += pixelsOf(bytes);
+    if (pixels > websitePixels) {
+      throw refused('its website pictures have more pixels than they may');
+    }
+    try {
+      if ((await checkImage(bytes)).type !== picture.type) {
+        throw new OrdError('UNSUPPORTED_TYPE', `It is not a ${picture.type} file.`);
+      }
+    } catch (error) {
+      if (!(error instanceof OrdError)) throw error;
+      throw refused(`a website picture cannot be used (${error.message.replace(/\.$/, '')})`);
+    }
+    const target = place(picture);
+    if (target !== null) await writeFile(target, bytes, { flag: 'wx' });
   }
-  const target = place(picture);
-  if (target !== null) await writeFile(target, bytes, { flag: 'wx' });
 }

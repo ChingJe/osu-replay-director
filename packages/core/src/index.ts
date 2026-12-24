@@ -607,6 +607,7 @@ export {
 } from './images/image-info.ts';
 export type { ImageInfo, ImageType } from './images/image-info.ts';
 export { imageSizeProblem, probeImage, readImage } from './images/probe.ts';
+export { statedSize } from './images/header-size.ts';
 export { pngScanlines, readPng } from './images/png.ts';
 export { VIDEO_TYPES, VideoProblem } from './media/video-info.ts';
 export { inspectMedia } from './media/inspect.ts';

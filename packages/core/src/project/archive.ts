@@ -68,6 +68,8 @@ export const PROJECT_ARCHIVE_LIMITS = Object.freeze({
   /** One website picture, and all of them, bytes. */
   websitePictureBytes: websitePictureMaxBytes('cover'),
   websiteBytes: 300 * 1024 * 1024,
+  /** The sizes in pixels of all the website pictures, added up: what checking them costs. */
+  websitePixels: 400_000_000,
 });
 
 /** The profile pictures and the other pictures of one project's website data. */

@@ -248,6 +248,8 @@ export interface ProjectExportPlan {
     /** Its size with its pictures, and that of the pictures alone. */
     bytes: number;
     pictureBytes: number;
+    /** The sizes in pixels of its pictures, added up. */
+    picturePixels: number;
   } | null;
 }
 

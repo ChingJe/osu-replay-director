@@ -5,12 +5,13 @@
 import { existsSync } from 'node:fs';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { deflateSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PROJECT_ARCHIVE_LIMITS, newProjectId, websiteEntryName } from '@ord/core';
 import type { ArchivedPicture, KeptWebsite, ProjectMeta, ProjectPack } from '@ord/core';
 import type { ZipEntry } from '../../../test-support/archives.ts';
 import { sha256Hex } from '../../../test-support/hashes.ts';
-import { solidPng } from '../../../test-support/images.ts';
+import { pngChunk, solidPng } from '../../../test-support/images.ts';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import {
@@ -90,6 +91,29 @@ const entryOf = (picture: ArchivedPicture, data: Uint8Array): ZipEntry => ({
 });
 
 const AUTO = `auto:${'a'.repeat(32)}`;
+
+/** A one-bit PNG of the size given, told from others by `mark`. */
+function flatPng(width: number, height: number, mark: number, pixels?: Uint8Array): Buffer {
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header[8] = 1;
+  const rows = Buffer.alloc((1 + Math.ceil(width / 8)) * height);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk('IHDR', header),
+    pngChunk('tEXt', Buffer.from(`mark\0${mark}`)),
+    pngChunk('IDAT', pixels ?? deflateSync(rows)),
+    pngChunk('IEND', new Uint8Array()),
+  ]);
+}
+
+/** `count` pictures of 40 million pixels each, the most one picture may have. */
+const large = (count: number): Buffer[] =>
+  Array.from({ length: count }, (_, index) => flatPng(8000, 5000, index));
+
+const avatarsOf = (pictures: readonly Uint8Array[]) =>
+  pictures.map((bytes, index) => ({ userId: index + 1, sha256: sha256Hex(bytes) }));
 
 /** A file of a project that keeps `website`, listing `pictures` and holding `entries`. */
 function fileWith(
@@ -289,6 +313,31 @@ describe('the pictures of the website data a project file brings', () => {
     expect(await namesIn(picturesOf('b'))).toEqual([]);
   });
 
+  it('are taken up to 400 million pixels in one file, and no more', async () => {
+    const b = await start('b');
+    const fileOf = (pictures: readonly Uint8Array[]) => {
+      const list = pictures.map((bytes) => listed(bytes));
+      return fileWith(
+        list,
+        pictures.map((bytes, index) => entryOf(list[index]!, bytes)),
+        { boards: [], avatars: avatarsOf(pictures), pictures: [] },
+      );
+    };
+    await b.projects.previewImport(await fileOn(fileOf(large(10))));
+
+    // The picture over the bound is refused for its size before its pixels are looked at.
+    const over = [...large(10), flatPng(8000, 5000, 10, Buffer.from('not inflated'))];
+    const bytes = fileOf(over);
+    const file = await fileOn(bytes);
+    const refusal = {
+      code: 'INVALID_ARCHIVE',
+      message: expect.stringMatching(/more pixels than they may/),
+    };
+    await expect(b.projects.previewImport(file)).rejects.toMatchObject(refusal);
+    await expect(b.projects.import(file, sha256Hex(bytes))).rejects.toMatchObject(refusal);
+    expect(await namesIn(picturesOf('b'))).toEqual([]);
+  });
+
   it('are taken back when the asset files cannot be kept', async () => {
     const b = await start('b');
     const logo = solidPng(4, 4, [9, 9, 9, 255]);
@@ -416,6 +465,7 @@ describe('what an export tells of the website data a project keeps', () => {
       fetchedAt: 1_600_000_000_000,
       bytes: Buffer.byteLength(JSON.stringify(ROWS)) + pictureBytes,
       pictureBytes,
+      picturePixels: 2 * 4 * 4,
     });
   });
 
@@ -519,6 +569,30 @@ describe('the website data in an exported project', () => {
     expect(none.project).toEqual({ ...OWN, website: ROWS });
   });
 
+  it('is refused with more than 400 million pixels of pictures, and nothing is written', async () => {
+    const pictures = large(11);
+    const kept = (count: number) => ({
+      boards: [],
+      avatars: avatarsOf(pictures.slice(0, count)),
+      pictures: [],
+    });
+    const { computer, id } = await keeping(kept(11));
+    for (const bytes of pictures) {
+      await writeFile(path.join(picturesOf('a'), `${sha256Hex(bytes)}.png`), bytes);
+    }
+    expect((await computer.projects.exportPlan(id)).website!.picturePixels).toBe(440_000_000);
+    await expect(computer.projects.exportFile(id, pack(true), out())).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message:
+        'The website pictures have more pixels than a project file may hold; export without the website data.',
+    });
+    expect(existsSync(out())).toBe(false);
+
+    await computer.projects.save(id, META, { ...OWN, website: kept(10) }, false);
+    await computer.projects.exportFile(id, pack(true), out());
+    expect((await projectJson(out())).website).toHaveLength(10);
+  });
+
   it('is refused with more than 300 MB of pictures, and nothing is written', async () => {
     const avatars = Array.from({ length: 76 }, (_, index) => ({
       userId: index + 1,
@@ -527,7 +601,7 @@ describe('the website data in an exported project', () => {
     const { computer, id } = await keeping({ ...KEPT, avatars, pictures: [] });
     vi.spyOn(computer.websitePictures, 'bytes').mockResolvedValue({
       type: 'png',
-      bytes: { length: 4 * 1024 * 1024 } as Uint8Array,
+      bytes: Buffer.alloc(4 * 1024 * 1024),
       file: path.join(picturesOf('a'), `${FACE_SHA}.png`),
     });
     expect((await computer.projects.exportPlan(id)).website!.pictureBytes).toBe(304 * 1024 * 1024);

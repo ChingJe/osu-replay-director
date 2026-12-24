@@ -115,7 +115,7 @@ function openExportProjectDialog(
     setOn = setBox.checked;
     changed();
   });
-  let websiteOn = plan.website !== null && websiteBlock(plan.website.pictureBytes) === null;
+  let websiteOn = plan.website !== null && websiteBlock(plan.website) === null;
   const websiteBox = el('input', { attrs: { type: 'checkbox', 'data-pack-website': '' } });
   websiteBox.addEventListener('change', () => {
     websiteOn = websiteBox.checked;
@@ -166,12 +166,13 @@ function openExportProjectDialog(
       others.push(node);
     }
     if (plan.website !== null) {
-      const { fetchedAt, bytes, pictureBytes } = plan.website;
+      const website = plan.website;
+      const { fetchedAt, bytes } = website;
       const name = fetchedAt === null ? 'Website data' : `Website data of ${websiteDay(fetchedAt)}`;
       const node = row(websiteBox, name, bytes, WEBSITE_NOTE);
       const note = node.querySelector<HTMLElement>('[data-pack-note]')!;
       redraw.push(() => {
-        const block = websiteBlock(pictureBytes);
+        const block = websiteBlock(website);
         websiteBox.checked = websiteOn;
         websiteBox.disabled = block !== null;
         node.classList.toggle('is-blocked', block !== null);

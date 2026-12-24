@@ -222,11 +222,20 @@ export class ProjectTransfer {
     website: { kept: KeptWebsite; project: unknown },
     notices: string[],
   ): Promise<{ project: unknown; pictures: PictureFile[] }> {
-    const { found, lost } = await keptPictureFiles(website.kept, this.#options.websitePictures);
+    const { found, pixels, lost } = await keptPictureFiles(
+      website.kept,
+      this.#options.websitePictures,
+    );
     if (picturesSize(found) > PROJECT_ARCHIVE_LIMITS.websiteBytes) {
       throw new OrdError(
         'BAD_REQUEST',
         'The website pictures are larger than a project file may hold; export without the website data.',
+      );
+    }
+    if (pixels > PROJECT_ARCHIVE_LIMITS.websitePixels) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'The website pictures have more pixels than a project file may hold; export without the website data.',
       );
     }
     if (lost > 0) {
