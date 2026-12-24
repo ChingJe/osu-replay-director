@@ -122,8 +122,8 @@ names and scores in it, and a project file takes it along unless you say otherwi
 A yellow mark under a clip's name says that something is missing which is no fault: rest the pointer
 on it, or reach it with Tab, to read what. **No osu! website data** means that the clip shows values
 only the website has; **Set up…** opens the settings where you connect the osu! API, and **Retry**
-asks again when the website could not be reached. **Don't show again**, behind the **NO WEBSITE DATA** mark over the
-picture, hides both on this computer while the API is not set up, and
+asks again when the website could not be reached. **Don't show again**, behind the **NO WEBSITE DATA** mark above the
+preview, hides both on this computer while the API is not set up, and
 [a setting](/guide/settings#osu-api) brings them back.
 
 A skin can be out of reach for a while: its osu! folder is off in **Settings → osu! folders**, on a
