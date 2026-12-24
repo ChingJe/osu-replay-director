@@ -60,9 +60,7 @@ const button = (): FakeElement => FakeElement.body.querySelector('[data-studio="
 
 async function open(): Promise<void> {
   button().click();
-  await vi.waitFor(() =>
-    expect(list()!.querySelector('.player-fill__row')).not.toBeNull(),
-  );
+  await vi.waitFor(() => expect(list()!.querySelector('.player-fill__row')).not.toBeNull());
 }
 
 describe('the player list over selections', () => {
