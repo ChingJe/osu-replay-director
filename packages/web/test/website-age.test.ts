@@ -96,6 +96,8 @@ let wanted: BoardQuery[];
 /** The page's reads on `channel` are answered only once `release` is called. */
 let held: { channel: string; answered: Promise<void> } | null;
 let release: () => void;
+/** Told of each answer the page has had. */
+let answered: (channel: string) => void;
 const toast = vi.fn();
 
 beforeEach(async () => {
@@ -104,13 +106,16 @@ beforeEach(async () => {
   serve(app);
   wanted = [HD];
   held = null;
+  answered = () => {};
   toast.mockReset();
   vi.spyOn(Date, 'now').mockImplementation(app.clock.now);
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   const bridge = bridgeTo(app);
   const invoke = async (channel: string, request: never) => {
     if (held?.channel === channel) await held.answered;
-    return (bridge.invoke as (c: string, r: never) => unknown)(channel, request);
+    const told = await (bridge.invoke as (c: string, r: never) => unknown)(channel, request);
+    answered(channel);
+    return told;
   };
   vi.stubGlobal('window', { ord: { invoke, on: () => () => {} } as unknown as OrdBridge });
 });
@@ -344,5 +349,76 @@ describe('a play looked at after the lifetimes of its answers', () => {
       value: { userId: USER_ID },
       fetchedAt: app.clock.time,
     });
+  });
+});
+
+describe('Update now while the clock moves', () => {
+  /** The clock moves by `step` once the page has its first answer on `channel`. */
+  function moveClock(channel: string, step: number): void {
+    let moved = false;
+    answered = (on) => {
+      if (on !== channel || moved) return;
+      moved = true;
+      app.clock.time += step;
+    };
+  }
+
+  const datesOf = (kept: KeptWebsite) => [
+    kept.beatmap?.fetchedAt,
+    kept.player?.fetchedAt,
+    kept.topPlays?.fetchedAt,
+    ...kept.boards.map((board) => board.fetchedAt),
+  ];
+
+  /** A project with data of `at`, ten minutes before the update that is about to be made. */
+  async function old() {
+    const { opened, at } = await open();
+    await keep(opened);
+    app.clock.time += 10 * MINUTE;
+    return { opened, at };
+  }
+
+  async function update(opened: Studio): Promise<KeptWebsite> {
+    opened.keeper.update();
+    await idle(opened);
+    // What `grow` adds after an update comes in its own time.
+    await quietFor(100);
+    expect(toast).toHaveBeenCalledWith('Website data updated.', 'success');
+    return opened.state.committed.website!;
+  }
+
+  it.each([
+    ['is put back a second in the middle', 'osuApi.user', -1000],
+    ['is put back a second after the last answer', 'osuApi.leaderboard', -1000],
+    ['has two hours of sleep in the middle', 'osuApi.user', 120 * MINUTE],
+  ])('takes every part it was answered when the clock %s', async (_how, channel, step) => {
+    const { opened, at } = await old();
+    const sent = app.website.apiRequests().length;
+    moveClock(channel, step);
+    const dates = datesOf(await update(opened));
+    expect(dates).toHaveLength(4);
+    for (const date of dates) expect(date).toBeGreaterThan(at + 5 * MINUTE);
+    // Nothing was left out to be asked for once more.
+    expect(app.website.apiRequests()).toHaveLength(sent + 4);
+  });
+
+  it('takes the word that the website no longer has the beatmap, and no board of before', async () => {
+    const { opened, at } = await old();
+    app.website.on(ROUTES.beatmap, { status: 404, json: { error: null } });
+    moveClock('osuApi.user', -1000);
+    const kept = await update(opened);
+    expect(kept.beatmap).toMatchObject({ value: null });
+    expect(kept.beatmap!.fetchedAt).toBeGreaterThan(at + 5 * MINUTE);
+    expect(kept.boards).toEqual([]);
+  });
+
+  it('takes the word that the website no longer has the player', async () => {
+    const { opened, at } = await old();
+    app.website.on(ROUTES.player, { status: 404, json: { error: null } });
+    moveClock('osuApi.user', -1000);
+    const kept = await update(opened);
+    expect(kept.player).toMatchObject({ value: null });
+    expect(kept.player!.fetchedAt).toBeGreaterThan(at + 5 * MINUTE);
+    expect(kept.topPlays).toBeUndefined();
   });
 });

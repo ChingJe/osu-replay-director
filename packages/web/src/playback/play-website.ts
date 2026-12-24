@@ -177,6 +177,8 @@ export class PlayWebsite {
 
   private isCurrent(key: string, told: Told): boolean {
     if ('state' in told) return false;
+    // An update takes all it was answered, however the clock moves before the last of it.
+    if (this.terms.group !== undefined) return true;
     const kind = channelOf(key).slice('osuApi.'.length) as ApiAnswerKind;
     const { value, fetchedAt } = told;
     return isAnswerCurrent(kind, value, fetchedAt, this.date(), loadPrefs().apiRefreshMs);
