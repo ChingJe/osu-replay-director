@@ -52,6 +52,10 @@ describe('what a clip draws of the website', () => {
     expect(sections([board])).toContain('board');
     expect(sections([board], 'local')).toContain('localBoard');
     expect(sections([board], 'local')).not.toContain('board');
+    // What the user chose stays as it is once the API is set up: nothing to say.
+    const chosen = { ...board, options: { ...board.options, scoresFrom: 'local' } };
+    expect(sections([chosen], 'local')).toEqual([]);
+    expect(sections([chosen, board], 'local')).toEqual(['localBoard']);
     const both = { ...board, options: { ...board.options, scoresFrom: 'both' } };
     expect(sections([both], 'local')).toContain('board');
   });

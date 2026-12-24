@@ -1,6 +1,6 @@
 /** What a panel says of its clips under their name: what they lack, that a play has no mods. */
 
-import { boardQueryOf, scoresFromOf, sourcedQuery } from '@ord/core';
+import { boardQueryOf, sourcedQuery } from '@ord/core';
 import type { VideoClip } from '@ord/core/edit';
 import type { SectionNeeds } from '../../project/website-hint.ts';
 import {
@@ -30,15 +30,15 @@ export function clipWebsiteNeeds(
   const styles = currentStyles();
   const queries = clips
     .filter((clip) => drawsBoard(styles, clip) && dataOffTip([clip], sceneData) === null)
-    .map((clip) => ({
-      leaderboard: clip.kind === 'element' && clip.type === 'leaderboard',
-      query: sourcedQuery(boardQueryOf(styles, ownerOf(clip)), unsetScoresFrom),
-    }));
-  const local = queries.some(
-    ({ leaderboard, query }) => leaderboard && scoresFromOf(query) === 'local',
-  );
+    .map((clip) => boardQueryOf(styles, ownerOf(clip)));
+  // Local replays the user chose stay once the API is set up: there is nothing to say of them.
+  const local =
+    unsetScoresFrom === 'local' && queries.some(({ scoresFrom }) => scoresFrom === 'unset');
   const needs: SectionNeeds[] = [
-    { section: 'board', needs: boardNeeds(queries.map(({ query }) => query)) },
+    {
+      section: 'board',
+      needs: boardNeeds(queries.map((query) => sourcedQuery(query, unsetScoresFrom))),
+    },
     { section: 'player', needs: playerNeeds(styles, clips) },
     {
       section: 'beatmap',

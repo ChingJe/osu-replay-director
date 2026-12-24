@@ -103,7 +103,7 @@ export function websiteDay(ms: number): string {
 
 export type WebsiteSection = 'player' | 'beatmap' | 'board' | 'localBoard' | 'project' | 'youtube';
 
-/** What a place of the project draws of one kind; `localBoard` is a leaderboard of local replays. */
+/** What a place of the project draws of one kind; `localBoard` is a leaderboard that lists local replays for want of the osu! API. */
 export interface SectionNeeds {
   readonly section: WebsiteSection;
   readonly needs: WebsiteNeeds;
