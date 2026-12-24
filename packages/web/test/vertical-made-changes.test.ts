@@ -370,13 +370,23 @@ const CHANGES: readonly (readonly [string, Change])[] = [
     'the thumbnail’s theme',
     ({ thumbnail }) => void Object.assign(thumbnail.theme, { accent: '#010203' }),
   ],
-  ['the YouTube title', ({ youtube }) => void (youtube.title += '!')],
+  [
+    'the YouTube title',
+    ({ youtube }) => {
+      youtube.title += '!';
+    },
+  ],
   ['the cursor’s style', (_, { auto }) => void Object.assign(auto.cursor, { style: 'lazer' })],
   [
     'an option of the cursor',
     (_, { auto }) => void Object.assign(auto.cursor, { seed: auto.cursor.seed + 1 }),
   ],
-  ['the frame rate', (_, prefs) => void (video(prefs).fps = 30)],
+  [
+    'the frame rate',
+    (_, prefs) => {
+      video(prefs).fps = 30;
+    },
+  ],
   [
     'an option of the encoder',
     (_, prefs) => void Object.assign(video(prefs).encoder, { speed: 'slow' }),
@@ -385,7 +395,14 @@ const CHANGES: readonly (readonly [string, Change])[] = [
     'the motion blur shutter',
     (_, prefs) => void Object.assign(video(prefs).motionBlur, { shutter: 0.5 }),
   ],
-  ['the file name', (_, prefs) => void (prefs.export.output.fileNameTemplate += '!')],
+  [
+    'the file name',
+    (_, prefs) => {
+      Object.assign(prefs.export.output, {
+        fileNameTemplate: `${prefs.export.output.fileNameTemplate}!`,
+      });
+    },
+  ],
 ];
 
 describe('any one thing changed after a version is made in a saved preset', () => {
