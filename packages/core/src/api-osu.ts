@@ -91,6 +91,8 @@ export interface ReadTerms {
    * counts as not reached. Absent: until it answers or asking it has failed.
    */
   withinMs?: number | undefined;
+  /** Whether the website is asked even where a fresh answer is kept; false when absent. */
+  refresh?: boolean | undefined;
 }
 
 export const MAX_READ_WITHIN_MS = 120_000;

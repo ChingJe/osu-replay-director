@@ -28,14 +28,15 @@ const MAX_PICTURE_URL_LENGTH = 2048;
 function hasReadKeys(
   value: unknown,
   keys: readonly string[],
-  terms: readonly (keyof ReadTerms)[] = ['allowExpired', 'withinMs'],
+  terms: readonly (keyof ReadTerms)[] = ['allowExpired', 'withinMs', 'refresh'],
 ): value is Record<string, unknown> {
   if (!isPlainObject(value)) return false;
   const said = terms.filter((term) => Object.hasOwn(value, term));
   return (
     hasExactKeys(value, [...keys, ...said]) &&
     (!said.includes('allowExpired') || typeof value.allowExpired === 'boolean') &&
-    (!said.includes('withinMs') || isIntegerIn(value.withinMs, 0, MAX_READ_WITHIN_MS))
+    (!said.includes('withinMs') || isIntegerIn(value.withinMs, 0, MAX_READ_WITHIN_MS)) &&
+    (!said.includes('refresh') || typeof value.refresh === 'boolean')
   );
 }
 

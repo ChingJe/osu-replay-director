@@ -286,6 +286,7 @@ describe('the other osuApi channels', () => {
     await handlers['osuApi.cachedLeaderboard']({ beatmapId: 2, mods: ['HD'], limit: 50 });
     await handlers['osuApi.user']({ userId: 3 });
     await handlers['osuApi.user']({ username: 'Made Up', allowExpired: true, withinMs: 9 });
+    await handlers['osuApi.user']({ userId: 3, refresh: true });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10 });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10, allowExpired: true });
     expect(await handlers['osuApi.pictures']({ urls: ['https://a.ppy.sh/3'] })).toEqual([
@@ -305,6 +306,7 @@ describe('the other osuApi channels', () => {
       ['cachedLeaderboard', 2, ['HD'], 50],
       ['user', { userId: 3 }, {}],
       ['user', { username: 'Made Up' }, { allowExpired: true, withinMs: 9 }],
+      ['user', { userId: 3 }, { refresh: true }],
       ['userBest', 3, 10, {}],
       ['userBest', 3, 10, { allowExpired: true }],
     ]);

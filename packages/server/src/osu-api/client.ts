@@ -651,13 +651,15 @@ export class OsuApiClient implements OsuApiService {
     kind: CacheKind,
     key: string,
     load: (dontStore: () => void) => Promise<T>,
+    refresh = false,
   ): Promise<OsuApiAnswer<T>> {
     await this.requireCredentials();
-    const id = `${kind}:${key}`;
+    // A question asked anew does not wait for one that may be answered from the cache.
+    const id = refresh ? `anew ${kind}:${key}` : `${kind}:${key}`;
     const running = this.pending.get(id);
     if (running !== undefined) return running as Promise<OsuApiAnswer<T>>;
     const promise = (async (): Promise<OsuApiAnswer<T>> => {
-      const entry = await this.cache.get<T>(kind, key).catch(() => null);
+      const entry = refresh ? null : await this.cache.get<T>(kind, key).catch(() => null);
       if (entry !== null) return { value: entry.value, fetchedAt: entry.storedAt, expired: null };
       let store = true;
       let value: T;
@@ -689,9 +691,9 @@ export class OsuApiClient implements OsuApiService {
     kind: CacheKind,
     key: string,
     load: () => Promise<T>,
-    { allowExpired = false, withinMs }: ReadTerms = {},
+    { allowExpired = false, withinMs, refresh = false }: ReadTerms = {},
   ): Promise<OsuApiAnswer<T>> {
-    const asked = this.cached(kind, key, load);
+    const asked = this.cached(kind, key, load, refresh);
     try {
       if (withinMs !== undefined && (await isOpenAfter(asked, withinMs, this.sleep))) {
         throw new OrdError('API_UNREACHABLE', 'The osu! website has not answered in time.');

@@ -124,6 +124,7 @@ const VALID: Record<string, unknown[]> = {
   'osuApi.userBest': [
     { userId: 2, limit: 100 },
     { userId: 2, limit: 100, allowExpired: true },
+    { userId: 2, limit: 100, refresh: true },
   ],
   'osuApi.pictures': [
     { urls: [] },
@@ -292,6 +293,7 @@ const INVALID: Record<string, unknown[]> = {
     { beatmapId: 1, mods: ['HD', 'HD'], limit: 50 },
     { beatmapId: -1, mods: [], limit: 50 },
     { beatmapId: 1, mods: [], limit: 50, allowExpired: 1 },
+    { beatmapId: 1, mods: [], limit: 50, refresh: 1 },
   ],
   'osuApi.cachedLeaderboard': [
     { beatmapId: 1, mods: [], limit: 0 },

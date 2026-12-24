@@ -29,8 +29,8 @@ export function createOsuApiHandlers(
       osuApi.leaderboard(beatmapId, mods, limit, terms),
     'osuApi.cachedLeaderboard': ({ beatmapId, mods, limit }) =>
       osuApi.cachedLeaderboard(beatmapId, mods, limit),
-    'osuApi.user': ({ allowExpired, withinMs, ...who }) =>
-      osuApi.user(who, { allowExpired, withinMs }),
+    'osuApi.user': ({ allowExpired, withinMs, refresh, ...who }) =>
+      osuApi.user(who, { allowExpired, withinMs, refresh }),
     'osuApi.userBest': ({ userId, limit, ...terms }) => osuApi.userBest(userId, limit, terms),
     'osuApi.pictures': ({ urls, withinMs }) => pictures.download(urls, withinMs),
     'osuApi.knownPlayers': () => knownPlayers.list(),
