@@ -517,6 +517,47 @@
 .studio-row--theme-off > :not(.studio-theme__label) {
   pointer-events: none;
 }
+/* The arrow hangs in the panel's margin, so that the name stays in line with the other rows. */
+.studio-outline__fold {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.studio-outline__fold .icon {
+  position: absolute;
+  /* The panel's margin is 2 px narrower than the icon, whose glyph leaves that much empty. */
+  right: calc(100% - 2px);
+  top: 50%;
+  translate: 0 -50%;
+  transition: rotate 0.12s;
+}
+.studio-outline__fold[aria-expanded='false'] .icon {
+  rotate: -90deg;
+}
+/* A group of letters has its own value: said by the arrow while the groups are folded. */
+.studio-outline__fold.is-inside .icon {
+  color: var(--color-accent-hover);
+  stroke-width: 3.5;
+}
+.studio-outline-pair {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.studio-outline-pair > .studio-num {
+  flex: 1;
+  min-width: 0;
+}
+.studio-outline-pair > .studio-swatch {
+  flex: none;
+}
 .studio-judgements {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 24px));

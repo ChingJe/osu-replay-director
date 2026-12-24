@@ -6,7 +6,7 @@
  */
 
 import { SCENE_KINDS } from '../scene-kinds.ts';
-import { EASINGS, FONT_IDS, FONT_ROLES, PLATES } from '../theme/theme.ts';
+import { EASINGS, FONT_IDS, FONT_ROLES, OUTLINE_GROUPS, PLATES } from '../theme/theme.ts';
 import { TRANSFORM_LIMITS } from '../edit/limits.ts';
 import { LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
 import {
@@ -33,6 +33,17 @@ function themeSchema(partial: boolean): Record<string, unknown> {
     ...(partial ? {} : { required: Object.keys(properties) }),
     properties: { ...properties, ...optional },
   });
+  const outlineWidth = { type: 'number', minimum: 0, maximum: 0.12 };
+  const group = {
+    type: 'object',
+    additionalProperties: false,
+    properties: { width: outlineWidth, colour },
+  };
+  const outlineGroups = {
+    type: 'object',
+    additionalProperties: false,
+    properties: Object.fromEntries(OUTLINE_GROUPS.map((name) => [name, group])),
+  };
   return object({
     baseId: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]{0,63}$' },
     accent: colour,
@@ -58,7 +69,7 @@ function themeSchema(partial: boolean): Record<string, unknown> {
         letterSpacing: { type: 'number', minimum: -0.1, maximum: 0.5 },
         uppercaseLabels: { type: 'boolean' },
       },
-      { outline: { type: 'number', minimum: 0, maximum: 0.12 }, outlineColour: colour },
+      { outline: outlineWidth, outlineColour: colour, outlineGroups },
     ),
     motion: object({
       enterMs: { type: 'number', minimum: 0, maximum: 3000 },

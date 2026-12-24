@@ -34,12 +34,9 @@ export interface ColourControlConfig {
   readonly disabled?: boolean;
   /** The colour may carry an opacity (`#rrggbbaa`); off: the colour is `#rrggbb`. */
   readonly opacity?: boolean;
-  /**
-   * With a null value: the value is not set rather than differing. The field says `label`, and the
-   * swatch shows `swatch` (null: there is no one colour to show).
-   */
-  readonly unset?: { readonly label: string; readonly swatch: string | null };
   onChange(colour: string): void;
+  /** The user emptied the field (for a colour that may be unset). */
+  onClear?(): void;
 }
 
 /** A swatch with the colour input over it, and a way to show another colour in both. */
@@ -57,7 +54,7 @@ export interface ColourSwatch {
  * written when the picker is closed with a choice (`change`), which is one step.
  */
 export function colourSwatch(config: ColourControlConfig, extraClass = ''): ColourSwatch {
-  const colour = config.value ?? config.unset?.swatch ?? null;
+  const colour = config.value;
   const shown = colour ?? '#808080';
   // The picker has the colour alone; the opacity is kept beside it.
   let opacity = config.opacity === true && shown.length === 9 ? shown.slice(7) : '';
@@ -104,7 +101,7 @@ export function colourControls(
       type: 'text',
       value: config.value ?? '',
       maxlength: opacity ? '9' : '7',
-      placeholder: config.value === null ? (config.unset?.label ?? 'Mixed') : '',
+      placeholder: config.value === null ? 'Mixed' : '',
       'aria-label': `${config.name} colour as text`,
       'data-field': fieldName,
       spellcheck: 'false',
@@ -114,8 +111,11 @@ export function colourControls(
   const done = whenDone(field, () => {
     const colour = hexColourOf(field.value, opacity);
     // Text that is no colour goes back to the colour on show.
-    if (colour === null) field.value = config.value ?? '';
-    else {
+    if (colour === null) {
+      const emptied = field.value.trim() === '';
+      field.value = config.value ?? '';
+      if (emptied) config.onClear?.();
+    } else {
       show(colour);
       keepOpacity(colour.length === 9 ? colour.slice(7) : '');
       field.value = colour;

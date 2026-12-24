@@ -15,7 +15,7 @@
 import { Container } from 'pixi.js';
 import {
   FrameScope,
-  colourOfHex,
+  roleColour,
   compilePack,
   evaluateFrame,
   paramValues,
@@ -70,7 +70,7 @@ export class PackRenderer {
   readonly manifest: Readonly<PackSource>['manifest'];
   private readonly view = new PackView();
   private readonly context: { measurer: PackTextMeasurer; resolution: number } & ViewContext;
-  private readonly root: { colour: NonNullable<ReturnType<typeof colourOfHex>> };
+  private readonly root: { colour: ReturnType<typeof roleColour> };
   private readonly pictures: PackRendererInit['pictures'];
   /** The frame as last drawn: what the lines of the pack's wrapping texts are read from. */
   private drawn: readonly FrameNode[] = [];
@@ -89,7 +89,7 @@ export class PackRenderer {
     this.scope.params = paramValues(pack.manifest, init.options, theme);
     this.scope.theme = themeValues(theme);
     this.scope.box = { width: pack.manifest.box.width, height: pack.manifest.box.height };
-    this.root = { colour: colourOfHex(theme.colours.text)! };
+    this.root = { colour: roleColour(theme, 'text') };
     this.context = {
       measurer: new PackTextMeasurer(theme, this.resources),
       picture: (ref) => this.pictureOf(ref),

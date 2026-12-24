@@ -38,7 +38,7 @@ import type { AssetRef } from '../../asset-refs.ts';
 import type { MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
 import type { ProjectMediaParams } from '../project-media.ts';
 import type { BuiltinThemeId, ComponentTheme } from '../../theme/theme.ts';
-import type { ThemeItemId, ThemeItemValue } from '../../theme/theme-items.ts';
+import type { ThemeItemId, ThemeItemValue, ThemeResetTarget } from '../../theme/theme-items.ts';
 import type { PlayfieldSeed } from '../playfield-look.ts';
 
 /** A clip's transform property. */
@@ -237,10 +237,11 @@ export type TimelineEdit =
   /**
    * Put one item (`item`), or the whole theme when none is given, of element, card and failure
    * clips back to the values of the built-in theme each clip's own `baseId` names. `judgements`
-   * puts the four judgement colours back together (the Inspector shows them in one row). A clip
-   * whose `baseId` names no built-in theme is refused.
+   * puts the four judgement colours back together (the Inspector shows them in one row), and the
+   * outline's rows take their groups along (see `themeResetItems`). A clip whose `baseId` names
+   * no built-in theme is refused.
    */
-  | { op: 'resetThemeItems'; clips: string[]; item?: ThemeItemId | 'judgements' }
+  | { op: 'resetThemeItems'; clips: string[]; item?: ThemeResetTarget }
   /**
    * Set fields of how playfield clips and failure effects draw the play (the skin, the cursor, the
    * 300s, what of the beatmap's look is ignored), each clip's own; the fields not named stay. A

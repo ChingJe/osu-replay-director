@@ -39,7 +39,7 @@ import { gradeColour } from '../grade-colors.ts';
 import { modIconRef } from '../style-packs/run/mod-icon-items.ts';
 import { colourOfHex, colourOfNumber } from '../style-packs/run/values.ts';
 import type { Item, Value } from '../style-packs/run/values.ts';
-import { fullBins } from './hit-bins-sample.ts';
+import { fullBins } from '../style-packs/hit-bins-sample.ts';
 
 /** Where a variant is drawn: the cards, the HUD sets, the thumbnail styles. */
 export type ExtremeSurface = 'card' | 'hud' | 'thumbnail';

@@ -72,7 +72,7 @@ describe('the changes of the Theme section', () => {
     expect(state.undoLabel).toBe('Theme of 3 clips');
     expect(now(state, ids).every((clip) => clip.theme.baseId === 'block')).toBe(true);
     themeEdits(state, now(state, ids)).set(item('text'), '#010203');
-    themeEdits(state, now(state, ids)).reset(item('text'));
+    themeEdits(state, now(state, ids)).reset('text');
     expect(state.undoLabel).toBe('Reset Theme text of 3 clips');
     expect(now(state, ids).map((clip) => clip.theme.colours.text)).toEqual(
       ids.map(() => BUILTIN_THEMES.block.colours.text),
@@ -114,7 +114,7 @@ describe('the changes of the Theme section', () => {
       now(state, [a!.id, b!.id]).map((clip) =>
         clip.id === b!.id ? { id: clip.id, theme: { ...clip.theme, baseId: 'mine' } } : clip,
       ),
-    ).reset(item('text'));
+    ).reset('text');
     const [after] = now(state, [a!.id]);
     expect(after!.theme.colours.text).toBe(
       BUILTIN_THEMES[a!.theme.baseId as 'classic'].colours.text,

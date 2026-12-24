@@ -18,8 +18,8 @@ import type { OptionValues } from '../styles/option-schema.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { statesOf, timeOf } from './card-states.ts';
 import type { CardState } from './card-states.ts';
+import { START_VALUES } from '../style-packs/sample-play.ts';
 import { PACK_STATES, appliesTo, stateInputs } from './hud-states.ts';
-import { emptyBins } from './hit-bins-sample.ts';
 import type { PackState } from './hud-states.ts';
 import type { LookRequest } from './look-request.ts';
 import { thumbnailInputs, thumbnailStates } from './thumbnail-states.ts';
@@ -39,49 +39,6 @@ export interface PreviewCase {
 /** How long a leaderboard row takes to pass another, ms: a swap this recent is still moving. */
 const FOLLOW_SWAP_MS = 300;
 
-/** The made-up values of a play that has just begun: nothing scored, nothing hit. */
-const START: PackState = {
-  name: 'start',
-  time: 0,
-  values: {
-    hp: 1,
-    progress: 0,
-    'progress.elapsed': 0,
-    score: 0,
-    accuracy: 1,
-    'accuracy.text': '100.00',
-    grade: 'SS',
-    combo: 0,
-    'combo.max': 0,
-    pp: 0,
-    'pp.fcNow': 0,
-    'count.great': 0,
-    'count.ok': 0,
-    'count.meh': 0,
-    'count.miss': 0,
-    'count.sliderBreak': 0,
-    'hitError.unstableRate': null,
-    'hitError.average': null,
-    'hitError.marks': [],
-    'hitError.bins': emptyBins(),
-    'keys.presses': [],
-    'keys.used': [
-      { key: 1, label: 'K1', pressed: false },
-      { key: 2, label: 'K2', pressed: false },
-    ],
-    'keys.usedPresses': [],
-    'k1.pressed': false,
-    'k2.pressed': false,
-    'k1.count': 0,
-    'k2.count': 0,
-    'k1.bpm': 0,
-    'k2.bpm': 0,
-    'strains.position': 0,
-    'beat.phase': 0,
-    'beat.index': 0,
-  },
-};
-
 /** A play whose data from the website and whose pp calculation are both missing. */
 function noData(): PackState {
   const names = ['no-api', 'no-performance'];
@@ -100,7 +57,7 @@ export function hudPreviewValues(): { name: string; values: Record<string, Value
   const named = (name: string): PackState | undefined =>
     PACK_STATES.find((state) => state.name === name);
   const states: [PackState | undefined, string][] = [
-    [START, 'start'],
+    [{ name: 'start', time: 0, values: START_VALUES }, 'start'],
     ...HUD_PICKED.map(([from, to]): [PackState | undefined, string] => [named(from), to]),
     [noData(), 'no-data'],
   ];
@@ -156,7 +113,9 @@ function hudCases(
   };
   const named = (name: string): PackState | undefined =>
     PACK_STATES.find((state) => state.name === name);
-  const cases: (PreviewCase | null)[] = [pick(START, 'start')];
+  const cases: (PreviewCase | null)[] = [
+    pick({ name: 'start', time: 0, values: START_VALUES }, 'start'),
+  ];
   for (const [from, to] of HUD_PICKED) {
     const state = named(from);
     cases.push(state === undefined ? null : pick(state, to));

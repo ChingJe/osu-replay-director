@@ -8,7 +8,7 @@ import type { TextPurpose } from '../../text-template.ts';
 import type { OptionValues } from '../../styles/option-schema.ts';
 import type { ComponentTheme } from '../../theme/theme.ts';
 import type { StylePackManifest } from '../types.ts';
-import { themeColour } from './theme-values.ts';
+import { roleColour, themeColour } from './theme-values.ts';
 import { colourOfHex } from './values.ts';
 import type { Value } from './values.ts';
 
@@ -24,9 +24,7 @@ function paramValue(
   switch (param.kind) {
     case 'colour': {
       const text = String(value);
-      if (text === 'accent') return themeColour(theme.accent);
-      if (text === 'text') return themeColour(theme.colours.text);
-      if (text === 'muted') return themeColour(theme.colours.muted);
+      if (text === 'accent' || text === 'text' || text === 'muted') return roleColour(theme, text);
       if (text === 'surface') return themeColour(theme.colours.surface, theme.colours.surfaceAlpha);
       return colourOfHex(text);
     }

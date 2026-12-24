@@ -14,10 +14,12 @@ import {
   HEADING_RESET,
   HEADING_SWATCH,
   INSPECTOR,
+  OUTLINE_FOLD,
   chooseOption,
   row,
   savedThemes,
   setInspectorWidth,
+  setOutlineOpen,
   setThemeOpen,
   typeColour,
   undo,
@@ -514,6 +516,46 @@ describe('several clips selected together', () => {
     await undo(page);
   });
 
+  it('unfolds Text outline into the groups of letters, sets one of them and puts it back', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, true);
+    await setOutlineOpen(page, false);
+    expect(await page.locator(row('textOutline.accent')).count()).toBe(0);
+    const whole = `${row('textOutline')} input`;
+    await page.fill(whole, '8');
+    await page.press(whole, 'Enter');
+    await undoNames(page, 'Text outline of Results');
+    await setOutlineOpen(page, true);
+    const accent = `${row('textOutline.accent')} input`;
+    expect(await page.inputValue(accent)).toBe('8');
+    const before = await monitorHash();
+    await page.fill(accent, '2');
+    await page.press(accent, 'Enter');
+    await undoNames(page, 'Accent outline of Results');
+    expect((await themeOf('results')).text.outlineGroups).toEqual({ accent: { width: 0.02 } });
+    expect(await monitorHash()).not.toBe(before);
+    await page
+      .locator(row('textOutline.others'))
+      .evaluate((node) => node.scrollIntoView({ block: 'end' }));
+    await saveShot(page, 'theme-section-outline-groups');
+    // Folded, the arrow and the tip of the row say which group was changed.
+    await setOutlineOpen(page, false);
+    expect(await page.getAttribute(OUTLINE_FOLD, 'class')).toContain('is-inside');
+    expect(await page.getAttribute(row('textOutline'), 'data-tip')).toBe('Accent 2 %');
+    await setOutlineOpen(page, true);
+    const back = `${INSPECTOR} [data-studio="theme-reset-outline-accent"]`;
+    await page.hover(row('textOutline.accent'));
+    await page.click(back);
+    await undoNames(page, 'Reset Accent outline of Results');
+    expect((await themeOf('results')).text).not.toHaveProperty('outlineGroups');
+    expect(await monitorHash()).toBe(before);
+    await page.hover(row('textOutline'));
+    await page.click(`${row('textOutline')} .studio-theme__back`);
+    await undoNames(page, 'Reset Text outline of Results');
+    expect((await themeOf('results')).text).not.toHaveProperty('outline');
+    await setOutlineOpen(page, false);
+  });
+
   it('put each clip back to its own theme from the reset of a row, in one step', async () => {
     // One clip based on Classic, one on Block, and the text edited in both.
     await applyToStudio({ op: 'setThemeBase', clips: ['player-card'], base: 'classic' });
@@ -885,6 +927,9 @@ describe('the section in an inspector 248 and 320 px wide', () => {
       ).toBe(true);
       await inspectorShot(`theme-panel-folded-${width}`, width);
       await setThemeOpen(page, true);
+      await setOutlineOpen(page, true);
+      // The arrow of the groups hangs in the panel's margin.
+      await within(`${OUTLINE_FOLD} .icon`);
       // Open: every control is in the panel, there is no sideways scroll, a hex colour shows whole.
       const controls = await page.$$eval(
         `${INSPECTOR} [data-studio="theme-section"] input, ${INSPECTOR} [data-studio="theme-section"] .select__btn, ${INSPECTOR} [data-studio="theme-section"] [role="switch"]`,
@@ -947,6 +992,7 @@ describe('the section in an inspector 248 and 320 px wide', () => {
       await page.hover(row('surfaceAlpha'));
       await page.waitForSelector('[data-tip]');
       await inspectorShot(`theme-panel-open-${width}`, width);
+      await setOutlineOpen(page, false);
     });
   }
 

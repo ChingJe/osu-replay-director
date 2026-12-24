@@ -123,7 +123,7 @@ describe('the thumbnail style rows', () => {
       '#000001',
     );
     const { input, commit } = host('builtin:thumbnail.arc', edited);
-    input.themeSection.edits.reset(themeItemOf('accent')!);
+    input.themeSection.edits.reset('accent');
     expect(commit.mock.calls[0]![1]).toBe('Reset Theme accent of Thumbnail');
     expect(commit.mock.calls[0]![0].theme.accent).toBe(BUILTIN_THEMES.arc.accent);
     expect(commit.mock.calls[0]![0].theme.colours.judgement.miss).toBe('#000001');

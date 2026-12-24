@@ -44,6 +44,14 @@ const ITEM_IDS: readonly ThemeItemId[] = [
   'fonts.numbers',
   'textOutline',
   'textOutlineColour',
+  'textOutline.text',
+  'textOutlineColour.text',
+  'textOutline.accent',
+  'textOutlineColour.accent',
+  'textOutline.muted',
+  'textOutlineColour.muted',
+  'textOutline.others',
+  'textOutlineColour.others',
   'textShadow',
   'letterSpacing',
   'uppercaseLabels',
@@ -61,7 +69,7 @@ function objectsIn(value: unknown): object[] {
 }
 
 describe('the items of a theme', () => {
-  it('are the twenty-two that have something drawn from them, without motion and the card shadow', () => {
+  it('are the thirty that have something drawn from them, without motion and the card shadow', () => {
     expect(THEME_ITEMS.map((entry) => entry.id)).toEqual(ITEM_IDS);
     const paths = THEME_ITEMS.map((entry) => entry.path.join('.'));
     expect(new Set(paths).size).toBe(paths.length);
@@ -124,6 +132,14 @@ describe('what an item takes', () => {
     uppercaseLabels: ['true', 1, 0, null],
     textOutline: [-0.01, 0.13, '0.05', null],
     textOutlineColour: ['ink', '#FFFFFF', 1],
+    'textOutline.text': [-0.01, 0.13, '0.05', null],
+    'textOutlineColour.text': ['ink', '#FFFFFF', 1],
+    'textOutline.accent': [0.2],
+    'textOutlineColour.accent': ['accent'],
+    'textOutline.muted': [Number.NaN],
+    'textOutlineColour.muted': [null],
+    'textOutline.others': [true],
+    'textOutlineColour.others': ['#fff'],
     textShadow: [-0.5, 1.2],
     plate: ['dashed', 'Solid', true],
     'card.plate': ['filled', 0],

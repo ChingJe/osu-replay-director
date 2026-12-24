@@ -69,7 +69,10 @@ export {
   themeItemsUsedByAny,
   withClipTheme,
 } from './clip-theme.ts';
+export { NO_OUTLINE_FACTS } from '../style-packs/outline-reads.ts';
+export type { OutlineFacts } from '../style-packs/outline-reads.ts';
 export type { ThemedClip } from './clip-theme.ts';
+export { outlineFactsOfClip } from './clip-outline.ts';
 export {
   DEFAULT_PLAYFIELD_LOOK,
   DEFAULT_PLAYFIELD_SEED,
