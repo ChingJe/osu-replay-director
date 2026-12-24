@@ -255,13 +255,16 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
 
 const FOOT = 52;
 
+const COMBO_FIGURES = { size: 96, fits: 100 } as const;
+const PP_FIGURES = { size: 92, fits: 92 } as const;
+
 function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { counterCut: cut } = shape;
   const corners = spec.side === 'left' ? 'tl bl' : 'tr br';
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 101 : 125`,
-    size: 96,
+    y: [101, 125],
+    ...(spec.side === 'left' ? COMBO_FIGURES : PP_FIGURES),
     unitSize: 36,
     digits: 'end',
   });
@@ -297,7 +300,7 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
           fitId: 'main-fit',
           width,
           height,
-          room: width - 28,
+          room: width - 20,
           gap: 4,
           align: 'center',
           keeps: '40%',
@@ -339,42 +342,46 @@ function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
       height,
       clip: true,
       children: [
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(
-                tokens,
-                { x: 146, y: baseline - 19, width: 20, height: 17 },
-                'theme.accent',
-              ),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: 174,
-                height,
-                hug: true,
-                fitWidth: 222,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          {
-            ...rivalName(tokens, {
-              x: 144,
-              y: 60,
-              align: 'left',
-              size: 28,
-              weight: 500,
-              room: width - 144 - 18,
-            }),
-            colour: CUT_COLOURS.light,
-          },
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(
+                  tokens,
+                  { x: 146, y: baseline - 19, width: 20, height: 17 },
+                  'theme.accent',
+                ),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: 174,
+                  height,
+                  hug: true,
+                  fitWidth: 222,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            {
+              ...rivalName(tokens, {
+                x: 144,
+                y: 60,
+                align: 'left',
+                size: 28,
+                weight: 500,
+                room: width - 144 - 18,
+              }),
+              colour: CUT_COLOURS.light,
+            },
+          ],
+          4,
+        ),
         {
           type: 'polygon',
           id: 'place-facet',
@@ -504,13 +511,15 @@ export function cutDrawing(shape: VerticalCut): VerticalDrawing {
         'The title of the song on a cut plate, its star rating and the name of the difficulty on another under it.',
       playerInfo:
         'A profile picture in a cut frame, the name, the mods and the global rank on cut plates beside it.',
-      combo: 'The combo on a cut plate, the highest combo so far on its raised foot.',
+      combo:
+        'The combo on a cut plate, the highest so far on its raised foot while that is higher.',
       pp: 'The pp so far on a cut plate, the pp as a full combo from here on on its raised foot.',
       leaderboard:
         'The place of the play on the leaderboard, how far the next place is and who holds it, on a cut plate.',
     },
     song: (tokens) => song(tokens, shape),
     player: (tokens) => player(tokens, shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
     counts: (tokens) => counts(tokens, shape),

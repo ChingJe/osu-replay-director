@@ -476,10 +476,11 @@ describe('the counters', () => {
   it('put the number in the middle of the plate when there is no second line', () => {
     const baseline = (id: string, state: Partial<PackState>): number =>
       byId(frameIn(pack(id), { name: 'counter', ...state }, ARC_THEME), 'value')!.y;
-    const without = baseline('combo.arc-vertical', { params: { max: false } });
-    expect(without - baseline('combo.arc-vertical', {})).toBe(15);
-    expect(baseline('pp.arc-vertical', { params: { fc: false } })).toBe(without);
-    expect(baseline('pp.arc-vertical', { values: { 'pp.fcNow': null } })).toBe(without);
+    const combo = baseline('combo.arc-vertical', { params: { max: false } });
+    expect(combo).toBeGreaterThan(baseline('combo.arc-vertical', {}) + 10);
+    const pp = baseline('pp.arc-vertical', { params: { fc: false } });
+    expect(pp).toBeGreaterThan(baseline('pp.arc-vertical', {}) + 10);
+    expect(baseline('pp.arc-vertical', { values: { 'pp.fcNow': null } })).toBe(pp);
   });
 
   it('write a dash for a pp that is not known', () => {

@@ -332,7 +332,7 @@ const VERTICAL_PRESETS = [
     'For vertical videos: light type and thin lines over and under the playfield, on no plates.',
     {
       health: [box(72, 276.75, 936, 96), { gap: 156 }],
-      accuracy: [box(594, 1505, 286, 79.2)],
+      accuracy: [box(594, 1505, 286, 79.2), { label: false }],
     },
   ),
   verticalPreset(

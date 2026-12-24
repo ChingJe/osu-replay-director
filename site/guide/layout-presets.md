@@ -75,7 +75,12 @@ A layout preset is made for one shape of video: that of the project it was saved
   Reels are drawn over it. In the strain graph the part already played is darker (**Dim the part
   played**), for the title of the video that a phone writes there; in Riso the whole graph is on
   darker paper instead. A speed mod that runs at a rate of its own has it written after it
-  (`DT 1.15×`):
+  (`DT 1.15×`). The combo and the pp are read at a glance: the highest combo so far is written
+  under the combo (`/ 1,173×`) only while the combo is below it, the pp of a full combo from here on
+  under the pp (`/ 2,105pp`), and a number that stands alone is drawn in the middle, larger where
+  there is room. **Labels**, an option of each of the two, writes `BEST` and `IF FC` in place of
+  the `/`. Under your place on the leaderboard a bar shows how near the next place is; **Progress
+  bar**, an option of the leaderboard, takes it away:
   - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none. **Dark edge**,
     which this layout preset turns on, keeps those two and the accuracy readable on a bright
     background. The words on no plate of the results card have the same option.
@@ -87,8 +92,8 @@ A layout preset is made for one shape of video: that of the project it was saved
   - **Arcade Vertical**: slanted plates either side of a round picture that pulses with the beat, and
     the largest combo.
   - **Riso Vertical**: sheets of paper printed in pink and blue, the combo and the pp on tickets whose
-    stub has the highest combo and the pp of a full combo. **Dark paper**, which this layout preset
-    turns on, prints the strain graph on darker paper (**Dim the part played** is greyed then).
+    stub holds the second number. **Dark paper**, which this layout preset turns on, prints the strain
+    graph on darker paper (**Dim the part played** is greyed then).
   - **Visor Vertical**: brackets and thin scales on no plates. The letters and lines have a dark
     edge, so that they also read on a bright background. On the health bar, the hit error and the
     accuracy it is the option **Dark edge**, which this layout preset turns on; on the strain graph

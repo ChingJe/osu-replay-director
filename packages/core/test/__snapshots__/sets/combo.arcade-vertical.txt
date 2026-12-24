@@ -9,9 +9,8 @@ group#known 0,0 354x182
           text#value 146.66,75.2 0x0 "412" numbers 94 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
           text#unit 150.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
-      group#second-fit 98.1,129.8 149.79x34
-        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+      group#second-fit 119.17,129.8 107.66x34
+        text#second-value 107.66,27.2 0x0 "/ 520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
   polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d opacity 0
 
 ## low-health
@@ -25,9 +24,8 @@ group#known 0,0 354x182
           text#value 146.66,75.2 0x0 "412" numbers 94 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
           text#unit 150.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
-      group#second-fit 98.1,129.8 149.79x34
-        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+      group#second-fit 119.17,129.8 107.66x34
+        text#second-value 107.66,27.2 0x0 "/ 520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
   polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d opacity 0
 
 ## after-break
@@ -41,9 +39,8 @@ group#known 0,0 354x182
           text#value 52.66,75.2 0x0 "0" numbers 94 w900 right/baseline #ff7070 shadow 4,4 blur 0 #000000
           text#unit 56.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
-      group#second-fit 98.1,129.8 149.79x34
-        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+      group#second-fit 119.17,129.8 107.66x34
+        text#second-value 107.66,27.2 0x0 "/ 520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
   polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d scale 1.05,1.05 opacity 0.66 origin 173,87
 
 ## kiai-beat
@@ -57,9 +54,8 @@ group#known 0,0 354x182
           text#value 146.66,75.2 0x0 "412" numbers 94 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
           text#unit 150.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
-      group#second-fit 98.1,129.8 149.79x34
-        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+      group#second-fit 119.17,129.8 107.66x34
+        text#second-value 107.66,27.2 0x0 "/ 520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
   polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d opacity 0
 
 ## no-api
@@ -73,9 +69,8 @@ group#known 0,0 354x182
           text#value 146.66,75.2 0x0 "412" numbers 94 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
           text#unit 150.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
-      group#second-fit 98.1,129.8 149.79x34
-        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+      group#second-fit 119.17,129.8 107.66x34
+        text#second-value 107.66,27.2 0x0 "/ 520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
   polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d opacity 0
 
 ## no-performance
@@ -89,7 +84,6 @@ group#known 0,0 354x182
           text#value 146.66,75.2 0x0 "412" numbers 94 w900 right/baseline #ffffff shadow 4,4 blur 0 #000000
           text#unit 150.66,75.2 0x0 "x" numbers 44 w900 left/baseline #c6f432 shadow 4,4 blur 0 #000000
     group#second 0,0 346x174
-      group#second-fit 98.1,129.8 149.79x34
-        text#second-label 0,27.2 0x0 "best" body 28 w900 left/baseline #cfcfcf shadow 4,4 blur 0 #000000
-        text#second-value 149.79,27.2 0x0 "520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
+      group#second-fit 119.17,129.8 107.66x34
+        text#second-value 107.66,27.2 0x0 "/ 520x" numbers 34 w900 right/baseline #c9ced4 shadow 4,4 blur 0 #000000
   polygon#burst 0,0 346x174 4 points 50.34,13.35..24.94,160.65 #063404ed1d closed fill none stroke 4 #ff3d3d opacity 0

@@ -10,6 +10,7 @@ import {
   GAP_KNOWN,
   gapTexts,
   nextRow,
+  overBar,
   ownPlace,
   rankArrow,
   rankFlash,
@@ -178,14 +179,14 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
   ];
 }
 
-/** The baselines of the number: above a second line, and alone in the middle of the plate. */
-const BASELINE = { above: 106, alone: 121 } as const;
+const COMBO_FIGURES = { size: 92, fits: 101 } as const;
+const PP_FIGURES = { size: 92, fits: 93 } as const;
 
 function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? ${BASELINE.above} : ${BASELINE.alone}`,
-    size: 92,
+    y: [106, 121],
+    ...(spec.side === 'left' ? COMBO_FIGURES : PP_FIGURES),
     unitSize: 32,
   });
   const second = counterSecond(tokens, spec, { y: 154, size: 34, labelSize: 28 });
@@ -219,7 +220,7 @@ function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter)
           fitId: 'main-fit',
           width,
           height,
-          room: 300,
+          room: 294,
           gap: 4,
           align: 'center',
           keeps: '45%',
@@ -259,7 +260,7 @@ function rank(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
       children: [
         ownPlace(tokens, {
           x: 18,
-          y: 52,
+          y: overBar(52, 3),
           size: 48,
           weight: 800,
           colour: 'theme.accent',
@@ -270,33 +271,37 @@ function rank(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
           id: 'divider',
           visible: 'follow.height > 1',
           x: 136,
-          y: 12,
+          y: overBar(12, 3),
           width: 2,
           height: 48,
           fill: tokens.palette.divider,
         },
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(tokens, { x: 152, y: 13, width: 20, height: 17 }),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: 180,
-                height,
-                hug: true,
-                fitWidth: 228,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          rivalName(tokens, { x: 152, y: 62, align: 'left', size: 28, weight: 700, room: 256 }),
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(tokens, { x: 152, y: 13, width: 20, height: 17 }),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: 180,
+                  height,
+                  hug: true,
+                  fitWidth: 228,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            rivalName(tokens, { x: 152, y: 62, align: 'left', size: 28, weight: 700, room: 256 }),
+          ],
+          3,
+        ),
       ],
     },
     ...rankProgress({ y: height - shape.rule, width, height: shape.rule }, tokens.palette.track),
@@ -381,13 +386,14 @@ export function plainDrawing(shape: VerticalPlain): VerticalDrawing {
     describes: {
       mapInfo: 'The title of the song over its star rating and the name of the difficulty.',
       playerInfo: 'A square profile picture with the name, the mods and the global rank beside it.',
-      combo: 'The combo on a leaning plate, the highest combo so far under it.',
+      combo: 'The combo on a leaning plate, the highest so far under it while that is higher.',
       pp: 'The pp so far on a leaning plate, the pp as a full combo from here on under it.',
       leaderboard:
         'The place of the play on the leaderboard, how far the next place is and who holds it.',
     },
     song,
     player: (tokens) => player(tokens, shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
     counts: (tokens) => counts(tokens, shape),

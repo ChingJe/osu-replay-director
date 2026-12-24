@@ -8,9 +8,8 @@ group#known 0,0 335x182
         text#value 0,73.6 0x0 "515" numbers 92 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
         text#unit 144.24,73.6 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
   group#second-line 0,0 335x182
-    group#second-fit 61.56,126.8 211.87x34
-      text#second-label 0,27.2 0x0 "if FC" body 28 w800 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
-      text#second-value 90.64,27.2 0x0 "1,477pp" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+    group#second-fit 89.88,126.8 155.24x34
+      text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## low-health
 group#known 0,0 335x182
@@ -22,9 +21,8 @@ group#known 0,0 335x182
         text#value 0,73.6 0x0 "515" numbers 92 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
         text#unit 144.24,73.6 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
   group#second-line 0,0 335x182
-    group#second-fit 61.56,126.8 211.87x34
-      text#second-label 0,27.2 0x0 "if FC" body 28 w800 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
-      text#second-value 90.64,27.2 0x0 "1,477pp" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+    group#second-fit 89.88,126.8 155.24x34
+      text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## after-break
 group#known 0,0 335x182
@@ -36,9 +34,8 @@ group#known 0,0 335x182
         text#value 0,73.6 0x0 "515" numbers 92 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
         text#unit 144.24,73.6 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
   group#second-line 0,0 335x182
-    group#second-fit 61.56,126.8 211.87x34
-      text#second-label 0,27.2 0x0 "if FC" body 28 w800 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
-      text#second-value 90.64,27.2 0x0 "1,477pp" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+    group#second-fit 89.88,126.8 155.24x34
+      text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## kiai-beat
 group#known 0,0 335x182
@@ -50,9 +47,8 @@ group#known 0,0 335x182
         text#value 0,73.6 0x0 "515" numbers 92 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
         text#unit 144.24,73.6 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
   group#second-line 0,0 335x182
-    group#second-fit 61.56,126.8 211.87x34
-      text#second-label 0,27.2 0x0 "if FC" body 28 w800 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
-      text#second-value 90.64,27.2 0x0 "1,477pp" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+    group#second-fit 89.88,126.8 155.24x34
+      text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## no-api
 group#known 0,0 335x182
@@ -64,9 +60,8 @@ group#known 0,0 335x182
         text#value 0,73.6 0x0 "515" numbers 92 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
         text#unit 144.24,73.6 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
   group#second-line 0,0 335x182
-    group#second-fit 61.56,126.8 211.87x34
-      text#second-label 0,27.2 0x0 "if FC" body 28 w800 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
-      text#second-value 90.64,27.2 0x0 "1,477pp" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+    group#second-fit 89.88,126.8 155.24x34
+      text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
 
 ## no-performance
 group#known 0,0 335x182
@@ -74,6 +69,6 @@ group#known 0,0 335x182
   rect#rule 0,0 305x6 fill #4aa3df
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
-      group#main-fit 124.26,47.4 86.47x92
-        text#value 0,73.6 0x0 "—" numbers 92 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
-        text#unit 52.24,73.6 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000
+      group#main-fit 124.01,46.6 86.97x93
+        text#value 0,74.4 0x0 "—" numbers 93 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
+        text#unit 52.74,74.4 0x0 "pp" numbers 32 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000

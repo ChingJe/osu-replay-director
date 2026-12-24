@@ -298,6 +298,9 @@ function dropped(
   ];
 }
 
+const COMBO_FIGURES = { size: 94, fits: 94 } as const;
+const PP_FIGURES = { size: 83, fits: 84 } as const;
+
 function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter): StyleNode[] {
   const isCombo = spec.side === 'left';
   const box = isCombo ? BOXES.combo : BOXES.pp;
@@ -310,15 +313,15 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
     spec,
     isCombo
       ? {
-          y: `${spec.second} ? 107 : 125`,
-          size: 94,
+          y: [107, 125],
+          ...COMBO_FIGURES,
           unitSize: 44,
           unitInk: 'theme.accent',
           digits: 'end',
         }
       : {
-          y: `${spec.second} ? 104 : 122`,
-          size: 83,
+          y: [104, 122],
+          ...PP_FIGURES,
           unitSize: 28,
           ink: accentInk,
           unitInk: accentInk,
@@ -368,7 +371,7 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
               fitId: 'main-fit',
               width,
               height,
-              room: width - 2 * lean + 4,
+              room: width - 2 * lean + 8,
               gap: 4,
               align: 'center',
               keeps: '45%',
@@ -416,35 +419,39 @@ function rank(tokens: SetTokens): StyleNode[] {
       height,
       clip: true,
       children: [
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(tokens, { x: 98, y: 12, width: 20, height: 17 }, 'theme.accent'),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: 126,
-                height,
-                hug: true,
-                fitWidth: 254,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          rivalName(tokens, {
-            x: 96,
-            y: 61,
-            align: 'left',
-            size: 28,
-            weight: 800,
-            room: 290,
-          }),
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(tokens, { x: 98, y: 12, width: 20, height: 17 }, 'theme.accent'),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: 126,
+                  height,
+                  hug: true,
+                  fitWidth: 254,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            rivalName(tokens, {
+              x: 96,
+              y: 61,
+              align: 'left',
+              size: 28,
+              weight: 800,
+              room: 290,
+            }),
+          ],
+          3,
+        ),
       ],
     },
     ...rankProgress(bar, tokens.palette.track),
@@ -568,7 +575,7 @@ export function slabsDrawing(shape: VerticalSlabs): VerticalDrawing {
       playerInfo:
         'A round profile picture that pulses with the beat, the name, the global rank and the mods on leaning slabs beside it.',
       combo:
-        'The combo in the largest figures on a leaning slab, the highest combo so far under it.',
+        'The combo in the largest figures on a leaning slab, the highest so far under it while that is higher.',
       pp: 'The pp so far on a leaning slab in the accent, the pp as a full combo from here on under it.',
       leaderboard:
         'The place of the play on the leaderboard in a ring, how far the next place is and who holds it on a leaning slab.',
@@ -577,6 +584,7 @@ export function slabsDrawing(shape: VerticalSlabs): VerticalDrawing {
     comboKeyframes: burstKeyframes(shape.burst),
     song: (tokens) => song(cast(tokens), shape),
     player: (tokens) => player(cast(tokens), shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) => counter(cast(tokens), shape, spec),
     rank: (tokens) => rank(cast(tokens)),
     counts: (tokens) => counts(tokens, shape),

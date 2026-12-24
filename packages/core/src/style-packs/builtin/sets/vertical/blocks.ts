@@ -278,11 +278,14 @@ const RULE = 8;
 
 const STRIP = 48;
 
+const COMBO_FIGURES = { size: 102, fits: 106 } as const;
+const PP_FIGURES = { size: 102, fits: 103 } as const;
+
 function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 105 : 129`,
-    size: 102,
+    y: [105, 129],
+    ...COMBO_FIGURES,
     unitSize: 40,
     unitInk: 'theme.accent',
     digits: 'end',
@@ -354,8 +357,8 @@ function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): St
   const strip = STRIP;
   const ink = plateInk('theme.accent', shape.ink);
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 102 : 126`,
-    size: 102,
+    y: [102, 126],
+    ...PP_FIGURES,
     unitSize: 36,
     ink,
     unitInk: ink,
@@ -374,7 +377,7 @@ function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): St
       fitId: 'main-fit',
       width,
       height,
-      room: width - 28,
+      room: width - 12,
       gap: 4,
       align: 'center',
       keeps: '40%',
@@ -438,35 +441,39 @@ function rank(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
           height,
           fill: 'theme.accent',
         }),
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(tokens, { x: gapX + 16, y: 14, width: 22, height: 18 }, 'theme.accent'),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: gapX + 46,
-                height,
-                hug: true,
-                fitWidth: width - gapX - 62,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          rivalName(tokens, {
-            x: gapX + 16,
-            y: 64,
-            align: 'left',
-            size: 30,
-            weight: 700,
-            room: width - gapX - 32,
-          }),
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(tokens, { x: gapX + 16, y: 14, width: 22, height: 18 }, 'theme.accent'),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: gapX + 46,
+                  height,
+                  hug: true,
+                  fitWidth: width - gapX - 62,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            rivalName(tokens, {
+              x: gapX + 16,
+              y: 64,
+              align: 'left',
+              size: 30,
+              weight: 700,
+              room: width - gapX - 32,
+            }),
+          ],
+          4,
+        ),
         ...rankProgress(
           { x: gapX, y: height - bar, width: width - gapX, height: bar },
           inkMuted(tokens),
@@ -533,13 +540,15 @@ export function blocksDrawing(shape: VerticalBlocks): VerticalDrawing {
         'A strip of blocks: the star rating, the title of the song and the name of the difficulty.',
       playerInfo:
         'A framed square profile picture between the name on one side and the global rank and the mods on the other.',
-      combo: 'The combo in large figures on a block, the highest combo so far on one under it.',
+      combo:
+        'The combo in large figures on a block, and on one under it the highest so far while that is higher.',
       pp: 'The pp so far on a block in the accent, the pp as a full combo from here on under it.',
       leaderboard:
         'The place of the play on the leaderboard on a block, how far the next place is over who holds it on another.',
     },
     song: (tokens) => song(tokens, shape),
     player: (tokens) => player(tokens, shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) =>
       spec.side === 'left' ? combo(tokens, spec) : pp(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
