@@ -88,7 +88,7 @@ async function exportTo(file: string, website: boolean): Promise<void> {
     .evaluateAll((notes) => notes.filter((note) => note.scrollWidth > note.clientWidth).length);
   expect(cut).toBe(0);
   await page.check('[data-field="include-beatmap-set"]');
-  if (website) await shot(page, 'website-export-one');
+  if (website) await shot(page, 'website-export-one', { stable: [ONE] });
   else await page.uncheck('[data-pack-website]');
   await page.click(`${ONE} [data-action="export"]`);
   await page.waitForSelector(ONE, { state: 'detached' });
@@ -168,7 +168,7 @@ describeWithFfmpeg('the website data of a project, in its file', () => {
     await page.waitForSelector(`${SEVERAL} [data-action="export"]:not([disabled])`);
     expect(await page.isChecked(`${SEVERAL} [data-take="website"]`)).toBe(true);
     expect(await page.locator(`${SEVERAL} [data-take="website"]`).count()).toBe(1);
-    await shot(page, 'website-export-several');
+    await shot(page, 'website-export-several', { stable: [SEVERAL] });
     await page.keyboard.press('Escape');
     await page.waitForSelector(SEVERAL, { state: 'detached' });
   });
