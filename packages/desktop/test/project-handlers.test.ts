@@ -42,6 +42,7 @@ function setup() {
   const warnings: string[] = [];
   const projects = new ProjectService({
     assets: {} as never,
+    websitePictures: {} as never,
     library: {} as never,
     resolveFile: async () => null,
     appVersion: '0.0.0-test',
@@ -851,6 +852,7 @@ describe('project files', () => {
     await mkdir(root2);
     const projects = new ProjectService({
       assets: {} as never,
+      websitePictures: {} as never,
       library: {} as never,
       resolveFile: async () => null,
       appVersion: '0.0.0-test',

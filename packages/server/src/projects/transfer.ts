@@ -8,9 +8,9 @@
  *
  * Importing is two steps, as for a layout preset file: a preview that reads and checks the whole
  * file and writes nothing, and the import itself, which reads and checks it again, refuses it
- * if it is no longer the file previewed (by its SHA-256), and only then writes: the asset files
- * (in one turn of the asset folder, so that no removal of unused files comes between), the
- * replay and the beatmap set (through the importer's own checks), and the project. The beatmap
+ * if it is no longer the file previewed (by its SHA-256), and only then writes: the website
+ * pictures, the asset files (in one turn of the asset folder, so that no removal of unused files
+ * comes between), the replay and the beatmap set (through the importer's own checks), and the project. The beatmap
  * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
  */
 
@@ -57,11 +57,15 @@ import { ZipStream, createArchiveFile, removeFailedWrite } from '../fs/zip.ts';
 import { readProjectArchive, writeProjectArchive } from './archive.ts';
 import { checkedId } from './checks.ts';
 import { usesOf } from './uses.ts';
+import { namedPictures } from './website-archive.ts';
+import type { PictureFile } from './website-archive.ts';
+import type { WebsitePictures } from './website-pictures.ts';
 import type { ProjectStore } from './store.ts';
 
 export interface ProjectTransferOptions {
   store: ProjectStore;
   assets: AssetLibrary;
+  websitePictures: Pick<WebsitePictures, 'add'>;
   library: Pick<
     LibraryService,
     'listBeatmapSets' | 'listReplays' | 'beatmapSetManifest' | 'importPaths'
@@ -307,6 +311,7 @@ export class ProjectTransfer {
         asset: (asset) => assets.files.file(asset),
         replay: replay?.file ?? null,
         beatmapSet,
+        website: () => null,
         warn: this.#options.warn,
       });
       return {
@@ -430,6 +435,7 @@ export class ProjectTransfer {
       return await assets.exclusive(async () => {
         const adding = await assets.begin();
         let archive: ProjectArchive;
+        const pictures: PictureFile[] = [];
         try {
           archive = await readProjectArchive(
             file,
@@ -437,6 +443,11 @@ export class ProjectTransfer {
               asset: (asset) => adding.target(asset),
               replay: replayFile,
               beatmapSet: beatmapSetFile,
+              website: (picture) => {
+                const place = path.join(scratch, picture.sha256);
+                pictures.push({ ...picture, file: place });
+                return place;
+              },
             },
             assets.media,
           );
@@ -446,6 +457,8 @@ export class ProjectTransfer {
               'That project file changed after it was previewed; import it again.',
             );
           }
+          // Before the asset files are kept, so that a failure here leaves neither.
+          await this.#options.websitePictures.add(namedPictures(archive.project, pictures));
           await adding.keep();
         } catch (error) {
           await adding.drop();

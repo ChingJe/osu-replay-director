@@ -567,6 +567,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     libraryDir: () => libraryLocation.path,
     refuseWrites: (places) => libraryLocation.refuseWrites(places),
     assets,
+    websitePictures,
     library,
     resolveFile: async (url) => {
       const resolution = await resolveOrdUrl(url, roots, listings);

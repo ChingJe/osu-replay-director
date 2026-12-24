@@ -46,6 +46,7 @@ async function sources() {
   });
   const projects = new ProjectService({
     assets,
+    websitePictures: {} as never,
     library: {} as never,
     resolveFile: async () => null,
     appVersion: '0.0.0-test',

@@ -57,7 +57,7 @@ const READERS: Reader[] = [
     name: 'project',
     read: (file) => readProjectArchive(file),
     manifest: 'project.json',
-    most: 3 + 100,
+    most: 3 + 100 + 2000,
     jsonLimit: 0,
   },
   {

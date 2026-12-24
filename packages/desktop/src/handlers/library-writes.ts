@@ -140,7 +140,7 @@ export const LIBRARY_WRITES = {
   'projects.exportInto': NOTHING,
   'projects.pickFile': NOTHING,
   'projects.previewImport': NOTHING,
-  'projects.import': ['projects', 'assets'],
+  'projects.import': ['projects', 'assets', 'websitePictures'],
   'settings.read': IN_PASSING,
   'settings.writePortable': ['root'],
   'settings.writeMachine': NOTHING,
