@@ -255,13 +255,21 @@ colour once something is edited), a swatch that sets the accent colour without o
 and a reset. Open it (the arrow, or Enter on it) for **Based on**, which copies one of the six
 built-in themes into the clip, and every item that something draws from, in three groups: **Colours**
 (accent, text, muted, surface and its opacity, border and its opacity, the four judgement colours),
-**Type** (the three fonts, letter spacing, capital labels, text shadow) and **Plates** (the widget
+**Type** (the three fonts, letter spacing, capital labels, text outline and its colour, text shadow) and **Plates** (the widget
 plate, the card plate, card corners). A row the clip's style does not draw from is greyed out, with
 its value kept, and says so in its tip. An item you changed has its label in the accent colour and a
 reset that appears when the pointer or the keyboard is on the row and puts it back to the built-in
 value; the reset in the heading puts back the whole theme. When the letter spacing is wider than
 the style was made for, a label that would run into its neighbours or past its edge gets smaller
 instead of wider. Whether the section is open is remembered on this computer, not in the project.
+
+**Text outline** draws a line round the letters of the clip's style, in place of any outline of the
+style's own, so that they read over a busy picture. It is a share of the letter height (up to 12%),
+grows with the element and takes no room. Left at **Auto**, the style is as it was made; 0 takes
+every outline away. **Outline colour**, on **Auto**, is the theme's surface colour, or black or white
+where that is too close to the letters. Letters that stand on a coloured plate or key (in Block,
+Riso, Facet and Arcade's leaderboard, for example) take no outline. The words of the freeze failure
+effect follow it; the classic one writes none.
 
 A colour option of a style (an **Accent**, say) is a role of the theme or **Custom**, a colour of your
 own; for a custom colour the field beside the swatch takes `#rgb`, `#rrggbb` or `#rrggbbaa`, the last
