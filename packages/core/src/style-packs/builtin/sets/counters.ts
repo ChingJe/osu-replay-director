@@ -205,7 +205,7 @@ export const BREAK_FLASH = {
 } as const;
 
 /** While a plate that flashes is in another colour than the surface. */
-export const WHILE_FLASHING = `since(${BREAK_FLASH.on}) < ${BREAK_MS}`;
+export const WHILE_FLASHING = `(since(${BREAK_FLASH.on}) ?? ${BREAK_MS}) < ${BREAK_MS}`;
 
 /** How a combo break flashes (`break`): the number goes red, or the plate does; both settle back. */
 export function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyframes']> {
