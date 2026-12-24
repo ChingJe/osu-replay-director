@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { inkRect, plate, rect } from '../../paper-draw.ts';
 import { RISO_INKS } from '../../riso-inks.ts';
@@ -19,16 +20,18 @@ const FOOT = { y: 334, height: 56, stars: 152 } as const;
 
 function stars(context: PartContext): StyleNode {
   const box = { width: FOOT.stars, height: FOOT.height } as const;
-  return cardStars(context, {
-    ...box,
-    plate: [
-      inkRect('stars-ink', box, secondInk, 5, {}, 'translate'),
-      rect('stars-plate', { ...box, fill: ACCENT }),
-    ],
-    ink: 'theme.text',
-    star: { x: 30, y: 28, radius: 16 },
-    number: { x: 53, y: 43, size: 42, room: 88 },
-  });
+  return onChip(
+    cardStars(context, {
+      ...box,
+      plate: [
+        inkRect('stars-ink', box, secondInk, 5, {}, 'translate'),
+        rect('stars-plate', { ...box, fill: ACCENT }),
+      ],
+      ink: 'theme.text',
+      star: { x: 30, y: 28, radius: 16 },
+      number: { x: 53, y: 43, size: 42, room: 88 },
+    }),
+  );
 }
 
 export const PAPER_BEATMAP: VerticalCardDrawing = {

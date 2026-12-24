@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { CUT_COLOURS, cutEdge, cutPlate, diamondMark } from '../../cut-draw.ts';
 import { rect } from '../../paper-draw.ts';
@@ -37,19 +38,21 @@ function stars(context: PartContext): StyleNode {
         y: (FOOT.height - mark) / 2,
         children: diamondMark('stars-diamond', { side: mark, fill: inkOn(ACCENT), ring: ACCENT }),
       },
-      cardText(context, {
-        id: 'stars-number',
-        text: '{beatmap.stars.text}',
-        x: 56,
-        y: 44,
-        valign: 'baseline',
-        size: 42,
-        weight: 700,
-        colour: inkOn(ACCENT),
-        font: 'numbers',
-        flat: true,
-        evenFit: 94,
-      }),
+      onChip(
+        cardText(context, {
+          id: 'stars-number',
+          text: '{beatmap.stars.text}',
+          x: 56,
+          y: 44,
+          valign: 'baseline',
+          size: 42,
+          weight: 700,
+          colour: inkOn(ACCENT),
+          font: 'numbers',
+          flat: true,
+          evenFit: 94,
+        }),
+      ),
     ],
   };
 }

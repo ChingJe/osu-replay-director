@@ -1,5 +1,6 @@
 /** A row of the keys element on paper: the speed's plate with the trail on it, and the key's plate. */
 
+import { onChip } from '../shared.ts';
 import type { StyleNode } from '../../types.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { paperLabel, paperNumber, paperPlate } from './paper.ts';
@@ -71,7 +72,8 @@ export function paperRow(
         'theme.surface',
       ),
       blocks,
-      {
+      // The trail's blocks pass under the speed.
+      onChip({
         type: 'group',
         id: `speed-${index}`,
         visible: 'var(--bpm)',
@@ -96,7 +98,7 @@ export function paperRow(
             shrink: 'both',
           }),
         ],
-      },
+      }),
       plate(
         shape,
         `key-plate-${index}`,
@@ -104,25 +106,31 @@ export function paperRow(
         key.width - off,
         `${held} ? theme.accent : theme.surface`,
       ),
-      paperLabel(tokens, key.labelSize, {
-        id: `label-${index}`,
-        text: `{k${index}.label}`,
-        x: fromLeft(keyX + key.labelX),
-        y: speed.y,
-        align: 'center',
-        colour: `${held} ? theme.text : ${secondInk}`,
-      }),
-      paperNumber(tokens, {
-        id: `count-${index}`,
-        text: `{k${index}.count}`,
-        x: fromLeft(shape.natural - key.countInset - off),
-        y: speed.y,
-        align: 'right',
-        size: key.countSize,
-        tabular: true,
-        maxWidth: key.countRoom,
-        shrink: 'both',
-      }),
+      onChip(
+        paperLabel(tokens, key.labelSize, {
+          id: `label-${index}`,
+          text: `{k${index}.label}`,
+          x: fromLeft(keyX + key.labelX),
+          y: speed.y,
+          align: 'center',
+          colour: `${held} ? theme.text : ${secondInk}`,
+        }),
+        held,
+      ),
+      onChip(
+        paperNumber(tokens, {
+          id: `count-${index}`,
+          text: `{k${index}.count}`,
+          x: fromLeft(shape.natural - key.countInset - off),
+          y: speed.y,
+          align: 'right',
+          size: key.countSize,
+          tabular: true,
+          maxWidth: key.countRoom,
+          shrink: 'both',
+        }),
+        held,
+      ),
     ],
   };
 }

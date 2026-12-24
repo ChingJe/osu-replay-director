@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { READY, standInPicture } from '../shared.ts';
+import { READY, onChip, standInPicture } from '../shared.ts';
 import { brackets } from '../bracket-draw.ts';
 import { bracketRanks } from './bracket-player-info.ts';
 import { cutAvatarFrame, cutName, cutRanks } from './cut-player-info.ts';
@@ -42,16 +42,18 @@ function countryTag(tokens: SetTokens, shape: PlayerPlain): StyleNode {
         radius: tag.radius,
         fill: platePalette(tokens).raised,
       },
-      setText(tokens, {
-        id: 'code',
-        text: '{player.country}',
-        x: tag.width / 2,
-        y: tag.height / 2 + 0.5,
-        align: 'center',
-        size: tag.codeSize,
-        weight: 800,
-        colour: platePalette(tokens).smallInk,
-      }),
+      onChip(
+        setText(tokens, {
+          id: 'code',
+          text: '{player.country}',
+          x: tag.width / 2,
+          y: tag.height / 2 + 0.5,
+          align: 'center',
+          size: tag.codeSize,
+          weight: 800,
+          colour: platePalette(tokens).smallInk,
+        }),
+      ),
     ],
   };
 }
@@ -158,7 +160,8 @@ function rankBlock(
   // A rank above 99,999 is the usual case, so the number is squeezed to what the label leaves of
   // the block rather than left to overhang it.
   const numberWidth = width - 2 * pad - gap - spec.labelWidth;
-  return {
+  // Both texts stand on the block.
+  return onChip({
     type: 'group',
     id: spec.id,
     visible: spec.visible,
@@ -199,7 +202,7 @@ function rankBlock(
         ],
       },
     ],
-  };
+  });
 }
 
 /** The ranks of a set with blocks: a raised block either side of the picture's frame. */
@@ -317,19 +320,21 @@ function ringRank(
         fill: 'theme.text',
         lean,
       }),
-      setText(tokens, {
-        id: `${spec.id}-text`,
-        text: spec.text,
-        x: width / 2,
-        y: height / 2 + 0.5,
-        align: 'center',
-        size,
-        weight: 900,
-        colour: platePalette(tokens).onLight,
-        maxWidth: width - 2 * lean - 6,
-        shrink: 'both',
-        shadow: false,
-      }),
+      onChip(
+        setText(tokens, {
+          id: `${spec.id}-text`,
+          text: spec.text,
+          x: width / 2,
+          y: height / 2 + 0.5,
+          align: 'center',
+          size,
+          weight: 900,
+          colour: platePalette(tokens).onLight,
+          maxWidth: width - 2 * lean - 6,
+          shrink: 'both',
+          shadow: false,
+        }),
+      ),
     ],
   };
 }

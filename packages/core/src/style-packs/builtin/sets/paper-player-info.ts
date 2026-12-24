@@ -1,7 +1,7 @@
 /** The player element on paper: the picture in a frame, the name and the ranks on paper chips. */
 
 import type { StyleNode } from '../../types.ts';
-import { standInPicture } from '../shared.ts';
+import { onChip, standInPicture } from '../shared.ts';
 import { paperChip, paperLabel, paperNumber } from './paper.ts';
 import { inkRect, rect } from '../paper-draw.ts';
 import type { SetTokens } from './token-types.ts';
@@ -111,7 +111,7 @@ export function paperPlayerNodes(
     fill: secondInk,
     visible: 'var(--country) and player.country != null',
     y: tag.y,
-    children: [code],
+    children: [onChip(code)],
   });
   const row = (id: string, children: StyleNode[]): StyleNode => ({
     type: 'group',

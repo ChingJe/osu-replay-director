@@ -1,3 +1,4 @@
+import { onChip } from '../shared.ts';
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import {
@@ -148,7 +149,8 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackShape): StyleP
         ...(burst === null ? {} : burstKeyframes(burst)),
       },
       root: [
-        {
+        // A plate that flashes in the colour of a break is a chip.
+        ((known: StyleNode) => (breakFlash === 'plate' ? onChip(known) : known))({
           type: 'group',
           id: 'known',
           visible: READY,
@@ -176,7 +178,7 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackShape): StyleP
               ? []
               : [burstFrame(burst, { width, height }, tokens.counters.breakColour)]),
           ],
-        },
+        }),
       ],
     },
     { id: 'track', name: 'Combo track' },

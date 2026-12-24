@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { modChips, placed } from '../parts/index.ts';
@@ -34,14 +35,16 @@ function top(context: PartContext): StyleNode {
     fill: colour,
   });
   return placed('top', { x: 0, y: 0, width: PLATE.width, height }, [
-    cardStars(context, {
-      width: stars,
-      height,
-      plate: [fill(stars, ACCENT, 'stars-plate')],
-      ink: inkOn(ACCENT),
-      star: { x: 34, y: 45, radius: 18 },
-      number: { x: 60, y: 62, size: 50, room: stars - 60 - 12 },
-    }),
+    onChip(
+      cardStars(context, {
+        width: stars,
+        height,
+        plate: [fill(stars, ACCENT, 'stars-plate')],
+        ink: inkOn(ACCENT),
+        star: { x: 34, y: 45, radius: 18 },
+        number: { x: 60, y: 62, size: 50, room: stars - 60 - 12 },
+      }),
+    ),
     placed('mods-block', { x: modsX, y: 0, width: modsWidth, height }, [
       fill(modsWidth, RAISED, 'mods-plate'),
       placed(
@@ -59,15 +62,17 @@ function top(context: PartContext): StyleNode {
     ]),
     placed('bpm-block', { x: PLATE.width - bpm, y: 0, width: bpm, height }, [
       fill(bpm, 'theme.text', 'bpm-plate'),
-      cardTempo(context, {
-        x: bpm / 2,
-        y: 60,
-        align: 'center',
-        size: 44,
-        weight: 800,
-        colour: inkOn('theme.text'),
-        room: bpm - 16,
-      }),
+      onChip(
+        cardTempo(context, {
+          x: bpm / 2,
+          y: 60,
+          align: 'center',
+          size: 44,
+          weight: 800,
+          colour: inkOn('theme.text'),
+          room: bpm - 16,
+        }),
+      ),
     ]),
   ]);
 }

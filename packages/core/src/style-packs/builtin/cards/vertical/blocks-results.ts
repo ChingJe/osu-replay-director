@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { avatar, modChips, modChipsWidth, placed } from '../parts/index.ts';
@@ -84,20 +85,22 @@ function ppBlock(context: PartContext): StyleNode {
     [
       { ...fill('pp-fill', width, height, ACCENT), visible: `not (${FAILED})` },
       { ...fill('failed-fill', width, height, DANGER), visible: FAILED },
-      ppLine(context, {
-        close: true,
-        width,
-        height,
-        align: 'center',
-        y: 155,
-        size: 144,
-        unitSize: 52,
-        gap: 5,
-        room: width - 28,
-        numberRoom: 238,
-        weight: 800,
-        colour: inkOn(ACCENT),
-      }),
+      onChip(
+        ppLine(context, {
+          close: true,
+          width,
+          height,
+          align: 'center',
+          y: 155,
+          size: 144,
+          unitSize: 52,
+          gap: 5,
+          room: width - 28,
+          numberRoom: 238,
+          weight: 800,
+          colour: inkOn(ACCENT),
+        }),
+      ),
       ...failedTexts(context, {
         x: width / 2,
         align: 'center',
@@ -108,7 +111,7 @@ function ppBlock(context: PartContext): StyleNode {
         timeSize: 40,
         room: width - 40,
         colour: inkOn(DANGER),
-      }),
+      }).map((node) => onChip(node)),
     ],
     { motion: context.motions.from(60, 0, { delay: 250, duration: 400 }) },
   );
@@ -123,16 +126,18 @@ function accuracyBlock(context: PartContext): StyleNode {
     { x: LEFT + x, y },
     [
       fill('accuracy-fill', width, height, LIGHT),
-      accuracyText(context, {
-        x: width / 2,
-        y: 118,
-        align: 'center',
-        size: 104,
-        weight: 800,
-        colour: inkOn(LIGHT),
-        flat: true,
-        room: width - 28,
-      }),
+      onChip(
+        accuracyText(context, {
+          x: width / 2,
+          y: 118,
+          align: 'center',
+          size: 104,
+          weight: 800,
+          colour: inkOn(LIGHT),
+          flat: true,
+          room: width - 28,
+        }),
+      ),
     ],
     { motion: context.motions.from(60, 0, { delay: 350, duration: 400 }) },
   );
@@ -214,16 +219,18 @@ function judgements(context: PartContext): StyleNode {
     [
       fill('counts-plate', cell, height, SURFACE),
       fill('counts-head', cell, head, KIND_COLOUR),
-      judgementText(context, 'name', {
-        x: cell / 2,
-        y: 46,
-        align: 'center',
-        size: 40,
-        weight: 800,
-        colour: inkOn(KIND_COLOUR),
-        flat: true,
-        room: cell - 24,
-      }),
+      onChip(
+        judgementText(context, 'name', {
+          x: cell / 2,
+          y: 46,
+          align: 'center',
+          size: 40,
+          weight: 800,
+          colour: inkOn(KIND_COLOUR),
+          flat: true,
+          room: cell - 24,
+        }),
+      ),
       judgementText(context, 'count', {
         x: cell / 2,
         y: 152,
@@ -279,7 +286,7 @@ function player(context: PartContext): StyleNode {
             colour: inkOn(ACCENT),
             labelColour: inkOn(ACCENT),
             flat: true,
-          }),
+          }).map((node) => onChip(node)),
         ],
         { visible: RANKED },
       ),

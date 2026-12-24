@@ -1,3 +1,4 @@
+import { onChip } from '../shared.ts';
 import type { StyleNode } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
 import { CUT_COLOURS, cutPlate } from '../cut-draw.ts';
@@ -26,6 +27,7 @@ function boxedFc(
   backing: StyleNode,
   label: { readonly colour: string; readonly fitsSpacing?: true },
 ): StyleNode {
+  const tag = setLabel(tokens, { id: 'fc', text: 'FC', ...text, align: 'center', ...label });
   return {
     type: 'group',
     id: 'fc-tag',
@@ -34,7 +36,8 @@ function boxedFc(
     y,
     children: [
       backing,
-      setLabel(tokens, { id: 'fc', text: 'FC', ...text, align: 'center', ...label }),
+      // Brackets fill nothing under the letters.
+      backing.fill === undefined ? tag : onChip(tag),
     ],
   };
 }

@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { inkMuted, inkText, plateInk, platePalette } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
@@ -86,7 +87,15 @@ function song(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
       children: [
         block('stars-block', 0, stars, height, 'var(--accent)'),
         songStar(MARGIN + 16, 33, 16, ink),
-        songStars(tokens, { x: MARGIN + 40, y, size: 42, colour: ink, room: stars - MARGIN - 50 }),
+        onChip(
+          songStars(tokens, {
+            x: MARGIN + 40,
+            y,
+            size: 42,
+            colour: ink,
+            room: stars - MARGIN - 50,
+          }),
+        ),
       ],
     },
     block('title-block', left, `${width} - ${left} - ${right}`, height, SURFACE),
@@ -108,17 +117,19 @@ function song(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
       ),
       visible: DIFFICULTY_SHOWN,
     },
-    songDifficulty(tokens, {
-      x: width - (difficulty - pad + MARGIN) / 2,
-      y: y - 3,
-      align: 'center',
-      size: 34,
-      weight: 700,
-      colour: inkText(tokens),
-      room: difficulty - pad - MARGIN,
-      floor: 0.83,
-      bare: true,
-    }),
+    onChip(
+      songDifficulty(tokens, {
+        x: width - (difficulty - pad + MARGIN) / 2,
+        y: y - 3,
+        align: 'center',
+        size: 34,
+        weight: 700,
+        colour: inkText(tokens),
+        room: difficulty - pad - MARGIN,
+        floor: 0.83,
+        bare: true,
+      }),
+    ),
   ];
 }
 
@@ -243,13 +254,15 @@ function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
               align: 'center',
               keeps: '50%',
               children: [
-                globalRank(tokens, {
-                  height: row,
-                  y: 35,
-                  size: 34,
-                  ink: light,
-                  globe: { radius: 12, line: 4, gap: 8 },
-                }),
+                onChip(
+                  globalRank(tokens, {
+                    height: row,
+                    y: 35,
+                    size: 34,
+                    ink: light,
+                    globe: { radius: 12, line: 4, gap: 8 },
+                  }),
+                ),
               ],
             }),
           ],
@@ -321,7 +334,7 @@ function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
           gap: 4,
           align: 'center',
           keeps: '45%',
-          children: [value, unit],
+          children: [onChip(value), onChip(unit)],
         }),
       ],
     },
@@ -345,7 +358,7 @@ function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
           gap: 10,
           align: 'center',
           keeps: '85%',
-          children: [second.label, second.value],
+          children: [onChip(second.label), onChip(second.value)],
         }),
       ],
     },
@@ -381,7 +394,7 @@ function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): St
       gap: 4,
       align: 'center',
       keeps: '40%',
-      children: [value, unit],
+      children: [onChip(value), onChip(unit)],
     }),
     {
       type: 'group',
@@ -416,15 +429,17 @@ function rank(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   const light = plateInk(LIGHT, shape.ink);
   return [
     block('place-block', 0, place, height, LIGHT),
-    ownPlace(tokens, {
-      x: place / 2,
-      y: 58,
-      align: 'center',
-      size: 52,
-      weight: 900,
-      colour: light,
-      room: place - 16,
-    }),
+    onChip(
+      ownPlace(tokens, {
+        x: place / 2,
+        y: 58,
+        align: 'center',
+        size: 52,
+        weight: 900,
+        colour: light,
+        room: place - 16,
+      }),
+    ),
     {
       type: 'group',
       id: 'next',
@@ -526,7 +541,7 @@ function keys(tokens: SetTokens): StyleNode[] {
         height: 'var(--keyHeight)',
         fill: `${HELD} ? ${QUIET_PLATE} : ${SURFACE}`,
       },
-      ...keyName(tokens, { colour: LIGHT }),
+      ...keyName(tokens, { colour: LIGHT }).map((node) => onChip(node)),
     ]),
   ];
 }

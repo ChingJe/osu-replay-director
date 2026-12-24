@@ -194,8 +194,8 @@ export function keyName(
   look: { readonly colour: string; readonly weight?: number; readonly size?: number },
 ): StyleNode[] {
   const text = (id: string, content: string, size: number, y: string, visible: string) =>
-    onBaseline({
-      ...setText(tokens, {
+    onBaseline(
+      setText(tokens, {
         id,
         visible,
         text: content,
@@ -209,7 +209,7 @@ export function keyName(
         maxWidth: 'var(--lane) - 2',
         shrink: 'both',
       }),
-    });
+    );
   const middle = 'var(--keyTop) + var(--keyHeight) / 2';
   const small = 24;
   return [

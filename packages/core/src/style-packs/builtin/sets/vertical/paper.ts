@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { inkRect, rect } from '../../paper-draw.ts';
 import { paperChip, paperPlate } from '../paper.ts';
@@ -116,7 +117,7 @@ function song(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
           visible: STARS_SHOWN,
           children: [
             songStar(STARS.star, STARS.height / 2, STARS.star, 'theme.text'),
-            songStars(tokens, { x: STARS.numberX, y: 32, size: STARS.size }),
+            onChip(songStars(tokens, { x: STARS.numberX, y: 32, size: STARS.size })),
           ],
         }),
         songDifficulty(tokens, {
@@ -171,6 +172,7 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
   const frame = { x: -FRAME.line, y: -FRAME.line, width: FRAME.side, height: FRAME.side };
   const rank = 'var(--ranks) and player.globalRank != null';
   const mods = playerMods(tokens, {
+    filled: true,
     ...MOD,
     speed: PLAYER_SPEED,
     size: 28,
@@ -343,8 +345,8 @@ function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter)
           align: 'center',
           keeps: '85%',
           children: [
-            { ...second.label, colour: 'theme.text' },
-            { ...second.value, colour: 'theme.text' },
+            onChip({ ...second.label, colour: 'theme.text' }),
+            onChip({ ...second.value, colour: 'theme.text' }),
           ],
         }),
       ],
@@ -406,15 +408,17 @@ function rank(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
           3,
         ),
         rect('place-block', { width: place, height, fill: 'theme.accent' }),
-        ownPlace(tokens, {
-          x: place / 2,
-          y: 52,
-          align: 'center',
-          size: 46,
-          weight: 900,
-          colour: 'theme.text',
-          room: place - 16,
-        }),
+        onChip(
+          ownPlace(tokens, {
+            x: place / 2,
+            y: 52,
+            align: 'center',
+            size: 46,
+            weight: 900,
+            colour: 'theme.text',
+            room: place - 16,
+          }),
+        ),
       ],
     },
     ...rankProgress(
@@ -452,7 +456,7 @@ function counts(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
           labelInk: 'theme.text',
           valueInk: 'theme.text',
           flat: true,
-        }),
+        }).map((node, at) => (at === 0 ? onChip(node) : node)),
       ];
     }),
   ];
@@ -483,7 +487,7 @@ function keys(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
         height: 'var(--keyHeight)',
         fill: `${HELD} ? ${QUIET_PLATE} : ${ink}`,
       }),
-      ...keyName(tokens, { colour: paper }),
+      ...keyName(tokens, { colour: paper }).map((node) => onChip(node)),
     ]),
   ];
 }

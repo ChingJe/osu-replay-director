@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { modChips, placed } from '../parts/index.ts';
@@ -49,14 +50,16 @@ function chip(context: PartContext): StyleNode {
     { x, y, width, height },
     [
       { ...slab('chip-shadow', size, '#000000'), x: 8, y: 8 },
-      cardStars(context, {
-        width,
-        height,
-        plate: [slab('stars-plate', size, ACCENT)],
-        ink: inkOn(ACCENT),
-        star: { x: 56, y: 50, radius: 21 },
-        number: { x: 84, y: 71, size: 60, room: width - 84 - lean },
-      }),
+      onChip(
+        cardStars(context, {
+          width,
+          height,
+          plate: [slab('stars-plate', size, ACCENT)],
+          ink: inkOn(ACCENT),
+          star: { x: 56, y: 50, radius: 21 },
+          number: { x: 84, y: 71, size: 60, room: width - 84 - lean },
+        }),
+      ),
     ],
     { motion: context.motions.pop(1.8, { delay: 250, duration: 450 }) },
   );

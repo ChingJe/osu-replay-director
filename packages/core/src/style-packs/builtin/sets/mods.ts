@@ -6,6 +6,7 @@
  * then drawn smaller as a whole when they do not fit, as on a leaderboard (`mod-icons.ts`).
  */
 
+import { onChip } from '../shared.ts';
 import { STYLE_PACK_LIMITS } from '../../../styles/style-pack-limits.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { OWN_SPEED, READY, SPEED_TEXT, withSpeed } from '../shared.ts';
@@ -209,14 +210,16 @@ function speed(tokens: SetTokens, suffix: string, height: number): StyleNode {
       pad: tokens.mods.padding,
       fill: 'theme.accent',
       children: [
-        modsText(tokens, {
-          id: `speed-text${suffix}`,
-          text: SPEED_TEXT,
-          x: 0,
-          y: height / 2,
-          weight: look.weight,
-          colour: speedInk(tokens, look),
-        }),
+        onChip(
+          modsText(tokens, {
+            id: `speed-text${suffix}`,
+            text: SPEED_TEXT,
+            x: 0,
+            y: height / 2,
+            weight: look.weight,
+            colour: speedInk(tokens, look),
+          }),
+        ),
       ],
     });
   }
@@ -330,10 +333,11 @@ function badgeLook(tokens: SetTokens, height: number): ModBadgeLook {
   if (shape.kind === 'cut') {
     return {
       plate: ({ id, width }) => cutPlate(id, { width, height, cut: shape.cut, fill: shape.fill }),
-      text: (spec) => modsText(tokens, { ...spec, align: 'center', shrink: 'both' }),
+      text: (spec) => onChip(modsText(tokens, { ...spec, align: 'center', shrink: 'both' })),
     };
   }
   if (shape.kind === 'plate') {
+    const onPlate = shape.fill !== 'theme.surface';
     // The plate is as wide as the room the badge takes in the row, so the gaps are the marks' own
     // (a text's plate is as wide as its letters and would hang over into the gap).
     const plateWidth = (width: string): StyleNode =>
@@ -360,19 +364,25 @@ function badgeLook(tokens: SetTokens, height: number): ModBadgeLook {
           };
     return {
       plate: ({ id, width }) => ({ ...plateWidth(width), id }),
-      text: (spec) => modsText(tokens, { ...spec, align: 'center', shrink: 'both' }),
+      text: (spec) => {
+        const written = modsText(tokens, { ...spec, align: 'center', shrink: 'both' });
+        return onPlate ? onChip(written) : written;
+      },
     };
   }
   return {
     fill: icons.badge.fill,
-    text: (spec) =>
-      modsText(tokens, {
+    text: (spec) => {
+      const written = modsText(tokens, {
         ...spec,
         align: 'center',
         weight: icons.badge.weight,
         shrink: 'both',
         colour: icons.badge.ink,
-      }),
+      });
+      // The badge of a line look is a faint tint, not a chip.
+      return shape.kind === 'line' ? written : onChip(written);
+    },
   };
 }
 

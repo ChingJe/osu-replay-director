@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { CUT_COLOURS, cutEdge, cutPlate, cutPoints } from '../../cut-draw.ts';
 import { ACCENT, inkOn } from '../expr.ts';
@@ -68,20 +69,22 @@ function ppPlate(context: PartContext): StyleNode {
       facet('pp-fill', ACCENT, `not (${FAILED})`),
       facet('failed-fill', DANGER, FAILED),
       cutEdge('pp-edge', { cut, colour: light }),
-      ppLine(context, {
-        width,
-        height,
-        align: 'center',
-        y: 107,
-        size: 102,
-        unitSize: 50,
-        gap: 5,
-        room: 297,
-        numberRoom: 234,
-        numberAlign: 'right',
-        weight: 700,
-        colour: inkOn(ACCENT),
-      }),
+      onChip(
+        ppLine(context, {
+          width,
+          height,
+          align: 'center',
+          y: 107,
+          size: 102,
+          unitSize: 50,
+          gap: 5,
+          room: 297,
+          numberRoom: 234,
+          numberAlign: 'right',
+          weight: 700,
+          colour: inkOn(ACCENT),
+        }),
+      ),
       ...failedTexts(context, {
         x: width / 2,
         align: 'center',
@@ -92,7 +95,7 @@ function ppPlate(context: PartContext): StyleNode {
         timeSize: 34,
         room: 290,
         colour: inkOn(DANGER),
-      }),
+      }).map((node) => onChip(node)),
     ],
     { motion: rise(context, 650) },
   );

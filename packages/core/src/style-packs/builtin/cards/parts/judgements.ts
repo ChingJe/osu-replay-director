@@ -4,6 +4,7 @@
  * slide in, one after the other.
  */
 
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
@@ -127,8 +128,8 @@ export function judgementCells(context: PartContext, spec: JudgementCellsSpec): 
           ],
           fill: KIND_COLOUR,
         },
-        name(22, 6, 18, inkOn(KIND_COLOUR)),
-        count(cell - 20, 32, 36, inkOn(KIND_COLOUR), cell - 20 - 6),
+        onChip(name(22, 6, 18, inkOn(KIND_COLOUR))),
+        onChip(count(cell - 20, 32, 36, inkOn(KIND_COLOUR), cell - 20 - 6)),
       ];
       break;
     case 'tile':

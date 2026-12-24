@@ -6,7 +6,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { inkCopy, rectInk } from '../../paper-draw.ts';
-import { CLEAR } from '../../shared.ts';
+import { CLEAR, onChip } from '../../shared.ts';
 import { brackets } from '../../bracket-draw.ts';
 import { CUT_COLOURS } from '../../cut-draw.ts';
 import { tickHeight } from '../../tick-scale.ts';
@@ -339,25 +339,28 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
       return unhandled('grade', style);
   }
   const thick = style.kind === 'thick';
-  const letter = cardText(context, {
-    id: `${id}-letter`,
-    text: '{play.grade}',
-    x: cx,
-    y: cy,
-    align: 'center',
-    valign: 'middle',
-    size: `${num(style.kind === 'reticle' ? style.letterSize : radius)} * (${LETTER_SIZE})`,
-    weight: 900,
-    colour: tokens.inks.gradeLetter,
-    font: 'display',
-    // The letter of the thick frame leans and stands on a heavier hard shadow.
-    ...(thick ? { shadow: { x: 8, y: 8, alpha: 1 } } : {}),
-    extra: {
-      opacity: `min(1, ${letterFade} * 3)`,
-      scale: `0.6 + 0.4 * ${letterGrow}`,
-      ...(thick ? { rotate: -6 } : {}),
-    },
-  });
+  // The letter stands on the frame of the grade.
+  const letter = onChip(
+    cardText(context, {
+      id: `${id}-letter`,
+      text: '{play.grade}',
+      x: cx,
+      y: cy,
+      align: 'center',
+      valign: 'middle',
+      size: `${num(style.kind === 'reticle' ? style.letterSize : radius)} * (${LETTER_SIZE})`,
+      weight: 900,
+      colour: tokens.inks.gradeLetter,
+      font: 'display',
+      // The letter of the thick frame leans and stands on a heavier hard shadow.
+      ...(thick ? { shadow: { x: 8, y: 8, alpha: 1 } } : {}),
+      extra: {
+        opacity: `min(1, ${letterFade} * 3)`,
+        scale: `0.6 + 0.4 * ${letterGrow}`,
+        ...(thick ? { rotate: -6 } : {}),
+      },
+    }),
+  );
   // On paper the letter has the second ink's copy of it before it.
   const printed =
     paper.kind === 'none' || style.kind !== 'square'

@@ -1,3 +1,4 @@
+import { onChip } from '../shared.ts';
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
@@ -312,77 +313,85 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
       ...breakKeyframes(tokens),
       ...(burst === null ? {} : burstKeyframes(burst)),
     },
-    root: counterRoot(tokens, {
-      side: 'left',
-      width,
-      height,
-      primary: {
-        ...setText(tokens, {
-          id: 'value',
-          text: '{thousands(combo)}',
-          y: 0,
-          size: tokens.ramp.primary,
-          weight: tokens.primaryWeight,
-          tabular: true,
-        }),
-        origin: ['50%', '50%'],
-        animations: [
-          {
-            keyframes: 'pop',
-            on: 'combo.increase',
-            duration: `${pop.duration}ms`,
-            easing: pop.easing,
-          },
-          ...(breakFlash !== 'plate' ? [flash] : []),
-        ],
-      },
-      secondary: setText(tokens, {
-        id: 'rest',
-        text: comboRest(tokens),
-        y: 0,
-        size: tokens.ramp.secondary,
-        weight: tokens.numberWeight,
-        colour: inkMuted(tokens),
-        tabular: true,
-        ...(markPlace === 'accent-number' ? { maxWidth: REST_BESIDE_MARK, shrink: 'both' } : {}),
-      }),
-      ...(markPlace === 'accent-end'
-        ? {
-            after: [
-              setText(tokens, {
-                id: 'mark',
-                text: comboMark,
-                y: 0,
-                size: tokens.ramp.secondary,
-                weight: tokens.numberWeight,
-                colour: 'theme.accent',
-              }),
-            ],
-          }
-        : {}),
-      ...(markPlace === 'accent-number'
-        ? {
-            afterPrimary: [
-              setText(tokens, {
-                id: 'mark',
-                text: comboMark,
-                y: 0,
-                size: tokens.ramp.primary,
-                weight: tokens.primaryWeight,
-                colour: 'theme.accent',
-              }),
-            ],
-          }
-        : {}),
-      ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
-      ...(burst === null
-        ? {}
-        : {
-            numbers: { animations: [shakeAnimation(burst)] },
-            over: [burstFrame(burst, { width, height }, tokens.counters.breakColour)],
+    root: onFlashingPlate(
+      breakFlash,
+      counterRoot(tokens, {
+        side: 'left',
+        width,
+        height,
+        primary: {
+          ...setText(tokens, {
+            id: 'value',
+            text: '{thousands(combo)}',
+            y: 0,
+            size: tokens.ramp.primary,
+            weight: tokens.primaryWeight,
+            tabular: true,
           }),
-    }),
+          origin: ['50%', '50%'],
+          animations: [
+            {
+              keyframes: 'pop',
+              on: 'combo.increase',
+              duration: `${pop.duration}ms`,
+              easing: pop.easing,
+            },
+            ...(breakFlash !== 'plate' ? [flash] : []),
+          ],
+        },
+        secondary: setText(tokens, {
+          id: 'rest',
+          text: comboRest(tokens),
+          y: 0,
+          size: tokens.ramp.secondary,
+          weight: tokens.numberWeight,
+          colour: inkMuted(tokens),
+          tabular: true,
+          ...(markPlace === 'accent-number' ? { maxWidth: REST_BESIDE_MARK, shrink: 'both' } : {}),
+        }),
+        ...(markPlace === 'accent-end'
+          ? {
+              after: [
+                setText(tokens, {
+                  id: 'mark',
+                  text: comboMark,
+                  y: 0,
+                  size: tokens.ramp.secondary,
+                  weight: tokens.numberWeight,
+                  colour: 'theme.accent',
+                }),
+              ],
+            }
+          : {}),
+        ...(markPlace === 'accent-number'
+          ? {
+              afterPrimary: [
+                setText(tokens, {
+                  id: 'mark',
+                  text: comboMark,
+                  y: 0,
+                  size: tokens.ramp.primary,
+                  weight: tokens.primaryWeight,
+                  colour: 'theme.accent',
+                }),
+              ],
+            }
+          : {}),
+        ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
+        ...(burst === null
+          ? {}
+          : {
+              numbers: { animations: [shakeAnimation(burst)] },
+              over: [burstFrame(burst, { width, height }, tokens.counters.breakColour)],
+            }),
+      }),
+    ),
   });
+}
+
+/** `nodes` marked where the combo stands on a plate that flashes in the colour of a break. */
+function onFlashingPlate(breakFlash: unknown, nodes: StyleNode[]): StyleNode[] {
+  return breakFlash === 'plate' ? nodes.map((node) => onChip(node)) : nodes;
 }
 
 /** The pp so far and the pp the play would have as a full combo from here, both gliding. */

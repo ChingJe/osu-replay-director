@@ -6,6 +6,7 @@
  * light or dark seam where the antialiased edges meet at a fractional position.
  */
 
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { inkRect } from '../../paper-draw.ts';
 import { CLEAR } from '../../shared.ts';
@@ -150,6 +151,15 @@ export function labelSide(
 
 /** A label as a group that hugs its plate, so that a row of them follows the widths they got. */
 export function label(context: PartContext, spec: LabelSpec): StyleNode {
+  const node = drawnLabel(context, spec);
+  // Three of the looks fill a plate under the text. The tag of the surface colour is no chip.
+  const { kind } = context.tokens.label;
+  const plated = kind === 'slanted' || kind === 'square' || kind === 'cut';
+  const ofSurface = spec.scoreTag !== true && spec.fill === 'theme.surfaceSolid';
+  return plated && !ofSurface ? onChip(node) : node;
+}
+
+function drawnLabel(context: PartContext, spec: LabelSpec): StyleNode {
   const style = context.tokens.label;
   const { size } = spec;
   const height = Math.round(size * (spec.height ?? 1.4));

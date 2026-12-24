@@ -1,5 +1,6 @@
 /** The player element of a cut set: a cut frame round the picture, the name and the ranks on plates that hug them. */
 
+import { onChip } from '../shared.ts';
 import type { StyleNode } from '../../types.ts';
 import { CUT_ON_ACCENT, cutChip, cutEdge, cutPlate } from '../cut-draw.ts';
 import { setText } from './tokens.ts';
@@ -97,16 +98,18 @@ function countryTag(tokens: SetTokens, shape: PlayerCut): StyleNode {
       { type: 'rect', id: 'country-tag-fill', width: '100%', height: '100%', fill: 'theme.accent' },
       { type: 'rect', id: 'country-tag-rule', x: 0, y: 0, width: 0, height: tag.height },
       {
-        ...setText(tokens, {
-          id: 'country-code',
-          text: '{player.country}',
-          y: tag.height / 2,
-          font: 'theme.body',
-          size: tag.size,
-          weight: tag.weight,
-          colour: CUT_ON_ACCENT,
-          letterSpacing: `theme.letterSpacing * ${tag.size}`,
-        }),
+        ...onChip(
+          setText(tokens, {
+            id: 'country-code',
+            text: '{player.country}',
+            y: tag.height / 2,
+            font: 'theme.body',
+            size: tag.size,
+            weight: tag.weight,
+            colour: CUT_ON_ACCENT,
+            letterSpacing: `theme.letterSpacing * ${tag.size}`,
+          }),
+        ),
         uppercase: 'theme.uppercase',
       },
     ],

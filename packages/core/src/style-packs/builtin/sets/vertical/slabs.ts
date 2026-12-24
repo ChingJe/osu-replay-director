@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { burstKeyframes, shakeAnimation, slantedBurst } from '../counters.ts';
 import { PULSE_PARAM, kiaiRing, pulseScale } from '../player-info.ts';
@@ -101,17 +102,19 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
       ),
       visible: DIFFICULTY_SHOWN,
     },
-    songDifficulty(tokens, {
-      x: `(${lower} + ${left}) / 2`,
-      y: y + 33,
-      align: 'center',
-      size: 29,
-      weight: 700,
-      colour: inkText(tokens),
-      room: `${lower - 20} - ${left}`,
-      floor: 0.9,
-      bare: true,
-    }),
+    onChip(
+      songDifficulty(tokens, {
+        x: `(${lower} + ${left}) / 2`,
+        y: y + 33,
+        align: 'center',
+        size: 29,
+        weight: 700,
+        colour: inkText(tokens),
+        room: `${lower - 20} - ${left}`,
+        floor: 0.9,
+        bare: true,
+      }),
+    ),
     {
       type: 'group',
       id: 'rating',
@@ -124,7 +127,7 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
           { side: 'left', width: stars, height, lean, fill: 'var(--accent)' },
         ),
         songStar(19, y + 22, 9, ink),
-        songStars(tokens, { x: 32, y: y + 32, size: 28, colour: ink }),
+        onChip(songStars(tokens, { x: 32, y: y + 32, size: 28, colour: ink })),
       ],
     },
   ];
@@ -174,6 +177,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
       fill: platePalette(tokens).raised,
     });
   const mods = playerMods(tokens, {
+    filled: true,
     ...MOD,
     size: 28,
     weight: 900,
@@ -246,13 +250,15 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
               align: 'center',
               keeps: '50%',
               children: [
-                globalRank(tokens, {
-                  height,
-                  y: 34,
-                  size: RANK_SIZE,
-                  ink: plateInk(LIGHT, shape.ink),
-                  globe: { radius: 11, line: 4, gap: 6 },
-                }),
+                onChip(
+                  globalRank(tokens, {
+                    height,
+                    y: 34,
+                    size: RANK_SIZE,
+                    ink: plateInk(LIGHT, shape.ink),
+                    globe: { radius: 11, line: 4, gap: 6 },
+                  }),
+                ),
               ],
             }),
           ],
@@ -308,6 +314,8 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
   const height = box.height - shape.drop;
   const lean = 30;
   const accentInk = plateInk('theme.accent', shape.ink);
+  // The second panel is a plate of the accent.
+  const marked = (node: StyleNode): StyleNode => (isCombo ? node : onChip(node));
   const { value, unit } = counterNumber(
     tokens,
     spec,
@@ -375,7 +383,7 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
               gap: 4,
               align: 'center',
               keeps: '45%',
-              children: [value, unit],
+              children: [marked(value), marked(unit)],
             }),
           ],
         },
@@ -389,7 +397,7 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
             gap: 10,
             align: 'center',
             keeps: '85%',
-            children: [flat(second.label), flat(second.value)],
+            children: [marked(flat(second.label)), marked(flat(second.value))],
           }),
           visible: spec.second,
         },
@@ -559,7 +567,7 @@ function keys(tokens: SetTokens): StyleNode[] {
           },
         ],
       },
-      ...keyName(tokens, { colour: LIGHT }),
+      ...keyName(tokens, { colour: LIGHT }).map((node) => onChip(node)),
     ]),
   ];
 }

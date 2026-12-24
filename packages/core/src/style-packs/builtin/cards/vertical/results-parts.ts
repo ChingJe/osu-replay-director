@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { SECONDARY_TEXT } from '../../shared.ts';
 import { ACCENT, fitSize, lengthOf, present } from '../expr.ts';
@@ -92,19 +93,21 @@ export function gradeLetter(
   at: { readonly x: number; readonly y: number; readonly size: number; readonly ssSize: number },
 ): StyleNode {
   const enter = context.motions.progress({ delay: 350, duration: 300 });
-  return cardText(context, {
-    id: 'grade-letter',
-    text: '{play.grade}',
-    x: at.x,
-    y: at.y,
-    align: 'center',
-    valign: 'middle',
-    size: `play.grade == 'SS' ? ${at.ssSize} : ${at.size}`,
-    weight: 900,
-    colour: context.tokens.inks.gradeLetter,
-    font: 'display',
-    extra: { textEdge: 'cap', opacity: enter, scale: `1.5 - 0.5 * ${enter}` },
-  });
+  return onChip(
+    cardText(context, {
+      id: 'grade-letter',
+      text: '{play.grade}',
+      x: at.x,
+      y: at.y,
+      align: 'center',
+      valign: 'middle',
+      size: `play.grade == 'SS' ? ${at.ssSize} : ${at.size}`,
+      weight: 900,
+      colour: context.tokens.inks.gradeLetter,
+      font: 'display',
+      extra: { textEdge: 'cap', opacity: enter, scale: `1.5 - 0.5 * ${enter}` },
+    }),
+  );
 }
 
 export function songText(

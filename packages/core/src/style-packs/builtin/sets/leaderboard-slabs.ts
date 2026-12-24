@@ -17,6 +17,7 @@ import {
 } from './leaderboard-board.ts';
 import { FOLLOW_DECLARATION } from '../leaderboard-follow.ts';
 import { MODS_ON_ONE_LINE, ONE_LINE_OF_MODS, modLines } from './leaderboard-mods.ts';
+import { onChip } from '../shared.ts';
 import { modIconsGroup } from './mod-icons.ts';
 import type { ModBadgeLook } from './mod-icons.ts';
 import {
@@ -302,7 +303,7 @@ export function leaderboardSlabs(tokens: SetTokens, shape: LeaderboardSlabs): St
       rank: readableOn(shape.rank.fill, 'theme.text', { stays: 'theme.edited.text' }),
     },
     root: setBoardRoot([
-      ...boardRows([content(tokens, shape)], {
+      ...boardRows([onChip(content(tokens, shape))], {
         left: row.left,
         height: row.height,
         x: shape.rank.x,
