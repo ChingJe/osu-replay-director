@@ -98,6 +98,14 @@ describe('a picture a project keeps', () => {
 });
 
 describe('the cleaning of the kept pictures', () => {
+  it('leaves a picture that was kept again, however old its file was', async () => {
+    const { kept, folder } = stores();
+    await kept.keep([ADDRESS]);
+    await longAgo(path.join(folder, `${SHA256}.png`));
+    await kept.keep([ADDRESS]);
+    expect(await kept.prune(async () => [])).toBe(0);
+  });
+
   it('counts the two months from the last cleaning that found the picture named', async () => {
     const { kept, folder } = stores();
     await kept.keep([ADDRESS]);
@@ -140,6 +148,14 @@ describe('the cleaning of the kept pictures', () => {
 });
 
 describe('a picture to keep while the library is not there', () => {
+  it('is not copied while the library takes no writes', async () => {
+    const { pictures, folder } = stores();
+    const refuseWrites = () => Promise.reject(new Error('The library is being moved.'));
+    const kept = new WebsitePictures({ folder: () => folder, pictures, refuseWrites });
+    await expect(kept.keep([ADDRESS])).rejects.toThrow('The library is being moved.');
+    expect(existsSync(folder)).toBe(false);
+  });
+
   it('is refused as other writes are, and no folder is made where it was', async () => {
     const { pictures } = stores();
     const library = path.join(root, 'drive', 'library');
@@ -245,6 +261,19 @@ describe('the kept pictures when the app starts', () => {
     await services.local.idle();
     await quietFor(300);
     expect(await names(folder)).toEqual(['1', '2', '3', '4']);
+    await services.close();
+  });
+
+  it('are served from the library the application uses, a moved one too', async () => {
+    const library = path.join(root, 'library');
+    const { services } = await app();
+    await mkdir(dataPaths(library).websitePictures, { recursive: true });
+    await writeFile(path.join(dataPaths(library).websitePictures, `${SHA256}.png`), PICTURE);
+    const served = () => resolveOrdUrl(`ord://picture/${SHA256}`, services.roots);
+    expect(await served()).toMatchObject({ ok: true });
+    const moved = path.join(root, 'moved');
+    await services.libraryLocation.move(moved);
+    expect(await served()).toMatchObject({ ok: true });
     await services.close();
   });
 

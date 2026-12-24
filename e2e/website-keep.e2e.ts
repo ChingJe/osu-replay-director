@@ -26,6 +26,7 @@ import type { LaunchedApp } from './launch.ts';
 import { pausePlayback } from './player.ts';
 import { savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
+import { saveShot as shot } from './shots.ts';
 import {
   clickClip,
   frameRange,
@@ -33,6 +34,7 @@ import {
   playerJob,
   quickJob,
 } from './studio-elements.ts';
+import { setInspectorWidth } from './theme-section.ts';
 
 const SWITCH = '[data-switch="project-keepWebsite"]';
 const UPDATE = '[data-studio="website-update"]';
@@ -93,6 +95,17 @@ async function boardFrames(job: ExportJob, name: string): Promise<string[]> {
   return hashes;
 }
 
+/** The place on the board that the thumbnail and the texts for YouTube are filled with. */
+async function thumbnailRank(): Promise<string> {
+  const row = '[data-thumb-from-source="rank"] ~ .thumb-field__value';
+  await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
+  await page.click('.thumb-insp [data-tab="data"]');
+  await expect.poll(() => page.textContent(row)).toMatch(/\d/);
+  const rank = (await page.textContent(row))!;
+  await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
+  return rank;
+}
+
 async function openStudioAgain(): Promise<void> {
   await page.waitForSelector('#detail [data-replay]');
   await page.click('#detail [data-replay] [data-action="play-replay"]');
@@ -120,6 +133,7 @@ describeWithFfmpeg('a project that keeps its website data', () => {
   it('takes the data of the play into the project, in one step', async () => {
     await page.waitForSelector(`${SWITCH}:not([disabled])`);
     expect(await page.locator(UPDATE).count()).toBe(0);
+    await shot(page, 'keep-off');
     await page.click(SWITCH);
     await page.waitForSelector(UPDATE);
     await page.keyboard.press('Control+KeyZ');
@@ -127,6 +141,10 @@ describeWithFfmpeg('a project that keeps its website data', () => {
     await page.keyboard.press('Control+KeyY');
     await page.waitForSelector(UPDATE);
     await savedProjectWhen(page, (saved) => keptOf(saved) !== undefined);
+    await shot(page, 'keep-on');
+    await setInspectorWidth(page, 248);
+    await shot(page, 'keep-on-narrow');
+    await setInspectorWidth(page, 300);
     kept = await playerJob(page);
     expect(names(kept)).toEqual(LEADERBOARD.map(([name]) => name));
     expect(kept.online!.avatars.length).toBeGreaterThan(0);
@@ -156,18 +174,23 @@ describeWithFfmpeg('a project that keeps its website data', () => {
   it('changes nothing with Update now while the website is away, and says so', async () => {
     await page.click(UPDATE);
     await page.waitForSelector('.toast:has-text("The website data was not updated")');
+    await shot(page, 'keep-not-updated');
     expect((await playerJob(page)).online).toEqual(kept.online);
   });
 
   it('replaces all of it with Update now once the website answers, in one step', async () => {
     await bringWebsiteBack(launched);
+    const rank = await thumbnailRank();
     await page.click(UPDATE);
     await page.waitForSelector('.toast:has-text("Website data updated.")');
+    await shot(page, 'keep-updated');
+    await expect.poll(thumbnailRank).not.toBe(rank);
     const job = await playerJob(page);
     expect(names(job)).toEqual(LATER.players.map(([name]) => name));
     expect(job.online!.topPlays).toMatchObject([{ pp: 300 }]);
     await page.keyboard.press('Control+KeyZ');
     expect((await playerJob(page)).online).toEqual(kept.online);
+    await expect.poll(thumbnailRank).toBe(rank);
     await page.keyboard.press('Control+KeyY');
     expect((await playerJob(page)).online).toEqual(job.online);
   });
