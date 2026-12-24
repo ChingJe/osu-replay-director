@@ -6,7 +6,12 @@
 import { DOMAdapter, TextStyle } from 'pixi.js';
 import type { Text } from 'pixi.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { TextFrame } from '@ord/core';
+import { BUILTIN_PACKS, BUILTIN_THEMES, isBuiltinThemeId, withThemeItem } from '@ord/core';
+import type { ComponentTheme, FrameNode, StylePackManifest, TextFrame } from '@ord/core';
+import { cardFrame } from '../../core/test/card-fixtures.ts';
+import { statesOf, timeOf } from '../../core/test/card-pack-states.ts';
+import { PACK_STATES, appliesTo, frameIn, withinRange } from '../../core/test/set-pack-states.ts';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { PackView } from '../src/render/pack/pack-view.ts';
 import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 
@@ -224,5 +229,153 @@ describe('the theme’s shadow of glyphs with an effect of the style’s', () =>
     expect(holder.children).toHaveLength(1);
     expect((holder.children[0] as Text).style.dropShadow).toBeFalsy();
     view.destroy();
+  });
+});
+
+/**
+ * Where the glyphs of `text` start on screen. PixiJS's anchor is a share of a size that counts
+ * the stroke and the shadow's distance, in the picture's own units, which the scale then changes.
+ */
+function glyphsAt(text: Text): { x: number; y: number } {
+  const stroke = (text.style.stroke as { width: number } | null | undefined)?.width ?? 0;
+  const distance = text.style.dropShadow ? text.style.dropShadow.distance : 0;
+  const along = (at: number, anchor: number, scale: number): number =>
+    at + scale * (stroke / 2 - anchor * (stroke + distance));
+  return {
+    x: along(text.position.x, text.anchor.x, text.scale.x),
+    y: along(text.position.y, text.anchor.y, text.scale.y),
+  };
+}
+
+/** How far from its glyphs the shadow of `text` lies on screen. */
+function shadowAt(text: Text): { x: number; y: number } {
+  const { distance, angle } = text.style.dropShadow as { distance: number; angle: number };
+  return {
+    x: Math.cos(angle) * distance * text.scale.x,
+    y: Math.sin(angle) * distance * text.scale.y,
+  };
+}
+
+/** The layer that casts the theme's shadow: the only one, or the one behind all the others. */
+const caster = (layers: readonly Text[]): Text => layers[0]!;
+
+/**
+ * That every layer of `node` has its glyphs where they are without the theme's shadow, and that
+ * the shadow lies as far and at the angle the frame says (smaller with a text that is smaller
+ * in both directions).
+ */
+function expectPlaced(node: TextFrame, what: string): void {
+  const bare = layersOf({ ...node, shadow: null });
+  const shaded = layersOf(node);
+  const at = glyphsAt(bare.at(-1)!);
+  for (const layer of shaded) {
+    expect(glyphsAt(layer).x, what).toBeCloseTo(at.x, 6);
+    expect(glyphsAt(layer).y, what).toBeCloseTo(at.y, 6);
+  }
+  const fit = node.fitScale ?? 1;
+  const both = node.shrinkBoth === true ? node.shrink : 1;
+  const lies = shadowAt(caster(shaded));
+  expect(lies.x, what).toBeCloseTo(node.shadow!.x * both * fit, 6);
+  expect(lies.y, what).toBeCloseTo(node.shadow!.y * both * fit, 6);
+}
+
+/** A shadow `share` of a 40 px text away, to the lower right. */
+const castAt = (share: number): TextFrame['shadow'] => ({
+  ...CAST,
+  x: share * 40 * Math.SQRT1_2,
+  y: share * 40 * Math.SQRT1_2,
+});
+
+describe('the theme’s shadow of a text pressed into its width', () => {
+  const edges: readonly (readonly [string, Partial<TextFrame>])[] = [
+    ['plain', {}],
+    ['with an edge of its own picture', { outline: { width: 3, colour: RED, joined: true } }],
+    ['with an edge under it', { outline: { width: 3, colour: RED } }],
+  ];
+
+  for (const [name, change] of edges) {
+    it(`does not move the letters, and lies as set: ${name}`, () => {
+      for (const align of ['center', 'right'] as const) {
+        for (const share of [0.08, 0.25]) {
+          const node = textFrame({
+            ...change,
+            size: 40,
+            align,
+            valign: 'bottom',
+            shrink: 0.7,
+            shadow: castAt(share),
+          });
+          expectPlaced(node, `${align} ${share}`);
+        }
+      }
+    });
+  }
+
+  it('is as much smaller as letters that are smaller in both directions', () => {
+    const place = { size: 40, align: 'right', valign: 'bottom', shadow: castAt(0.25) } as const;
+    expectPlaced(textFrame({ ...place, shrink: 0.7, shrinkBoth: true }), 'both');
+    expectPlaced(textFrame({ ...place, shrink: 0.7, fitScale: 0.8 }), 'fit');
+    expectPlaced(textFrame({ ...place, fitScale: 0.8 }), 'fit alone');
+  });
+
+  it('leaves a shadow of the style’s own where released pictures have it', () => {
+    const own = { x: 0, y: 2, blur: 0, colour: WHITE };
+    const node = textFrame({ align: 'right', shrink: 0.7, shadow: own });
+    const [shaded] = layersOf(node) as [Text];
+    const [bare] = layersOf({ ...node, shadow: null }) as [Text];
+    expect(shaded.position.x).toBe(bare.position.x + 2);
+    expect(shaded.style.dropShadow).toMatchObject({ distance: 2 });
+  });
+});
+
+/** The theme a built-in style is drawn for, by the family in its id, with a far shadow set. */
+function farShadow(id: string): ComponentTheme {
+  const family = id.split('.')[1]!.split('-')[0]!;
+  const theme = isBuiltinThemeId(family) ? BUILTIN_THEMES[family] : BUILTIN_THEMES.classic;
+  return withThemeItem(withThemeItem(theme, 'textShadow', 0.6), 'shadowDistance', 0.25);
+}
+
+/** The frames a built-in style is checked in, with the widths of the shipped fonts. */
+function checkedFrames(manifest: StylePackManifest): FrameNode[][] {
+  const theme = farShadow(manifest.id);
+  const measurer = fontMeasurer(theme.fonts);
+  if (manifest.scene !== undefined) {
+    return statesOf(manifest).map((state) =>
+      cardFrame(manifest, state.data, state.options, timeOf(state, manifest), theme, measurer),
+    );
+  }
+  return PACK_STATES.filter((state) => appliesTo(manifest, state)).map((state) =>
+    frameIn(manifest, { ...withinRange(manifest, state), measurer }, theme),
+  );
+}
+
+/** The texts of `nodes` pressed into their width that have the theme's shadow. */
+function pressedTexts(nodes: readonly FrameNode[]): TextFrame[] {
+  return nodes.flatMap((node): TextFrame[] => {
+    if (node.type === 'group') return pressedTexts(node.children);
+    if (node.type !== 'text' || node.shrink === 1) return [];
+    return node.shadow?.themed === true ? [node] : [];
+  });
+}
+
+describe('the theme’s shadow of the built-in styles’ pressed texts', () => {
+  it('moves no letters and lies as set, in the states the styles are checked in', () => {
+    const manifests = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
+      (manifest) => manifest.type !== 'thumbnail',
+    );
+    const seen = new Set<string>();
+    for (const manifest of manifests) {
+      for (const frame of checkedFrames(manifest)) {
+        for (const node of pressedTexts(frame)) {
+          const what = `${manifest.id} ${node.id ?? node.text} ${node.shrink}`;
+          if (seen.has(what)) continue;
+          seen.add(what);
+          const { plate: _plate, ...letters } = node;
+          expectPlaced(letters, what);
+        }
+      }
+    }
+    const styles = new Set([...seen].map((what) => what.split(' ').slice(0, 2).join(' ')));
+    expect(styles.size).toBeGreaterThanOrEqual(26);
   });
 });

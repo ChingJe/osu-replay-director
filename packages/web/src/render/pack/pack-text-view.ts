@@ -55,6 +55,17 @@ function castApart(node: TextFrame): Layer | null {
   return { kind: 'cast', shadow, edge };
 }
 
+/**
+ * `node` with the theme's shadow as its picture has to cast it. A text pressed into its width is a
+ * picture squeezed sideways, its shadow with it: cast that much further along, the shadow lies at
+ * the set distance and angle.
+ */
+function withPressedShadow(node: TextFrame): TextFrame {
+  const { shadow, shrink } = node;
+  if (shadow?.themed !== true || node.shrinkBoth === true || shrink === 1) return node;
+  return { ...node, shadow: { ...shadow, x: shadow.x / shrink } };
+}
+
 /** The shadow the style writes for `node`, or the second print it writes as one. */
 function styleShadow(node: TextFrame): FrameShadow | null {
   return node.print ?? (node.shadow?.themed === true ? null : node.shadow);
@@ -211,12 +222,17 @@ class TextPass {
 
 /**
  * Puts `text` where its node's alignment says. PixiJS's anchor counts a shadow's distance, and a
- * stroke's width, in the size of the picture it holds: the distance is added back (`grow`), and
+ * stroke's width, in the size of the picture it holds: the distance of `shadow` is added back, and
  * a stroke, which is drawn half its width in from the picture's edge, is moved to where the
  * glyphs are without it. Neither ever moves the glyphs: they sit where the node's box and
  * alignment say. A baseline is the text's top less its ascent.
  */
-function placeText(text: Text, node: TextFrame, grow: number, strokeWidth: number): void {
+function placeText(
+  text: Text,
+  node: TextFrame,
+  shadow: FrameShadow | null,
+  strokeWidth: number,
+): void {
   const ax = ALIGN_SHARE[node.align];
   const ay = node.valign === 'baseline' ? 0 : ANCHOR_Y[node.valign];
   text.anchor.set(ax, ay);
@@ -227,6 +243,12 @@ function placeText(text: Text, node: TextFrame, grow: number, strokeWidth: numbe
   const shrinkX = node.shrink * fit;
   const shrinkY = (node.shrinkBoth === true ? node.shrink : 1) * fit;
   text.scale.set(shrinkX, shrinkY);
+  // PixiJS counts the distance in the picture's own size, which the scale then changes. Released
+  // pictures have the styles' own shadows added back unscaled, so only the theme's is scaled.
+  const distance = shadow === null ? 0 : Math.hypot(shadow.x, shadow.y);
+  const themed = shadow?.themed === true;
+  const growX = themed ? distance * shrinkX : distance;
+  const growY = themed ? distance * shrinkY : distance;
   // A line height above the font's sets the glyphs lower in their line; the first baseline is
   // still the one that sits on the box's bottom edge.
   const lineHeight = node.lineHeight === undefined ? 0 : node.lineHeight * node.size * shrinkY;
@@ -239,13 +261,13 @@ function placeText(text: Text, node: TextFrame, grow: number, strokeWidth: numbe
   // A cap edge moves the glyphs from where the font's box holds them; core works out how far.
   const edge = node.capEdge ?? { shiftX: 0, shiftY: 0 };
   text.position.set(
-    node.width * ax + grow * ax + (strokeWidth * ax - half) * shrinkX + edge.shiftX,
+    node.width * ax + growX * ax + (strokeWidth * ax - half) * shrinkX + edge.shiftX,
     (node.valign === 'baseline'
       ? node.height -
         node.ascent -
         lineShift(lineHeight, node.ascent, node.descent) -
         half * shrinkY
-      : node.height * ay + grow * ay + (taller * ay - half) * shrinkY) + edge.shiftY,
+      : node.height * ay + growY * ay + (taller * ay - half) * shrinkY) + edge.shiftY,
   );
 }
 
@@ -271,8 +293,9 @@ export class TextView extends NodeView {
     return node.type === 'text';
   }
 
-  update(node: FrameNode, context: ViewContext): void {
-    if (node.type !== 'text') return;
+  update(given: FrameNode, context: ViewContext): void {
+    if (given.type !== 'text') return;
+    const node = withPressedShadow(given);
     this.place(node);
     this.#plate(node, context);
     const layers = layersOf(node);
@@ -282,14 +305,7 @@ export class TextView extends NodeView {
     const joined = node.outline?.joined === true ? node.outline : null;
     // A stroke is centred on the glyphs' edge: twice as wide as the outline outside them.
     const stroke = joined === null ? 0 : joined.width * 2;
-    this.#draw(
-      this.main,
-      node,
-      context,
-      Math.max(bleed, shadowRoom(shadow)),
-      shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
-      stroke,
-    );
+    this.#draw(this.main, node, context, Math.max(bleed, shadowRoom(shadow)), shadow, stroke);
     this.main.stroke(stroke, joined === null ? 0 : colourNumber(joined.colour));
     this.main.shadow(shadow);
     this.#glyphs(node);
@@ -298,13 +314,13 @@ export class TextView extends NodeView {
     }
   }
 
-  /** The text, its font and its place; `grow` is the distance of its shadow, `stroke` its stroke's width. */
+  /** The text, its font and its place; `stroke` is its stroke's width. */
   #draw(
     pass: TextPass,
     node: TextFrame,
     context: ViewContext,
     padding: number,
-    grow: number,
+    shadow: FrameShadow | null,
     stroke: number,
   ): void {
     const { text } = pass;
@@ -312,7 +328,7 @@ export class TextView extends NodeView {
     if (text.text !== node.text) text.text = node.text;
     const resolution = Math.max(1, context.resolution);
     if (text.resolution !== resolution) text.resolution = resolution;
-    placeText(text, node, grow, stroke);
+    placeText(text, node, shadow, stroke);
   }
 
   /** The glyphs' own fill: a colour, or a gradient over the lines' box. */
@@ -433,7 +449,7 @@ export class TextView extends NodeView {
       case 'cast': {
         const { shadow, edge } = layer;
         const room = Math.max(bleed, shadowRoom(shadow));
-        this.#draw(pass, node, context, room, Math.hypot(shadow.x, shadow.y), edge * 2);
+        this.#draw(pass, node, context, room, shadow, edge * 2);
         // Cast at full strength from a shape that is not seen: the strength is the picture's, so
         // that the edge and the fill do not add up.
         pass.stroke(edge * 2, 0x000000, 0);
@@ -445,7 +461,7 @@ export class TextView extends NodeView {
         return;
       }
       case 'shadow':
-        this.#draw(pass, node, context, bleed, Math.hypot(layer.shadow.x, layer.shadow.y), 0);
+        this.#draw(pass, node, context, bleed, layer.shadow, 0);
         pass.stroke(0, 0);
         pass.shadow(layer.shadow);
         // Only the shadow shows: the glyphs are the top layer's, translucent or not.
@@ -454,7 +470,7 @@ export class TextView extends NodeView {
         text.alpha = alpha;
         return;
       case 'glow':
-        this.#draw(pass, node, context, Math.max(bleed, glowRoom(layer.blur)), 0, 0);
+        this.#draw(pass, node, context, Math.max(bleed, glowRoom(layer.blur)), null, 0);
         pass.stroke(0, 0);
         pass.glow(layer.blur, layer.colour);
         pass.hideFill();
@@ -464,7 +480,7 @@ export class TextView extends NodeView {
       case 'outline':
         // The outline is as wide outside the glyphs as it says; a stroke is centred on their edge,
         // so it is twice that wide.
-        this.#draw(pass, node, context, bleed, 0, layer.width * 2);
+        this.#draw(pass, node, context, bleed, null, layer.width * 2);
         pass.shadow(null);
         pass.stroke(layer.width * 2, colourNumber(layer.colour));
         pass.fill(colourNumber(layer.colour));
