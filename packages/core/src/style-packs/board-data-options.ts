@@ -13,7 +13,6 @@ import {
   BOARD_DATA_KEYS,
   BOARD_ORDER_KEY,
   BOARD_SCORES_FROM_KEY,
-  DEFAULT_SCORES_FROM,
   WEBSITE_SCORES,
 } from '../widgets/board-query.ts';
 import type { OptionSpec } from '../styles/option-schema.ts';
@@ -53,7 +52,7 @@ export const BOARD_SCORES_FROM_OPTION = {
   key: BOARD_SCORES_FROM_KEY,
   kind: 'enum',
   label: 'Scores from',
-  default: DEFAULT_SCORES_FROM,
+  default: WEBSITE_SCORES,
   unset: true,
   choices: [
     { value: WEBSITE_SCORES, label: 'Website' },

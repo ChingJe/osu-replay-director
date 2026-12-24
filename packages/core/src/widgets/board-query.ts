@@ -27,16 +27,13 @@ import type { LeaderboardOrder } from './widget-data.ts';
 
 /**
  * The website's scores, chosen. Not `website`: 0.3.0 stored that on every leaderboard, chosen or
- * not (see `stored-looks/added-options.ts`).
+ * not (see `stored-looks/added-options.ts`). A board that is not a leaderboard's always lists them.
  */
 export const WEBSITE_SCORES = 'osuWebsite';
 
 /** Where a leaderboard takes its scores from: the website's, the library's replays, or both. */
 export const SCORES_FROM = [WEBSITE_SCORES, 'local', 'both'] as const;
 export type ScoresFrom = (typeof SCORES_FROM)[number];
-
-/** Where every board that is not a leaderboard's takes its scores from. */
-export const DEFAULT_SCORES_FROM: ScoresFrom = WEBSITE_SCORES;
 
 /** What stands in for the source of a leaderboard nobody chose one for. */
 export type UnsetScoresFrom = Exclude<ScoresFrom, 'both'>;
@@ -103,12 +100,12 @@ export function sourcedQuery(
   const { scoresFrom, ...rest } = query;
   if (scoresFrom === undefined) return rest;
   const from = scoresFrom === 'unset' ? unset : scoresFrom;
-  return from === DEFAULT_SCORES_FROM ? rest : { ...rest, scoresFrom: from };
+  return from === WEBSITE_SCORES ? rest : { ...rest, scoresFrom: from };
 }
 
 /** Where `query` takes its scores from. */
 export function scoresFromOf(query: Readonly<Pick<SourcedQuery, 'scoresFrom'>>): ScoresFrom {
-  return query.scoresFrom ?? DEFAULT_SCORES_FROM;
+  return query.scoresFrom ?? WEBSITE_SCORES;
 }
 
 /** Whether `query` lists the website's scores (they are asked of the website). */
@@ -136,7 +133,7 @@ export function boardQueryFromOptions(options: Readonly<Record<string, unknown>>
     mods: modsFilterFromOptions(options),
     // Only what is not the website's is written on the query: a clip of the website's is the
     // query every clip had before there was a choice.
-    ...(from === null || from === DEFAULT_SCORES_FROM ? {} : { scoresFrom: from }),
+    ...(from === null || from === WEBSITE_SCORES ? {} : { scoresFrom: from }),
   };
 }
 
@@ -177,12 +174,12 @@ export function boardQueryKey(query: Readonly<BoardQuery>): string {
   // Asked for every element on every frame: a query object is made once and read many times.
   let key = keys.get(query);
   if (key === undefined) {
-    const from = query.scoresFrom ?? DEFAULT_SCORES_FROM;
+    const from = query.scoresFrom ?? WEBSITE_SCORES;
     key = JSON.stringify([
       query.order,
       query.size,
       effectiveModsFilter(query.mods),
-      ...(from === DEFAULT_SCORES_FROM ? [] : [from]),
+      ...(from === WEBSITE_SCORES ? [] : [from]),
     ]);
     keys.set(query, key);
   }

@@ -320,7 +320,6 @@ export {
   drawnBoardOwners,
   needsLocalRows,
   placeCardIds,
-  timelineBoardQueries,
   jobBoardQueries,
   withScoresFrom,
   websiteQueries,

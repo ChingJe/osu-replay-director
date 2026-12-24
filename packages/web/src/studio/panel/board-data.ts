@@ -15,7 +15,6 @@ import {
   BOARD_DATA_KEYS,
   BOARD_SCORES_FROM_KEY,
   COMBINATION_MODS,
-  DEFAULT_SCORES_FROM,
   LEADERBOARD_SIZES,
   LEADERBOARD_SIZE_KEY,
   MAX_COMBINATIONS,
@@ -199,7 +198,7 @@ function valuesOf({ options, scoresFrom }: BoardDataTarget): Record<string, Opti
   return {
     order: query.order,
     [LEADERBOARD_SIZE_KEY]: String(query.size),
-    [BOARD_SCORES_FROM_KEY]: scoresFrom ?? DEFAULT_SCORES_FROM,
+    [BOARD_SCORES_FROM_KEY]: scoresFrom ?? WEBSITE_SCORES,
     ...modsFilterToOptions(query.mods),
   };
 }

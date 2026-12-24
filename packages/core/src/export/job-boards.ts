@@ -65,22 +65,16 @@ export function placeCardIds(
     .map((card) => card.id);
 }
 
-/** The boards the drawn clips of `timeline` ask for, each once (those of the cards `drawsPlace` leaves out excepted). */
-export function timelineBoardQueries(
-  timeline: Readonly<Pick<EditTimeline, 'video'>>,
-  styles: StyleRegistry,
-  drawsPlace?: CardPlaceJudge,
-): BoardQuery[] {
-  return boardQueriesOf(styles, drawnBoardOwners(timeline, drawsPlace));
-}
-
-/** {@link timelineBoardQueries} of a job, whose leaderboards all name their source. */
+/**
+ * The boards the drawn clips of a job's `timeline` ask for, each once (those of the cards
+ * `drawsPlace` leaves out excepted). The leaderboards of a job all name their source.
+ */
 export function jobBoardQueries(
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
   styles: StyleRegistry,
   drawsPlace?: CardPlaceJudge,
 ): Readonly<SourcedQuery>[] {
-  return timelineBoardQueries(timeline, styles, drawsPlace).map((query) =>
+  return boardQueriesOf(styles, drawnBoardOwners(timeline, drawsPlace)).map((query) =>
     sourcedQuery(query, WEBSITE_SCORES),
   );
 }

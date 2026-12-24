@@ -112,7 +112,7 @@ function replaced<T extends Record<string, unknown>>(holder: T, key: string, val
  * file of the current format stores, which holds every look whole, so that a look that lacks an
  * option was stored before the option existed. The very value when nothing changes.
  */
-export function tracksWithAddedOptions(video: unknown, styles: StyleRegistry): unknown {
+function tracksWithAddedOptions(video: unknown, styles: StyleRegistry): unknown {
   return stepTracks(video, addedOptionsStep(styles));
 }
 
