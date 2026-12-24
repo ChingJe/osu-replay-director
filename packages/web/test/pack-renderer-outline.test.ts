@@ -25,9 +25,7 @@ vi.mock('../src/render/pack/pack-text.ts', async () => {
   const measurer = await import('../../core/src/style-packs/run/estimated-measurer.ts');
   return {
     PackTextMeasurer: class {
-      constructor() {
-        return measurer.ESTIMATED_MEASURER;
-      }
+      readonly measure = measurer.ESTIMATED_MEASURER.measure;
     },
   };
 });
