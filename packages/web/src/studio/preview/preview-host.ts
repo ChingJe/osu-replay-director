@@ -550,6 +550,7 @@ export class PreviewHost {
       absent,
       offline: new Map([...absent].map((hash) => [hash, assetName(hash)])),
       result: this.resultOf(),
+      lineage: this.config.state.lineage,
     };
   }
 

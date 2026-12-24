@@ -2,8 +2,8 @@
  * The picture of the studio's preview: the frames of the video, drawn as the export draws them
  * (`PlanRenderer`: the time line's `framePlanAt` through the compositor), on a canvas of its own at
  * the video's size, which the monitor shows. It is made once for a playback and follows the
- * project: an edit that changes only what the plan says (the clips) goes into the renderer in
- * place, one that changes the parts (the theme, the scenes, the files; the looks of the clips are the time line's) makes them
+ * project: an edit that changes only what the plan says (the clips) or the cards goes into the
+ * renderer in place, one that changes the parts (the looks of the elements, the files) makes them
  * again. The playbacks it draws from are kept across that, so an edit while the video plays does
  * not start the plays over.
  *
@@ -27,11 +27,12 @@ import type {
 import {
   cardLookKey,
   clipLayers,
+  ownValuesOf,
   skinEnvironmentKey,
   skinEnvironmentOf,
   skinEnvironmentsOf,
 } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import type { EditTimeline, OwnValues, PlayFacts, SceneClip } from '@ord/core/edit';
 import { PlanRenderer, createPlanGame, createShot, partsOf } from '../../export/plan-renderer.ts';
 import type { PlanGameInput, PlanProject } from '../../export/plan-renderer.ts';
 import { PlayGames } from '../../export/play-games.ts';
@@ -42,14 +43,15 @@ import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
 import { withOwnCovers } from '../../scenes/own-covers.ts';
-import { cardLookKeys, cardLooks, failLooks } from './card-looks.ts';
+import { cardLooks, failLooks } from './card-looks.ts';
 import type { Making } from './make-once.ts';
+import { windowAssetMedia } from '../../render/media/asset-media.ts';
 import { mediaMemory } from '../../render/media/media-memory.ts';
 import { JsonTexts } from './json-texts.ts';
 import { makeOnce } from './make-once.ts';
 import { planChange } from './plan-change.ts';
 import type { MadeFrom } from './plan-change.ts';
-import type { SceneView } from '../../scenes/scene-view.ts';
+import type { HeldScenes, SceneView } from '../../scenes/scene-view.ts';
 import type { DrawHow } from './preview-transport.ts';
 
 /** The frames a quick draw of a moved-to frame goes through before it, in seconds of video. */
@@ -67,6 +69,14 @@ export interface PreviewProject {
   readonly offline: ReadonlyMap<string, string>;
   /** What elements show on a card and where there is no play (the play's result). */
   readonly result: Readonly<HudState>;
+  /** Another object for another project (`StudioState.lineage`). */
+  readonly lineage: object;
+}
+
+/** What a card clip shows: a view and the own values it shows with it. */
+interface CardShown {
+  readonly view: string;
+  readonly own: OwnValues | undefined;
 }
 
 /** What the cards and the failure effect are drawn from, once it is made. */
@@ -118,6 +128,13 @@ export class PreviewRenderer {
    * was made again shows that view until its new one is made (or when that cannot be).
    */
   private shownViews = new Map<string, string>();
+  /**
+   * What each card clip shows, by the clip's id: a card given another look goes on showing it
+   * until the view of its new look is made.
+   */
+  private shownClips = new Map<string, CardShown>();
+  /** Lets go of the pictures of the parts made before, once a frame is drawn by the new ones. */
+  private letGo: () => void = () => {};
   /** The scene data as text, by the object made: data made again with the same content is the same. */
   private readonly dataTexts = new JsonTexts<SceneData>();
   /** The views being made, by key: asked for once. */
@@ -256,16 +273,8 @@ export class PreviewRenderer {
     scenes: PreviewScenes | null,
   ): string {
     return JSON.stringify([
-      kind,
-      look.styleId,
-      look.options,
-      look.theme,
-      look.skinId ?? null,
-      look.hiddenMods ?? null,
+      cardLookKey({ scene: kind, ...look, ...own }),
       scenePackOf(look.styleId)?.sha256 ?? null,
-      own.player ?? null,
-      own.topPlays ?? null,
-      own.beatmap ?? null,
       scenes?.avatarUrl ?? null,
       // The data's text goes after the list, not in it, where it would be escaped a second time.
     ]).concat('\n', scenes === null ? '' : this.dataTexts.of(this.cardData(scenes, kind, look)));
@@ -279,7 +288,7 @@ export class PreviewRenderer {
         key,
         (made) => this.sceneViews.has(made),
         async () =>
-          createSceneView(
+          this.wholeView(
             look,
             // The card shows its place on the board its own Data names, the player as its own
             // values say and the best scores it lists (with the covers of those in view).
@@ -287,7 +296,7 @@ export class PreviewRenderer {
               sceneDataForCard(this.cardData(scenes, kind, look), own),
               scenes.covers,
             ),
-            { avatar: scenes.avatarUrl },
+            scenes.avatarUrl,
             cardLookKey({ scene: kind, ...look, ...own }),
           ),
         (view) => {
@@ -295,7 +304,6 @@ export class PreviewRenderer {
             view.destroy();
             return;
           }
-          view.layout(this.input.size);
           this.sceneViews.set(key, view);
           // The plan takes the view now (when no draw is under way, else when it ends), not at the
           // next draw, which would be whenever the user next edits and would make the cards (a good
@@ -308,11 +316,29 @@ export class PreviewRenderer {
           if (this.showsScene) this.onViews();
         },
         (error) => {
-          // The frames show the card as missing; the next sync tries to make it again.
+          // The card goes on showing the view it had, if any; the next sync tries again.
           console.error('The scene cannot be drawn in the preview:', error);
         },
       );
     }
+  }
+
+  /** A view that is ready to be shown in place of another: laid out, with its pictures loaded. */
+  private async wholeView(
+    look: SceneChoice,
+    data: SceneData,
+    avatar: string | null,
+    siteKey: string,
+  ): Promise<SceneView> {
+    const view = await createSceneView(look, data, { avatar }, siteKey);
+    try {
+      view.layout(this.input.size);
+      await view.loadPictures();
+    } catch (error) {
+      view.destroy();
+      throw error;
+    }
+    return view;
   }
 
   /**
@@ -349,6 +375,7 @@ export class PreviewRenderer {
     this.pending = null;
     this.followSkins(project.timeline);
     const timelineBefore = this.current.timeline;
+    if (project.lineage !== this.current.lineage) this.shownClips.clear();
     this.current = project;
     this.currentScenes = scenes;
     const views = new Map<string, SceneView>();
@@ -372,6 +399,8 @@ export class PreviewRenderer {
       }
     }
     this.shownViews = shown;
+    const held = this.holdViews(project, looks, shown);
+    for (const { view: key } of this.shownClips.values()) views.set(key, this.sceneViews.get(key)!);
     // Data made again that says the same (another card's board changed) is the data the renderer
     // has: the failure effects are not made again for it.
     const kept = this.made?.scenes ?? null;
@@ -380,7 +409,11 @@ export class PreviewRenderer {
       look: planKey(project),
       scenes:
         kept !== null && scenes !== null && this.sameDefaultBoardJson(kept, scenes) ? kept : scenes,
-      views,
+      // What each card is drawn with: a look that is another draws with other keys.
+      views: new Map([
+        ...looks,
+        ...[...held].map(([clip, { view }]) => [`clip ${clip}`, view] as const),
+      ]),
       result: project.result,
     };
     const change = this.plan === null ? 'all' : planChange(this.made, built);
@@ -396,11 +429,17 @@ export class PreviewRenderer {
     }
     if (change === 'scenes') {
       // Cards and the failure effect are drawn from the new views and data; nothing else changes.
-      this.plan!.setScenes(looks, built.scenes?.data ?? null);
+      this.plan!.setScenes(looks, built.scenes?.data ?? null, held);
       this.made = built;
       this.dropUnusedViews(views);
       return;
     }
+    const pictures = windowAssetMedia().keepPictures();
+    const before = this.letGo;
+    this.letGo = () => {
+      before();
+      pictures();
+    };
     this.plan?.dispose();
     // The playfield is where the renderer puts it before the parts' boxes are worked out.
     this.game.setVideo({});
@@ -409,6 +448,7 @@ export class PreviewRenderer {
       absent: project.absent,
       offline: project.offline,
       scenes: looks,
+      heldScenes: held,
       sceneData: built.scenes?.data ?? null,
       result: project.result,
     };
@@ -431,7 +471,41 @@ export class PreviewRenderer {
     this.dropUnusedViews(views);
   }
 
-  /** Views of looks no clip uses any more are let go. */
+  /**
+   * The views the cards of `project` whose look has none in `looks` go on showing, by clip, with
+   * the values each showed it with. A half cut from such a card shows what the card does.
+   */
+  private holdViews(
+    project: PreviewProject,
+    looks: ReadonlyMap<string, SceneView>,
+    shown: ReadonlyMap<string, string>,
+  ): HeldScenes {
+    const held = new Map<string, { view: SceneView; own: OwnValues | undefined }>();
+    const clips = new Map<string, CardShown>();
+    for (const [look, { cards }] of cardLooks(project.timeline)) {
+      if (looks.has(look)) {
+        for (const card of cards) {
+          clips.set(card.id, { view: shown.get(look)!, own: ownValuesOf(card) });
+        }
+        continue;
+      }
+      const last = (card: SceneClip): CardShown | undefined => {
+        const known = this.shownClips.get(card.id);
+        return known !== undefined && this.sceneViews.has(known.view) ? known : undefined;
+      };
+      const other = cards.map(last).find((known) => known !== undefined);
+      for (const card of cards) {
+        const known = last(card) ?? other;
+        if (known === undefined) continue;
+        clips.set(card.id, known);
+        held.set(card.id, { view: this.sceneViews.get(known.view)!, own: known.own });
+      }
+    }
+    this.shownClips = clips;
+    return held;
+  }
+
+  /** Views no clip shows any more are let go. */
   private dropUnusedViews(used: ReadonlyMap<string, SceneView>): void {
     for (const [key, view] of this.sceneViews) {
       if (!used.has(key)) {
@@ -485,7 +559,7 @@ export class PreviewRenderer {
     this.waitingForScenes = showsScene && (this.currentScenes === null || this.making.size > 0);
     if (showsScene && this.currentScenes === null) this.onNeedScenes();
     const exact = how.jump === 'restart' && !how.quick;
-    return plan.render(index, {
+    const whole = await plan.render(index, {
       jump: how.jump,
       ...(exact ? {} : { warmUpFrames: Math.round(QUICK_WARM_SECONDS * this.input.fps) }),
       waitForMedia: how.wait,
@@ -493,12 +567,20 @@ export class PreviewRenderer {
       yielding: true,
       progress: how.progress,
     });
+    this.releaseEarlier();
+    return whole;
+  }
+
+  private releaseEarlier(): void {
+    this.letGo();
+    this.letGo = () => {};
   }
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
     this.plan?.dispose();
+    this.releaseEarlier();
     for (const shot of this.shots.values()) shot.session.stop();
     this.shots.clear();
     for (const view of this.sceneViews.values()) view.destroy();
@@ -511,14 +593,12 @@ export class PreviewRenderer {
 
 /**
  * What the parts and the compositor of a project depend on besides its clips, as a string to
- * compare: the distinct looks of its cards (so restyling a card makes the plan again, while
- * splitting, moving or trimming cards does not), the style and theme of each failure effect and the files (which a project made again
+ * compare: the style and theme of each failure effect and the files (which a project made again
  * from the studio's state holds in new objects, so they are compared by what they say).
  */
 function planKey(project: PreviewProject): string {
   return JSON.stringify([
     failLooks(project.timeline),
-    cardLookKeys(project.timeline),
     project.assets.map((asset) => asset.sha256),
     [...project.absent],
     [...project.offline],

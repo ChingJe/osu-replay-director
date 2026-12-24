@@ -79,7 +79,7 @@ export interface OsrOptions {
 
 /** .NET ticks at 1970-01-01 UTC. */
 const UNIX_EPOCH_TICKS = 621_355_968_000_000_000n;
-const DEFAULT_TIMESTAMP = Date.UTC(2026, 0, 1);
+export const DEFAULT_TIMESTAMP = Date.UTC(2026, 0, 1);
 
 class ByteWriter {
   private readonly chunks: Uint8Array[] = [];

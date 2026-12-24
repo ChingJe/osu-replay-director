@@ -110,8 +110,8 @@ export function assetReferences(
   };
   for (const clip of users.clips ?? []) {
     collect(clip.styleId, clip.options);
-    // A picture of the user's for the player, a row or a best score must be a still picture of
-    // the kinds the framing takes.
+    // A picture of the user's for the player, a row or a best score must be of the kinds the
+    // framing takes.
     for (const { sha256 } of [
       ...playerPictures(clip.player),
       ...boardRowsPictures(clip.rows),

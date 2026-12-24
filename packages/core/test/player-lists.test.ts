@@ -33,6 +33,8 @@ describe('the stored badges', () => {
   it('are checked: addresses once each, added badges with a picture, something to change', () => {
     const ok = { removed: [WEBSITE[0]!.imageUrl], added: [{ id: 'a', picture: FILE, label: '' }] };
     expect(problem(() => checkPlayerBadges(ok, 'badges'))).toBeNull();
+    const gif = { id: 'a', picture: { ...FILE, type: 'gif' }, label: '' };
+    expect(problem(() => checkPlayerBadges({ removed: [], added: [gif] }, 'badges'))).toBeNull();
     expect(problem(() => checkPlayerBadges({ removed: [], added: [] }, 'badges'))).toContain(
       'changes nothing',
     );
@@ -47,7 +49,7 @@ describe('the stored badges', () => {
     expect(
       problem(() =>
         checkPlayerBadges(
-          { removed: [], added: [{ id: 'a', picture: { ...FILE, type: 'gif' }, label: '' }] },
+          { removed: [], added: [{ id: 'a', picture: { ...FILE, type: 'mp4' }, label: '' }] },
           'b',
         ),
       ),

@@ -47,6 +47,7 @@ describe('what a clip may store of the player', () => {
       { globalRank: 1234, countryRank: null, place: 3 },
       { pp: 4321.5, accuracy: 0.9876, level: 100.5, playCount: 12_345, playTime: 678 },
       { cover: { asset: FILE, frame: FRAME } },
+      { avatar: { asset: { ...FILE, type: 'gif' }, frame: FRAME } },
     ];
     for (const player of valid) expect(problem(player), JSON.stringify(player)).toBeNull();
   });
@@ -64,10 +65,7 @@ describe('what a clip may store of the player', () => {
     ['an accuracy above 1', { accuracy: 1.5 }],
     ['a negative pp', { pp: -1 }],
     ['a play time with a fraction', { playTime: 1.5 }],
-    [
-      'a picture that is not a still one',
-      { avatar: { asset: { ...FILE, type: 'mp4' }, frame: FRAME } },
-    ],
+    ['a picture that is a video', { avatar: { asset: { ...FILE, type: 'mp4' }, frame: FRAME } }],
     ['a picture with no framing', { avatar: { asset: FILE } }],
     [
       'a picture scaled below its frame',

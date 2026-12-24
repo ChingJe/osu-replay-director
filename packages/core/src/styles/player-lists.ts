@@ -13,10 +13,10 @@ import type { AssetRef } from '../asset-refs.ts';
 import { fail, integer, list, object, oneOf, pattern, record, text } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
 
-/** The kinds of file a framed picture or a badge can be (still pictures). */
-export const PLAYER_PICTURE_TYPES = ['png', 'jpeg', 'webp'] as const;
+/** The kinds of file a framed picture or a badge can be. */
+export const PLAYER_PICTURE_TYPES = ['png', 'jpeg', 'webp', 'gif'] as const;
 
-/** Throws `Invalid` unless `value` is a reference to a still picture of the library. */
+/** Throws `Invalid` unless `value` is a reference to a picture of the library. */
 export function checkPictureAsset(value: unknown, path: string): void {
   const asset = object(value, path, ['sha256', 'type', 'name']);
   pattern(asset.sha256, `${path}.sha256`, ASSET_KEY, 'a SHA-256 or link key');

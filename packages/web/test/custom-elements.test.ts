@@ -252,10 +252,10 @@ describe('the pictures of the asset folder', () => {
     };
     const media = new AssetMedia(decoder);
     const gone = { userId: 3, sha256: 'c'.repeat(64) };
-    const { loaded, lost, release } = await media.loadWebsite(
-      [{ userId: 2, sha256: STILL_HASH }, gone],
-      'profile picture',
-    );
+    const { loaded, lost, release } = await media.loadWebsite([
+      { userId: 2, sha256: STILL_HASH },
+      gone,
+    ]);
     expect(asked).toEqual([pictureKey(STILL_HASH), pictureKey(gone.sha256)]);
     expect(media.use(pictureKey(STILL_HASH)).status).toBe('ready');
     expect(media.use(STILL_HASH)).not.toBe(media.use(pictureKey(STILL_HASH)));
@@ -267,6 +267,24 @@ describe('the pictures of the asset folder', () => {
     expect(asked.filter((key) => key === pictureKey(gone.sha256))).toHaveLength(2);
     expect(mediaPictureUrl(pictureKey(STILL_HASH))).toBe(`ord://picture/${STILL_HASH}`);
     expect(mediaPictureUrl(STILL_HASH)).toBe(`ord://asset/${STILL_HASH}`);
+  });
+
+  it('do not fail an export for a frame of the website’s that cannot be decoded', async () => {
+    const decoder = fakeDecoder([1]);
+    const fetchAsset = decoder.fetch;
+    decoder.fetch = (key) => fetchAsset(key === pictureKey(ANIMATION_HASH) ? ANIMATION_HASH : key);
+    const media = new AssetMedia(decoder);
+    const key = pictureKey(ANIMATION_HASH);
+    const { release } = await media.loadWebsite([{ sha256: ANIMATION_HASH }]);
+    const picture = media.peek(key)!;
+    const need = (time: number) => [{ clip: 'clip', file: key, loop: false, time }];
+    await media.prepare(need(0));
+    const first = picture.textureAt(0);
+    const second = picture.info!.durations[0]!;
+    await media.prepare(need(second));
+    expect(picture.status).toBe('failed');
+    expect(picture.textureAt(second)).toBe(first);
+    release();
   });
 });
 

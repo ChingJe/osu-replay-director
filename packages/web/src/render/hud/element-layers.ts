@@ -12,6 +12,7 @@ import { ELEMENT_TYPE_INFO, referenceScale, shapeOfSize } from '@ord/core';
 import type { Anchor, HitWindows, LayoutRect, SkinIni, StyleWarning } from '@ord/core';
 import { Container } from 'pixi.js';
 import { lookKey } from '@ord/core/edit';
+import type { OwnValues } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
 import { windowAssetMedia } from '../media/asset-media.ts';
 import type { SkinTextures } from '../skin-textures.ts';
@@ -187,8 +188,8 @@ export class ElementLayers {
   }
 
   /**
-   * Brings the part of look `key` to `state` at beatmap time `time` (`clock`: the file time of a
-   * picture or video, ms; `clipId`: the clip drawn) and puts it where a clip with box `rect` and
+   * Brings the part of look `key` to `state` at beatmap time `time` (`clock`: the time of the
+   * moving pictures it shows, ms; `clipId`: the clip drawn, `own`: its own values) and puts it where a clip with box `rect` and
    * `anchor` has it (before the clip's transform). Returns the holders to draw, underlay first. What a part shows is a
    * function of the state and the time alone (it keeps nothing from one frame to the next but
    * caches), so a frame that is skipped needs no call: the one after it shows what it would have.
@@ -200,8 +201,9 @@ export class ElementLayers {
     anchor: Anchor,
     state: Readonly<HudState>,
     time: number,
-    clock: number | null,
+    clock: number,
     clipId?: string,
+    own?: OwnValues,
   ): ShownElement {
     const placed = this.placed(key);
     const { part, style } = placed;
@@ -223,8 +225,15 @@ export class ElementLayers {
       holder.rotation = 0;
       holder.alpha = 1;
     }
-    const timed = clock === null ? state : { ...state, videoTime: clock };
-    part.update(clipId === undefined ? timed : { ...timed, clipId }, time);
+    part.update(
+      {
+        ...state,
+        videoTime: clock,
+        ...(clipId === undefined ? {} : { clipId }),
+        ...(own === undefined ? {} : { own }),
+      },
+      time,
+    );
     return { under: placed.under, front: placed.front };
   }
 
