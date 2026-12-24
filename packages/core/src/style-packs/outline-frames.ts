@@ -113,27 +113,27 @@ function programOf(manifest: Readonly<StylePackManifest>): PackProgram {
 }
 
 /**
- * The texts `manifest` draws with the option values `options` under `theme`, moment by moment;
- * none where the pack cannot be drawn (the renderer then shows nothing either).
+ * The frames `manifest` draws with the option values `options` under `theme`, moment by moment, the
+ * group of letters marked on every text; none where the pack cannot be drawn (the renderer then
+ * shows nothing either).
  */
-export function drawnTexts(
+export function drawnFrames(
   manifest: Readonly<StylePackManifest>,
   options: OptionValues,
   theme: Readonly<ComponentTheme>,
   moments?: readonly Moment[],
-): DrawnText[] {
+): FrameNode[][] {
   // Roles are marked on the colours only where a theme has groups: without them none is told apart.
   const marked: ComponentTheme = {
     ...theme,
     text: { ...theme.text, outlineGroups: theme.text.outlineGroups ?? {} },
   };
-  const texts: DrawnText[] = [];
   try {
     const program = programOf(manifest);
     const params = paramValues(manifest, options, marked);
     const values = new Map(themeValues(marked)).set(TAG_LETTERS, true);
     const { box } = manifest;
-    for (const moment of moments ?? momentsOf(manifest)) {
+    return (moments ?? momentsOf(manifest)).map((moment) => {
       const scope = new FrameScope(program.vars);
       scope.values = new Map(moment.values);
       scope.params = params;
@@ -151,10 +151,16 @@ export function drawnTexts(
         size: 16,
         weight: 400,
       };
-      collect(evaluateFrame(program, scope, ESTIMATED_MEASURER, root), texts);
-    }
+      return evaluateFrame(program, scope, ESTIMATED_MEASURER, root);
+    });
   } catch {
     return [];
   }
+}
+
+/** The texts of the frames {@link drawnFrames} gives. */
+export function drawnTexts(...of: Parameters<typeof drawnFrames>): DrawnText[] {
+  const texts: DrawnText[] = [];
+  for (const frame of drawnFrames(...of)) collect(frame, texts);
   return texts;
 }
