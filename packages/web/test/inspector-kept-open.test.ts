@@ -90,6 +90,7 @@ function inspector() {
     refreshFiles: () => undefined,
     openMixer: () => undefined,
     website: { version: 0, hint: () => null, videoNeeds: () => ({ boards: [] }) },
+    keeper: { face: '', on: false, available: false, loading: false, busy: null, dataOf: null },
   };
   const made = new Inspector(config as never) as InspectorType;
   made.update();

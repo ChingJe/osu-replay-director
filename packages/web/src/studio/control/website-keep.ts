@@ -26,7 +26,7 @@ const WHAT = 'The website data';
 export interface WebsiteKeepConfig {
   readonly state: StudioState;
   /** The playback's now; null without one. */
-  feed(): WidgetFeed | null;
+  feed(): Readonly<WidgetFeed> | null;
   readonly status: WebsiteStatus;
   toast(message: string, kind?: ToastKind): void;
 }
@@ -40,7 +40,6 @@ export class WebsiteKeep {
   private seen: KeptWebsite | undefined;
   private readonly stops: (() => void)[];
   private readonly listeners = new Set<() => void>();
-  version = 0;
 
   constructor(config: WebsiteKeepConfig) {
     this.config = config;
@@ -93,13 +92,17 @@ export class WebsiteKeep {
     return state !== null && isApiUsable(state);
   }
 
+  /** What a panel shows of this, as one text: it is drawn again when that changes. */
+  get face(): string {
+    return [this.on, this.busy, this.loading, this.available, this.dataOf, this.connected].join();
+  }
+
   subscribe(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   }
 
   private changed(): void {
-    this.version++;
     for (const listener of [...this.listeners]) listener();
   }
 

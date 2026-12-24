@@ -6,9 +6,10 @@ import { formRow } from '../../ui/options-form.ts';
 import type { MasterBus } from '@ord/core/edit';
 import { tipWhenClipped } from '../../ui/clipped-tip.ts';
 import { formatLength } from '../../ui/time-format.ts';
+import { websiteTime } from '../../project/website-hint.ts';
 import { formatDb } from '../mixer/mixer-model.ts';
 import type { PanelContext } from './context.ts';
-import { button, head, infoRow, section, withFocusTip, withTip } from './parts.ts';
+import { actions, button, head, infoRow, section, withFocusTip, withTip } from './parts.ts';
 
 /**
  * "0.0 dB · Loudness -14 LUFS": the master volume, and the loudness the export normalises to
@@ -48,9 +49,50 @@ function skipIntroRow(ctx: PanelContext): HTMLElement {
   );
 }
 
+const KEEP_TIP =
+  'The preview and every export use the data as it is now, also offline. It is saved in the project.';
+const NOTHING_TIP = 'There is no website data to keep yet.';
+const UPDATE_TIP = 'Asks the osu! website again and keeps the new data';
+
+function keepRow(ctx: PanelContext): HTMLElement {
+  const { keeper } = ctx;
+  const nothing = !keeper.on && !keeper.available;
+  const keeping = keeper.busy === 'keeping';
+  const line = formRow(
+    'Keep as it is',
+    createSwitch({
+      label: 'Keep as it is',
+      stateText: { on: '', off: '' },
+      name: 'project-keepWebsite',
+      checked: keeper.on || keeping,
+      disabled: keeping || (!keeper.on && (keeper.loading || nothing)),
+      onChange: (on) => keeper.setKeep(on),
+    }),
+    'project:keepWebsite',
+  );
+  line.classList.add('studio-row--switch');
+  return withTip(line, nothing && !keeper.loading ? NOTHING_TIP : KEEP_TIP);
+}
+
+function updateRow(ctx: PanelContext): HTMLElement {
+  const { keeper } = ctx;
+  const update = button('Update now', 'website-update', () => keeper.update());
+  update.disabled = keeper.busy !== null || !keeper.connected;
+  update.dataset.focusKey = 'project:updateWebsite';
+  // The tip is the row's: a button that is off has no hover of its own.
+  return withTip(actions(update), UPDATE_TIP);
+}
+
 function websiteRows(ctx: PanelContext): HTMLElement[] {
+  const { keeper } = ctx;
   const line = ctx.websiteLine('project', () => ctx.videoNeeds());
-  return line === null ? [] : [section('Website data'), line];
+  return [
+    section('Website data'),
+    ...(line === null ? [] : [line]),
+    keepRow(ctx),
+    infoRow('Data of', keeper.dataOf === null ? '—' : websiteTime(keeper.dataOf)),
+    ...(keeper.on ? [updateRow(ctx)] : []),
+  ];
 }
 
 /** The rows of the project. */

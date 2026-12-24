@@ -63,6 +63,7 @@ function lists() {
     playhead: () => 0,
     keys: () => ({ selection: null }),
     website: { version: 0, hint: () => null, videoNeeds: () => ({ boards: [] }) },
+    keeper: { face: '', on: false, available: false, loading: false, busy: null, dataOf: null },
   } as unknown as InspectorConfig);
   const root = inspector.element as unknown as FakeElement;
   FakeElement.body.append(root);
