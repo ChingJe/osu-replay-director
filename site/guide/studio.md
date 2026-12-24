@@ -44,7 +44,8 @@ cards and thumbnails) or is not written at all, such a mod is a text badge.
 
 The Classic, Compact rows and Showcase cards leaderboards and the Broadcast bar have a **Show
 mods** switch among their options. It is on in a new clip, and off in the projects and layout presets made before
-these looks could show mods.
+these looks could show mods. When the
+Broadcast bar has no room for the mods and their speed on one line, the speed goes on a line under them.
 
 Like everything else in a clip, **Mod icons** is the clip's own: changing the skin of the playfield
 clip, or the Mod icons of another clip, never changes it. With several clips selected (a leaderboard
