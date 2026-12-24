@@ -1,10 +1,19 @@
 /**
  * The outline a theme gives the texts of a style (`theme.outline`, a share of the letter height,
- * and `theme.outlineColour`, both also per group of letter colour), in place of the style's own.
+ * and `theme.outlineColour`, both also per group of letter colour), in place of the style's own,
+ * and what the width and colour of all letters do to the edges under its thin lines.
  */
 
 import type { OutlineGroup } from '../../theme/theme.ts';
-import type { Mutable, TextFrame, TextPlate } from './frame-types.ts';
+import type {
+  EllipseFrame,
+  Mutable,
+  Paint,
+  PolygonFrame,
+  RectFrame,
+  TextFrame,
+  TextPlate,
+} from './frame-types.ts';
 import { colourOfHex, isColour, relativeLuminance } from './values.ts';
 import type { Colour, Value } from './values.ts';
 
@@ -151,4 +160,57 @@ export function outlineByTheme(
   }
   const layered = frame.glow !== undefined || frame.gradient !== undefined || frame.tint !== null;
   if (!layered) frame.outline.joined = true;
+}
+
+/** A shape that is the edge under a line or a mark (`outlineEdge` of a node). */
+export type EdgeFrame = RectFrame | EllipseFrame | PolygonFrame;
+
+// A property of the frame, so that it goes with the copies the layout makes of it.
+const EDGE = Symbol('edge');
+
+/** Whether `frame` is an edge, which takes no room in what a group is fitted to. */
+export const isEdge = (frame: object): boolean => EDGE in frame;
+
+/**
+ * Whether an edge is drawn: a width of all letters decides where the theme sets one (0 takes it
+ * off), else the style's own `auto`.
+ */
+export function edgeDrawn(theme: ReadonlyMap<string, Value> | null, auto: boolean): boolean {
+  const share = theme?.get('theme.outline');
+  return typeof share === 'number' ? share > 0 : auto;
+}
+
+function recoloured(paint: Paint, { r, g, b }: Colour): Paint {
+  if (isColour(paint)) return { ...paint, r, g, b };
+  return {
+    ...paint,
+    stops: paint.stops.map((stop) => ({ ...stop, colour: { ...stop.colour, r, g, b } })),
+  };
+}
+
+/**
+ * Marks `frame` as an edge and gives it the colour of the theme's: the outline colour where one is
+ * set, else, once a width is set, the colour an edge of letters in `ink` would take. Each paint
+ * keeps its own opacity.
+ */
+export function edgeByTheme(
+  frame: Mutable<EdgeFrame>,
+  theme: ReadonlyMap<string, Value> | null,
+  ink: Colour | null,
+): void {
+  Object.assign(frame, { [EDGE]: true });
+  if (theme === null) return;
+  const chosen = theme.get('theme.outlineColour') ?? null;
+  let colour: Colour;
+  if (isColour(chosen)) colour = chosen;
+  else if (theme.has('theme.outline')) {
+    colour = automatic(theme.get('theme.surfaceSolid') as Colour, [
+      ink ?? (theme.get('theme.text') as Colour),
+    ]);
+  } else return;
+  if (frame.fill !== null) frame.fill = recoloured(frame.fill, colour);
+  if (frame.stroke !== null) {
+    const { r, g, b } = colour;
+    frame.stroke = { ...frame.stroke, colour: { ...frame.stroke.colour, r, g, b } };
+  }
 }

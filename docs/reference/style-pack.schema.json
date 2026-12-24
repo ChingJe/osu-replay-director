@@ -26,7 +26,7 @@
       "const": "osu-replay-director/style"
     },
     "formatVersion": {
-      "description": "The version of the format the pack is written for. A pack may only use what its version has: version 2 adds item.score.total of leaderboard.rows, follow of a leaderboard pack with the values it opens (follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot, follow.gap.opacity) and the fields of follow.rows; version 3 adds item.modStart of leaderboard.rows, item.modEnd of leaderboard.rows, item.hasModIcons of leaderboard.rows, item.icon of play.modList, item.icon.aspect of play.modList, item.icon of play.modBadges, item.icon.aspect of play.modBadges, item.hasModIcons of online.topPlays, item.icon of online.topPlays.mods, item.icon.aspect of online.topPlays.mods, item.icon of leaderboard.rowMods, item.icon.aspect of leaderboard.rowMods, rate.normal, play.hasModIcons, leaderboard.rowMods, theme.displayFont, theme.bodyFont, theme.numbersFont, the font jetbrains-mono, the properties overflow, textEdge, fitSpacing and endBefore of a text, slant of its plate and stepped of a polygon; version 4 adds hitError.bins; version 5 adds item.speed of leaderboard.rows, beatmap.stars, beatmap.stars.text, keys.used, keys.usedPresses, scene.finalTag, theme.edited.text, theme.edited.muted, theme.edited.judgement.miss, orientation of a style made for vertical videos, onChip of a text, shadowIsPrint of a text. A pack of version 3 needs osu-replay-director 0.3.0 or later; a pack of version 4 needs a release of osu-replay-director after 0.3.0; a pack of version 5 needs a release of osu-replay-director after 0.3.0.",
+      "description": "The version of the format the pack is written for. A pack may only use what its version has: version 2 adds item.score.total of leaderboard.rows, follow of a leaderboard pack with the values it opens (follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot, follow.gap.opacity) and the fields of follow.rows; version 3 adds item.modStart of leaderboard.rows, item.modEnd of leaderboard.rows, item.hasModIcons of leaderboard.rows, item.icon of play.modList, item.icon.aspect of play.modList, item.icon of play.modBadges, item.icon.aspect of play.modBadges, item.hasModIcons of online.topPlays, item.icon of online.topPlays.mods, item.icon.aspect of online.topPlays.mods, item.icon of leaderboard.rowMods, item.icon.aspect of leaderboard.rowMods, rate.normal, play.hasModIcons, leaderboard.rowMods, theme.displayFont, theme.bodyFont, theme.numbersFont, the font jetbrains-mono, the properties overflow, textEdge, fitSpacing and endBefore of a text, slant of its plate and stepped of a polygon; version 4 adds hitError.bins; version 5 adds item.speed of leaderboard.rows, beatmap.stars, beatmap.stars.text, keys.used, keys.usedPresses, scene.finalTag, theme.edited.text, theme.edited.muted, theme.edited.judgement.miss, orientation of a style made for vertical videos, onChip of a text, shadowIsPrint of a text, outlineEdge of a rectangle, ellipse or polygon. A pack of version 3 needs osu-replay-director 0.3.0 or later; a pack of version 4 needs a release of osu-replay-director after 0.3.0; a pack of version 5 needs a release of osu-replay-director after 0.3.0.",
       "enum": [1, 2, 3, 4, 5]
     },
     "id": {
@@ -420,6 +420,21 @@
         }
       }
     },
+    "outline-edge": {
+      "description": "Says that this shape is the edge under a thin line or a small mark: write it larger than the shape it is under, and before it. The Text outline a user sets decides whether it is drawn (0 takes it off, a width puts it on, at the size written here whatever the width), else auto does. It takes the Outline colour the user sets, else, once a width is set, the colour an edge of letters in ink would take, else the colours written; each keeps its opacity. It takes no room in a group that hugs or centres its children, and cannot be a child of a row or column layout. Needs formatVersion 5.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "ink": {
+          "$ref": "#/$defs/expr",
+          "description": "The colour of the shape the edge is under; theme.text when left out."
+        },
+        "auto": {
+          "$ref": "#/$defs/bool",
+          "description": "Whether the edge is drawn while the user sets no width (false when left out)."
+        }
+      }
+    },
     "stroke": {
       "description": "The stroke of a rectangle, ellipse or image: the width and colour, and where it sits relative to the box edge.",
       "type": "object",
@@ -766,6 +781,9 @@
         },
         "shadow": {
           "$ref": "#/$defs/shadow"
+        },
+        "outlineEdge": {
+          "$ref": "#/$defs/outline-edge"
         }
       }
     },
@@ -857,6 +875,9 @@
         },
         "stroke": {
           "$ref": "#/$defs/stroke"
+        },
+        "outlineEdge": {
+          "$ref": "#/$defs/outline-edge"
         }
       }
     },
@@ -1006,6 +1027,9 @@
         },
         "stroke": {
           "$ref": "#/$defs/line-stroke"
+        },
+        "outlineEdge": {
+          "$ref": "#/$defs/outline-edge"
         }
       },
       "oneOf": [

@@ -28,6 +28,7 @@ import {
 import type { PropKind } from './properties.ts';
 import { checkAnimations, checkEasing } from './validate-animations.ts';
 import { checkImage, checkText } from './validate-content.ts';
+import { checkNoEdgeInLayout, checkOutlineEdge } from './validate-edge.ts';
 import { checkEndBeforeLinks } from './validate-end-before.ts';
 import { FORMAT_VERSION_3, NODE_TYPES } from './types.ts';
 import type { NodeType } from './types.ts';
@@ -73,8 +74,8 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'centerX',
     'centerY',
   ],
-  rect: ['radius', 'fill', 'stroke', 'shadow'],
-  ellipse: ['fill', 'stroke'],
+  rect: ['radius', 'fill', 'stroke', 'shadow', 'outlineEdge'],
+  ellipse: ['fill', 'stroke', 'outlineEdge'],
   polygon: [
     'points',
     'each',
@@ -90,6 +91,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'trimEnd',
     'fill',
     'stroke',
+    'outlineEdge',
   ],
   image: ['src', 'fit', 'tint', 'radius', 'stroke', 'blur'],
   text: [
@@ -369,6 +371,8 @@ function checkGroup(
   }
   let primitives = 0;
   children.forEach((child, index) => {
+    if (Object.hasOwn(node, 'layout'))
+      checkNoEdgeInLayout(context, child, `${path}.children[${index}]`);
     primitives += checkNode(
       context,
       child,
@@ -499,6 +503,7 @@ function checkRepeat(
   const times = typeof max === 'number' && Number.isInteger(max) ? max : 1;
   const blurredBefore = budget.blurred;
   budget.repeatDepth++;
+  if (Object.hasOwn(node, 'layout')) checkNoEdgeInLayout(context, node.item, `${path}.item`);
   const items = checkNode(context, node.item, `${path}.item`, inner, budget);
   budget.repeatDepth--;
   if (budget.repeatDepth === 0) {
@@ -627,6 +632,9 @@ function checkShape(
     checkStroke(context, `${path}.stroke`, node.stroke, scope, line ? 'line' : 'box');
   }
   if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
+  if (Object.hasOwn(node, 'outlineEdge')) {
+    checkOutlineEdge(context, `${path}.outlineEdge`, node.outlineEdge, scope);
+  }
 }
 
 /** The most points a polygon's `before` or `after` adds. */

@@ -77,7 +77,8 @@ export function letterFactsOfClip(clip: ThemedClip, styles: StyleRegistry): Lett
 /**
  * Whether the outline or shadow item `item` of `clip` need not be stored as `value`: it is what the
  * row stands at without it, and the letters are drawn the same. A width or a shadow of 0 takes one
- * off, so it is stored wherever some text of the style can have one, in any state of the play.
+ * off, so it is stored wherever some text or line of the style can have one, in any state of the
+ * play.
  */
 export function isRedundantLetterItem(
   clip: ThemedClip,

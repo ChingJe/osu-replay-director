@@ -107,14 +107,19 @@ export const someEdge = (
     shownValues(view, item).some((value) => typeof value === 'number' && value > 0),
   );
 
-/** Whether some letters shown take the surface colour for an edge the themes set. */
+/** Whether some letters or lines shown take the surface colour for an edge the themes set. */
 function surfaceEdges(view: ThemeView): boolean {
-  return view.themes.some((theme, at) =>
-    [...view.letters[at]!.groups].some((group) => {
-      const { width = 0, colour } = groupOutline(theme, group);
-      return width > 0 && colour === undefined;
-    }),
-  );
+  return view.themes.some((theme, at) => {
+    const { groups, lineEdges } = view.letters[at]!;
+    const { outline = 0, outlineColour } = theme.text;
+    return (
+      (lineEdges === true && outline > 0 && outlineColour === undefined) ||
+      [...groups].some((group) => {
+        const { width = 0, colour } = groupOutline(theme, group);
+        return width > 0 && colour === undefined;
+      })
+    );
+  });
 }
 
 /** The ids of the items edited in each theme. */

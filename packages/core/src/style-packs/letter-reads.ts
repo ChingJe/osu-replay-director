@@ -46,6 +46,8 @@ export interface LetterFacts {
    * letters that have one; 0 where none has.
    */
   readonly shadow: number;
+  /** Some shape of the style is the edge under a line or a mark (`outlineEdge`). */
+  readonly lineEdges?: true;
 }
 
 const NO_EDGES: Edges = { all: null, groups: {} };
@@ -309,18 +311,34 @@ function groupsOf(
   return reading.groups;
 }
 
-const someText = (nodes: readonly StyleNode[], has: (text: StyleNode) => boolean): boolean =>
+const someNode = (nodes: readonly StyleNode[], has: (node: StyleNode) => boolean): boolean =>
   nodes.some(
     (node) =>
-      (node.type === 'text' && has(node)) ||
-      someText((node.children ?? []) as StyleNode[], has) ||
-      (node.item !== undefined && someText([node.item as StyleNode], has)),
+      has(node) ||
+      someNode((node.children ?? []) as StyleNode[], has) ||
+      (node.item !== undefined && someNode([node.item as StyleNode], has)),
   );
 
-/** Whether some text of `style` can have an edge of the style's own, in any state of the play. */
+const someText = (nodes: readonly StyleNode[], has: (text: StyleNode) => boolean): boolean =>
+  someNode(nodes, (node) => node.type === 'text' && has(node));
+
+/** An edge the style draws without a width of the user's. */
+const ownEdge = (node: StyleNode): boolean => {
+  const auto = (node.outlineEdge as { auto?: unknown } | undefined)?.auto;
+  return auto !== undefined && auto !== false;
+};
+
+/**
+ * Whether some text or line of `style` can have an edge of the style's own, in any state of the
+ * play.
+ */
 export function canOutline(style: StyleDefinition): boolean {
   const manifest = manifestOf(style);
-  return manifest !== undefined && someText(manifest.root, (text) => text.outline !== undefined);
+  return (
+    manifest !== undefined &&
+    (someText(manifest.root, (text) => text.outline !== undefined) ||
+      someNode(manifest.root, ownEdge))
+  );
 }
 
 /** The same of a shadow. */
@@ -385,5 +403,9 @@ export function letterFactsOf(
   const groups = remembered(style, `groups ${JSON.stringify(params)}`, () =>
     groupsOf(manifest, params),
   );
-  return letterFacts(groups, theme, (under) => styleTexts(style, options, under));
+  const facts = letterFacts(groups, theme, (under) => styleTexts(style, options, under));
+  const edged = remembered(style, 'line edges', () =>
+    someNode(manifest.root, (node) => node.outlineEdge !== undefined),
+  );
+  return edged ? { ...facts, lineEdges: true } : facts;
 }

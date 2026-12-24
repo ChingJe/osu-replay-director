@@ -213,6 +213,7 @@ function versionAdditions() {
     '`orientation` of a style made for vertical videos',
     '`onChip` of a text',
     '`shadowIsPrint` of a text',
+    '`outlineEdge` of a rectangle, ellipse or polygon',
   ]);
   return added;
 }
