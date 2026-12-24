@@ -986,17 +986,23 @@ describe('the section in an inspector 248 and 320 px wide', () => {
       // The arrows hang in the panel's margin.
       await within(`${OUTLINE_FOLD} .icon`);
       await within(`${SHADOW_FOLD} .icon`);
-      // The names of the rows behind the shadow's arrow are written whole beside their controls.
-      for (const item of ['shadowDistance', 'shadowBlur', 'shadowAngle', 'shadowColour']) {
-        const gap = await page.$eval(row(item), (node) => {
-          const words = document.createRange();
-          words.selectNodeContents(node.querySelector('.studio-row__label')!);
-          return (
-            node.children[1]!.getBoundingClientRect().left - words.getBoundingClientRect().right
-          );
-        });
-        expect(gap, item).toBeGreaterThanOrEqual(-1);
-      }
+      // The names of the five shadow rows are written whole beside their controls.
+      const clear = async (items: readonly string[]) => {
+        for (const item of items) {
+          const gap = await page.$eval(row(item), (node) => {
+            const words = document.createRange();
+            words.selectNodeContents(node.querySelector('.studio-row__label')!);
+            return (
+              node.children[1]!.getBoundingClientRect().left - words.getBoundingClientRect().right
+            );
+          });
+          expect(gap, item).toBeGreaterThanOrEqual(0);
+        }
+      };
+      await clear(['textShadow', 'shadowDistance', 'shadowBlur', 'shadowAngle', 'shadowColour']);
+      await setShadowOpen(page, false);
+      await clear(['textShadow']);
+      await setShadowOpen(page, true);
       // Open: every control is in the panel, there is no sideways scroll, a hex colour shows whole.
       const controls = await page.$$eval(
         `${INSPECTOR} [data-studio="theme-section"] input, ${INSPECTOR} [data-studio="theme-section"] .select__btn, ${INSPECTOR} [data-studio="theme-section"] [role="switch"]`,

@@ -492,6 +492,10 @@
 .studio-row--theme-under .studio-row__label {
   padding-left: 8px;
 }
+/* `Shadow distance`, indented, is 115 px: the rows behind `Text shadow` need a wider column. */
+.studio-row--theme-under[data-prop^='theme:shadow'] {
+  grid-template-columns: 112px minmax(0, 1fr);
+}
 .studio-row--edited .studio-row__label,
 .studio-player-field--edited .studio-row__label {
   color: var(--color-accent-hover);
