@@ -483,6 +483,19 @@ describe('the cards of the preview when a card is given another look', () => {
     expect(fakes.plans.at(-1)?.held.get('a')?.own).toEqual({ player: { name: 'Before' } });
   });
 
+  it('let go of a view whose pictures cannot be loaded, and go on as they were', async () => {
+    const { draw, renderer } = await drawing(withCards({ a: 'one' }));
+    const before = shown('one');
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    fakes.pictures = Promise.reject(new Error('The pictures cannot be loaded.'));
+    fakes.hold = false;
+    await draw(withCards({ a: 'red' }));
+    await until(() => renderer.scenesPrepared, { what: 'the end of the failed view' });
+    expect(said).toHaveBeenCalledTimes(1);
+    expect((fakes.made.at(-1)?.view as FakeView).destroyed).toBe(true);
+    expect(drawn('a', 'red')).toBe(before);
+  });
+
   it('show the new view only once its pictures are loaded', async () => {
     const { draw } = await drawing(withCards({ a: 'one' }));
     const before = shown('one');

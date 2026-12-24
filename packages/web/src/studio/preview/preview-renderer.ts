@@ -316,7 +316,7 @@ export class PreviewRenderer {
           if (this.showsScene) this.onViews();
         },
         (error) => {
-          // The frames show the card as missing; the next sync tries to make it again.
+          // The card goes on showing the view it had, if any; the next sync tries again.
           console.error('The scene cannot be drawn in the preview:', error);
         },
       );
@@ -331,8 +331,13 @@ export class PreviewRenderer {
     siteKey: string,
   ): Promise<SceneView> {
     const view = await createSceneView(look, data, { avatar }, siteKey);
-    view.layout(this.input.size);
-    await view.loadPictures();
+    try {
+      view.layout(this.input.size);
+      await view.loadPictures();
+    } catch (error) {
+      view.destroy();
+      throw error;
+    }
     return view;
   }
 
