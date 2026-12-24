@@ -33,7 +33,10 @@ const clip = (): ElementClip =>
     styleId: 'builtin:leaderboard.arc',
     options: {},
   }) as unknown as ElementClip;
-const CTX = { boardsVersion: 1, rowPictures: { key: null, playerId: null, avatarUrl: () => null } };
+const CTX = {
+  boardsVersion: 1,
+  rowPictures: { key: null, play: { userId: null, name: '' }, avatarUrl: () => null },
+};
 const fresh = (list: object) => list as HTMLElement;
 
 describe('the lists of scores of different kinds', () => {

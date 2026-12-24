@@ -35,7 +35,7 @@ import {
 } from './settings-start-rows.ts';
 import { saveShot, saveShotOf } from './shots.ts';
 import { selectClip } from './studio-elements.ts';
-import { chooseStyleMenuItem } from './style-menu.ts';
+import { chooseStyleMenuItem, setStylesOpen } from './style-menu.ts';
 
 const SCALE = 0.5625;
 const TOP = 656.25;
@@ -553,6 +553,7 @@ describe('a style made for vertical videos', () => {
   it('needs version 5 of the format, and is offered to both shapes, its own first', async () => {
     await reopenAs('horizontal');
     await selectCombo();
+    await setStylesOpen(page, true);
     expect(await page.locator(`[data-style="${PACK_ID}"]`).count()).toBe(0);
     await importPack(4);
     await page.waitForSelector('dialog[data-dialog="style-pack-refused"][open]');

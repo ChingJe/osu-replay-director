@@ -16,6 +16,7 @@ import type {
   LeaderboardOrder,
   LeaderboardSource,
   LiveValues,
+  OsuApiState,
   OsuBeatmap,
   OsuLeaderboard,
   OsuScore,
@@ -324,7 +325,7 @@ export class WidgetFeed {
   }
 
   private listedBoard(query: Readonly<BoardQuery>): LeaderboardSource | null {
-    return this.sources === null ? null : (this.pool?.listedFor(query) ?? null);
+    return this.sources === null ? null : (this.pool?.boardFor(query) ?? null);
   }
 
   /** The boards of `queries` as an export job keeps them (see {@link BoardPool.exported}). */
@@ -552,6 +553,26 @@ export class WidgetFeed {
       ]);
     });
     this.tellReads();
+  }
+
+  /**
+   * The osu! API is at `state` now: a leaderboard nobody chose a source for lists what that gives.
+   * Returns whether the website can be asked and could not before ({@link askAgain} asks).
+   */
+  apiIs(state: OsuApiState): boolean {
+    const { website } = this;
+    if (website === null) return false;
+    const before = website.unsetScoresFrom;
+    const opened = website.setState(state);
+    if (website.unsetScoresFrom !== before) {
+      // A play that is loading says which boards it wants once it is in.
+      this.settled
+        .then(() => this.ensure(this.wanted))
+        .catch((error: unknown) => {
+          console.warn('The leaderboards could not be loaded:', error);
+        });
+    }
+    return opened;
   }
 
   /**

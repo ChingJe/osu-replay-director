@@ -41,14 +41,7 @@ import {
   skinEnvironmentsOf,
 } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
-import type {
-  ClipLayer,
-  EditTimeline,
-  Layer,
-  PlanInput,
-  PlayFacts,
-  PlayfieldLook,
-} from '@ord/core/edit';
+import type { ClipLayer, EditTimeline, PlanInput, PlayFacts, PlayfieldLook } from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
@@ -58,14 +51,14 @@ import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
 import type { ElementLayers } from '../render/hud/element-layers.ts';
 import { styleDefaultBox } from '../render/hud/hud-styles.ts';
-import { mediaSources } from './clip-media.ts';
+import { mediaNeeds, mediaSources, websitePicturesOf } from './clip-media.ts';
+import type { ClipMedia } from './clip-media.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
-import type { MediaNeed } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { HudState, PartLook, RendererConfig } from '../render/types.ts';
 import type { SkinResolver } from '../skin/types.ts';
-import type { SceneView } from '../scenes/scene-view.ts';
+import type { HeldScenes, SceneView } from '../scenes/scene-view.ts';
 import { IDENTITY } from '../geometry/affine.ts';
 import { Compositor } from './compose/compositor.ts';
 import type { PlayGames } from './play-games.ts';
@@ -111,6 +104,7 @@ export interface PlanProject {
   readonly offline: ReadonlyMap<string, string>;
   /** The cards' views by look (`lookKey`; none without scene data); the caller owns them. */
   readonly scenes: ReadonlyMap<string, SceneView>;
+  readonly heldScenes?: HeldScenes;
   /** What the failure effect reads; null without it (a failure shows the play only). */
   readonly sceneData: SceneData | null;
   /** What elements show where the play's result is (cards, or no play). */
@@ -133,12 +127,14 @@ export class PlanRenderer {
   /** What the warm-up's search knows of the frames of `planner`. */
   private frameKeys: FrameKeys;
   private readonly setup: PlanRenderSetup;
-  /** The file and looping of each picture and video clip: what its frames are decoded from. */
-  private mediaOf: ReadonlyMap<string, Pick<MediaNeed, 'file' | 'loop'>>;
+  /** What each clip shows of the library and the website: what its frames are decoded from. */
+  private mediaOf: ReadonlyMap<string, ClipMedia>;
   /** The skins whose mod icons the clips draw: loaded before a frame is drawn that waits for its media. */
   private iconSkins: ReadonlySet<string>;
   private readonly run: FrameRun;
   private disposed = false;
+  private sceneData: SceneData | null;
+  private readonly warmed = new WeakSet<SceneView>();
   readonly warnings: readonly string[];
   /** The boxes of the clips that have none of their own (`PlanInput.resolvedRects`). */
   readonly resolvedRects: ReadonlyMap<string, LayoutRect>;
@@ -146,6 +142,7 @@ export class PlanRenderer {
   constructor(setup: PlanRenderSetup, project: PlanProject) {
     this.setup = setup;
     this.scenes = project.scenes;
+    this.sceneData = project.sceneData;
     const game = setup.games.host;
     const { timeline } = project;
     // The looks some clip has, but not those whose file the library lacks: nothing is made of
@@ -215,6 +212,7 @@ export class PlanRenderer {
       size: setup.size,
       makeShot: (index) => this.makeShot(index),
       scenes: project.scenes,
+      heldScenes: project.heldScenes,
       sceneData: project.sceneData,
       storyboard: setup.play.data.storyboard,
       elements,
@@ -280,10 +278,7 @@ export class PlanRenderer {
     const { times, plans } = subframePlans(this.planner, fps, motionBlur, index);
     const compositor = this.compositor;
     compositor.beginFrame();
-    await this.prepareMedia(
-      plans.flatMap((plan) => plan.layers),
-      wait,
-    );
+    await this.prepareMedia(plans, wait);
     if (plans.length === 1) {
       compositor.compose(plans[0]!, times[0]!, null);
     } else {
@@ -323,18 +318,19 @@ export class PlanRenderer {
     }
   }
 
-  /** Decodes the frames of the pictures and videos the layers show, at the file times they give. */
-  private async prepareMedia(layers: readonly Layer[], wait: boolean): Promise<void> {
+  /** Decodes the frames of the pictures and videos the plans show. */
+  private async prepareMedia(plans: readonly FramePlan[], wait: boolean): Promise<void> {
     // A frame never depends on how fast a skin loaded: an export waits for the mod icons.
     if (wait && this.iconSkins.size > 0) await windowModIcons().ready(this.iconSkins);
-    await this.prepareStoryboard(clipLayers(layers), wait);
-    const needs: MediaNeed[] = [];
-    for (const layer of clipLayers(layers)) {
-      if (layer.kind !== 'element' || layer.clock === null || layer.offline !== null) continue;
-      const source = this.mediaOf.get(layer.clipId);
-      if (source !== undefined) needs.push({ ...source, clip: layer.clipId, time: layer.clock });
-    }
-    windowAssetMedia().onScreen(needs);
+    const layers = plans.map((plan) => clipLayers(plan.layers));
+    await this.prepareStoryboard(layers.flat(), wait);
+    const { files, pictures } = mediaNeeds(
+      this.mediaOf,
+      layers,
+      websitePicturesOf(this.setup.widgets.sources, this.sceneData),
+    );
+    windowAssetMedia().onScreen(files);
+    const needs = [...files, ...pictures];
     if (needs.length === 0) return;
     // Drawn as it is when not waiting: drawing asks the media for the frames it lacks.
     if (!wait) return;
@@ -348,12 +344,17 @@ export class PlanRenderer {
 
   /**
    * The scenes' views and data were made after the renderer: its cards and failure effect are
-   * drawn from them from now on, and the views are warmed. Nothing the playbacks go on from
+   * drawn from them from now on, and the new views are warmed. Nothing the playbacks go on from
    * changes, so a warm-up under way carries on.
    */
-  setScenes(scenes: ReadonlyMap<string, SceneView>, sceneData: SceneData | null): void {
+  setScenes(
+    scenes: ReadonlyMap<string, SceneView>,
+    sceneData: SceneData | null,
+    heldScenes?: HeldScenes,
+  ): void {
     this.scenes = scenes;
-    this.compositor.setScenes(scenes, sceneData);
+    this.sceneData = sceneData;
+    this.compositor.setScenes(scenes, sceneData, heldScenes);
     this.warmScenes();
   }
 
@@ -364,10 +365,12 @@ export class PlanRenderer {
    * frames it draws are not the video's: nothing of the playbacks or the elements is touched.
    */
   warmScenes(): void {
-    if (this.disposed || this.scenes.size === 0) return;
+    const views = [...this.scenes.values()].filter((view) => !this.warmed.has(view));
+    if (this.disposed || views.length === 0) return;
     const kit = this.compositor.drawing;
     const target = kit.texture('warm');
-    for (const view of this.scenes.values()) {
+    for (const view of views) {
+      this.warmed.add(view);
       // As a card on its own, whole: its entrance and exit play, nothing of the play behind it.
       view.update(WARM_SCENE_MS, 2 * WARM_SCENE_MS);
       kit.drawMapped([view.display], IDENTITY, 1, null, target);

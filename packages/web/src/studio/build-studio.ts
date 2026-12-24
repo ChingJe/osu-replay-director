@@ -62,6 +62,7 @@ import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
 import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
+import { playerOfPlay } from '../render/pack/leaderboard-items.ts';
 import { RowSelection } from './panel/row-selection.ts';
 import { rowPickAt } from './monitor/monitor-rows.ts';
 import { LeaderboardFollow } from './control/leaderboard-follow.ts';
@@ -406,7 +407,9 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       const { replay } = config.parts();
       return replay === null ? null : (replay.playerName ?? '');
     },
+    keeps: () => state.committed.website !== undefined,
     drawsPlace: () => preview.cardPlaces(),
+    hidesUnset: () => config.prefs().hideWebsiteDataBadge,
     openApiSettings: () => config.openSettings('api'),
   });
   lifetime.signal.addEventListener('abort', () => website.dispose());
@@ -499,7 +502,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       const sources = config.controller.current?.session.widgetFeed?.sources ?? null;
       return {
         key: sources?.avatars ?? null,
-        playerId: sources?.player?.userId ?? null,
+        play: playerOfPlay(sources),
         avatarUrl: (userId) => {
           const sha256 = avatarOf(sources, userId);
           return sha256 === null ? null : pictureUrl(sha256);
@@ -604,6 +607,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
     facts: () => config.facts,
     cardPlaces: () => preview.cardPlaces(),
+    unsetScoresFrom: () => website.unsetScoresFrom,
     frameMs: () => config.frameMs(),
     markers: config.markers,
     breaks: config.breaks,
@@ -668,7 +672,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
           hide: () => {
             config.applyPrefs({ ...config.prefs(), hideWebsiteDataBadge: true });
             hooks.updateMarks();
-            config.toast('Hidden on this computer. The Inspector still says it.', 'info');
+            config.toast('Hidden on this computer. Settings › osu! API brings it back.', 'info');
           },
         }),
       showProject: () => state.select({}),
@@ -731,9 +735,13 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     if (hooks.isOpen() && !workspaces.thumbnail) inspector.update();
   });
 
+  let unset = website.unsetScoresFrom;
   website.subscribe(() => {
     if (!hooks.isOpen()) return;
     hooks.updateMarks();
+    // The leaderboards' marks say where their scores come from.
+    if (website.unsetScoresFrom !== unset) timeline.update();
+    unset = website.unsetScoresFrom;
     if (workspaces.thumbnail) workspaces.update();
     else inspector.update();
   });

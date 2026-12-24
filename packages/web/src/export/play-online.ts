@@ -1,7 +1,19 @@
 /** What the osu! website tells of a play for a job of it, waited for as long as the job waits in all. */
 
-import { EXPORT_WEBSITE_WAIT_MS, clockRate, isMd5Hex } from '@ord/core';
-import type { CardPlaceJudge, ExportLocal, ExportOnline, KeptWebsite } from '@ord/core';
+import {
+  WEBSITE_SCORES,
+  EXPORT_WEBSITE_WAIT_MS,
+  clockRate,
+  isMd5Hex,
+  withScoresFrom,
+} from '@ord/core';
+import type {
+  CardPlaceJudge,
+  ExportLocal,
+  ExportOnline,
+  KeptWebsite,
+  UnsetScoresFrom,
+} from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { bridge } from '../ipc.ts';
@@ -36,6 +48,8 @@ export interface JobOnline {
   readonly online: ExportOnline;
   /** The library's replays the leaderboards list; null when none does. */
   readonly local: ExportLocal | null;
+  /** What a leaderboard nobody chose a source for lists. */
+  readonly unsetScoresFrom: UnsetScoresFrom;
   /** The boards kept are those of the cards that draw a place. */
   readonly drawsPlace: CardPlaceJudge | undefined;
   /** What the video is drawn without, one sentence each (`jobLacks`). */
@@ -53,18 +67,21 @@ function inTimeOf(website: PlayWebsite, ask: Ask): Ask {
 }
 
 /**
- * Everything `website` tells of `play` that the video of `timeline` draws, with its pictures and
+ * Everything `website` tells of `play` that the video of `project` draws, with its pictures and
  * the library's replays its boards list. `judge` says which cards draw the play's place: the boards
  * of the others are not asked for.
  */
 async function loadJobOnline(
   website: PlayWebsite,
   play: Omit<OwnPlay, 'judgeCards'>,
-  timeline: Readonly<EditTimeline>,
+  project: Readonly<EditTimeline>,
   judge: (told: CardPlacesData) => CardPlaceJudge | undefined,
 ): Promise<JobOnline> {
   const { asked, input, values, local } = play;
-  const parts = await askOnlineParts(website, asked);
+  const [parts] = await Promise.all([askOnlineParts(website, asked), website.learnState()]);
+  // Named once: what is loaded, kept and drawn is of the same source whatever changes meanwhile.
+  const { unsetScoresFrom } = website;
+  const timeline = withScoresFrom(project, unsetScoresFrom);
   const mods = input.mods.map((mod) => mod.acronym);
   const pool = new BoardPool(parts.beatmap, mods, input.client, website, local);
   const sources = widgetSources({ ...input, online: parts, boards: pool }, values);
@@ -93,6 +110,7 @@ async function loadJobOnline(
   return {
     online,
     local: pool.exportedLocal(queries),
+    unsetScoresFrom,
     drawsPlace,
     lacks: jobLacks({ timeline, online, page }, { ...reads, lostPictures }),
   };
@@ -126,7 +144,13 @@ export async function previewJobOnline(
   if (own === 'late') return 'loading';
   if (feed === null || own === null || feed.website === null) {
     const online = structuredClone(NO_ONLINE) as ExportOnline;
-    return { online, local: null, drawsPlace: cardPlaces(), lacks: [] };
+    return {
+      online,
+      local: null,
+      unsetScoresFrom: WEBSITE_SCORES,
+      drawsPlace: cardPlaces(),
+      lacks: [],
+    };
   }
   const website = feed.website.forJob(DIALOG_WAIT_MS - (performance.now() - began));
   const told = await loadJobOnline(website, own, timeline, (data) => {

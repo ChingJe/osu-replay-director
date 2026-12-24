@@ -24,7 +24,8 @@ export {
   linkedVideoOf,
 } from './element-look.ts';
 export type { ElementLook } from './element-look.ts';
-export { lookKey } from './clip-look.ts';
+export { lookKey, ownValuesOf } from './clip-look.ts';
+export type { OwnValues } from './clip-look.ts';
 export type { StyledLook } from './clip-look.ts';
 export { applyLayoutPresetTracks } from './preset-tracks-apply.ts';
 export type { AppliedTracks } from './preset-tracks-apply.ts';

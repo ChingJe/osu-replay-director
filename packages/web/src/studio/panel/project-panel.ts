@@ -87,10 +87,8 @@ function updateRow(ctx: PanelContext): HTMLElement {
 
 function websiteRows(ctx: PanelContext): HTMLElement[] {
   const { keeper } = ctx;
-  const line = ctx.websiteLine('project', () => ctx.videoNeeds());
   return [
     section('Website data'),
-    ...(line === null ? [] : [line]),
     keepRow(ctx),
     infoRow('Data of', keeper.dataOf === null ? '—' : websiteTime(keeper.dataOf)),
     ...(keeper.on ? [updateRow(ctx)] : []),
@@ -101,12 +99,14 @@ function websiteRows(ctx: PanelContext): HTMLElement[] {
 export function projectPanel(ctx: PanelContext): HTMLElement[] {
   const { timeline } = ctx.state;
   const end = timelineEnd(timeline);
+  const line = ctx.websiteLine('project', () => [{ section: 'project', needs: ctx.videoNeeds() }]);
   return [
     withFocusTip(
       head('Project', end <= 0 ? 'No video' : `Video ${formatLength(end)}`),
       'Select a clip, a group or a track to edit it.',
       'About the project panel',
     ),
+    ...(line === null ? [] : [line]),
     skipIntroRow(ctx),
     ...websiteRows(ctx),
     section('Master'),

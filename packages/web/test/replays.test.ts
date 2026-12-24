@@ -3,7 +3,8 @@ import { clockRate } from '@ord/core';
 import type { ReplayInfo } from '@ord/core';
 import { replayNotices, replayRules } from '../src/playback/replay-source.ts';
 import { importSummary } from '../src/messages.ts';
-import { failedTagContent, formatAccuracyPercent } from '../src/shell/lists/library-parts.ts';
+import { failedTagContent } from '../src/shell/lists/library-parts.ts';
+import { formatAccuracyPercent } from '../src/ui/score-parts.ts';
 import {
   formatReplayDate,
   modsWithSpeed,

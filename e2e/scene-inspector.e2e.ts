@@ -18,7 +18,7 @@ import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { dragTo, selectClipAndShow } from './timeline-parts.ts';
 import { stillBox } from './layout.ts';
-import { chooseStyleMenuItem } from './style-menu.ts';
+import { chooseStyleMenuItem, setStylesOpen } from './style-menu.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -128,6 +128,7 @@ describe('the inspector of a card clip', () => {
       .getAttribute('data-tip');
     expect(tip).toContain('natural length (4.5 s)');
     // The built-in styles (the looks), with none of the packs' group.
+    await setStylesOpen(page, true);
     const styles = await page
       .locator('[data-studio="styles"] [data-style]')
       .evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-style')));

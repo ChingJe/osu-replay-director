@@ -114,11 +114,11 @@ function write(state: StudioState, target: FillTarget, found: Readonly<FoundPlay
   return outcome.ok;
 }
 
-/** What was left out, one line for each reason. */
-function sayLeftOut(refused: number, full: number, toast: PlayerFill['toast']): void {
-  if (refused > 0) {
-    const what = refused === 1 ? 'a GIF picture' : `${refused} GIF pictures`;
-    toast(`Left out ${what}: a clip takes PNG, JPEG or WebP.`, 'warning');
+/** Says what was left out, one line for each reason: `unread` cannot be read, `full` have no room. */
+function sayLeftOut(unread: readonly string[], full: number, toast: PlayerFill['toast']): void {
+  if (unread.length > 0) {
+    const why = unread.length === 1 ? 'the picture cannot be read' : 'the pictures cannot be read';
+    toast(`Left out the ${unread.join(', ')}: ${why}.`, 'warning');
   }
   if (full > 0) {
     const what = full === 1 ? '1 picture' : `${full} pictures`;
@@ -150,7 +150,7 @@ async function copyAndWrite({ state, userId, target, toast }: PlayerFill): Promi
   const within = foundPlayerWithin(found, used);
   if (!write(state, to, within.found)) return;
   toast(`Filled in ${username}. Undo takes it back in one step.`);
-  sayLeftOut(copy.refused, within.left, toast);
+  sayLeftOut(copy.unread, within.left, toast);
 }
 
 /** Fills the player in; does nothing while a fill of the same project is under way. */

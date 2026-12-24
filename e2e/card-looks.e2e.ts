@@ -19,6 +19,7 @@ import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
+import { clickStyle } from './style-menu.ts';
 import { selectClipAndShow } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
@@ -70,7 +71,7 @@ async function pictureOf(id: string): Promise<string> {
 
 /** Chooses `styleId` in the style picker of the selection. */
 async function pickStyle(styleId: string): Promise<void> {
-  await page.click(`[data-studio="style-picker"] [data-style="${styleId}"]`);
+  await clickStyle(page, styleId);
   await page.waitForSelector(
     `[data-studio="style-picker"] [data-style="${styleId}"][aria-pressed="true"]`,
   );

@@ -24,7 +24,7 @@ describe('the board mark of a clip', () => {
     expect(boardBadgeText(clip)).toBe('Global + local · PP');
     clip.options = { ...clip.options, scoresFrom: 'local', modsMode: 'replay' };
     expect(boardBadgeText(clip)).toBe('Replay mods local · PP');
-    clip.options = { ...clip.options, scoresFrom: 'website' };
+    clip.options = { ...clip.options, scoresFrom: 'osuWebsite' };
     expect(boardBadgeText(clip)).toBe('Replay mods · PP');
   });
 

@@ -1,0 +1,43 @@
+/* The quiet notice (see `hint-line.ts`): a yellow mark, a short text and what can be done. */
+
+.hint-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-xs);
+  color: var(--color-warning);
+}
+.hint-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1-5);
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+}
+.hint-line__text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hint-line .btn {
+  flex: none;
+  color: var(--color-accent);
+}
+.hint-line .btn[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}
+.studio-row__hinted {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.studio-row__hinted > .select {
+  flex: 1;
+  min-width: 0;
+}

@@ -1,8 +1,4 @@
-/**
- * The rows of the osu! API category besides the connection: how the library's online leaderboard
- * is loaded (when "Load leaderboard" is pressed, the default, or by itself as the selection rests
- * on a difficulty) and how long the online data is kept before it is asked for again.
- */
+/** The rows of the osu! API category besides the connection. */
 
 import { API_REFRESH_CHOICES_MS, DEFAULT_API_REFRESH_MS } from '@ord/core';
 import { el } from '../dom.ts';
@@ -15,6 +11,16 @@ import type { SettingsContext } from './settings-context.ts';
 /** What the warning under the switch says; it shows while the switch is on. */
 const AUTO_LOAD_WARNING =
   'Going through the beatmaps can use up the osu! API’s requests quickly: each difficulty you rest on costs one or two, and the app sends at most 30 a minute. Beyond that, loads queue up and slow down.';
+
+export function sayWebsiteMissingControl(ctx: SettingsContext): HTMLElement {
+  return createSwitch({
+    label: 'Say when website data is missing',
+    stateText: { on: 'On', off: 'Off' },
+    checked: !ctx.prefs().hideWebsiteDataBadge,
+    name: 'sayWebsiteMissing',
+    onChange: (say) => ctx.update({ hideWebsiteDataBadge: !say }),
+  });
+}
 
 export function autoLoadLeaderboardControl(ctx: SettingsContext): HTMLElement {
   const warning = note('warning', [

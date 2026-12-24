@@ -410,7 +410,7 @@ export async function startExportPage(): Promise<void> {
         project = { ...project, timeline: video.timeline, media: video.media };
         if (video.note !== null) notes.push(video.note);
       }
-      const [assets, { online, local, drawsPlace, lacks }] = await Promise.all([
+      const [assets, { online, local, unsetScoresFrom, drawsPlace, lacks }] = await Promise.all([
         refreshAssets(),
         replayOnline(replayId, beatmap, project.timeline, played, project.website),
       ]);
@@ -424,6 +424,7 @@ export async function startExportPage(): Promise<void> {
           assets,
           online,
           local,
+          unsetScoresFrom,
           drawsPlace,
         });
         return { job, notes };

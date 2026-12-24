@@ -23,7 +23,7 @@ import {
 } from './studio-elements.ts';
 import { answerSaveDialog } from './save-dialog.ts';
 import { saveShot } from './shots.ts';
-import { chooseStyleMenuItem } from './style-menu.ts';
+import { chooseStyleMenuItem, setStylesOpen } from './style-menu.ts';
 import { selectClipAndShow } from './timeline-parts.ts';
 import { waitForPlayback } from './player.ts';
 import { quietFor, untilValue } from './timing.ts';
@@ -437,6 +437,7 @@ describe('a style folder made from the style of a combo element', () => {
   });
 
   it('offers no draft in the grid but the one in use', async () => {
+    await setStylesOpen(page, true);
     const drafts = await page
       .locator('[data-studio="style-picker"] [data-style^="draft-"]')
       .count();

@@ -50,7 +50,7 @@ const COPY: OsuPlayerCopy = {
   avatar: picture('a'),
   cover: null,
   badges: [],
-  refused: 0,
+  unread: [],
 };
 
 let copy: OsuPlayerCopy;
@@ -117,15 +117,32 @@ describe('fillPlayerIn', () => {
     expect(state.timeline).toEqual(before);
   });
 
-  it('says in one line what was left out: a picture of a kind a clip cannot hold', async () => {
+  it('writes a GIF picture as any other', async () => {
     const { state, a } = studio();
-    copy = { ...COPY, avatar: null, refused: 1 };
+    copy = { ...COPY, avatar: { ...picture('a'), type: 'gif', name: 'a.gif' } };
     await fill(state, target(a));
-    expect(playerOf(state, a)!.avatar!.asset).toBeNull();
-    expect(toast).toHaveBeenLastCalledWith(
-      'Left out a GIF picture: a clip takes PNG, JPEG or WebP.',
-      'warning',
-    );
+    expect(playerOf(state, a)!.avatar!.asset).toEqual({
+      sha256: 'a'.repeat(64),
+      type: 'gif',
+      name: 'a.gif',
+    });
+    expect(toast.mock.calls).toEqual([
+      ['Filled in Invented Player. Undo takes it back in one step.'],
+    ]);
+  });
+
+  it.each([
+    [['cover'], 'Left out the cover: the picture cannot be read.'],
+    [
+      ['profile picture', 'badge 2'],
+      'Left out the profile picture, badge 2: the pictures cannot be read.',
+    ],
+  ])('writes the rest when %j cannot be read, and says which', async (unread, said) => {
+    const { state, a } = studio();
+    copy = { ...COPY, unread };
+    await fill(state, target(a));
+    expect(playerOf(state, a)!.name).toBe('Invented Player');
+    expect(toast.mock.calls.at(-1)).toEqual([said, 'warning']);
   });
 
   it('writes none for a picture the project has no room for, and says so', async () => {

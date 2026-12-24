@@ -21,7 +21,9 @@ export async function openStudio(
   const status = new WebsiteStatus({
     feed: () => feed,
     playerName: () => 'someone',
+    keeps: () => state.committed.website !== undefined,
     drawsPlace: () => undefined,
+    hidesUnset: () => false,
     openApiSettings: () => {},
   });
   status.follow();

@@ -16,7 +16,7 @@ import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { convertSound, headerOnlyFiles, toneWav } from '../test-support/sounds.ts';
 import type { Conversion } from '../test-support/sounds.ts';
-import { jobTimelineProblem } from './edit-timeline.ts';
+import { jobTimeline, jobTimelineProblem } from './edit-timeline.ts';
 import { difficultyKey, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, invokeResult, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -112,17 +112,19 @@ beforeAll(async () => {
   rules.intro.beatmapCard = { enabled: false, duration: 1500 };
   rules.outro.results = { enabled: true, duration: 1500 };
   // The part of the play from 0.5 s to 3.5 s of the beatmap.
-  base.timeline = buildEditTimeline({
-    cards: builtinSceneChoices(),
-    rules,
-    tracks: DEFAULT_PRESET_TRACKS,
-    facts: {
-      play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
-      previewTime: -1,
-      songLength: 8000,
-      appears: {},
-    },
-  });
+  base.timeline = jobTimeline(
+    buildEditTimeline({
+      cards: builtinSceneChoices(),
+      rules,
+      tracks: DEFAULT_PRESET_TRACKS,
+      facts: {
+        play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
+        previewTime: -1,
+        songLength: 8000,
+        appears: {},
+      },
+    }),
+  );
 }, 180_000);
 
 afterAll(async () => {

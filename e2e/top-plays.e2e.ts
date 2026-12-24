@@ -327,8 +327,9 @@ describeWithFfmpeg('the Top plays of a results card clip', () => {
     expect(removed![0]).toContain('/profile-badges/fake-0.png');
     expect(await page.locator(badges).count()).toBe(1);
     // A month of the grid takes a count of its own; the website's count is the hint.
-    const cell = page.locator('[data-studio="player-months"] input').first();
-    const month = (await cell.getAttribute('data-field'))!.replace('player-monthly-', '');
+    const month = '2026-10';
+    const cell = page.locator(`[data-field="player-monthly-${month}"]`);
+    expect(await cell.getAttribute('placeholder')).toBe('340');
     await cell.fill('4321');
     await cell.blur();
     await untilValue(

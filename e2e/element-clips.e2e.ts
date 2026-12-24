@@ -31,6 +31,7 @@ import {
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { startNewProjectsFrom } from './settings-start-rows.ts';
+import { clickStyle } from './style-menu.ts';
 
 const FIRST = 'Synthetic Artist - Synthetic Song (Test Mapper) [Auto Test].osu';
 const SECOND = 'Synthetic Artist - Synthetic Song (Test Mapper) [Second].osu';
@@ -133,7 +134,7 @@ describeWithFfmpeg('a split clip', () => {
     expect(right.start).toBeCloseTo(left.start + left.duration, 6);
     // The right half (selected by the cut) is given another style: the left stays as it was.
     await selectClip(page, right.id);
-    await page.click('[data-style="builtin:score.classic"]');
+    await clickStyle(page, 'builtin:score.classic');
     await page.waitForSelector('[data-style="builtin:score.classic"][aria-pressed="true"]');
     const changed = await savedWhen(page, (candidate) =>
       clipsOfType(candidate, 'score').some((clip) => clip.styleId === 'builtin:score.classic'),

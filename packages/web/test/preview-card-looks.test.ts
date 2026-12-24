@@ -1,15 +1,16 @@
 // The looks the preview makes views for: one for each distinct look of the cards on the time line
-// (two cards of one look share a view, two looks of one scene have two), and the key that decides
-// whether the preview's parts are made again, which a restyle changes and a split, move or trim
-// does not.
+// (two cards of one look share a view, two looks of one scene have two), and their keys, which a
+// restyle changes and a split, move or trim does not.
 import { afterEach, describe, expect, it } from 'vitest';
 import { applyEdit, cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
-import { cardLookKeys, cardLooks } from '../src/studio/preview/card-looks.ts';
+import { cardLooks } from '../src/studio/preview/card-looks.ts';
 import { editContext, newTimeline } from './project-fixtures.ts';
 
 afterEach(() => setInstalledPacks([]));
+
+const lookKeys = (timeline: EditTimeline): string[] => [...cardLooks(timeline).keys()].sort();
 
 /** The new time line with the edit applied. */
 function edited(timeline: EditTimeline, edit: Parameters<typeof applyEdit>[1]): EditTimeline {
@@ -69,7 +70,7 @@ describe('the looks of the cards of a time line', () => {
       op: 'setTopPlays',
       changes: [{ clip: second!.id, row: 's:2', set: { pp: 5 } }],
     });
-    expect(cardLookKeys(again)).not.toEqual(cardLookKeys(typed));
+    expect(lookKeys(again)).not.toEqual(lookKeys(typed));
     expect(
       [...cardLooks(again).values()].filter(
         (entry) => entry.kind === 'results' && entry.own.topPlays === undefined,
@@ -86,7 +87,7 @@ describe('the looks of the cards of a time line', () => {
     });
     const [only] = [...cardLooks(typed).values()].filter((entry) => entry.kind === 'beatmapCard');
     expect(only!.own.beatmap).toEqual({ favourites: 7 });
-    expect(cardLookKeys(typed)).not.toEqual(cardLookKeys(newTimeline()));
+    expect(lookKeys(typed)).not.toEqual(lookKeys(newTimeline()));
   });
 
   it('is drawn in the scene’s default for a style this version does not have', () => {
@@ -100,10 +101,10 @@ describe('the looks of the cards of a time line', () => {
   });
 });
 
-describe('the key that has the preview made again', () => {
-  it('changes when a card is restyled, and not when a card is split or moved or trimmed', () => {
+describe('the keys of the looks', () => {
+  it('change when a card is restyled, and not when a card is split or moved or trimmed', () => {
     const base = newTimeline();
-    const key = cardLookKeys(base);
+    const key = lookKeys(base);
     const results = cardClipsOf(base).find((card) => card.scene === 'results')!;
     const split = edited(base, {
       op: 'split',
@@ -111,7 +112,7 @@ describe('the key that has the preview made again', () => {
       at: results.start + 2000,
       alone: false,
     });
-    expect(cardLookKeys(split)).toEqual(key);
+    expect(lookKeys(split)).toEqual(key);
     const [firstHalf] = cardClipsOf(split).filter((card) => card.scene === 'results');
     const trimmed = edited(split, {
       op: 'trim',
@@ -120,14 +121,14 @@ describe('the key that has the preview made again', () => {
       to: firstHalf!.start + 1500,
       alone: true,
     });
-    expect(cardLookKeys(trimmed)).toEqual(key);
+    expect(lookKeys(trimmed)).toEqual(key);
     expect(
-      cardLookKeys(
+      lookKeys(
         edited(base, { op: 'setLook', clips: ['results'], styleId: 'builtin:results.block' }),
       ),
     ).not.toEqual(key);
     expect(
-      cardLookKeys(
+      lookKeys(
         edited(base, {
           op: 'setLook',
           clips: ['results'],
@@ -137,13 +138,13 @@ describe('the key that has the preview made again', () => {
     ).not.toEqual(key);
   });
 
-  it('does not depend on the order of the options or of the cards', () => {
+  it('do not depend on the order of the options or of the cards', () => {
     const base = newTimeline();
-    const key = cardLookKeys(base);
+    const key = lookKeys(base);
     const reversed = structuredClone(base);
     for (const card of cardClipsOf(reversed)) {
       card.options = Object.fromEntries(Object.entries(card.options).reverse());
     }
-    expect(cardLookKeys(reversed)).toEqual(key);
+    expect(lookKeys(reversed)).toEqual(key);
   });
 });

@@ -1,7 +1,7 @@
 /**
  * `createScenePackView` gives back every picture it loaded when it cannot make the view: the
- * view that was never made cannot do it, so a failure here would leak the avatar and the
- * beatmap's background.
+ * view that was never made cannot do it, so a failure here would keep the avatar in the window's
+ * media and leak the beatmap's background.
  */
 import { CLASSIC_THEME, validateStylePack } from '@ord/core';
 import type { StylePackManifest } from '@ord/core';
@@ -9,6 +9,7 @@ import type { Texture } from 'pixi.js';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
+import type { AssetMedia, Picture } from '../src/render/media/asset-media.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
 import type { PackSource } from '../src/render/pack/pack-resources.ts';
 import type { ScenePackSource } from '../src/scenes/scene-pack-view.ts';
@@ -23,6 +24,18 @@ vi.mock('../src/scenes/scene-images.ts', () => ({
       url === null ? null : ({ destroy: () => destroyed.push(url) } as unknown as Texture),
     ),
 }));
+
+/** Media whose picture is there unless it is named `lost`; a picture let go of counts as destroyed. */
+const media = {
+  use: (key: string) =>
+    ({
+      key,
+      loaded: Promise.resolve(),
+      status: key === 'lost' ? 'missing' : 'ready',
+      problem: null,
+    }) as Picture,
+  release: ({ key }: Picture) => destroyed.push(key),
+} as unknown as AssetMedia;
 
 let fontFails = false;
 vi.mock('../src/render/hud/font.ts', () => ({
@@ -76,7 +89,7 @@ describe('createScenePackView', () => {
     const broken = { ...sampleSceneData({ online: false, failed: false }), play: undefined };
     await expect(
       createScenePackView(
-        { pack, options: {}, theme: CLASSIC_THEME, data: broken as never },
+        { pack, options: {}, theme: CLASSIC_THEME, data: broken as never, media },
         { avatar: 'avatar', background: 'background' },
       ),
     ).rejects.toThrow();
@@ -93,6 +106,7 @@ describe('createScenePackView', () => {
           options: {},
           theme: CLASSIC_THEME,
           data: sampleSceneData({ online: false, failed: false }),
+          media,
         },
         { avatar: 'avatar', background: null },
       ),
@@ -108,11 +122,32 @@ describe('createScenePackView', () => {
         options: {},
         theme: CLASSIC_THEME,
         data: sampleSceneData({ online: false, failed: false }),
+        media,
       },
       { avatar: 'avatar', background: 'background' },
     );
     expect(destroyed).toEqual([]);
     view.destroy();
     expect(destroyed.sort()).toEqual(['avatar', 'background']);
+  });
+
+  it('makes the view without an avatar that did not load', async () => {
+    const warned = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const pack = await source(minimalScenePack());
+    const view = await createScenePackView(
+      {
+        pack,
+        options: {},
+        theme: CLASSIC_THEME,
+        data: sampleSceneData({ online: false, failed: false }),
+        media,
+      },
+      { avatar: 'lost', background: null },
+    );
+    expect(destroyed).toEqual(['lost']);
+    view.destroy();
+    expect(destroyed).toEqual(['lost']);
+    expect(warned).toHaveBeenCalledTimes(1);
+    warned.mockRestore();
   });
 });

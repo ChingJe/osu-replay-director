@@ -30,6 +30,8 @@ function playOf() {
     onAskingChange: listen,
     onBoardsChange: listen,
     onPicturesHad: listen,
+    website: null,
+    apiIs: () => false,
     askAgain: () => {
       site.asked++;
       return new Promise<void>((resolve) => {
@@ -46,6 +48,7 @@ function playOf() {
 
 /** The studio's status of a play, with an application whose API is at `first`. */
 async function studio(first: OsuApiState) {
+  const prefs = { hidden: false };
   let tell = (_: { state: OsuApiState }): void => {};
   vi.stubGlobal('window', {
     ord: {
@@ -61,11 +64,13 @@ async function studio(first: OsuApiState) {
   const status = new WebsiteStatus({
     feed: () => current.feed,
     playerName: () => 'Made Up Player',
+    keeps: () => false,
     drawsPlace: () => undefined,
+    hidesUnset: () => prefs.hidden,
     openApiSettings: () => {},
   });
   await vi.waitFor(() => expect(status.play().state).toBe(first));
-  return { status, current, becomes: (state: OsuApiState) => tell({ state }), ...play };
+  return { status, prefs, current, becomes: (state: OsuApiState) => tell({ state }), ...play };
 }
 
 describe('the studio’s status of the website’s data', () => {
@@ -102,12 +107,12 @@ describe('the studio’s status of the website’s data', () => {
     status.follow();
     const told = vi.fn();
     status.subscribe(told);
-    expect(status.hint('player', PLAYER)?.action).toBe('retry');
+    expect(status.hint([{ section: 'player', needs: PLAYER }])?.action).toBe('retry');
     site.up = true;
     status.retry();
     site.answer();
     await vi.waitFor(() => expect(status.retrying).toBe(false));
-    expect(status.hint('player', PLAYER)).toBeNull();
+    expect(status.hint([{ section: 'player', needs: PLAYER }])).toBeNull();
     expect(told).toHaveBeenCalled();
   });
 
@@ -124,12 +129,34 @@ describe('the studio’s status of the website’s data', () => {
     expect(next.listeners.size).toBe(0);
   });
 
-  it('hides the neutral mark alone when it is not to be shown again', async () => {
-    const { status, becomes } = await studio('notConfigured');
+  it('hides the mark and the line of an API that is not set up, and no other', async () => {
+    const { status, prefs, becomes } = await studio('notConfigured');
     const timeline = newTimeline();
-    expect(status.badge(timeline, false)?.kind).toBe('setup');
-    expect(status.badge(timeline, true)).toBeNull();
+    const hint = () => status.hint([{ section: 'player', needs: PLAYER }]);
+    expect(status.badge(timeline)?.kind).toBe('setup');
+    expect(hint()?.action).toBe('setup');
+    prefs.hidden = true;
+    expect(status.badge(timeline)).toBeNull();
+    expect(hint()).toBeNull();
     becomes('unreachable');
-    expect(status.badge(timeline, true)?.kind).toBe('missing');
+    expect(status.badge(timeline)?.kind).toBe('missing');
+    expect(hint()?.action).toBe('retry');
+  });
+
+  it('tells the studio when the setting is changed', async () => {
+    const { status, prefs } = await studio('notConfigured');
+    status.follow();
+    await Promise.resolve();
+    const told = vi.fn();
+    status.subscribe(told);
+    status.follow();
+    await Promise.resolve();
+    expect(told).not.toHaveBeenCalled();
+    prefs.hidden = true;
+    const { version } = status;
+    status.follow();
+    await Promise.resolve();
+    expect(told).toHaveBeenCalledTimes(1);
+    expect(status.version).toBeGreaterThan(version);
   });
 });

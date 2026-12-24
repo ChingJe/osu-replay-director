@@ -38,7 +38,7 @@ import {
   exportBoardId,
   keptBoardId,
   needsLocalRows,
-  timelineBoardQueries,
+  jobBoardQueries,
   websiteQueries,
 } from './job-boards.ts';
 
@@ -155,7 +155,7 @@ function checkBoardsCovered(
   if (online.beatmap === null) return;
   const kept = new Set(online.boards.map(keptBoardId));
   // A board that lists only the library's replays asks the website for nothing.
-  for (const query of websiteQueries(timelineBoardQueries(timeline, styles, NO_CARD_PLACES))) {
+  for (const query of websiteQueries(jobBoardQueries(timeline, styles, NO_CARD_PLACES))) {
     if (!kept.has(exportBoardId(query))) {
       fail('online.boards', 'a board for every mods filter and order the clips ask for');
     }
@@ -173,8 +173,8 @@ function checkLocalKept(
   local: unknown,
 ): void {
   // Rows only a card lists may be kept or not: the card may draw no place (see `checkBoardsCovered`).
-  const needed = needsLocalRows(timelineBoardQueries(timeline, styles, NO_CARD_PLACES));
-  const listed = needsLocalRows(timelineBoardQueries(timeline, styles));
+  const needed = needsLocalRows(jobBoardQueries(timeline, styles, NO_CARD_PLACES));
+  const listed = needsLocalRows(jobBoardQueries(timeline, styles));
   const kept = local !== undefined && local !== null;
   if (needed && !kept) fail('local', 'present when a clip lists local replays');
   if (!listed && kept) fail('local', 'left out when no clip lists local replays');

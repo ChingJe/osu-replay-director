@@ -25,7 +25,13 @@ import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import { apiSetupNote } from '../online/api-access.ts';
 import type { ApiAccess } from '../online/api-access.ts';
-import { formatAccuracyPercent, formatPp, gradeBadge, modBadges } from '../lists/library-parts.ts';
+import {
+  formatAccuracyPercent,
+  formatPp,
+  gradeBadge,
+  modBadges,
+  statusText,
+} from '../../ui/score-parts.ts';
 import { describeError } from '../../messages.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
 import { formatCount } from '../../text-format.ts';
@@ -487,18 +493,6 @@ export class LeaderboardTab {
 
 function note(title: string, text: string): HTMLElement {
   return el('div', { class: 'api-note' }, [el('b', { text: title }), el('span', { text })]);
-}
-
-/** "graveyarded", "pending"… as a sentence says it. */
-export function statusText(status: OsuRankStatus): string {
-  switch (status) {
-    case 'graveyard':
-      return 'graveyarded';
-    case 'wip':
-      return 'a work in progress';
-    default:
-      return status;
-  }
 }
 
 /** The beatmap's page on the osu! website; the link opens in the system's browser. */

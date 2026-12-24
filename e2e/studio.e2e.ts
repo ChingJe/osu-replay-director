@@ -33,6 +33,7 @@ import { effectivePrefs, savedProject as lastProject, savedProjectWhen } from '.
 import { rulerBox, selectClipAndShow } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 import { stillBox } from './layout.ts';
+import { clickStyle } from './style-menu.ts';
 import { quietFor } from './timing.ts';
 
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
@@ -266,7 +267,7 @@ describe('the studio', () => {
 
   it('changes an element’s style and option in the inspector', async () => {
     await selectLayer('score');
-    await page.click('[data-style="builtin:score.classic"]');
+    await clickStyle(page, 'builtin:score.classic');
     await page.waitForSelector('[data-style="builtin:score.classic"][aria-pressed="true"]');
     expect(clipOfType((await savedProject()).timeline, 'score').styleId).toBe(
       'builtin:score.classic',
@@ -327,7 +328,7 @@ describe('the studio', () => {
     const pressed = (style: string) =>
       `[data-studio="style-picker"] [data-style="${style}"][aria-pressed="true"]`;
     await page.waitForSelector(pressed('builtin:results.arc'));
-    await page.click('[data-studio="style-picker"] [data-style="builtin:results.block"]');
+    await clickStyle(page, 'builtin:results.block');
     await page.waitForSelector(pressed('builtin:results.block'));
     // Its options are a form made from the style's schema.
     await page.click('[data-studio="inspector"] [data-switch="option-topPlays"]');

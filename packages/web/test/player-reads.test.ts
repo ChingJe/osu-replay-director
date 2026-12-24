@@ -289,6 +289,31 @@ describe('the rows a leaderboard clip changed', () => {
     });
   });
 
+  it('show the library’s other replays of the player as the player, connected or not', () => {
+    const local = (name: string, extra: Partial<LeaderboardRow> = {}): LeaderboardRow =>
+      row(name, { userId: null, playerName: name, ...extra });
+    const own = { kind: 'image', source: 'library', id: FILE.sha256 };
+    for (const player of [null, SOURCES.player]) {
+      const items = leaderboardRowItems(
+        [
+          local('replay name'),
+          local('Row Name', {
+            playerName: 'Replay Name',
+            typed: { name: true, avatar: NONE },
+          }),
+          local('Somebody'),
+        ],
+        { ...SOURCES, player, playerName: 'Replay Name' },
+        'lazer',
+        { name: 'Typed', avatar: OWN },
+      );
+      expect(items.map((item) => item.name)).toEqual(['Typed', 'Row Name', 'Somebody']);
+      expect(items[0]!.avatar).toMatchObject(own);
+      expect(items[1]!.avatar).toBeNull();
+      expect(items[2]!.avatar).toBeNull();
+    }
+  });
+
   it('are the data’s with no values of the clip’s own', () => {
     const [own, same] = leaderboardRowItems(
       [row('Replay Name', { live: true }), row('Website Name')],

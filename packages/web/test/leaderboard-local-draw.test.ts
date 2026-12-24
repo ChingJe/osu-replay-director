@@ -194,7 +194,7 @@ describe('the rows a leaderboard element reads from the library', () => {
       options: stored,
     });
     const old = boardQueryOf(BUILTIN_STYLES, owner(options));
-    const chosen = boardQueryOf(BUILTIN_STYLES, owner({ ...options, scoresFrom: 'website' }));
+    const chosen = boardQueryOf(BUILTIN_STYLES, owner({ ...options, scoresFrom: 'osuWebsite' }));
     expect(read(state, old)).toEqual(read(state, chosen));
     expect(read(state, old).rows).toEqual(['Bravo:1', 'Alpha:2', 'Player:3', 'Charlie:4']);
   });
@@ -302,6 +302,22 @@ describe('the picture of a library replay’s row', () => {
     for (const name of ['PLAYER', 'player']) {
       expect(pictureOf(items, name)).toEqual({ kind: 'image', source: 'avatar', id: MINE.sha256 });
     }
+  });
+
+  it('is the picture of the play’s player when the file has a name they no longer use', () => {
+    // The replay shown and the row are by "Player"; the website's profile has another name now.
+    const { state } = frameOf({
+      rows: [local('Player', 50, 100), local('Renamed', 40, 90)],
+      player: { userId: 99, name: 'Renamed later' },
+      avatars: [{ userId: 99, sha256: MINE.sha256 }],
+    });
+    const items = itemsOf(state).filter((item) => item.live === false);
+    expect(pictureOf(items, 'Player')).toEqual({
+      kind: 'image',
+      source: 'avatar',
+      id: MINE.sha256,
+    });
+    expect(pictureOf(items, 'Renamed')).toBeNull();
   });
 
   it('is the picture of a website player whose score is loaded when the name is theirs, in any case', () => {

@@ -99,6 +99,11 @@ export interface LeaderboardSource {
    */
   local?: readonly LocalRow[];
   /**
+   * The website has no board: its rows are the clip's own, and without one of them the play has no
+   * rank. Absent: there is a board.
+   */
+  noBoard?: true;
+  /**
    * The website players the play already knows, by {@link playerNameKey} of their name: the
    * play's own player and the players of the scores loaded for it. A library replay named like one
    * of them shows their picture. Absent: none is known.
@@ -197,10 +202,15 @@ export interface LiveValues {
 export interface LeaderboardRow {
   /**
    * 1-based, after the player's live row is placed. null for the live row when its place is not
-   * known: it is below every score the website gave and more scores may rank above it.
+   * known: it is below every score the website gave and more scores may rank above it, or `alone`.
    */
   rank: number | null;
   username: string;
+  /**
+   * The name the score's own source gives its player, whatever was typed for the row. Absent for
+   * the live row and a row the clip added.
+   */
+  playerName?: string;
   /** null for the live row of Auto. */
   userId: number | null;
   pp: number | null;
@@ -228,6 +238,8 @@ export interface LeaderboardRow {
   grade: ReplayGrade;
   /** The live row of the play being shown. */
   live: boolean;
+  /** The live row where there is no board and no other row: no unseen score is above it. Absent: it is not. */
+  alone?: true;
   /** What names the row inside its board; the live row has none. */
   id?: RowId;
   /**

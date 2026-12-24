@@ -143,7 +143,9 @@ function optionSides(
     // The clip draws the default in the place of the value that waits: the default is nobody's.
     if (keptValueOf(was.options, key) !== undefined && drawn[key] === own) delete had[key];
   }
-  const asDefaults = source.map((spec) => ({ ...spec, default: gave[spec.key] }) as OptionSpec);
+  const asDefaults = source.map(
+    (spec) => ({ ...spec, default: gave[spec.key] ?? spec.default }) as OptionSpec,
+  );
   const carried = carryOptions(had, asDefaults, schema);
   const given = wholeOptions(schema, carried);
   const kept = keptOf(carried);
@@ -154,7 +156,8 @@ function optionSides(
   for (const { key } of schema) {
     const waits = keptValueOf(was.options, key) ?? drawn[key];
     const isLeft = drawn[key] === gave[key] && (isBoardDataKey(key) || waits === drawn[key]);
-    fromBase[key] = isLeft ? given[key]! : WAITING;
+    if (!isLeft) fromBase[key] = WAITING;
+    else if (given[key] !== undefined) fromBase[key] = given[key];
     const at = keptKeyOf(key);
     if (isLeft && at !== null) delete kept[at];
   }

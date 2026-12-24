@@ -351,7 +351,8 @@ describe('the look of a clip', () => {
     expect(boardViewKey(withRows)).toBe(
       boardViewKey(boardQueryOf(BUILTIN_STYLES, { ...owner, rows })),
     );
-    expect(boardViewKey(without)).toBe(boardQueryKey(without));
+    // Without rows it adds only that a leaderboard draws it.
+    expect(boardViewKey(without)).toBe(`${boardQueryKey(without)}+`);
     // Empty rows are no rows.
     expect(
       boardQueryOf(BUILTIN_STYLES, { ...owner, rows: { edits: {}, added: [] } }).rows,
@@ -377,7 +378,7 @@ describe('the pictures of rows', () => {
   it('are files the job lists, which must be pictures', () => {
     const clips = withPictures().video.flatMap((track) => track.clips) as ElementClip[];
     expect([...jobAssetHashes({ clips }, BUILTIN_STYLES)]).toEqual([PICTURE]);
-    const gif = { asset: { sha256: PICTURE, type: 'gif', name: 'x.gif' }, frame: OWN.frame };
+    const video = { asset: { sha256: PICTURE, type: 'mp4', name: 'x.mp4' }, frame: OWN.frame };
     expect(
       editTimelineProblem(ok(scenario(), { op: 'addRows', clips: ['a'], row: ADDED }).timeline, {
         looks: 'stored',
@@ -387,7 +388,7 @@ describe('the pictures of rows', () => {
     expect(
       refused(scenario(), {
         op: 'setRows',
-        changes: [{ clip: 'a', row: 's:1', set: { avatar: gif as never } }],
+        changes: [{ clip: 'a', row: 's:1', set: { avatar: video as never } }],
       }),
     ).toContain('Not a valid value');
   });

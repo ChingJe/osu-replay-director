@@ -3,9 +3,9 @@
  * preview and the export alike: a pure function of the moment, the clip's length, the play's
  * scene data, the pack's options and the theme, with nothing kept from one frame to the next.
  *
- * The pictures a card can show are the player's avatar, the beatmap's background and the files of
- * the library its `asset` options name (the window's `AssetMedia`, as the HUD's elements use
- * it; a card shows a picture's first frame).
+ * The pictures a card can show are the player's avatar, the beatmap's background, the website's
+ * covers and badges, and the files of the library (the window's `AssetMedia`, as the HUD's
+ * elements use it; one that moves shows the frame of the card's time).
  *
  * The pack's box is the reference frame of its orientation; the card is as large as fits in the
  * frame in those proportions, centred. The pack runs on the scene's clock (`sceneClock`), faster in
@@ -20,6 +20,7 @@ import type { Texture } from 'pixi.js';
 import {
   DEFAULT_BOARD_QUERY,
   sceneClock,
+  sceneDataForCard,
   scenePlayData,
   sceneTimingOf,
   sceneValues,
@@ -42,10 +43,11 @@ import { windowAssetMedia } from '../render/media/asset-media.ts';
 import type { AssetMedia, Picture } from '../render/media/asset-media.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import type { ModIconStore } from '../render/media/mod-icon-store.ts';
-import { pictureKey } from '../render/media/pictures.ts';
+import { pictureKey, pictureKeyOfUrl } from '../render/media/pictures.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import type { DrawablePicture } from '../render/pack/pack-view.ts';
+import { ShownValues } from '../render/shown-values.ts';
 import { loadTexture } from './scene-images.ts';
 import { LiveValues } from './live-values.ts';
 import type { SceneShown, SceneView } from './scene-view.ts';
@@ -53,7 +55,8 @@ import { cardLook } from './scene-timing.ts';
 
 /** The pictures a scene's pack can show: the player's avatar and the beatmap's background. */
 export interface ScenePictures {
-  readonly avatar: Texture | null;
+  /** Of the view's media, which the view lets go of when it is destroyed. */
+  readonly avatar: Picture | null;
   readonly background: Texture | null;
 }
 
@@ -134,9 +137,11 @@ export class ScenePackView implements SceneView {
   private readonly timing: ResolvedSceneTiming;
   /** The values of the play's result. */
   private values: Map<string, Value>;
-  private readonly live: LiveValues;
-  private readonly textures: Texture[];
-  private readonly data: SceneData;
+  private live: LiveValues;
+  private data: SceneData;
+  /** The values of the card drawn: `data` has them. */
+  private readonly own: ShownValues;
+  private readonly board: Readonly<BoardQuery>;
   private readonly images: ScenePictures;
   /** The skin of the mod icons, when the card chose one and its pack lists mods. */
   private readonly skinId: string | null;
@@ -174,15 +179,15 @@ export class ScenePackView implements SceneView {
     this.hiddenMods = hiddenMods ?? [];
     this.timing = sceneTimingOf(pack.manifest);
     this.data = data;
+    this.own = new ShownValues({ player: data.player.overrides, topPlays: data.topPlays });
+    this.board = board ?? DEFAULT_BOARD_QUERY;
     this.images = images;
-    this.textures = [images.avatar, images.background].filter(
-      (texture): texture is Texture => texture !== null,
-    );
+    if (images.avatar !== null) this.held.set(images.avatar.key, images.avatar);
     this.renderer = new PackRenderer({
       pack,
       options,
       theme,
-      pictures: (ref) => this.pictureOf(ref, images),
+      pictures: (ref, time) => this.pictureOf(ref, images, time),
       onReady: () => {},
     });
     this.skinId =
@@ -194,7 +199,7 @@ export class ScenePackView implements SceneView {
     this.stopIcons =
       this.skinId === null ? null : this.modIcons.subscribe(() => this.media.announce());
     this.values = this.valuesNow(data);
-    this.live = new LiveValues(data, board ?? DEFAULT_BOARD_QUERY, (at) => this.valuesNow(at));
+    this.live = this.liveNow();
     this.box = { width: pack.manifest.box.width, height: pack.manifest.box.height };
     this.renderer.resize(this.box.width, this.box.height);
     if (siteKey !== undefined) {
@@ -209,12 +214,12 @@ export class ScenePackView implements SceneView {
   /**
    * The pictures of the scene: the avatar, the beatmap's background and the library's files. A
    * file that is not loaded (yet), or that the library lacks, draws nothing; the preview draws
-   * again when it is there.
+   * again when it is there. An animation shows the frame of the card's time.
    */
-  private pictureOf(ref: ImageRef, images: ScenePictures): DrawablePicture | null {
+  private pictureOf(ref: ImageRef, images: ScenePictures, time: number): DrawablePicture | null {
     if (ref.source === 'modIcon') return this.modIcons.picture(ref);
     let texture: Texture | null = null;
-    if (ref.source === 'avatar') texture = images.avatar;
+    if (ref.source === 'avatar') texture = images.avatar?.textureAt(time) ?? null;
     else if (ref.source === 'beatmap') texture = images.background;
     else if (ref.source === 'library' || ref.source === 'picture') {
       // The library's files by hash, and the website's downloaded pictures by hash (a cover, a
@@ -225,7 +230,7 @@ export class ScenePackView implements SceneView {
         picture = this.media.use(key);
         this.held.set(key, picture);
       }
-      texture = picture.textureAt(0);
+      texture = picture.textureAt(time);
     }
     return texture === null ? null : { texture, slice: null };
   }
@@ -243,9 +248,29 @@ export class ScenePackView implements SceneView {
     return values;
   }
 
+  private liveNow(): LiveValues {
+    return new LiveValues(this.data, this.board, (at) => this.valuesNow(at));
+  }
+
   /** Resolves once the pack's own pictures and fonts have loaded. */
   get ready(): Promise<void> {
     return this.renderer.ready;
+  }
+
+  async loadPictures(): Promise<void> {
+    const { settle, natural, out } = this.timing;
+    // A frame takes the pictures it draws: at rest and right before the exit a card has drawn all.
+    for (const at of [settle, natural - out]) this.update(at, natural);
+    await Promise.all(
+      [...this.held.values()].map(async (picture) => {
+        await picture.loaded;
+        // An animation draws the frame it showed last until the one asked for is decoded.
+        await picture.prepare(0).then(
+          () => picture.textureAt(0),
+          () => null,
+        );
+      }),
+    );
   }
 
   layout(frame: { width: number; height: number }): void {
@@ -258,8 +283,13 @@ export class ScenePackView implements SceneView {
   update(
     sceneTime: number,
     duration: number,
-    { live, finalTag }: Readonly<SceneShown> = { live: null, finalTag: false },
+    { live, finalTag, own }: Readonly<SceneShown> = { live: null, finalTag: false },
   ): void {
+    if (this.own.take(own)) {
+      this.data = sceneDataForCard(this.data, this.own.values);
+      this.values = this.valuesNow(this.data);
+      this.live = this.liveNow();
+    }
     // A skin's icons that were not loaded when the values were made are in them from the frame
     // after they are (and the values are made again only then).
     if (this.skinId !== null && this.modIcons.hasIcons(this.skinId) !== this.iconsSeen) {
@@ -281,10 +311,21 @@ export class ScenePackView implements SceneView {
     this.releaseSkin?.();
     this.renderer.destroy();
     this.display.destroy({ children: true });
-    for (const texture of this.textures) texture.destroy(true);
+    this.images.background?.destroy(true);
     for (const picture of this.held.values()) this.media.release(picture);
     this.held.clear();
   }
+}
+
+/** The picture at `url` as the window's media has it, once loaded; null when it cannot be shown. */
+async function loadPicture(media: AssetMedia, url: string | null): Promise<Picture | null> {
+  if (url === null) return null;
+  const picture = media.use(pictureKeyOfUrl(url));
+  await picture.loaded;
+  if (picture.status === 'ready') return picture;
+  console.warn(`A scene picture was not loaded: ${url}`, picture.problem);
+  media.release(picture);
+  return null;
 }
 
 /**
@@ -295,8 +336,9 @@ export async function createScenePackView(
   init: Omit<ScenePackViewInit, 'images'>,
   images: { readonly avatar: string | null; readonly background: string | null },
 ): Promise<ScenePackView> {
+  const media = init.media ?? windowAssetMedia();
   const [avatar, background, fonts] = await Promise.allSettled([
-    loadTexture(images.avatar),
+    loadPicture(media, images.avatar),
     loadTexture(images.background),
     loadHudFont(),
   ]);
@@ -305,7 +347,7 @@ export async function createScenePackView(
     background: background.status === 'fulfilled' ? background.value : null,
   };
   const release = (): void => {
-    loaded.avatar?.destroy(true);
+    if (loaded.avatar !== null) media.release(loaded.avatar);
     loaded.background?.destroy(true);
   };
   if (fonts.status === 'rejected') {

@@ -162,15 +162,22 @@ async function playbackNames(): Promise<string[]> {
 }
 
 /** Chooses `from` in the Scores from row of the selected clip and waits for it to be saved. */
-async function chooseScoresFrom(from: 'website' | 'local' | 'both'): Promise<void> {
+async function chooseScoresFrom(from: 'osuWebsite' | 'local' | 'both'): Promise<void> {
   await page.click(
     `${INSPECTOR} [data-segmented="leaderboard-scores-from"] [data-value="${from}"]`,
   );
   await untilValue(
     () => optionsOf(first),
-    (options) => (options.scoresFrom ?? 'website') === from,
+    (options) => options.scoresFrom === from,
   );
 }
+
+/** The source the row of the selected clip shows. */
+const shownSource = (): Promise<string | null> =>
+  page.getAttribute(
+    `${INSPECTOR} [data-segmented="leaderboard-scores-from"] [aria-checked="true"]`,
+    'data-value',
+  );
 
 /** The picture of the studio's preview once it is the video's own frame (drawn in full). */
 async function previewHash(): Promise<string> {
@@ -314,13 +321,9 @@ afterAll(async () => {
 });
 
 describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
-  it('starts with the website, as every leaderboard of a project saved before did', async () => {
-    expect((await optionsOf(first)).scoresFrom ?? 'website').toBe('website');
-    const checked = await page.getAttribute(
-      `${INSPECTOR} [data-segmented="leaderboard-scores-from"] [aria-checked="true"]`,
-      'data-value',
-    );
-    expect(checked).toBe('website');
+  it('starts with the website while the osu! API is set up, with nothing chosen', async () => {
+    expect(await optionsOf(first)).not.toHaveProperty('scoresFrom');
+    expect(await shownSource()).toBe('osuWebsite');
     await untilValue(listedNames, (names) => names.length === WEBSITE.length);
     expect(await listedNames()).toEqual(WEBSITE);
     expect(await page.textContent(`${INSPECTOR} [data-studio="leaderboard-requests"] b`)).toBe(
@@ -386,6 +389,21 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
     );
   });
 
+  it('is nobody’s choice again after its reset', async () => {
+    await page.click(`${INSPECTOR} [data-studio="leaderboard-scores-from-reset"]`);
+    await untilValue(
+      () => optionsOf(first),
+      (options) => options.scoresFrom === undefined,
+    );
+    await untilValue(listedNames, (names) => names.length === WEBSITE.length);
+    expect(await shownSource()).toBe('osuWebsite');
+    const job = await playerJob(page);
+    const clip = elementClipsOf(job.timeline).find((entry) => entry.id === first)!;
+    expect(clip.options.scoresFrom).toBe('osuWebsite');
+    await chooseScoresFrom('both');
+    await untilValue(listedNames, (names) => names.length === WEBSITE.length + LOCAL.length);
+  });
+
   it('is kept by the export job as the replays’ values, and its frame lists them', async () => {
     const job = await playerJob(page);
     const clip = elementClipsOf(job.timeline).find((entry) => entry.id === first)!;
@@ -409,7 +427,7 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
     const withLocal = await runExport(page, quickJob(only, out, 'local', range));
     expect(withLocal.error).toBeNull();
     const plain = structuredClone(job) as ExportJob;
-    optionsIn(plain).scoresFrom = 'website';
+    optionsIn(plain).scoresFrom = 'osuWebsite';
     delete plain.local;
     const website = await runExport(page, quickJob(plain, out, 'website', range));
     expect(website.error).toBeNull();

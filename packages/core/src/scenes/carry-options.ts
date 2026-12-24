@@ -66,14 +66,14 @@ export function carryOptions(
       from.find((entry) => entry.key === spec.key),
     );
     if (mine === undefined) {
-      result[spec.key] = spec.default;
+      if (spec.unset !== true) result[spec.key] = spec.default;
     } else if (acceptsValue(spec, mine)) {
       result[spec.key] = mine;
       // A value the person set that is also this version's default looks left alone from now
       // on, so it is kept as theirs too.
-      if (sameValue(mine, spec.default)) keep(spec.key, mine);
+      if (spec.unset !== true && sameValue(mine, spec.default)) keep(spec.key, mine);
     } else {
-      result[spec.key] = spec.default;
+      if (spec.unset !== true) result[spec.key] = spec.default;
       keep(spec.key, mine);
     }
   }

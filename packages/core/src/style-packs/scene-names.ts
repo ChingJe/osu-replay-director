@@ -103,7 +103,7 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
   ),
   'player.monthlyPlays': sceneField(
     'list',
-    'The player’s plays per month, oldest first; empty for fewer than two months.',
+    'The player’s plays per month, oldest first: every month from the first with a count to the last, 0 for one without; empty for fewer than two months.',
     { need: 'online' },
   ),
   'player.monthlyPlays.ticks': sceneField(

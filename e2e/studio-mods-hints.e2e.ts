@@ -17,7 +17,7 @@ import { untilValue } from './timing.ts';
 
 const BUTTON = '[data-player="auto-mods-button"]';
 const POP = '[data-player="auto-mods-pop"]';
-const NOTE = '[data-studio="inspector"] [data-studio="mods-empty-note"]';
+const NOTE = '[data-studio="inspector"] [data-hint="no-mods"]';
 const UNDO = '[data-player="load-undo"]';
 const SKINS = ['builtin:clean', 'builtin:neon', 'builtin:flat'];
 const ERROR = '.playback[data-state="error"]';
@@ -92,23 +92,17 @@ describe('the Inspector of a Mods clip', () => {
     mods = (await savedElementClips(page)).find((clip) => clip.type === 'mods')!;
     expect(mods).toBeDefined();
     await selectClip(mods);
-    expect(await page.textContent(NOTE)).toBe('This play has no mods, so nothing is drawn.');
-    // A play without mods is no fault: the quiet note, not an alert, right above the style list.
-    expect(await page.getAttribute(NOTE, 'class')).toBe('studio-note');
-    expect(await page.getAttribute(NOTE, 'role')).toBeNull();
-    // Right above the Style section: the next element is the one that holds the style list.
+    expect(await page.getAttribute(NOTE, 'data-tip')).toBe(
+      'This play has no mods, so nothing is drawn.',
+    );
+    // A play without mods is no fault: the quiet line under the name, not an alert.
+    expect(await page.locator('[data-studio="inspector"] [role="alert"]').count()).toBe(0);
     expect(
-      await page.$eval(NOTE, (note) => {
-        const style = document.querySelector(
-          '[data-studio="inspector"] [data-studio="style-picker"]',
-        );
-        return (
-          style !== null &&
-          (note.compareDocumentPosition(style) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 &&
-          note.nextElementSibling === style
-        );
+      await page.$eval(NOTE, (mark) => {
+        const line = mark.closest('.hint-line')!;
+        return line.previousElementSibling?.className;
       }),
-    ).toBe(true);
+    ).toBe('studio-insp__head');
     await saveShot(page, 'mods-hint-note', { stable: ['[data-studio="inspector"]'] });
   });
 
@@ -131,7 +125,9 @@ describe('the Inspector of a Mods clip', () => {
     await page.waitForSelector(READY, { timeout: 60_000 });
     await modsAre([]);
     await page.waitForSelector(NOTE, { timeout: 30_000 });
-    expect(await page.textContent(NOTE)).toBe('This play has no mods, so nothing is drawn.');
+    expect(await page.getAttribute(NOTE, 'data-tip')).toBe(
+      'This play has no mods, so nothing is drawn.',
+    );
   });
 });
 

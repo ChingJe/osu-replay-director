@@ -14,13 +14,13 @@
  * (a moment later), while an export first waits for the frames of the times it draws
  * (`prepare`), which are kept whatever the budget until the next frame's, so that every frame of
  * a video is exact. A frame that cannot be decoded makes its picture failed: the player stops
- * asking for it, an export fails naming the file.
+ * asking for it, an export fails naming the file, or goes on without a picture of the website's.
  */
 
 import { ImageSource, Texture } from 'pixi.js';
 import { VIDEO_TYPES, animationFrameAt, probeImage } from '@ord/core';
 import type { AssetRef, ImageInfo } from '@ord/core';
-import { pictureKey, mediaPictureUrl } from './pictures.ts';
+import { isWebsitePicture, pictureKey, mediaPictureUrl } from './pictures.ts';
 import { DecoderPool } from './decoder-pool.ts';
 import { FrameCache } from './frame-cache.ts';
 import { mediaMemory } from './media-memory.ts';
@@ -400,6 +400,15 @@ export class AssetMedia {
     picture.close();
   }
 
+  /** Keeps the pictures in use now until the returned function is called, while what draws them is made again. */
+  keepPictures(): () => void {
+    const kept = [...this.pictures.values()];
+    for (const picture of kept) picture.users++;
+    return () => {
+      for (const picture of kept.splice(0)) this.release(picture);
+    };
+  }
+
   /** The video `sha256`, loaded on first use. */
   private video(sha256: string): VideoClip {
     let video = this.videos.get(sha256);
@@ -474,17 +483,15 @@ export class AssetMedia {
   }
 
   /**
-   * Loads the website's pictures `refs` (called `name` in messages) for an export. A picture no
+   * Loads the website's pictures `refs` for an export. A picture no
    * longer kept (the API cache was cleared) or that cannot be decoded is let go of and listed in
    * `lost`: the video is drawn without it, as the preview is without a picture. Resolves to the
    * pictures loaded, and what releases them.
    */
   async loadWebsite<T extends { readonly sha256: string }>(
     refs: readonly T[],
-    name: string,
   ): Promise<{ loaded: T[]; lost: T[]; release: () => void }> {
     const used = refs.map((ref) => ({ ref, picture: this.use(pictureKey(ref.sha256)) }));
-    for (const { picture } of used) this.names.set(picture.key, name);
     const loaded: T[] = [];
     const lost: T[] = [];
     const kept: Picture[] = [];
@@ -519,7 +526,8 @@ export class AssetMedia {
    * SHA-256), whether the element loops it, and the file time it shows. Only those frames are
    * decoded and kept, until the next call, whatever the budget: a file no element of the frame
    * shows is left alone (decoding a clip nobody sees would be the most of a far seek's time).
-   * Fails with a {@link MissingPicture} (naming the file) when a frame cannot be decoded.
+   * Fails with a {@link MissingPicture} (naming the file) when a frame cannot be decoded, except
+   * one of the website's pictures: the video is drawn without it (see `loadWebsite`).
    */
   async prepare(needs: readonly MediaNeed[]): Promise<void> {
     type Wanted<T> = { owner: T; loop: boolean; time: number };
@@ -554,6 +562,7 @@ export class AssetMedia {
       try {
         await owner.prepare(time);
       } catch (error) {
+        if (isWebsitePicture(owner.key)) continue;
         throw failed(owner.key, 'picture', error);
       }
     }

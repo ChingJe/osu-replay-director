@@ -37,6 +37,7 @@ import {
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
 import { settledBox, stillBox } from './layout.ts';
+import { clickStyle } from './style-menu.ts';
 
 /**
  * The board of the leaderboard clip in a job: the one with its mods filter. The cards that read the
@@ -617,11 +618,11 @@ describe('the leaderboard mods filter', () => {
 
   it('keeps the filter when the leaderboard is drawn in another style', async () => {
     await saveShot(page.locator('.studio-insp'), 'leaderboard-mods-inspector');
-    await page.click('[data-style="builtin:leaderboard.compact"]');
+    await clickStyle(page, 'builtin:leaderboard.compact');
     await page.waitForSelector('[data-style="builtin:leaderboard.compact"][aria-pressed="true"]');
     expect(await page.getAttribute(mode('custom'), 'aria-checked')).toBe('true');
     await expectRequests('4 requests');
-    await page.click('[data-style="builtin:leaderboard.classic"]');
+    await clickStyle(page, 'builtin:leaderboard.classic');
     await page.waitForSelector('[data-style="builtin:leaderboard.classic"][aria-pressed="true"]');
     await expectRequests('4 requests');
     await waitForBoard(EVERYONE);

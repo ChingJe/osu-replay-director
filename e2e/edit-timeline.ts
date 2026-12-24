@@ -5,7 +5,12 @@
  */
 import { DEFAULT_PLAYFIELD_SEED } from '@ord/core/edit';
 import { CLASSIC_THEME, builtinSceneChoices } from '@ord/core';
-import { BUILTIN_STYLES, defaultOptions } from '../packages/core/src/index.ts';
+import {
+  BUILTIN_STYLES,
+  defaultOptions,
+  WEBSITE_SCORES,
+  withScoresFrom,
+} from '../packages/core/src/index.ts';
 import type { AssetRef, ExportJob, LayoutRect, OptionValues } from '../packages/core/src/index.ts';
 import { clipEnd, REPLAY_ELEMENT_TYPES } from '../packages/core/src/edit/clips.ts';
 import { elementClipsOf } from '../packages/core/src/edit/element-look.ts';
@@ -71,11 +76,18 @@ export function editTimelineOf(
   facts: PlayFacts = SYNTHETIC_FACTS,
   tracks?: Readonly<LayoutPresetTracks>,
 ): EditTimeline {
-  return timelineOfPlan(program, {
-    ...(tracks === undefined ? {} : { tracks }),
-    facts,
-    frameMs: 1000 / job.video.fps,
-  });
+  return jobTimeline(
+    timelineOfPlan(program, {
+      ...(tracks === undefined ? {} : { tracks }),
+      facts,
+      frameMs: 1000 / job.video.fps,
+    }),
+  );
+}
+
+/** `timeline` as a job has it: the source of every leaderboard is named. */
+export function jobTimeline(timeline: Readonly<EditTimeline>): EditTimeline {
+  return withScoresFrom(timeline, WEBSITE_SCORES);
 }
 
 /**
@@ -311,6 +323,7 @@ export function withElementClips(
     };
     copy.timeline.video.push(videoTrack(element.id, element.id, [clip]));
   }
+  copy.timeline = jobTimeline(copy.timeline);
   return copy;
 }
 

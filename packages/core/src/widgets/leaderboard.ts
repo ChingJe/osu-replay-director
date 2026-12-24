@@ -138,6 +138,10 @@ export function livePlace(
   return placeOf(sortedWebsiteRows(source, sources.client === 'stable').rows, value, source.order);
 }
 
+/** Whether the play's row is the only one of a play the website has no board for. */
+const standsAlone = (sorted: SortedRows, noBoard: LeaderboardSource['noBoard']): boolean =>
+  noBoard === true && sorted.listed.length === 0;
+
 /**
  * Whether a play that has `place` rows above it has a known place: any place among the rows is,
  * and below every row of a board that came back full it is not (more scores may rank above it;
@@ -145,14 +149,15 @@ export function livePlace(
  * row is below it, as a tie does not overtake. The one exception is `knownFrom`: the board left a
  * score of the play itself off (see `LeaderboardSource.knownFrom`), and a value from there up
  * is above every score that was not listed. The rows the clip added that tie with the play are
- * taken as not there.
+ * taken as not there. A row that {@link standsAlone} has nothing to be placed among.
  */
 function isKnown(
   sorted: SortedRows,
   place: number,
   value: number,
-  knownFrom: number | undefined,
+  { knownFrom, noBoard }: Pick<LeaderboardSource, 'knownFrom' | 'noBoard'>,
 ): boolean {
+  if (standsAlone(sorted, noBoard)) return false;
   if (!sorted.full || (knownFrom !== undefined && value >= knownFrom)) return true;
   // The rows the clip added that tie with the play lie right below it and say nothing of the
   // scores that are not listed: the place is known where it would be without them, so adding
@@ -174,7 +179,7 @@ export function livePlaceKnown(
   value: number,
 ): boolean {
   const sorted = sortedWebsiteRows(source, sources.client === 'stable');
-  return isKnown(sorted, placeOf(sorted.rows, value, sorted.order), value, source.knownFrom);
+  return isKnown(sorted, placeOf(sorted.rows, value, sorted.order), value, source);
 }
 
 /**
@@ -182,8 +187,8 @@ export function livePlaceKnown(
  * osu! API gave) in the order's value (best first; equal values keep the API's order), the live
  * row above every score lower than its own and below those equal or higher (a tie does not
  * overtake). Ranks are 1-based over all rows, except that the live row has none where its place
- * is not known: below every row of a board that came back full (see `isKnown`). The live row has
- * `grade` (the play's, as the widget frame has it) and its misses so far.
+ * is not known: below every row of a board that came back full, or alone (see `isKnown`). The
+ * live row has `grade` (the play's, as the widget frame has it) and its misses so far.
  * Every row returned is new; the website rows' `mods` arrays are shared between frames.
  */
 export function liveLeaderboard(
@@ -197,7 +202,7 @@ export function liveLeaderboard(
   const website = sorted.rows;
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;
   const index = placeOf(website, value, sorted.order);
-  const known = isKnown(sorted, index, value, source.knownFrom);
+  const known = isKnown(sorted, index, value, source);
   const rows: LeaderboardRow[] = [];
   const rates = changedRateAcronyms(sources.mods);
   const rate = changedRate(sources.mods);
@@ -217,6 +222,7 @@ export function liveLeaderboard(
     ...(rate === null ? {} : { rate }),
     grade,
     live: true,
+    ...(standsAlone(sorted, source.noBoard) ? { alone: true } : {}),
   });
   for (let i = index; i < website.length; i++) rows.push({ ...website[i]!, rank: i + 2 });
   return { rows, liveRank: rankOfPlace(index, known) };

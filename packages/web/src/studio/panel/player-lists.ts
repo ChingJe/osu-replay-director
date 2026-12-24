@@ -23,7 +23,8 @@ import { pickPicture } from '../../ui/player-controls.ts';
 import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import { formatCount } from '../../text-format.ts';
 import type { PanelContext } from './context.ts';
-import { gridMonths, monthLabel } from './month-grid.ts';
+import { gridYears, monthName, monthsOfYear } from './month-grid.ts';
+import type { ShownYear } from './month-grid.ts';
 
 type StyledClip = ElementClip | SceneClip;
 
@@ -191,8 +192,54 @@ export function badgesControl(
   };
 }
 
+/** `‹ 2026 ›`: the year of the grid, in the accent colour when a month of it is typed. */
+function yearStepper(
+  shown: ShownYear,
+  { year, first, last, edited }: { year: number; first: number; last: number; edited: boolean },
+): HTMLElement {
+  const step = (by: -1 | 1): HTMLButtonElement => {
+    const name = by < 0 ? 'earlier' : 'later';
+    const label = by < 0 ? 'Earlier year' : 'Later year';
+    const button = el('button', {
+      class: 'icon-btn icon-btn--sm',
+      attrs: {
+        type: 'button',
+        'aria-label': label,
+        'data-tip': label,
+        'data-studio': `player-months-${name}`,
+        'data-focus-key': `months:${name}`,
+      },
+    });
+    button.append(icon(by < 0 ? 'chevron-left' : 'chevron-right', 'sm'));
+    button.disabled = by < 0 ? year <= first : year >= last;
+    return button;
+  };
+  const [earlier, later] = [step(-1), step(1)];
+  const turns = (button: HTMLButtonElement, to: number, end: number, back: HTMLButtonElement) =>
+    button.addEventListener('click', () => {
+      // The redraw gives the focus back to the button that had it, and this one is off in the last
+      // year of its way.
+      if (to === end) {
+        back.disabled = false;
+        back.focus();
+      }
+      shown.show(to);
+    });
+  turns(earlier, year - 1, first, later);
+  turns(later, year + 1, last, earlier);
+  return el('span', { class: 'player-year' }, [
+    earlier,
+    el('span', {
+      class: `player-year__name${edited ? ' is-edited' : ''}`,
+      text: String(year),
+      attrs: { 'data-studio': 'player-months-year', 'aria-live': 'polite' },
+    }),
+    later,
+  ]);
+}
+
 /**
- * The plays-per-month field of `those`: a cell for each of the newest twelve months, typed with
+ * The plays-per-month field of `those`: a year at a time, a cell for each of its months, typed with
  * the count the clips show for it (the website's count as the hint, unless a clip shows its own
  * months alone); an emptied cell takes the typed count away.
  */
@@ -202,8 +249,8 @@ export function monthlyControl(
 ): { control: HTMLElement; below: HTMLElement | null } {
   const shown = those.map((clip) => shownOf(ctx, clip)?.monthly ?? []);
   const mixed = shown.some((list) => JSON.stringify(list) !== JSON.stringify(shown[0]));
-  const control = el('span', { class: 'player-badges__count', text: mixed ? 'Mixed' : '' });
   if (mixed) {
+    const control = el('span', { class: 'player-badges__count', text: 'Mixed' });
     control.dataset.tip =
       'These clips show different counts. Reset them to follow the website, then change them together.';
     return { control, below: null };
@@ -211,17 +258,26 @@ export function monthlyControl(
   const ownOnly = those.some((clip) => clip.player?.ownMonthlyOnly === true);
   const website = ownOnly ? [] : (ctx.sceneData?.player.online?.monthlyPlayCounts ?? []);
   const hint = new Map(shownMonthly(undefined, website).map((entry) => [entry.month, entry.count]));
-  const months = gridMonths(shown[0] ?? [], ctx.sceneData?.player.playedAt ?? null);
-  const counts = new Map((shown[0] ?? []).map((entry) => [entry.month, entry.count]));
+  const list = shown[0] ?? [];
+  const { first, last, start } = gridYears(
+    list,
+    ctx.sceneData?.player.playedAt ?? null,
+    Date.now(),
+  );
+  const year = ctx.monthYear.yearFor(ctx.state.selected.clips) ?? start;
+  const counts = new Map(list.map((entry) => [entry.month, entry.count]));
+  const isEdited = (month: string): boolean =>
+    those.some((clip) => Object.hasOwn(clip.player?.monthly ?? {}, month));
+  const months = monthsOfYear(year);
   const cells = months.map((month) => {
-    const edited = those.some((clip) => Object.hasOwn(clip.player?.monthly ?? {}, month));
+    const edited = isEdited(month);
     const input = el('input', {
       attrs: {
         type: 'text',
         value: edited ? String(counts.get(month) ?? '') : '',
         placeholder: hint.has(month) ? String(hint.get(month)) : '—',
         maxlength: '12',
-        'aria-label': `Plays in ${monthLabel(month)}`,
+        'aria-label': `Plays in ${monthName(month)} ${year}`,
         'data-field': `player-monthly-${month}`,
       },
     });
@@ -245,6 +301,7 @@ export function monthlyControl(
         count = value;
       }
       kept = raw;
+      ctx.monthYear.keep(year);
       editEach(ctx.state, those, 'monthly', (own) => {
         const next: PlayerMonthly = { ...own };
         if (count === null) delete next[month];
@@ -261,12 +318,12 @@ export function monthlyControl(
       input.blur();
     });
     return el('label', { class: `player-month${edited ? ' is-edited' : ''}` }, [
-      el('span', { text: monthLabel(month) }),
+      el('span', { text: monthName(month) }),
       el('span', { class: 'input input--sm studio-num' }, [input]),
     ]);
   });
   return {
-    control,
+    control: yearStepper(ctx.monthYear, { year, first, last, edited: months.some(isEdited) }),
     below: el('div', { class: 'player-months', attrs: { 'data-studio': 'player-months' } }, cells),
   };
 }

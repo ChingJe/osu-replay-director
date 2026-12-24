@@ -1,47 +1,59 @@
-// The twelve months the plays-per-month grid of the Player section shows, and what each is called.
-import { describe, expect, it } from 'vitest';
-import { gridMonths, monthLabel } from '../src/studio/panel/month-grid.ts';
+// The year the plays-per-month grid of the Player section shows, the years it can be turned to, and
+// what its months are called.
+import { describe, expect, it, vi } from 'vitest';
+import { ShownYear, gridYears, monthName, monthsOfYear } from '../src/studio/panel/month-grid.ts';
 
 const entry = (month: string): { month: string; count: number } => ({ month, count: 1 });
+const NOW = new Date(2026, 5, 15, 12).getTime();
 
-describe('the months of the grid', () => {
-  it('are the newest twelve of a longer list', () => {
-    const list = Array.from({ length: 30 }, (_, i) =>
-      entry(`${2022 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`),
-    );
-    const months = gridMonths(list, null);
+describe('the years of the grid', () => {
+  it('start on that of the newest month, and go from 2007 to this year', () => {
+    const played = new Date(2020, 2, 1, 12).getTime();
+    expect(gridYears([entry('2019-02'), entry('2024-03')], played, NOW)).toEqual({
+      first: 2007,
+      last: 2026,
+      start: 2024,
+    });
+  });
+
+  it('start on the year of the play for a player with no month, or on this one', () => {
+    const played = new Date(2021, 0, 15, 12).getTime();
+    expect(gridYears([], played, NOW).start).toBe(2021);
+    expect(gridYears([], null, NOW).start).toBe(2026);
+  });
+
+  it('reach every month there is, also one before 2007 or after this year', () => {
+    expect(gridYears([entry('2001-01'), entry('2031-01')], null, NOW)).toEqual({
+      first: 2001,
+      last: 2031,
+      start: 2031,
+    });
+  });
+
+  it('start on one of them when the clock of the play was wrong', () => {
+    expect(gridYears([], new Date(1980, 5, 1).getTime(), NOW).start).toBe(2007);
+    expect(gridYears([], new Date(2090, 5, 1).getTime(), NOW).start).toBe(2026);
+  });
+});
+
+describe('the months of a year', () => {
+  it('are its twelve, January first, by their short names', () => {
+    const months = monthsOfYear(2024);
     expect(months).toHaveLength(12);
-    expect(months[0]).toBe('2023-07');
-    expect(months[11]).toBe('2024-06');
+    expect([months[0], months[8], months[11]]).toEqual(['2024-01', '2024-09', '2024-12']);
+    expect(months.map(monthName).join(' ')).toBe('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec');
   });
+});
 
-  it('are filled with the calendar months before a shorter list, across a year', () => {
-    expect(gridMonths([entry('2024-02'), entry('2024-03')], null)).toEqual([
-      '2023-04',
-      '2023-05',
-      '2023-06',
-      '2023-07',
-      '2023-08',
-      '2023-09',
-      '2023-10',
-      '2023-11',
-      '2023-12',
-      '2024-01',
-      '2024-02',
-      '2024-03',
-    ]);
-  });
-
-  it('are the twelve ending with the month of the play for a player with none', () => {
-    const played = new Date(2024, 0, 15, 12).getTime();
-    const months = gridMonths([], played);
-    expect(months[0]).toBe('2023-02');
-    expect(months[11]).toBe('2024-01');
-    expect(new Set(months).size).toBe(12);
-  });
-
-  it('are named by month and year', () => {
-    expect(monthLabel('2024-03')).toBe('Mar 24');
-    expect(monthLabel('1999-12')).toBe('Dec 99');
+describe('the year the grid was turned to', () => {
+  it('is kept while the same clips are selected, and forgotten with them', () => {
+    const changed = vi.fn();
+    const shown = new ShownYear(changed);
+    expect(shown.yearFor(['a'])).toBeNull();
+    shown.show(2019);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(shown.yearFor(['a'])).toBe(2019);
+    expect(shown.yearFor(['a', 'b'])).toBeNull();
+    expect(shown.yearFor(['a'])).toBeNull();
   });
 });

@@ -130,9 +130,9 @@ describe('the data of a project that keeps it', () => {
       app.website.offline = new TypeError('fetch failed');
       await opened.feed.ensure(clipBoards([HD]));
       const { status, state } = opened;
-      await until(() => status.hint('board', boardNeeds([HD])) !== null);
+      await until(() => status.hint([{ section: 'board', needs: boardNeeds([HD]) }]) !== null);
       vi.spyOn(status, 'videoNeeds').mockReturnValue(boardNeeds([HD]));
-      return status.badge(state.committed.timeline, false);
+      return status.badge(state.committed.timeline);
     };
     expect(await mark(false)).not.toBeNull();
     await app.cache.clear();

@@ -11,7 +11,7 @@ import {
   boardQueryKey,
   createStyleRegistry,
   exportBoardKey,
-  timelineBoardQueries,
+  jobBoardQueries,
 } from '@ord/core';
 import type { BoardQuery, SceneData } from '@ord/core';
 import type { EditContext, EditTimeline, SceneClip } from '@ord/core/edit';
@@ -178,11 +178,11 @@ describe('the boards of an export job', () => {
   it('have none for a card that draws no place', () => {
     const { timeline, b } = twoCards();
     const judge = cardPlaceJudge(ONLINE);
-    expect(orders(timelineBoardQueries(timeline, BUILTIN_STYLES, judge))).toEqual(['pp', 'score']);
+    expect(orders(jobBoardQueries(timeline, BUILTIN_STYLES, judge))).toEqual(['pp', 'score']);
     const off = withBestScores(timeline, b, false);
-    expect(orders(timelineBoardQueries(off, BUILTIN_STYLES, judge))).toEqual(['pp']);
+    expect(orders(jobBoardQueries(off, BUILTIN_STYLES, judge))).toEqual(['pp']);
     // Without a judgement a card is asked for, as before.
-    expect(orders(timelineBoardQueries(off, BUILTIN_STYLES))).toEqual(['pp', 'score']);
+    expect(orders(jobBoardQueries(off, BUILTIN_STYLES))).toEqual(['pp', 'score']);
   });
 });
 

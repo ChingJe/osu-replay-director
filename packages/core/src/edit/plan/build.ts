@@ -8,12 +8,13 @@
  */
 
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
-import type { VideoClip } from '../edit-timeline.ts';
+import type { ElementClip, SceneClip, VideoClip } from '../edit-timeline.ts';
 import { cardLookKey } from '../card-look.ts';
 import { failSpans, storyboardTime } from '../fail-clock.ts';
 import type { FailSpan } from '../fail-clock.ts';
 import { elementClipFile } from '../element-look.ts';
-import { lookKey } from '../clip-look.ts';
+import { lookKey, ownValuesOf } from '../clip-look.ts';
+import type { OwnValues } from '../clip-look.ts';
 import type {
   ClipLayer,
   FramePlan,
@@ -40,6 +41,11 @@ import type { FrameSelection, TrackPick } from './select.ts';
 import { clampMaxWins, ease, fadeBlack, fraction } from './window-math.ts';
 
 type PlayLayer = Extract<ClipLayer, { kind: 'play' }>;
+
+function ownField(clip: Readonly<ElementClip | SceneClip>): { own?: OwnValues } {
+  const own = ownValuesOf(clip);
+  return own === undefined ? {} : { own };
+}
 
 /**
  * The plan of the frame at `frameTime`, as drawn at `time` (a subframe's), given the picks the
@@ -90,7 +96,7 @@ export function planOfSelection(
    * the video's time; in a transition's handle (the frame is outside the clip) it holds the clip's
    * first or last frame, unless the element loops and goes on.
    */
-  const mediaClock = (clip: Extract<VideoClip, { kind: 'element' }>, loops: boolean): number => {
+  const mediaClock = (clip: ElementClip, loops: boolean): number => {
     const { inPoint, speed } = clip.media;
     const clock = inPoint + (time - clip.start) * speed;
     const outside = frameTime < clip.start || frameTime >= clip.start + clip.duration;
@@ -98,6 +104,15 @@ export function planOfSelection(
     const last = inPoint + Math.max(0, clip.duration - input.frameMs) * speed;
     return Math.min(Math.max(clock, inPoint), last);
   };
+
+  /**
+   * The clock of an element: a file's, or the clip's own time for the moving pictures any other
+   * element shows. A clip made longer to its left has a negative in point and still starts at 0.
+   */
+  const elementClock = (clip: ElementClip): number =>
+    MEDIA_ELEMENT_TYPES.includes(clip.type)
+      ? mediaClock(clip, clip.options.loop === true)
+      : Math.max(0, clip.media.inPoint) + (time - clip.start);
 
   /** The layer of `clip` at the frame's time, drawn past its ends where a transition asks (held there). */
   const clipLayer = (index: number, clip: VideoClip): ClipLayer => {
@@ -152,6 +167,7 @@ export function planOfSelection(
           track: index,
           scene: clip.scene,
           look: cardLookKey(clip),
+          ...ownField(clip),
           sceneTime: clampMaxWins(clip.inPoint + (time - clip.start), 0, sceneDuration),
           sceneDuration,
           placement: place(clip),
@@ -179,13 +195,12 @@ export function planOfSelection(
           track: index,
           type: clip.type,
           look: lookKey(clip),
+          ...ownField(clip),
           anchor: clip.anchor,
           placement: place(clip),
           // A file goes on from its start past its end only with the Loop option; otherwise it
           // holds its last frame.
-          clock: MEDIA_ELEMENT_TYPES.includes(clip.type)
-            ? mediaClock(clip, clip.options.loop === true)
-            : null,
+          clock: elementClock(clip),
           offline: fileName === undefined ? null : { fileName },
           data,
         };

@@ -564,7 +564,7 @@ export class Studio {
       loudnessWait: this.preview.loudnessWait,
       solo: this.timeline.soloed.size > 0,
       shape: shapeOf(this.state.timeline),
-      website: this.website.badge(this.state.timeline, this.config.prefs().hideWebsiteDataBadge),
+      website: this.website.badge(this.state.timeline),
     });
   }
 

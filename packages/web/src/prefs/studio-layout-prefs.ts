@@ -3,7 +3,7 @@
  * inspector's widths as shares of the window's width, the timeline's height as a share of its
  * height (so that they follow the window when it is resized), whether the timeline's tracks are
  * compact, which tab the timeline panel shows, and which sections of the library panel are
- * folded, which parts of the inspector's style picker are open or folded for each element type,
+ * folded, which parts of the inspector's style picker are open or folded,
  * which kinds of marker the timeline's marker lane shows, and which platform's covered areas the
  * monitor shows over a vertical video, with the numbers of the user's own ones. A size that is null is the default.
  */
@@ -67,8 +67,11 @@ function bins(value: unknown): readonly string[] {
   return [...new Set(ids)].slice(0, MAX_CLOSED_BINS);
 }
 
-/** The most picker parts that are remembered (an element type has two). */
 const MAX_STYLE_FOLDS = 40;
+
+/** Keys that versions up to 0.3 stored and nothing reads: they would use up the limit. */
+const isUnreadFold = (key: string): boolean =>
+  key === 'theme' || (key.startsWith('style:') && key !== 'style:thumbnail');
 
 /** The remembered picker parts: keys of at most 40 characters with a true or false. */
 function styleFolds(value: unknown): Readonly<Record<string, boolean>> {
@@ -76,7 +79,7 @@ function styleFolds(value: unknown): Readonly<Record<string, boolean>> {
   const kept: Record<string, boolean> = {};
   for (const [key, open] of Object.entries(value)) {
     if (Object.keys(kept).length >= MAX_STYLE_FOLDS) break;
-    if (typeof open === 'boolean' && key.length <= 40) kept[key] = open;
+    if (typeof open === 'boolean' && key.length <= 40 && !isUnreadFold(key)) kept[key] = open;
   }
   return kept;
 }

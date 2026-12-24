@@ -56,7 +56,7 @@ export async function pickPicture(
   const picked = await files.pick(PLAYER_PICTURE_TYPES);
   if (picked === null) return null;
   const ref = pictureRef(picked);
-  if (ref === null) toast('A picture can be a PNG, JPEG or WebP file.');
+  if (ref === null) toast('A picture can be a PNG, JPEG, WebP or GIF file.');
   return ref;
 }
 
@@ -98,7 +98,7 @@ export function pictureControl(config: PictureControlConfig): {
       .then((picked) => {
         if (picked === null) return;
         const ref = pictureRef(picked);
-        if (ref === null) config.toast('A picture can be a PNG, JPEG or WebP file.');
+        if (ref === null) config.toast('A picture can be a PNG, JPEG, WebP or GIF file.');
         else config.choose(ref);
       })
       .finally(() => {

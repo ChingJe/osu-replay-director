@@ -14,6 +14,7 @@ import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
 import type { PackSource } from '../src/render/pack/pack-resources.ts';
 import { ScenePackView, withoutMissingPictures } from '../src/scenes/scene-pack-view.ts';
+import type { Picture } from '../src/render/media/asset-media.ts';
 import type { ScenePackSource, ScenePictures } from '../src/scenes/scene-pack-view.ts';
 import type { HudState } from '../src/render/types.ts';
 import { cardLook, easeOut } from '../src/scenes/scene-timing.ts';
@@ -299,7 +300,7 @@ describe('the clock of a scene drawn from a pack', () => {
     const online = sampleSceneData({ online: true, failed: false });
     online.beatmap.backgroundUrl = 'file:///background.png';
     const named = await open({ natural: 4000 }, online, {
-      avatar: Texture.WHITE,
+      avatar: { key: 'avatar', textureAt: () => Texture.WHITE } as unknown as Picture,
       background: Texture.WHITE,
     });
     named.view.update(100, 4000);

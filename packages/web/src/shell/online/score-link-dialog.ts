@@ -18,11 +18,15 @@ import { helpButton } from '../../help/help-button.ts';
 import { icon } from '../../ui/icons.ts';
 import { apiSetupNote } from './api-access.ts';
 import type { ApiAccess } from './api-access.ts';
-import { statusText, websiteLink } from '../detail/leaderboard-tab.ts';
-import { formatAccuracyPercent, formatPp, gradeBadge, modBadges } from '../lists/library-parts.ts';
+import {
+  SCORE_LINK_PLACEHOLDER,
+  downloadLabel,
+  lookUpButton,
+  scoreLinkCard,
+  scoreLinkField,
+} from '../../ui/score-link-parts.ts';
+import { websiteLink } from '../detail/leaderboard-tab.ts';
 import { describeError } from '../../messages.ts';
-import { formatReplayDate } from '../../library/replay-model.ts';
-import { formatCount } from '../../text-format.ts';
 
 export interface ScoreLinkDialogOptions {
   readonly api: ApiAccess;
@@ -56,18 +60,14 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
     attrs: {
       id: 'score-link-input',
       type: 'url',
-      placeholder: 'https://osu.ppy.sh/scores/…',
+      placeholder: SCORE_LINK_PLACEHOLDER,
       autocomplete: 'off',
       spellcheck: 'false',
       'aria-label': 'Score link',
     },
   });
   input.disabled = !usable;
-  const lookUp = el(
-    'button',
-    { class: 'btn', attrs: { type: 'button', 'data-action': 'score-look-up' } },
-    [icon('search'), 'Look up'],
-  );
+  const lookUp = lookUpButton();
   lookUp.disabled = !usable;
   const result = el('div', { class: 'score-link__result', attrs: { id: 'score-link-result' } });
   const primary = el('button', {
@@ -82,11 +82,7 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
       class: 'faint',
       text: 'Paste the link of a score on the osu! website: https://osu.ppy.sh/scores/ and a number. Its replay is downloaded into the library.',
     }),
-    el('div', { class: 'score-link__field' }, [
-      el('label', { class: 'input' }, [icon('link'), input]),
-      lookUp,
-      helpButton('score-link'),
-    ]),
+    scoreLinkField(input, lookUp, helpButton('score-link')),
     usable ? result : apiSetupNote(options.api.state, 'Downloading a replay from a score link'),
   );
 
@@ -155,7 +151,7 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
         ? [icon('play', 'solid'), 'Play']
         : stage.kind === 'downloading'
           ? [el('span', { class: 'spinner' }), 'Downloading…']
-          : [icon('download'), 'Download replay']),
+          : downloadLabel()),
     );
     primary.disabled = !(playable || (stage.kind === 'preview' && stage.preview.score.hasReplay));
     result.dataset.state = stage.kind;
@@ -197,48 +193,10 @@ function stageBody(stage: Stage): HTMLElement[] {
     }
     case 'preview':
     case 'downloading':
-      return [scoreCard(stage.preview), beatmapNote(stage.preview)];
+      return [scoreLinkCard(stage.preview), beatmapNote(stage.preview)];
     case 'done':
-      return [scoreCard(stage.preview), doneNote(stage)];
+      return [scoreLinkCard(stage.preview), doneNote(stage)];
   }
-}
-
-function scoreCard({ score, beatmap }: ScoreLinkPreview): HTMLElement {
-  const fact = (label: string, value: string): HTMLElement =>
-    el('div', { attrs: { 'data-stat': label } }, [
-      el('div', { class: 'stat__key', text: label }),
-      el('div', { class: 'stat__value', text: value }),
-    ]);
-  return el('div', { class: 'score-link__card', attrs: { 'data-score': String(score.scoreId) } }, [
-    el('div', { class: 'score-link__who' }, [
-      gradeBadge(score.rank, true),
-      el('div', {}, [
-        el('b', { text: score.user.username, attrs: { 'data-field': 'player' } }),
-        el('div', {
-          class: 'faint',
-          text: [score.user.countryCode, formatReplayDate(score.endedAt)]
-            .filter((part) => part !== null)
-            .join(' · '),
-        }),
-      ]),
-      modBadges(score.mods),
-    ]),
-    el('div', {
-      class: 'score-link__beatmap',
-      text: `${beatmap.artist} - ${beatmap.title} [${beatmap.version}]`,
-      attrs: { 'data-field': 'beatmap' },
-    }),
-    el('div', {
-      class: 'faint',
-      text: `mapped by ${beatmap.creator} · ${statusText(beatmap.status)}`,
-    }),
-    el('div', { class: 'detail__stats score-link__stats' }, [
-      fact('Accuracy', formatAccuracyPercent(score.accuracy, 'lazer')),
-      fact('Combo', `${formatCount(score.maxCombo)}x`),
-      fact('Miss', String(score.statistics.miss)),
-      fact('pp', formatPp(score.pp)),
-    ]),
-  ]);
 }
 
 function beatmapNote({ score, beatmap, libraryBeatmap }: ScoreLinkPreview): HTMLElement {

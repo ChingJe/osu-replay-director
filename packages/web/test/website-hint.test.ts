@@ -34,17 +34,27 @@ const NEEDS: Readonly<Record<WebsiteSection, WebsiteNeeds>> = {
   board: { ...NO_NEEDS, boards: [BOARD] },
   project: { ...NO_NEEDS, player: true, beatmap: true, boards: [BOARD] },
   youtube: { ...NO_NEEDS, player: true, boards: [BOARD] },
+  localBoard: NO_NEEDS,
 };
 
-const NOT_SET_UP: Readonly<Record<WebsiteSection, string>> = {
+const LOCAL =
+  'This leaderboard lists the replays in your library. With the osu! API it lists the scores of the osu! website.';
+const NO_DATA = 'No osu! website data';
+
+/** The line of a place with the one section `section`. */
+const lineOf = (section: WebsiteSection, needs: WebsiteNeeds, play: WebsitePlay) =>
+  websiteHint([{ section, needs }], play);
+
+const COMES_FROM: Readonly<Record<WebsiteSection, string>> = {
   player: 'Country, ranks and pp come from the osu! website.',
   beatmap: 'Status, favourites, plays and the date come from the osu! website.',
   board: 'The leaderboard comes from the osu! website.',
   project: 'Leaderboards, player and beatmap data come from the osu! website.',
   youtube: 'Country and rank come from the osu! website.',
+  localBoard: LOCAL,
 };
 
-const SECTIONS = Object.keys(NEEDS) as WebsiteSection[];
+const SECTIONS = (Object.keys(NEEDS) as WebsiteSection[]).filter((name) => name !== 'localBoard');
 
 /** A play whose every part reads `read`. */
 function playOf(
@@ -62,27 +72,27 @@ function playOf(
 }
 
 describe.each(SECTIONS)('the line of the %s section', (section) => {
-  const hint = (play: WebsitePlay) => websiteHint(section, NEEDS[section], play);
+  const hint = (play: WebsitePlay) => lineOf(section, NEEDS[section], play);
 
   it('says where the values come from while the API is not set up', () => {
-    const want = { text: NOT_SET_UP[section], action: 'setup', warning: false };
+    const want = { text: NO_DATA, tip: COMES_FROM[section], action: 'setup' };
     expect(hint(playOf('notConfigured', null))).toEqual(want);
     expect(hint(playOf('notConfigured', missing('notConfigured')))).toEqual(want);
   });
 
   it('says that no keychain keeps the secret, with no button', () => {
     expect(hint(playOf('keychainUnavailable', null))).toEqual({
-      text: `${NOT_SET_UP[section]} This system offers no keychain to keep the osu! API secret in, so the API cannot be set up here.`,
+      text: NO_DATA,
+      tip: `${COMES_FROM[section]}\nThis system offers no keychain to keep the osu! API secret in, so the API cannot be set up here.`,
       action: null,
-      warning: false,
     });
   });
 
   it('says that a newer version keeps the credentials, with no button', () => {
     expect(hint(playOf('newerFile', null))).toEqual({
-      text: `${NOT_SET_UP[section]} ${madeByNewer('The file with your osu! API credentials')}`,
+      text: NO_DATA,
+      tip: `${COMES_FROM[section]}\n${madeByNewer('The file with your osu! API credentials')}`,
       action: null,
-      warning: false,
     });
   });
 
@@ -93,12 +103,10 @@ describe.each(SECTIONS)('the line of the %s section', (section) => {
   ] as const)(
     'says what failed when %s, and dates the data in use',
     (state, reason, text, action) => {
-      expect(hint(playOf(state, missing(reason)))).toEqual({ text, action, warning: true });
-      expect(hint(playOf(state, expired(reason)))).toEqual({
-        text: `${text} Showing its data of 20 Dec 2026.`,
-        action,
-        warning: true,
-      });
+      const tip = COMES_FROM[section];
+      expect(hint(playOf(state, missing(reason)))).toEqual({ text, tip, action });
+      const dated = `${tip}\nShowing its data of 20 Dec 2026.`;
+      expect(hint(playOf(state, expired(reason)))).toEqual({ text, tip: dated, action });
     },
   );
 
@@ -123,40 +131,112 @@ describe.each(SECTIONS)('the line of the %s section', (section) => {
   );
 });
 
+describe('the one line of a place with several sections', () => {
+  const all = (['board', 'player', 'beatmap'] as const).map((section) => ({
+    section,
+    needs: NEEDS[section],
+  }));
+
+  it('lists what each lacks in its tip', () => {
+    expect(websiteHint(all, playOf('notConfigured', null))).toEqual({
+      text: NO_DATA,
+      tip: [COMES_FROM.board, COMES_FROM.player, COMES_FROM.beatmap].join('\n'),
+      action: 'setup',
+    });
+  });
+
+  it('names only the sections that lack something, and the oldest date of theirs', () => {
+    const reads = {
+      beatmap: expired('unreachable', day(2026, 11, 3)),
+      player: fresh,
+      topPlays: null,
+    } as OnlineReads;
+    const play = playOf('unreachable', null, { reads, boardReads: () => [expired('unreachable')] });
+    expect(websiteHint(all, play)).toEqual({
+      text: 'The osu! website cannot be reached.',
+      tip: `${COMES_FROM.board}\n${COMES_FROM.beatmap}\nShowing its data of 3 Nov 2026.`,
+      action: 'retry',
+    });
+  });
+
+  it('is there while one section is still loading beside one known to lack something', () => {
+    const reads = { beatmap: missing('other'), player: null, topPlays: null } as OnlineReads;
+    const play = playOf('connected', null, { reads, boardReads: () => [null] });
+    expect(websiteHint(all, play)?.tip).toBe(COMES_FROM.beatmap);
+  });
+
+  it('says of Auto’s player in the tip what the button of the others cannot change', () => {
+    const play = playOf('notConfigured', null, { player: 'auto' });
+    expect(websiteHint(all, play)).toMatchObject({ text: NO_DATA, action: 'setup' });
+    expect(websiteHint(all, play)?.tip.split('\n')).toEqual([
+      COMES_FROM.board,
+      COMES_FROM.beatmap,
+      'Auto has no profile on the osu! website. Type the values, or fill in a player.',
+    ]);
+  });
+});
+
+describe('a leaderboard of local replays', () => {
+  const hint = (state: OsuApiState | null) => lineOf('localBoard', NO_NEEDS, playOf(state, null));
+
+  it('says what the osu! API adds while it is not set up, and nothing once it is', () => {
+    expect(hint('notConfigured')).toEqual({ text: NO_DATA, tip: LOCAL, action: 'setup' });
+    for (const state of [null, 'connected', 'unreachable', 'invalidCredentials'] as const) {
+      expect(hint(state)).toBeNull();
+    }
+  });
+});
+
+describe('a computer that is not to say it again', () => {
+  const hidden = (play: WebsitePlay, section: WebsiteSection = 'board') =>
+    websiteHint([{ section, needs: NEEDS[section] }], play, true);
+
+  it.each(['notConfigured', 'keychainUnavailable', 'newerFile'] as const)(
+    'has no line where the API is not set up (%s)',
+    (state) => {
+      expect(hidden(playOf(state, null))).toBeNull();
+      expect(hidden(playOf(state, null), 'localBoard')).toBeNull();
+    },
+  );
+
+  it('still says what a set-up API could not give, and that Auto has no profile', () => {
+    expect(hidden(playOf('unreachable', expired('unreachable')))?.action).toBe('retry');
+    expect(hidden(playOf('connected', missing('refused')))?.action).toBe('setup');
+    const auto = playOf('notConfigured', null, { player: 'auto' });
+    expect(hidden(auto, 'player')?.text).toBe('Auto has no profile on the osu! website.');
+  });
+});
+
 describe('a section that draws nothing of the website', () => {
   it.each(['notConfigured', 'unreachable'] as const)('has no line when %s', (state) => {
     for (const section of SECTIONS) {
-      expect(websiteHint(section, NO_NEEDS, playOf(state, missing('unreachable')))).toBeNull();
+      expect(lineOf(section, NO_NEEDS, playOf(state, missing('unreachable')))).toBeNull();
     }
   });
 });
 
 describe('a project of Auto', () => {
-  const AUTO = 'Auto has no profile on the osu! website. Type the values, or fill in a player.';
-
   it.each(['notConfigured', 'connected', 'unreachable', null] as const)(
     'says of the player that Auto has none, connected or not (%s)',
     (state) => {
       const play = playOf(state, null, { player: 'auto' });
-      expect(websiteHint('player', NEEDS.player, play)).toEqual({
-        text: AUTO,
+      expect(lineOf('player', NEEDS.player, play)).toEqual({
+        text: 'Auto has no profile on the osu! website.',
+        tip: 'Type the values, or fill in a player.',
         action: null,
-        warning: false,
       });
     },
   );
 
   it('says nothing once a player value is typed', () => {
     const typed = { ...NEEDS.player, untyped: false };
-    expect(
-      websiteHint('player', typed, playOf('notConfigured', null, { player: 'auto' })),
-    ).toBeNull();
+    expect(lineOf('player', typed, playOf('notConfigured', null, { player: 'auto' }))).toBeNull();
   });
 
   it('counts no profile among what the project lacks', () => {
     const play = playOf('notConfigured', null, { player: 'auto' });
     expect(websiteBadge({ ...NO_NEEDS, player: true, topPlays: true }, play, NOW)).toBeNull();
-    expect(websiteHint('project', NEEDS.project, play)?.text).toBe(NOT_SET_UP.project);
+    expect(lineOf('project', NEEDS.project, play)?.tip).toBe(COMES_FROM.project);
   });
 });
 
@@ -172,26 +252,24 @@ describe('a part that is still loading', () => {
 
   it('hides neither the line nor the mark of an old board beside it', () => {
     const play = loading(expired('unreachable'));
-    expect(websiteHint('board', two, play)?.text).toBe(
-      'The osu! website cannot be reached. Showing its data of 20 Dec 2026.',
-    );
+    expect(lineOf('board', two, play)?.tip).toContain('Showing its data of 20 Dec 2026.');
     expect(websiteBadge(two, play, NOW)?.kind).toBe('old');
   });
 
   it('hides no board that is lacking beside one nobody asks for, as of a disabled clip', () => {
-    expect(websiteHint('board', two, loading(missing('unreachable')))?.text).toBe(
+    expect(lineOf('board', two, loading(missing('unreachable')))?.text).toBe(
       'The osu! website cannot be reached.',
     );
   });
 
   it('says nothing while no part is known to be lacking', () => {
     for (const first of [null, fresh]) {
-      expect(websiteHint('board', two, loading(first))).toBeNull();
+      expect(lineOf('board', two, loading(first))).toBeNull();
       expect(websiteBadge(two, loading(first), NOW)).toBeNull();
     }
     const nothing = playOf('unreachable', null);
     for (const section of SECTIONS) {
-      expect(websiteHint(section, NEEDS[section], nothing)).toBeNull();
+      expect(lineOf(section, NEEDS[section], nothing)).toBeNull();
     }
     expect(websiteBadge(NEEDS.project, nothing, NOW)).toBeNull();
   });
@@ -207,9 +285,7 @@ describe('the date', () => {
       } as OnlineReads,
     });
     const needs = { ...NO_NEEDS, player: true, topPlays: true };
-    expect(websiteHint('player', needs, play)?.text).toBe(
-      'The osu! website cannot be reached. Showing its data of 3 Nov 2026.',
-    );
+    expect(lineOf('player', needs, play)?.tip).toContain('Showing its data of 3 Nov 2026.');
   });
 
   it('is not of a part the section does not use', () => {
@@ -221,9 +297,9 @@ describe('the date', () => {
       } as OnlineReads,
       boardReads: () => [fresh],
     });
-    expect(websiteHint('player', NEEDS.player, play)).toBeNull();
+    expect(lineOf('player', NEEDS.player, play)).toBeNull();
     // A board in hand does not stand on how old the beatmap's answer is.
-    expect(websiteHint('board', NEEDS.board, play)).toBeNull();
+    expect(lineOf('board', NEEDS.board, play)).toBeNull();
   });
 
   it('of a board that was not asked for is that the beatmap is missing', () => {
@@ -231,9 +307,7 @@ describe('the date', () => {
       reads: { beatmap: missing('unreachable'), player: null, topPlays: null } as OnlineReads,
       boardReads: () => [],
     });
-    expect(websiteHint('board', NEEDS.board, play)?.text).toBe(
-      'The osu! website cannot be reached.',
-    );
+    expect(lineOf('board', NEEDS.board, play)?.text).toBe('The osu! website cannot be reached.');
   });
 
   it('is not there for a beatmap the website says has no leaderboard', () => {
@@ -241,7 +315,7 @@ describe('the date', () => {
       reads: { beatmap: none, player: null, topPlays: null } as OnlineReads,
       boardReads: () => [],
     });
-    expect(websiteHint('board', NEEDS.board, play)).toBeNull();
+    expect(lineOf('board', NEEDS.board, play)).toBeNull();
   });
 });
 
@@ -249,16 +323,18 @@ describe('an answer that has aged, which nobody refused', () => {
   const aged = expired(null);
 
   it.each(SECTIONS)('gives the %s section no line', (section) => {
-    expect(websiteHint(section, NEEDS[section], playOf('connected', aged))).toBeNull();
+    expect(lineOf(section, NEEDS[section], playOf('connected', aged))).toBeNull();
   });
 
   it('gives no mark, and dates no line of a part that is missing', () => {
     expect(websiteBadge(NEEDS.project, playOf('connected', aged), NOW)).toBeNull();
     const reads = { beatmap: missing('unreachable'), player: aged, topPlays: null } as OnlineReads;
     const play = playOf('connected', aged, { reads });
-    expect(websiteHint('project', NEEDS.project, play)?.text).toBe(
-      'The osu! website cannot be reached.',
-    );
+    expect(lineOf('project', NEEDS.project, play)).toEqual({
+      text: 'The osu! website cannot be reached.',
+      tip: COMES_FROM.project,
+      action: 'retry',
+    });
   });
 });
 

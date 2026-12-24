@@ -601,7 +601,8 @@
   display: none;
   align-items: center;
   gap: var(--space-2);
-  /* A tip longer than the maximum width wraps inside the bubble. */
+  /* A tip longer than the maximum width wraps inside the bubble; one of several lines keeps them. */
+  white-space: pre-line;
   overflow-wrap: anywhere;
 }
 .tooltip.is-open {

@@ -35,7 +35,7 @@ describe('the YouTube text', () => {
   });
 
   it('reads the website’s scores for the place, until it is typed', () => {
-    const board = { ...design, options: { ...design.options, scoresFrom: 'website' } };
+    const board = { ...design, options: { ...design.options, scoresFrom: 'osuWebsite' } };
     expect(youtubeNeeds(board, templates('#{rank}')).boards).toHaveLength(1);
     const own = { ...board, fields: { ...board.fields, rank: { kind: 'manual', text: '3' } } };
     expect(youtubeNeeds(own as ThumbnailDesign, templates('#{rank}')).boards).toEqual([]);

@@ -8,7 +8,6 @@ import { playfieldClipsOf } from '@ord/core/edit';
 import type { InspectorConfig } from '../src/studio/panel/inspector.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import type { WebsiteHint } from '../src/project/website-hint.ts';
-import { NO_NEEDS } from '../src/project/website-needs.ts';
 import { FakeElement, allOf, installFakeDom } from './fake-dom.ts';
 import { newState } from './project-fixtures.ts';
 import { FAILED, wholeProject } from './skin-project.ts';
@@ -18,7 +17,7 @@ vi.mock('../src/studio/panel/clip-panel.ts', () => ({
     const field = document.createElement('input');
     const width = document.createElement('p');
     width.textContent = `width ${ctx.boxes.get('playfield')?.width ?? 'none'}`;
-    const line = ctx.websiteLine('player', () => NO_NEEDS);
+    const line = ctx.websiteLine('clips', () => []);
     return [...(line === null ? [] : [line]), field, width];
   },
 }));
@@ -96,11 +95,11 @@ describe('a box that is measured while a field has the focus', () => {
 
 describe('a line about the website’s data that changes while a field has the focus', () => {
   it('stays while the panel is drawn again, and is drawn once the field is left', () => {
-    let hint: WebsiteHint = { text: 'before', action: null, warning: false };
+    let hint: WebsiteHint = { text: 'before', tip: 'why', action: null };
     let at = 0;
     const website = { version: 0, hint: () => hint };
     const { inspector, root, field, leave } = shownInspector(website, () => at);
-    const line = () => root.querySelector('.website-line')!.textContent;
+    const line = () => root.querySelector('[data-website]')!.textContent;
     field().focus();
     hint = { ...hint, text: 'after' };
     // The playhead moved: the panel is drawn again, typed in or not.
@@ -114,7 +113,7 @@ describe('a line about the website’s data that changes while a field has the f
 
 describe('an answer of the website', () => {
   it('draws the panel again only when a line would say something else', () => {
-    let hint: WebsiteHint = { text: 'before', action: null, warning: false };
+    let hint: WebsiteHint = { text: 'before', tip: 'why', action: null };
     const website = { version: 0, retrying: false, hint: () => hint };
     const { inspector, root, field } = shownInspector(website, () => 0);
     const first = field();
@@ -127,7 +126,7 @@ describe('an answer of the website', () => {
     hint = { ...hint, text: 'after' };
     inspector.update();
     expect(field()).not.toBe(first);
-    expect(root.querySelector('.website-line')!.textContent).toBe('after');
+    expect(root.querySelector('[data-website]')!.textContent).toBe('after');
 
     const second = field();
     inspector.update();
