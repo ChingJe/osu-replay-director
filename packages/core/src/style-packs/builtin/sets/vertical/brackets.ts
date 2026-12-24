@@ -97,12 +97,13 @@ const PICTURE = { x: 402, y: 10, frame: 120, reach: 8 } as const;
 const MOD = { width: 52, height: 42, gap: 4 } as const;
 const PLAYER_SPEED = { lead: 6, width: 92 } as const;
 const LINE_GAP = 10;
+const GLOBE = { radius: 10.5, line: 4, gap: 6 } as const;
 /** Where the player's texts end: left of the picture, or the frame's right side without one. */
 const PLAYER_RIGHT = `(var(--avatar) ? ${PICTURE.x - 12} : ${PICTURE.x + PICTURE.frame})`;
 const PLAYER_VARS = playerFitVars({
   mods: { ...MOD, speed: PLAYER_SPEED.lead + PLAYER_SPEED.width, size: 28 },
   fits: (rank) =>
-    `(var(--modsWidth) + ${LINE_GAP + 27} + ${rank.width(29)}) * var(--fit) <= ${PLAYER_RIGHT} - 6`,
+    `(var(--modsWidth) + ${LINE_GAP + 2 * GLOBE.radius + GLOBE.gap} + ${rank.width(29)}) * var(--fit) <= ${PLAYER_RIGHT} - 6`,
   name: { room: `${PLAYER_RIGHT} - 4`, gap: LINE_GAP, size: 40 },
 });
 
@@ -146,7 +147,7 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
         height: MOD.height,
         y: 32,
         size: 29,
-        globe: { radius: 10.5, line: 4, gap: 6 },
+        globe: GLOBE,
       }),
     ],
   });
