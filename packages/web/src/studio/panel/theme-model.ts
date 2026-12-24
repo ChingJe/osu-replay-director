@@ -14,6 +14,7 @@ import {
   editedThemeItems,
   isBuiltinThemeId,
   isThemeUnedited,
+  themeItemOf,
   themeItemValue,
 } from '@ord/core';
 import type {
@@ -45,6 +46,8 @@ export interface ThemeRowModel {
   readonly edited: boolean;
   /** Something the style draws is read from it: the row can be changed. */
   readonly used: boolean;
+  /** The label of the row that has to be set first, for a row that is greyed only for that. */
+  readonly waitsFor?: string;
 }
 
 /** Why a row is greyed out. */
@@ -80,16 +83,35 @@ function editedIn(themes: readonly Readonly<ComponentTheme>[]): Set<string> {
 export function themeRows(view: ThemeView): Map<string, ThemeRowModel> {
   const edited = editedIn(view.themes);
   return new Map(
-    THEME_ITEMS.map((item) => [
-      item.id,
-      {
-        item,
-        value: sharedValue(view.themes, item),
-        edited: edited.has(item.id),
-        used: view.used.has(item.id as ThemeItemId),
-      },
-    ]),
+    THEME_ITEMS.map((item) => {
+      const used = view.used.has(item.id as ThemeItemId);
+      const waitsFor = used ? unsetAbove(view.themes, item) : undefined;
+      return [
+        item.id,
+        {
+          item,
+          value: sharedValue(view.themes, item),
+          edited: edited.has(item.id),
+          used: used && waitsFor === undefined,
+          ...(waitsFor === undefined ? {} : { waitsFor }),
+        },
+      ];
+    }),
   );
+}
+
+/** For a detail of another row: that row's label while none of the themes has it above 0. */
+function unsetAbove(
+  themes: readonly Readonly<ComponentTheme>[],
+  item: Readonly<ThemeItem>,
+): string | undefined {
+  if (item.under === undefined) return undefined;
+  const parent = themeItemOf(item.under)!;
+  const set = themes.some((theme) => {
+    const value = themeItemValue(theme, parent);
+    return typeof value === 'number' && value > 0;
+  });
+  return set ? undefined : parent.label;
 }
 
 /** What the themes are based on, as the section says it. */
