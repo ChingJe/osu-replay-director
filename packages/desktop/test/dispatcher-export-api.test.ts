@@ -413,6 +413,7 @@ function setup() {
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     osuApi: notConfiguredApi,
     pictures: { download: notConfiguredApi.status } as unknown as HandlerContext['pictures'],
+    websitePictures: {} as never,
     knownPlayers: {
       list: notConfiguredApi.status,
       copy: notConfiguredApi.status,

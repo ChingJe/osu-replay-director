@@ -24,6 +24,15 @@ const MAX_FILTER_MODS = 16;
 /** Longest picture address taken (the store refuses any not on the image host). */
 const MAX_PICTURE_URL_LENGTH = 2048;
 
+/** The addresses of one request for website pictures. */
+export function isPictureUrls(urls: unknown): boolean {
+  return (
+    Array.isArray(urls) &&
+    urls.length <= MAX_PICTURES_PER_REQUEST &&
+    urls.every((url) => isText(url, MAX_PICTURE_URL_LENGTH))
+  );
+}
+
 /** Whether `value` has exactly the keys `keys` and, where its caller says so, those of `terms`. */
 function hasReadKeys(
   value: unknown,
@@ -110,10 +119,7 @@ export const OSU_API_VALIDATORS: {
     isIntegerIn(value.userId, 1, MAX_ID) &&
     isIntegerIn(value.limit, 1, 100),
   'osuApi.pictures': (value) =>
-    hasReadKeys(value, ['urls'], ['withinMs']) &&
-    Array.isArray(value.urls) &&
-    value.urls.length <= MAX_PICTURES_PER_REQUEST &&
-    value.urls.every((url) => isText(url, MAX_PICTURE_URL_LENGTH)),
+    hasReadKeys(value, ['urls'], ['withinMs']) && isPictureUrls(value.urls),
   'osuApi.scoreLink': (value) =>
     hasExactKeys(value, ['link']) && isText(value.link, MAX_LINK_LENGTH),
   'osuApi.downloadReplay': (value) => hasExactKeys(value, ['score']) && isScoreLink(value.score),

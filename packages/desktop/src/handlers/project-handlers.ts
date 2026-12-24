@@ -8,7 +8,7 @@
  */
 import { PROJECT_FILE_EXTENSION } from '@ord/core';
 import type { IpcEventName, IpcEvents, LibraryKind, ProjectChannels } from '@ord/core';
-import type { ProjectService, TrashItem } from '@ord/server';
+import type { ProjectService, TrashItem, WebsitePictures } from '@ord/server';
 import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import type { OpenDialogOptions } from './handlers.ts';
 import type { DialogPurpose } from '../files/dialog-folders.ts';
@@ -17,6 +17,7 @@ import { offeredFileName, safeBaseName, withExtension } from '../files/save-file
 import type { SaveDialogOptions } from '../files/save-files.ts';
 
 export interface ProjectHandlerContext {
+  websitePictures: Pick<WebsitePictures, 'keep'>;
   projects: Pick<
     ProjectService,
     | 'list'
@@ -89,6 +90,7 @@ export function createProjectHandlers(
     },
     'projects.rename': ({ id, name }) => projects.rename(id, name),
     'projects.duplicate': ({ id, name }) => projects.duplicate(id, name),
+    'projects.keepPictures': ({ urls }) => context.websitePictures.keep(urls),
     'projects.delete': async ({ id }) => {
       await projects.delete(id, context.trashItem);
       return null;

@@ -1,0 +1,174 @@
+/**
+ * The website pictures projects keep: copied into the library, read by `ord://picture`, and kept
+ * there while a project or an export names them.
+ */
+import { createHash } from 'node:crypto';
+import { mkdir, readdir, rm, utimes, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { ProjectMeta } from '@ord/core';
+import { solidPng } from '../../../test-support/images.ts';
+import { until } from '../../../test-support/timing.ts';
+import { resolveOrdUrl } from '../src/ord-url.ts';
+import type { OrdRoots } from '../src/ord-url.ts';
+import { ApiCache } from '../src/osu-api/cache.ts';
+import { PictureStore } from '../src/osu-api/pictures.ts';
+import { WebsitePictures } from '../src/projects/website-pictures.ts';
+import { createAppServices } from '../src/app-services.ts';
+import { dataPaths } from '../src/data-dir.ts';
+import { mediaWorkers } from '../../../test-support/media-workers.ts';
+import { makeTempRoot, noKeychain, removeTempRoot } from './helpers.ts';
+import { FakeWebsite } from './osu-api/fake-website.ts';
+
+const PICTURE = solidPng(4, 4, [200, 40, 40, 255]);
+const SHA256 = createHash('sha256').update(PICTURE).digest('hex');
+const ADDRESS = 'https://a.ppy.sh/11?1700000000.png';
+const GONE = 'https://a.ppy.sh/12?1700000000.png';
+const AWAY = 'https://a.ppy.sh/13?1700000000.png';
+const DAY = 24 * 3600_000;
+
+let root: string;
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+});
+
+afterEach(() => removeTempRoot(root));
+
+function stores() {
+  const website = new FakeWebsite();
+  website.on(`GET ${ADDRESS}`, { bytes: PICTURE, headers: {} });
+  website.on(`GET ${GONE}`, { status: 404 });
+  website.on(`GET ${AWAY}`, { status: 500 });
+  const cacheDir = path.join(root, 'cache');
+  const cached = path.join(cacheDir, 'pictures');
+  const folder = path.join(root, 'website-pictures');
+  const pictures = new PictureStore({
+    folder: cached,
+    cache: new ApiCache({ folder: cacheDir }),
+    fetch: website.fetch,
+  });
+  const kept = new WebsitePictures({ folder: () => folder, pictures });
+  return { website, cacheDir, cached, folder, kept };
+}
+
+const roots = (pictures: string, websitePictures: string): OrdRoots => ({
+  songs: root,
+  skins: root,
+  replays: root,
+  builtinSkins: root,
+  assets: root,
+  pictures,
+  websitePictures,
+  app: null,
+  local: null,
+});
+
+describe('a picture a project keeps', () => {
+  it('is copied into the library, and answered as a download is', async () => {
+    const { kept, folder } = stores();
+    expect(await kept.keep([ADDRESS, GONE, AWAY])).toEqual([SHA256, false, null]);
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+    expect(await kept.bytes(SHA256)).toMatchObject({ type: 'png' });
+    expect(await kept.bytes('a'.repeat(64))).toBeNull();
+    await writeFile(path.join(folder, `${SHA256}.png`), 'other bytes');
+    expect(await kept.bytes(SHA256)).toBeNull();
+  });
+
+  it('is still read by its hash once the cache is cleared, but not while the library moves', async () => {
+    const { kept, cacheDir, cached, folder } = stores();
+    await kept.keep([ADDRESS]);
+    await rm(cacheDir, { recursive: true, force: true });
+    const url = `ord://picture/${SHA256}`;
+    const served = roots(cached, folder);
+    expect(await resolveOrdUrl(url, served)).toMatchObject({ ok: true });
+    expect(await resolveOrdUrl(`ord://picture/${'a'.repeat(64)}`, served)).toMatchObject({
+      ok: false,
+      status: 404,
+    });
+    const moving = { ...served, importedUnavailable: () => true };
+    expect(await resolveOrdUrl(url, moving)).toMatchObject({ ok: false, status: 404 });
+  });
+});
+
+describe('the kept pictures when the app starts', () => {
+  const meta: ProjectMeta = {
+    name: 'T',
+    plays: [{ kind: 'replay', hash: 'a'.repeat(32) }],
+    title: 'T',
+    subtitle: 'S',
+    beatmapMd5: null,
+    durationMs: 1000,
+    mediaCount: 0,
+    createdAt: 1,
+  };
+  const OF_PROJECT = '1'.repeat(64);
+  const OF_QUEUE = '2'.repeat(64);
+  const UNUSED = '3'.repeat(64);
+  const RECENT = '4'.repeat(64);
+
+  async function app() {
+    const builtinSkins = path.join(root, 'builtin');
+    await mkdir(builtinSkins, { recursive: true });
+    const warnings: string[] = [];
+    const services = await createAppServices({
+      dataDir: path.join(root, 'library'),
+      cacheDir: path.join(root, 'cache'),
+      settingsDir: path.join(root, 'settings'),
+      helperExecutable: null,
+      builtinSkins,
+      pathOverrides: false,
+      appVersion: '0.0.0-test',
+      ...mediaWorkers(),
+      encryption: noKeychain,
+      defaultVideoFolder: path.join(root, 'Videos'),
+      fetch: async () => {
+        throw new Error('No network in tests.');
+      },
+      emit: () => {},
+      log: { info: () => {}, note: () => {}, warn: (m) => warnings.push(m), error: () => {} },
+    });
+    return { services, warnings };
+  }
+
+  async function leftBehind(): Promise<string> {
+    const { websitePictures } = dataPaths(path.join(root, 'library'));
+    await mkdir(websitePictures, { recursive: true });
+    const old = (Date.now() - 61 * DAY) / 1000;
+    for (const name of [OF_PROJECT, OF_QUEUE, UNUSED, RECENT]) {
+      const file = path.join(websitePictures, `${name}.png`);
+      await writeFile(file, 'x');
+      if (name !== RECENT) await utimes(file, old, old);
+    }
+    const { services } = await app();
+    const website = { avatars: [{ userId: 1, sha256: OF_PROJECT }] };
+    await services.projects.save('a'.repeat(12), meta, { website }, true);
+    await services.close();
+    const queued = path.join(root, 'settings', 'export-queue.json.newer');
+    await mkdir(path.dirname(queued), { recursive: true });
+    await writeFile(queued, JSON.stringify({ online: { avatars: [{ sha256: OF_QUEUE }] } }));
+    return websitePictures;
+  }
+
+  const names = async (folder: string) => (await readdir(folder)).map((name) => name[0]).sort();
+
+  it('are deleted when nothing names them and they were unused for two months', async () => {
+    const folder = await leftBehind();
+    const { services } = await app();
+    services.start({ libraryPerformance: false });
+    await until(async () => (await readdir(folder)).length === 3);
+    expect(await names(folder)).toEqual(['1', '2', '4']);
+    await services.close();
+  });
+
+  it('are all left while a project cannot be read', async () => {
+    const folder = await leftBehind();
+    const { projects } = dataPaths(path.join(root, 'library'));
+    await writeFile(path.join(projects, `${'b'.repeat(12)}.json`), 'not a project');
+    const { services, warnings } = await app();
+    services.start({ libraryPerformance: false });
+    await until(() => warnings.includes('The kept pictures could not be tidied.'));
+    expect(await names(folder)).toEqual(['1', '2', '3', '4']);
+    await services.close();
+  });
+});

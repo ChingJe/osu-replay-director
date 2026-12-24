@@ -206,6 +206,7 @@ function rejectingServiceHandlers() {
     'projects.rename': reject,
     'projects.duplicate': reject,
     'projects.delete': reject,
+    'projects.keepPictures': reject,
     'projects.exportPlan': reject,
     'projects.exportFile': reject,
     'projects.pickExportFolder': reject,

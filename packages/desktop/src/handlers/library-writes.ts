@@ -127,6 +127,7 @@ export const LIBRARY_WRITES = {
   'osuApi.copyPlayer': ['assets'],
   'projects.list': NOTHING,
   'projects.get': IN_PASSING,
+  'projects.keepPictures': ['websitePictures'],
   'projects.setAside': ['projects'],
   'projects.save': ['projects'],
   'projects.rename': ['projects'],
