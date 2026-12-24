@@ -3,8 +3,7 @@ import type { LayoutRect, StylePlace } from '../styles/reference-frame.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { verticalStyleOf } from '../styles/style-shape.ts';
-import { SCENE_KINDS } from '../scene-kinds.ts';
-import type { SceneChoice, SceneLooks } from '../style-packs/scene-styles.ts';
+import type { SceneChoice } from '../style-packs/scene-styles.ts';
 import { copyData } from '../field-checks.ts';
 import type { Animated, ClipTransform, ElementClip, Vec2 } from './edit-timeline.ts';
 import type { ElementLook } from './element-look.ts';
@@ -58,6 +57,19 @@ function isOverPicture(box: Readonly<LayoutRect> | null): boolean {
     box.y < MIDDLE_PICTURE.y + MIDDLE_PICTURE.height &&
     box.y + box.height > MIDDLE_PICTURE.y
   );
+}
+
+function inVerticalStyle<T extends Pick<SceneChoice, 'styleId' | 'options'>>(
+  clip: Readonly<T>,
+  styles: StyleRegistry,
+): T {
+  const copy = copyData(clip) as T;
+  const vertical = verticalStyleOf(styles, clip.styleId);
+  if (vertical !== null) {
+    copy.styleId = vertical.id;
+    copy.options = resolveOptions(vertical.options, clip.options).values;
+  }
+  return copy;
 }
 
 /** Where an element of a horizontal video stands in the vertical one, before a layout preset places it. */
@@ -119,25 +131,4 @@ export function verticalPicture(transform: Readonly<ClipTransform>): ClipTransfo
     position: smallerOffset(transform.position),
     crop: cropToFrame(transform, box, centreOf(box)),
   };
-}
-
-export function inVerticalStyle<T extends Pick<SceneChoice, 'styleId' | 'options'>>(
-  clip: Readonly<T>,
-  styles: StyleRegistry,
-): T {
-  const copy = copyData(clip) as T;
-  const vertical = verticalStyleOf(styles, clip.styleId);
-  if (vertical !== null) {
-    copy.styleId = vertical.id;
-    copy.options = resolveOptions(vertical.options, clip.options).values;
-  }
-  return copy;
-}
-
-export function verticalScenes(scenes: Readonly<SceneLooks>, styles: StyleRegistry): SceneLooks {
-  const result = copyData(scenes) as SceneLooks;
-  for (const kind of SCENE_KINDS) {
-    result[kind] = scenes[kind].map((look) => inVerticalStyle(look, styles));
-  }
-  return result;
 }

@@ -4,25 +4,16 @@ import { copyData } from '../field-checks.ts';
 import { sameData } from '../same-data.ts';
 import { REFERENCE_FRAMES } from '../styles/reference-frame.ts';
 import { isBeatmapVideoTrack } from './beatmap-video.ts';
-import type { EditTimeline, SceneClip, VideoClip } from './edit-timeline.ts';
+import type { EditTimeline, VideoClip } from './edit-timeline.ts';
 import { restingTransform } from './element-tracks.ts';
 import { isMiddlePicture } from './vertical-frame.ts';
 import {
-  inVerticalStyle,
   smallerOffset,
   verticalElement,
   verticalPicture,
   verticalPlay,
 } from './vertical-transform.ts';
 import type { VerticalContext } from './vertical-transform.ts';
-
-function verticalCardClip(card: Readonly<SceneClip>, context: VerticalContext): SceneClip {
-  const copy = inVerticalStyle(card, context.styles);
-  copy.transform.position = smallerOffset(card.transform.position);
-  // One with no vertical style takes that of the layout preset, which is laid out for the whole frame.
-  if (copy.styleId === card.styleId) copy.transform.rect = null;
-  return copy;
-}
 
 function verticalClip(
   clip: Readonly<VideoClip>,
@@ -37,8 +28,11 @@ function verticalClip(
       }
       return small;
     }
-    case 'scene':
-      return verticalCardClip(clip, context);
+    // A card takes its look from the layout preset, which is laid out for the whole frame.
+    case 'scene': {
+      const position = smallerOffset(clip.transform.position);
+      return { ...clip, transform: { ...clip.transform, position, rect: null } };
+    }
     case 'playfield':
       return { ...clip, transform: verticalPlay(clip.transform, context.playfield) };
     case 'fail': {

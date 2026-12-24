@@ -16,7 +16,6 @@ import {
   withClipTheme,
   withoutSkin,
   HORIZONTAL_PLAYFIELD,
-  verticalScenes,
   verticalTimeline,
   withoutUncarried,
 } from '@ord/core/edit';
@@ -59,11 +58,11 @@ type ChosenStart = Exclude<ReadStart, { kind: 'none' }>;
 type BehindOf = (card: Readonly<SceneClip>) => ReturnType<typeof cardBehindOf>;
 type Tracks = VerticalLook['parts']['tracks'];
 
-/** The time line and the looks of new cards of a horizontal project, turned for a vertical one. */
+/** The time line of a horizontal project, turned for a vertical one. */
 function turnedVertical(
-  { timeline, scenes }: Pick<StudioProject, 'timeline' | 'scenes'>,
+  timeline: Readonly<EditTimeline>,
   styles: VerticalContext['styles'],
-): Pick<StudioProject, 'timeline' | 'scenes'> {
+): EditTimeline {
   const context: VerticalContext = {
     styles,
     placeOf: stylePlaceOf,
@@ -71,10 +70,7 @@ function turnedVertical(
     verticalBoxOf: (clip) => styleDefaultBox(clip, 'vertical'),
     playfield: HORIZONTAL_PLAYFIELD,
   };
-  return {
-    timeline: verticalTimeline(timeline, context),
-    scenes: verticalScenes(scenes, styles),
-  };
+  return verticalTimeline(timeline, context);
 }
 
 /** `timeline` with the elements of the horizontal video that `tracks` does not take left out. */
@@ -262,12 +258,12 @@ export function verticalStart(
     },
     make: (project) => {
       const context = source.context();
-      const turned = turnedVertical(project, context.styles);
-      const timeline = carriedInto(turned.timeline, look.parts.tracks, context);
+      const turned = turnedVertical(project.timeline, context.styles);
+      const timeline = carriedInto(turned, look.parts.tracks, context);
       const carried = new Set(elementClipsOf(timeline).map(({ id }) => id));
       const on = { skins, prefs: source.prefs(), context };
       const later = saved?.preset.parts.scenes?.results ?? [];
-      const made = inLook(look, { ...project, ...turned, timeline }, project.timeline, on, later);
+      const made = inLook(look, { ...project, timeline }, project.timeline, on, later);
       return remembering(
         followingPlay(
           saved === null ? made : inSavedLook(saved, made, project.timeline, carried, on),

@@ -4,12 +4,7 @@ import type { ClipTransform, Curve, EditTimeline, Vec2 } from '../src/edit/edit-
 import { cropAt, numberAt, vec2At } from '../src/edit/keyframes.ts';
 import { MAX_KEYS_PER_PROPERTY } from '../src/edit/limits.ts';
 import { verticalTimeline } from '../src/edit/vertical-timeline.ts';
-import {
-  verticalElement,
-  verticalPicture,
-  verticalPlay,
-  verticalScenes,
-} from '../src/edit/vertical-transform.ts';
+import { verticalElement, verticalPicture, verticalPlay } from '../src/edit/vertical-transform.ts';
 import type { VerticalContext } from '../src/edit/vertical-transform.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
@@ -313,35 +308,14 @@ describe('a horizontal time line made vertical', () => {
     expect(times(result)).toEqual(times(timeline));
   });
 
-  it('has a card in the vertical style of its group, or whole in the frame without one', () => {
-    const own = BUILTIN_STYLES.get('builtin:results.block')!;
-    const tall = { ...own, id: 'test:results.arc-vertical', orientation: 'vertical' } as const;
-    const styles = registryWithPacks(BUILTIN_STYLES, [
-      { ...own, id: 'test:results.arc' },
-      { ...own, id: 'test:results.plain' },
-      tall,
-    ]);
+  it('has each card whole in the frame, moved by as much less', () => {
     const at = transform(rect(0, 0, 960, 540));
     at.position.value = [0, 320];
-    const card = (id: string, start: number, styleId: string) =>
-      scene(id, start, 1000, { scene: 'results', styleId, transform: at });
-    const line = projectTimeline({
-      video: [
-        videoTrack('cards', [
-          card('a', 0, 'test:results.arc'),
-          card('b', 1000, 'test:results.plain'),
-        ]),
-      ],
-    });
-    const result = verticalTimeline(line, { ...context, styles });
-    const cards = result.video.find(({ id }) => id === 'cards')!.clips;
-    expect(cards.map((clip) => ('styleId' in clip ? clip.styleId : null))).toEqual([
-      tall.id,
-      'test:results.plain',
-    ]);
+    const card = scene('a', 0, 1000, { scene: 'results', transform: at });
+    const line = projectTimeline({ video: [videoTrack('cards', [card])] });
+    const [made] = verticalTimeline(line, context).video.find(({ id }) => id === 'cards')!.clips;
     const position = { ...at.position, value: [0, 180] };
-    expect(cards[0]!.transform).toEqual({ ...at, position });
-    expect(cards[1]!.transform).toEqual({ ...at, position, rect: null });
+    expect(made!.transform).toEqual({ ...at, position, rect: null });
   });
 
   it('fills the frame with the whole pictures, and rests the failure effect over the play', () => {
@@ -415,34 +389,5 @@ describe('an element whose group has a vertical style', () => {
     expect(plain.styleId).toBe('test:combo.plain');
     expect(plain.options).toEqual(clip.options);
     expect(plain.transform.rect).toEqual(rect(56.25, 1218.75, 168.75, 112.5));
-  });
-});
-
-describe('the looks of the cards', () => {
-  const own = BUILTIN_STYLES.get('builtin:results.arc')!;
-  const vertical = {
-    ...own,
-    id: 'test:results.arc-vertical',
-    options: own.options.slice(0, 1),
-    orientation: 'vertical',
-  } as const;
-  const styles = registryWithPacks(BUILTIN_STYLES, [{ ...own, id: 'test:results.arc' }, vertical]);
-  const scenes = structuredClone(BUILTIN_LAYOUT_PRESETS[0]!.parts.scenes!);
-
-  it('are in the vertical style of their group, with the options both have', () => {
-    scenes.results[0]!.styleId = 'test:results.arc';
-    const made = verticalScenes(scenes, styles);
-    expect(made.results[0]!.styleId).toBe(vertical.id);
-    expect(Object.keys(made.results[0]!.options)).toEqual(vertical.options.map((o) => o.key));
-    expect(made.results[0]!.theme).toEqual(scenes.results[0]!.theme);
-  });
-
-  it('stay as they are where the group has none', () => {
-    const card = BUILTIN_STYLES.get('builtin:beatmapCard.block')!;
-    const plain = { ...card, id: 'test:beatmapCard.plain' };
-    scenes.beatmapCard[0]!.styleId = plain.id;
-    const made = verticalScenes(scenes, registryWithPacks(BUILTIN_STYLES, [plain]));
-    expect(made.playerCard).toEqual(scenes.playerCard);
-    expect(made.beatmapCard).toEqual(scenes.beatmapCard);
   });
 });
