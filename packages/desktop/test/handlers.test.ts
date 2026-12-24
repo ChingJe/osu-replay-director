@@ -177,6 +177,12 @@ function setup(results: ImportResult[] = []) {
     },
     osuApi: {} as OsuApiService,
     pictures: { download: vi.fn(async () => []) },
+    knownPlayers: {
+      list: async () => [],
+      copy: async () => {
+        throw new Error();
+      },
+    },
     layoutPresets: {} as LayoutPresetService,
     stylePacks: {} as never,
     drafts: {} as never,
@@ -777,6 +783,15 @@ describe('library files', () => {
     }
   });
 
+  it('refuses to copy a player’s pictures while the library moves, but lists the players', async () => {
+    const { handlers, libraryLocation } = setup();
+    const dispatch = createDispatcher(handlers, () => {});
+    libraryLocation.moving = true;
+    const copied = await dispatch('osuApi.copyPlayer', { userId: 1, pictures: ['avatar'] });
+    expect(copied.ok ? 'ok' : copied.error.code).toBe('LIBRARY_MOVING');
+    expect((await dispatch('osuApi.knownPlayers', {})).ok).toBe(true);
+  });
+
   it('refuses the channels that list or change the library while it moves', async () => {
     const { handlers, libraryLocation, library } = setup();
     const dispatch = createDispatcher(handlers, () => {});
@@ -874,6 +889,7 @@ describe('library files', () => {
       'assets.removeUnused': { keep: [], only: null },
       'assets.unused': { keep: [] },
       'assets.trash': { sha256: 'c'.repeat(64) },
+      'osuApi.copyPlayer': { userId: 1, pictures: [] },
       'media.import': {
         items: [
           {

@@ -164,6 +164,8 @@ function rejectingServiceHandlers() {
     'osuApi.pictures': reject,
     'osuApi.scoreLink': reject,
     'osuApi.downloadReplay': reject,
+    'osuApi.knownPlayers': reject,
+    'osuApi.copyPlayer': reject,
     'layoutPresets.list': reject,
     'layoutPresets.listNewer': reject,
     'layoutPresets.get': reject,

@@ -114,6 +114,9 @@ export function playerValues(
   const user = source.online;
   const country = ownOr(player, 'country', user?.countryCode ?? null);
   const playTime = player?.playTime;
+  const ownBadges = player?.ownBadgesOnly === true;
+  const badgeSource = ownBadges ? null : user;
+  const monthlySource = player?.ownMonthlyOnly === true ? null : user;
   return {
     name: player?.name ?? source.name,
     country,
@@ -133,10 +136,10 @@ export function playerValues(
     avatar: pictureOf(player, 'avatar'),
     cover: pictureOf(player, 'cover'),
     badges:
-      user === null && player?.badges === undefined
+      user === null && player?.badges === undefined && !ownBadges
         ? null
-        : shownBadges(player?.badges, user?.badgeList ?? [], user?.badges ?? 0),
-    monthly: shownMonthly(player?.monthly, user?.monthlyPlayCounts ?? []),
+        : shownBadges(player?.badges, badgeSource?.badgeList ?? [], badgeSource?.badges ?? 0),
+    monthly: shownMonthly(player?.monthly, monthlySource?.monthlyPlayCounts ?? []),
     ppGain: player?.ppGain ?? null,
   };
 }
@@ -169,7 +172,8 @@ export function typedWebsiteValues(
   if (numbers.some((field) => typeof player[field] === 'number')) return true;
   if (typeof player.country === 'string') return true;
   if (player.cover !== undefined && player.cover.asset !== null) return true;
-  if (player.badges !== undefined && player.badges.added.length > 0) return true;
+  const { added = [], unlisted = 0 } = player.badges ?? {};
+  if (added.length > 0 || unlisted > 0) return true;
   return player.monthly !== undefined && Object.keys(player.monthly).length > 0;
 }
 

@@ -4,7 +4,7 @@
  */
 
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, rm } from 'node:fs/promises';
+import { mkdir, open, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { DEFAULT_API_REFRESH_MS } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
@@ -37,6 +37,23 @@ export interface CacheEntry<T> {
 
 export interface KeptEntry<T> extends CacheEntry<T> {
   expired: boolean;
+}
+
+/** An entry's file name: the SHA-256 of its key. Temporary files have other names. */
+const ENTRY_FILE = /^[0-9a-f]{64}$/;
+/** Files read at once when many entries are looked at. */
+const READ_AT_ONCE = 32;
+
+/** `of` each of `items`, in order, no more than {@link READ_AT_ONCE} of them at once. */
+export async function inGroups<T, R>(
+  items: readonly T[],
+  of: (item: T) => Promise<R>,
+): Promise<R[]> {
+  const done: R[] = [];
+  for (let at = 0; at < items.length; at += READ_AT_ONCE) {
+    done.push(...(await Promise.all(items.slice(at, at + READ_AT_ONCE).map(of))));
+  }
+  return done;
 }
 
 /**
@@ -122,6 +139,21 @@ export class ApiCache {
     return { value: entry.value as T, storedAt: entry.storedAt, expired };
   }
 
+  /** Every readable entry of `kind`, however old, in no particular order. */
+  async all<T>(kind: CacheKind): Promise<CacheEntry<T>[]> {
+    const names = await readdir(this.folder).catch(() => []);
+    const files = names.filter((name) => ENTRY_FILE.test(name));
+    // The order `set` writes: the other kinds are passed over without being read whole.
+    const start = Buffer.from(`{"version":${CACHE_VERSIONS[kind]},"key":"${kind}:`);
+    const found: CacheEntry<T>[] = [];
+    await inGroups(files, async (name) => {
+      const entry = await entryStartingWith(path.join(this.folder, name), start);
+      if (entry === null || this.fileOf(entry.key) !== path.join(this.folder, name)) return;
+      found.push({ value: entry.value as T, storedAt: entry.storedAt });
+    });
+    return found;
+  }
+
   /** Stores `value` (JSON-serialisable) under `key`. */
   async set(kind: CacheKind, key: string, value: unknown): Promise<void> {
     const fullKey = `${kind}:${key}`;
@@ -146,6 +178,24 @@ export class ApiCache {
 
   private fileOf(fullKey: string): string {
     return path.join(this.folder, createHash('sha256').update(fullKey).digest('hex'));
+  }
+}
+
+/** The entry in `file` when it begins with `start`; null otherwise, or when it cannot be read. */
+async function entryStartingWith(file: string, start: Buffer): Promise<Entry | null> {
+  try {
+    const handle = await open(file);
+    try {
+      const head = Buffer.alloc(start.length);
+      await handle.read(head, 0, head.length, 0);
+      if (!head.equals(start)) return null;
+      const entry: unknown = JSON.parse(await handle.readFile('utf-8'));
+      return isEntry(entry) ? entry : null;
+    } finally {
+      await handle.close();
+    }
+  } catch {
+    return null;
   }
 }
 

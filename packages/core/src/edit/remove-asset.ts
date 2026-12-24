@@ -175,10 +175,13 @@ function withoutPlayerPicture(
       if (player[field]?.asset?.sha256 === sha256) delete player[field];
     }
     // A badge of the user's own whose picture is gone has nothing left to show.
-    if (player.badges !== undefined) {
-      player.badges.added = player.badges.added.filter((badge) => badge.picture.sha256 !== sha256);
-      if (player.badges.removed.length === 0 && player.badges.added.length === 0) {
-        delete player.badges;
+    const badges = player.badges;
+    if (badges !== undefined) {
+      const kept = badges.added.filter((badge) => badge.picture.sha256 !== sha256);
+      // Badges only counted go with the last one listed, but not at the removal of another file.
+      if (kept.length < badges.added.length) {
+        badges.added = kept;
+        if (badges.removed.length === 0 && kept.length === 0) delete player.badges;
       }
     }
     if (Object.keys(player).length === 0) delete clip.player;

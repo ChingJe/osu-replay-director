@@ -268,7 +268,8 @@ export type TimelineEdit =
   | { op: 'setReplay'; clips: string[]; patch: ReplayPatch }
   /**
    * Set one player value (what the clip shows of the player instead of the data's) on the element
-   * and card clips whose style shows it; the others are left as they are. Each clip's own.
+   * and card clips whose style shows it; the others are left as they are. Each clip's own. A
+   * `value` of undefined takes the field's entries away, and the mark of a list stays.
    */
   | { op: 'setPlayer'; clips: string[]; field: PlayerField; value: PlayerOverrides[PlayerField] }
   /**
@@ -280,6 +281,11 @@ export type TimelineEdit =
       field: 'avatar' | 'cover';
       pictures: { clip: string; value: FramedPicture }[];
     }
+  /**
+   * Fill in a player looked up before: on each clip named, the fields its style shows of
+   * `FILLED_PLAYER_FIELDS` become those of `player`, and those `player` has not are reset.
+   */
+  | { op: 'fillPlayer'; clips: string[]; player: PlayerOverrides }
   /** Put player values back to the data's on clips: the fields given, else all of them. */
   | { op: 'resetPlayer'; clips: string[]; fields?: PlayerField[] }
   /** As `setPlayer`, for one of the website's beatmap values. */

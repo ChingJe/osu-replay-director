@@ -37,6 +37,7 @@ export type { MediaService } from './media/media-service.ts';
 export { refusedInspection } from './media/refused-inspection.ts';
 export type { OsuApiService } from './osu-api/client.ts';
 export type { PictureStore } from './osu-api/pictures.ts';
+export type { KnownPlayers } from './osu-api/known-players.ts';
 export type { Decrypted, Encryption, KeychainInfo } from './osu-api/credentials.ts';
 export type { FfmpegService } from './ffmpeg/detect.ts';
 export { ExportQueue } from './export/queue.ts';

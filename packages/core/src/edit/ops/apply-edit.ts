@@ -31,7 +31,7 @@ import { setClipSkin, setHitsounds, setPlayfieldLook } from './set-skin.ts';
 import { setHiddenMods } from './set-hidden-mods.ts';
 import { setModIcons } from './set-mod-icons.ts';
 import { resetBeatmap, setBeatmap } from './set-beatmap.ts';
-import { resetPlayer, setPlayer, setPlayerPictures } from './set-player.ts';
+import { fillPlayer, resetPlayer, setPlayer, setPlayerPictures } from './set-player.ts';
 import { addRows, removeRows, resetRows, setRows } from './set-rows.ts';
 import { addTopPlays, removeTopPlays, resetTopPlays, setTopPlays } from './set-top-plays.ts';
 import { resetTransform, setAnchor, setSize } from './transform.ts';
@@ -124,6 +124,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return setPlayer(draft, edit);
     case 'setPlayerPictures':
       return setPlayerPictures(draft, edit);
+    case 'fillPlayer':
+      return fillPlayer(draft, edit);
     case 'resetPlayer':
       return resetPlayer(draft, edit);
     case 'setBeatmap':

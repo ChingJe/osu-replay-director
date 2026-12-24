@@ -51,6 +51,7 @@ import { anyLibraryFolder } from './library/library-use.ts';
 import type { LibraryService } from './library/library.ts';
 import { resolveOrdUrl } from './ord-url.ts';
 import type { OrdRoots } from './ord-url.ts';
+import { KnownPlayers } from './osu-api/known-players.ts';
 import { PictureStore } from './osu-api/pictures.ts';
 import { ApiCache } from './osu-api/cache.ts';
 import { OsuApiClient } from './osu-api/client.ts';
@@ -151,6 +152,8 @@ export interface AppServices {
   osuApi: OsuApiService;
   /** The website's pictures (profile pictures, covers, badges), downloaded from its image hosts (`osuApi.pictures`). */
   pictures: PictureStore;
+  /** The players the API cache holds, to fill a clip from one (`osuApi.knownPlayers`). */
+  knownPlayers: KnownPlayers;
   ffmpeg: FfmpegService;
   /** Reads the structure of media files in a worker thread and judges them with the user's ffmpeg. */
   media: MediaInspector;
@@ -605,6 +608,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     performance,
     osuApi,
     pictures,
+    knownPlayers: new KnownPlayers({ cache: apiCache, pictures, assets }),
     ffmpeg,
     media,
     mediaIndexer,

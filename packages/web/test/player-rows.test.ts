@@ -1,12 +1,15 @@
 /** The rows of the inspector's Player section, typed into on a stand-in document. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
-import { cardClipsOf } from '@ord/core/edit';
+import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { SceneClip } from '@ord/core/edit';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { clipPlayerRows } from '../src/studio/panel/player-data.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
+
+const call = vi.hoisted(() => vi.fn());
+vi.mock('../src/ipc.ts', () => ({ call, onEvent: vi.fn(), IpcCallError: class extends Error {} }));
 
 beforeEach(() => installFakeDom());
 afterEach(() => vi.unstubAllGlobals());
@@ -27,7 +30,7 @@ function panel(player?: SceneClip['player']) {
     field(name).dispatch('change');
     field(name).dispatch('blur');
   };
-  return { id: card.id, edit, field, type };
+  return { id: card.id, edit, field, type, state };
 }
 
 describe('a value typed in the Player section', () => {
@@ -61,5 +64,52 @@ describe('a value typed in the Player section', () => {
     type('name', ' ');
     FakeElement.body.querySelector('[data-studio="player-reset-name"]')!.click();
     expect(edit.mock.calls).toEqual([[back], [back]]);
+  });
+});
+
+describe('filling in from the section’s heading', () => {
+  it('asks for the players, then for the pictures the card shows of the one chosen', async () => {
+    call.mockImplementation(async (channel: string) =>
+      channel === 'osuApi.knownPlayers'
+        ? [
+            {
+              userId: 7,
+              username: 'Invented Player',
+              countryCode: 'NO',
+              globalRank: 1,
+              avatar: null,
+              lookedUpAt: 0,
+            },
+          ]
+        : new Promise(() => {}),
+    );
+    panel();
+    FakeElement.body.querySelector('[data-studio="player-fill"]')!.click();
+    await vi.waitFor(() =>
+      expect(FakeElement.body.querySelector('.player-fill__row')).not.toBeNull(),
+    );
+    FakeElement.body.querySelector('.player-fill__row')!.click();
+    expect(call).toHaveBeenLastCalledWith('osuApi.copyPlayer', {
+      userId: 7,
+      pictures: ['avatar', 'cover', 'badges'],
+    });
+  });
+
+  it('has no button where the clips show only the place, which a fill does not write', () => {
+    const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+    state.edit({ op: 'addElement', type: 'text', at: 0 });
+    const text = elementClipsOf(state.timeline).find((clip) => clip.type === 'text')!;
+    const drawn = (written: string): FakeElement => {
+      const clip = { ...text, options: { ...text.options, text: written } } as typeof text;
+      const rows = clipPlayerRows(
+        { state, sceneData: null, files: {}, websiteLine: () => null } as unknown as PanelContext,
+        [clip],
+      ) as unknown as FakeElement[];
+      FakeElement.body.replaceChildren(...rows);
+      expect(FakeElement.body.querySelector('[data-studio="player"]')).not.toBeNull();
+      return FakeElement.body;
+    };
+    expect(drawn('{rank}').querySelector('[data-studio="player-fill"]')).toBeNull();
+    expect(drawn('{player} {rank}').querySelector('[data-studio="player-fill"]')).not.toBeNull();
   });
 });

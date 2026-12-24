@@ -275,6 +275,11 @@ A card you add from the **Media** tab (the **Project** items) takes the look of 
 its kind on the timeline, or, when the timeline has none, the first look the project's layout
 preset has for that kind of card. So a style you chose for the player card carries over to one you add later.
 
+In the **Player** section of the inspector, **Fill in from a player looked up before** (the button
+with a person, also in the thumbnail's **Data** tab) lists the players whose data the app has kept,
+and copies the one you pick into the selected clips, or into the thumbnail's name, picture and
+country. It asks the website nothing, works without the osu! API, and one undo takes it back.
+
 The default intro cards are in the **Arc** style, a banner over a panel, in the colours and the
 type of the card's own theme. The player card shows the player's cover, badges, plays per month and
 a few facts (each can be switched off in the style's options) and, without the osu! API, for

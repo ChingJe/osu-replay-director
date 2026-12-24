@@ -10,7 +10,13 @@ import {
 import type { PlayerOverrides, StyleDefinition, StylePackManifest } from '@ord/core';
 import { cardClipsOf, styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
-import { beatmapNeeds, ownerOf, playerNeeds, videoNeeds } from '../src/project/website-needs.ts';
+import {
+  beatmapNeeds,
+  ownerOf,
+  playerNeeds,
+  profileFields,
+  videoNeeds,
+} from '../src/project/website-needs.ts';
 import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { thumbnailPlayerNeeds } from '../src/thumbnail/website-places.ts';
 import { newTimeline } from './project-fixtures.ts';
@@ -340,5 +346,32 @@ describe('what the Player section of some clips draws', () => {
     const [clip] = styledClipsOf(only('score'));
     expect(BUILTIN_STYLES.get(clip!.styleId)?.players ?? []).toEqual([]);
     expect(playerNeeds(currentStyles(), [clip!])).toMatchObject({ player: false, untyped: false });
+  });
+});
+
+describe('a clip filled with a player’s badges and months', () => {
+  const card = (player: PlayerOverrides): StyledClip => {
+    const clip = structuredClone(styledClipsOf(only('playerCard'))[0]!);
+    clip.player = player;
+    return clip;
+  };
+
+  it('lacks nothing of the two, with or without entries of its own', () => {
+    const marked = card({ ownBadgesOnly: true, ownMonthlyOnly: true });
+    const lacked = profileFields(currentStyles(), marked);
+    expect(lacked).toContain('pp');
+    expect(lacked).not.toContain('badges');
+    expect(lacked).not.toContain('monthly');
+    const typed = card({ monthly: { '2025-01': 1 } });
+    expect(profileFields(currentStyles(), typed)).toContain('monthly');
+  });
+
+  it('asks nothing of the website once every other value is typed too', () => {
+    const clip = card({});
+    typeOver(clip);
+    for (const field of ['badges', 'monthly'] as const) delete clip.player![field];
+    expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+    Object.assign(clip.player!, { ownBadgesOnly: true, ownMonthlyOnly: true });
+    expect(playerNeeds(currentStyles(), [clip]).player).toBe(false);
   });
 });

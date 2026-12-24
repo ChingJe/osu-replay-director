@@ -81,7 +81,7 @@ function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** `20 Dec 2026`, in this computer's zone. */
-function websiteDay(ms: number): string {
+export function websiteDay(ms: number): string {
   const date = new Date(ms);
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
@@ -96,7 +96,7 @@ const COMES_FROM: Readonly<Record<WebsiteSection, string>> = {
   youtube: 'Country and rank come from the osu! website.',
 };
 
-const AUTO = 'Auto has no profile on the osu! website. Type the values.';
+const AUTO = 'Auto has no profile on the osu! website. Type the values, or fill in a player.';
 
 export interface WebsiteHint {
   readonly text: string;

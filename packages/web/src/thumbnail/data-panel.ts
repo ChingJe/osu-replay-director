@@ -5,12 +5,19 @@
  */
 
 import { DEFAULT_PICTURE_FRAME, tokensFor } from '@ord/core';
-import type { FieldSource, TextToken, ThumbnailDesign, TextValues } from '@ord/core';
+import type {
+  FieldSource,
+  OsuKnownPlayer,
+  TextToken,
+  ThumbnailDesign,
+  TextValues,
+} from '@ord/core';
 import { el } from '../dom.ts';
 import { icon } from '../ui/icons.ts';
 import { formRow } from '../ui/options-form.ts';
 import type { FileChooser } from '../ui/options-form.ts';
 import { countryControl, pictureControl } from '../ui/player-controls.ts';
+import { playerFill } from '../ui/player-fill-list.ts';
 import { hint, section } from './property-controls.ts';
 
 export interface DataPanelConfig {
@@ -32,6 +39,8 @@ export interface DataPanelConfig {
   /** The rows that say which scores the thumbnail's place is among (its own Data), above the tokens. */
   boardRows(): HTMLElement[];
   playerLine(): HTMLElement | null;
+  /** Fills the thumbnail's player values in from a player looked up before. */
+  fillPlayer(player: OsuKnownPlayer): void;
 }
 
 /** The tokens the Player section edits, as the Fields list's rows would. */
@@ -244,10 +253,16 @@ function playerSection(config: DataPanelConfig): HTMLElement {
     ...(avatar.framing === null ? [] : [avatar.framing]),
     tokenRow(config, 'rank', true),
   ]);
-  const head = heading.querySelector<HTMLElement>('.thumb-sec__head');
-  if (head !== null) {
-    head.dataset.tip =
-      'The thumbnail’s own name, country, avatar and place. They belong to this video, and a saved style does not keep them.';
-  }
+  const head = heading.querySelector<HTMLElement>('.thumb-sec__head')!;
+  head.dataset.tip =
+    'The thumbnail’s own name, country, avatar and place. They belong to this video, and a saved style does not keep them.';
+  const fill = playerFill({
+    key: 'thumbnail',
+    marker: ['data-thumb', 'player-fill'],
+    toast: (message) => config.toast(message),
+    choose: (chosen) => config.fillPlayer(chosen),
+  });
+  head.append(fill.button);
+  for (const node of fill.under(head)) heading.insertBefore(node, head.nextSibling);
   return heading;
 }

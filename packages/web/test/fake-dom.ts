@@ -262,7 +262,11 @@ export class FakeElement {
         stopped = true;
       },
     };
-    for (let node: FakeElement | null = this; node !== null && !stopped; node = node.parent) {
+    // The path is settled first, as in a browser: a listener may take its element off the page.
+    const path: FakeElement[] = [];
+    for (let node: FakeElement | null = this; node !== null; node = node.parent) path.push(node);
+    for (const node of path) {
+      if (stopped) break;
       for (const listener of node.listeners.get(type) ?? []) listener(event);
     }
     return cancelled;
