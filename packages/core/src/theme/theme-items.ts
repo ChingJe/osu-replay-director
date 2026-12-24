@@ -340,8 +340,7 @@ export function withThemeItem(
   if (item === undefined) throw new ThemeItemError(`There is no theme item ${String(itemOrId)}`);
   const problem = themeItemProblem(item, value);
   if (problem !== null) throw new ThemeItemError(problem);
-  const stored =
-    value !== AUTO_ITEM && 'step' in item ? onStep(value as number, item.step) : value;
+  const stored = value !== AUTO_ITEM && 'step' in item ? onStep(value as number, item.step) : value;
   const copy = copyData(theme) as ComponentTheme;
   write(copy, item.path, stored as ThemeItemValue);
   return copy;

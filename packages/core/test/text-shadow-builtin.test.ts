@@ -157,7 +157,7 @@ describe('the Text shadow row of every built-in style', () => {
       .filter((text) => !prints.has(text.text) && text.shadow !== null)
       .filter((text) => text.shadow!.colour.a > 0 && (text.colour.a > 0 || text.gradient))
       .sort((a, b) => b.size - a.size);
-    return Math.round(100 * (largest?.shadow!.colour.a ?? 0)) / 100;
+    return Math.round(100 * (largest?.shadow?.colour.a ?? 0)) / 100;
   }
 
   const shown = (style: StyleDefinition, theme: ComponentTheme): unknown =>

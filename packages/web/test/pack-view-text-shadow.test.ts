@@ -63,12 +63,6 @@ const CONTEXT = { measurer: MEASURER, picture: () => null, resolution: 1 };
 const WHITE = { kind: 'colour', r: 255, g: 255, b: 255, a: 1 } as const;
 const RED = { kind: 'colour', r: 255, g: 0, b: 0, a: 1 } as const;
 const BLUE = { kind: 'colour', r: 0, g: 0, b: 255, a: 0.5 } as const;
-const SHADOW = {
-  x: 0,
-  y: 2,
-  blur: 6,
-  colour: { kind: 'colour', r: 0, g: 0, b: 0, a: 0.7 },
-} as const;
 
 function textFrame(change: Partial<TextFrame> = {}): TextFrame {
   return {

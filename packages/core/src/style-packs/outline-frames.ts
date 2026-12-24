@@ -86,7 +86,8 @@ function momentsOf(manifest: Readonly<StylePackManifest>): Moment[] {
 }
 
 /** Whether the letters of `node` themselves show, a gradient's stops having their own opacity. */
-const areSeen = ({ colour, gradient }: TextFrame): boolean => colour.a > 0 || gradient !== undefined;
+const areSeen = ({ colour, gradient }: TextFrame): boolean =>
+  colour.a > 0 || gradient !== undefined;
 
 function collect(nodes: readonly FrameNode[], into: DrawnText[]): void {
   for (const node of nodes) {
