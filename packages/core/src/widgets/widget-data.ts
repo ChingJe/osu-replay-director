@@ -202,7 +202,7 @@ export interface LiveValues {
 export interface LeaderboardRow {
   /**
    * 1-based, after the player's live row is placed. null for the live row when its place is not
-   * known: it is below every score the website gave and more scores may rank above it.
+   * known: it is below every score the website gave and more scores may rank above it, or `alone`.
    */
   rank: number | null;
   username: string;
@@ -238,6 +238,8 @@ export interface LeaderboardRow {
   grade: ReplayGrade;
   /** The live row of the play being shown. */
   live: boolean;
+  /** The live row where there is no board and no other row: no unseen score is above it. Absent: it is not. */
+  alone?: true;
   /** What names the row inside its board; the live row has none. */
   id?: RowId;
   /**

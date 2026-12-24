@@ -22,6 +22,9 @@ import type { CompiledFollow } from './program.ts';
 import type { EvalScope } from './scope.ts';
 import type { Item, Value } from './values.ts';
 
+/** Marks the item of a row that is `alone`. A symbol, so that no expression of a style can read it. */
+export const ALONE = Symbol('leaderboard row alone');
+
 /** The options of a follow, as the pack's parameters give them for one element. */
 export interface FollowOptions {
   /** The window's height, in rows. */
@@ -141,7 +144,10 @@ export function followFrame(
   const live = items[liveIndex]!;
   const count = items.length - 1;
   const { rows: n } = options;
-  const { place: P, unknown: U } = placeOf(items, liveIndex, count, options, play, time);
+  const alone = (live as { [ALONE]?: true })[ALONE] === true;
+  const { place: P, unknown } = placeOf(items, liveIndex, count, options, play, time);
+  // A row that is alone has no place, and yet nothing is above it that a break would stand for.
+  const U = alone ? 0 : unknown;
   const total = count + 1 + U;
   const length = P + U;
   const scroll = clamp(length - anchorRow(options.anchor, n), 0, Math.max(0, total - n));
@@ -166,7 +172,7 @@ export function followFrame(
       fade: clamp(n - slot, 0, 1) * smoothstep(0.4, 1, Math.abs(slot - liveSlot)),
     });
   }
-  const rank = rankOfPlace(Math.round(P), U < 0.5);
+  const rank = rankOfPlace(Math.round(P), unknown < 0.5);
   rows.push({
     ...live,
     rank,

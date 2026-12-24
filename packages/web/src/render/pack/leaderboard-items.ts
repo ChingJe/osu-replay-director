@@ -1,6 +1,7 @@
 /** The rows of a leaderboard as the items of `leaderboard.rows`. */
 
 import {
+  ALONE,
   acronymsInWrittenOrder,
   colourOfHex,
   formatAccuracy,
@@ -127,9 +128,9 @@ export function websitePlayerOf(row: Readonly<LeaderboardRow>, play: PlayPlayer)
 
 /**
  * The rows of a leaderboard as the items of `leaderboard.rows`, at most `leaderboardRows` of
- * them. The play's own row (`live`) and the other rows of the same player (`isRowOfPlayer`) show the name and the picture `player` gives, the leaderboard
- * clip's own values for the player, unless the clip typed a name or picture for that row; the other
- * rows are the website's, with what the clip typed for them.
+ * them. The rows of the play's player (`isRowOfPlayer`) show the name and the picture `player`
+ * gives, the leaderboard clip's own values for the player, unless the clip typed a name or picture
+ * for that row; the other rows are the website's, with what the clip typed for them.
  */
 export function leaderboardRowItems(
   rows: readonly LeaderboardRow[],
@@ -180,6 +181,7 @@ export function leaderboardRowItems(
     };
     // The play's own row has no id: it is not one of the rows that are picked.
     if (row.id !== undefined) (made as { [ROW_ID]?: RowId })[ROW_ID] = row.id;
+    if (row.alone === true) (made as { [ALONE]?: true })[ALONE] = true;
     return made;
   });
 }
