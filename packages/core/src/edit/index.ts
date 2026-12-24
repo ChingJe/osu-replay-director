@@ -9,6 +9,7 @@ export type * from './audio-schedule.ts';
 export type * from './rules.ts';
 export type * from './ops/timeline-edit.ts';
 export { applyEdit } from './ops/apply-edit.ts';
+export { clipsPushedByTrim } from './ops/trim-plan.ts';
 export { lockedPastEnd, videoEndsRefusal } from './ops/video-ends.ts';
 export type { VideoEnd } from './ops/video-ends.ts';
 export { holdsPlay, openedOnPlay, resultsOverPlay } from './ops/vertical-ends.ts';

@@ -12,4 +12,6 @@ export interface Outcome {
   notes?: PlaceNotes;
   /** A speed change left a clip shorter than asked (a clip or the file's end is in the way). */
   cutShort?: true;
+  /** Why a trim of several clips went less far than asked: what the first of them met. */
+  stopped?: string;
 }

@@ -134,6 +134,11 @@ export type TimelineEdit =
    * outward into a clip that touches pushes what follows it.
    */
   | { op: 'trim'; clips: string[]; edge: 'start' | 'end'; to: number; alone: boolean }
+  /**
+   * Trim the `edge` of every listed clip by one length: the first one's goes to `to`. Stops where
+   * the first of them can go no further; their linked, level clips follow.
+   */
+  | { op: 'trimTogether'; clips: string[]; edge: 'start' | 'end'; to: number }
   /** Split the clips at `at` (the razor splits the clip it hits). */
   | { op: 'split'; clips: string[]; at: number; alone: boolean }
   /**
@@ -462,5 +467,7 @@ export type EditResult =
       notes?: PlaceNotes;
       /** A speed change that left a clip shorter than asked, as the next clip or the file's end is in the way. */
       cutShort?: true;
+      /** Why a `trimTogether` went less far than asked. */
+      stopped?: string;
     }
   | { ok: false; reason: string };
