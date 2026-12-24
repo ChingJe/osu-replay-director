@@ -106,7 +106,8 @@ export async function loadPlayScenes(parts: {
   );
   if (signal.aborted) return null;
   const dataFor = sceneDataFor({ ...input, pictures });
-  return { data: dataFor(DEFAULT_BOARD_QUERY), dataFor, avatarUrl, covers: loadCoverRefs };
+  const covers = (urls: readonly string[]) => loadCoverRefs(urls, feed ?? null);
+  return { data: dataFor(DEFAULT_BOARD_QUERY), dataFor, avatarUrl, covers };
 }
 
 export interface PlayScenesCacheConfig {

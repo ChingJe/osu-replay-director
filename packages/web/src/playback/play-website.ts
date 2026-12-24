@@ -8,12 +8,14 @@ import type {
   IpcRequest,
   IpcResponse,
   IpcResult,
+  KeptWebsite,
   OrdBridge,
   OsuApiState,
   ReadTerms,
 } from '@ord/core';
 import { sameData } from '@ord/core';
 import { isApiUsable } from './api-usable.ts';
+import { keptAnswer } from './kept-website.ts';
 
 export type MissingReason =
   | 'notConfigured'
@@ -108,19 +110,44 @@ export class PlayWebsite {
   /** When its answers are waited for no longer, on `now`'s clock; null: until the website has answered. */
   private until: number | null = null;
   private barred: Promise<MissingReason | null> | null = null;
+  private source: () => KeptWebsite | undefined = () => undefined;
 
   constructor(bridge: Pick<OrdBridge, 'invoke'>, now: () => number = () => performance.now()) {
     this.bridge = bridge;
     this.now = now;
   }
 
+  /** What the project keeps comes before the website, which is not asked for any of it. */
+  keeping(source: () => KeptWebsite | undefined): void {
+    this.source = source;
+  }
+
+  /** The project's kept data; undefined where it follows the website. */
+  get kept(): KeptWebsite | undefined {
+    return this.source();
+  }
+
+  private fromKept(channel: ReadChannel, question: object): WebsiteRead<unknown> | null {
+    const kept = this.source();
+    return kept === undefined ? null : keptAnswer(kept, channel, question);
+  }
+
+  /** The kept data changed: what is made of the answers is made again. */
+  keptChanged(): void {
+    for (const listener of [...this.listeners]) listener('osuApi.leaderboard');
+  }
+
   /** What is known; null while the question was not answered yet, or never asked. */
   known<C extends ReadChannel>(channel: C, question: Question<C>): WebsiteRead<Told<C>> | null {
-    const read = this.questions.get(keyOf(channel, question))?.read ?? null;
+    const read =
+      this.fromKept(channel, question) ??
+      this.questions.get(keyOf(channel, question))?.read ??
+      null;
     return read as WebsiteRead<Told<C>> | null;
   }
 
   isSettled<C extends ReadChannel>(channel: C, question: Question<C>): boolean {
+    if (this.fromKept(channel, question) !== null) return true;
     const asked = this.questions.get(keyOf(channel, question));
     if (asked === undefined || asked.read === null) return false;
     if (!hasReason(asked.read)) return true;
@@ -128,6 +155,7 @@ export class PlayWebsite {
   }
 
   isPending<C extends ReadChannel>(channel: C, question: Question<C>): boolean {
+    if (this.fromKept(channel, question) !== null) return false;
     return (this.questions.get(keyOf(channel, question))?.pending ?? null) !== null;
   }
 
@@ -179,6 +207,9 @@ export class PlayWebsite {
   forJob(withinMs: number): PlayWebsite {
     const job = new PlayWebsite(this.bridge, this.now);
     job.until = this.now() + withinMs;
+    // As it is now: a later change of the project is not the job's.
+    const kept = this.source();
+    job.keeping(() => kept);
     for (const [key, { read }] of this.questions) {
       job.questions.set(key, { read, pending: null, triedAt: Number.NEGATIVE_INFINITY });
     }

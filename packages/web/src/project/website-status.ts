@@ -129,8 +129,12 @@ export class WebsiteStatus implements WebsiteLineActions {
     });
   }
 
-  /** `hideSetup` is `Don’t show again`, which hides the neutral mark alone. */
+  /**
+   * `hideSetup` is `Don’t show again`, which hides the neutral mark alone. A project that keeps
+   * its data has no mark.
+   */
   badge(timeline: Readonly<Pick<EditTimeline, 'video'>>, hideSetup: boolean): WebsiteBadge | null {
+    if (this.config.feed()?.website?.kept !== undefined) return null;
     const badge = websiteBadge(this.videoNeeds(timeline), this.play(), Date.now());
     return hideSetup && badge?.kind === 'setup' ? null : badge;
   }

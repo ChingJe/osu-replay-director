@@ -412,7 +412,7 @@ export async function startExportPage(): Promise<void> {
       }
       const [assets, { online, local, drawsPlace, lacks }] = await Promise.all([
         refreshAssets(),
-        replayOnline(replayId, beatmap, project.timeline, played),
+        replayOnline(replayId, beatmap, project.timeline, played, project.website),
       ]);
       notes.push(...lacks);
       try {

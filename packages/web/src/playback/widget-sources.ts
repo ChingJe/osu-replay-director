@@ -19,6 +19,7 @@ import type {
   CardPlaceJudge,
   ExportBoard,
   GameEvent,
+  KeptWebsite,
   LeaderboardOrder,
   LeaderboardSource,
   LiveValues,
@@ -31,6 +32,7 @@ import type {
 } from '@ord/core';
 import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
+import { askingKept } from './kept-website.ts';
 import { watchLibraryReplays } from './library-replays.ts';
 import {
   askOnlineParts,
@@ -355,9 +357,13 @@ export class WidgetFeed {
     this.tellReads();
   }
 
-  /** `ask`, whose pictures the scenes are made again with when one was lost before. */
+  /**
+   * `ask`, which answers for the project's kept pictures itself; the scenes are made again when a
+   * picture that was lost before is had.
+   */
   noting(ask: Ask): Ask {
-    return notingLost(ask, this.lostPictures, () => this.scenesChanged());
+    const kept = askingKept(() => this.website?.kept, ask);
+    return notingLost(kept, this.lostPictures, () => this.scenesChanged());
   }
 
   private giveTopPlays(topPlays: readonly OsuScore[] | null): void {
@@ -639,6 +645,8 @@ export interface WidgetPlay {
    * cannot be.
    */
   readonly cardPlaces?: ((data: CardPlacesData) => CardPlaceJudge | undefined) | undefined;
+  /** The website's data the project keeps, as it is at each ask. */
+  readonly kept?: (() => KeptWebsite | undefined) | undefined;
 }
 
 /**
@@ -722,6 +730,7 @@ export function feedWidgets(
     const local = isMd5Hex(md5) ? { md5, playedId: play.replayId ?? null, ask } : null;
     const judgeCards = play.cardPlaces === undefined ? undefined : orUnjudged(play.cardPlaces);
     const website = new PlayWebsite(window.ord!);
+    if (play.kept !== undefined) website.keeping(play.kept);
     feed.askOf(website);
     const values = loadPlayValues(input);
     values.then(
