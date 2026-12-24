@@ -17,7 +17,7 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { openProject as openStored, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
-import { verticalStarts } from '../src/studio/versions/vertical-start.ts';
+import { verticalStart } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 import { CLIP_FILE } from '../../core/test/edit-fixtures.ts';
 import { FACTS, PLAYER_DIM, editContext, loadProject } from './project-fixtures.ts';
@@ -59,18 +59,16 @@ export function horizontal(facts: PlayFacts, preset = BUILTIN_LAYOUT_PRESETS[0]!
 export async function vertical(was: StudioProject, facts: PlayFacts, name = 'Arc Vertical') {
   const before = JSON.stringify(was);
   const preset = BUILTIN_LAYOUT_PRESETS.find((each) => each.name === name);
-  const starts = verticalStarts(
+  const start = verticalStart(
     {
       fitter,
       listSkins: async () => [],
       prefs: () => DEFAULT_PREFS,
-      read: async () => null,
       context: () => editContext(facts),
     },
     preset?.id.replace(/-vertical$/, '') ?? null,
   );
-  const start = starts.find((each) => each.name === name);
-  if (start === undefined) throw new Error(`no start called ${name}`);
+  if (start.name !== name) throw new Error(`no start called ${name}`);
   await start.prepare(was);
   const { project } = start.make(was)!;
   expect(JSON.stringify(was)).toBe(before);

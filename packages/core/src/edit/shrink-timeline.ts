@@ -12,21 +12,12 @@ import { cardClipsOf } from './card-look.ts';
 import type { EditTimeline, SceneClip, VideoClip, VideoTrack } from './edit-timeline.ts';
 import { timelineEnd } from './clips.ts';
 import { restingTransform, videoTrack } from './element-tracks.ts';
-import { shapeOf } from './frame-shape.ts';
 import { takenIds } from './ids.ts';
 import { withoutClips } from './links.ts';
 import { EDIT_LIMITS } from './limits.ts';
 import { backgroundClip } from './media-clips.ts';
-import { timelineStructure } from './preset-tracks.ts';
 import { BACKDROP_TRACK, SHRUNK_FRAME, isShrunkFrame } from './shrink-frame.ts';
-import {
-  ADDED_TEXT_TRACKS,
-  addedTextClipId,
-  addedTexts,
-  isAddedText,
-  seenClips,
-  textsBeside,
-} from './shrink-tracks.ts';
+import { ADDED_TEXT_TRACKS, isAddedText } from './shrink-tracks.ts';
 import {
   inVerticalStyle,
   shrunkCard,
@@ -35,7 +26,6 @@ import {
   shrunkPlay,
 } from './shrink-transform.ts';
 import type { ShrinkContext } from './shrink-transform.ts';
-import { STRUCTURE_IDS } from './structure-tracks.ts';
 
 const BACKDROP_CLIP = `${BACKDROP_TRACK}-picture`;
 const BACKDROP_LOOK = Object.freeze({ dim: 0.45, blur: 40, colour: '#0c1220' });
@@ -149,65 +139,59 @@ export function withoutHorizontalPicture(
   return result;
 }
 
-function shrunkCardClip(card: Readonly<SceneClip>, context: ShrinkContext): SceneClip {
-  const transform = shrunkCard(card.transform);
+function verticalCardClip(card: Readonly<SceneClip>, context: ShrinkContext): SceneClip {
   const copy = inVerticalStyle(card, context.styles);
-  if (copy.styleId === card.styleId) return { ...copy, transform };
-  // A vertical card fills the frame, so the crop is still of the whole card.
-  copy.transform.position = transform.position;
+  copy.transform.position = shrunkCard(card.transform).position;
+  // One with no vertical style takes that of the layout preset, which is laid out for the whole frame.
+  if (copy.styleId === card.styleId) copy.transform.rect = null;
   return copy;
 }
 
-function shrunkClip(clip: Readonly<VideoClip>, context: ShrinkContext): VideoClip {
+function verticalClip(
+  clip: Readonly<VideoClip>,
+  context: ShrinkContext,
+  beatmapVideo: boolean,
+): VideoClip {
   switch (clip.kind) {
-    case 'element':
-      return shrunkElement(clip, context);
+    case 'element': {
+      const small = shrunkElement(clip, context);
+      if (beatmapVideo && isShrunkFrame(small.transform.rect)) {
+        small.transform.rect = { ...REFERENCE_FRAMES.vertical };
+      }
+      return small;
+    }
     case 'scene':
-      return shrunkCardClip(clip, context);
+      return verticalCardClip(clip, context);
     case 'playfield':
-    case 'fail':
       return { ...clip, transform: shrunkPlay(clip.transform, context.playfield) };
+    case 'fail': {
+      const small = shrunkPlay(clip.transform, context.playfield);
+      const rested = sameData(small, shrunkPlay(restingTransform(), context.playfield));
+      return rested ? clip : { ...clip, transform: small };
+    }
     case 'background':
-    case 'storyboard':
-      return { ...clip, transform: shrunkPicture(clip.transform) };
+    case 'storyboard': {
+      const small = shrunkPicture(clip.transform);
+      if (isShrunkFrame(small.rect)) small.rect = null;
+      return { ...clip, transform: small };
+    }
   }
 }
 
-/** `at`, or the place over the group whose tracks are on both sides of it. */
-function overGroup(tracks: readonly VideoTrack[], at: number): number {
-  const group = tracks[at]?.group ?? null;
-  if (at === 0 || group === null || tracks[at - 1]!.group !== group) return at;
-  return tracks.findLastIndex((track) => track.group === group) + 1;
-}
-
-function addTexts(timeline: EditTimeline, context: ShrinkContext): void {
-  const { gameplay } = timelineStructure(timeline);
-  if (gameplay === null) return;
-  const end = Math.min(gameplay.end, timelineEnd(timeline));
-  if (end <= gameplay.start) return;
-  const elements = timeline.video.flatMap(({ clips }) => clips).filter((c) => c.kind === 'element');
-  const seen = timeline.video.flatMap(seenClips).filter((c) => c.kind === 'element');
-  const tracks = addedTexts(textsBeside(seen, context), elements[0]?.theme).map(({ track, clip }) =>
-    videoTrack(track.id, track.name, [
-      { ...clip, start: gameplay.start, duration: end - gameplay.start },
-    ]),
-  );
-  const taken = takenIds(timeline);
-  if (tracks.some((track) => taken.has(track.id) || taken.has(addedTextClipId(track.id)))) return;
-  if (timeline.video.length + tracks.length > EDIT_LIMITS.videoTracks) return;
-  const place = (id: string): number => timeline.video.findIndex((track) => track.id === id);
-  const at = Math.max(place(STRUCTURE_IDS.cards), place(STRUCTURE_IDS.playfield) + 1, 0);
-  timeline.video.splice(overGroup(timeline.video, at), 0, ...tracks);
-}
-
-export function shrunkTimeline(
+/**
+ * The horizontal `timeline` for a vertical video, for a layout preset to be laid on: each clip has
+ * its place in a picture 0.5625 times as large in the middle, and what filled the horizontal frame
+ * (the beatmap's picture, storyboard and video, and the failure effect) fills the vertical one.
+ */
+export function verticalTimeline(
   timeline: Readonly<EditTimeline>,
   context: ShrinkContext,
-): Readonly<EditTimeline> {
-  if (shapeOf(timeline) === 'vertical') return timeline;
+): EditTimeline {
   const result = copyData(timeline) as EditTimeline;
   result.shape = 'vertical';
-  for (const track of result.video) track.clips = track.clips.map((c) => shrunkClip(c, context));
-  addTexts(result, context);
-  return withHorizontalPicture(result, context);
+  for (const track of result.video) {
+    const video = isBeatmapVideoTrack(track);
+    track.clips = track.clips.map((clip) => verticalClip(clip, context, video));
+  }
+  return result;
 }

@@ -5,7 +5,7 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import type { TimelineEdit } from '@ord/core/edit';
 import { projectFolder } from '../../../test-support/project-folder.ts';
 import {
@@ -23,7 +23,7 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import type { VerticalStart } from '../src/studio/versions/file-host.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
-import { verticalStarts } from '../src/studio/versions/vertical-start.ts';
+import { verticalStart } from '../src/studio/versions/vertical-start.ts';
 import { FACTS, LOAD_LOOK, editContext } from './project-fixtures.ts';
 import { ID_A, META, PLAY } from './project-files-fake.ts';
 
@@ -37,19 +37,18 @@ let before: (channel: string) => Promise<ApiErrorCode | null>;
 let host: ProjectHost;
 
 /** A start whose reading of the skins waits for `gate`. */
-function shrink(gate: Promise<void> = Promise.resolve()): VerticalStart {
+function usual(gate: Promise<void> = Promise.resolve()): VerticalStart {
   const load = () => Promise.reject(new Error('no skin'));
-  const [start] = verticalStarts(
+  const start = verticalStart(
     {
       fitter: new PresetFitter(new SkinBoxes(load), currentStyles),
       listSkins: async () => [],
       prefs: () => DEFAULT_PREFS,
-      read: async () => null,
       context: () => editContext(),
     },
     null,
   );
-  return { ...start!, prepare: (project) => gate.then(() => start!.prepare(project)) };
+  return { ...start, prepare: (project) => gate.then(() => start.prepare(project)) };
 }
 
 async function open(id?: string): Promise<ProjectHost> {
@@ -103,6 +102,11 @@ const verticals = async () => (await files()).filter(({ shape }) => shape === 'v
 const edit = (layoutPresetId: string): void => {
   expect(host.state!.commit({ layoutPresetId }, 'Edit').ok).toBe(true);
 };
+const addText = (): void => {
+  expect(host.state!.edit({ op: 'addElement', type: 'text', at: 1000 }).ok).toBe(true);
+};
+const textsShown = (): number =>
+  elementClipsOf(host.state!.committed.timeline).filter(({ type }) => type === 'text').length;
 function gate(): { opened: Promise<void>; open: () => void } {
   let release!: () => void;
   const opened = new Promise<void>((resolve) => (release = resolve));
@@ -128,7 +132,7 @@ afterEach(async () => {
 describe('making a vertical version', () => {
   it('goes on in a new file, and leaves the horizontal one byte for byte as it was', async () => {
     const was = await openSaved();
-    expect(await host.file.createVertical(shrink())).toMatchObject({
+    expect(await host.file.createVertical(usual())).toMatchObject({
       name: 'Song (Vertical)',
       created: true,
       opened: true,
@@ -146,19 +150,20 @@ describe('making a vertical version', () => {
   it('writes what was changed in the horizontal one first, and takes it along', async () => {
     await openSaved();
     edit('changed');
-    await host.file.createVertical(shrink());
-    expect(host.state!.committed.layoutPresetId).toBe('changed');
+    addText();
+    await host.file.createVertical(usual());
+    expect(textsShown()).toBe(1);
     expect((await ofA()).bytes).toContain('"layoutPresetId":"changed"');
   });
 
   it('keeps no file of a draft that was not changed, and one of a draft that was', async () => {
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     expect((await files()).map(({ name }) => name)).toEqual(['Song (Vertical)']);
     host.dispose();
     await rm(path.join(folder, 'projects'), { recursive: true });
     host = await open();
     edit('changed');
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     expect((await files()).map(({ name, shape }) => [name, shape])).toEqual([
       ['Song', 'horizontal'],
       ['Song (Vertical)', 'vertical'],
@@ -169,7 +174,7 @@ describe('making a vertical version', () => {
     const was = await openSaved();
     edit('changed');
     before = async (channel) => (channel === 'projects.save' ? 'WRITE_FAILED' : null);
-    await expect(host.file.createVertical(shrink())).rejects.toThrow('Not saved');
+    await expect(host.file.createVertical(usual())).rejects.toThrow('Not saved');
     expect(host.id).toBe(ID_A);
     before = async () => null;
     expect(await verticals()).toEqual([]);
@@ -183,18 +188,18 @@ describe('making a vertical version', () => {
     async (code) => {
       const was = await openSaved();
       before = async (channel) => (channel === 'projects.save' ? code : null);
-      await expect(host.file.createVertical(shrink())).rejects.toThrow('Refused');
+      await expect(host.file.createVertical(usual())).rejects.toThrow('Refused');
       expect([host.id, host.shape]).toEqual([ID_A, 'horizontal']);
       expect((await files()).map(({ id }) => id)).toEqual([ID_A]);
       expect(await ofA()).toEqual(was);
       before = async () => null;
-      expect(await host.file.createVertical(shrink())).toMatchObject({ created: true });
+      expect(await host.file.createVertical(usual())).toMatchObject({ created: true });
     },
   );
 
   it('makes nothing when what it needs cannot be read', async () => {
     await openSaved();
-    const start = { ...shrink(), prepare: () => Promise.reject(new Error('unreadable')) };
+    const start = { ...usual(), prepare: () => Promise.reject(new Error('unreadable')) };
     await expect(host.file.createVertical(start)).rejects.toThrow('unreadable');
     expect(await verticals()).toEqual([]);
     expect(host.id).toBe(ID_A);
@@ -203,7 +208,7 @@ describe('making a vertical version', () => {
   it('makes nothing that this version could not open again', async () => {
     await openSaved();
     const start: VerticalStart = {
-      ...shrink(),
+      ...usual(),
       make: (project) => ({
         project: { ...project, timeline: { ...project.timeline, video: [{ id: 'x' }] } as never },
         notes: [],
@@ -221,13 +226,13 @@ describe('making a vertical version', () => {
       { op: 'addElement', type: 'text', at: 1167 * frame },
     ];
     for (const each of edits) expect(host.state!.edit(each).ok).toBe(true);
-    expect(await host.file.createVertical(shrink())).toMatchObject({ created: true, opened: true });
+    expect(await host.file.createVertical(usual())).toMatchObject({ created: true, opened: true });
     expect(host.shape).toBe('vertical');
   });
 
   it('reads again when the project changed while it read', async () => {
     await openSaved();
-    const start = shrink();
+    const start = usual();
     let changed = false;
     const prepare = vi.fn(start.prepare);
     const made = await host.file.createVertical({
@@ -237,11 +242,12 @@ describe('making a vertical version', () => {
         if (changed) return start.make(project);
         changed = true;
         edit('meanwhile');
+        addText();
         return null;
       },
     });
     expect(made).toMatchObject({ created: true, opened: true });
-    expect(host.state!.committed.layoutPresetId).toBe('meanwhile');
+    expect(textsShown()).toBe(1);
     expect(prepare.mock.calls.map(([project]) => project.layoutPresetId).at(-1)).toBe('meanwhile');
     expect(prepare).toHaveBeenCalledTimes(2);
     expect((await ofA()).bytes).toContain('"meanwhile"');
@@ -252,7 +258,7 @@ describe('making a vertical version', () => {
     before = async (channel) => (channel === 'projects.get' ? 'INTERNAL' : null);
     const why = describeError(new IpcCallError('INTERNAL', 'Refused'));
     expect(why).not.toBe('Refused');
-    await expect(host.file.createVertical(shrink())).rejects.toThrow(
+    await expect(host.file.createVertical(usual())).rejects.toThrow(
       `Created “Song (Vertical)”, but it could not be opened: ${why}`,
     );
     expect(host.id).toBe(ID_A);
@@ -263,7 +269,7 @@ describe('making a vertical version', () => {
 describe('asking more than once', () => {
   it('makes one vertical version, however often it is asked for', async () => {
     await openSaved();
-    const made = await Promise.all([1, 2, 3].map(() => host.file.createVertical(shrink())));
+    const made = await Promise.all([1, 2, 3].map(() => host.file.createVertical(usual())));
     expect(made.filter((each) => each?.opened)).toHaveLength(1);
     expect(await verticals()).toHaveLength(1);
     expect(host.shape).toBe('vertical');
@@ -277,9 +283,9 @@ describe('asking more than once', () => {
       if (channel === 'projects.save' && ++saves === 1) await opened;
       return null;
     };
-    const first = host.file.createVertical(shrink());
+    const first = host.file.createVertical(usual());
     await vi.waitFor(() => expect(saves).toBe(1));
-    const second = host.file.createVertical(shrink());
+    const second = host.file.createVertical(usual());
     release();
     expect(await first).toMatchObject({ created: true, opened: false });
     expect(await second).toMatchObject({ created: false, opened: true });
@@ -291,7 +297,7 @@ describe('asking more than once', () => {
   it('makes nothing when the horizontal side is pressed before it is made', async () => {
     await openSaved();
     const { opened, open: release } = gate();
-    const making = host.file.createVertical(shrink(opened));
+    const making = host.file.createVertical(usual(opened));
     host.file.stay();
     release();
     expect(await making).toBeNull();
@@ -313,7 +319,7 @@ describe('asking more than once', () => {
         return null;
       };
       const written = when === 'while it is written';
-      const making = host.file.createVertical(shrink(written ? undefined : opened));
+      const making = host.file.createVertical(usual(written ? undefined : opened));
       if (written) await vi.waitFor(() => expect(saving).toBe(true));
       host.dispose();
       const settled = settleProjects();
@@ -339,7 +345,7 @@ describe('asking more than once', () => {
       await openSaved();
       const { opened, open: release } = gate();
       let reached = false;
-      const start = shrink();
+      const start = usual();
       const wait = (): Promise<void> => {
         reached = true;
         return opened;
@@ -369,7 +375,7 @@ describe('asking more than once', () => {
   ])('makes nothing when the project is %s meanwhile', async (_, act) => {
     await openSaved();
     const { opened, open: release } = gate();
-    const making = host.file.createVertical(shrink(opened));
+    const making = host.file.createVertical(usual(opened));
     await act();
     release();
     expect(await making).toBeNull();
@@ -385,7 +391,7 @@ describe('asking more than once', () => {
       }
       return null;
     };
-    await expect(host.file.createVertical(shrink())).rejects.toThrow('Finish what is being');
+    await expect(host.file.createVertical(usual())).rejects.toThrow('Finish what is being');
     expect(await verticals()).toEqual([]);
     host.state!.cancel();
   });
@@ -393,7 +399,7 @@ describe('asking more than once', () => {
   it('is refused while something is dragged', async () => {
     await openSaved();
     host.state!.preview({ skipIntro: !host.state!.committed.skipIntro });
-    await expect(host.file.createVertical(shrink())).rejects.toThrow('Finish what is being');
+    await expect(host.file.createVertical(usual())).rejects.toThrow('Finish what is being');
     expect(await verticals()).toEqual([]);
     host.state!.cancel();
   });
@@ -402,7 +408,7 @@ describe('asking more than once', () => {
 describe('the versions of both shapes', () => {
   it('are gone between without a write to either, each with its own history', async () => {
     const was = await openSaved();
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     const id = host.id!;
     const tall = await readFile(fileOf(id), 'utf8');
     await host.file.switchTo(ID_A);
@@ -417,7 +423,7 @@ describe('the versions of both shapes', () => {
 
   it('are listed as the open one is, whatever its first line says', async () => {
     await openSaved();
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     const id = host.id!;
     const shapes = async () =>
       new Map((await host.file.versions()).map((each) => [each.id, each.shape]));
@@ -438,7 +444,7 @@ describe('the versions of both shapes', () => {
 
   it('open with the horizontal one from the library, and the vertical one only alone', async () => {
     await openSaved();
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     const id = host.id!;
     edit('newest');
     await flushProjects();
@@ -475,7 +481,7 @@ describe('going back to a horizontal version the play does not have', () => {
 
   it('starts one as the first opening of the play does, and writes nothing until it is edited', async () => {
     const first = JSON.stringify(host.state!.committed);
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     const tall = host.id!;
     const was = await readFile(fileOf(tall), 'utf8');
     expect(await host.file.startHorizontal()).toBe(true);
@@ -502,12 +508,12 @@ describe('going back to a horizontal version the play does not have', () => {
   });
 
   it('leaves one vertical file however often it is gone between and opened again', async () => {
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     const tall = host.id!;
     for (let round = 0; round < 3; round++) {
       expect(await host.file.startHorizontal()).toBe(true);
       await load();
-      expect(await host.file.createVertical(shrink())).toMatchObject({ created: false });
+      expect(await host.file.createVertical(usual())).toMatchObject({ created: false });
       expect(host.id).toBe(tall);
       host.dispose();
       await flushProjects();
@@ -519,7 +525,7 @@ describe('going back to a horizontal version the play does not have', () => {
   });
 
   it('writes the edits that wait first, into the vertical one', async () => {
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     const tall = host.id!;
     edit('tall edit');
     expect(await host.file.startHorizontal()).toBe(true);
@@ -529,7 +535,7 @@ describe('going back to a horizontal version the play does not have', () => {
   });
 
   it('stays in the vertical one while its edits cannot be written', async () => {
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     const tall = host.id!;
     edit('tall edit');
     before = async (channel) => (channel === 'projects.save' ? 'WRITE_FAILED' : null);
@@ -542,7 +548,7 @@ describe('going back to a horizontal version the play does not have', () => {
   });
 
   it('is given up when something else is asked meanwhile, and refused during a drag', async () => {
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     const tall = host.id!;
     const starting = host.file.startHorizontal();
     host.file.stay();
@@ -554,7 +560,7 @@ describe('going back to a horizontal version the play does not have', () => {
   });
 
   it('follows no style folder of the vertical one, before it has a file or after', async () => {
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     const invoke = vi.spyOn(window.ord!, 'invoke');
     const followed = () =>
       invoke.mock.calls.flatMap(([channel, request]) =>
@@ -571,7 +577,7 @@ describe('going back to a horizontal version the play does not have', () => {
   });
 
   it('takes nothing more from the project it left', async () => {
-    await host.file.createVertical(shrink());
+    await host.file.createVertical(usual());
     const tall = host.id!;
     const left = host.state!;
     const late = new LaterEdit(left);

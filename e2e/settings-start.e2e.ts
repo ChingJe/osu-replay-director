@@ -533,22 +533,17 @@ describe('the mark of the layout preset new projects start from, in the Layouts 
 
 describe('the layout preset new vertical versions start from', () => {
   const VERTICAL_MARK = '[data-layout-preset] .studio-layout-preset__start';
-  const CHOICE = '.menu.is-open [data-item="vertical-start"]';
-  const SHRINK = 'Shrink this layout';
   const NAME = 'Tall sample';
   const SIDE = '[data-studio="shape"] [data-shape="vertical"]';
 
-  async function offered(): Promise<string[]> {
+  /** Makes the vertical version with 9:16, and gives what the message says of it. */
+  async function makeVertical(): Promise<string> {
     await page.click(SIDE);
-    await page.waitForSelector(CHOICE);
-    return page.locator(CHOICE).allTextContents();
-  }
-
-  async function makeFromFirst(): Promise<void> {
-    await page.locator(CHOICE).first().click();
     await page.waitForSelector(`${SIDE}[aria-pressed="true"]`, { timeout: 60_000 });
     await page.waitForSelector('[data-studio="shape"]:not([aria-busy])');
     await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
+    const made = page.locator('.toast:has-text("The 16:9 version is unchanged.")');
+    return (await made.textContent()) ?? '';
   }
 
   const verticalMarks = (): Promise<(string | null)[]> =>
@@ -567,8 +562,7 @@ describe('the layout preset new vertical versions start from', () => {
     const before = await shownStart(page);
     await closeSettings(page);
     await openStudio('Seven');
-    expect(await offered()).toEqual(['Arc Vertical', SHRINK]);
-    await makeFromFirst();
+    expect(await makeVertical()).toContain('from “Arc Vertical”.');
     expect(await verticalMarks()).toEqual([]);
     await page.click('[data-studio="save-layout-preset"]');
     await page.waitForSelector(`${SAVE}[open]`);
@@ -591,11 +585,10 @@ describe('the layout preset new vertical versions start from', () => {
     await closeSettings(page);
   }, 180_000);
 
-  it('is the first choice of the next 9:16, and what that version is made of', async () => {
+  it('is what the next 9:16 makes its version of', async () => {
     await openStudio('Eight');
-    expect(await offered()).toEqual([NAME, SHRINK]);
+    expect(await makeVertical()).toContain(`from “${NAME}”.`);
     await saveShot(page, 'vertical-start-own');
-    await makeFromFirst();
     const saved = await savedProjectWhen(
       page,
       ({ project }) => project.timeline.shape === 'vertical',
@@ -603,12 +596,12 @@ describe('the layout preset new vertical versions start from', () => {
     expect(saved.project.layoutPresetId).toBe(`layoutPreset:${tall.id}`);
   }, 180_000);
 
-  it('is said to be gone once it was deleted, and the look of the project is offered', async () => {
+  it('is said to be gone once it was deleted, and the look of the project is used', async () => {
     await openStudio('Nine');
     await invoke(page, 'layoutPresets.delete', { id: tall.id });
-    expect(await offered()).toEqual(['Arc Vertical', SHRINK]);
-    await page.waitForSelector(`.toast:has-text("‘${NAME}’ is not available")`);
-    await page.keyboard.press('Escape');
+    const said = await makeVertical();
+    expect(said).toContain('from “Arc Vertical”.');
+    expect(said).toContain(`‘${NAME}’ is not available`);
     await openSettings(page, 'playback');
     await untilValue(
       () => shownStart(page, VERTICAL_START_ROW),
@@ -622,8 +615,7 @@ describe('the layout preset new vertical versions start from', () => {
     const modified = '[data-studio="modified"]';
     await openStudio('Ten');
     await clickRow('builtin:visor', 'Visor');
-    await offered();
-    await makeFromFirst();
+    await makeVertical();
     const saved = await savedProjectWhen(
       page,
       ({ project }) => project.timeline.shape === 'vertical',

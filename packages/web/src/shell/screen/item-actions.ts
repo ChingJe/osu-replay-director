@@ -58,7 +58,7 @@ export class ItemActions {
     };
     const id = this.options.verticalVersion(replay);
     const vertical: DropdownItem = {
-      label: id === null ? 'Make vertical version…' : 'Open vertical version',
+      label: id === null ? 'Make vertical version' : 'Open vertical version',
       icon: 'film',
       name: 'vertical-version',
       disabled: replay.difficulty === null,

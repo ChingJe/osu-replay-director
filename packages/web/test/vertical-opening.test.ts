@@ -235,7 +235,7 @@ describe('the rest of a vertical version', () => {
     expect(out).toBeCloseTo(33_050, 0);
   });
 
-  it('has the storyboard, switched off, and its sounds as they were', async () => {
+  it('has the storyboard as the horizontal one has it', async () => {
     const facts: PlayFacts = { ...PASSED, storyboard: { back: true, front: true, samples: [] } };
     const project = horizontal(facts);
     const drawn = timelineWithStoryboard({
@@ -247,8 +247,8 @@ describe('the rest of a vertical version', () => {
     const { timeline } = await vertical({ ...project, timeline: drawn.timeline }, facts);
     const boards = clipsOf(timeline).filter((clip) => clip.kind === 'storyboard');
     expect(boards.map(({ disabled, start }) => [disabled, start])).toEqual([
-      [true, 0],
-      [true, 0],
+      [false, 0],
+      [false, 0],
     ]);
     expectOpensOnPlay(timeline, facts.play.start);
   });

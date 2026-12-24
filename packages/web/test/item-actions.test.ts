@@ -93,7 +93,7 @@ describe('a replay’s menu', () => {
     });
     const item = (difficulty: object | null = {}) =>
       actions.replayMenu(replay(difficulty)).find(({ name }) => name === 'vertical-version')!;
-    expect(item().label).toBe('Make vertical version…');
+    expect(item().label).toBe('Make vertical version');
     item().run({} as MouseEvent);
     id = 'tall';
     expect(item().label).toBe('Open vertical version');

@@ -8,8 +8,8 @@ import {
   savedElementClips,
   shapeOf,
   shrunkScenes,
-  shrunkTimeline,
   shrunkTracks,
+  verticalTimeline,
   withHorizontalPicture,
   withSkinFallback,
   withSkinIds,
@@ -76,19 +76,21 @@ export class PresetFitter {
     await this.boxes.measure([...this.skinPlacedOn(timeline).values()]);
   }
 
-  /** The horizontal `timeline`, and the looks of new cards, for a vertical project; null when the skins it reads were not prepared. */
-  shrunk(
+  /**
+   * The horizontal `timeline`, and the looks of new cards, for a vertical project (see
+   * `verticalTimeline`); null when the skins it reads were not prepared.
+   */
+  vertical(
     timeline: Readonly<EditTimeline>,
     scenes: Readonly<SceneLooks>,
     skins: readonly SkinInfo[],
-  ): { timeline: EditTimeline; scenes: SceneLooks; unreadSkins: readonly string[] } | null {
+  ): { timeline: EditTimeline; scenes: SceneLooks } | null {
     const placed = this.placedBySkins(this.skinPlacedOn(timeline), skins);
     if (placed === null) return null;
-    const { context, unreadSkins } = placed;
+    const { context } = placed;
     return {
-      timeline: shrunkTimeline(timeline, context) as EditTimeline,
+      timeline: verticalTimeline(timeline, context),
       scenes: shrunkScenes(scenes, context.styles),
-      unreadSkins,
     };
   }
 

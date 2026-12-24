@@ -573,28 +573,26 @@ project that keeps it, the **Website data**, ticked to start with.
 A replay can have a horizontal (16:9) and a vertical (9:16) version, for YouTube Shorts, TikTok and
 Reels. Each is a version of its own: a change of one never changes the other.
 
-1. Choose **9:16** in the header, beside the save state. The first time, a small menu asks what the
-   vertical version starts from.
-2. Choose one of the two:
-   - The first one is the layout preset chosen in **Settings → Playback → New vertical versions start
-     from** (see [New vertical versions](/guide/layout-presets#new-vertical-versions)). With none
-     chosen it is a built-in vertical layout preset: **Block Vertical** for a project that has
-     the **Block** layout preset, and the same for the other layout presets that have a vertical
-     one. For any other (**Stable+**, **Showcase**, **No HUD**, your own, or none) it is **Arc
-     Vertical**. The [Layouts tab](/guide/layout-presets) of the new version has the other vertical
-     ones. It lays the video out for a phone. It opens on the play, with the beatmap card over its
-     first 2 seconds, and ends with the results card over the play for 5 seconds, from just after
-     the last object. After a failed play the results come once the failure effect is over. There is
-     no player card, and a storyboard is switched off: enable its clip to have it back. The opening
-     stays as it is when anything of your own is before the play, a picture or a song too, when a
-     card of the opening is on the track of the play or reaches into it, and when a track with clips
-     is locked. The end stays as it is when you moved the results card, when it is on the track of
-     the play, or when a clip of yours would lose a part of itself. Only one that runs along the
-     whole video, such as a watermark or music, is cut where the video ends now, unless its track is
-     locked.
-   - **Shrink this layout** puts the whole picture, smaller, in the middle of the frame, over a
-     blurred background, with the cards, elements, cuts and sound as they are now. A style that has a
-     vertical version is drawn in that instead.
+1. Choose **9:16** in the header, beside the save state. The first time, the vertical version is
+   made at once, from the layout preset chosen in **Settings → Playback → New vertical versions start
+   from** (see [New vertical versions](/guide/layout-presets#new-vertical-versions)). With none
+   chosen it is a built-in vertical layout preset: **Block Vertical** for a project that has
+   the **Block** layout preset, and the same for the other layout presets that have a vertical
+   one. For any other (**Stable+**, **Showcase**, **No HUD**, your own, or none) it is **Arc
+   Vertical**. A message says which one was used. The [Layouts tab](/guide/layout-presets) of the
+   new version has the other vertical ones.
+2. The version lays the video out for a phone. It opens on the play, with the beatmap card over its
+   first 2 seconds, and ends with the results card over the play for 5 seconds, from just after
+   the last object. After a failed play the results come once the failure effect is over. There is
+   no player card. A storyboard is on or off as in the horizontal version; it fills the frame, so
+   that its left and right sides are cut off, as those of the beatmap's picture and video are. Your
+   own texts, pictures and videos keep their place in a picture 0.5625 times as large, in the middle
+   of the frame. The opening stays as it is when anything of your own is before the play, a picture
+   or a song too, when a card of the opening is on the track of the play or reaches into it, and
+   when a track with clips is locked. The end stays as it is when you moved the results card, when
+   it is on the track of the play, or when a clip of yours would lose a part of itself. Only one
+   that runs along the whole video, such as a watermark or music, is cut where the video ends now,
+   unless its track is locked.
 3. The new version, named after the one it was made from with "(Vertical)" added, is open. Change it
    as you like.
 
@@ -603,6 +601,6 @@ edited last opens. When the replay has no horizontal version, for example becaus
 vertical one without changing anything first, **16:9** starts a new one, the same as when you open the
 replay for the first time. It is saved once you change it; the vertical version stays as it is.
 
-You can also start from the library: **Make vertical version…** in a
+You can also start from the library: **Make vertical version** in a
 [replay's menu](/guide/library#replays). What you change in the horizontal version later is not
 carried over to the vertical one.

@@ -20,7 +20,7 @@ import { projectMediaParamsOf } from '../src/project/new-project-media.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
-import { verticalStarts } from '../src/studio/versions/vertical-start.ts';
+import { verticalStart } from '../src/studio/versions/vertical-start.ts';
 import { scene, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { PLAYER_DIM, editContext } from './project-fixtures.ts';
 import {
@@ -37,7 +37,6 @@ const START = { dim: 0, blur: 10 };
 const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(
   (preset) => shapeOfLayoutPreset(preset) === 'vertical',
 );
-const SHRINK = 'Shrink this layout';
 
 const resultsOf = ({ timeline }: Pick<StudioProject, 'timeline'>) =>
   cardsOf(timeline, 'results')[0]!;
@@ -93,23 +92,14 @@ describe.each(PRESETS)('the results of a vertical project in $name', (preset) =>
     const wide = horizontal(PASSED);
     const dark = withResults(await vertical(wide, PASSED), { dim: 0.7, blur: 28 });
     expect(resultsOf(applied(dark)).behind).toEqual(START);
-    const small = applied(await vertical(wide, PASSED, SHRINK));
-    expect(resultsOf(small).behind).toBeUndefined();
-    const own = backgroundsOfCards(small.timeline).get(resultsOf(small).id);
-    expect(clipsOf(small.timeline).find(({ id }) => id === own)).toMatchObject(
-      usualOf(look.styleId),
-    );
   });
 
   it('start the same from Media, where no other results are followed', async () => {
     const wide = horizontal(PASSED);
-    for (const name of [preset.name, SHRINK]) {
-      const made = await vertical(wide, PASSED, name);
-      const cards = fromMedia(made, silent);
-      expect(cards.results.behind).toEqual(START);
-      expect(cards.beatmapCard.behind).toEqual(usualOf(cards.beatmapCard.styleId));
-      expect(cards.playerCard.behind).toEqual(usualOf(cards.playerCard.styleId));
-    }
+    const cards = fromMedia(await vertical(wide, PASSED, preset.name), silent);
+    expect(cards.results.behind).toEqual(START);
+    expect(cards.beatmapCard.behind).toEqual(usualOf(cards.beatmapCard.styleId));
+    expect(cards.playerCard.behind).toEqual(usualOf(cards.playerCard.styleId));
     const horizontalId = look.styleId.replace(/-vertical$/, '');
     expect(fromMedia(wide, { ...silent, styleId: horizontalId }).results.behind).toEqual(
       usualOf(horizontalId),
@@ -159,7 +149,7 @@ it('start as the installed style of a saved look says, where the look does not',
       newLayoutPreset('Tall sample', parts, '1.0.0', null),
       'vertical',
     );
-    const [start] = verticalStarts(
+    const start = verticalStart(
       {
         fitter: new PresetFitter(
           new SkinBoxes(() => Promise.reject(new Error('no skin'))),
@@ -167,14 +157,13 @@ it('start as the installed style of a saved look says, where the look does not',
         ),
         listSkins: async () => [],
         prefs: () => DEFAULT_PREFS,
-        read: async () => null,
         context: () => editContext(PASSED),
       },
       null,
       { kind: 'saved', id: 'layoutPreset:7', preset },
     );
-    await start!.prepare(wide);
-    return cardsOf(start!.make(wide)!.project.timeline, 'results').sort(
+    await start.prepare(wide);
+    return cardsOf(start.make(wide)!.project.timeline, 'results').sort(
       (a, b) => a.start - b.start,
     );
   };

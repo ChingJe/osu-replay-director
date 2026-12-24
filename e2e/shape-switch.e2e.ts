@@ -1,5 +1,5 @@
 // End-to-end check of a replay with a horizontal and a vertical version: the first press of 9:16
-// asks what to start from and makes the vertical one, later presses switch, a change of one
+// makes the vertical one, later presses switch, a change of one
 // leaves the other's file alone, and the library, the player and the command line open the
 // horizontal one however old it is, or the vertical one when there is no other. Without a
 // horizontal one, 16:9 starts a new one.
@@ -26,9 +26,7 @@ import { expectWholeBar } from './top-bar.ts';
 
 /** Closed lists stay on the page: only the open menu is meant. */
 const MENU = '.menu.is-open';
-const START = `${MENU} [data-item="vertical-start"]`;
-const SHRINK = 'Shrink this layout';
-const ARC = 'Arc Vertical';
+const MADE = '.toast:has-text("from “Arc Vertical”. The 16:9 version is unchanged.")';
 const VERTICAL_ITEM = `${MENU} [data-item="vertical-version"]`;
 /** Versions are ordered by the time of their files, in whole milliseconds. */
 const DISTINCT_TIME_MS = 30;
@@ -41,7 +39,6 @@ let firstPicture = '';
 let horizontal = '';
 let vertical = '';
 
-const start = (name: string) => page.locator(START, { hasText: name });
 const clipsOf = (timeline: EditTimeline) => timeline.video.flatMap((track) => track.clips);
 const side = (shape: 'horizontal' | 'vertical') => `[data-studio="shape"] [data-shape="${shape}"]`;
 const projectsDir = () => path.join(launched.dataDir, 'projects');
@@ -108,47 +105,17 @@ afterAll(async () => {
 });
 
 describe('a horizontal and a vertical version of a replay', () => {
-  it('asks what the first vertical version starts from, and makes it beside the other', async () => {
+  it('makes the first vertical version at once, beside the other', async () => {
     // The measured loudness is written into the file by itself, a while after an edit.
     await savedProjectWhen(page, ({ project }) => project.loudness !== null, {
       timeoutMs: 120_000,
     });
     const before = await readFile(await fileOf(horizontal));
-    for (const [width, height] of [
-      [1280, 720],
-      [1920, 1080],
-    ] as const) {
-      await page.setViewportSize({ width, height });
-      await page.click(side('vertical'));
-      await page.waitForSelector(START);
-      // Each row is its name alone.
-      expect(await page.locator(START).allTextContents()).toEqual([ARC, SHRINK]);
-      expect(await page.textContent(`${MENU} .menu__header`)).toBe(
-        'New vertical version — start from',
-      );
-      await waitForStableLayout(page, [MENU, START]);
-      const menu = await page.locator(MENU).evaluate((node) => {
-        const box = node.getBoundingClientRect();
-        const middle = box.left + box.width / 2;
-        const parts = [node, ...node.querySelectorAll<HTMLElement>('.menu__item, .menu__header')];
-        return {
-          cut: Math.max(...parts.map((part) => part.scrollWidth - part.clientWidth)),
-          low: Math.max(...parts.map((part) => part.scrollHeight - part.clientHeight)),
-          onTop: node.contains(document.elementFromPoint(middle, box.top + 3)),
-        };
-      });
-      expect(menu, `${width}`).toEqual({ cut: 0, low: 0, onTop: true });
-      await saveShot(page, `shape-switch-start-${width}`);
-      if (width === 1280) await page.keyboard.press('Escape');
-    }
-    // Closing the menu makes nothing.
-    await page.keyboard.press('Escape');
-    await page.setViewportSize({ width: 1600, height: 900 });
     expect(await verticalIds()).toEqual([]);
     await page.click(side('vertical'));
-    await start(SHRINK).click();
-    await page.waitForSelector('.toast:has-text("The 16:9 version is unchanged.")');
+    await page.waitForSelector(MADE);
     await shapeOpen('vertical');
+    expect(await page.locator(MENU).count()).toBe(0);
     const made = await verticalIds();
     expect(made).toHaveLength(1);
     vertical = made[0]!;
@@ -177,7 +144,6 @@ describe('a horizontal and a vertical version of a replay', () => {
     expect(await readFile(await fileOf(horizontal))).toEqual(horizontalFile);
     await page.click(side('horizontal'));
     await shapeOpen('horizontal');
-    expect(await page.locator(START).count()).toBe(0);
     expect((await savedProject(page)).id).toBe(horizontal);
     const verticalFile = await readFile(await fileOf(vertical));
     await addElement(page, 'text');
@@ -186,7 +152,6 @@ describe('a horizontal and a vertical version of a replay', () => {
     expect(await readFile(await fileOf(vertical))).toEqual(verticalFile);
     await page.click(side('vertical'));
     await shapeOpen('vertical');
-    expect(await page.locator(START).count()).toBe(0);
     expect((await savedProject(page)).id).toBe(vertical);
     expect(await verticalIds()).toEqual([vertical]);
   });
@@ -208,7 +173,7 @@ describe('a horizontal and a vertical version of a replay', () => {
     await leaveToLibrary(page);
   });
 
-  it('opens the vertical version from the replay’s menu, and asks there when it has none', async () => {
+  it('opens the vertical version from the replay’s menu, and makes it there when it has none', async () => {
     await verticalItemSays('Open vertical version');
     await saveShot(page, 'shape-switch-library-menu');
     await page.click(VERTICAL_ITEM);
@@ -216,11 +181,14 @@ describe('a horizontal and a vertical version of a replay', () => {
     expect((await savedProject(page)).id).toBe(vertical);
     await leaveToLibrary(page);
     await invoke(page, 'projects.delete', { id: vertical });
-    await verticalItemSays('Make vertical version…');
+    await verticalItemSays('Make vertical version');
     await page.click(VERTICAL_ITEM);
-    await page.waitForSelector(START, { timeout: 60_000 });
+    await page.waitForSelector(MADE, { timeout: 60_000 });
+    await shapeOpen('vertical');
+    const [unwanted] = await verticalIds();
+    await page.click(side('horizontal'));
     await shapeOpen('horizontal');
-    await page.keyboard.press('Escape');
+    await invoke(page, 'projects.delete', { id: unwanted! });
     // The texts of the tests before stand over the opening cards, which would then stay.
     const { timeline } = (await savedProject(page)).project;
     const texts = clipsOf(timeline).filter(
@@ -233,7 +201,6 @@ describe('a horizontal and a vertical version of a replay', () => {
     );
     expect(refused).toBeNull();
     await page.click(side('vertical'));
-    await start(ARC).click();
     await shapeOpen('vertical');
     const made = await verticalIds();
     expect(made).toHaveLength(1);

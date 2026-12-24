@@ -199,8 +199,7 @@ export { shrunkTracks } from './shrink-tracks.ts';
 export { shrunkScenes } from './shrink-transform.ts';
 export type { ShrinkContext, ShrinkableElement } from './shrink-transform.ts';
 export {
-  /** @internal Not used by another package yet. */
-  shrunkTimeline,
+  verticalTimeline,
   withHorizontalPicture,
   withoutAdded,
   withoutHorizontalPicture,

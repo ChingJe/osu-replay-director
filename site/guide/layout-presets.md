@@ -135,8 +135,8 @@ The first vertical version of a replay (see
 [Horizontal and vertical versions](/guide/studio#horizontal-and-vertical-versions)) starts from the
 layout preset shown in **Settings → Playback → New vertical versions start from**. **The look of the
 16:9 project** is the vertical form of the look the project has. The list also has the built-in
-vertical layout presets and your own vertical ones that have tracks. What you choose is the first
-choice when **9:16** asks what to start from.
+vertical layout presets and your own vertical ones that have tracks. **9:16** makes the version from
+what you chose here.
 
 One of your own gives the places, styles and colours you saved, on the cards too. The skin and
 gameplay look, the player's name and picture, the sound and the cut come from the horizontal version.
@@ -147,7 +147,7 @@ While **Follow the last applied layout preset** is on, applying a vertical layou
 project chooses it here. In a 9:16 project the **Layouts** tab marks the one chosen with an icon.
 
 When the layout preset you chose was deleted, cannot be read or is horizontal by now, the vertical form
-of the project's look is offered instead, and a notice says so.
+of the project's look is used instead, and the message says so.
 
 ### The rules a new project starts with
 

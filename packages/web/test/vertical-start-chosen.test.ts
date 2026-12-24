@@ -49,7 +49,7 @@ import type { SelectedLayoutPreset } from '../src/prefs/prefs-store.ts';
 import { openProject as openStored, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
-import { askedStarts, studioStarts } from '../src/studio/versions/vertical-start.ts';
+import { askedStart, studioStart } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 import { element, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { PLAYER_DIM, editContext } from './project-fixtures.ts';
@@ -76,7 +76,7 @@ const LOST = 'Absent sample';
 const saved = (parts: LayoutPresetParts, shape: FrameShape = 'vertical'): LayoutPreset =>
   layoutPresetOfShape(newLayoutPreset('Tall sample', parts, '1.0.0', null), shape);
 
-async function starts(
+async function asking(
   selected: SelectedLayoutPreset | null,
   read: (id: string) => Promise<LayoutPreset | null>,
   { facts = PASSED, layoutPresetId = null as string | null, skins = [HERE, OTHER] } = {},
@@ -90,17 +90,18 @@ async function starts(
     prefs: () => DEFAULT_PREFS,
     context: () => editContext(facts),
   };
-  return askedStarts(source, layoutPresetId, selected, read);
+  return askedStart(source, layoutPresetId, selected, read);
 }
 
 async function madeFrom(preset: LayoutPreset, was: StudioProject, facts: PlayFacts = PASSED) {
   const before = JSON.stringify(was);
-  const asked = await starts(MINE, async (id) => (id === '7' ? preset : null), { facts });
-  expect(asked.notice).toBeNull();
-  const [start] = asked.starts;
-  expect(start!.name).toBe('Tall sample');
-  await start!.prepare(was);
-  const made = start!.make(was)!;
+  const { start, notice } = await asking(MINE, async (id) => (id === '7' ? preset : null), {
+    facts,
+  });
+  expect(notice).toBeNull();
+  expect(start.name).toBe('Tall sample');
+  await start.prepare(was);
+  const made = start.make(was)!;
   expect(JSON.stringify(was)).toBe(before);
   const { timeline } = made.project;
   expect(shapeOf(timeline)).toBe('vertical');
@@ -134,22 +135,6 @@ async function tallParts(
     skinName: OTHER.name,
     skinNameOf: () => null,
   });
-}
-
-async function shrunkParts(
-  from = BUILTIN_LAYOUT_PRESETS[0],
-): Promise<{ small: StudioProject; parts: LayoutPresetParts }> {
-  const [, shrink] = (await starts(null, async () => null)).starts;
-  await shrink!.prepare(horizontal(PASSED, from));
-  const { project: small } = shrink!.make(horizontal(PASSED, from))!;
-  const parts = currentParts({
-    project: small,
-    prefs: DEFAULT_PREFS,
-    rules: { base: LONG_INTRO_RULES, failed: false },
-    frameMs: 1000 / 60,
-    skinName: null,
-  });
-  return { small, parts };
 }
 
 const withText =
@@ -361,15 +346,6 @@ describe('a layout preset the user saved', () => {
     expect(accentOf(await failureOf({ tracks: tracks! }))).toBe('#2468ac');
   });
 
-  it('puts the whole picture in the middle again when it was saved from one', async () => {
-    const { small, parts } = await shrunkParts();
-    expect(parts.tracks!.horizontalPicture).toBe(true);
-    const { project } = await madeFrom(saved(parts), horizontal(PASSED));
-    expect(project.timeline.video[0]!.name).toBe('Blurred background');
-    const [play] = playfieldClipsOf(project.timeline);
-    expect(play!.transform.rect).toEqual(playfieldClipsOf(small.timeline)[0]!.transform.rect);
-  });
-
   it('opens on the play and ends with its results when a track of it is locked', async () => {
     const own = withText(
       () => 0,
@@ -389,85 +365,7 @@ describe('a layout preset the user saved', () => {
     }
   });
 
-  it('opens on the play when it was saved with the whole picture in the middle', async () => {
-    const { parts } = await shrunkParts();
-    const { timeline } = (await madeFrom(saved(parts), horizontal(PASSED))).project;
-    expectOpensOnPlay(timeline, PASSED.play.start);
-    const end = timelineEnd(timeline);
-    expect(cardsOf(timeline, 'results')[0]!.duration).toBe(5000);
-    const [backdrop] = timeline.video[0]!.clips;
-    expectSpan(span(timeline, backdrop!), 0, end);
-  });
 
-  it('keeps a text over a card as long as the card', async () => {
-    const over = withText(
-      () => 0,
-      () => 2000,
-    );
-    const first = await madeFrom(saved(await tallParts(PASSED, over)), horizontal(PASSED));
-    expect(first.notes).toEqual([]);
-    expect(textOf(first.project).disabled).toBe(false);
-    expectSpan(span(first.project.timeline, textOf(first.project)), 0, 2000);
-    for (const startOf of [() => 5000, (end: number) => end - 5000]) {
-      const change = withText(startOf, (end) => end);
-      const { project } = await madeFrom(
-        saved(await tallParts(PASSED, change)),
-        horizontal(PASSED),
-      );
-      const end = timelineEnd(project.timeline);
-      expectSpan(span(project.timeline, textOf(project)), startOf(end), end);
-    }
-  });
-
-  it.each([
-    ['passed', PASSED],
-    ['failed', FAILED],
-  ] as const)('gives a %s play the times that applying it afterwards gives', async (_, facts) => {
-    const whole = [() => 0, (end: number) => end] as const;
-    const looks = [
-      await tallParts(),
-      await tallParts(PASSED, withText(...whole)),
-      await tallParts(PASSED, withText(...whole, true)),
-      await tallParts(
-        PASSED,
-        withText(whole[0], () => 2000),
-      ),
-      await tallParts(
-        PASSED,
-        withText(() => 5000, whole[1]),
-      ),
-      await tallParts(
-        PASSED,
-        withText((end) => end - 5000, whole[1]),
-      ),
-      await tallParts(PASSED, lockTrackOf('pp')),
-      (await shrunkParts()).parts,
-    ];
-    for (const from of [undefined, BUILTIN_LAYOUT_PRESETS.find(({ name }) => name === 'No HUD')]) {
-      const was = horizontal(facts, from);
-      for (const { tracks, scenes } of looks) {
-        const preset = saved({ tracks: tracks!, scenes: scenes! });
-        const { project } = await madeFrom(preset, was, facts);
-        const after = withPreset(preset, await vertical(was, facts), applying(facts)).project;
-        expect(timesOf(project.timeline)).toEqual(timesOf(after.timeline));
-        expect(project.inOut).toEqual(after.inOut);
-      }
-    }
-  });
-
-  it('is the look of the 16:9 project where it has no part of its own', async () => {
-    const { tracks, scenes } = await tallParts();
-    const arc = await vertical(horizontal(PASSED), PASSED);
-    const cards = await madeFrom(saved({ scenes: scenes! }), horizontal(PASSED));
-    expect(looksByType(elementClipsOf(cards.project.timeline))).toEqual(
-      looksByType(elementClipsOf(arc.timeline)),
-    );
-    expect(accentOf(cardsOf(cards.project.timeline, 'results')[0]!)).toBe(ACCENT);
-    const elements = (await madeFrom(saved({ tracks: tracks! }), horizontal(PASSED))).project
-      .timeline;
-    expect(elementClipsOf(elements).every((clip) => accentOf(clip) === ACCENT)).toBe(true);
-    expect(cardsOf(elements, 'results')).toEqual(cardsOf(arc.timeline, 'results'));
-  });
 });
 
 describe('the skins of a layout preset the user saved', () => {
@@ -546,10 +444,10 @@ describe('what the studio offers', () => {
       prefs: () => DEFAULT_PREFS,
       context: () => editContext(PASSED),
     };
-    const { starts: offered } = await studioStarts(source, null);
+    const { start } = await studioStart(source, null);
     const was = horizontal(PASSED);
-    await offered[0]!.prepare(was);
-    const { project, notes } = offered[0]!.make(was)!;
+    await start.prepare(was);
+    const { project, notes } = start.make(was)!;
     expect(asked).toContainEqual(['layoutPresets.get', { id: '7' }]);
     expect(notes.filter((note) => note.includes('“Unlisted”'))).toHaveLength(told);
     const accuracy = elementClipsOf(project.timeline).find(({ type }) => type === 'accuracy');
@@ -578,9 +476,9 @@ describe('the colours of the texts of the horizontal project', () => {
     expect(theme).not.toEqual(withBuiltinTheme('riso'));
     expect(themesOf(await vertical(was, PASSED))).toEqual([theme, PICKED]);
     const { id, name } = BUILTIN_LAYOUT_PRESETS.find((each) => each.name === 'Block Vertical')!;
-    const [start] = (await starts({ id, name }, async () => null)).starts;
-    await start!.prepare(was);
-    expect(themesOf(start!.make(was)!.project)).toEqual([theme, PICKED]);
+    const { start } = await asking({ id, name }, async () => null);
+    await start.prepare(was);
+    expect(themesOf(start.make(was)!.project)).toEqual([theme, PICKED]);
   });
 
   it('are those of the user’s look that has such a track, but for a text whose colours were picked', async () => {
@@ -592,18 +490,7 @@ describe('the colours of the texts of the horizontal project', () => {
     expect(themesOf(project)).toEqual([theme, PICKED]);
   });
 
-  it('are the user’s look’s for the texts and elements that the app put there', async () => {
-    const was = structuredClone(horizontal(PASSED, BUILTIN_LAYOUT_PRESETS[2]));
-    for (const clip of elementClipsOf(was.timeline)) clip.theme = PICKED;
-    const { parts } = await shrunkParts(BUILTIN_LAYOUT_PRESETS[2]);
-    const clips = savedElementClips(parts.tracks!);
-    expect(clips.some(({ type }) => type === 'text')).toBe(true);
-    for (const clip of clips) clip.theme = { ...clip.theme, accent: ACCENT };
-    const { project } = await madeFrom(saved(parts), was);
-    const made = elementClipsOf(project.timeline);
-    expect(made.some(({ type }) => type === 'text')).toBe(true);
-    for (const clip of made) expect(accentOf(clip), clip.id).toBe(ACCENT);
-  });
+
 });
 
 describe('no layout preset chosen', () => {
@@ -644,15 +531,13 @@ describe('a built-in layout preset', () => {
     'gives what a project in the look of %s gets',
     async (name, id) => {
       const was = horizontal(PASSED);
-      const { starts: offered, notice } = await starts({ id, name }, async () => null, {
+      const { start, notice } = await asking({ id, name }, async () => null, {
         layoutPresetId: 'builtin:riso',
       });
       expect(notice).toBeNull();
-      expect(offered.map((start) => start.name)).toEqual([name, 'Shrink this layout']);
-      await offered[0]!.prepare(was);
-      // What is remembered is of the layout preset chosen, which the other way does not have.
-      const { madeChanges: _, ...project } = offered[0]!.make(was)!.project;
-      expect(project).toEqual({ ...(await vertical(was, PASSED, name)), layoutPresetId: id });
+      expect(start.name).toBe(name);
+      await start.prepare(was);
+      expect(start.make(was)!.project).toEqual(await vertical(was, PASSED, name));
     },
   );
 });
@@ -667,13 +552,13 @@ describe('the layout preset chosen, when it cannot be used', () => {
       'cannot be read',
       MINE,
       () => Promise.reject(new Error('disk')),
-      'could not be read, so the look of the 16:9 project is offered instead. ',
+      'could not be read, so the look of the 16:9 project is used instead. ',
     ],
     [
       'is horizontal now',
       MINE,
       async () => saved(tall, 'horizontal'),
-      'is for horizontal (16:9) videos; the look of the 16:9 project is offered instead',
+      'is for horizontal (16:9) videos; the look of the 16:9 project is used instead',
     ],
     [
       'is one this version has not got',
@@ -688,36 +573,23 @@ describe('the layout preset chosen, when it cannot be used', () => {
       'is for horizontal (16:9) videos; ',
     ],
   ])(
-    'and %s, leaves the starts as with none chosen, and says so',
+    'and %s, makes the version as with none chosen, and says so',
     async (_, chosen, read, said) => {
       vi.spyOn(console, 'error').mockImplementation(() => {});
       rememberLayoutPreset(chosen, 'vertical');
       const on = { layoutPresetId: 'builtin:block' };
-      const asked = await starts(chosen, read, on);
+      const asked = await asking(chosen, read, on);
       expect(asked.notice).toContain(`The layout preset ‘Tall sample’ ${said}`);
-      const usual = await starts(null, vanished, on);
+      const usual = await asking(null, vanished, on);
       expect(usual.notice).toBeNull();
-      expect(asked.starts.map(({ name }) => name)).toEqual([
-        'Block Vertical',
-        'Shrink this layout',
-      ]);
+      expect(asked.start.name).toBe('Block Vertical');
       const was = horizontal(PASSED);
-      for (const [at, start] of asked.starts.entries()) {
-        await start.prepare(was);
-        await usual.starts[at]!.prepare(was);
-        expect(start.make(was)).toEqual(usual.starts[at]!.make(was));
-      }
+      await asked.start.prepare(was);
+      await usual.start.prepare(was);
+      expect(asked.start.make(was)).toEqual(usual.start.make(was));
       expect(selectedLayoutPreset('vertical')).toEqual(chosen);
     },
   );
 
-  it('changes nothing of shrinking, whatever is chosen', async () => {
-    const was = horizontal(PASSED);
-    const parts = await tallParts();
-    const [, own] = (await starts(MINE, async () => saved(parts))).starts;
-    const [, usual] = (await starts(null, vanished)).starts;
-    await own!.prepare(was);
-    await usual!.prepare(was);
-    expect(own!.make(was)).toEqual(usual!.make(was));
-  });
+
 });

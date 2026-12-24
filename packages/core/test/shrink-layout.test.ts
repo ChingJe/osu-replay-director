@@ -14,8 +14,11 @@ import { MAX_KEYS_PER_PROPERTY } from '../src/edit/limits.ts';
 import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { savedElementClips } from '../src/edit/preset-tracks.ts';
-import { shrunkTimeline } from '../src/edit/index.ts';
-import { withHorizontalPicture, withoutHorizontalPicture } from '../src/edit/shrink-timeline.ts';
+import {
+  verticalTimeline,
+  withHorizontalPicture,
+  withoutHorizontalPicture,
+} from '../src/edit/shrink-timeline.ts';
 import { shrunkTracks } from '../src/edit/shrink-tracks.ts';
 import {
   shrunkCard,
@@ -345,78 +348,6 @@ describe('the tracks of a horizontal layout preset for a vertical project', () =
     expect(again.video).toHaveLength(tracks.video.length);
   });
 
-  /** Where the vertical styles and the added texts stand in the layout `id` made smaller. */
-  const outsidePicture = (id: string): [string, LayoutRect][] => {
-    const { parts } = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === id)!;
-    const saved = savedElementClips(shrunkTracks(parts.tracks, context));
-    const onTimeline = shrunkTimeline(projectOf(parts.tracks), context)
-      .video.flatMap(({ clips }) => clips)
-      .filter((clip) => clip.kind === 'element');
-    const boxes = (
-      clips: readonly Pick<ElementClip, 'type' | 'styleId' | 'options' | 'transform'>[],
-    ) =>
-      clips
-        .filter(({ type, styleId }) => type === 'text' || styleId.endsWith('-vertical'))
-        .map((clip): [string, LayoutRect] => [
-          clip.type,
-          clip.transform.rect ?? { ...context.verticalBoxOf(clip as ElementClip)! },
-        ]);
-    expect(boxes(onTimeline)).toEqual(boxes(saved));
-    return boxes(saved);
-  };
-
-  it('keeps the texts and the vertical styles of a group clear of each other and of the picture', () => {
-    const boxes = outsidePicture('builtin:arc');
-    expect(boxes.map(([type]) => type).toSorted()).toEqual([
-      'combo',
-      'leaderboard',
-      'playerInfo',
-      'pp',
-      'text',
-    ]);
-    for (const [index, [type, box]] of boxes.entries()) {
-      for (const [other, second] of [...boxes.slice(index + 1), ['picture', BAND] as const]) {
-        const apart =
-          box.x + box.width <= second.x ||
-          second.x + second.width <= box.x ||
-          box.y + box.height <= second.y ||
-          second.y + second.height <= box.y;
-        expect(apart, `${type} and ${other}`).toBe(true);
-      }
-    }
-  });
-
-  it.each(['the clip', 'the track'])(
-    'has the text of the player when the player info is there but turned off by %s',
-    (off) => {
-      const { tracks } = structuredClone(
-        BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === 'builtin:arc')!.parts,
-      );
-      const names = (video: readonly { id: string }[]) =>
-        video.map(({ id }) => id).filter((id) => id.startsWith('vertical-p'));
-      const both = () => [
-        names(shrunkTracks(tracks, context).video),
-        names(shrunkTimeline(projectOf(tracks), context).video),
-      ];
-      expect(both()).toEqual([[], []]);
-      for (const track of tracks.video) {
-        if (!('clips' in track)) continue;
-        for (const clip of track.clips.filter(({ type }) => type === 'playerInfo')) {
-          if (off === 'the clip') clip.disabled = true;
-          else track.disabled = true;
-        }
-      }
-      expect(both()).toEqual([['vertical-player'], ['vertical-player']]);
-    },
-  );
-
-  it('has both texts at their own places when no element is in a vertical style', () => {
-    expect(outsidePicture('builtin:stable-plus')).toEqual([
-      ['text', rect(72, 230, 936, 370)],
-      ['text', rect(200, 1313, 680, 220)],
-    ]);
-  });
-
   it('keeps the sounds, groups, links and locks, and does not change what it is given', () => {
     const given = structuredClone(DEFAULT_PRESET_TRACKS);
     for (const track of given.video) if ('clips' in track) track.locked = true;
@@ -556,102 +487,14 @@ describe('the tracks a horizontal picture adds', () => {
     ]);
   });
 
-  it('keep the texts the user wrote, on a new clip or on the one that was added', () => {
-    const timeline = shrunkTimeline(projectOf(), context);
-    const texts = (id: string) => timeline.video.find((track) => track.id === id)!.clips;
-    const [title, player] = [texts('vertical-title')[0]!, texts('vertical-player')[0]!];
-    texts('vertical-title').push({
-      ...structuredClone(title),
-      id: 'cut',
-      start: title.start + 1000,
-    });
-    const mine = { ...structuredClone(title), id: 'mine', options: { text: 'My own words' } };
-    texts('vertical-title').push(mine as typeof title);
-    (player as unknown as { options: { text: string } }).options.text = 'A better name';
-    const { video } = withoutHorizontalPicture(timeline, PLAYFIELD, new Set());
-    const left = video.filter((track) => track.id.startsWith('vertical-'));
-    expect(left.map((track) => track.clips.map((clip) => clip.id))).toEqual([
-      ['mine'],
-      ['vertical-player-text'],
-    ]);
-  });
-});
 
-describe('a folder with the cards in it', () => {
-  /** A project whose `cards` share a folder with a track of the user's, `below` or above them. */
-  function withFolder(below: boolean): EditTimeline {
-    const timeline = projectOf(BARE_TRACKS);
-    const at = timeline.video.findIndex(({ id }) => id === 'cards');
-    timeline.video[at]!.group = 'mine';
-    const own = videoTrack('own', [element('note', 'text', 0, 1000)], { group: 'mine' });
-    timeline.video.splice(below ? at : at + 1, 0, own);
-    timeline.groups.push({ id: 'mine', kind: 'video', name: 'Mine', collapsed: false });
-    expect(problem(timeline)).toBeNull();
-    return timeline;
-  }
-  const order = (timeline: EditTimeline) => timeline.video.map(({ id }) => id);
-
-  it('has the added texts right under the cards when they are its lowest track', () => {
-    const result = shrunkTimeline(withFolder(false), context);
-    expect(problem(result)).toBeNull();
-    const at = order(result).indexOf('vertical-title');
-    expect(order(result).slice(at, at + 4)).toEqual([
-      'vertical-title',
-      'vertical-player',
-      'cards',
-      'own',
-    ]);
-  });
-
-  it('has the added texts over it when another track is under the cards', () => {
-    const result = shrunkTimeline(withFolder(true), context);
-    expect(problem(result)).toBeNull();
-    const at = order(result).indexOf('own');
-    expect(order(result).slice(at, at + 4)).toEqual([
-      'own',
-      'cards',
-      'vertical-title',
-      'vertical-player',
-    ]);
-  });
-
-  it.each([
-    ['below', true, ['own', 'cards']],
-    ['above', false, ['cards', 'own']],
-  ] as const)(
-    'stays whole under every built-in layout preset, with the own track %s',
-    (_, below, folder) => {
-      const wide = withFolder(below);
-      const tall = shrunkTimeline(wide, context);
-      for (const preset of BUILTIN_LAYOUT_PRESETS) {
-        const { id, parts } = preset;
-        const vertical = shapeOfLayoutPreset(preset) === 'vertical';
-        for (const [timeline, tracks] of [
-          ...(vertical ? [] : [[wide, parts.tracks] as const]),
-          [tall, vertical ? parts.tracks : shrunkTracks(parts.tracks, context)] as const,
-        ]) {
-          const result = applyLayoutPresetTracks(timeline, tracks, { appears: {} }).timeline;
-          const members = result.video.filter(({ group }) => group === 'mine');
-          expect(
-            members.map((track) => track.id),
-            id,
-          ).toEqual(folder);
-          const text = order(result).indexOf('vertical-player');
-          // Only a horizontal preset made smaller leaves room for the two lines of text.
-          if (vertical)
-            expect(tracks.video.some((track) => track.id === 'vertical-player')).toBe(false);
-          else if (timeline === tall) expect(text).toBe(order(result).indexOf(folder[0]) - 1);
-        }
-      }
-    },
-  );
 });
 
 describe('a horizontal time line made vertical', () => {
-  it('has the same clips at the same times, all in the middle', () => {
+  it('has the same tracks and clips at the same times, and nothing added', () => {
     const timeline = timelineOf();
     const before = structuredClone(timeline);
-    const result = shrunkTimeline(timeline, context);
+    const result = verticalTimeline(timeline, context);
     expect(timeline).toEqual(before);
     expect(result.shape).toBe('vertical');
     expect(problem(result)).toBeNull();
@@ -661,19 +504,11 @@ describe('a horizontal time line made vertical', () => {
       timeline.links,
     ]);
     const times = (t: Readonly<EditTimeline>) =>
-      t.video
-        .filter((track) => !track.id.startsWith('vertical-'))
-        .map((track) => [track.id, track.clips.map((clip) => [clip.id, clip.kind, clip.start])]);
+      t.video.map((track) => [track.id, track.clips.map((c) => [c.id, c.kind, c.start])]);
     expect(times(result)).toEqual(times(timeline));
-    const added = result.video.filter((track) => track.id.startsWith('vertical-'));
-    expect(added.map((track) => track.id)).toEqual([
-      'vertical-backdrop',
-      'vertical-title',
-      'vertical-player',
-    ]);
   });
 
-  it('has a card in the vertical style of its group, cut only where the user cut it', () => {
+  it('has a card in the vertical style of its group, or whole in the frame without one', () => {
     const own = BUILTIN_STYLES.get('builtin:results.block')!;
     const tall = { ...own, id: 'test:results.arc-vertical', orientation: 'vertical' } as const;
     const styles = registryWithPacks(BUILTIN_STYLES, [
@@ -681,7 +516,7 @@ describe('a horizontal time line made vertical', () => {
       { ...own, id: 'test:results.plain' },
       tall,
     ]);
-    const at = transform();
+    const at = transform(rect(0, 0, 960, 540));
     at.position.value = [0, 320];
     const card = (id: string, start: number, styleId: string) =>
       scene(id, start, 1000, { scene: 'results', styleId, transform: at });
@@ -693,33 +528,44 @@ describe('a horizontal time line made vertical', () => {
         ]),
       ],
     });
-    const result = shrunkTimeline(line, { ...context, styles });
+    const result = verticalTimeline(line, { ...context, styles });
     const cards = result.video.find(({ id }) => id === 'cards')!.clips;
     expect(cards.map((clip) => ('styleId' in clip ? clip.styleId : null))).toEqual([
       tall.id,
       'test:results.plain',
     ]);
-    const moved = { ...at.position, value: [0, 180] };
-    expect(cards[0]!.transform).toEqual({ ...at, position: moved });
-    expect(cards[1]!.transform).toEqual({ ...shrunkCard(at), position: moved });
-    expect(cards[1]!.transform.crop).not.toEqual(at.crop);
+    const position = { ...at.position, value: [0, 180] };
+    expect(cards[0]!.transform).toEqual({ ...at, position });
+    expect(cards[1]!.transform).toEqual({ ...at, position, rect: null });
   });
 
-  it('adds nothing past the end of a video whose play is off', () => {
-    const timeline = timelineOf();
-    timeline.audio = [];
-    timeline.links = [];
-    for (const clip of timeline.video.flatMap(({ clips }) => clips)) {
-      if (clip.start > 0) clip.disabled = true;
-    }
-    const end = timelineEnd(timeline);
-    expect(end).toBeGreaterThan(0);
-    expect(timelineEnd(shrunkTimeline(timeline, context))).toBe(end);
-  });
-
-  it('is what it was when it is vertical already', () => {
-    const vertical = verticalOf();
-    expect(shrunkTimeline(vertical, context)).toBe(vertical);
+  it('fills the frame with the whole pictures, and rests the failure effect over the play', () => {
+    const own = transform(rect(100, 200, 300, 400));
+    const video = (id: string, start: number, at: ClipTransform) =>
+      element(id, 'video', start, 1000, { styleId: 'builtin:video.plain', transform: at });
+    const line = projectTimeline({
+      video: [
+        videoTrack('background', [
+          background('whole-picture', 0, 1000),
+          { ...background('own-picture', 1000, 1000), transform: own },
+        ]),
+        videoTrack(
+          'v',
+          [video('whole', 0, transform(rect(0, 0, 1920, 1080))), video('own', 1000, own)],
+          { beatmapVideo: true },
+        ),
+        videoTrack('playfield', [gameplay('play', 0, 1000, 5000), fail('failed', 4000)]),
+      ],
+    });
+    const result = verticalTimeline(line, context);
+    const places = Object.fromEntries(
+      result.video.flatMap(({ clips }) => clips).map((c) => [c.id, c.transform]),
+    );
+    expect(places['whole-picture']!.rect).toBeNull();
+    expect(places['own-picture']).toEqual(shrunkPicture(own));
+    expect(places.whole!.rect).toEqual(rect(0, 0, 1080, 1920));
+    expect(places.own!.rect).not.toEqual(rect(0, 0, 1080, 1920));
+    expect(places.failed).toEqual(transform());
   });
 });
 

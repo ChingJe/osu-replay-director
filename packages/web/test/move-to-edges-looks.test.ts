@@ -15,7 +15,6 @@ import { PASSED, horizontal, vertical } from './vertical-opening-fixtures.ts';
 const LOOKS = BUILTIN_LAYOUT_PRESETS.filter(
   (preset) => shapeOfLayoutPreset(preset) === 'vertical',
 ).map(({ name }) => name);
-const SHRINK = 'Shrink this layout';
 const OWN = 'numbers of their own';
 const AREAS: [string, CoveredArea][] = [
   ['shorts', coveredAreaOf('shorts')!],
@@ -113,23 +112,6 @@ describe.each(AREAS)('for %s', (area, covered) => {
     };
     expect(await besideAt(904)).not.toContain('combo-1');
     if (area !== OWN) expect(await besideAt(870)).toContain('combo-1');
-  });
-
-  it('a picture made smaller keeps its elements, and its texts go to the lines', async () => {
-    const before = await startOf(SHRINK);
-    const plan = edgesPlan(before, covered, boxesOf(before));
-    // The title starts where the tallest cover ends.
-    const title = covered.top === 230 ? [] : ['vertical-title-text'];
-    expect([...plan.moves.keys()]).toEqual([...title, 'vertical-player-text']);
-    expect(plan).toMatchObject({
-      stays: [],
-      beside: [],
-      tooTall: { above: null, below: null },
-    });
-    const after = pressed(before, covered);
-    expect(drawn(after, 'vertical-title-text').top).toBeCloseTo(covered.top, 6);
-    expect(drawn(after, 'vertical-player-text').bottom).toBeCloseTo(1920 - covered.bottom, 6);
-    expect(() => pressed(after, covered)).toThrow('Already at the edges');
   });
 });
 

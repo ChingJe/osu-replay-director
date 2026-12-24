@@ -576,9 +576,7 @@ describe('a style made for vertical videos', () => {
 });
 
 describe('the first 9:16 of a project in a look', () => {
-  const START = '.menu.is-open [data-item="vertical-start"]';
-
-  it('offers that look made for vertical videos or the picture smaller, and makes it', async () => {
+  it('makes that look’s vertical version at once', async () => {
     await reopenAs('horizontal');
     await applyRow('builtin:block');
     // The tests before applied vertical layout presets, which made the last of them the choice.
@@ -586,13 +584,7 @@ describe('the first 9:16 of a project in a look', () => {
     await chooseStart(page, 'default', VERTICAL_START_ROW);
     await closeSettings(page);
     await page.click('[data-studio="shape"] [data-shape="vertical"]');
-    await page.waitForSelector(START);
-    expect(await page.locator(START).allTextContents()).toEqual([
-      'Block Vertical',
-      'Shrink this layout',
-    ]);
-    await saveShot(page, 'vertical-layouts-start-block');
-    await page.locator(START).first().click();
+    await page.waitForSelector('.toast:has-text("from “Block Vertical”.")');
     const { project } = await savedProjectWhen(
       page,
       (saved) => saved.project.timeline.shape === 'vertical',

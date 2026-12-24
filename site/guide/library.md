@@ -95,8 +95,8 @@ beatmap there and import it.
 
 **Open in studio**, in a replay's panel and its "…" menu, plays the replay with the studio open, on
 the 16:9 version you edited last, or the 9:16 one when there is no 16:9 version (a new project if there
-is none at all). **Make vertical version…**, in the same menu, opens the studio and asks what a vertical
-version starts from; once the replay has one, the item is **Open vertical version**. A right-click on a
+is none at all). **Make vertical version**, in the same menu, opens the studio and makes the 9:16
+version; once the replay has one, the item is **Open vertical version**. A right-click on a
 replay opens this menu too. See [Horizontal and vertical versions](/guide/studio#horizontal-and-vertical-versions).
 
 To download a replay from a score link, choose **Import → Paste score link…** and paste the link of

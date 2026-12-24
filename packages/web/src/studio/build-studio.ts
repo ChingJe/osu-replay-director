@@ -29,7 +29,7 @@ import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
 import { ShapeSwitch } from './versions/shape-switch.ts';
 import { VersionMenu } from './versions/version-menu.ts';
-import { studioStarts } from './versions/vertical-start.ts';
+import { studioStart } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
 import { WebsiteStatus } from '../project/website-status.ts';
 import { openWebsiteDialog } from './monitor/website-dialog.ts';
@@ -439,8 +439,8 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
   const skinPictures = skinPicturesOf(() => config.parts().data.manifest);
   const shape = new ShapeSwitch({
     file: config.file,
-    starts: () =>
-      studioStarts(
+    start: () =>
+      studioStart(
         {
           fitter: new PresetFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
           prefs: () => config.prefs(),

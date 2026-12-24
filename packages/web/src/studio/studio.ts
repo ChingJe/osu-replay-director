@@ -700,7 +700,7 @@ export class Studio {
     if (!done) this.timeline.run(action, alone);
   }
 
-  /** Goes to the play's vertical version, or asks what a new one starts from. */
+  /** Goes to the play's vertical version, which is made when it has none. */
   goVertical(): void {
     this.shape.choose('vertical');
   }
