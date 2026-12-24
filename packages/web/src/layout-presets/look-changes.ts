@@ -75,7 +75,7 @@ export function lookChanges(saved: LayoutPresetParts, look: ComparedLookSource) 
   return layoutPresetChanges(...comparison(saved, look), look.project.madeChanges ?? null);
 }
 
-/** Null when a project just made differs from the layout preset in nothing. */
+/** Null when there is nothing to remember. */
 export function lookMadeChanges(
   saved: LayoutPresetParts,
   look: ComparedLookSource,

@@ -30,7 +30,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { sameData } from '../same-data.ts';
-import { digestOf, madeMemory } from './made-changes.ts';
+import { digestOf, madeMemory, orderChanged } from './made-changes.ts';
 import type { MadeMemory } from './made-changes.ts';
 
 /**
@@ -231,11 +231,9 @@ export function tracksChange(
     if (!memory.has('tracks:playfield', () => place ?? null)) changed++;
   }
   const removed = [...before.keys()].filter((id) => !after.has(id) && !made(id, null)).length;
-  const common = (list: Iterable<string>, other: Map<string, SavedTrack>): string[] =>
-    [...list].filter((id) => other.has(id));
-  const order = common(after.keys(), before);
-  const reordered =
-    !sameData(common(before.keys(), after), order) && !memory.hasOrder('tracks:order', order);
+  // The places too: a track can be moved past one.
+  const all = [...now.video, ...now.audio].map(({ id }) => id);
+  const reordered = orderChanged([...before.keys()], all, memory.order('tracks:order', all));
   // The ids in the lists above are in the order of video then audio tracks, as saved.
   if (changed + added + removed === 0 && !reordered) return null;
   const tracks = (count: number): string => `${count} track${count === 1 ? '' : 's'}`;

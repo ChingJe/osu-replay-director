@@ -129,12 +129,11 @@ async function changesOf(project: StudioProject, preset: LayoutPreset | null = n
   // Else the comparison says nothing and every expectation of no change passes for nothing.
   expect(fitter.partsFor(compared, project.timeline, [])?.unreadSkins).toEqual([]);
   const state = new StudioState(project, () => editContext(PASSED));
-  return lookOf(state, preset).applied()?.changes ?? builtinChanges(state, preset);
-}
-
-function builtinChanges(state: StudioState, preset: LayoutPreset | null) {
-  const builtin = builtinLayoutPresetById(state.project.layoutPresetId)!;
-  return lookOf(state, preset).changesOf(builtin);
+  const look = lookOf(state, preset);
+  return (
+    look.applied()?.changes ??
+    look.changesOf(builtinLayoutPresetById(state.project.layoutPresetId)!)
+  );
 }
 
 const told = (changes: readonly { label: string; to: string }[]): string[] =>
@@ -148,6 +147,33 @@ function moved(project: StudioProject, by: number, type = 'combo'): StudioProjec
   clip.transform.position.value = [x + by, y];
   return changed;
 }
+
+type Video = StudioProject['timeline']['video'];
+
+/** `project` with a track of the user's on top: a second combo counter. */
+function withOwnTrack(project: StudioProject): StudioProject {
+  const changed = structuredClone(project);
+  const source = changed.timeline.video.find((track) =>
+    track.clips.some((clip) => clip.kind === 'element' && clip.type === 'combo'),
+  )!;
+  const own = { ...structuredClone(source), id: 'own', name: 'Mine', group: null };
+  own.clips = own.clips.map((clip, n) => ({ ...clip, id: `own-${n}` }));
+  changed.timeline.video.push(own);
+  return changed;
+}
+
+/** `project` with its video tracks as `change` gives them. */
+function retracked(project: StudioProject, change: (tracks: Video) => Video): StudioProject {
+  const changed = structuredClone(project);
+  changed.timeline.video = change(changed.timeline.video);
+  return changed;
+}
+
+/** The track `id` moved to place `to` of the video tracks. */
+const movedTo = (id: string, to: number) => (tracks: Video) => {
+  const rest = tracks.filter((track) => track.id !== id);
+  return [...rest.slice(0, to), tracks.find((track) => track.id === id)!, ...rest.slice(to)];
+};
 
 const reopened = (project: unknown): StudioProject =>
   projectOf(
@@ -202,6 +228,20 @@ describe('what is changed after a vertical version is made', () => {
     const project = structuredClone(await make());
     project.thumbnail.theme = { ...project.thumbnail.theme, accent: '#aa0000' } as never;
     expect(told(await changesOf(project))).toEqual(['Thumbnail theme: changed']);
+  });
+
+  it('lists a track of the user’s moved or changed, and not once it is back or gone', async () => {
+    const { project } = await made(withOwnTrack(ownProject()), null, 1);
+    expect(told(await changesOf(project))).toEqual([]);
+    const top = project.timeline.video.length - 1;
+    const down = retracked(project, movedTo('own', 0));
+    expect(told(await changesOf(down))).toEqual(['Elements & tracks: order changed']);
+    expect(told(await changesOf(retracked(down, movedTo('own', top))))).toEqual([]);
+    const shorter = structuredClone(project);
+    elementClipsOf(shorter.timeline).find(({ id }) => id === 'own-0')!.duration -= 2000;
+    expect(told(await changesOf(shorter))).toEqual(['Elements & tracks: 1 added']);
+    const gone = retracked(project, (tracks) => tracks.filter(({ id }) => id !== 'own'));
+    expect(told(await changesOf(gone))).toEqual([]);
   });
 
   it('leaves the other version as it was', async () => {

@@ -3,6 +3,7 @@
  * changes afterwards is told: a digest of each item's content, by item; an order as its ids.
  */
 
+import { sameData } from '../same-data.ts';
 import { hashOf } from '../style-packs/run/text-functions.ts';
 
 export type MadeChanges = Readonly<Record<string, string | readonly string[]>>;
@@ -11,8 +12,39 @@ export type MadeChanges = Readonly<Record<string, string | readonly string[]>>;
 export interface MadeMemory {
   /** Whether `content` is what item `key` had when the project was made. */
   has(key: string, content: () => unknown): boolean;
-  /** Whether the ids of `ids` known then are still in the order they had. */
-  hasOrder(key: string, ids: readonly string[]): boolean;
+  /**
+   * The order of `key` when the project was made, null when not remembered. A recording keeps
+   * `ids`, the order now.
+   */
+  order(key: string, ids: readonly string[]): readonly string[] | null;
+}
+
+/**
+ * Whether the order of `now` is a change. The ids of the layout preset's (`preset`) may be in its
+ * order or in the one at the making (`then`); the others have only the latter.
+ */
+export function orderChanged(
+  preset: readonly string[],
+  now: readonly string[],
+  then: readonly string[] | null,
+): boolean {
+  const held = new Set(preset);
+  const present = new Set(now);
+  const asPreset = sameData(
+    preset.filter((id) => present.has(id)),
+    now.filter((id) => held.has(id)),
+  );
+  if (then === null) return !asPreset;
+  const at = new Map(then.map((id, index) => [id, index]));
+  const known = now.filter((id) => at.has(id));
+  const passed = known.flatMap((id, index) =>
+    known
+      .slice(index + 1)
+      .filter((other) => at.get(id)! > at.get(other)!)
+      .map((other) => [id, other]),
+  );
+  if (passed.some((pair) => pair.some((id) => !held.has(id)))) return true;
+  return passed.length > 0 && !asPreset;
 }
 
 const MAX_ITEMS = 2000;
@@ -44,12 +76,9 @@ export function madeMemory(made: MadeChanges | null | undefined): MadeMemory {
       const then = of(key);
       return then !== undefined && then === digestOf(content());
     },
-    hasOrder: (key, ids) => {
+    order: (key) => {
       const then = of(key);
-      if (!Array.isArray(then)) return false;
-      const both = (list: readonly string[], other: readonly string[]): string =>
-        JSON.stringify(list.filter((id) => other.includes(id)));
-      return both(then as string[], ids) === both(ids, then as string[]);
+      return Array.isArray(then) ? (then as readonly string[]) : null;
     },
   };
 }
@@ -64,9 +93,9 @@ export function recordingMemory(): { memory: MadeMemory; made: MadeChanges } {
         made[key] = digestOf(content());
         return false;
       },
-      hasOrder: (key, ids) => {
+      order: (key, ids) => {
         made[key] = [...ids];
-        return false;
+        return null;
       },
     },
   };

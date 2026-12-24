@@ -24,6 +24,22 @@ const cards = (parts: LayoutPresetParts): LayoutPresetParts => ({
   scenes: { playerCard: [], beatmapCard: [], ...parts.scenes } as never,
 });
 
+/** Saved tracks in the order named: `p` is the playfield's place, the others hold nothing. */
+const tracks = (order: string): LayoutPresetParts => ({
+  tracks: {
+    video: order
+      .split(' ')
+      .map((id) =>
+        id === 'p'
+          ? { role: 'playfield', id }
+          : ({ id, kind: 'video', name: id, group: null, disabled: false, clips: [] } as never),
+      ),
+    audio: [],
+    groups: [],
+    links: [],
+  },
+});
+
 describe('the changes a project was made with', () => {
   it('does not tell an order as changed because an item of it was taken out', () => {
     const saved = thumbnail(['a', 'b', 'c']);
@@ -33,6 +49,45 @@ describe('the changes a project was made with', () => {
     expect(told(['c', 'a', 'b'])).toEqual([]);
     expect(told(['c', 'a'])).toEqual(['1 element taken out']);
     expect(told(['b', 'c', 'a'])).toEqual(['order changed']);
+  });
+
+  it('tells a layer the layout preset lacks as moved, and not once it is back or taken out', () => {
+    const saved = thumbnail(['a', 'b']);
+    const made = madeChangesOf(saved, thumbnail(['a', 'b', 'own']), CONTEXT);
+    const told = (ids: readonly string[]) =>
+      layoutPresetChanges(saved, thumbnail(ids), CONTEXT, undefined, made)
+        .map(({ to }) => to)
+        .join();
+    expect(told(['own', 'a', 'b'])).toBe('order changed');
+    expect(told(['a', 'own', 'b'])).toBe('order changed');
+    expect(told(['a', 'b', 'own'])).toBe('');
+    expect(told(['a', 'b'])).toBe('');
+  });
+
+  it('tells a track the layout preset lacks as moved, and not once it is back or taken out', () => {
+    const made = madeChangesOf(tracks('p a b'), tracks('p a b own'), CONTEXT);
+    const told = (order: string) =>
+      layoutPresetChanges(tracks('p a b'), tracks(order), CONTEXT, undefined, made).map(
+        ({ to }) => to,
+      );
+    expect(told('p a b own')).toEqual([]);
+    expect(told('p a own b')).toEqual(['order changed']);
+    expect(told('own p a b')).toEqual(['order changed']);
+    expect(told('a p b own')).toEqual(['order changed']);
+    expect(told('p b a own')).toEqual(['order changed']);
+    expect(told('p a b')).toEqual([]);
+    expect(told('p b a')).toEqual(['order changed']);
+  });
+
+  it('does not tell tracks put back in the order of the layout preset', () => {
+    const made = madeChangesOf(tracks('p a b'), tracks('p b a own'), CONTEXT);
+    const told = (order: string) =>
+      layoutPresetChanges(tracks('p a b'), tracks(order), CONTEXT, undefined, made).map(
+        ({ to }) => to,
+      );
+    expect(told('p b a own')).toEqual([]);
+    expect(told('p a b own')).toEqual([]);
+    expect(told('p own b a')).toEqual(['order changed']);
   });
 
   it('tells the options of a remembered style, and the style once it is another', () => {

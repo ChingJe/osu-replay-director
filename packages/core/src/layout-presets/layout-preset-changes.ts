@@ -16,7 +16,7 @@ import { withoutKept } from '../styles/kept-options.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 import { sameData } from '../same-data.ts';
-import { madeMemory, recordingMemory } from './made-changes.ts';
+import { madeMemory, orderChanged, recordingMemory } from './made-changes.ts';
 import type { MadeChanges, MadeMemory } from './made-changes.ts';
 import { ownOptions, tracksChange } from './tracks-changes.ts';
 import type { TracksContext } from './tracks-changes.ts';
@@ -79,10 +79,8 @@ function elementsChange(
     const was = old.get(element.id);
     return was !== undefined && !sameData(was, element) && !made(element.id, element);
   }).length;
-  const order = (list: readonly { readonly id: string }[]) =>
-    list.filter((element) => old.has(element.id) && ids.has(element.id)).map((e) => e.id);
-  const reordered =
-    !sameData(order(before), order(after)) && !memory.hasOrder(`${part}:order`, order(after));
+  const order = after.map((element) => element.id);
+  const reordered = orderChanged([...old.keys()], order, memory.order(`${part}:order`, order));
   if (added + removed + changed === 0 && !reordered) return null;
   const elements = (count: number): string => `${count} element${count === 1 ? '' : 's'}`;
   const told = [
