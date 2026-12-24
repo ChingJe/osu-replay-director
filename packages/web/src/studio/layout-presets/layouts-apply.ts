@@ -33,11 +33,6 @@ export interface Applied {
   readonly said: readonly string[];
 }
 
-export function tellFolderShrunk(state: StudioState, name: string, notes: readonly string[]): void {
-  const message = [`“${name}” applied, scaled down to 56% and centred`, ...notes].join(' · ');
-  offerUndo(state, message, notes.length === 0 ? 'success' : 'warning');
-}
-
 export class LayoutsApply {
   private readonly source: LayoutsApplySource;
 

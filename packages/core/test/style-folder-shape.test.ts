@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { schemaAccepts } from '../../../test-support/json-schema.ts';
 import { notSaying } from '../../../test-support/scene-behind.ts';
-import type { ShrinkContext } from '../src/edit/shrink-transform.ts';
-import { shrunkTracks } from '../src/edit/shrink-tracks.ts';
-import { HORIZONTAL_PLAYFIELD } from '../src/edit/shrink-frame.ts';
-import type { LayoutPresetTracks } from '../src/edit/preset-tracks.ts';
 import {
   BUILTIN_LAYOUT_PRESETS,
   builtinLookNames,
@@ -12,34 +8,15 @@ import {
 import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { layoutPresetOfShape } from '../src/layout-presets/layout-preset.ts';
 import type { LayoutPreset } from '../src/layout-presets/layout-preset.ts';
-import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
-import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { lookFolderToPreset, presetToLookFolder } from '../src/style-folders/layout-convert.ts';
-import { frameOfLayout, readLayoutFile } from '../src/style-folders/layout-file.ts';
+import { readLayoutFile, shapeOfLayout } from '../src/style-folders/layout-file.ts';
 import type { LayoutFile } from '../src/style-folders/layout-file.ts';
 import { guideText } from '../src/style-folders/guide.ts';
 import { newFolder } from '../src/style-folders/new-folder.ts';
 import { LAYOUT_SCHEMA_TEXT } from '../src/style-folders/schemas.ts';
-import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
 const MADE = { appVersion: 'test', createdAt: '2026-01-01T00:00:00.000Z' };
 const SCHEMA = JSON.parse(LAYOUT_SCHEMA_TEXT) as Record<string, unknown>;
-
-const context: ShrinkContext = {
-  styles: BUILTIN_STYLES,
-  placeOf: (id) => {
-    const pack = BUILTIN_PACKS.find(({ manifest }) => manifest.id === id);
-    if (pack === undefined) return undefined;
-    const { width, height, resize } = pack.manifest.box;
-    return { placement: resize === 'fill' ? 'fill' : 'box', defaultBox: { width, height } };
-  },
-  boxOf: () => null,
-  verticalBoxOf: ({ styleId }) => {
-    const pack = BUILTIN_PACKS.find(({ manifest }) => manifest.id === styleId);
-    return pack === undefined ? null : { ...pack.manifest.place, ...pack.manifest.box };
-  },
-  playfield: HORIZONTAL_PLAYFIELD,
-};
 
 function backFrom(preset: LayoutPreset): { again: LayoutPreset; unheld: string[] } {
   const { layout, unheld } = presetToLookFolder(preset);
@@ -48,14 +25,6 @@ function backFrom(preset: LayoutPreset): { again: LayoutPreset; unheld: string[]
   expect(read.problems).toEqual([]);
   expect(schemaAccepts(SCHEMA, SCHEMA, json)).toBe(true);
   return { again: lookFolderToPreset({ layout: read.layout!, styles: new Map() }, MADE), unheld };
-}
-
-/** The user's own texts are no part of a look. */
-function withoutTexts(tracks: LayoutPresetTracks): LayoutPresetTracks {
-  const video = tracks.video.filter(
-    (track) => !('clips' in track) || track.clips.every(({ type }) => type !== 'text'),
-  );
-  return { ...tracks, video };
 }
 
 const layoutOf = (): Record<string, unknown> =>
@@ -76,21 +45,6 @@ describe.each(BUILTIN_LAYOUT_PRESETS.map((preset) => [preset.name, preset] as co
         scenes: notSaying(preset.parts.scenes!),
       });
     });
-
-    it.skipIf(builtin.shape === 'vertical')(
-      'comes back as it was when it is a horizontal one made smaller',
-      () => {
-        const preset: LayoutPreset = { ...builtinAsLayoutPreset(builtin), shape: 'vertical' };
-        preset.parts.tracks = shrunkTracks(preset.parts.tracks!, context);
-        const { again, unheld } = backFrom(preset);
-        expect(unheld).toEqual([
-          // The vertical player info says what the second text would.
-          `Text (a folder has no place for ${VERTICAL_LOOKS.some((look) => builtin.id === `builtin:${look}`) ? 'it' : 'them'})`,
-        ]);
-        expect(again.parts.tracks!.horizontalPicture).toBe(true);
-        expect(again.parts.tracks).toEqual(withoutTexts(preset.parts.tracks));
-      },
-    );
   },
 );
 
@@ -157,16 +111,11 @@ describe('the shape in layout.json', () => {
     expect(problemsOf('1', { shape: 'vertical' })).toEqual(at);
   });
 
-  it.each([
-    { horizontalPicture: true },
-    { shape: 'vertical', horizontalPicture: false },
-    { shape: 'vertical', horizontalPicture: 'yes' },
-  ])('refuses %j by the name of the field', (fields) => {
-    const layout = { ...layoutOf(), ...fields };
-    expect(schemaAccepts(SCHEMA, SCHEMA, layout)).toBe(false);
-    expect(readLayoutFile(layout).problems).toEqual([
-      { path: 'horizontalPicture', message: expect.stringMatching(/^must be /) },
-    ]);
+  it('reads a file of an earlier build with a horizontal picture, and drops the field', () => {
+    const layout = { ...layoutOf(), shape: 'vertical', horizontalPicture: true };
+    const read = readLayoutFile(layout);
+    expect(read.problems).toEqual([]);
+    expect(read.layout).not.toHaveProperty('horizontalPicture');
   });
 });
 
@@ -187,7 +136,6 @@ describe('the playfield in layout.json', () => {
       expect(schemaAccepts(SCHEMA, SCHEMA, json)).toBe(false);
     };
     refused({ playfield });
-    refused({ playfield, shape: 'vertical', horizontalPicture: true });
     refused({ playfield: null, shape: 'vertical' });
   });
 
@@ -227,20 +175,20 @@ describe('the guide of a look folder', () => {
   it('says how big the frame of a vertical look is, and which keys are for it', () => {
     const [, section] = guideText('look').split('## layout.json');
     expect(section).toContain('its frame is 1080 × 1920');
-    expect(section).toContain('`"horizontalPicture": true`');
+    expect(section).not.toContain('horizontalPicture');
     expect(section).toContain('| `scale` |');
-    expect(section).toContain('until the person chooses Open again');
+    expect(section).toContain('only in a project of its own shape');
   });
 });
 
-describe('the frame of the text of a layout.json', () => {
+describe('the shape of the text of a layout.json', () => {
   it.each([
     ['{}', 'horizontal'],
     ['{"shape":"vertical"}', 'vertical'],
-    ['{"shape":"vertical","horizontalPicture":true}', 'verticalPicture'],
+    ['{"shape":"vertical","horizontalPicture":true}', 'vertical'],
     ['null', 'horizontal'],
     ['{"shape":', 'horizontal'],
-  ])('of %s is %s', (text, frame) => {
-    expect(frameOfLayout(text)).toBe(frame);
+  ])('of %s is %s', (text, shape) => {
+    expect(shapeOfLayout(text)).toBe(shape);
   });
 });

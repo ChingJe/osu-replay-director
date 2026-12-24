@@ -6,7 +6,7 @@
  * project does with it (see `project/style-links.ts`); the row only asks.
  */
 
-import { layoutPresetOfShape, shapeOfLayoutPreset } from '@ord/core';
+import { layoutPresetOfShape } from '@ord/core';
 import type { LayoutPresetParts, StyleFolderState } from '@ord/core';
 import { shapeOf } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -14,7 +14,6 @@ import { call } from '../../ipc.ts';
 import { applyFolderChanges } from '../../layout-presets/look-steps.ts';
 import { lookPartsOf } from '../../layout-presets/look-put-in.ts';
 import { newLayoutPreset } from '../../layout-presets/layout-preset-look.ts';
-import { shapeOfShown } from '../../project/look-plan.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { confirmDialog } from '../../ui/confirm-dialog.ts';
@@ -42,18 +41,11 @@ export interface LookRowInput {
   readonly appVersion: () => string;
   /** Reads the person's own layout presets again (after one was made). */
   readonly refreshLayoutPresets: () => Promise<void>;
-  /** Saves the look as one of the person's own layout presets, which they name. */
-  readonly saveAsNew: () => Promise<void>;
-  /** `Open again`: puts the whole look in, as `Open style folder…` does with a new one. */
-  readonly openAgain: (folder: StyleFolderState) => Promise<void>;
   /** `Install…`: installs the styles of the version shown, then the project draws them. */
   readonly install: (folder: StyleFolderState) => Promise<void>;
   /** `Stop watching`: stops the link; the keyboard goes to the next row. */
   readonly stop: (folder: StyleFolderState) => Promise<void>;
 }
-
-const RESHAPED_NOTE =
-  'The shape of this look changed, so the project does not follow it. Open again replaces the layout of the project with that of the folder.';
 
 /** Most lines the row names (an element, card or the thumbnail each); the rest are counted. */
 const MAX_LINES = 3;
@@ -71,10 +63,6 @@ function modifiedLines(lines: readonly string[]): string[] {
  */
 export async function saveLayout(input: LookRowInput, folder: StyleFolderState): Promise<void> {
   const shape = shapeOf(input.state.committed.timeline);
-  if (shapeOfLayoutPreset(shapeOfShown(folder)) !== shape) {
-    await input.saveAsNew();
-    return;
-  }
   const parts = lookPartsOf(await input.parts());
   const preset = layoutPresetOfShape(
     newLayoutPreset(folder.name, parts, input.appVersion(), null, []),
@@ -162,7 +150,6 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
       ? [guardedButton(folder.link, 'Use this version', 'folder-use', useVersionOf(links, folder))]
       : []),
   ]);
-  const { reshaped } = differences;
   const apply = button('Apply folder changes', 'folder-apply', () => {
     const refused = applyFolderChanges(links, state, folder);
     if (refused !== null) showToast(refused, 'error');
@@ -194,24 +181,8 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
       el('div', { class: 'studio-folder__name', text: folder.name, attrs: { title: folder.name } }),
       versionRow,
       ...(modified ? [changes] : []),
-      ...(reshaped
-        ? [
-            el('div', {
-              class: 'faint',
-              text: RESHAPED_NOTE,
-              attrs: { 'data-studio': 'folder-reshaped' },
-            }),
-          ]
-        : []),
       problemRows(folder),
       el('div', { class: 'studio-actions' }, [
-        ...(reshaped
-          ? [
-              guardedButton(folder.link, 'Open again', 'folder-open-again', () =>
-                input.openAgain(folder),
-              ),
-            ]
-          : []),
         ...(modified
           ? [
               apply,
@@ -231,7 +202,6 @@ export function lookRow(input: LookRowInput, folder: StyleFolderState): HTMLElem
     ],
   );
   announceFolder(folder.link, folder.name, versionText(folder), [
-    ...(reshaped ? [RESHAPED_NOTE] : []),
     ...folder.problems,
     ...(folder.omitted > 0 ? [`and ${folder.omitted} more`] : []),
   ]);

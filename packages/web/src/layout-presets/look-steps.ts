@@ -29,8 +29,8 @@ export function applyFolderChanges(
   const { timeline } = state.committed;
   const misfit = lookMisfit(latest, timeline);
   if (misfit !== null) return misfit;
-  const plan = lookPlanOf(latest, installedPack, { timeline, fit: links.fit });
-  if (plan === null || plan === 'unfitted') return 'The folder could not be read. Try again.';
+  const plan = lookPlanOf(latest, installedPack);
+  if (plan === null) return 'The folder could not be read. Try again.';
   const given = new Set(latest.applied?.given ?? []);
   const { project } = followLook(state.committed, lookInput(plan, 'replace', state, given));
   if (project !== state.committed) {

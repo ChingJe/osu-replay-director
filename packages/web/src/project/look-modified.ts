@@ -11,16 +11,7 @@ import { PLAYFIELD_PLACE, followLook } from '@ord/core/edit';
 import { elementName, folderRole, sceneName } from '@ord/core/style-folders';
 import type { OptionSpec, StyleFolderState } from '@ord/core';
 import { currentStyles, installedPack, installedPacks } from '../render/pack/installed-packs.ts';
-import type { LookFit } from './look-fit.ts';
-import {
-  holdsLink,
-  isReshaped,
-  lookInput,
-  lookMisfit,
-  lookPlanOf,
-  prepareLook,
-} from './look-plan.ts';
-import type { ToldVersion } from './look-plan.ts';
+import { lookInput, lookMisfit, lookPlanOf } from './look-plan.ts';
 import type { StudioState } from './studio-state.ts';
 
 /** What differs. */
@@ -29,12 +20,9 @@ export interface LookDifferences {
   readonly items: readonly string[];
   /** What differs, one line for each element, card or the thumbnail, by the studio's names (`Combo: position and size`). */
   readonly lines: readonly string[];
-  /** The version shown is in another shape than the one in the project, which does not take it. */
-  readonly reshaped: boolean;
 }
 
-const NONE: LookDifferences = Object.freeze({ items: [], lines: [], reshaped: false });
-const RESHAPED: LookDifferences = Object.freeze({ ...NONE, reshaped: true });
+const NONE: LookDifferences = Object.freeze({ items: [], lines: [] });
 
 /** The name the studio gives the element, card, thumbnail or playfield of a place of the folder. */
 function placeName(place: string): string {
@@ -70,21 +58,11 @@ export class LookModified {
     }
   >();
 
-  private readonly preparing = new Set<string>();
-  private readonly fit: () => LookFit | null;
-  private readonly changed: () => void;
-
-  /** `changed` is called when an answer that waited for a skin can be asked for again. */
-  constructor(fit: () => LookFit | null, changed: () => void) {
-    this.fit = fit;
-    this.changed = changed;
-  }
-
   /** The differences of the project `state` holds from the version `link` shows; none for a link that is no look. */
-  of(state: StudioState | null, link: StyleFolderState, last: ToldVersion | null): LookDifferences {
+  of(state: StudioState | null, link: StyleFolderState): LookDifferences {
     if (state === null || link.kind !== 'look') return NONE;
     const project = state.committed;
-    const from = [project.timeline, project.scenes, project.thumbnail, last];
+    const from = [project.timeline, project.scenes, project.thumbnail];
     const packs = installedPacks();
     const had = this.made.get(link.link);
     if (
@@ -95,35 +73,18 @@ export class LookModified {
     ) {
       return had.result;
     }
-    const result = this.compare(state, link, last);
-    if (result === null) return NONE;
+    const result = this.compare(state, link);
     this.made.set(link.link, { from, state: link, packs, result });
     return result;
   }
 
-  /** Null while the skins that say where its elements belong are being read. */
-  private compare(
-    state: StudioState,
-    link: StyleFolderState,
-    last: ToldVersion | null,
-  ): LookDifferences | null {
+  private compare(state: StudioState, link: StyleFolderState): LookDifferences {
     const project = state.committed;
-    if (isReshaped(link, last)) return holdsLink(project, link) ? RESHAPED : NONE;
     if (lookMisfit(link, project.timeline) !== null) return NONE;
-    const into = { timeline: project.timeline, fit: this.fit() };
-    const plan = lookPlanOf(link, installedPack, into);
-    if (plan === 'unfitted') {
-      this.prepare(link, prepareLook(link, installedPack, into));
-      return null;
-    }
+    const plan = lookPlanOf(link, installedPack);
     if (plan === null) return NONE;
     const told = followLook(project, lookInput(plan, 'compare', state, NO_PLACES));
-    const places = told.modifiedPlaces
-      .map(({ place, items }) => ({
-        place,
-        items: items.filter((item) => item !== 'place' || !plan.unplaced.has(place)),
-      }))
-      .filter(({ items }) => items.length > 0);
+    const places = told.modifiedPlaces;
     if (places.length === 0) return NONE;
     return {
       items: [...new Set(places.flatMap(({ items }) => items))],
@@ -131,19 +92,7 @@ export class LookModified {
         const schema = styleOptions(plan.places[place]?.to);
         return `${placeName(place)}: ${items.map((item) => itemName(item, schema)).join(', ')}`;
       }),
-      reshaped: false,
     };
-  }
-
-  private prepare({ link }: StyleFolderState, skins: Promise<unknown> | null): void {
-    if (skins === null || this.preparing.has(link)) return;
-    this.preparing.add(link);
-    skins
-      .then(
-        () => this.changed(),
-        (error: unknown) => console.error(error),
-      )
-      .finally(() => this.preparing.delete(link));
   }
 
   forget(link?: string): void {

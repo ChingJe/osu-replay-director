@@ -145,15 +145,6 @@ export class LayoutsTab {
       ...config,
       parts: () => this.skinsRead.then(() => this.look.nowParts()),
       appVersion: () => this.appVersion,
-      saveAsNew: () => this.saveAsNew(),
-    });
-    linksOf(config.state)?.fitWith({
-      prepare: async (look, timeline) => {
-        await this.skinsRead;
-        await fitter.prepare(look, timeline, this.skins);
-      },
-      partsFor: (look, timeline) => fitter.partsFor(look, timeline, this.skins),
-      withPictures: (tracks, timeline) => fitter.withPictures(tracks, timeline),
     });
     call('app.info', {}).then(
       (info) => (this.appVersion = info.version),

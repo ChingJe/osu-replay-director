@@ -27,7 +27,6 @@ import { showToast } from '../../ui/toast.ts';
 import { bin } from '../library/bin.ts';
 import type { BinState } from '../library/bin.ts';
 import { focusAfterRemoval } from '../style/style-folder-attention.ts';
-import { tellFolderShrunk } from './layouts-apply.ts';
 import { lookRow } from './look-folder-row.ts';
 import { showRefusal } from '../style/style-folder-commands.ts';
 import { openNewLookDialog } from './new-look-dialog.ts';
@@ -41,7 +40,6 @@ export interface LookFoldersConfig {
   /** The look as the project has it now. */
   readonly parts: () => Promise<LayoutPresetParts>;
   readonly appVersion: () => string;
-  readonly saveAsNew: () => Promise<void>;
   /** The section is stale. */
   readonly changed: () => void;
 }
@@ -139,12 +137,11 @@ export class LookFolders {
         return;
       }
       // Asked before the link is adopted: what the project holds of the folder now.
-      const follows =
-        folder.applied !== null && holdsLink(state.committed, folder) && links.follows(folder);
+      const follows = folder.applied !== null && holdsLink(state.committed, folder);
       links.adopt(folder);
       // A folder the project took a version of before, and still holds something of, is followed
-      // by the usual merge; any other (new to the project, another look put in meanwhile, or one
-      // that changed its shape) is put in whole.
+      // by the usual merge; any other (new to the project, or another look put in meanwhile) is
+      // put in whole.
       if (follows) return;
       await putLookIn({
         links,
@@ -154,7 +151,6 @@ export class LookFolders {
         mark,
         followed: known,
         prefs: this.config.prefs(),
-        shrunk: (notes) => tellFolderShrunk(state, folder.name, notes),
       });
     } catch (error) {
       // As it was before: no link.
@@ -175,9 +171,7 @@ export class LookFolders {
           state: config.state,
           parts: config.parts,
           appVersion: config.appVersion,
-          saveAsNew: config.saveAsNew,
           refreshLayoutPresets: () => config.layoutPresets.refresh(),
-          openAgain: (shown) => this.use(links, shown, links.here()),
           install: (shown) => this.install(links, shown),
           stop: (shown) => this.stop(links, shown),
         },

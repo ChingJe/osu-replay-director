@@ -140,14 +140,9 @@ const LAYOUT_SCHEMA = {
         'For a vertical (9:16) video: the frame is 1080 by 1920. None: a horizontal one.',
       const: 'vertical',
     },
-    horizontalPicture: {
-      description:
-        'Only with shape: the play is a horizontal picture in the middle of the frame, over a blurred background.',
-      const: true,
-    },
     playfield: {
       description:
-        'Only with shape and without horizontalPicture: where the osu! playfield (512 by 384) is in the frame. The box is 4:3, give or take a pixel. None: its usual place.',
+        'Only with shape: where the osu! playfield (512 by 384) is in the frame. The box is 4:3, give or take a pixel. None: its usual place.',
       ...BOX,
     },
     theme: { ...themeSchema(false), description: 'The theme the styles share.' },
@@ -182,8 +177,7 @@ const LAYOUT_SCHEMA = {
     },
     thumbnail: choice(),
   },
-  dependentRequired: { horizontalPicture: ['shape'], playfield: ['shape'] },
-  not: { required: ['horizontalPicture', 'playfield'] },
+  dependentRequired: { playfield: ['shape'] },
   anyOf: [
     { required: ['shape'] },
     {

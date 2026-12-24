@@ -11,6 +11,7 @@
 
 import { BUILTIN_LAYOUT_PRESETS, builtinLayoutPresetById, layoutPresetOfShape } from '@ord/core';
 import { shapeOf } from '@ord/core/edit';
+import type { EditTimeline } from '@ord/core/edit';
 import { styleIdsByRole, unheldSentence } from '@ord/core/style-folders';
 import type { LayoutPreset, LayoutPresetParts, LookSource, StoredLayoutPreset } from '@ord/core';
 import { el } from '../../dom.ts';
@@ -25,14 +26,13 @@ import {
 import { newLayoutPreset } from '../../layout-presets/layout-preset-look.ts';
 import { describeError } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
-import { fittedParts, isShrunkFor, misfitOf } from '../../project/look-fit.ts';
-import type { FitInto, ShapedParts } from '../../project/look-fit.ts';
+import { misfitOf } from '../../project/look-fit.ts';
+import type { ShapedParts } from '../../project/look-fit.ts';
 import type { StyleLinks } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { Select } from '../../ui/select.ts';
 import { showToast } from '../../ui/toast.ts';
-import { tellFolderShrunk } from './layouts-apply.ts';
 import { StartChoice } from './look-start-choice.ts';
 import type { Told } from './look-start-choice.ts';
 import { showPicture } from '../style/new-style-folder-dialog.ts';
@@ -58,36 +58,31 @@ const ARC = 'built-in:builtin:arc';
 const BUILT_IN = 'built-in:';
 const MINE = 'mine:';
 
+/** The shape of the project the starts are for. */
+type Shaped = Readonly<Pick<EditTimeline, 'shape'>>;
+
 /**
- * The starts the project can take, those of its own shape first.
+ * The starts the project can take.
  * @internal
  */
 export function startOptions(
   saved: readonly StoredLayoutPreset[],
-  timeline: FitInto['timeline'],
+  timeline: Shaped,
 ): { value: string; label: string }[] {
-  const fitting = <T>(entries: readonly T[], presetOf: (entry: T) => Pick<LayoutPreset, 'shape'>) =>
-    entries
-      .filter(
-        (entry) =>
-          misfitOf(presetOf(entry), timeline) === null || isShrunkFor(presetOf(entry), timeline),
-      )
-      .toSorted(
-        (a, b) =>
-          Number(isShrunkFor(presetOf(a), timeline)) - Number(isShrunkFor(presetOf(b), timeline)),
-      );
-  const size = (preset: Pick<LayoutPreset, 'shape'>): string =>
-    isShrunkFor(preset, timeline) ? ' · shrinks to 56%' : '';
+  const fits = (preset: Pick<LayoutPreset, 'shape'>): boolean =>
+    misfitOf(preset, timeline) === null;
   return [
-    ...fitting(BUILTIN_LAYOUT_PRESETS, (preset) => preset).map((preset) => ({
-      value: `${BUILT_IN}${preset.id}`,
-      label: `Built-in · ${preset.name}${size(preset)}`,
+    ...BUILTIN_LAYOUT_PRESETS.filter(fits).map(({ id, name }) => ({
+      value: `${BUILT_IN}${id}`,
+      label: `Built-in · ${name}`,
     })),
     { value: NOW, label: 'This project as it looks now' },
-    ...fitting(saved, (entry) => entry.layoutPreset).map(({ id, layoutPreset }) => ({
-      value: `${MINE}${id}`,
-      label: `Mine · ${layoutPreset.manifest.name}${size(layoutPreset)}`,
-    })),
+    ...saved
+      .filter((entry) => fits(entry.layoutPreset))
+      .map(({ id, layoutPreset }) => ({
+        value: `${MINE}${id}`,
+        label: `Mine · ${layoutPreset.manifest.name}`,
+      })),
   ];
 }
 
@@ -95,7 +90,7 @@ export function startOptions(
 export function projectSource(
   parts: LayoutPresetParts,
   appVersion: string,
-  timeline: FitInto['timeline'],
+  timeline: Shaped,
 ): Extract<LookSource, { kind: 'preset' }> {
   const preset = newLayoutPreset('Project', lookPartsOf(parts), appVersion, null);
   return { kind: 'preset', preset: layoutPresetOfShape(preset, shapeOf(timeline)) };
@@ -158,14 +153,7 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
       const { shape, parts } = preset;
       return { ...(shape === undefined ? {} : { shape }), parts: lookPartsOf(parts) };
     };
-    const into = (): FitInto => ({ timeline: state.committed.timeline, fit: links.fit });
-    const partsOf = (value: string): LayoutPresetParts => {
-      const look = lookOf(value);
-      if (look === null) return {};
-      const fitted = fittedParts(look, into());
-      if (fitted === null) throw new Error('The skin of the project could not be read. Try again.');
-      return fitted.parts;
-    };
+    const partsOf = (value: string): LayoutPresetParts => lookOf(value)?.parts ?? {};
     const sourceOf = async (value: string): Promise<LookSource> => {
       if (value.startsWith(BUILT_IN)) return { kind: 'builtin', id: value.slice(BUILT_IN.length) };
       if (value.startsWith(MINE)) return { kind: 'saved', id: value.slice(MINE.length) };
@@ -206,17 +194,11 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
     const refusalOf = (value: string, source: LookSource): string | null =>
       source.kind === 'preset'
         ? lockedStyles(state.committed.timeline, new Set(styleIdsByRole(source.preset).values()))
-        : lookRefusal(partsOf(value), state, input.prefs(), links.fit);
+        : lookRefusal(partsOf(value), state, input.prefs());
     choice = new StartChoice(
       {
-        prepare: (value) => {
-          const look = value === NOW ? null : lookOf(value);
-          const { timeline, fit } = into();
-          if (look === null || fit === null || !isShrunkFor(look, timeline)) return null;
-          return fit.prepare(look, timeline);
-        },
         parts: (value) => (value === NOW ? null : partsOf(value)),
-        preview: (parts) => state.preview(lookPreview(parts, state, input.prefs(), links.fit)),
+        preview: (parts) => state.preview(lookPreview(parts, state, input.prefs())),
         cancelPreview: () => void state.cancel(),
         check: async (value) => {
           const source = await sourceOf(value);
@@ -269,7 +251,6 @@ export function openNewLookDialog(input: NewLookDialogInput): Promise<void> {
               mark,
               prefs: input.prefs(),
               cancelled: () => flow.closed,
-              shrunk: (notes) => tellFolderShrunk(state, folder.name, notes),
               ...(source.kind === 'preset' ? { keep: styleIdsByRole(source.preset) } : {}),
             }),
           );

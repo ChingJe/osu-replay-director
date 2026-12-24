@@ -30,20 +30,14 @@ export class EditHistory<T> {
     return true;
   }
 
-  /** Whether `at` (the step it is at now, when not said) is `step` or was made after it; null once `step` is dropped. */
-  isSince(step: object, at: object = this.step): boolean | null {
-    const from = this.entries.findIndex((entry) => entry === step);
-    return from < 0 ? null : this.entries.findIndex((entry) => entry === at) >= from;
-  }
-
   /** Every state it holds, undone or not. */
   get states(): T[] {
     return this.entries.map((entry) => entry.state);
   }
 
   /** Replaces every state with `change` of it (a change that is no step of the history). */
-  mapAll(change: (state: T, step: object) => T): void {
-    for (const entry of this.entries) entry.state = change(entry.state, entry);
+  mapAll(change: (state: T) => T): void {
+    for (const entry of this.entries) entry.state = change(entry.state);
   }
 
   /** Replaces the current state, keeping the history around it (the state was made again for the same step). */

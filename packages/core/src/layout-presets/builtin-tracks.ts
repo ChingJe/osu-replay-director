@@ -56,7 +56,7 @@ export interface ResolvedTrackEntry {
 }
 
 /** Where a look's tracks have what `ResolvedTrackEntry` does not say. */
-export interface TracksPlacing {
+interface TracksPlacing {
   readonly anchor: LayoutPresetElementClip['anchor'];
   readonly playfield: Readonly<ClipTransform>;
 }

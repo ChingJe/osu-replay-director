@@ -141,19 +141,14 @@ its values are merged too (`edit/look-follow.ts`, with `project/look-plan.ts` an
 `project/style-link-apply.ts` on the page's side). The styles of the folder's family are drawn in
 the version shown on any track; the values of `layout.json` (options, theme, place and size) are
 merged three ways only into the clips the layout has a place for (the playfield clips too, in a
-vertical look that has no horizontal picture): against the version applied
+vertical look): against the version applied
 last (kept by the main process for each folder and project, and told by the page with
 `styleFolders.applied`), an item the person left as that version gave it takes the new value, and
 one they changed stays theirs and is listed as modified. Each state of the history is merged on
 its own, so a new version is no step of it, and a clip merged once is not merged again for the
 other steps that share it. The person's own steps on a look (`layout-presets/look-put-in.ts`,
-`layout-presets/look-steps.ts`) are steps of the history and refuse a locked track. In a vertical
-project a horizontal look is made smaller before any of this, the version merged and the one it is
-merged against alike (`project/look-fit.ts`; the studio gives `StyleLinks` the fit the Layouts tab
-uses). The sizes come from the project's skin, so nothing is put in until that is read. A version in another shape than the one
-applied last (`isReshaped`) is not taken at all: `Open again` puts it in whole, as `Open style
-folder…` does. The version the project has goes with that step: before it (an undo) it is the earlier
-one, which the main process is told, and only the steps on the same side are merged.
+`layout-presets/look-steps.ts`) are steps of the history and refuse a locked track. A look is put
+only in a project of its own shape (`lookMisfit`): a version saved for the other one is not taken.
 
 The tiers are listed in `packages/web/folder-tiers.json`, and `npm run lint:layers` fails for a
 folder that is in none. The modules at the top of `packages/web/src` (`ipc.ts`, `dom.ts`,
