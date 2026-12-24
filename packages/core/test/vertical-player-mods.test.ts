@@ -68,11 +68,23 @@ function drawnBoxes(nodes: readonly FrameNode[], id: string, outer: Map2 = IDENT
     if (node.id !== id) return [];
     if (node.type === 'image') {
       const { width, height } = node;
-      return [corners(map, [[0, 0], [width, 0], [width, height], [0, height]])];
+      return [
+        corners(map, [
+          [0, 0],
+          [width, 0],
+          [width, height],
+          [0, height],
+        ]),
+      ];
     }
     if (node.type !== 'polygon') return [];
     const flat = node.points;
-    return [corners(map, flat.flatMap((x, at) => (at % 2 === 0 ? [[x, flat[at + 1]!]] : [])) as [number, number][])];
+    return [
+      corners(
+        map,
+        flat.flatMap((x, at) => (at % 2 === 0 ? [[x, flat[at + 1]!]] : [])) as [number, number][],
+      ),
+    ];
   });
 }
 

@@ -60,9 +60,7 @@ function iconsOf(
   icons: ModIconLookup | null,
   speedBeside: boolean,
 ): ModIconLookup | null {
-  return speedBeside && row.rate !== undefined
-    ? icons
-    : withoutIconsFor(icons, row.rateMods ?? []);
+  return speedBeside && row.rate !== undefined ? icons : withoutIconsFor(icons, row.rateMods ?? []);
 }
 
 /** Whether the skin has an icon for at least one of the row's mods. */

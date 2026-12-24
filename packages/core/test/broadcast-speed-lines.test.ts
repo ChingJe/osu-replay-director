@@ -13,7 +13,9 @@ import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { frameIn } from './set-pack-states.ts';
 
-const { manifest } = BUILTIN_PACKS.find((pack) => pack.manifest.id === 'builtin:mapInfo.broadcast')!;
+const { manifest } = BUILTIN_PACKS.find(
+  (pack) => pack.manifest.id === 'builtin:mapInfo.broadcast',
+)!;
 const THEMES: readonly [string, ComponentTheme][] = [
   ['director', DIRECTOR_THEME],
   ...Object.entries(BUILTIN_THEMES),
