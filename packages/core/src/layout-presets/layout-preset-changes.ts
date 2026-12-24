@@ -150,6 +150,34 @@ function compare(
     changes.push({ part, label, from: words(from), to: words(to) });
   };
   const styleName = (id: string): string => registry.get(id)?.name ?? id;
+  /**
+   * A choice and the options under it, each remembered on its own: the options are told of a
+   * choice that is the layout preset's or still as made. `content` names the choice too, so that
+   * options set under another are not taken for the remembered ones.
+   */
+  const pick = (
+    part: LayoutPresetPart,
+    choice: {
+      label: string;
+      key?: string;
+      from: string;
+      to: string;
+      show?: (of: string) => string;
+    },
+    options: { label: string; key?: string; same: boolean; content: () => unknown },
+  ): void => {
+    const { label, from, to, show = words, key = `${part}:${label}` } = choice;
+    const optionsKey = options.key ?? `${part}:${options.label}`;
+    if (from === to) {
+      if (!options.same) told(part, options.label, options.content(), optionsKey);
+      return;
+    }
+    // Both are asked whatever the first says, so that a recording keeps both.
+    const choiceMade = memory.has(key, () => to);
+    const optionsMade = memory.has(optionsKey, options.content);
+    if (!choiceMade) changes.push({ part, label, from: show(from), to: show(to) });
+    else if (!optionsMade) changes.push({ part, label: options.label, from: '', to: 'changed' });
+  };
   if (saved.scenes !== undefined && now.scenes !== undefined) {
     for (const kind of SCENE_KINDS) {
       const was = saved.scenes[kind];
@@ -173,20 +201,19 @@ function compare(
         const label = is.length > 1 ? `${name} ${n + 1}` : name;
         // By place among the cards of the kind, not by the label, which a second card changes.
         const key = (what: string): string => `scenes:${kind}:${n}:${what}`;
-        const options = (): Record<string, unknown> =>
-          ownOptions(completed(after) as Record<string, unknown>, after.styleId, registry);
-        if (before.styleId !== after.styleId) {
-          const styleMade = memory.has(key('style'), () => after.styleId);
-          const optionsMade = memory.has(key('options'), options);
-          if (!styleMade) {
-            const [from, to] = [styleName(before.styleId), styleName(after.styleId)];
-            changes.push({ part: 'scenes', label, from, to });
-          } else if (!optionsMade) {
-            changes.push({ part: 'scenes', label: `${label} options`, from: '', to: 'changed' });
-          }
-        } else if (!sameData(completed(before), completed(after))) {
-          told('scenes', `${label} options`, options(), key('options'));
-        }
+        pick(
+          'scenes',
+          { label, key: key('style'), from: before.styleId, to: after.styleId, show: styleName },
+          {
+            label: `${label} options`,
+            key: key('options'),
+            same: sameData(completed(before), completed(after)),
+            content: () => [
+              after.styleId,
+              ownOptions(completed(after) as Record<string, unknown>, after.styleId, registry),
+            ],
+          },
+        );
         if (!sameData(before.theme, after.theme)) {
           told('scenes', `${label} theme`, after.theme, key('theme'));
         }
@@ -276,8 +303,11 @@ function compare(
   if (saved.cursor !== undefined && now.cursor !== undefined) {
     const before = saved.cursor.auto;
     const after = now.cursor.auto;
-    if (before.style !== after.style) push('cursor', 'Auto cursor', before.style, after.style);
-    else if (!sameData(before, after)) told('cursor', 'Auto cursor options', after);
+    pick(
+      'cursor',
+      { label: 'Auto cursor', from: before.style, to: after.style },
+      { label: 'Auto cursor options', same: sameData(before, after), content: () => after },
+    );
   }
   if (saved.export !== undefined && now.export !== undefined) {
     const before = saved.export;
@@ -290,32 +320,43 @@ function compare(
       video.encoder.kind === 'webcodecs'
         ? `built-in ${video.encoder.codec}${video.encoder.hardware === 'software' ? ' (software only)' : ''}`
         : `FFmpeg ${video.encoder.encoder}`;
-    push('export', 'Encoder', encoder(before.video), encoder(after.video));
-    if (
-      !sameData(before.video.encoder, after.video.encoder) &&
-      encoder(before.video) === encoder(after.video)
-    ) {
-      told('export', 'Encoder options', after.video.encoder);
-    }
+    pick(
+      'export',
+      { label: 'Encoder', from: encoder(before.video), to: encoder(after.video) },
+      {
+        label: 'Encoder options',
+        same: sameData(before.video.encoder, after.video.encoder),
+        content: () => after.video.encoder,
+      },
+    );
     const blur = (video: typeof before.video) =>
       video.motionBlur.enabled ? `${video.motionBlur.frames} frames` : 'off';
-    push('export', 'Motion blur', blur(before.video), blur(after.video));
-    if (
-      !sameData(before.video.motionBlur, after.video.motionBlur) &&
-      blur(before.video) === blur(after.video)
-    ) {
-      told('export', 'Motion blur shutter', after.video.motionBlur);
-    }
+    pick(
+      'export',
+      { label: 'Motion blur', from: blur(before.video), to: blur(after.video) },
+      {
+        label: 'Motion blur shutter',
+        same: sameData(before.video.motionBlur, after.video.motionBlur),
+        content: () => after.video.motionBlur,
+      },
+    );
     push('export', 'File name', before.fileNameTemplate, after.fileNameTemplate);
   }
   if (saved.thumb !== undefined && now.thumb !== undefined) {
     const before = saved.thumb;
     const after = now.thumb;
-    if (before.styleId !== after.styleId) {
-      push('thumb', 'Thumbnail style', styleName(before.styleId), styleName(after.styleId));
-    } else if (!sameData(withoutKept(before.options), withoutKept(after.options))) {
-      told('thumb', 'Thumbnail style options', withoutKept(after.options));
-    }
+    pick(
+      'thumb',
+      { label: 'Thumbnail style', from: before.styleId, to: after.styleId, show: styleName },
+      {
+        label: 'Thumbnail style options',
+        same: sameData(withoutKept(before.options), withoutKept(after.options)),
+        content: () => [
+          after.styleId,
+          ownOptions(withoutKept(after.options), after.styleId, registry),
+        ],
+      },
+    );
     if (!sameData(before.theme, after.theme)) told('thumb', 'Thumbnail theme', after.theme);
     if (before.skinName !== after.skinName) {
       told('thumb', 'Thumbnail mod icons', after.skinName ?? null);

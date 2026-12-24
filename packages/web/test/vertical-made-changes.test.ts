@@ -19,6 +19,7 @@ import {
 } from '../src/layout-presets/layout-preset-look.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import type { Prefs } from '../src/prefs/prefs.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
@@ -92,11 +93,12 @@ async function made(
   selected: string | null,
   way: number,
   preset: LayoutPreset | null = null,
+  prefs: Prefs = DEFAULT_PREFS,
 ) {
   const source = {
     fitter,
     listSkins: async () => [],
-    prefs: () => DEFAULT_PREFS,
+    prefs: () => prefs,
     context: () => editContext(PASSED),
   };
   const chosen = selected === null ? null : { id: selected, name: 'Chosen' };
@@ -106,7 +108,11 @@ async function made(
   return start.make(was)!;
 }
 
-function lookOf(state: StudioState, preset: LayoutPreset | null): LayoutsLook {
+function lookOf(
+  state: StudioState,
+  preset: LayoutPreset | null,
+  prefs: Prefs = DEFAULT_PREFS,
+): LayoutsLook {
   const entry = preset && { id: '7', layoutPreset: preset };
   return new LayoutsLook({
     state,
@@ -114,7 +120,7 @@ function lookOf(state: StudioState, preset: LayoutPreset | null): LayoutsLook {
       loaded: true,
       find: (id: string | null) => (id === SAVED ? entry : null),
     } as never,
-    prefs: () => DEFAULT_PREFS,
+    prefs: () => prefs,
     skins: () => [],
     fitter,
     changed: () => {},
@@ -122,14 +128,18 @@ function lookOf(state: StudioState, preset: LayoutPreset | null): LayoutsLook {
 }
 
 /** What the Layouts tab says of `project`, the layout preset it compares with read and measured. */
-async function changesOf(project: StudioProject, preset: LayoutPreset | null = null) {
+async function changesOf(
+  project: StudioProject,
+  preset: LayoutPreset | null = null,
+  prefs: Prefs = DEFAULT_PREFS,
+) {
   const compared =
     project.layoutPresetId === SAVED ? preset! : builtinLayoutPresetById(project.layoutPresetId)!;
   await fitter.prepare(compared, project.timeline, []);
   // Else the comparison says nothing and every expectation of no change passes for nothing.
   expect(fitter.partsFor(compared, project.timeline, [])?.unreadSkins).toEqual([]);
   const state = new StudioState(project, () => editContext(PASSED));
-  const look = lookOf(state, preset);
+  const look = lookOf(state, preset, prefs);
   return (
     look.applied()?.changes ??
     look.changesOf(builtinLayoutPresetById(state.project.layoutPresetId)!)
@@ -244,6 +254,17 @@ describe('what is changed after a vertical version is made', () => {
     expect(told(await changesOf(gone))).toEqual([]);
   });
 
+  it('lists an option of the thumbnail changed under a style the preset does not have', async () => {
+    const [arc, visor] = ['builtin:arc', 'builtin:visor-vertical'];
+    const was = ownProject(builtinLayoutPresetById(arc)!);
+    const { project } = await made(was, visor, 0);
+    expect(project.madeChanges).toHaveProperty(['thumb:Thumbnail style']);
+    const changed = structuredClone(project);
+    const options = changed.thumbnail.options as { modsHd?: boolean };
+    options.modsHd = !options.modsHd;
+    expect(told(await changesOf(changed))).toEqual(['Thumbnail style options: changed']);
+  });
+
   it('leaves the other version as it was', async () => {
     const [one, other] = [await make(), await make()];
     const before = JSON.stringify(other);
@@ -301,5 +322,80 @@ describe('what is changed after a vertical version is made', () => {
     const project = await make();
     const change = followingSaved(project, {}, SAVED);
     expect(change).toEqual({ layoutPresetId: SAVED, madeChanges: null });
+  });
+});
+
+/** The settings at the making: another cursor, encoder and motion blur than the preset has. */
+const OTHER_PREFS: Prefs = {
+  ...DEFAULT_PREFS,
+  auto: { ...DEFAULT_PREFS.auto, cursor: { ...DEFAULT_PREFS.auto.cursor, style: 'dancer' } },
+  export: {
+    ...DEFAULT_PREFS.export,
+    video: {
+      ...DEFAULT_PREFS.export.video,
+      encoder: { kind: 'ffmpeg', encoder: 'libx264' } as never,
+      motionBlur: { enabled: true, frames: 4, shutter: 1 },
+    },
+  },
+};
+
+type Change = (project: StudioProject, prefs: Prefs) => void;
+const video = (prefs: Prefs) =>
+  prefs.export.video as unknown as { fps: number; encoder: object; motionBlur: object };
+
+/** One change of each kind of thing a layout preset holds. */
+const CHANGES: readonly (readonly [string, Change])[] = [
+  [
+    'an element’s place',
+    ({ timeline }) => elementClipsOf(timeline)[0]!.transform.position.value.fill(3),
+  ],
+  [
+    'an element’s theme',
+    ({ timeline }) => void Object.assign(elementClipsOf(timeline)[0]!.theme, { accent: '#010203' }),
+  ],
+  [
+    'a card’s theme',
+    ({ timeline }) =>
+      void Object.assign(cardsOf(timeline, 'results')[0]!.theme, { accent: '#010203' }),
+  ],
+  [
+    'the thumbnail’s theme',
+    ({ thumbnail }) => void Object.assign(thumbnail.theme, { accent: '#010203' }),
+  ],
+  ['the YouTube title', ({ youtube }) => void (youtube.title += '!')],
+  ['the cursor’s style', (_, { auto }) => void Object.assign(auto.cursor, { style: 'lazer' })],
+  [
+    'an option of the cursor',
+    (_, { auto }) => void Object.assign(auto.cursor, { seed: auto.cursor.seed + 1 }),
+  ],
+  ['the frame rate', (_, prefs) => void (video(prefs).fps = 30)],
+  [
+    'an option of the encoder',
+    (_, prefs) => void Object.assign(video(prefs).encoder, { speed: 'slow' }),
+  ],
+  [
+    'the motion blur shutter',
+    (_, prefs) => void Object.assign(video(prefs).motionBlur, { shutter: 0.5 }),
+  ],
+  ['the file name', (_, prefs) => void (prefs.export.output.fileNameTemplate += '!')],
+];
+
+describe('any one thing changed after a version is made in a saved preset', () => {
+  const start = (async () => {
+    const preset = await savedPreset();
+    const { project } = await made(ownProject(), SAVED, 0, preset, OTHER_PREFS);
+    return { preset, project };
+  })();
+
+  it('is not listed before it is changed', async () => {
+    const { preset, project } = await start;
+    expect(told(await changesOf(project, preset, OTHER_PREFS))).toEqual([]);
+  });
+
+  it.each(CHANGES)('is listed: %s', async (_, change) => {
+    const { preset, project } = await start;
+    const [changed, prefs] = [structuredClone(project), structuredClone(OTHER_PREFS)];
+    change(changed, prefs);
+    expect(told(await changesOf(changed, preset, prefs))).toHaveLength(1);
   });
 });

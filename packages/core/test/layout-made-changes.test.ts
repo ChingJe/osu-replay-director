@@ -40,6 +40,48 @@ const tracks = (order: string): LayoutPresetParts => ({
   },
 });
 
+const styled = (styleId: string, size: number): LayoutPresetParts => ({
+  thumb: { styleId, options: { size }, theme: {}, styleHidden: false, layers: [] } as never,
+});
+const cursor = (style: string, size: number): LayoutPresetParts => ({
+  cursor: { auto: { style, size } as never },
+});
+const video = (encoder: object, motionBlur: object): LayoutPresetParts => ({
+  export: { video: { encoder, motionBlur }, fileNameTemplate: 'x' } as never,
+});
+const BLUR_OFF = { enabled: false, frames: 8 };
+const BUILT_IN = { kind: 'webcodecs', codec: 'avc' };
+const ffmpeg = (speed: string) => ({ kind: 'ffmpeg', encoder: 'libx264', speed });
+const blurred = (shutter: number) => ({ enabled: true, frames: 16, shutter });
+
+/** A choice unlike the layout preset's at the making, then an option under it changed. */
+const CHOICES = [
+  {
+    label: 'Thumbnail style options',
+    saved: styled('a', 1),
+    made: styled('b', 2),
+    changed: styled('b', 3),
+  },
+  {
+    label: 'Auto cursor options',
+    saved: cursor('a', 1),
+    made: cursor('b', 1),
+    changed: cursor('b', 2),
+  },
+  {
+    label: 'Encoder options',
+    saved: video(BUILT_IN, BLUR_OFF),
+    made: video(ffmpeg('fast'), BLUR_OFF),
+    changed: video(ffmpeg('slow'), BLUR_OFF),
+  },
+  {
+    label: 'Motion blur shutter',
+    saved: video(BUILT_IN, BLUR_OFF),
+    made: video(BUILT_IN, blurred(180)),
+    changed: video(BUILT_IN, blurred(90)),
+  },
+];
+
 describe('the changes a project was made with', () => {
   it('does not tell an order as changed because an item of it was taken out', () => {
     const saved = thumbnail(['a', 'b', 'c']);
@@ -88,6 +130,27 @@ describe('the changes a project was made with', () => {
     expect(told('p b a own')).toEqual([]);
     expect(told('p a b own')).toEqual([]);
     expect(told('p own b a')).toEqual(['order changed']);
+  });
+
+  it('tells the options under a remembered choice', () => {
+    for (const { saved, made: had, changed, label } of CHOICES) {
+      const made = madeChangesOf(saved, had, CONTEXT);
+      const told = (now: LayoutPresetParts) =>
+        layoutPresetChanges(saved, now, CONTEXT, undefined, made).map((change) => change.label);
+      expect(told(had), label).toEqual([]);
+      expect(told(changed), label).toEqual([label]);
+    }
+  });
+
+  it('does not take options chosen under another style for the remembered ones', () => {
+    for (const [parts, label] of [
+      [(style: string, size: number) => cards(card(style, size)), 'Results options'],
+      [styled, 'Thumbnail style options'],
+    ] as const) {
+      const made = madeChangesOf(parts('a', 1), parts('b', 2), CONTEXT);
+      const told = layoutPresetChanges(parts('a', 1), parts('a', 2), CONTEXT, undefined, made);
+      expect(told.map((change) => change.label)).toEqual([label]);
+    }
   });
 
   it('tells the options of a remembered style, and the style once it is another', () => {
