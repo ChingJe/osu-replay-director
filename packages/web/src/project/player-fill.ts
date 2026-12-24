@@ -22,6 +22,7 @@ import { applyEdit, elementClipsOf } from '@ord/core/edit';
 import { rememberAsset } from '../assets/asset-catalogue.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
+import { keptPlayerOf } from '../playback/kept-website.ts';
 import type { ToastKind } from '../messages.ts';
 import { LaterEdit, mayApply } from './later-edit.ts';
 import type { StudioProject } from './project.ts';
@@ -128,7 +129,9 @@ function sayLeftOut(refused: number, full: number, toast: PlayerFill['toast']): 
 async function copyAndWrite({ state, userId, target, toast }: PlayerFill): Promise<void> {
   const work = new LaterEdit(state);
   const pictures = picturesFor(target);
-  const copy = await call('osuApi.copyPlayer', { userId, pictures });
+  const kept = keptPlayerOf(state.committed.website);
+  const request = { userId, pictures, ...(kept === undefined ? {} : { kept }) };
+  const copy = await call('osuApi.copyPlayer', request);
   for (const asset of [copy.avatar, copy.cover, ...copy.badges.map((badge) => badge.picture)]) {
     if (asset !== null) rememberAsset(asset);
   }

@@ -1,11 +1,13 @@
 /**
- * The players the API cache holds, to fill a clip from one of them. Everything comes from what
- * earlier look-ups left on disk, however old: nothing is asked of the website.
+ * The players the API cache holds and the one a project keeps, to fill a clip from one of them.
+ * Everything comes from what is on disk, however old: nothing is asked of the website.
  */
 
 import { PLAYER_PICTURE_TYPES, checkOsuUser } from '@ord/core';
 import type {
   AssetInfo,
+  ImageType,
+  KeptPlayer,
   OsuKnownPlayer,
   OsuPlayerCopy,
   OsuUser,
@@ -20,6 +22,10 @@ import type { PictureStore } from './pictures.ts';
 export interface KnownPlayersOptions {
   cache: ApiCache;
   pictures: Pick<PictureStore, 'kept' | 'keptBytes'>;
+  /** The pictures projects keep, in the library, by hash. */
+  keptPictures: {
+    bytes(sha256: string): Promise<{ type: ImageType; bytes: Uint8Array } | null>;
+  };
   assets: Pick<AssetLibrary, 'addPicture'>;
 }
 
@@ -34,6 +40,16 @@ function playerIn(entry: CacheEntry<unknown> | null): CacheEntry<OsuUser> | null
   return entry as CacheEntry<OsuUser>;
 }
 
+const keptEntry = (kept: KeptPlayer): CacheEntry<OsuUser> => ({
+  value: kept.user,
+  storedAt: kept.fetchedAt,
+});
+
+/** The hash of the picture at `url` the project's player keeps; null when it keeps none. */
+function keptHash(kept: KeptPlayer | undefined, url: string): string | null {
+  return kept?.pictures.find((picture) => picture.url === url)?.sha256 ?? null;
+}
+
 export class KnownPlayers {
   private readonly options: KnownPlayersOptions;
 
@@ -42,8 +58,8 @@ export class KnownPlayers {
   }
 
   /** Each player once, by their newest answer, the most recently looked up first. */
-  async list(): Promise<OsuKnownPlayer[]> {
-    const players = await this.newestOfEach();
+  async list(kept?: KeptPlayer): Promise<OsuKnownPlayer[]> {
+    const players = await this.newestOfEach(kept);
     return inGroups(players, async ({ value: user, storedAt }) => ({
       userId: user.userId,
       username: user.username,
@@ -52,23 +68,28 @@ export class KnownPlayers {
       avatar:
         user.avatarUrl === null
           ? null
-          : ((await this.options.pictures.kept(user.avatarUrl))?.sha256 ?? null),
+          : ((await this.options.pictures.kept(user.avatarUrl))?.sha256 ??
+            keptHash(kept, user.avatarUrl)),
       lookedUpAt: storedAt,
     }));
   }
 
   /**
-   * The newest answer about `userId`, with those of their kept pictures that `wanted` names added
-   * to the asset folder.
+   * The newest answer about `userId`, the cache's or the project's `kept` one, with those of
+   * their pictures on disk that `wanted` names added to the asset folder.
    */
-  async copy(userId: number, wanted: readonly PlayerCopyPicture[]): Promise<OsuPlayerCopy> {
-    const user = await this.find(userId);
+  async copy(
+    userId: number,
+    wanted: readonly PlayerCopyPicture[],
+    kept?: KeptPlayer,
+  ): Promise<OsuPlayerCopy> {
+    const user = await this.find(userId, kept);
     if (user === null) {
       throw new OrdError('NOT_FOUND', 'That player is not in the API cache any more.');
     }
     let refused = 0;
     const copied = async (url: string | null, name: string): Promise<AssetInfo | null> => {
-      const picture = url === null ? null : await this.options.pictures.keptBytes(url);
+      const picture = url === null ? null : await this.pictureBytes(url, kept);
       if (picture === null) return null;
       if (!(PLAYER_PICTURE_TYPES as readonly string[]).includes(picture.type)) {
         refused++;
@@ -93,9 +114,16 @@ export class KnownPlayers {
     return { user, avatar, cover, badges, refused };
   }
 
-  private async newestOfEach(): Promise<CacheEntry<OsuUser>[]> {
+  private async pictureBytes(url: string, kept: KeptPlayer | undefined) {
+    const cached = await this.options.pictures.keptBytes(url);
+    const sha256 = keptHash(kept, url);
+    return cached ?? (sha256 === null ? null : await this.options.keptPictures.bytes(sha256));
+  }
+
+  private async newestOfEach(kept?: KeptPlayer): Promise<CacheEntry<OsuUser>[]> {
     const newest = new Map<number, CacheEntry<OsuUser>>();
-    for (const entry of await this.options.cache.all('user')) {
+    const cached = await this.options.cache.all('user');
+    for (const entry of [...cached, ...(kept === undefined ? [] : [keptEntry(kept)])]) {
       const player = playerIn(entry);
       if (player === null) continue;
       const known = newest.get(player.value.userId);
@@ -106,9 +134,12 @@ export class KnownPlayers {
     return [...newest.values()].sort((a, b) => b.storedAt - a.storedAt);
   }
 
-  private async find(userId: number): Promise<OsuUser | null> {
+  private async find(userId: number, kept: KeptPlayer | undefined): Promise<OsuUser | null> {
     // Every look-up writes the entry by id, a look-up by name included, so it is the newest.
     const byId = playerIn(await this.options.cache.kept('user', `id:${userId}`));
+    if (kept?.user.userId === userId && (byId === null || byId.storedAt < kept.fetchedAt)) {
+      return kept.user;
+    }
     if (byId !== null) return byId.value;
     const players = await this.newestOfEach();
     return players.find((player) => player.value.userId === userId)?.value ?? null;

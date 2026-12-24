@@ -1,3 +1,4 @@
+import { isGrownFrom } from '../../playback/kept-website.ts';
 import type { StudioProject } from '../../project/project.ts';
 
 type ProjectPart = 'edited' | 'measured';
@@ -14,12 +15,19 @@ const PART_OF = {
   madeChanges: 'edited',
   thumbnail: 'edited',
   youtube: 'edited',
+  website: 'edited',
 } satisfies Record<keyof StudioProject, ProjectPart>;
 
 const FIELDS = Object.keys(PART_OF) as (keyof StudioProject)[];
 
 function samePart(part: ProjectPart, a: StudioProject, b: StudioProject): boolean {
-  return FIELDS.every((field) => PART_OF[field] !== part || Object.is(a[field], b[field]));
+  // The kept website data only grows by itself, which is stored as a measure is.
+  if (part === 'measured' && a.website !== b.website) return false;
+  return FIELDS.every((field) => {
+    if (PART_OF[field] !== part) return true;
+    if (field === 'website') return isGrownFrom(a.website, b.website);
+    return Object.is(a[field], b[field]);
+  });
 }
 
 export class WrittenParts {

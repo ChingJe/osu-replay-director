@@ -2,7 +2,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultVersion } from '@ord/core';
+import { MAX_PICTURES_PER_REQUEST, defaultVersion } from '@ord/core';
 import { OrdError, ProjectService } from '@ord/server';
 import { createDispatcher } from '../src/ipc/dispatcher.ts';
 import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
@@ -57,8 +57,10 @@ function setup() {
   const showOpenDialog = vi.fn(async (..._args: unknown[]) => [] as string[]);
   const showSaveDialog = vi.fn(async (..._args: unknown[]) => null as string | null);
   const refuseOsuFolder = vi.fn(async (_folder: string) => {});
+  const keep = vi.fn(async (urls: readonly string[]) => urls.map(() => false as const));
   const handlers = createProjectHandlers({
     projects,
+    websitePictures: { keep },
     trashItem,
     showOpenDialog,
     showSaveDialog,
@@ -72,6 +74,7 @@ function setup() {
     refuseOsuFolder,
     trashItem,
     projects,
+    keep,
     changes,
     warnings,
     trashed,
@@ -92,6 +95,27 @@ describe('project files', () => {
       }),
     ).toBeNull();
     expect(showSaveDialog).toHaveBeenCalledWith(expect.anything(), 'export-project');
+  });
+
+  it('have their pictures copied by address, at most as many as one request takes', async () => {
+    const { dispatch, keep } = setup();
+    const url = 'https://a.ppy.sh/1?1.png';
+    expect(await dispatch('projects.keepPictures', { urls: [url] })).toEqual({
+      ok: true,
+      value: [false],
+    });
+    expect(keep).toHaveBeenCalledWith([url]);
+    for (const request of [
+      {},
+      { urls: url },
+      { urls: [1] },
+      { urls: ['x'.repeat(2049)] },
+      { urls: Array.from({ length: MAX_PICTURES_PER_REQUEST + 1 }, () => url) },
+      { urls: [], folder: '/tmp' },
+    ]) {
+      expect(await dispatch('projects.keepPictures', request)).toMatchObject({ ok: false });
+    }
+    expect(keep).toHaveBeenCalledTimes(1);
   });
 
   it('keep a project under its id, whole, in the library’s projects folder', async () => {

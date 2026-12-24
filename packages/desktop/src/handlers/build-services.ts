@@ -172,6 +172,7 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     ffmpeg: started.ffmpeg,
     osuApi: started.osuApi,
     pictures: started.pictures,
+    websitePictures: started.websitePictures,
     knownPlayers: started.knownPlayers,
     exports: started.exports,
     storage: started.storage,

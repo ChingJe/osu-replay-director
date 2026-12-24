@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { OsuApiAnswer, OsuBeatmap, OsuScore } from '@ord/core';
-import { CACHE_LIFETIMES } from '../../src/osu-api/cache.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 import { flush } from './fake-clock.ts';
 import { fixture, setupClient as setup } from './fake-website.ts';
@@ -144,7 +143,7 @@ describe('beatmaps', () => {
     const other = 'e'.repeat(32);
     await client.beatmap(MD5);
     await client.beatmap(other);
-    clock.time += CACHE_LIFETIMES.beatmap;
+    clock.time += 7 * 24 * 3600_000;
     await client.beatmap(MD5);
     await client.beatmap(other);
     expect(website.apiRequests()).toEqual([

@@ -108,7 +108,7 @@ describe('what a job lacks', () => {
       const missing = { state: 'missing', reason } as const;
       const all = { beatmap: missing, player: missing, topPlays: missing };
       expect(lacksOf(only('results'), all)).toEqual([]);
-      const none = { state: 'none' } as const;
+      const none = { state: 'none', fetchedAt: 0 } as const;
       expect(lacksOf(only('results'), { beatmap: none, player: none })).toEqual([]);
     },
   );

@@ -31,7 +31,8 @@ import { until } from '../../../test-support/timing.ts';
 import { autoFrames } from '../src/playback/auto-frames.ts';
 import { autoRules } from '../src/playback/auto-play.ts';
 import type { PlayData, PlayTarget } from '../src/playback/load.ts';
-import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
+import { feedWidgets } from '../src/playback/feed-widgets.ts';
+import { WidgetFeed } from '../src/playback/widget-sources.ts';
 import {
   PlayScenesCache,
   loadPlayScenes,

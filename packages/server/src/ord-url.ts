@@ -10,7 +10,7 @@
  * | `ord://app/<path>`                       | `<app>/<path>` (the built renderer)   |
  * | `ord://asset/<sha256>`                   | `<assets>/<sha256>.<ext>`             |
  * | `ord://asset/link-<hex>`                 | the file linked under that key (see below) |
- * | `ord://picture/<sha256>`                 | `<pictures>/<sha256>.<ext>` (the website's pictures) |
+ * | `ord://picture/<sha256>`                 | `<pictures>/<sha256>.<ext>` (the website's pictures), then `<websitePictures>` |
  * | `ord://style/<sha256>/images/<name>`     | `<styles>/<sha256>/images/<name>` (a style pack's picture) |
  * | `ord://style/<sha256>/fonts/<name>`      | `<styles>/<sha256>/fonts/<name>` (a style pack's font) |
  * | `ord://style/<sha256>/preview.png`       | `<styles>/<sha256>/preview.png`       |
@@ -86,6 +86,11 @@ export interface OrdRoots {
    * badges), each named by its SHA-256, served by the hash alone under `ord://picture/`.
    */
   pictures: string;
+  /**
+   * The pictures projects keep, in the library (`WebsitePictures`), looked in for a hash the
+   * cache has none of. Null when they are not served.
+   */
+  websitePictures?: string | null;
   /**
    * The installed style packs, one folder per pack named by the SHA-256 of its file; only its
    * `images/`, `fonts/` and `preview.png` are served. Null when they are not served.
@@ -209,7 +214,7 @@ export async function resolveOrdUrl(
   if (host === 'style') {
     return resolveStyleFile(segments, [roots.styles ?? null, roots.styleDrafts ?? null]);
   }
-  if (host === 'picture') return resolveByHash(segments, roots.pictures, IMAGE_TYPES);
+  if (host === 'picture') return resolvePicture(segments, roots);
   if (host === 'imported' && segments[0] === 'replays') {
     // A replay is a single file directly in its folder, never a folder.
     const name = segments[1];
@@ -237,8 +242,21 @@ export async function resolveOrdUrl(
   return resolveBelow(root, segments.slice(1), listings);
 }
 
+/** The website picture of the hash `segments` names: the cache's, or the one a project keeps. */
+async function resolvePicture(
+  segments: readonly string[],
+  roots: OrdRoots,
+): Promise<OrdResolution> {
+  const cached = await resolveByHash(segments, roots.pictures, IMAGE_TYPES);
+  const kept = roots.websitePictures ?? null;
+  if (cached.ok || cached.status !== 404 || kept === null || roots.importedUnavailable?.()) {
+    return cached;
+  }
+  return resolveByHash(segments, kept, IMAGE_TYPES);
+}
+
 /**
- * The file of `folder` (the asset folder, or the profile pictures') whose hash is the one segment
+ * The file of `folder` (the asset folder, or a folder of website pictures) whose hash is the one segment
  * of `segments`, whatever its kind of `types` (only names the folder can have are looked up: the
  * hash and each kind's extension). Looked up afresh, not through the cached listings, since files
  * are added at any time.

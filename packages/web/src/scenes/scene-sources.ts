@@ -24,8 +24,11 @@ const ask: Ask = (channel, request) => call(channel, request).catch(() => null);
  * The pictures at `urls` (the covers a card with best scores of its own shows besides those the
  * play's data has), downloaded as the others are: no API request.
  */
-export function loadCoverRefs(urls: readonly string[]): Promise<PictureRef[]> {
-  return loadPictures(ask, urls);
+export function loadCoverRefs(
+  urls: readonly string[],
+  feed: Pick<WidgetFeed, 'noting'> | null,
+): Promise<PictureRef[]> {
+  return loadPictures(feed?.noting(ask) ?? ask, urls);
 }
 
 /**

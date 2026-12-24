@@ -1,0 +1,245 @@
+{
+  "beatmap": {
+    "value": {
+      "beatmapId": 9001,
+      "beatmapsetId": 3001,
+      "md5": "fedcba9876543210fedcba9876543210",
+      "version": "Crimson Insane",
+      "title": "Velvet Horizon",
+      "artist": "Lumen Drift",
+      "creator": "Kaelin",
+      "status": "ranked",
+      "maxCombo": 1284,
+      "playCount": 1204331,
+      "passCount": 144520,
+      "favouriteCount": 2931,
+      "rankedDate": 1741924800000
+    },
+    "fetchedAt": 1797775500000
+  },
+  "player": {
+    "value": {
+      "userId": 4242,
+      "username": "Sample Player",
+      "countryCode": "FI",
+      "globalRank": 1284,
+      "countryRank": 42,
+      "pp": 9872.4,
+      "accuracy": 0.98413,
+      "playCount": 84231,
+      "playTimeSeconds": 4331000,
+      "level": 102.64,
+      "badges": 3,
+      "monthlyPlayCounts": [
+        {
+          "month": "2018-11",
+          "count": 298
+        },
+        {
+          "month": "2018-12",
+          "count": 313
+        },
+        {
+          "month": "2019-01",
+          "count": 328
+        }
+      ],
+      "avatarUrl": "https://a.ppy.sh/1000?1700000000.png",
+      "coverUrl": "https://assets.ppy.sh/user-profile-covers/4242/sample.png",
+      "countryName": "Finland",
+      "badgeList": [],
+      "fetchedAt": 1797775500000
+    },
+    "fetchedAt": 1797775500000
+  },
+  "topPlays": {
+    "value": [
+      {
+        "scoreId": 1642,
+        "legacyScoreId": null,
+        "user": {
+          "userId": 4242,
+          "username": "Sample Player",
+          "countryCode": "FI",
+          "avatarUrl": null
+        },
+        "beatmapId": 8000,
+        "mods": [
+          {
+            "acronym": "HD"
+          },
+          {
+            "acronym": "DT"
+          }
+        ],
+        "statistics": {
+          "great": 900,
+          "ok": 20,
+          "meh": 0,
+          "miss": 0,
+          "largeTickHit": 0,
+          "largeTickMiss": 0,
+          "smallTickHit": 0,
+          "smallTickMiss": 0,
+          "sliderTailHit": 0
+        },
+        "maxCombo": 1200,
+        "accuracy": 0.9821,
+        "rank": "SH",
+        "pp": 642,
+        "totalScore": 900000,
+        "legacyTotalScore": null,
+        "endedAt": 1784036820000,
+        "passed": true,
+        "hasReplay": true
+      },
+      {
+        "scoreId": 1611,
+        "legacyScoreId": null,
+        "user": {
+          "userId": 4242,
+          "username": "Sample Player",
+          "countryCode": "FI",
+          "avatarUrl": null
+        },
+        "beatmapId": 8001,
+        "mods": [
+          {
+            "acronym": "HD"
+          },
+          {
+            "acronym": "DT"
+          }
+        ],
+        "statistics": {
+          "great": 900,
+          "ok": 20,
+          "meh": 0,
+          "miss": 0,
+          "largeTickHit": 0,
+          "largeTickMiss": 0,
+          "smallTickHit": 0,
+          "smallTickMiss": 0,
+          "sliderTailHit": 0
+        },
+        "maxCombo": 1200,
+        "accuracy": 0.9821,
+        "rank": "SH",
+        "pp": 611,
+        "totalScore": 900000,
+        "legacyTotalScore": null,
+        "endedAt": 1784036820000,
+        "passed": true,
+        "hasReplay": true
+      }
+    ],
+    "fetchedAt": 1797775501000
+  },
+  "boards": [
+    {
+      "mods": [],
+      "scores": [
+        {
+          "scoreId": 1700,
+          "legacyScoreId": null,
+          "user": {
+            "userId": 77,
+            "username": "tidepool",
+            "countryCode": "FI",
+            "avatarUrl": "https://a.ppy.sh/77?1700000000.png"
+          },
+          "beatmapId": 9001,
+          "mods": [
+            {
+              "acronym": "HD"
+            },
+            {
+              "acronym": "DT"
+            }
+          ],
+          "statistics": {
+            "great": 900,
+            "ok": 20,
+            "meh": 0,
+            "miss": 0,
+            "largeTickHit": 0,
+            "largeTickMiss": 0,
+            "smallTickHit": 0,
+            "smallTickMiss": 0,
+            "sliderTailHit": 0
+          },
+          "maxCombo": 1200,
+          "accuracy": 0.9821,
+          "rank": "SH",
+          "pp": 700,
+          "totalScore": 900000,
+          "legacyTotalScore": null,
+          "endedAt": 1784036820000,
+          "passed": true,
+          "hasReplay": true
+        },
+        {
+          "scoreId": 1650,
+          "legacyScoreId": null,
+          "user": {
+            "userId": 4242,
+            "username": "Sample Player",
+            "countryCode": "FI",
+            "avatarUrl": null
+          },
+          "beatmapId": 9001,
+          "mods": [
+            {
+              "acronym": "HD"
+            },
+            {
+              "acronym": "DT"
+            }
+          ],
+          "statistics": {
+            "great": 900,
+            "ok": 20,
+            "meh": 0,
+            "miss": 0,
+            "largeTickHit": 0,
+            "largeTickMiss": 0,
+            "smallTickHit": 0,
+            "smallTickMiss": 0,
+            "sliderTailHit": 0
+          },
+          "maxCombo": 1200,
+          "accuracy": 0.9821,
+          "rank": "SH",
+          "pp": 650,
+          "totalScore": 900000,
+          "legacyTotalScore": null,
+          "endedAt": 1784036820000,
+          "passed": true,
+          "hasReplay": true
+        }
+      ],
+      "fetchedAt": 1797775500000
+    },
+    {
+      "mods": ["HD", "DT"],
+      "scores": null,
+      "fetchedAt": 1797775502000
+    }
+  ],
+  "avatars": [
+    {
+      "userId": 4242,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "userId": 77,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  ],
+  "pictures": [
+    {
+      "url": "https://assets.ppy.sh/user-profile-covers/4242/sample.png",
+      "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    }
+  ]
+}

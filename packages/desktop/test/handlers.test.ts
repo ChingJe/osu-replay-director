@@ -177,6 +177,7 @@ function setup(results: ImportResult[] = []) {
     },
     osuApi: {} as OsuApiService,
     pictures: { download: vi.fn(async () => []) },
+    websitePictures: { keep: async () => [] },
     knownPlayers: {
       list: async () => [],
       copy: async () => {
@@ -871,6 +872,7 @@ describe('library files', () => {
       'projects.rename': { id: 'a'.repeat(12), name: 'New' },
       'projects.duplicate': { id: 'a'.repeat(12), name: 'Copy' },
       'projects.delete': { id: 'a'.repeat(12) },
+      'projects.keepPictures': { urls: [] },
       'projects.exportPlan': { id: 'a'.repeat(12) },
       'projects.exportFile': {
         id: 'a'.repeat(12),

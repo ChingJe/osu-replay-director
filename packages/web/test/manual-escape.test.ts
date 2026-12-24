@@ -314,6 +314,7 @@ describe('Esc with the list of players looked up before open', () => {
   function openList() {
     const parts = playerFill({
       key: 'esc',
+      kept: () => undefined,
       marker: ['data-studio', 'player-fill'],
       choose: () => {},
       toast: () => {},

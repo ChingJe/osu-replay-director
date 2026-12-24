@@ -266,6 +266,26 @@ describe('a project taken to another computer', () => {
     expect(set!.difficulties[0]!.md5).toBe(play.md5);
   });
 
+  it('leaves the website data it keeps behind, silently', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `replay:${hashOf(play.replayId)}`;
+    const website = { boards: [], avatars: [], pictures: [] };
+    await create(a, key, META(play.md5), { ...PROJECT, website });
+    const { file, result } = await exportProject(a, key, false);
+    expect(result.notices).toEqual([]);
+
+    const b = await start('b');
+    const imported = await b.projects.import(file, (await b.projects.previewImport(file)).sha256);
+    expect(imported.notices).toEqual([]);
+    const stored = await b.projects.get(imported.id);
+    expect(stored.status === 'ok' && stored.project).toEqual(PROJECT);
+    // The project exported from keeps its own.
+    expect(await a.projects.get((await a.projects.list())[0]!.id)).toMatchObject({
+      project: { website },
+    });
+  });
+
   it('arrives without the beatmap set unless it was included; the beatmap is looked for by MD5', async () => {
     const a = await start('a');
     const play = await withPlay(a, 'play-a');

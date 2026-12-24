@@ -3,7 +3,7 @@
  * that folds out (not a popup). One is open at a time, and it is the same element when drawn again.
  */
 
-import type { OsuKnownPlayer } from '@ord/core';
+import type { KeptPlayer, OsuKnownPlayer } from '@ord/core';
 import { el } from '../dom.ts';
 import { call } from '../ipc.ts';
 import { describeError } from '../messages.ts';
@@ -23,6 +23,8 @@ export interface PlayerFillOptions {
   /** What the page calls the button. */
   readonly marker: readonly [attribute: 'data-studio' | 'data-thumb', value: string];
   choose(player: OsuKnownPlayer): void;
+  /** The project's kept player, listed with those of the API cache. */
+  kept(): KeptPlayer | undefined;
   toast(message: string, kind: 'error'): void;
 }
 
@@ -186,7 +188,8 @@ function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLE
   button.setAttribute('aria-expanded', 'true');
   search.focus();
 
-  call('osuApi.knownPlayers', {}).then(
+  const kept = options.kept();
+  call('osuApi.knownPlayers', kept === undefined ? {} : { kept }).then(
     (answer) => {
       players = answer;
       rows.setAttribute('aria-busy', 'false');

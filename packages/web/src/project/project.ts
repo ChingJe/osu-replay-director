@@ -26,6 +26,7 @@ import {
   parseLibraryId,
   readExportLoudness,
   readMadeChanges,
+  readKeptWebsite,
   savedElementClips,
   checkStoredScenes,
   resolveSceneChoice,
@@ -38,6 +39,7 @@ import type {
   AssetRef,
   ExportLoudness,
   FrameShape,
+  KeptWebsite,
   LayoutPresetParts,
   MadeChanges,
   ProjectPlay,
@@ -134,6 +136,8 @@ export interface StudioProject {
   thumbnail: ThumbnailDesign;
   /** The YouTube title and description, filled in with the thumbnail's data. */
   youtube: YoutubeTemplates;
+  /** The website's data the preview and every export use; absent: they follow the website. */
+  website?: KeptWebsite | undefined;
 }
 
 /**
@@ -236,6 +240,7 @@ interface KeptProject {
   readonly loudness: StoredLoudness | null;
   readonly media: AssetRef[];
   readonly madeChanges: MadeChanges | null;
+  readonly website?: KeptWebsite | undefined;
 }
 
 /** The marks stored as `value`; unset when they do not pass. */
@@ -257,6 +262,17 @@ function readMedia(value: unknown): AssetRef[] | null {
   } catch {
     return null;
   }
+}
+
+const WEBSITE_LOST =
+  'The website data kept in this project could not be read. The project follows the website again.';
+
+/** The stored project's website data, and what is to be told when it cannot be read. */
+function readWebsite(value: unknown): { website?: KeptWebsite; notice: string | null } {
+  const { website } = value as Record<string, unknown>;
+  if (website === undefined) return { notice: null };
+  const kept = readKeptWebsite(website);
+  return kept === null ? { notice: WEBSITE_LOST } : { website: kept, notice: null };
 }
 
 /**
@@ -352,15 +368,16 @@ export function openProject(scenes: SceneDefaults, stored: unknown = null): Open
   const look = stored === null || stored === undefined ? null : readLook(stored);
   const kept = look === null ? null : readKept(stored);
   if (look !== null && kept !== null) {
+    const { website, notice } = readWebsite(stored);
     return {
       look,
-      kept,
+      kept: website === undefined ? kept : { ...kept, website },
       rules: null,
       tracks: null,
       // A time line that fails its check is made again from the look it had.
       seed: storedPlayfieldSeed(kept.timeline, DEFAULT_PLAYFIELD_SEED),
       auto: readAuto((stored as Record<string, unknown>).auto),
-      notice: null,
+      notice,
     };
   }
   return {
@@ -616,6 +633,7 @@ export function projectOf(
         loudness: null,
         // A time line made again keeps the media list the stored project had.
         media: kept?.media ?? [],
+        ...(kept?.website === undefined ? {} : { website: kept.website }),
       };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
@@ -657,6 +675,7 @@ export function projectOf(
         loudness: same ? kept.loudness : null,
         media: kept.media,
         ...(kept.madeChanges && { madeChanges: kept.madeChanges }),
+        ...(kept.website === undefined ? {} : { website: kept.website }),
       },
       origin: same ? 'kept' : 'fitted',
       notes,
