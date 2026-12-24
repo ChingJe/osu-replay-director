@@ -117,6 +117,23 @@ describe('random selections, links and touching clips', () => {
         const change = length(result.timeline, id) - length(line, id);
         expect(change, `seed ${seed} ${id}`).toBeCloseTo(trimmed.has(id) ? by : 0, 6);
       }
+      if (edge === 'end') {
+        // Linked clips of different tracks that play together stay together.
+        const after = clipPlaces(result.timeline);
+        const shift = (id: string): number =>
+          after.get(id)!.clip.start - places.get(id)!.clip.start;
+        for (const link of line.links) {
+          for (const a of link.clips) {
+            for (const b of link.clips) {
+              const [x, y] = [places.get(a)!, places.get(b)!];
+              const meet = x.clip.start < clipEnd(y.clip, 1) && y.clip.start < clipEnd(x.clip, 1);
+              if (x.track !== y.track && meet) {
+                expect(shift(a), `seed ${seed} ${a} ${b}`).toBeCloseTo(shift(b), 6);
+              }
+            }
+          }
+        }
+      }
       if (result.label.startsWith('Extend')) seen.pushed++;
       else if (line.links.length === 0) {
         // Nothing pushed or linked: the same as trimming the clips one by one.

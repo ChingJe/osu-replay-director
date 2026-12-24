@@ -232,7 +232,8 @@ describe('trimming several clips outward into clips that touch', () => {
     expect(span(result.timeline, 'c')).toEqual([4000, 5000]);
   });
 
-  it('refuses when linked clips that play together would move by different lengths', () => {
+  it('moves linked clips as far as the one of them pushed furthest', () => {
+    // Along a, c is pushed by two lengths; along b, its linked clip by one.
     const base = linked(
       lines({
         a: [
@@ -241,15 +242,36 @@ describe('trimming several clips outward into clips that touch', () => {
           ['c', 2000, 3000],
         ],
         b: [
-          ['b', 0, 1000],
+          ['b', 0, 2000],
           ['pc', 2000, 3000],
+          ['after', 3000, 4000],
         ],
       }),
       ['c', 'pc'],
     );
-    base.video[1]!.clips[0]!.name = 'other';
-    (base.video[1]!.clips[0] as ElementClip).duration = 2000;
-    expect(refused(base, together(['a', 'a2', 'b'], 'end', 1500))).toContain(
+    const result = trimmed(base, ['a', 'a2', 'b'], 'end', 1500);
+    expect(span(result.timeline, 'c')).toEqual([3000, 4000]);
+    expect(span(result.timeline, 'pc')).toEqual([3000, 4000]);
+    expect(span(result.timeline, 'after')).toEqual([4000, 5000]);
+    expect(result.label).toBe('Extend 3 clips (pushes 1.00 s)');
+  });
+
+  it('refuses links that lead in a circle', () => {
+    const base = linked(
+      lines({
+        a: [
+          ['a', 0, 1000],
+          ['a2', 1000, 2000],
+        ],
+        b: [
+          ['b', 0, 1000],
+          ['b2', 1000, 2000],
+        ],
+      }),
+      ['a', 'b2'],
+      ['b', 'a2'],
+    );
+    expect(refused(base, together(['a', 'b'], 'end', 1500))).toContain(
       'linked to a clip that moves by a different amount; unlink it first',
     );
   });

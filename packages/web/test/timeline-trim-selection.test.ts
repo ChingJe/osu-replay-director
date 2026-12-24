@@ -213,4 +213,19 @@ describe('dragging an edge of a selection of several', () => {
     expect(guides.filter((ms) => ms !== null)).toEqual([]);
     expect(span(a)[1]).toBeCloseTo(end + 30, -2);
   });
+
+  it('lengthens every clip of a new time line at once, linked ones staying together', () => {
+    const timeline = newTimeline();
+    const all = [...clipPlaces(timeline).keys()];
+    const { dragBy, span } = setUp(timeline, all);
+    const before = all.map((id) => span(id));
+    dragBy('playfield-1', { edge: 'end' }, 1000)();
+    for (const [n, id] of all.entries()) {
+      const [start, end] = span(id);
+      expect(end - start, id).toBe(before[n]![1] - before[n]![0] + 1000);
+    }
+    // The results card is one length along its track, its background three along its own.
+    expect(span('background-results')[0]).toBe(span('results')[0]);
+    expect(span('results-music')[0]).toBe(span('results')[0]);
+  });
 });
