@@ -11,7 +11,7 @@ import type { SceneChoice, StylePackManifest } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, backgroundsOfCards } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
-import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
+import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
@@ -77,18 +77,13 @@ describe.each(PRESETS)('the results of a vertical project in $name', (preset) =>
   });
 
   it('take the values of the preset applied, but not on a background of their own', async () => {
-    const fitter = new PresetFitter(
-      new SkinBoxes(() => Promise.reject(new Error('no skin'))),
-      currentStyles,
-    );
     const { tracks, scenes } = preset.parts;
     const applied = (project: StudioProject) =>
       withPreset({ shape: 'vertical', parts: { tracks, scenes } }, project, {
-        fitter,
         skins: [],
         prefs: DEFAULT_PREFS,
         context: editContext(PASSED),
-      }).project;
+      });
     const wide = horizontal(PASSED);
     const dark = withResults(await vertical(wide, PASSED), { dim: 0.7, blur: 28 });
     expect(resultsOf(applied(dark)).behind).toEqual(START);
@@ -151,7 +146,7 @@ it('start as the installed style of a saved look says, where the look does not',
     );
     const start = verticalStart(
       {
-        fitter: new PresetFitter(
+        fitter: new VerticalFitter(
           new SkinBoxes(() => Promise.reject(new Error('no skin'))),
           currentStyles,
         ),
@@ -163,9 +158,7 @@ it('start as the installed style of a saved look says, where the look does not',
       { kind: 'saved', id: 'layoutPreset:7', preset },
     );
     await start.prepare(wide);
-    return cardsOf(start.make(wide)!.project.timeline, 'results').sort(
-      (a, b) => a.start - b.start,
-    );
+    return cardsOf(start.make(wide)!.project.timeline, 'results').sort((a, b) => a.start - b.start);
   };
   const madeIn = async (results: SceneChoice) => (await allIn([results]))[0]!;
   const own = { ...first, styleId: manifest.id, options: {} };

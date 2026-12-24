@@ -41,9 +41,6 @@ import {
   openApplyDialog,
   openExportDialog,
 } from '../../layout-presets-ui/layout-preset-dialogs.ts';
-import { PresetFitter } from '../../layout-presets/fit-preset.ts';
-import { SkinBoxes } from '../../layout-presets/skin-boxes.ts';
-import type { LoadSkinPictures } from '../../layout-presets/skin-boxes.ts';
 import { layoutPresetKey } from '../../layout-presets/layout-preset-library.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import {
@@ -63,7 +60,6 @@ import { onStartLayoutPresetChanged } from '../../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../../project/project.ts';
 import { LaterEdit } from '../../project/later-edit.ts';
 import { misfitOf } from '../../project/look-fit.ts';
-import { linksOf } from '../../project/style-links.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { absentSkin, skinsToName } from '../../skin/absent-skins.ts';
 import { modifiedBox, unavailableBox } from './layouts-modified.ts';
@@ -100,7 +96,6 @@ export interface LayoutsTabConfig {
   /** Applies settings a layout preset gives (the playback loads again when the skin or look change). */
   applyPrefs(next: Prefs): void;
   toast(message: string, kind?: ToastKind): void;
-  readonly skinPictures: LoadSkinPictures;
   /** The tab's content is stale (the layout presets or the skins were read again). */
   changed(): void;
 }
@@ -117,18 +112,12 @@ export class LayoutsTab {
 
   constructor(config: LayoutsTabConfig) {
     this.config = config;
-    const fitter = new PresetFitter(
-      new SkinBoxes(config.skinPictures),
-      () => config.state.editContext().styles,
-    );
     const skins = (): readonly SkinInfo[] => this.skins;
     this.look = new LayoutsLook({
       state: config.state,
       layoutPresets: config.layoutPresets,
       prefs: () => config.prefs(),
       skins,
-      fitter,
-      changed: () => config.changed(),
     });
     this.applying = new LayoutsApply({
       state: config.state,

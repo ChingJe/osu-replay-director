@@ -89,7 +89,7 @@ export interface LookFollowInput {
   readonly placeOf: (clip: PlacedClip) => string | null;
   /** The place of the thumbnail. */
   readonly thumbnailPlace: string;
-  /** Whether the look says where the playfield is: only a vertical one without a horizontal picture does. */
+  /** Whether the look says where the playfield is: only a vertical one does. */
   readonly placesPlayfield: boolean;
   /**
    * What the version applied last gives (the parts of the layout preset its folder makes); null

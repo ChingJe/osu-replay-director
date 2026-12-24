@@ -310,9 +310,7 @@ function choiceOf(
   };
 }
 
-function shapeFields(
-  preset: Readonly<LayoutPreset>,
-): Pick<LayoutFile, 'shape' | 'playfield'> {
+function shapeFields(preset: Readonly<LayoutPreset>): Pick<LayoutFile, 'shape' | 'playfield'> {
   if (shapeOfLayoutPreset(preset) === 'horizontal') return {};
   const place = preset.parts.tracks?.video.find(
     (entry) => 'role' in entry && entry.role === 'playfield',

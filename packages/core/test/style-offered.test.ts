@@ -125,11 +125,7 @@ describe('the styles a project lists', () => {
       shape: 'vertical' as const,
       ...timeline({ video: [videoTrack('playfield', [gameplay('play', 0, 1000, 9000)])] }),
     };
-    const result = applyEdit(
-      was,
-      { op: 'addElement', type: 'combo', at: 0 },
-      CTX,
-    );
+    const result = applyEdit(was, { op: 'addElement', type: 'combo', at: 0 }, CTX);
     if (!result.ok) throw new Error(result.reason);
     expect(elementClipsOf(result.timeline).map(({ styleId }) => styleId)).toEqual([
       'builtin:combo.arc-vertical',

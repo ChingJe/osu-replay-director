@@ -217,6 +217,7 @@ export function checkLayoutPresetTracks(
   path: string,
   context: EditCheckContext,
 ): void {
+  // Earlier builds wrote `horizontalPicture`; layout presets stored by them carry it still.
   const fields = object(value, path, ['video', 'audio', 'groups', 'links'], ['horizontalPicture']);
   if (Object.hasOwn(fields, 'horizontalPicture')) {
     oneOf(fields.horizontalPicture, `${path}.horizontalPicture`, [true]);

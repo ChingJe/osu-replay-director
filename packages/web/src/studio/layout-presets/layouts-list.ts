@@ -73,15 +73,16 @@ function rowOf({ current, shape }: LayoutListSource, row: Row): HTMLElement {
 }
 
 function builtinRows(source: LayoutListSource): HTMLElement[] {
-  return BUILTIN_LAYOUT_PRESETS.filter((preset) => shapeOfLayoutPreset(preset) === source.shape).map(
-    (preset) =>
-      rowOf(source, {
-        id: preset.id,
-        name: preset.name,
-        preset,
-        tip: preset.description,
-        apply: () => source.applyBuiltin(preset.id, preset.name),
-      }),
+  return BUILTIN_LAYOUT_PRESETS.filter(
+    (preset) => shapeOfLayoutPreset(preset) === source.shape,
+  ).map((preset) =>
+    rowOf(source, {
+      id: preset.id,
+      name: preset.name,
+      preset,
+      tip: preset.description,
+      apply: () => source.applyBuiltin(preset.id, preset.name),
+    }),
   );
 }
 

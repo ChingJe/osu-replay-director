@@ -12,7 +12,7 @@ import {
   timelineEnd,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, TimelineEdit, VideoClip } from '@ord/core/edit';
-import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
+import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -31,7 +31,7 @@ function startOf(
 ) {
   const load = () => Promise.reject(new Error('no skin'));
   const source = {
-    fitter: new PresetFitter(new SkinBoxes(load), currentStyles),
+    fitter: new VerticalFitter(new SkinBoxes(load), currentStyles),
     listSkins: async () => skins,
     prefs: () => DEFAULT_PREFS,
     context: () => editContext(facts),
@@ -157,20 +157,19 @@ describe('every built-in layout preset', () => {
   it('goes on whatever the user grouped', async () => {
     const next = random(11);
     const start = startOf();
-    const fitter = new PresetFitter(
-      new SkinBoxes(() => Promise.reject(new Error('no skin'))),
-      currentStyles,
-    );
-    const on = { fitter, skins: [], prefs: DEFAULT_PREFS, context: editContext() };
+    const on = { skins: [], prefs: DEFAULT_PREFS, context: editContext() };
     for (let round = 0; round < 25; round++) {
       const wide = randomlyGrouped(next);
       await start.prepare(wide);
       const tall = start.make(wide)!.project;
       expect(shapeOf(tall.timeline)).toBe('vertical');
       for (const { id, parts, shape } of BUILTIN_LAYOUT_PRESETS) {
-        const preset = { ...(shape && { shape }), parts: { tracks: parts.tracks, scenes: parts.scenes } };
+        const preset = {
+          ...(shape && { shape }),
+          parts: { tracks: parts.tracks, scenes: parts.scenes },
+        };
         const project = shape === 'vertical' ? tall : wide;
-        const { timeline } = withPreset(preset, project, on).project;
+        const { timeline } = withPreset(preset, project, on);
         const problem = editTimelineProblem(timeline, { looks: 'stored', assets: [] });
         expect(problem, `${id}, round ${round}`).toBeNull();
         const clips = new Set(clipsOf(timeline).map((clip) => clip.id));

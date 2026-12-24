@@ -170,7 +170,7 @@ function appliedLook(state: StyleFolderState, pack: FindPack): ShapedParts | nul
 }
 
 /** The shape of the look the version shown is, as `misfitOf` asks for it. */
-export function shapeOfShown(state: StyleFolderState): Pick<LayoutPreset, 'shape'> {
+function shapeOfShown(state: StyleFolderState): Pick<LayoutPreset, 'shape'> {
   return shownShape(state) === 'horizontal' ? {} : { shape: 'vertical' };
 }
 

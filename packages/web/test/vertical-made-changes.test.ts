@@ -11,7 +11,7 @@ import {
 } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
 import { elementClipsOf, stepWithPlay } from '@ord/core/edit';
-import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
+import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import {
   currentParts,
   followingSaved,
@@ -35,7 +35,7 @@ const SCENES = builtinSceneLooks();
 const OWN = '#13579b';
 const SAVED = 'layoutPreset:7';
 /** A skin of empty pictures, so that the elements a skin places can be placed. */
-const fitter = new PresetFitter(
+const fitter = new VerticalFitter(
   new SkinBoxes(async () => ({
     textures: {
       image: () => Texture.EMPTY,
@@ -120,22 +120,15 @@ function lookOf(
     } as never,
     prefs: () => prefs,
     skins: () => [],
-    fitter,
-    changed: () => {},
   });
 }
 
-/** What the Layouts tab says of `project`, the layout preset it compares with read and measured. */
-async function changesOf(
+/** What the Layouts tab says of `project`, against the layout preset it records. */
+function changesOf(
   project: StudioProject,
   preset: LayoutPreset | null = null,
   prefs: Prefs = DEFAULT_PREFS,
 ) {
-  const compared =
-    project.layoutPresetId === SAVED ? preset! : builtinLayoutPresetById(project.layoutPresetId)!;
-  await fitter.prepare(compared, project.timeline, []);
-  // Else the comparison says nothing and every expectation of no change passes for nothing.
-  expect(fitter.partsFor(compared, project.timeline, [])?.unreadSkins).toEqual([]);
   const state = new StudioState(project, () => editContext(PASSED));
   const look = lookOf(state, preset, prefs);
   return (

@@ -16,7 +16,6 @@ import { misfitOf } from '../../project/look-fit.ts';
 import type { ShapedParts } from '../../project/look-fit.ts';
 import type { StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { offerUndo } from '../control/undo-offer.ts';
 
 export interface LayoutsApplySource {
   readonly state: StudioState;

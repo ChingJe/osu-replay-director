@@ -8,8 +8,8 @@ import { allOf, installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
 import { loadProject, newState, projectMemory } from './project-fixtures.ts';
 
-const [PLAIN, OTHER] = ['classic', 'arc'].map(
-  (look) => BUILTIN_STYLES.get(`builtin:combo.${look}`)!,
+const [PLAIN, OTHER] = ['classic', 'arc'].map((look) =>
+  BUILTIN_STYLES.get(`builtin:combo.${look}`)!,
 ) as [StyleDefinition, StyleDefinition];
 const pack = (id: string, type: StyleDefinition['type'], orientation?: 'vertical') => ({
   ...PLAIN,
@@ -47,9 +47,9 @@ function shown(
     styles,
     folds: { isOpen: () => open, setOpen: () => {} },
   } as unknown as StyleSectionInput) as unknown as FakeElement;
-  expect(allOf(picker, '[data-studio="styles-vertical"], [data-studio="styles-horizontal"]')).toEqual(
-    [],
-  );
+  expect(
+    allOf(picker, '[data-studio="styles-vertical"], [data-studio="styles-horizontal"]'),
+  ).toEqual([]);
   return allOf(picker, '[data-studio], [data-style]').flatMap((node) => {
     const style = node.getAttribute('data-style');
     if (style !== null) return [style];
@@ -112,8 +112,6 @@ describe('the style picker', () => {
 
   it('lists every style of a thumbnail, which has one shape', () => {
     const list = BUILTIN_STYLES.stylesOf('thumbnail').slice(0, 3).map(builtin);
-    expect(shown('vertical', list, { type: 'thumbnail' })).toEqual(
-      list.map(({ id }) => id),
-    );
+    expect(shown('vertical', list, { type: 'thumbnail' })).toEqual(list.map(({ id }) => id));
   });
 });

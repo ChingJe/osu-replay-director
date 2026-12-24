@@ -48,7 +48,6 @@ function tabOf(shape: FrameShape, file: LayoutPreset): Tab {
     applyPrefs: () => {},
     toast: () => {},
     changed: () => {},
-    skinPictures: () => Promise.reject(new Error('no skin is read')),
   }) as unknown as Tab;
 }
 

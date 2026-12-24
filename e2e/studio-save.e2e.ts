@@ -220,7 +220,7 @@ describe('the save state in the header', () => {
     const showNotice = () =>
       page.evaluate(() => {
         window.__ordTestToast!(
-          '“Curves and marks” applied, scaled down to 56% and centred · the skin “Far Away” could not be read',
+          '“Curves and marks” applied · the skin “Far Away” could not be read, so its picture is not used',
           'warning',
           { durationMs: 60_000, action: { label: 'Undo', run: () => undefined } },
         );

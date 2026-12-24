@@ -29,9 +29,9 @@ export type { OwnValues } from './clip-look.ts';
 export type { StyledLook } from './clip-look.ts';
 export { applyLayoutPresetTracks } from './preset-tracks-apply.ts';
 export type { AppliedTracks } from './preset-tracks-apply.ts';
-export { savedElementClips, timelineStructure } from './preset-tracks.ts';
+export { timelineStructure } from './preset-tracks.ts';
 export { layoutPresetTracksOf } from './preset-tracks-save.ts';
-export { withSkinFallback, withSkinIds, withoutSkin } from './preset-tracks-skins.ts';
+export { withSkinIds, withoutSkin } from './preset-tracks-skins.ts';
 export type { SkinFallback } from './preset-tracks-skins.ts';
 export {
   clipHasSkin,
@@ -194,13 +194,7 @@ export {
 export type { StylePick, StyleVersionContext, StyleVersionSwap } from './style-versions.ts';
 export { PLAYFIELD_PLACE, followLook, holdsLook, placesOfTracks } from './look-follow.ts';
 export type { LookFollowInput, PlaceVersions, PlacedClip } from './look-follow.ts';
-export { BACKDROP_TRACK, HORIZONTAL_PLAYFIELD } from './shrink-frame.ts';
-export { shrunkTracks } from './shrink-tracks.ts';
-export { shrunkScenes } from './shrink-transform.ts';
-export type { ShrinkContext, ShrinkableElement } from './shrink-transform.ts';
-export {
-  verticalTimeline,
-  withHorizontalPicture,
-  withoutAdded,
-  withoutHorizontalPicture,
-} from './shrink-timeline.ts';
+export { HORIZONTAL_PLAYFIELD } from './vertical-frame.ts';
+export { verticalScenes } from './vertical-transform.ts';
+export type { VerticalContext, VerticalElement } from './vertical-transform.ts';
+export { verticalTimeline } from './vertical-timeline.ts';

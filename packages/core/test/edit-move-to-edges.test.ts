@@ -12,8 +12,8 @@ import type {
   VideoTrack,
 } from '../src/edit/edit-timeline.ts';
 import type { EditContext } from '../src/edit/ops/timeline-edit.ts';
-import { cropOfWholeFrame } from '../src/edit/shrink-crop.ts';
-import { HORIZONTAL_PLAYFIELD, shrunkRect } from '../src/edit/shrink-frame.ts';
+import { cropOfWholeFrame } from '../src/edit/vertical-crop.ts';
+import { HORIZONTAL_PLAYFIELD, middleRect } from '../src/edit/vertical-frame.ts';
 import { lookKey } from '../src/edit/clip-look.ts';
 import { element, gameplay, scene, timeline, transform, videoTrack } from './edit-fixtures.ts';
 import { CTX, clipOf, ok, refused } from './edit-ops-fixtures.ts';
@@ -412,7 +412,7 @@ describe('the area of the play', () => {
     ]);
     const [clip] = before.video[0]!.clips;
     clip!.transform = {
-      ...transform(shrunkRect(HORIZONTAL_PLAYFIELD)),
+      ...transform(middleRect(HORIZONTAL_PLAYFIELD)),
       crop: cropOfWholeFrame({ value: [0, 0, 0, 0], keys: [] }),
     };
     expect([...planOf(before).moves]).toEqual([

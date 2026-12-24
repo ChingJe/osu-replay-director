@@ -48,10 +48,6 @@ export class SkinBoxes {
     return this.boxes.get(lookKey(look));
   }
 
-  isUnread(look: SkinnedLook): boolean {
-    return this.unread.has(lookKey(look));
-  }
-
   async measure(looks: readonly SkinnedLook[]): Promise<void> {
     const bySkin = new Map<string, Map<string, SkinnedLook>>();
     for (const look of looks) {
@@ -76,7 +72,7 @@ export class SkinBoxes {
         this.unread.delete(key);
       }
     } catch (error) {
-      console.warn('A skin of a layout preset could not be read:', error);
+      console.warn('A skin could not be read:', error);
       for (const key of looks.keys()) {
         this.boxes.set(key, null);
         this.unread.add(key);

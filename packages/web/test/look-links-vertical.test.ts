@@ -13,11 +13,10 @@ import { putLookIn } from '../src/layout-presets/look-put-in.ts';
 import { applyFolderChanges } from '../src/layout-presets/look-steps.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { IpcCallError } from '../src/ipc.ts';
 import { StyleLinks } from '../src/project/style-links.ts';
 import type { ProjectMark } from '../src/project/style-links.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
-import { lookRow, saveLayout } from '../src/studio/layout-presets/look-folder-row.ts';
+import { saveLayout } from '../src/studio/layout-presets/look-folder-row.ts';
 import { LookFolders } from '../src/studio/layout-presets/look-folders.ts';
 import { projectSource, startOptions } from '../src/studio/layout-presets/new-look-dialog.ts';
 import {
@@ -30,8 +29,6 @@ import {
   studioProjectIn,
   studioState,
 } from './look-links-fixtures.ts';
-import { allOf, installFakeDom } from './fake-dom.ts';
-import type { FakeElement } from './fake-dom.ts';
 import { settle } from './style-folder-fixtures.ts';
 
 const toast = vi.hoisted(() => vi.fn());
@@ -140,7 +137,9 @@ describe('a horizontal look folder in a vertical project', () => {
     await emit({ accent: '#445566' });
     await emit({ accent: '#778899' });
     expect(state.committed).toBe(before);
-    expect(told).toEqual([`The style folder "my-look" was not put in the project. ${HORIZONTAL_ONLY}`]);
+    expect(told).toEqual([
+      `The style folder "my-look" was not put in the project. ${HORIZONTAL_ONLY}`,
+    ]);
     expect(links.modified(LOOK_LINK)).toEqual({ items: [], lines: [] });
     links.dispose();
   });
@@ -153,7 +152,9 @@ describe('a vertical look folder that is saved for horizontal videos while it is
     const before = state.committed;
     await emit({ accent: '#445566' });
     expect(state.committed).toBe(before);
-    expect(told).toEqual([`The style folder "my-look" was not put in the project. ${HORIZONTAL_ONLY}`]);
+    expect(told).toEqual([
+      `The style folder "my-look" was not put in the project. ${HORIZONTAL_ONLY}`,
+    ]);
     expect(links.modified(LOOK_LINK)).toEqual({ items: [], lines: [] });
     // An edit made meanwhile draws nothing in the version that is not taken.
     editClip(state, ppOf(state.committed).id, (clip) => ({
@@ -408,7 +409,6 @@ describe('Save to layout preset', () => {
     expect(await saveIn('vertical', { shape: 'vertical' })).toEqual(['vertical']);
     expect(await saveIn(undefined, {})).toEqual([undefined]);
   });
-
 });
 
 describe('what a new look folder starts from', () => {

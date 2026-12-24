@@ -56,8 +56,8 @@ import type { StudioChange } from '../project/studio-state.ts';
 import { StudioWorkspaces } from './workspace/workspaces.ts';
 import { playerTiming } from './player-timing.ts';
 import type { PlayerTiming } from '../playback/video-look.ts';
-import { PresetFitter } from '../layout-presets/fit-preset.ts';
 import { SkinBoxes, skinPicturesOf } from '../layout-presets/skin-boxes.ts';
+import { VerticalFitter } from '../layout-presets/vertical-fitter.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
@@ -442,7 +442,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     start: () =>
       studioStart(
         {
-          fitter: new PresetFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
+          fitter: new VerticalFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
           prefs: () => config.prefs(),
           context: () => state.editContext(),
         },
@@ -573,7 +573,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     prefs: () => config.prefs(),
     applyPrefs: (next) => config.applyPrefs(next),
     toast: (message, kind) => config.toast(message, kind),
-    skinPictures,
   });
 
   const toolbar = createStudioTools(state, {

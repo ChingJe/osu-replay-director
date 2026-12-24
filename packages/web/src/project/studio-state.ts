@@ -382,8 +382,7 @@ export class StudioState {
       return project;
     };
     this.history.mapAll(sound);
-    if (this.draft !== null)
-      this.draft = { ...this.draft, project: sound(this.draft.project) };
+    if (this.draft !== null) this.draft = { ...this.draft, project: sound(this.draft.project) };
     const after = this.projects;
     if (after.every((project, index) => project === before[index])) return false;
     this.dropMissingSelection();

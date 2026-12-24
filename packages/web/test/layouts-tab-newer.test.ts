@@ -40,7 +40,6 @@ async function panel(shape: FrameShape = 'horizontal'): Promise<FakeElement[]> {
     prefs: () => DEFAULT_PREFS,
     applyPrefs: () => {},
     toast: () => {},
-    skinPictures: () => Promise.reject(new Error('no skins in this test')),
     changed: () => {},
   });
   await library.refresh();
@@ -125,7 +124,6 @@ it('does not call a group empty that has only such ones, whatever the project’
     expect(said(await panel(shape)), shape).toEqual([]);
   }
 });
-
 
 it('lists the others all the same when they cannot be told', async () => {
   const error = { code: 'INTERNAL', message: 'EIO: i/o error, read' };

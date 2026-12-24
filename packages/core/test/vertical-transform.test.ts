@@ -1,35 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
-import type {
-  ClipTransform,
-  Curve,
-  EditTimeline,
-  ElementClip,
-  Vec2,
-} from '../src/edit/edit-timeline.ts';
-import { timelineEnd } from '../src/edit/clips.ts';
+import type { ClipTransform, Curve, EditTimeline, Vec2 } from '../src/edit/edit-timeline.ts';
 import { cropAt, numberAt, vec2At } from '../src/edit/keyframes.ts';
 import { MAX_KEYS_PER_PROPERTY } from '../src/edit/limits.ts';
-import { applyLayoutPresetTracks } from '../src/edit/preset-tracks-apply.ts';
-import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
-import { savedElementClips } from '../src/edit/preset-tracks.ts';
+import { verticalTimeline } from '../src/edit/vertical-timeline.ts';
 import {
-  verticalTimeline,
-  withHorizontalPicture,
-  withoutHorizontalPicture,
-} from '../src/edit/shrink-timeline.ts';
-import { shrunkTracks } from '../src/edit/shrink-tracks.ts';
-import {
-  shrunkCard,
-  shrunkElement,
-  shrunkPicture,
-  shrunkPlay,
-  shrunkScenes,
-} from '../src/edit/shrink-transform.ts';
-import type { ShrinkContext } from '../src/edit/shrink-transform.ts';
+  verticalElement,
+  verticalPicture,
+  verticalPlay,
+  verticalScenes,
+} from '../src/edit/vertical-transform.ts';
+import type { VerticalContext } from '../src/edit/vertical-transform.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { shapeOfLayoutPreset } from '../src/layout-presets/layout-preset.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
@@ -45,14 +27,14 @@ import {
   transform,
   videoTrack,
 } from './edit-fixtures.ts';
-import { BARE_TRACKS, PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
+import { PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
 
 const PLAYFIELD = { x: 384, y: 126, width: 1152, height: 864 };
 const BAND = { x: 0, y: 656.25, width: 1080, height: 607.5 };
 const SKIN_BOX = { x: 1500, y: 20, width: 400, height: 90 };
 const LINEAR: Curve = [0, 0, 1, 1];
 
-const context: ShrinkContext = {
+const context: VerticalContext = {
   styles: BUILTIN_STYLES,
   placeOf: (id) =>
     id === 'builtin:text.plain'
@@ -132,7 +114,7 @@ describe('an element of a horizontal layout in a vertical video', () => {
         anchor,
         transform: transform(rect(1600, 900, 300, 80)),
       });
-      const small = shrunkElement(clip, context);
+      const small = verticalElement(clip, context);
       expect(small.transform.rect).toEqual(rect(900, 1162.5, 168.75, 45));
       expect(small.anchor).toBe('center');
       expect(small.transform.crop).toEqual(clip.transform.crop);
@@ -142,8 +124,8 @@ describe('an element of a horizontal layout in a vertical video', () => {
 
   it('has a box also when the horizontal one placed itself', () => {
     const clip = element('score', 'score', 0, 1000, { transform: transform(null) });
-    expect(shrunkElement(clip, context).transform.rect).toEqual(rect(843.75, 667.5, 225, 50.625));
-    const nowhere = shrunkElement(clip, { ...context, boxOf: () => null });
+    expect(verticalElement(clip, context).transform.rect).toEqual(rect(843.75, 667.5, 225, 50.625));
+    const nowhere = verticalElement(clip, { ...context, boxOf: () => null });
     expect(nowhere.transform.rect).toBeNull();
   });
 
@@ -159,7 +141,10 @@ describe('an element of a horizontal layout in a vertical video', () => {
     t.scale = { value: 1, keys: [{ id: 's', at: 10, value: 1.2, curve: LINEAR }] };
     t.rotation = { value: 5, keys: [] };
     t.opacity = { value: 0.5, keys: [{ id: 'o', at: 20, value: 0.25, curve: LINEAR }] };
-    const small = shrunkElement(element('pp', 'pp', 0, 1000, { transform: t }), context).transform;
+    const small = verticalElement(
+      element('pp', 'pp', 0, 1000, { transform: t }),
+      context,
+    ).transform;
     expect(small.position).toEqual({
       value: [45, -22.5],
       keys: [
@@ -180,7 +165,7 @@ describe('an element of a horizontal layout in a vertical video', () => {
     const t = transform(rect(100, 50, 400, 200));
     t.scale = { value: 2, keys: [{ id: 's', at: 0, value: 1, curve: LINEAR }] };
     const text = element('t', 'text', 0, 1000, { styleId: 'builtin:text.plain', transform: t });
-    const small = shrunkElement(text, context).transform;
+    const small = verticalElement(text, context).transform;
     expect([small.rect!.width, small.rect!.height]).toEqual([400, 200]);
     expect([small.scale.value, small.scale.keys[0]!.value]).toEqual([1.125, 0.5625]);
     expectSamePicture(t, small, { from: t.rect!, to: small.rect! });
@@ -200,7 +185,10 @@ describe('an element of a horizontal layout in a vertical video', () => {
     t.scale.value = scale;
     t.rotation.value = rotation;
     t.crop.value = [0.1, 0.05, 0, 0.02];
-    const small = shrunkElement(element('pp', 'pp', 0, 1000, { transform: t }), context).transform;
+    const small = verticalElement(
+      element('pp', 'pp', 0, 1000, { transform: t }),
+      context,
+    ).transform;
     expectSamePicture(t, small, { from: t.rect!, to: small.rect! });
     expect(small.crop.value[1] + small.crop.value[3]).toBeLessThan(1);
   });
@@ -208,7 +196,10 @@ describe('an element of a horizontal layout in a vertical video', () => {
   it('loses nothing the frame showed when it is turned by another angle', () => {
     const t = transform(rect(300, -180, 400, 200));
     t.rotation.value = 30;
-    const small = shrunkElement(element('pp', 'pp', 0, 1000, { transform: t }), context).transform;
+    const small = verticalElement(
+      element('pp', 'pp', 0, 1000, { transform: t }),
+      context,
+    ).transform;
     expect(small.crop).not.toEqual(t.crop);
     expectSamePicture(t, small, { from: t.rect!, to: small.rect! }, [0], true);
   });
@@ -226,7 +217,7 @@ describe('an element of a horizontal layout in a vertical video', () => {
       { id: 'b', at: 2500, value: 1.6, curve: LINEAR },
     ];
     const clip = element('pp', 'pp', 0, 4000, { transform: t });
-    const small = shrunkElement(clip, context).transform;
+    const small = verticalElement(clip, context).transform;
     const times = Array.from({ length: 161 }, (_, n) => n * 25);
     expectSamePicture(t, small, { from: t.rect!, to: small.rect! }, [...times, 1999, 2000]);
     expect(small.crop.keys.length).toBeGreaterThan(4);
@@ -241,13 +232,16 @@ describe('an element of a horizontal layout in a vertical video', () => {
       value: [0, n % 2 === 0 ? 400 : 0] as Vec2,
       curve: [0.7, 0, 0.2, 1] as Curve,
     }));
-    const small = shrunkElement(element('pp', 'pp', 0, 4000, { transform: t }), context).transform;
+    const small = verticalElement(
+      element('pp', 'pp', 0, 4000, { transform: t }),
+      context,
+    ).transform;
     expect(small.crop.keys.length).toBeLessThanOrEqual(MAX_KEYS_PER_PROPERTY);
     expect(small.crop.keys.at(-1)!.at).toBe(t.position.keys.at(-1)!.at);
   });
 });
 
-describe('the whole pictures of a horizontal video in a vertical one', () => {
+describe('the play and the pictures of a horizontal video in a vertical one', () => {
   const frame = rect(0, 0, 1920, 1080);
 
   /** `t` with its crop as shares of the horizontal frame, from shares of the vertical one. */
@@ -267,7 +261,7 @@ describe('the whole pictures of a horizontal video in a vertical one', () => {
     const t = transform(box === null ? null : { ...box });
     t.position.value = [...offset];
     t.scale.value = scale;
-    const small = shrunkPlay(t, PLAYFIELD);
+    const small = verticalPlay(t, PLAYFIELD);
     const place = box ?? PLAYFIELD;
     expect(small.rect).toEqual(
       rect(
@@ -286,18 +280,11 @@ describe('the whole pictures of a horizontal video in a vertical one', () => {
     expectSamePicture(t, ofBand(small), boxes);
   });
 
-  it('a card at rest is as it is, and one moved over an edge is cut there', () => {
-    expect(shrunkCard(transform())).toEqual(transform());
-    const t = transform();
-    t.position.value = [0, 300];
-    expectSamePicture(t, ofBand(shrunkCard(t)), { from: frame, to: BAND });
-  });
-
   it('a background gets the box of the frame, with its crop of it', () => {
     const t = transform();
     t.crop.value = [0.1, 0.2, 0, 0];
     t.position.value = [0, 100];
-    const small = shrunkPicture(t);
+    const small = verticalPicture(t);
     expect(small.rect).toEqual(BAND);
     expectSamePicture(t, small, { from: frame, to: BAND });
   });
@@ -305,190 +292,8 @@ describe('the whole pictures of a horizontal video in a vertical one', () => {
 
 const timelineOf = (): EditTimeline => projectOf(PROJECT_TRACKS);
 
-function verticalOf(): EditTimeline {
-  return { ...timelineOf(), shape: 'vertical' };
-}
-
 const problem = (timeline: Readonly<EditTimeline>): string | null =>
   editTimelineProblem(timeline, { looks: 'stored', assets: [] });
-
-describe('the tracks of a horizontal layout preset for a vertical project', () => {
-  it('every built-in one fits a vertical time line, which then is not modified', () => {
-    const bare: EditTimeline = { ...projectOf(BARE_TRACKS), shape: 'vertical' };
-    for (const { id, parts } of BUILTIN_LAYOUT_PRESETS) {
-      const tracks = shrunkTracks(parts.tracks!, context);
-      const { timeline, dropped } = applyLayoutPresetTracks(bare, tracks, {
-        appears: {},
-      });
-      expect(problem(timeline), id).toBeNull();
-      expect(dropped).toBe(0);
-      const now = layoutPresetTracksOf(timeline, 20, () => null);
-      const looks = (all: typeof tracks) =>
-        all.video.flatMap((track) => ('clips' in track ? track.clips.map((c) => c.transform) : []));
-      expect(looks(now), id).toEqual(looks(tracks));
-    }
-  });
-
-  it('has a text above and one below, over the play and under the cards, once', () => {
-    const tracks = shrunkTracks(DEFAULT_PRESET_TRACKS, context);
-    const names = tracks.video.map((track) => ('role' in track ? track.role : track.id));
-    const cards = names.indexOf('cards');
-    expect(names.slice(cards - 2, cards)).toEqual(['vertical-title', 'vertical-player']);
-    expect(names.indexOf('playfield')).toBeLessThan(cards - 2);
-    const texts = tracks.video.flatMap((track) =>
-      'clips' in track && track.id.startsWith('vertical-') ? track.clips : [],
-    );
-    expect(texts.map((clip) => clip.options.text)).toEqual([
-      '{title}\n[{diff}]',
-      '{player}\n+{mods} · ★{stars}',
-    ]);
-    expect(texts[0]!.transform.rect!.y + texts[0]!.transform.rect!.height).toBeLessThan(BAND.y);
-    expect(texts[1]!.transform.rect!.y).toBeGreaterThan(BAND.y + BAND.height);
-    const again = shrunkTracks(tracks, context);
-    expect(again.video).toHaveLength(tracks.video.length);
-  });
-
-  it('keeps the sounds, groups, links and locks, and does not change what it is given', () => {
-    const given = structuredClone(DEFAULT_PRESET_TRACKS);
-    for (const track of given.video) if ('clips' in track) track.locked = true;
-    const before = structuredClone(given);
-    const tracks = shrunkTracks(given, context);
-    expect(given).toEqual(before);
-    expect([tracks.audio, tracks.groups, tracks.links]).toEqual([
-      given.audio,
-      given.groups,
-      given.links,
-    ]);
-    const locks = tracks.video.flatMap((track) =>
-      'clips' in track && !track.id.startsWith('vertical-') ? [track.locked] : [],
-    );
-    expect(locks.every(Boolean)).toBe(true);
-  });
-});
-
-describe('a time line with a horizontal picture in the middle', () => {
-  it('has its backgrounds there and one blurred picture behind them, once', () => {
-    const timeline = verticalOf();
-    const result = withHorizontalPicture(timeline, context);
-    expect(problem(result)).toBeNull();
-    const [backdrop] = result.video;
-    expect(backdrop!.id).toBe('vertical-backdrop');
-    expect(backdrop!.clips).toHaveLength(1);
-    const [picture] = backdrop!.clips;
-    expect(picture).toMatchObject({ kind: 'background', start: 0, transform: { rect: null } });
-    expect((picture as { duration: number }).duration).toBe(timelineEnd(timeline));
-    const own = result.video.find((track) => track.id === 'background')!.clips;
-    expect(own.map((clip) => clip.transform.rect)).toEqual(own.map(() => BAND));
-    expect(withHorizontalPicture(result, context)).toEqual(result);
-  });
-
-  it('makes the video no longer when a horizontal layout is applied and the last card is off', () => {
-    const timeline = verticalOf();
-    const last = timeline.video.flatMap(({ clips }) => clips).filter((c) => c.kind !== 'playfield');
-    for (const clip of last) if (clip.start > 0) clip.disabled = true;
-    timeline.audio = [];
-    timeline.links = [];
-    const end = timelineEnd(timeline);
-    expect(end).toBeLessThan(timelineEnd({ ...verticalOf(), audio: [] }));
-    const result = withHorizontalPicture(timeline, context);
-    expect(timelineEnd(result)).toBe(end);
-    expect(result.video[0]!.clips).toMatchObject([{ start: 0, duration: end }]);
-  });
-
-  it('is told by the saved tracks, whatever was done to the play in it', () => {
-    const timeline = withHorizontalPicture(verticalOf(), context);
-    for (const { clips } of timeline.video) {
-      for (const clip of clips) if (clip.kind === 'playfield') clip.transform.scale.value = 1.2;
-    }
-    const saved = (t: EditTimeline) => layoutPresetTracksOf(t, 20, () => null);
-    expect(saved(timeline).horizontalPicture).toBe(true);
-    expect(saved(verticalOf())).not.toHaveProperty('horizontalPicture');
-    const plain = withoutHorizontalPicture(timeline, PLAYFIELD, new Set());
-    expect(saved(plain)).not.toHaveProperty('horizontalPicture');
-    expect(shrunkTracks(PROJECT_TRACKS, context).horizontalPicture).toBe(true);
-  });
-
-  it('leaves the background of a card made for vertical videos over the whole frame', () => {
-    const arc = BUILTIN_STYLES.get('builtin:results.arc')!;
-    const vertical = { ...arc, id: 'test:results.tall', orientation: 'vertical' } as const;
-    const styles = registryWithPacks(BUILTIN_STYLES, [vertical]);
-    const timeline = verticalOf();
-    timeline.video = [
-      { ...timeline.video[0]!, id: 'background', clips: [background('b', 0, 4000)] },
-      {
-        ...timeline.video[0]!,
-        id: 'cards',
-        clips: [{ ...scene('c', 0, 4000, { scene: 'results' }), styleId: vertical.id }],
-      },
-    ];
-    const result = withHorizontalPicture(timeline, { ...context, styles });
-    const own = result.video.find((track) => track.id === 'background')!.clips;
-    expect(own[0]!.transform.rect).toBeNull();
-  });
-
-  it('has the failure effect and the video of the beatmap in the middle, unless they were placed', () => {
-    const own = transform(rect(100, 200, 300, 400));
-    const video = (id: string, start: number, at: ClipTransform) =>
-      element(id, 'video', start, 1000, { styleId: 'builtin:video.plain', transform: at });
-    const line = projectTimeline({
-      shape: 'vertical',
-      video: [
-        videoTrack(
-          'v',
-          [video('whole', 0, transform(rect(0, 0, 1080, 1920))), video('own', 1000, own)],
-          {
-            beatmapVideo: true,
-          },
-        ),
-        videoTrack('playfield', [
-          gameplay('play', 0, 1000, 5000),
-          fail('failed', 4000),
-          { ...fail('placed', 5500), transform: own },
-        ]),
-      ],
-    });
-    const places = (t: EditTimeline) =>
-      Object.fromEntries(t.video.flatMap(({ clips }) => clips).map((c) => [c.id, c.transform]));
-    const result = withHorizontalPicture(line, context);
-    expect(places(result)).toMatchObject({
-      whole: { rect: BAND },
-      own,
-      failed: shrunkPlay(transform(), PLAYFIELD),
-      placed: own,
-    });
-    const back = withoutHorizontalPicture(result, PLAYFIELD, new Set());
-    expect(places(back)).toEqual(places(line));
-  });
-
-  it('is as it was once a vertical layout takes it away', () => {
-    const timeline = verticalOf();
-    const { timeline: applied } = applyLayoutPresetTracks(
-      withHorizontalPicture(timeline, context),
-      shrunkTracks(PROJECT_TRACKS, context),
-      { appears: {} },
-    );
-    const back = withoutHorizontalPicture(applied, PLAYFIELD, new Set());
-    expect(back.video.map((track) => track.id)).toEqual(timeline.video.map((track) => track.id));
-    const backgrounds = (t: EditTimeline) => t.video.find(({ id }) => id === 'background');
-    expect(backgrounds(back)).toEqual(backgrounds(timeline));
-    const kept = withoutHorizontalPicture(applied, PLAYFIELD, new Set(['vertical-title']));
-    expect(kept.video.some((track) => track.id === 'vertical-title')).toBe(true);
-  });
-});
-
-describe('the tracks a horizontal picture adds', () => {
-  it('keep what the user put on them when the picture goes', () => {
-    const timeline = withHorizontalPicture(verticalOf(), context);
-    timeline.video[0]!.clips.push(element('mine', 'image', 0, 1000));
-    const { video } = withoutHorizontalPicture(timeline, PLAYFIELD, new Set());
-    expect([video[0]!.id, video[0]!.clips.map((clip) => clip.id)]).toEqual([
-      'vertical-backdrop',
-      ['mine'],
-    ]);
-  });
-
-
-});
 
 describe('a horizontal time line made vertical', () => {
   it('has the same tracks and clips at the same times, and nothing added', () => {
@@ -562,7 +367,7 @@ describe('a horizontal time line made vertical', () => {
       result.video.flatMap(({ clips }) => clips).map((c) => [c.id, c.transform]),
     );
     expect(places['whole-picture']!.rect).toBeNull();
-    expect(places['own-picture']).toEqual(shrunkPicture(own));
+    expect(places['own-picture']).toEqual(verticalPicture(own));
     expect(places.whole!.rect).toEqual(rect(0, 0, 1080, 1920));
     expect(places.own!.rect).not.toEqual(rect(0, 0, 1080, 1920));
     expect(places.failed).toEqual(transform());
@@ -594,7 +399,7 @@ describe('an element whose group has a vertical style', () => {
   };
 
   it('is drawn in it at the place of that style, moving by as much less', () => {
-    const result = shrunkElement(clip, { ...context, styles });
+    const result = verticalElement(clip, { ...context, styles });
     expect(result.styleId).toBe(tall.id);
     expect(result.options).toEqual({ [key]: clip.options[key] });
     expect(result.theme).toEqual(clip.theme);
@@ -605,8 +410,8 @@ describe('an element whose group has a vertical style', () => {
     });
   });
 
-  it('is made smaller in its own style where the group has none', () => {
-    const plain = shrunkElement({ ...clip, styleId: 'test:combo.plain' }, { ...context, styles });
+  it('keeps its own style and gets the smaller box where the group has none', () => {
+    const plain = verticalElement({ ...clip, styleId: 'test:combo.plain' }, { ...context, styles });
     expect(plain.styleId).toBe('test:combo.plain');
     expect(plain.options).toEqual(clip.options);
     expect(plain.transform.rect).toEqual(rect(56.25, 1218.75, 168.75, 112.5));
@@ -626,18 +431,18 @@ describe('the looks of the cards', () => {
 
   it('are in the vertical style of their group, with the options both have', () => {
     scenes.results[0]!.styleId = 'test:results.arc';
-    const shrunk = shrunkScenes(scenes, styles);
-    expect(shrunk.results[0]!.styleId).toBe(vertical.id);
-    expect(Object.keys(shrunk.results[0]!.options)).toEqual(vertical.options.map((o) => o.key));
-    expect(shrunk.results[0]!.theme).toEqual(scenes.results[0]!.theme);
+    const made = verticalScenes(scenes, styles);
+    expect(made.results[0]!.styleId).toBe(vertical.id);
+    expect(Object.keys(made.results[0]!.options)).toEqual(vertical.options.map((o) => o.key));
+    expect(made.results[0]!.theme).toEqual(scenes.results[0]!.theme);
   });
 
   it('stay as they are where the group has none', () => {
     const card = BUILTIN_STYLES.get('builtin:beatmapCard.block')!;
     const plain = { ...card, id: 'test:beatmapCard.plain' };
     scenes.beatmapCard[0]!.styleId = plain.id;
-    const shrunk = shrunkScenes(scenes, registryWithPacks(BUILTIN_STYLES, [plain]));
-    expect(shrunk.playerCard).toEqual(scenes.playerCard);
-    expect(shrunk.beatmapCard).toEqual(scenes.beatmapCard);
+    const made = verticalScenes(scenes, registryWithPacks(BUILTIN_STYLES, [plain]));
+    expect(made.playerCard).toEqual(scenes.playerCard);
+    expect(made.beatmapCard).toEqual(scenes.beatmapCard);
   });
 });

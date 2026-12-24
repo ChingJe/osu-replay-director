@@ -17,12 +17,12 @@ import {
   withoutSkin,
 } from '@ord/core/edit';
 import type { EditContext, EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
-import type { PresetFitter } from '../../layout-presets/fit-preset.ts';
 import { layoutPresetIdOf, readLayoutPreset } from '../../layout-presets/layout-preset-library.ts';
 import { lookMadeChanges } from '../../layout-presets/look-changes.ts';
 import { withPreset } from '../../layout-presets/preset-on-project.ts';
 import { readStart } from '../../layout-presets/start-choice.ts';
 import type { LayoutPresetSource, ReadStart } from '../../layout-presets/start-choice.ts';
+import type { VerticalFitter } from '../../layout-presets/vertical-fitter.ts';
 import { selectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
@@ -33,7 +33,7 @@ import { skinsToName } from '../../skin/absent-skins.ts';
 import type { AskedVerticalStart, VerticalMade, VerticalStart } from './file-host.ts';
 
 export interface VerticalStartSource {
-  readonly fitter: PresetFitter;
+  readonly fitter: VerticalFitter;
   listSkins(): Promise<readonly SkinInfo[]>;
   prefs(): Prefs;
   context(): EditContext;
@@ -132,7 +132,7 @@ function inLook(
 ): VerticalMade {
   const notes: string[] = [];
   const warn = (note: string): void => void notes.push(note);
-  const made = withPreset({ shape: 'vertical', parts }, project, { ...on, warn }).project;
+  const made = withPreset({ shape: 'vertical', parts }, project, { ...on, warn });
   const theme = newClipTheme(project.timeline, on.context.fallbackTheme);
   const coloured = withClipTheme(made.timeline, theme, ['element', 'scene', 'fail']);
   const timeline = withOwnOf(horizontal, coloured);
@@ -162,10 +162,7 @@ function inSavedLook(
   const given = { ...(own && { tracks: own }), ...(scenes && { scenes }) };
   const notes = tracks === undefined ? [...usual.notes] : [];
   const warn = (note: string): void => void notes.push(note);
-  const made = withPreset({ shape: 'vertical', parts: given }, usual.project, {
-    ...on,
-    warn,
-  }).project;
+  const made = withPreset({ shape: 'vertical', parts: given }, usual.project, { ...on, warn });
   const timeline = withOwnOf(horizontal, made.timeline);
   return {
     project: {
@@ -222,14 +219,14 @@ export function verticalStart(
     name: saved ? saved.preset.manifest.name : look.name,
     prepare: async ({ timeline }) => {
       skins = await source.listSkins().catch(() => null);
-      await fitter.prepareTimeline(timeline);
+      await fitter.prepare(timeline);
     },
     make: (project) => {
-      const small = fitter.vertical(project.timeline, project.scenes, skins ?? []);
-      if (small === null) return null;
-      const on = { fitter, skins, prefs: source.prefs(), context: source.context() };
+      const turned = fitter.turn(project.timeline, project.scenes);
+      if (turned === null) return null;
+      const on = { skins, prefs: source.prefs(), context: source.context() };
       const later = saved?.preset.parts.scenes?.results ?? [];
-      const made = inLook(look, { ...project, ...small }, project.timeline, on, later);
+      const made = inLook(look, { ...project, ...turned }, project.timeline, on, later);
       return remembering(
         followingPlay(saved === null ? made : inSavedLook(saved, made, project.timeline, on)),
       );

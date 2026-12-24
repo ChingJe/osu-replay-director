@@ -4,12 +4,7 @@
  */
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  BUILTIN_LAYOUT_PRESETS,
-  builtinSceneLooks,
-  defaultSkinIni,
-  layoutPresetOfShape,
-} from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, builtinSceneLooks, layoutPresetOfShape } from '@ord/core';
 import type { FrameShape, LayoutPreset, LayoutPresetParts, StoredLayoutPreset } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
@@ -19,7 +14,6 @@ import {
   LayoutPresetLibrary,
 } from '../src/layout-presets/layout-preset-library.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
-import type { LoadSkinPictures } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
   forgetLayoutPreset,
@@ -28,7 +22,6 @@ import {
   setFollowsAppliedLayoutPreset,
 } from '../src/prefs/prefs-store.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import type { SkinTextures } from '../src/render/skin-textures.ts';
 import { LayoutsTab } from '../src/studio/layout-presets/layouts-tab.ts';
 import type { ToastOptions } from '../src/ui/toast.ts';
 import type { FakeElement } from './fake-dom.ts';
@@ -59,14 +52,6 @@ vi.mock('../src/layout-presets-ui/save-look.ts', () => ({
     files: [],
   }),
 }));
-
-const TEXTURES = {
-  image: () => null,
-  animation: () => [],
-  frameDuration: () => 1000,
-  font: () => new Map(),
-  destroy: () => {},
-} as unknown as SkinTextures;
 
 /** A box of 800 × 300 near the right edge. */
 const BOX = { x: 1100, y: 40, width: 800, height: 300 };
@@ -129,10 +114,6 @@ function open(
   layoutPresets.layoutPresets = presets;
   layoutPresets.loaded = true;
   layoutPresets.refresh = async () => {};
-  const loads = vi.fn<LoadSkinPictures>(async () => ({
-    textures: TEXTURES,
-    ini: defaultSkinIni(),
-  }));
   const toast = vi.fn();
   const tab = new LayoutsTab({
     state,
@@ -142,9 +123,8 @@ function open(
     applyPrefs: () => {},
     toast,
     changed: () => {},
-    skinPictures: loads,
   }) as unknown as Tab;
-  return { state, tab, toast, loads, saves };
+  return { state, tab, toast, saves };
 }
 
 const elementOf = (timeline: EditTimeline, type: string): ElementClip =>
@@ -195,6 +175,19 @@ describe.each([
     expect(selectedLayoutPreset('vertical')?.id).toBeUndefined();
   });
 
+  it('is not Modified in a project that records it', () => {
+    const stored = preset();
+    const builtin = builtinOf(other)[0]!;
+    const { state, tab } = open(shape, [stored]);
+    for (const [layoutPresetId, name] of [
+      [layoutPresetKey(stored.id), 'Other'],
+      [builtin.id, builtin.name],
+    ] as const) {
+      state.reset({ ...state.committed, layoutPresetId });
+      expect(tab.status()).toEqual({ name, modified: false });
+    }
+  });
+
   it('is kept when it is imported, and said to be for the other videos', async () => {
     const file = preset();
     const answers = {
@@ -219,12 +212,11 @@ describe('a vertical layout preset', () => {
   const vertical = (): StoredLayoutPreset => tall('2', 'Tall');
 
   it('is applied to a vertical project as it is', async () => {
-    const { state, tab, toast, loads } = open('vertical', [vertical()]);
+    const { state, tab, toast } = open('vertical', [vertical()]);
     await tab.applyLayoutPreset(vertical());
     expect(elementOf(state.committed.timeline, 'score').transform.rect).toEqual(BOX);
     expect(toast).toHaveBeenLastCalledWith('Applied Tall', 'success');
     expect(tab.status()).toEqual({ name: 'Tall', modified: false });
-    expect(loads).not.toHaveBeenCalled();
   });
 
   it.each(builtinOf('vertical').map((preset) => [preset.name, preset] as const))(
@@ -340,16 +332,15 @@ describe('saving a look as a name that is taken', () => {
 });
 
 describe('a horizontal project', () => {
-  it('takes a horizontal layout preset as it did, reading no skin', async () => {
+  it('takes a horizontal layout preset as it did', async () => {
     const preset = boxed('1');
-    const { state, tab, toast, loads, saves } = open('horizontal', [preset]);
+    const { state, tab, toast, saves } = open('horizontal', [preset]);
     await tab.applyLayoutPreset(preset);
     expect(elementOf(state.committed.timeline, 'score').transform.rect).toEqual(BOX);
     expect(toast).toHaveBeenLastCalledWith('Applied Boxed', 'success');
     expect(toasts.show).not.toHaveBeenCalled();
     await tab.saveAsNew();
     expect(saves[0]!.layoutPreset).not.toHaveProperty('shape');
-    expect(loads).not.toHaveBeenCalled();
   });
 });
 
@@ -387,14 +378,17 @@ describe('the list of layout presets', () => {
   it.each([
     ['horizontal', builtins, 'Wide'],
     ['vertical', verticals, 'Tall'],
-  ] as const)('of a %s project has those of its shape, and nothing of the others', (shape, names, own) => {
-    const { tab } = open(shape, [boxed('1', 'Wide'), tall('2', 'Tall'), tall('3', 'Taller')]);
-    const mine = shape === 'vertical' ? [own, 'Taller'] : [own];
-    expect(sections(tab)).toEqual({ 'Built-in': names, Mine: mine });
-    const words = tab
-      .render()
-      .map((node) => node.textContent)
-      .join(' ');
-    expect(words).not.toMatch(/9:16|16:9|56%|vertical layouts|Horizontal/);
-  });
+  ] as const)(
+    'of a %s project has those of its shape, and nothing of the others',
+    (shape, names, own) => {
+      const { tab } = open(shape, [boxed('1', 'Wide'), tall('2', 'Tall'), tall('3', 'Taller')]);
+      const mine = shape === 'vertical' ? [own, 'Taller'] : [own];
+      expect(sections(tab)).toEqual({ 'Built-in': names, Mine: mine });
+      const words = tab
+        .render()
+        .map((node) => node.textContent)
+        .join(' ');
+      expect(words).not.toMatch(/9:16|16:9|56%|vertical layouts|Horizontal/);
+    },
+  );
 });

@@ -5,6 +5,7 @@ import {
   builtinSceneLooks,
   layoutPresetOfShape,
   withBuiltinTheme,
+  savedElementClips,
 } from '@ord/core';
 import type {
   ComponentTheme,
@@ -18,7 +19,6 @@ import {
   elementClipsOf,
   newClipTheme,
   playfieldClipsOf,
-  savedElementClips,
   shapeOf,
   timelineEnd,
 } from '@ord/core/edit';
@@ -30,7 +30,7 @@ import type {
   TimelineEdit,
   VideoClip,
 } from '@ord/core/edit';
-import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
+import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import {
   currentParts,
   missingElementSkinNotice,
@@ -76,16 +76,15 @@ const LOST = 'Absent sample';
 const saved = (parts: LayoutPresetParts, shape: FrameShape = 'vertical'): LayoutPreset =>
   layoutPresetOfShape(newLayoutPreset('Tall sample', parts, '1.0.0', null), shape);
 
+const aFitter = () =>
+  new VerticalFitter(new SkinBoxes(() => Promise.reject(new Error('no skin'))), currentStyles);
 async function asking(
   selected: SelectedLayoutPreset | null,
   read: (id: string) => Promise<LayoutPreset | null>,
   { facts = PASSED, layoutPresetId = null as string | null, skins = [HERE, OTHER] } = {},
 ) {
   const source = {
-    fitter: new PresetFitter(
-      new SkinBoxes(() => Promise.reject(new Error('no skin'))),
-      currentStyles,
-    ),
+    fitter: aFitter(),
     listSkins: async () => skins,
     prefs: () => DEFAULT_PREFS,
     context: () => editContext(facts),
@@ -167,8 +166,6 @@ const withSecond =
   };
 const playersOf = (clips: readonly VideoClip[]) =>
   clips.filter((clip) => clip.kind === 'element').filter(({ type }) => type === 'playerInfo');
-const textOf = ({ timeline }: StudioProject) =>
-  elementClipsOf(timeline).find(({ id }) => id === 'mine')!;
 
 const lookOf = (clip: ElementClip | LayoutPresetElementClip) => ({
   styleId: clip.styleId,
@@ -180,25 +177,11 @@ const lookOf = (clip: ElementClip | LayoutPresetElementClip) => ({
 const looksByType = (clips: readonly (ElementClip | LayoutPresetElementClip)[]) =>
   Object.fromEntries(clips.map((clip) => [clip.type, lookOf(clip)]));
 const applying = (facts: PlayFacts, warn: (note: string) => void = () => {}) => ({
-  fitter: new PresetFitter(
-    new SkinBoxes(() => Promise.reject(new Error('no skin'))),
-    currentStyles,
-  ),
   skins: [HERE, OTHER],
   prefs: DEFAULT_PREFS,
   context: editContext(facts),
   warn,
 });
-const timesOf = (timeline: EditTimeline) =>
-  [...timeline.video, ...timeline.audio].map((track) => [
-    track.id,
-    track.locked,
-    track.clips.map((clip) => [
-      clip.id,
-      clip.disabled,
-      ...span(timeline, clip).map((time) => Math.round(time * 100) / 100),
-    ]),
-  ]);
 const accentOf = ({ theme }: { theme: unknown }) => (theme as { accent: string }).accent;
 
 function withSkinnedAccuracy(parts: LayoutPresetParts, skinName: string): LayoutPresetParts {
@@ -364,8 +347,6 @@ describe('a layout preset the user saved', () => {
       expect(timelineEnd(project.timeline)).toBeCloseTo(results!.start + 5000, 3);
     }
   });
-
-
 });
 
 describe('the skins of a layout preset the user saved', () => {
@@ -440,7 +421,7 @@ describe('what the studio offers', () => {
     rememberLayoutPreset({ id: 'layoutPreset:3', name: 'Wide sample' });
     rememberLayoutPreset(MINE, 'vertical');
     const source = {
-      fitter: applying(PASSED).fitter,
+      fitter: aFitter(),
       prefs: () => DEFAULT_PREFS,
       context: () => editContext(PASSED),
     };
@@ -489,8 +470,6 @@ describe('the colours of the texts of the horizontal project', () => {
     const { project } = await madeFrom(saved(parts), withTexts());
     expect(themesOf(project)).toEqual([theme, PICKED]);
   });
-
-
 });
 
 describe('no layout preset chosen', () => {
@@ -590,6 +569,4 @@ describe('the layout preset chosen, when it cannot be used', () => {
       expect(selectedLayoutPreset('vertical')).toEqual(chosen);
     },
   );
-
-
 });

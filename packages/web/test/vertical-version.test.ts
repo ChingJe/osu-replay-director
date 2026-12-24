@@ -16,7 +16,7 @@ import {
 } from '../src/project/project-files.ts';
 import { IpcCallError } from '../src/ipc.ts';
 import { LaterEdit } from '../src/project/later-edit.ts';
-import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
+import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { describeError } from '../src/messages.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -41,7 +41,7 @@ function usual(gate: Promise<void> = Promise.resolve()): VerticalStart {
   const load = () => Promise.reject(new Error('no skin'));
   const start = verticalStart(
     {
-      fitter: new PresetFitter(new SkinBoxes(load), currentStyles),
+      fitter: new VerticalFitter(new SkinBoxes(load), currentStyles),
       listSkins: async () => [],
       prefs: () => DEFAULT_PREFS,
       context: () => editContext(),

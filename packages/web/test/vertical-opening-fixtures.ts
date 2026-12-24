@@ -10,7 +10,7 @@ import {
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, SceneClip, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { needsPlayback } from '../../core/src/edit/replay.ts';
-import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
+import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -41,7 +41,7 @@ export const DOUBLE_TIME: PlayFacts = {
 };
 export const SKIPPED: PlayFacts = { ...PASSED, play: { ...PASSED.play, start: 6123 } };
 
-const fitter = new PresetFitter(
+const fitter = new VerticalFitter(
   new SkinBoxes(() => Promise.reject(new Error('no skin'))),
   currentStyles,
 );
@@ -49,11 +49,10 @@ const fitter = new PresetFitter(
 export function horizontal(facts: PlayFacts, preset = BUILTIN_LAYOUT_PRESETS[0]!): StudioProject {
   const { tracks, scenes } = preset.parts;
   return withPreset({ parts: { tracks, scenes } }, loadProject('new', SCENES, null, facts), {
-    fitter,
     skins: [],
     prefs: DEFAULT_PREFS,
     context: editContext(facts),
-  }).project;
+  });
 }
 
 export async function vertical(was: StudioProject, facts: PlayFacts, name = 'Arc Vertical') {

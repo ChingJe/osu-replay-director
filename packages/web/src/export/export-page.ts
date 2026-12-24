@@ -43,10 +43,8 @@ import {
   withSkinGiven,
 } from '../layout-presets/layout-preset-look.ts';
 import type { SkinGiven } from '../layout-presets/layout-preset-look.ts';
-import { PresetFitter } from '../layout-presets/fit-preset.ts';
 import { withPreset } from '../layout-presets/preset-on-project.ts';
 import { misfitOf } from '../project/look-fit.ts';
-import { SkinBoxes, skinPicturesOf } from '../layout-presets/skin-boxes.ts';
 import { loadLookOf, projectOf } from '../project/project.ts';
 import type { Acceleration } from './encode/codecs.ts';
 import { encodeWithFallback, hardwareChoiceOf } from './encode/hardware-fallback.ts';
@@ -381,14 +379,7 @@ export async function startExportPage(): Promise<void> {
         const misfit = misfitOf(layoutPreset, project.timeline);
         if (misfit !== null) return { error: misfit };
         const skins = await call('library.listSkins', {}).catch((): null => null);
-        const fitter = new PresetFitter(
-          new SkinBoxes(skinPicturesOf(() => played.play.data.manifest)),
-          currentStyles,
-        );
-        await fitter.prepare(layoutPreset, project.timeline, skins ?? []);
-        const put = withPreset(layoutPreset, project, { fitter, skins, prefs: basePrefs, context });
-        notes.push(...put.unread.map((note) => `Layout preset: ${note}.`));
-        project = put.project;
+        project = withPreset(layoutPreset, project, { skins, prefs: basePrefs, context });
       }
       // A new project gets the beatmap's storyboard as the studio's would.
       if (made.origin === 'new') {

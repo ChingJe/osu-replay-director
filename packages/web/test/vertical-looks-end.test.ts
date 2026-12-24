@@ -11,14 +11,11 @@ import {
   timelineEnd,
 } from '@ord/core/edit';
 import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
-import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import { currentParts } from '../src/layout-presets/layout-preset-look.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
-import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { cardBackgroundOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { random } from '../../../test-support/random.ts';
 import { editContext } from './project-fixtures.ts';
 import {
@@ -39,11 +36,6 @@ const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(
 );
 const onGrid = (ms: number): number => Math.round(ms / FRAME) * FRAME;
 
-const fitter = new PresetFitter(
-  new SkinBoxes(() => Promise.reject(new Error('no skin'))),
-  currentStyles,
-);
-
 interface Look {
   readonly parts: Required<Pick<LayoutPresetParts, 'tracks' | 'scenes'>>;
 }
@@ -56,9 +48,8 @@ async function inLook(
   const parts = { tracks, scenes };
   const preset =
     shapeOf(project.timeline) === 'vertical' ? { shape: 'vertical' as const, parts } : { parts };
-  await fitter.prepare(preset, project.timeline, []);
-  const on = { fitter, skins: [], prefs: DEFAULT_PREFS, context: editContext(facts) };
-  return withPreset(preset, project, on).project;
+  const on = { skins: [], prefs: DEFAULT_PREFS, context: editContext(facts) };
+  return withPreset(preset, project, on);
 }
 
 const resultsOf = (timeline: EditTimeline) => cardsOf(timeline, 'results')[0]!;

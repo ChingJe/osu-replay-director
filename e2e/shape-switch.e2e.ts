@@ -14,7 +14,6 @@ import { onlyVideo, openReplayInStudio, runCli } from './cli-export-rig.ts';
 import { probe } from './export-run.ts';
 import { invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { waitForStableLayout } from './layout.ts';
 import { onFrameGrid, playStart, previewHash, previewPixels } from './preview-rig.ts';
 import { flushSaves, savedProject, savedProjectWhen } from './saved.ts';
 import { leaveToLibrary } from './screen-report.ts';

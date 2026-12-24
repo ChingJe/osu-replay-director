@@ -76,7 +76,6 @@ function setup(presets: StoredLayoutPreset[], skins: unknown[] = []) {
   const tab = new LayoutsTab({
     state,
     bins: { isOpen: () => true, setOpen: () => {} },
-    skinPictures: () => Promise.reject(new Error('no skins in this test')),
     layoutPresets,
     prefs: () => DEFAULT_PREFS,
     applyPrefs: () => {},

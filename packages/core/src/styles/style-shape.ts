@@ -49,8 +49,7 @@ export function verticalStyleOf(styles: StyleRegistry, styleId: string): StyleDe
 /** Every look of the application draws the kind for vertical videos too. */
 function everyLookHasVertical(styles: StyleRegistry, type: StyledType): boolean {
   return LOOK_IDS.every(
-    (look) =>
-      styles.get(`builtin:${type}.${look}${VERTICAL_SUFFIX}`)?.orientation === 'vertical',
+    (look) => styles.get(`builtin:${type}.${look}${VERTICAL_SUFFIX}`)?.orientation === 'vertical',
   );
 }
 
