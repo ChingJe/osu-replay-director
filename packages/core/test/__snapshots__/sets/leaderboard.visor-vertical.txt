@@ -12,7 +12,7 @@ group#board 0,0 408x76
     polygon#frame-br 376.5,44.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#strip 0,0 408x65 clip
     group#place 0,0 0x0
-      text#rank 18,44 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
+      text#rank 18,45 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
@@ -103,7 +103,7 @@ group#board 0,0 408x76
     polygon#frame-br 376.5,44.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#strip 0,0 408x65 clip
     group#place 0,0 0x0
-      text#rank 18,44 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
+      text#rank 18,45 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
@@ -194,7 +194,7 @@ group#board 0,0 408x76
     polygon#frame-br 376.5,44.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#strip 0,0 408x65 clip
     group#place 0,0 0x0
-      text#rank 18,44 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
+      text#rank 18,45 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
@@ -285,7 +285,7 @@ group#board 0,0 408x76
     polygon#frame-br 376.5,44.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#strip 0,0 408x65 clip
     group#place 0,0 0x0
-      text#rank 18,44 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
+      text#rank 18,45 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
@@ -380,7 +380,7 @@ group#board 0,0 408x76
     polygon#frame-br 376.5,44.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#strip 0,0 408x65 clip
     group#place 0,0 0x0
-      text#rank 18,44 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
+      text#rank 18,45 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
@@ -471,7 +471,7 @@ group#board 0,0 408x76
     polygon#frame-br 376.5,44.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#strip 0,0 408x65 clip
     group#place 0,0 0x0
-      text#rank 18,44 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
+      text#rank 18,45 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
@@ -562,7 +562,7 @@ group#board 0,0 408x76
     polygon#frame-br 376.5,44.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#strip 0,0 408x65 clip
     group#place 0,0 0x0
-      text#rank 18,44 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
+      text#rank 18,45 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
@@ -653,7 +653,7 @@ group#board 0,0 408x76
     polygon#frame-br 376.5,44.5 0x0 3 points 24,1.5..1.5,24 #1e7871e8ba open fill none stroke 3 #3ee8c4 scale -1,-1 translate 25.5,25.5 origin 0,0
   group#strip 0,0 408x65 clip
     group#place 0,0 0x0
-      text#rank 18,44 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
+      text#rank 18,45 0x0 "#4" numbers 42 w700 left/baseline #3ee8c4
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0

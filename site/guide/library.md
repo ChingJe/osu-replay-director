@@ -119,8 +119,9 @@ adds one, Shift+click or Shift+↑ / ↓ takes a range, Space ticks the row the 
 takes all. The box of a play selects all its versions listed. Once two or more are selected, a click
 anywhere on a row ticks or unticks it and leaves the others as they are; **Clear** or Esc selects
 nothing. The line above the list then says how
-many are selected and offers **Export…**, which writes each as a `.ordproject` file into one folder,
-and **Delete…** (also Del). The versions of a folded play stay selected; those the search hides do
+many are selected and offers **Export…**, which writes each as a `.ordproject` file into one folder
+(its dialog chooses, for all of them, whether media files, replays, beatmap sets and kept website data
+go along), and **Delete…** (also Del). The versions of a folded play stay selected; those the search hides do
 not.
 
 ## Deleting

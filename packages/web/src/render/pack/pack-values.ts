@@ -65,6 +65,8 @@ interface Frame {
   readonly player: Readonly<PlayerOverrides> | undefined;
   /** The icons of the skin its clip chose for mods; null when the clip chose none. */
   readonly icons: ModIconLookup | null;
+  /** Whether the style writes a speed of its own beside the mods (`writesSpeedBeside`). */
+  readonly speedBeside: boolean;
 }
 
 type Reader = (frame: Frame) => Value;
@@ -80,12 +82,13 @@ function leaderboardItems(frame: Frame): Value {
         frame.player,
         frame.sources?.player?.userId ?? null,
         frame.icons,
+        frame.speedBeside,
       );
 }
 
 function leaderboardMods(frame: Frame): Value {
   const board = frame.widgets?.board(frame.board);
-  return board == null ? null : leaderboardRowMods(board.rows, frame.icons);
+  return board == null ? null : leaderboardRowMods(board.rows, frame.icons, frame.speedBeside);
 }
 
 /**
@@ -222,10 +225,10 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'beatmap.background': (f: Frame): Value =>
       f.hasBackground ? { kind: 'image', source: 'beatmap', id: 'background' } : null,
     'play.mods': (f: Frame) => f.sources?.playText?.mods ?? null,
-    'play.modList': (f: Frame) => modItems(f.sources, f.icons),
+    'play.modList': (f: Frame) => modItems(f.sources, f.icons, f.speedBeside),
     'play.hasModIcons': (f: Frame) =>
       f.icons !== null &&
-      ((modItems(f.sources, f.icons) as readonly Item[] | null) ?? []).some(
+      ((modItems(f.sources, f.icons, f.speedBeside) as readonly Item[] | null) ?? []).some(
         (mod) => mod.icon !== undefined,
       ),
     'countdown.active': (f: Frame) => f.state.countdown !== null,
@@ -252,6 +255,7 @@ export function readPackValues(
   board: Readonly<BoardQuery> = DEFAULT_BOARD_QUERY,
   player?: Readonly<PlayerOverrides>,
   icons: ModIconLookup | null = null,
+  speedBeside = false,
 ): void {
   into.clear();
   const sources = state.widgetSources ?? null;
@@ -274,6 +278,7 @@ export function readPackValues(
     board,
     player,
     icons,
+    speedBeside,
   };
   for (const name of names) {
     const read = READERS[name];

@@ -29,7 +29,7 @@ export function parseModIconId(id: string): { acronym: string; skinId: string } 
 
 /**
  * `icons` without the icons of the mods in `acronyms`: a mod set to a rate of its own (`DT(1.3x)`)
- * has no icon in a list that writes only its acronym, as in the list that writes the rate.
+ * has no icon in a list that writes only its acronym and no speed beside it.
  */
 export function withoutIconsFor(
   icons: ModIconLookup | null | undefined,

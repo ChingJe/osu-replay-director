@@ -115,7 +115,8 @@ sends it to the system's trash, where you can restore it.
 
 Projects are kept in the library folder (see [Privacy](/guide/privacy)). Export one with the project
 menu in the studio or the library's Projects tab, which writes a `.ordproject` file with the files it
-uses, and import it on the other computer with **Import project…**. On a new computer you can also
+uses (and the [website data it keeps](/guide/privacy#website-data-kept-in-a-project), unless you
+untick it), and import it on the other computer with **Import project…**. On a new computer you can also
 point the app at a library folder you made before: **Use an existing library folder** in
 **Settings → Library** (nothing is copied or deleted; that folder's projects, layout presets and files
 are used from then on).

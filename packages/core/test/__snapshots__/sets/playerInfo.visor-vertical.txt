@@ -16,35 +16,35 @@ group#known 0,0 532x140
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
   text#name 390,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 522x36
-      group#line-fit 346.5,4 175.5x30.8
-        group#mods 0,0 92x28
-          group#mods-list -4,-4 0x36
-            group#mod 0,0 48x36
+    group#line 0,75 522x42
+      group#line-fit 332.5,1 189.5x40
+        group#mods 0,0 106x40
+          group#mods-list -1,-1 0x42
+            group#mod 0,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-            group#mod 52,0 48x36
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+            group#mod 56,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-        group#global-rank 102,0.5 73.5x30.3
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+        group#global-rank 116,6.5 73.5x30.3
           ellipse#globe-ring-edge 0,0 27x27 fill none stroke 10 #03120f
           ellipse#globe-ring 3,3 21x21 fill none stroke 4 #e6fff8
           ellipse#globe-dot-edge 6.5,6.5 14x14 fill #03120f stroke 6 #03120f
@@ -69,35 +69,35 @@ group#known 0,0 532x140
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
   text#name 390,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 522x36
-      group#line-fit 346.5,4 175.5x30.8
-        group#mods 0,0 92x28
-          group#mods-list -4,-4 0x36
-            group#mod 0,0 48x36
+    group#line 0,75 522x42
+      group#line-fit 332.5,1 189.5x40
+        group#mods 0,0 106x40
+          group#mods-list -1,-1 0x42
+            group#mod 0,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-            group#mod 52,0 48x36
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+            group#mod 56,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-        group#global-rank 102,0.5 73.5x30.3
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+        group#global-rank 116,6.5 73.5x30.3
           ellipse#globe-ring-edge 0,0 27x27 fill none stroke 10 #03120f
           ellipse#globe-ring 3,3 21x21 fill none stroke 4 #e6fff8
           ellipse#globe-dot-edge 6.5,6.5 14x14 fill #03120f stroke 6 #03120f
@@ -122,35 +122,35 @@ group#known 0,0 532x140
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
   text#name 390,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 522x36
-      group#line-fit 346.5,4 175.5x30.8
-        group#mods 0,0 92x28
-          group#mods-list -4,-4 0x36
-            group#mod 0,0 48x36
+    group#line 0,75 522x42
+      group#line-fit 332.5,1 189.5x40
+        group#mods 0,0 106x40
+          group#mods-list -1,-1 0x42
+            group#mod 0,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-            group#mod 52,0 48x36
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+            group#mod 56,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-        group#global-rank 102,0.5 73.5x30.3
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+        group#global-rank 116,6.5 73.5x30.3
           ellipse#globe-ring-edge 0,0 27x27 fill none stroke 10 #03120f
           ellipse#globe-ring 3,3 21x21 fill none stroke 4 #e6fff8
           ellipse#globe-dot-edge 6.5,6.5 14x14 fill #03120f stroke 6 #03120f
@@ -175,35 +175,35 @@ group#known 0,0 532x140
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
   text#name 390,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 522x36
-      group#line-fit 346.5,4 175.5x30.8
-        group#mods 0,0 92x28
-          group#mods-list -4,-4 0x36
-            group#mod 0,0 48x36
+    group#line 0,75 522x42
+      group#line-fit 332.5,1 189.5x40
+        group#mods 0,0 106x40
+          group#mods-list -1,-1 0x42
+            group#mod 0,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-            group#mod 52,0 48x36
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+            group#mod 56,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-        group#global-rank 102,0.5 73.5x30.3
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+        group#global-rank 116,6.5 73.5x30.3
           ellipse#globe-ring-edge 0,0 27x27 fill none stroke 10 #03120f
           ellipse#globe-ring 3,3 21x21 fill none stroke 4 #e6fff8
           ellipse#globe-dot-edge 6.5,6.5 14x14 fill #03120f stroke 6 #03120f
@@ -228,34 +228,34 @@ group#known 0,0 532x140
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
   text#name 390,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 522x36
-      group#line-fit 430,4 92x28
-        group#mods 0,0 92x28
-          group#mods-list -4,-4 0x36
-            group#mod 0,0 48x36
+    group#line 0,75 522x42
+      group#line-fit 416,1 106x40
+        group#mods 0,0 106x40
+          group#mods-list -1,-1 0x42
+            group#mod 0,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-            group#mod 52,0 48x36
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+            group#mod 56,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
 
 ## no-performance
 group#known 0,0 532x140
@@ -275,35 +275,35 @@ group#known 0,0 532x140
       polygon#picture-brackets-br 82,82 0x0 3 points 30,2..2,30 #fcdd22a2bc open fill none stroke 4 #3ee8c4 scale -1,-1 translate 32,32 origin 0,0
   text#name 390,56 0x0 "Player" display 40 w700 right/baseline #e6fff8
   group#line-place -132,0 0x0
-    group#line 0,78 522x36
-      group#line-fit 346.5,4 175.5x30.8
-        group#mods 0,0 92x28
-          group#mods-list -4,-4 0x36
-            group#mod 0,0 48x36
+    group#line 0,75 522x42
+      group#line-fit 332.5,1 189.5x40
+        group#mods 0,0 106x40
+          group#mods-list -1,-1 0x42
+            group#mod 0,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-            group#mod 52,0 48x36
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "HD" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+            group#mod 56,0 52x42
               group#mod-plate 0,0 0x0
-                group#mod-frame 3,3 42x30
-                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square
-                  polygon#mod-frame-tl 0,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4
-                  polygon#mod-frame-tr-edge 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-tr 32,0 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 10,0 origin 0,0
-                  polygon#mod-frame-bl-edge 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-bl 0,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,10 origin 0,0
-                  polygon#mod-frame-br-edge 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 8 #03120f cap square scale -1,-1 translate 10,10 origin 0,0
-                  polygon#mod-frame-br 32,20 0x0 3 points 9,1..1,9 #21c69002d4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 10,10 origin 0,0
-              text#mod-acronym 24,18 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-        group#global-rank 102,0.5 73.5x30.3
+                group#mod-frame 0,0 52x42
+                  polygon#mod-frame-tl-edge 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square
+                  polygon#mod-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
+                  polygon#mod-frame-tr-edge 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-tr 43,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 translate 9,0 origin 0,0
+                  polygon#mod-frame-bl-edge 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-bl 0,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
+                  polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
+                  polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
+              text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
+        group#global-rank 116,6.5 73.5x30.3
           ellipse#globe-ring-edge 0,0 27x27 fill none stroke 10 #03120f
           ellipse#globe-ring 3,3 21x21 fill none stroke 4 #e6fff8
           ellipse#globe-dot-edge 6.5,6.5 14x14 fill #03120f stroke 6 #03120f

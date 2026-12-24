@@ -31,9 +31,19 @@ function projectOf(id: string, play: 'a' | 'b' | null, modifiedAt: number): Proj
 /** Listed in this order: the play a with a1, a2 and a3, the play b with b1, and x1, which cannot be read. */
 export const LISTED = ['a1', 'a2', 'a3', 'b1', 'x1'];
 
-const PLAN: ProjectExportPlan = { assets: [], replay: { bytes: 100 }, beatmapSet: null };
+export const PLAN: ProjectExportPlan = {
+  assets: [],
+  replay: { bytes: 100 },
+  beatmapSet: null,
+  website: null,
+};
 
-export async function openProjects(reachable = true, problem: LibraryProblem | null = null) {
+/** `plans`: what a project can take along where it is not {@link PLAN}, by its id. */
+export async function openProjects(
+  reachable = true,
+  problem: LibraryProblem | null = null,
+  plans: Readonly<Record<string, ProjectExportPlan>> = {},
+) {
   installFakeDom();
   let projects = [
     projectOf('a1', 'a', 9),
@@ -68,7 +78,10 @@ export async function openProjects(reachable = true, problem: LibraryProblem | n
       changed();
       return { ok: true, value: null };
     }
-    if (channel === 'projects.exportPlan') return { ok: true, value: PLAN };
+    if (channel === 'projects.exportPlan')
+      return { ok: true, value: plans[String(request.id)] ?? PLAN };
+    if (channel === 'projects.exportFile')
+      return { ok: true, value: { fileName: `${String(request.id)}.ordproject`, notices: [] } };
     if (channel === 'projects.pickExportFolder')
       return { ok: true, value: { token: 'folder', path: '/out' } };
     if (channel === 'projects.exportInto')

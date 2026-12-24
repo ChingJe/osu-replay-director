@@ -32,14 +32,17 @@ export function drawnMods(
   ).slice(0, STYLE_PACK_LIMITS.mods);
 }
 
-/** The play's mods, one item each (`acronym`, and its icon in `icons`), at most `STYLE_PACK_LIMITS.mods`. */
+/**
+ * The play's mods, one item each (`acronym`, and its icon in `icons`), at most
+ * `STYLE_PACK_LIMITS.mods`. `speedBeside`: the style that reads them writes a speed of its own
+ * beside them; without it a mod at such a speed has no icon, which would not tell the speed.
+ */
 export function modItems(
   sources: Readonly<WidgetSources> | null,
   icons: ModIconLookup | null = null,
+  speedBeside = false,
 ): Value {
   if (sources === null) return null;
-  // A mod set to a rate of its own (`DT(1.3x)`) is written as its acronym here, which an icon
-  // would not tell from the plain mod: it has none.
-  const shown = withoutIconsFor(icons, changedRateAcronyms(sources.mods));
+  const shown = speedBeside ? icons : withoutIconsFor(icons, changedRateAcronyms(sources.mods));
   return drawnMods(sources.mods, sources.client).map((acronym) => modItem(acronym, shown));
 }

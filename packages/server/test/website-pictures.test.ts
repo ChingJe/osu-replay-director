@@ -147,6 +147,143 @@ describe('the cleaning of the kept pictures', () => {
   });
 });
 
+describe('pictures a project file brings', () => {
+  const nothing = async () => {};
+  const fails = () => Promise.reject(new Error('the next step failed'));
+  const OTHER = solidPng(4, 4, [40, 40, 200, 255]);
+  const OTHER_SHA256 = createHash('sha256').update(OTHER).digest('hex');
+
+  /** A file of `bytes` to be taken in as the picture of hash `sha256`. */
+  async function brought(sha256: string, bytes: Uint8Array) {
+    const file = path.join(root, `brought-${sha256.slice(0, 8)}`);
+    await writeFile(file, bytes);
+    return { sha256, type: 'png' as const, file };
+  }
+
+  it('are copied into the library under their hashes, and nothing is made without any', async () => {
+    const { kept, folder } = stores();
+    await kept.add([], nothing);
+    expect(existsSync(folder)).toBe(false);
+    await kept.add([await brought(SHA256, PICTURE), await brought(OTHER_SHA256, OTHER)], nothing);
+    expect((await readdir(folder)).sort()).toEqual([`${SHA256}.png`, `${OTHER_SHA256}.png`].sort());
+    expect(await kept.bytes(OTHER_SHA256)).toMatchObject({ type: 'png' });
+  });
+
+  it('count as used now when they are there, and mend a file holding other bytes', async () => {
+    const { kept, folder } = stores();
+    await mkdir(folder);
+    await writeFile(path.join(folder, `${SHA256}.png`), PICTURE);
+    await longAgo(path.join(folder, `${SHA256}.png`));
+    await writeFile(path.join(folder, `${OTHER_SHA256}.png`), 'cut short');
+    await kept.add([await brought(SHA256, PICTURE), await brought(OTHER_SHA256, OTHER)], nothing);
+    expect(await kept.bytes(OTHER_SHA256)).toMatchObject({ type: 'png' });
+    expect(await kept.prune(async () => [])).toBe(0);
+  });
+
+  it('are all taken in or none: those that were there stay', async () => {
+    const { kept, folder } = stores();
+    const lost = { sha256: 'f'.repeat(64), type: 'png' as const, file: path.join(root, 'none') };
+    await expect(kept.add([await brought(SHA256, PICTURE), lost], nothing)).rejects.toThrow();
+    expect(existsSync(folder)).toBe(false);
+    await mkdir(folder);
+    await writeFile(path.join(folder, `${SHA256}.png`), PICTURE);
+    await expect(
+      kept.add([await brought(SHA256, PICTURE), await brought(OTHER_SHA256, OTHER), lost], nothing),
+    ).rejects.toThrow();
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+  });
+
+  it('are taken back when what is done next fails, which runs with them in place', async () => {
+    const { kept, folder } = stores();
+    let during: string[] = [];
+    await expect(
+      kept.add([await brought(SHA256, PICTURE)], async () => {
+        during = await readdir(folder);
+        await fails();
+      }),
+    ).rejects.toThrow('the next step failed');
+    expect(during).toEqual([`${SHA256}.png`]);
+    expect(existsSync(folder)).toBe(false);
+  });
+
+  it('do what is done next also when there is no picture', async () => {
+    const { kept } = stores();
+    await expect(kept.add([], fails)).rejects.toThrow('the next step failed');
+  });
+
+  it('never remove a file that was there, even one that could not be used', async () => {
+    const { kept, folder } = stores();
+    await mkdir(folder);
+    await writeFile(path.join(folder, `${SHA256}.png`), 'cut short');
+    await expect(kept.add([await brought(SHA256, PICTURE)], fails)).rejects.toThrow();
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+  });
+
+  it('are refused while the library takes no writes, and nothing is made', async () => {
+    const { pictures, folder } = stores();
+    const refuseWrites = () => Promise.reject(new Error('The library is being moved.'));
+    const kept = new WebsitePictures({ folder: () => folder, pictures, refuseWrites });
+    await expect(kept.add([await brought(SHA256, PICTURE)], nothing)).rejects.toThrow(
+      'The library is being moved.',
+    );
+    expect(existsSync(folder)).toBe(false);
+  });
+
+  it('wait for what was asked before them, and are refused when a move began meanwhile', async () => {
+    const { pictures, folder } = stores();
+    let moving = false;
+    const refuseWrites = async () => {
+      if (moving) throw new Error('The library is being moved.');
+    };
+    const kept = new WebsitePictures({ folder: () => folder, pictures, refuseWrites });
+    let release!: () => void;
+    const first = kept.add(
+      [await brought(SHA256, PICTURE)],
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    const next = vi.fn(nothing);
+    const second = kept.add([await brought(OTHER_SHA256, OTHER)], next);
+    const refused = expect(second).rejects.toThrow('The library is being moved.');
+    expect(await settlesWithin(kept.idle(), 200)).toBe(false);
+    expect(next).not.toHaveBeenCalled();
+    moving = true;
+    release();
+    await first;
+    await refused;
+    expect(next).not.toHaveBeenCalled();
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+  });
+
+  it('are in place before a cleaning that was asked for meanwhile', async () => {
+    const { kept, folder } = stores();
+    let release!: () => void;
+    const adding = kept.add(
+      [await brought(SHA256, PICTURE)],
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    const used = vi.fn(async () => [SHA256]);
+    const pruning = kept.prune(used);
+    expect(await settlesWithin(pruning, 200)).toBe(false);
+    expect(used).not.toHaveBeenCalled();
+    release();
+    await adding;
+    expect(await pruning).toBe(0);
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+  });
+
+  it('are refused while the library is not there, and no folder is made where it was', async () => {
+    const { pictures } = stores();
+    const kept = new WebsitePictures({
+      folder: () => path.join(root, 'drive', 'library', 'website-pictures'),
+      pictures,
+    });
+    await expect(kept.add([await brought(SHA256, PICTURE)], nothing)).rejects.toMatchObject({
+      code: 'FOLDER_UNREACHABLE',
+    });
+    expect(existsSync(path.join(root, 'drive'))).toBe(false);
+  });
+});
+
 describe('a picture to keep while the library is not there', () => {
   it('is not copied while the library takes no writes', async () => {
     const { pictures, folder } = stores();

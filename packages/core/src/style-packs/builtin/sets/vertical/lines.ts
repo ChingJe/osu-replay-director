@@ -38,6 +38,7 @@ import {
   songStars,
   songTitle,
 } from './top-parts.ts';
+import { RANKED, nameWidth, playerFitVars, rankText } from './player-fit.ts';
 
 const BOXES = {
   mapInfo: { x: 72, y: 230, width: 936, height: 104 },
@@ -129,10 +130,34 @@ function song(tokens: SetTokens): StyleNode[] {
 
 const PICTURE = 68;
 const MOD = { width: 56, height: 38, gap: 8 } as const;
+const PLAYER_SPEED = { lead: 8, width: 77 } as const;
+const LINE_GAP = 20;
+const GLOBE = { radius: 13, line: 3, gap: 9 } as const;
+const RANK_SIZE = 36;
+/** Where the name starts, and the room of the line of the mods and the rank right of it. */
+const NAME_X = '(var(--avatar) ? 92 : 4)';
+const LINE_ROOM = 482;
+
+/** The line of the player takes room from the name when it would be drawn too small in its own. */
+const PLAYER_VARS = ((): Record<string, string> => {
+  const beside = LINE_GAP + 2 * GLOBE.radius + GLOBE.gap;
+  const rank = rankText('rankText');
+  const want = `((${MODS_SHOWN}) ? var(--modsWidth) + ((${RANKED}) ? ${beside} + ${rank.width(RANK_SIZE)} : 0) : 0) * var(--fit)`;
+  // The width is an estimate: taken at a larger size, so that a name of wide letters still reads.
+  const most = `${BOXES.playerInfo.width - 28} - ${NAME_X} - (${nameWidth(32)})`;
+  return {
+    ...playerFitVars({
+      mods: { ...MOD, speed: PLAYER_SPEED.lead + PLAYER_SPEED.width, size: 28 },
+      fits: (written) =>
+        `(var(--modsWidth) + ${beside} + ${written.width(RANK_SIZE)}) * var(--fit) <= ${LINE_ROOM}`,
+      rankSize: RANK_SIZE,
+    }),
+    lineRoom: `max(${LINE_ROOM}, min(${want}, ${most}))`,
+  };
+})();
 
 function player(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
   const { width, height } = BOXES.playerInfo;
-  const right = 490;
   const frame = (id: string, stroke: number, colour: string): StyleNode => ({
     type: 'rect',
     id,
@@ -151,21 +176,21 @@ function player(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
     }),
     slanted(
       playerName(tokens, {
-        x: '(var(--avatar) ? 92 : 4)',
+        x: NAME_X,
         y: 55,
         size: 48,
         weight: 500,
-        room: `${width - right - 20} - (var(--avatar) ? 92 : 4)`,
+        room: `${width - 28} - var(--lineRoom) - ${NAME_X}`,
       }),
     ),
     fittedRow({
       id: 'line',
       fitId: 'line-fit',
-      x: width - right,
-      width: right - 4,
+      x: `${width - 8} - var(--lineRoom)`,
+      width: 'var(--lineRoom) + 4',
       height,
-      room: right - 8,
-      gap: 20,
+      room: 'var(--lineRoom)',
+      gap: LINE_GAP,
       align: 'end',
       keeps: '50%',
       children: [
@@ -179,7 +204,7 @@ function player(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
             {
               ...playerMods(tokens, {
                 ...MOD,
-                speed: { lead: 8, width: 77 },
+                speed: PLAYER_SPEED,
                 size: 28,
                 weight: 500,
                 ink: INK,
@@ -198,9 +223,9 @@ function player(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
         globalRank(tokens, {
           height,
           y: 51,
-          size: 36,
+          size: RANK_SIZE,
           ink: INK,
-          globe: { radius: 13, line: 3, gap: 9 },
+          globe: GLOBE,
           edge: { width: shape.edge - 1, colour: shape.edgeColour },
         }),
       ],
@@ -399,6 +424,7 @@ export function linesDrawing(shape: VerticalLines): VerticalDrawing {
   const on = (tokens: SetTokens): SetTokens => edged(tokens, shape);
   return {
     boxes: BOXES,
+    playerVars: PLAYER_VARS,
     describes: {
       mapInfo:
         'The title of the song in italics and the name of the difficulty, the star rating centred under them.',

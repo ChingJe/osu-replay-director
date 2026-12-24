@@ -161,6 +161,9 @@ export function accuracyParts(tokens: SetTokens, print: AccuracyPrint): StyleNod
   ];
 }
 
+/** `100.00%` with `SSH` is wider than the plate in every number font but this one. */
+const PAIR_TOO_WIDE = `length(accuracy.text) > 5 and length(grade ?? '') > 2 and theme.numbersFont != 'saira-semi-condensed'`;
+
 export function paperAccuracy(tokens: SetTokens, shape: TopRowPaper): StyleNode[] {
   const parts = accuracyParts(tokens, {
     y: middle(shape),
@@ -171,5 +174,12 @@ export function paperAccuracy(tokens: SetTokens, shape: TopRowPaper): StyleNode[
     off: shape.gradeOff,
     height: `box.height - ${shape.off}`,
   });
-  return [plate(shape, 'theme.surface'), line(shape, parts, shape.gradeGap)];
+  return [
+    plate(shape, 'theme.surface'),
+    {
+      ...line(shape, parts, shape.gradeGap),
+      hug: PAIR_TOO_WIDE,
+      fitWidth: `box.width - ${shape.off} - 12`,
+    },
+  ];
 }

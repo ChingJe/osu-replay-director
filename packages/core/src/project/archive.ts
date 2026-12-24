@@ -2,16 +2,16 @@
  * The `.ordproject` file: a zip archive that takes one studio project to another computer. It
  * holds `project.json` (the project, the facts the project list shows, and the list of what else
  * is in the file) and, each only when the project has or the user asked for it:
- *
  * - `assets/<sha256>.<ext>`: the files of the asset folder the project names, packed by the
  *   rules of a layout preset's files (`planPacking`: one file at most 300 MB, all of them
  *   1 GB); a file beyond them is only named, and shows as missing where the project is imported;
- * - `replay.osr`: the replay the project was made for (a project made for Auto has none);
- * - `beatmapset.osz`: the whole beatmap set, only when the user chose to include it.
+ * - `website/<sha256>.<ext>`: the pictures of the website data in the project, when chosen;
+ * - `replay.osr` (the replay the project was made for; none for Auto) and `beatmapset.osz` (the
+ *   whole beatmap set, only when the user chose to include it).
  *
- * The beatmap is otherwise looked for by its MD5 where the project is imported. This module
- * holds the rules every reader and writer applies (names, sizes, what must be there); reading
- * and writing the zip itself is the main process's (see the server's `projects/archive.ts`).
+ * The beatmap is otherwise looked for by its MD5 where the project is imported. Here are the
+ * rules every reader and writer applies (names, sizes, what must be there); the zip itself is
+ * read and written by the server's `projects/archive.ts`.
  */
 
 import type { ProjectMeta } from '../api-projects.ts';
@@ -23,6 +23,10 @@ import type { ArchiveEntry } from '../archive-entries.ts';
 import { assetEntryName } from '../layout-presets/archive.ts';
 import { LAYOUT_PRESET_LIMITS } from '../layout-presets/layout-preset.ts';
 import type { LayoutPresetAsset } from '../layout-presets/layout-preset.ts';
+import { MAX_KEPT_PICTURES } from '../export/kept-website.ts';
+import { IMAGE_TYPES } from '../images/image-info.ts';
+import type { ImageType } from '../images/image-info.ts';
+import { websitePictureMaxBytes } from '../osu-api/picture-url.ts';
 import {
   boolean,
   fail,
@@ -61,7 +65,30 @@ export const PROJECT_ARCHIVE_LIMITS = Object.freeze({
   /** One packed asset, and all of them, bytes (those of a layout preset). */
   assetBytes: LAYOUT_PRESET_LIMITS.assetBytes,
   assetsTotalBytes: LAYOUT_PRESET_LIMITS.totalBytes,
+  /** One website picture, and all of them, bytes. */
+  websitePictureBytes: websitePictureMaxBytes('cover'),
+  websiteBytes: 300 * 1024 * 1024,
+  /** The sizes in pixels of all the website pictures, added up: what checking them costs. */
+  websitePixels: 400_000_000,
 });
+
+/** The profile pictures and the other pictures of one project's website data. */
+const MAX_WEBSITE_PICTURES = 2 * MAX_KEPT_PICTURES;
+
+/** The most entries a project file has: `project.json`, the replay, the beatmap set and the files. */
+export const PROJECT_ARCHIVE_ENTRIES = 3 + MAX_ASSETS + MAX_WEBSITE_PICTURES;
+
+/** A website picture the archive carries. */
+export interface ArchivedPicture {
+  sha256: string;
+  type: ImageType;
+  bytes: number;
+}
+
+/** The name a website picture has in the archive. */
+export function websiteEntryName(picture: Pick<ArchivedPicture, 'sha256' | 'type'>): string {
+  return `website/${assetEntryName(picture).slice('assets/'.length)}`;
+}
 
 /** A file of the project archive that is not an asset. */
 export interface ArchivedFile {
@@ -89,10 +116,13 @@ export interface ProjectArchive {
   replay: ArchivedFile | null;
   /** The beatmap set's archive in the archive (`beatmapset.osz`); null when it has none. */
   beatmapSet: ArchivedFile | null;
+  /** The website pictures in the archive; absent when it has none. */
+  website?: ArchivedPicture[];
 }
 
 /** The name of a packed asset: `assetEntryName`'s form (the extension of one of the kinds). */
 const ASSET_ENTRY = /^assets\/[0-9a-f]{64}\.[a-z0-9]{3,4}$/;
+const WEBSITE_ENTRY = /^website\/[0-9a-f]{64}\.[a-z0-9]{3,4}$/;
 
 const ISO_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/;
 
@@ -101,22 +131,27 @@ function projectEntryLimit(name: string): number | null {
   if (name === PROJECT_JSON_NAME) return PROJECT_ARCHIVE_LIMITS.jsonBytes;
   if (name === PROJECT_REPLAY_NAME) return PROJECT_ARCHIVE_LIMITS.replayBytes;
   if (name === PROJECT_BEATMAP_SET_NAME) return PROJECT_ARCHIVE_LIMITS.beatmapSetBytes;
+  if (WEBSITE_ENTRY.test(name)) return PROJECT_ARCHIVE_LIMITS.websitePictureBytes;
   return ASSET_ENTRY.test(name) ? PROJECT_ARCHIVE_LIMITS.assetBytes : null;
 }
 
 /**
  * What is wrong with an archive's directory, before anything is unpacked: an entry that is not
- * a plain file, a name other than `project.json`, `replay.osr`, `beatmapset.osz` and
- * `assets/<sha256>.<ext>` (so no folders, absolute paths, `..`, backslashes or other files), a
+ * a plain file, a name other than `project.json`, `replay.osr`, `beatmapset.osz`,
+ * `assets/<sha256>.<ext>` and `website/<sha256>.<ext>` (so no folders, absolute paths, `..`,
+ * backslashes or other files), a
  * name listed twice, more entries than a project can need, a file larger than its limit, or an
  * entry that compresses more than 100 times its packed size (but `project.json`, which is
  * text and may repeat itself a lot). Null when none is. Sizes are claimed by the archive; the
  * reader counts the bytes it unpacks and stops at the same limits.
  */
 export function projectArchiveProblem(entries: readonly ArchiveEntry[]): string | null {
-  if (entries.length > 3 + MAX_ASSETS) return `the file has more than ${3 + MAX_ASSETS} entries`;
+  if (entries.length > PROJECT_ARCHIVE_ENTRIES) {
+    return `the file has more than ${PROJECT_ARCHIVE_ENTRIES} entries`;
+  }
   const names = new Set<string>();
   let assets = 0;
+  let website = 0;
   for (const entry of entries) {
     const problem = entryProblem(entry, names, {
       limitOf: projectEntryLimit,
@@ -126,9 +161,12 @@ export function projectArchiveProblem(entries: readonly ArchiveEntry[]): string 
     });
     if (problem !== null) return problem;
     if (ASSET_ENTRY.test(entry.name)) assets += entry.size;
+    if (WEBSITE_ENTRY.test(entry.name)) website += entry.size;
   }
   if (assets > PROJECT_ARCHIVE_LIMITS.assetsTotalBytes)
     return 'its files are larger than they may be';
+  if (website > PROJECT_ARCHIVE_LIMITS.websiteBytes)
+    return 'its website pictures are larger than they may be';
   if (!names.has(PROJECT_JSON_NAME)) return `the file has no ${PROJECT_JSON_NAME}`;
   return null;
 }
@@ -175,6 +213,28 @@ function checkAssets(value: unknown, path: string): LayoutPresetAsset[] {
   });
 }
 
+function checkWebsite(value: unknown, path: string): ArchivedPicture[] {
+  const listed = new Set<string>();
+  let total = 0;
+  return list(value, path, MAX_WEBSITE_PICTURES).map((picture, index) => {
+    const at = `${path}[${index}]`;
+    const fields = object(picture, at, ['sha256', 'type', 'bytes']);
+    const sha256 = pattern(
+      fields.sha256,
+      `${at}.sha256`,
+      SHA256_HEX,
+      'a SHA-256 in lower-case hex',
+    );
+    if (listed.has(sha256)) fail(`${at}.sha256`, 'a picture not listed before');
+    listed.add(sha256);
+    const { websitePictureBytes, websiteBytes } = PROJECT_ARCHIVE_LIMITS;
+    const bytes = integer(fields.bytes, `${at}.bytes`, 1, websitePictureBytes);
+    total += bytes;
+    if (total > websiteBytes) fail(path, `pictures of at most ${websiteBytes} bytes in all`);
+    return { sha256, type: oneOf(fields.type, `${at}.type`, IMAGE_TYPES), bytes };
+  });
+}
+
 /**
  * The strict check of the `project.json` of a project archive (parsed JSON from outside):
  * exactly the fields of {@link ProjectArchive}, every text and list within its limit. The
@@ -184,17 +244,22 @@ function checkAssets(value: unknown, path: string): LayoutPresetAsset[] {
 export function checkProjectArchive(value: unknown): ProjectArchive | { problem: string } {
   let checked: ProjectArchive | null = null;
   const problem = firstProblem(() => {
-    const fields = object(value, 'project', [
-      'format',
-      'version',
-      'createdAt',
-      'appVersion',
-      'meta',
+    const fields = object(
+      value,
       'project',
-      'assets',
-      'replay',
-      'beatmapSet',
-    ]);
+      [
+        'format',
+        'version',
+        'createdAt',
+        'appVersion',
+        'meta',
+        'project',
+        'assets',
+        'replay',
+        'beatmapSet',
+      ],
+      ['website'],
+    );
     if (fields.format !== PROJECT_ARCHIVE_FORMAT) {
       fail('format', 'the one of a project file');
     }
@@ -221,6 +286,7 @@ export function checkProjectArchive(value: unknown): ProjectArchive | { problem:
         'beatmapSet',
         PROJECT_ARCHIVE_LIMITS.beatmapSetBytes,
       ),
+      ...(fields.website === undefined ? {} : { website: checkWebsite(fields.website, 'website') }),
     };
   });
   return problem === null && checked !== null ? checked : { problem: problem ?? 'unreadable' };
@@ -229,11 +295,12 @@ export function checkProjectArchive(value: unknown): ProjectArchive | { problem:
 /**
  * What is wrong between a checked archive and its files: a file `assets` lists as packed that
  * the archive does not have (or of another size), the replay or beatmap set it describes and
- * the archive lacks, or a file the archive has that `project.json` does not list. Null when they
- * match.
+ * the archive lacks, or a file the archive has that `project.json` does not list. A website
+ * picture it lists may be missing, and one that is there is not compared here: the server judges
+ * it by its bytes as it reads them. Null when they match.
  */
 export function projectArchiveFilesProblem(
-  archive: Pick<ProjectArchive, 'assets' | 'replay' | 'beatmapSet'>,
+  archive: Pick<ProjectArchive, 'assets' | 'replay' | 'beatmapSet' | 'website'>,
   entries: readonly ArchiveEntry[],
 ): string | null {
   const files = new Map(
@@ -258,6 +325,7 @@ export function projectArchiveFilesProblem(
     const problem = take(PROJECT_BEATMAP_SET_NAME, archive.beatmapSet.bytes, 'the beatmap set');
     if (problem !== null) return problem;
   }
+  for (const picture of archive.website ?? []) files.delete(websiteEntryName(picture));
   const [extra] = files.keys();
   return extra === undefined ? null : `${shownName(extra)} is not a file the project lists`;
 }

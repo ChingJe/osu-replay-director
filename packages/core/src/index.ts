@@ -464,6 +464,7 @@ export { packStyleDefinition } from './style-packs/pack-style.ts';
 export { readsBackground, shownPictureReads } from './style-packs/picture-reads.ts';
 export { readsPassRate } from './style-packs/beatmap-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';
+export { writesSpeedBeside } from './style-packs/builtin/speed-beside.ts';
 export type { StylePackError } from './style-packs/pack-context.ts';
 export type { SceneTiming, StylePackManifest } from './style-packs/types.ts';
 export { formatStylePackError, validateStylePack } from './style-packs/validate.ts';
@@ -609,6 +610,7 @@ export {
 } from './images/image-info.ts';
 export type { ImageInfo, ImageType } from './images/image-info.ts';
 export { imageSizeProblem, probeImage, readImage } from './images/probe.ts';
+export { statedSize } from './images/header-size.ts';
 export { pngScanlines, readPng } from './images/png.ts';
 export { VIDEO_TYPES, VideoProblem } from './media/video-info.ts';
 export { inspectMedia } from './media/inspect.ts';
@@ -731,6 +733,7 @@ export {
 } from './style-packs/scene-style-timing.ts';
 export { SAMPLE_SCENE_DATA } from './scenes/sample-scene-data.ts';
 export {
+  PROJECT_ARCHIVE_ENTRIES,
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
   PROJECT_ARCHIVE_VERSION,
@@ -741,5 +744,6 @@ export {
   checkProjectArchive,
   projectArchiveFilesProblem,
   projectArchiveProblem,
+  websiteEntryName,
 } from './project/archive.ts';
-export type { ProjectArchive } from './project/archive.ts';
+export type { ArchivedPicture, ProjectArchive } from './project/archive.ts';

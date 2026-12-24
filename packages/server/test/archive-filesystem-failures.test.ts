@@ -257,6 +257,7 @@ describe('a project archive', () => {
           asset: () => '',
           replay: null,
           beatmapSet: null,
+          website: () => '',
           warn: (message) => warnings.push(message),
         },
       ),
@@ -278,6 +279,7 @@ describe('a project archive', () => {
         asset: () => '',
         replay: null,
         beatmapSet: null,
+        website: () => '',
       }),
     ).rejects.toMatchObject(NO_SPACE);
   });
