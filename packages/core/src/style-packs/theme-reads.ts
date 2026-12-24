@@ -384,6 +384,11 @@ export function noteStylePack(style: StyleDefinition, manifest: Readonly<StylePa
   MANIFESTS.set(style, manifest);
 }
 
+/** The pack of `style`; none for a style that is not drawn from one. */
+export function manifestOf(style: StyleDefinition): Readonly<StylePackManifest> | undefined {
+  return MANIFESTS.get(style);
+}
+
 /** Whether `style` is drawn from a style pack (the skin's own looks and the like are not). */
 export function isPackStyle(style: StyleDefinition): boolean {
   return MANIFESTS.has(style);

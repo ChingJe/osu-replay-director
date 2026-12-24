@@ -64,10 +64,12 @@ export { clipsShowingPlayer } from './player-clips.ts';
 export {
   newClipTheme,
   /** @internal Not used by another package yet. */
+  outlineFactsOfClip,
   themeItemsUsedBy,
   themeItemsUsedByAny,
   withClipTheme,
 } from './clip-theme.ts';
+export type { OutlineFacts } from '../style-packs/outline-reads.ts';
 export type { ThemedClip } from './clip-theme.ts';
 export {
   DEFAULT_PLAYFIELD_LOOK,

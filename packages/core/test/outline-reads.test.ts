@@ -1,0 +1,111 @@
+// What the outline rows know of a style: the groups its letters fall into and the edge it draws
+// itself, read from the pack.
+import { describe, expect, it } from 'vitest';
+import { outlineFactsOfClip } from '../src/edit/index.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { outlineFactsOf } from '../src/style-packs/outline-reads.ts';
+import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
+import { BUILTIN_THEMES } from '../src/theme/theme.ts';
+import { withThemeItem } from '../src/theme/theme-items.ts';
+import { element, fail } from './edit-fixtures.ts';
+import { packWith } from './style-pack-run-fixtures.ts';
+
+const ARC = BUILTIN_THEMES.arc;
+
+/** The facts of a third party's pack of the nodes `root`. */
+function facts(root: unknown[], params: unknown[] = [], theme = ARC) {
+  const manifest = packWith({ formatVersion: 5, root, params });
+  const style = packStyleDefinition(manifest, [], 'f'.repeat(64));
+  const found = outlineFactsOf(style, {}, theme);
+  return { ...found, groups: [...found.groups].sort() };
+}
+
+const text = (more: Record<string, unknown> = {}) => ({ type: 'text', text: 'x', ...more });
+
+describe('the groups of the letters of a pack', () => {
+  it('are by the colour each text writes, inherits or is drawn in without one', () => {
+    expect(facts([text()]).groups).toEqual(['text']);
+    expect(facts([{ type: 'group', colour: 'theme.accent', children: [text()] }]).groups).toEqual([
+      'accent',
+    ]);
+    expect(
+      facts([
+        text({ colour: 'alpha(theme.muted, 0.5)' }),
+        text({ colour: 'mix(theme.text, theme.muted, 0.5)' }),
+        text({ colour: '#ff0000' }),
+      ]).groups,
+    ).toEqual(['muted', 'others']);
+    expect(
+      facts([text({ colour: 'linear-gradient(90deg, theme.accent, theme.text)' })]).groups,
+    ).toEqual(['others']);
+  });
+
+  it('are those an option can come to, and only those', () => {
+    const root = [text({ colour: 'var(--lit) ? var(--ink) : theme.muted' })];
+    const params = (lit: boolean, ink: string) => [
+      { key: 'lit', kind: 'boolean', label: 'Lit', default: lit },
+      { key: 'ink', kind: 'colour', label: 'Ink', default: ink },
+    ];
+    expect(facts(root, params(true, 'accent')).groups).toEqual(['accent']);
+    expect(facts(root, params(false, 'accent')).groups).toEqual(['muted']);
+    expect(facts(root, params(true, '#4aa3df'))).toMatchObject({
+      groups: ['others'],
+      inks: ['#4aa3df'],
+    });
+  });
+
+  it('counts every branch that depends on the play', () => {
+    const root = [text({ colour: 'score > 0 ? theme.accent : theme.text' })];
+    expect(facts(root).groups).toEqual(['accent', 'text']);
+    const tinted = [text({ colour: '#ffffff', tint: 'score > 0 ? #ffffff : theme.accent' })];
+    expect(facts(tinted).groups).toEqual(['accent', 'others']);
+  });
+
+  it('leaves out a text on a chip or a plate of its own, and one that is never shown', () => {
+    const root = [
+      text({ onChip: true, colour: 'theme.accent' }),
+      text({ plate: { fill: '#101010' }, colour: 'theme.muted' }),
+      text({ visible: 'false', colour: '#ff0000' }),
+      text(),
+    ];
+    expect(facts(root).groups).toEqual(['text']);
+  });
+});
+
+describe('the edge a pack draws itself', () => {
+  it('is the share of the largest outlined letters, a whole percent and never under 1', () => {
+    const outline = (width: number | string) => ({ width, colour: '#000000' });
+    expect(facts([text({ size: 25, outline: outline(1) })]).own).toBe(0.04);
+    expect(
+      facts([text({ size: 9, outline: outline(1) }), text({ size: 19, outline: outline(1) })]).own,
+    ).toBe(0.05);
+    expect(facts([text({ size: 400, outline: outline(1) })]).own).toBe(0.01);
+    expect(facts([text({ size: 20, outline: outline(10) })]).own).toBe(0.12);
+    expect(facts([text({ size: 20 })]).own).toBe(0);
+    const off = [{ key: 'edge', kind: 'boolean', label: 'Edge', default: false }];
+    expect(facts([text({ size: 50, outline: outline('var(--edge) ? 3 : 0') })], off).own).toBe(0);
+  });
+});
+
+describe('the built-in styles', () => {
+  const own = (id: string): number => outlineFactsOf(BUILTIN_STYLES.get(id)!, {}, ARC).own;
+
+  it('have an edge of their own where they are drawn with one', () => {
+    expect(own('builtin:score.arc')).toBe(0);
+    expect(own('builtin:results.hairline')).toBe(0);
+    expect(own('builtin:score.visor')).toBe(0.05);
+    expect(own('builtin:combo.visor')).toBe(0.04);
+  });
+
+  it('give a results card all four groups, and the stamp of Freeze two', () => {
+    const card = outlineFactsOf(BUILTIN_STYLES.get('builtin:results.arc')!, {}, ARC);
+    expect([...card.groups].sort()).toEqual(['accent', 'muted', 'others', 'text']);
+    const freeze = fail('f', 0);
+    expect([...outlineFactsOfClip(freeze, BUILTIN_STYLES).groups]).toEqual(['text', 'others']);
+    expect(outlineFactsOfClip({ ...freeze, style: 'classic' }, BUILTIN_STYLES).groups.size).toBe(0);
+    const skip = element('k', 'skip', 0, 1000);
+    expect(outlineFactsOfClip(skip, BUILTIN_STYLES).groups.size).toBe(0);
+    const set = withThemeItem(ARC, 'textOutline.muted', 0.02);
+    expect(outlineFactsOf(BUILTIN_STYLES.get('builtin:results.arc')!, {}, set).groups.size).toBe(4);
+  });
+});
