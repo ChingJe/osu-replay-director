@@ -339,7 +339,7 @@ describe('a style made for vertical videos', () => {
     await page.waitForSelector('dialog[data-dialog="style-pack-install"][open]');
     await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
     await page
-      .locator('.toast', { hasText: 'Tall is a style for vertical (9:16) videos.' })
+      .locator('.toast', { hasText: 'Installed Tall. It is a style for vertical (9:16) videos.' })
       .waitFor();
     expect(await page.locator(`[data-style="${PACK_ID}"]`).count()).toBe(0);
 
