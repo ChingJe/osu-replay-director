@@ -445,13 +445,13 @@ export function themeItemSamples(
             : ['#12ab34', '#ab3412'];
       break;
     case 'percent':
-      // Where a theme lacks an item, samples are not what its row already shows: a group shows
-      // the row above.
+      // A value equal to what a theme has without the item is not stored: a style's own width,
+      // which no built-in style has at 0.02, or for a group the row above.
       candidates =
         item.group !== undefined
-          ? [0.11, 0.05]
+          ? [0.02, 0.05]
           : item.optional === true
-            ? [item.max, 0.07]
+            ? [0.02, 0.07]
             : [0, 0.07, item.max];
       break;
     case 'spacing':
