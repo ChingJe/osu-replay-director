@@ -253,6 +253,23 @@ describe('copying a player looked up before', () => {
     expect(new Uint8Array(stored)).toEqual(gif);
   });
 
+  it('leaves out a GIF that cannot be read, names it and copies the rest', async () => {
+    await cache.set('user', 'id:1', profile());
+    const frame = { pixels: () => 0, delayMs: 100 };
+    const palette = [RED, RED, RED, RED] as const;
+    const endless = makeGif(2, 2, [...palette], [frame, frame]).slice(0, -1);
+    const long = makeGif(1, 1, [...palette], new Array(1001).fill(frame));
+    await keepPicture(AVATAR, endless, 'gif');
+    const cover = await keepPicture(COVER, solidPng(4, 4, RED));
+    await keepPicture(BADGE, long, 'gif');
+    const copy = await players.copy(1, ['avatar', 'cover', 'badges']);
+    expect(copy.avatar).toBeNull();
+    expect(copy.cover!.sha256).toBe(cover);
+    expect(copy.badges).toEqual([]);
+    expect(copy.unread).toEqual(['profile picture', 'badge 1']);
+    expect((await assets.list()).map(({ sha256 }) => sha256)).toEqual([cover]);
+  });
+
   it('takes a picture whose file is not what its name says as not kept', async () => {
     await cache.set('user', 'id:1', profile());
     const sha256 = await keepPicture(AVATAR, solidPng(4, 4, RED));

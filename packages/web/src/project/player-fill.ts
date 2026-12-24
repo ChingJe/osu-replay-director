@@ -114,11 +114,16 @@ function write(state: StudioState, target: FillTarget, found: Readonly<FoundPlay
   return outcome.ok;
 }
 
-/** Says how many pictures were left out because the project has no room for them. */
-function sayLeftOut(full: number, toast: PlayerFill['toast']): void {
-  if (full === 0) return;
-  const what = full === 1 ? '1 picture' : `${full} pictures`;
-  toast(`Left out ${what}: a project takes at most ${MAX_ASSETS} files.`, 'warning');
+/** Says what was left out, one line for each reason: `unread` cannot be read, `full` have no room. */
+function sayLeftOut(unread: readonly string[], full: number, toast: PlayerFill['toast']): void {
+  if (unread.length > 0) {
+    const why = unread.length === 1 ? 'the picture cannot be read' : 'the pictures cannot be read';
+    toast(`Left out the ${unread.join(', ')}: ${why}.`, 'warning');
+  }
+  if (full > 0) {
+    const what = full === 1 ? '1 picture' : `${full} pictures`;
+    toast(`Left out ${what}: a project takes at most ${MAX_ASSETS} files.`, 'warning');
+  }
 }
 
 async function copyAndWrite({ state, userId, target, toast }: PlayerFill): Promise<void> {
@@ -145,7 +150,7 @@ async function copyAndWrite({ state, userId, target, toast }: PlayerFill): Promi
   const within = foundPlayerWithin(found, used);
   if (!write(state, to, within.found)) return;
   toast(`Filled in ${username}. Undo takes it back in one step.`);
-  sayLeftOut(within.left, toast);
+  sayLeftOut(copy.unread, within.left, toast);
 }
 
 /** Fills the player in; does nothing while a fill of the same project is under way. */

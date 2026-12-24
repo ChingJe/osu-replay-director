@@ -87,17 +87,30 @@ export class KnownPlayers {
     if (user === null) {
       throw new OrdError('NOT_FOUND', 'That player is not in the API cache any more.');
     }
-    const copied = async (url: string | null, name: string): Promise<AssetInfo | null> => {
+    const unread: string[] = [];
+    const copied = async (
+      url: string | null,
+      name: string,
+      shownAs = name,
+    ): Promise<AssetInfo | null> => {
       const picture = url === null ? null : await this.pictureBytes(url, kept);
       if (picture === null) return null;
       const extension = picture.type === 'jpeg' ? 'jpg' : picture.type;
-      return this.options.assets.addPicture(
-        picture.bytes,
-        `${user.username} ${name}.${extension}`,
-        PLAYER_PICTURE_TYPES,
-      );
+      try {
+        return await this.options.assets.addPicture(
+          picture.bytes,
+          `${user.username} ${name}.${extension}`,
+          PLAYER_PICTURE_TYPES,
+        );
+      } catch (error) {
+        if (!(error instanceof OrdError && error.code === 'UNSUPPORTED_TYPE')) throw error;
+        unread.push(shownAs);
+        return null;
+      }
     };
-    const avatar = wanted.includes('avatar') ? await copied(user.avatarUrl, 'avatar') : null;
+    const avatar = wanted.includes('avatar')
+      ? await copied(user.avatarUrl, 'avatar', 'profile picture')
+      : null;
     const cover = wanted.includes('cover') ? await copied(user.coverUrl, 'cover') : null;
     const badges: OsuPlayerCopy['badges'] = [];
     if (wanted.includes('badges')) {
@@ -106,7 +119,7 @@ export class KnownPlayers {
         if (picture !== null) badges.push({ picture, description: badge.description });
       }
     }
-    return { user, avatar, cover, badges };
+    return { user, avatar, cover, badges, unread };
   }
 
   private async pictureBytes(url: string, kept: KeptPlayer | undefined) {
