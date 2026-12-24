@@ -296,8 +296,8 @@ export function checkProjectArchive(value: unknown): ProjectArchive | { problem:
  * What is wrong between a checked archive and its files: a file `assets` lists as packed that
  * the archive does not have (or of another size), the replay or beatmap set it describes and
  * the archive lacks, or a file the archive has that `project.json` does not list. A website
- * picture it lists may be missing or of another size: the reader leaves such a one out. Null
- * when they match.
+ * picture it lists may be missing, and one that is there is not compared here: the server judges
+ * it by its bytes as it reads them. Null when they match.
  */
 export function projectArchiveFilesProblem(
   archive: Pick<ProjectArchive, 'assets' | 'replay' | 'beatmapSet' | 'website'>,
