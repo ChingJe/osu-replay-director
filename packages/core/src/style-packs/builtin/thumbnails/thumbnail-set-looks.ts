@@ -407,7 +407,7 @@ const HAIRLINE_LOOK: SetLook = {
     lean: 0,
     ink: TEXT,
   },
-  miss: { ink: '#ff4f1f', plate: null },
+  miss: { ink: 'var(--accent)', plate: null },
   sliderBreak: { ink: '#cfd3db', plate: null },
   rankPlate: null,
   ppPlate: null,
@@ -547,6 +547,7 @@ const VISOR_LOOK: SetLook = {
     reserve: 6,
   },
   mod: { fill: VISOR_PLATE, border: null, radius: 0, lean: 0, ink: 'theme.accent', weight: 600 },
+  miss: { ink: '#ff4f1f', plate: null },
   outline: { width: 1, colour: SURFACE },
   bracket: {
     kind: 'bracket',

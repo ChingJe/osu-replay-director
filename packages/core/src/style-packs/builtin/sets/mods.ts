@@ -267,7 +267,7 @@ function speed(tokens: SetTokens, suffix: string, height: number): StyleNode {
 
 /** The colour the speed is written in. */
 function speedInk(tokens: SetTokens, look: ModsSpeed): string {
-  if (look.kind === 'block') return platePalette(tokens).onLight;
+  if (look.kind === 'block') return look.ink ?? platePalette(tokens).onLight;
   return look.kind === 'accent' ? 'theme.accent' : inkText(tokens);
 }
 

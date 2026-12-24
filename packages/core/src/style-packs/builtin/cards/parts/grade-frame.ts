@@ -125,7 +125,7 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
                 id: `${id}-frame`,
                 width: outer * 2,
                 height: outer * 2,
-                fill: '#0b0b0c',
+                fill: 'theme.surfaceSolid',
               },
               inside(style.ring, false),
               {

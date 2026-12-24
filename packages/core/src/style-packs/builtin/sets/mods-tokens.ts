@@ -81,6 +81,8 @@ export interface ModsSpeed {
   readonly lead: number;
   /** The room at each side of the speed on its block (`block` only). */
   readonly padding: number;
+  /** The colour of the speed on its block; the set's ink for its light plates when left out. */
+  readonly ink?: string;
 }
 
 export interface ModsIcons {

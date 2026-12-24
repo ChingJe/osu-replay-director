@@ -281,7 +281,8 @@ export const VISOR_TOKENS: SetTokens = {
         number: { x: 129, y: 18, size: 21, align: 'right', room: 76 },
         ink: {
           threshold: 0.18,
-          dark: { ink: VISOR_INKS.edge, muted: VISOR_INKS.edge },
+          // On the colour of the star rating, which no theme colour is chosen against.
+          dark: { ink: VISOR_THEME.colours.surface, muted: VISOR_THEME.colours.surface },
           light: { ink: '#ffffff', muted: '#ffffff' },
         },
       },
