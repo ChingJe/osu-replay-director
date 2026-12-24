@@ -201,6 +201,11 @@ export interface LeaderboardRow {
    */
   rank: number | null;
   username: string;
+  /**
+   * The name the score's own source gives its player, whatever was typed for the row. Absent for
+   * the live row and a row the clip added.
+   */
+  playerName?: string;
   /** null for the live row of Auto. */
   userId: number | null;
   pp: number | null;

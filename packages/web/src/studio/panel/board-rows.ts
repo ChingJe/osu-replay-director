@@ -7,12 +7,14 @@
  * in each) and a change is written to the leaderboards that list the row.
  */
 
+import { isRowOfPlayer } from '@ord/core';
 import type { BoardQuery, BoardRowEntry, LeaderboardRow, RowId } from '@ord/core';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { assetPictureUrl } from '../../thumbnail/pictures.ts';
 import type { PanelContext } from './context.ts';
 import { listDeps, withLive } from './rows-list-cache.ts';
+import { websitePlayerOf } from '../../render/pack/leaderboard-items.ts';
 import { drawnRowsKey } from '../../render/pack/board-row-sites.ts';
 import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
@@ -51,7 +53,7 @@ function rowTip(entry: BoardRowEntry): string {
       : entry.origin === 'added'
         ? 'A row you added. Its starting values are the ones it was added with.'
         : entry.origin === 'local'
-          ? 'A replay of your library: what its file says. It has no picture unless typed here.'
+          ? 'A replay of your library: what its file says. One of the player follows the Player values of this clip unless typed here.'
           : 'A score of the website. A score of the player follows the Player values of this clip unless typed here.';
   return entry.edited ? `${note} Edited.` : note;
 }
@@ -86,14 +88,19 @@ function pictureOf(ctx: PanelContext, view: BoardView, entry: BoardRowEntry | nu
   const { rowPictures } = ctx;
   const typed = entry?.row.typed?.avatar;
   if (typed !== undefined) return typed.asset === null ? null : assetPictureUrl(typed.asset.sha256);
-  const mine =
-    entry === null || (rowPictures.playerId !== null && entry.row.userId === rowPictures.playerId);
-  if (mine) {
-    const own = view.clip.player?.avatar;
-    if (own !== undefined) return own.asset === null ? null : assetPictureUrl(own.asset.sha256);
-    return rowPictures.avatarUrl(rowPictures.playerId);
-  }
-  return rowPictures.avatarUrl(entry.row.userId);
+  const own = view.clip.player?.avatar;
+  if (own !== undefined && (entry === null || isRowOfPlayer(entry.row, rowPictures.play)))
+    return own.asset === null ? null : assetPictureUrl(own.asset.sha256);
+  return rowPictures.avatarUrl(
+    entry === null ? rowPictures.play.userId : websitePlayerOf(entry.row, rowPictures.play),
+  );
+}
+
+/** The name a row shows, by the same rule as its picture. */
+function nameOf(ctx: PanelContext, view: BoardView, { row }: BoardRowEntry): string {
+  const own = view.clip.player?.name;
+  const follows = row.typed?.name !== true && isRowOfPlayer(row, ctx.rowPictures.play);
+  return follows && own !== undefined ? own : row.username;
 }
 
 /** A row's picture, small: an empty box for a row with none. */
@@ -125,7 +132,7 @@ function listRow(
   const off = !mixed && !shown[0];
   // The tick was changed from what the score is without any change: a bullet before the place.
   const ticked = row.per.some(({ entry }) => entry.shown !== entry.automatic);
-  const name = el('span', { class: 'studio-rows__name', text: first.row.username }, [
+  const name = el('span', { class: 'studio-rows__name', text: nameOf(ctx, view, first) }, [
     first.origin === 'replay' ? el('i', { text: '= replay' }) : null,
   ]);
   const line = el(

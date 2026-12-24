@@ -295,6 +295,8 @@ export {
 export { ROW_GRADES, rowIdOfScore } from './scores/score-rows.ts';
 export * from './widgets/board-rows.ts';
 export * from './widgets/local-rows.ts';
+export { isRowOfPlayer } from './widgets/same-player.ts';
+export type { PlayPlayer } from './widgets/same-player.ts';
 export { isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
 export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';

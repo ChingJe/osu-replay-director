@@ -10,6 +10,7 @@ import type {
   BoardRowEntry,
   LayoutRect,
   LeaderboardOrder,
+  PlayPlayer,
   SceneData,
 } from '@ord/core';
 import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
@@ -99,8 +100,7 @@ export interface PanelContext {
 export interface RowPictures {
   /** Another one whenever the pictures known change. */
   readonly key: unknown;
-  /** The id of the player of the play, when the website knows it. */
-  readonly playerId: number | null;
+  readonly play: PlayPlayer;
   /** The address of the website's picture of the player `userId`; null when there is none. */
   avatarUrl(userId: number | null): string | null;
 }

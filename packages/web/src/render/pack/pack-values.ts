@@ -80,7 +80,6 @@ function leaderboardItems(frame: Frame): Value {
         frame.sources,
         frame.state.client,
         frame.player,
-        frame.sources?.player?.userId ?? null,
         frame.icons,
         frame.speedBeside,
       );

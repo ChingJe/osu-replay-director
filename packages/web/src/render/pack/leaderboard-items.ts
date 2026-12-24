@@ -6,6 +6,7 @@ import {
   formatAccuracy,
   gradeColour,
   gradeLetter,
+  isRowOfPlayer,
   modItem,
   withoutIconsFor,
   playerPictureValue,
@@ -18,6 +19,7 @@ import type {
   LeaderboardRow,
   RowId,
   PlayerOverrides,
+  PlayPlayer,
   PlayerPicture,
   ModIconLookup,
   ReplayGrade,
@@ -113,10 +115,19 @@ function rowModSpans(rows: readonly LeaderboardRow[]): (readonly [number, number
   });
 }
 
+export const playerOfPlay = (sources: Readonly<WidgetSources> | null): PlayPlayer => ({
+  userId: sources?.player?.userId ?? null,
+  name: sources?.playerName ?? '',
+});
+
+/** The website player whose picture a row shows; null when none is known. */
+export function websitePlayerOf(row: Readonly<LeaderboardRow>, play: PlayPlayer): number | null {
+  return row.userId ?? (isRowOfPlayer(row, play) ? play.userId : null) ?? row.pictureOf ?? null;
+}
+
 /**
  * The rows of a leaderboard as the items of `leaderboard.rows`, at most `leaderboardRows` of
- * them. The play's own row (`live`) and the other rows of the same player (`playerId`: the
- * website's scores of the player) show the name and the picture `player` gives, the leaderboard
+ * them. The play's own row (`live`) and the other rows of the same player (`isRowOfPlayer`) show the name and the picture `player` gives, the leaderboard
  * clip's own values for the player, unless the clip typed a name or picture for that row; the other
  * rows are the website's, with what the clip typed for them.
  */
@@ -125,18 +136,18 @@ export function leaderboardRowItems(
   sources: Readonly<WidgetSources> | null,
   client: RulesClient,
   player?: Readonly<PlayerOverrides>,
-  playerId: number | null = sources?.player?.userId ?? null,
   icons: ModIconLookup | null = null,
   speedBeside = false,
 ): Item[] {
   const shown = rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows);
   const spans = rowModSpans(shown);
+  const play = playerOfPlay(sources);
   return shown.map((row, at): Item => {
     // The play's own row is the player, and so are the player's other scores: they show the
     // leaderboard clip's own name and picture, except for what was typed for the row itself.
-    const isPlayer = row.live || (playerId !== null && row.userId === playerId);
+    const isPlayer = isRowOfPlayer(row, play);
     const own = isPlayer ? playerValues(player, { name: row.username, online: null }) : null;
-    const website = (): Value => avatarRef(sources, row.userId ?? row.pictureOf ?? null);
+    const website = (): Value => avatarRef(sources, websitePlayerOf(row, play));
     const typed = row.typed;
     const avatar: PlayerPicture =
       typed?.avatar !== undefined

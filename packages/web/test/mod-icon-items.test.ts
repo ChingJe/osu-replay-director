@@ -55,7 +55,7 @@ const acronyms = (list: readonly Item[]): unknown[] => list.map((mod) => mod.acr
 
 describe('the mods of a leaderboard’s rows', () => {
   it('are one list, each row saying where its mods are in it', () => {
-    const items = leaderboardRowItems(ROWS, null, 'lazer', undefined, null, SKIN);
+    const items = leaderboardRowItems(ROWS, null, 'lazer', undefined, SKIN);
     const mods = leaderboardRowMods(ROWS, SKIN);
     // Classic is left out, as it is from a row's `mods` text.
     expect(acronyms(mods)).toEqual(['HD', 'DT', 'HD', 'HR', 'DT']);
@@ -79,7 +79,7 @@ describe('the mods of a leaderboard’s rows', () => {
   });
 
   it('say which rows are drawn with icons: those with a mod the skin has an icon for', () => {
-    const items = leaderboardRowItems(ROWS, null, 'lazer', undefined, null, SKIN);
+    const items = leaderboardRowItems(ROWS, null, 'lazer', undefined, SKIN);
     expect(items.map((item) => item.hasModIcons)).toEqual([true, false, true, false]);
     const plain = leaderboardRowItems(ROWS, null, 'lazer');
     expect(plain.map((item) => item.hasModIcons)).toEqual([false, false, false, false]);
@@ -99,7 +99,7 @@ describe('the mods of a leaderboard’s rows', () => {
     const mods = leaderboardRowMods(edited, SKIN);
     expect(acronyms(mods)).toEqual(['HR', 'HD', 'DT']);
     expect(mods[0]!.icon).toEqual({ kind: 'image', source: 'modIcon', id: 'HR|skin:a' });
-    const items = leaderboardRowItems(edited, null, 'stable', undefined, null, SKIN);
+    const items = leaderboardRowItems(edited, null, 'stable', undefined, SKIN);
     expect(items.map((item) => [item.mods, item.modStart, item.modEnd])).toEqual([
       ['HR', 0, 1],
       ['HDDT', 1, 3],
@@ -246,7 +246,7 @@ describe('a mod set to a rate of its own', () => {
     const mods = leaderboardRowMods(rows, BOTH);
     expect(acronyms(mods)).toEqual(['HD', 'DT', 'DT', 'DT']);
     expect(mods.map((mod) => 'icon' in mod)).toEqual([true, false, false, true]);
-    const items = leaderboardRowItems(rows, null, 'lazer', undefined, null, BOTH);
+    const items = leaderboardRowItems(rows, null, 'lazer', undefined, BOTH);
     expect(items.map((item) => item.hasModIcons)).toEqual([true, false, true]);
   });
 
@@ -263,7 +263,7 @@ describe('a mod set to a rate of its own', () => {
       { ...row('B', ['DT']), rateMods: ['DT'] },
     ];
     expect(leaderboardRowMods(rows, BOTH, true).map((mod) => 'icon' in mod)).toEqual([true, false]);
-    const items = leaderboardRowItems(rows, null, 'lazer', undefined, null, BOTH, true);
+    const items = leaderboardRowItems(rows, null, 'lazer', undefined, BOTH, true);
     expect(items.map((item) => item.hasModIcons)).toEqual([true, false]);
   });
 });
