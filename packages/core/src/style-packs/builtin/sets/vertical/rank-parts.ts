@@ -30,7 +30,20 @@ const OFF = `(${ABOVE} + (${BEHIND} ? 2 + var(--apart) : 0))`;
 const SHOWN = `not item.live and abs(${OFF}) < 1`;
 const OPACITY = `1 - abs(${OFF})`;
 
-export function nextRow(slide: number, children: readonly StyleNode[]): StyleNode {
+const BAR_ON = 'var(--progress)';
+
+/** `y`, set `by` lower in a strip with no bar: what stands over it takes the middle of the plate. */
+export const overBar = (y: number, by: number): string => `${BAR_ON} ? ${y} : ${y + by}`;
+
+export const withBar = (node: StyleNode): StyleNode => ({ ...node, visible: BAR_ON });
+
+export const withoutBar = (node: StyleNode): StyleNode => ({
+  ...node,
+  visible: `not ${BAR_ON}`,
+});
+
+/** The next place, sliding as the play passes it; `lower`: as in `overBar`. */
+export function nextRow(slide: number, children: readonly StyleNode[], lower = 0): StyleNode {
   return {
     type: 'repeat',
     id: 'rows',
@@ -41,7 +54,7 @@ export function nextRow(slide: number, children: readonly StyleNode[]): StyleNod
       id: 'row',
       visible: SHOWN,
       opacity: OPACITY,
-      y: `-${slide} * ${OFF}`,
+      y: `-${slide} * ${OFF}${lower === 0 ? '' : ` + (${BAR_ON} ? 0 : ${lower})`}`,
       children: [...children],
     },
   };
@@ -131,8 +144,10 @@ export function ownPlace(
   tokens: SetTokens,
   at: {
     readonly x: number;
-    readonly y: number;
+    readonly y: number | string;
     readonly align?: 'center';
+    /** Before the ids of a second copy of the place. */
+    readonly id?: string;
     readonly size: number;
     readonly weight: number;
     readonly colour: string;
@@ -143,16 +158,17 @@ export function ownPlace(
     readonly bleed?: number;
   },
 ): StyleNode {
+  const named = (id: string): string => (at.id === undefined ? id : `${at.id}-${id}`);
   return {
     type: 'repeat',
-    id: 'place',
+    id: named('place'),
     each: 'slice(follow.rows, -1, 200)',
     max: 1,
     item: {
       ...(at.bleed === undefined ? {} : { bleed: at.bleed }),
       ...onBaseline(
         setText(tokens, {
-          id: 'rank',
+          id: named('rank'),
           text: "{item.rank == null ? '—' : '#' + item.rank.text}",
           x: at.x,
           y: at.y,
@@ -180,8 +196,8 @@ interface Bar {
 export function rankProgress(bar: Bar, track: string, fill = 'theme.accent'): StyleNode[] {
   const { width, height, ...at } = bar;
   return [
-    { type: 'rect', id: 'track', ...at, width, height, fill: track },
-    {
+    withBar({ type: 'rect', id: 'track', ...at, width, height, fill: track }),
+    withBar({
       type: 'repeat',
       id: 'bars',
       each: 'follow.rows',
@@ -196,19 +212,20 @@ export function rankProgress(bar: Bar, track: string, fill = 'theme.accent'): St
         height,
         fill,
       },
-    },
+    }),
   ];
 }
 
-export function rankFlash(shape: StyleNode, strength = 0.55): StyleNode {
+export function rankFlash(shape: StyleNode, strength = 0.55, name?: string): StyleNode {
+  const named = (id: string): string => (name === undefined ? id : `${name}-${id}`);
   return {
     type: 'repeat',
-    id: 'flashes',
+    id: named('flashes'),
     each: 'follow.rows',
     max: 4,
     item: {
       ...shape,
-      id: 'flash',
+      id: named('flash'),
       visible: `not item.live and ${ABOVE} < 0 and ${ABOVE} > -2`,
       opacity: `${strength} * (1 - abs(${ABOVE} + 1))`,
     },

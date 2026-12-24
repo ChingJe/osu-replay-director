@@ -367,38 +367,42 @@ function rank(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
       height,
       clip: true,
       children: [
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(tokens, { x: place + 14, y: 10, width: 20, height: 17 }, shape.secondInk),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: place + 42,
-                height,
-                hug: true,
-                fitWidth: width - place - 56,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          {
-            ...rivalName(tokens, {
-              x: place + 14,
-              y: 59,
-              align: 'left',
-              size: 28,
-              weight: 700,
-              room: width - place - 28,
-            }),
-            colour: 'theme.text',
-          },
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(tokens, { x: place + 14, y: 10, width: 20, height: 17 }, shape.secondInk),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: place + 42,
+                  height,
+                  hug: true,
+                  fitWidth: width - place - 56,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            {
+              ...rivalName(tokens, {
+                x: place + 14,
+                y: 59,
+                align: 'left',
+                size: 28,
+                weight: 700,
+                room: width - place - 28,
+              }),
+              colour: 'theme.text',
+            },
+          ],
+          3,
+        ),
         rect('place-block', { width: place, height, fill: 'theme.accent' }),
         ownPlace(tokens, {
           x: place / 2,

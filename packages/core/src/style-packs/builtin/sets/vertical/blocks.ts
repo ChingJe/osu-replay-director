@@ -440,35 +440,39 @@ function rank(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
           height,
           fill: 'theme.accent',
         }),
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(tokens, { x: gapX + 16, y: 14, width: 22, height: 18 }, 'theme.accent'),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: gapX + 46,
-                height,
-                hug: true,
-                fitWidth: width - gapX - 62,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          rivalName(tokens, {
-            x: gapX + 16,
-            y: 64,
-            align: 'left',
-            size: 30,
-            weight: 700,
-            room: width - gapX - 32,
-          }),
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(tokens, { x: gapX + 16, y: 14, width: 22, height: 18 }, 'theme.accent'),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: gapX + 46,
+                  height,
+                  hug: true,
+                  fitWidth: width - gapX - 62,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            rivalName(tokens, {
+              x: gapX + 16,
+              y: 64,
+              align: 'left',
+              size: 30,
+              weight: 700,
+              room: width - gapX - 32,
+            }),
+          ],
+          4,
+        ),
         ...rankProgress(
           { x: gapX, y: height - bar, width: width - gapX, height: bar },
           inkMuted(tokens),

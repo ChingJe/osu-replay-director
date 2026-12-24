@@ -15,6 +15,8 @@ import {
   rankArrow,
   rankFlash,
   rankProgress,
+  overBar,
+  withBar,
   rivalName,
 } from './rank-parts.ts';
 import {
@@ -291,57 +293,61 @@ function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
       type: 'group',
       id: 'strip',
       width,
-      height: SCALE.base - SCALE.long,
+      height: overBar(SCALE.base - SCALE.long, 6),
       clip: true,
       children: [
         ownPlace(tokens, {
           x: SCALE.x,
-          y: 45,
+          y: overBar(45, 6),
           size: 42,
           weight: 700,
           colour: 'theme.accent',
           room: 112,
         }),
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(
-                tokens,
-                { x: 142, y: baseline - 19, width: 20, height: 17 },
-                'theme.accent',
-              ),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: 172,
-                height,
-                hug: true,
-                fitWidth: 222,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          {
-            ...rivalName(tokens, {
-              x: 142,
-              y: 56,
-              align: 'left',
-              size: 28,
-              weight: 600,
-              room: width - 142 - SCALE.x,
-            }),
-            colour: 'theme.text',
-          },
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(
+                  tokens,
+                  { x: 142, y: baseline - 19, width: 20, height: 17 },
+                  'theme.accent',
+                ),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: 172,
+                  height,
+                  hug: true,
+                  fitWidth: 222,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            {
+              ...rivalName(tokens, {
+                x: 142,
+                y: 56,
+                align: 'left',
+                size: 28,
+                weight: 600,
+                room: width - 142 - SCALE.x,
+              }),
+              colour: 'theme.text',
+            },
+          ],
+          6,
+        ),
       ].flatMap((node) => edged(node, edge)),
     },
-    ticks('ticks-edge', 1, edge),
-    ticks('ticks', 0, 'theme.muted'),
+    withBar(ticks('ticks-edge', 1, edge)),
+    withBar(ticks('ticks', 0, 'theme.muted')),
     ...rankProgress(
       { x: SCALE.x, y: SCALE.base, width: long, height: SCALE.band },
       `alpha(${edge}, 0.75)`,

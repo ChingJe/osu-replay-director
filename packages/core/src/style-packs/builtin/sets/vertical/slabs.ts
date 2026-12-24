@@ -418,35 +418,39 @@ function rank(tokens: SetTokens): StyleNode[] {
       height,
       clip: true,
       children: [
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(tokens, { x: 98, y: 12, width: 20, height: 17 }, 'theme.accent'),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: 126,
-                height,
-                hug: true,
-                fitWidth: 254,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          rivalName(tokens, {
-            x: 96,
-            y: 61,
-            align: 'left',
-            size: 28,
-            weight: 800,
-            room: 290,
-          }),
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(tokens, { x: 98, y: 12, width: 20, height: 17 }, 'theme.accent'),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: 126,
+                  height,
+                  hug: true,
+                  fitWidth: 254,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            rivalName(tokens, {
+              x: 96,
+              y: 61,
+              align: 'left',
+              size: 28,
+              weight: 800,
+              room: 290,
+            }),
+          ],
+          3,
+        ),
       ],
     },
     ...rankProgress(bar, tokens.palette.track),

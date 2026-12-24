@@ -340,42 +340,46 @@ function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
       height,
       clip: true,
       children: [
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(
-                tokens,
-                { x: 146, y: baseline - 19, width: 20, height: 17 },
-                'theme.accent',
-              ),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: 174,
-                height,
-                hug: true,
-                fitWidth: 222,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          {
-            ...rivalName(tokens, {
-              x: 144,
-              y: 60,
-              align: 'left',
-              size: 28,
-              weight: 500,
-              room: width - 144 - 18,
-            }),
-            colour: CUT_COLOURS.light,
-          },
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(
+                  tokens,
+                  { x: 146, y: baseline - 19, width: 20, height: 17 },
+                  'theme.accent',
+                ),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: 174,
+                  height,
+                  hug: true,
+                  fitWidth: 222,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            {
+              ...rivalName(tokens, {
+                x: 144,
+                y: 60,
+                align: 'left',
+                size: 28,
+                weight: 500,
+                room: width - 144 - 18,
+              }),
+              colour: CUT_COLOURS.light,
+            },
+          ],
+          4,
+        ),
         {
           type: 'polygon',
           id: 'place-facet',

@@ -13,6 +13,8 @@ import {
   rankArrow,
   rankFlash,
   rankProgress,
+  withBar,
+  withoutBar,
   rivalName,
 } from './rank-parts.ts';
 import {
@@ -293,16 +295,9 @@ function rank(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
   const gap = gapTexts(tokens, { y: 30, size: 34, unitSize: 28 });
   const bar = { x: 0, y: 74, width, height: 4 };
   const [track] = line(shape, 'track', bar);
+  const place = { x: 4, y: 56, size: 62, weight: 500, room: 128, bleed: 16 } as const;
   return [
-    ownPlace(tokens, {
-      x: 4,
-      y: 56,
-      size: 62,
-      weight: 500,
-      colour: 'theme.accent',
-      room: 128,
-      bleed: 16,
-    }),
+    ownPlace(tokens, { ...place, colour: 'theme.accent' }),
     {
       type: 'group',
       id: 'strip',
@@ -343,9 +338,17 @@ function rank(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
         ]),
       ],
     },
-    track!,
+    withBar(track!),
     ...rankProgress(bar, `alpha(${INK}, 0.45)`),
-    rankFlash({ type: 'rect', ...bar, y: 70, height: 12, fill: 'theme.accent' }, 1),
+    withBar(rankFlash({ type: 'rect', ...bar, y: 70, height: 12, fill: 'theme.accent' }, 1)),
+    // With no line to flash on, the number of the place is what turns light.
+    withoutBar(
+      rankFlash(
+        { type: 'group', children: [ownPlace(tokens, { ...place, colour: INK, id: 'lit' })] },
+        1,
+        'place',
+      ),
+    ),
   ];
 }
 

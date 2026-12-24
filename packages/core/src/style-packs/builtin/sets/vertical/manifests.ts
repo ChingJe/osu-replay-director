@@ -156,6 +156,14 @@ function ppStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest
   );
 }
 
+const PROGRESS_PARAM: StyleParam = {
+  key: 'progress',
+  kind: 'boolean',
+  label: 'Progress bar',
+  default: true,
+  help: 'The bar under the place: how near the next one is.',
+};
+
 function rankStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
   return setManifest(
     tokens,
@@ -163,7 +171,7 @@ function rankStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManife
     {
       description: drawing.describes.leaderboard,
       ...verticalPlace(drawing.boxes.leaderboard),
-      params: [ORDER_PARAM, SIZE_PARAM],
+      params: [ORDER_PARAM, SIZE_PARAM, PROGRESS_PARAM],
       follow: { rows: 3, anchor: 'bottom', duration: 400 },
       vars: {
         byPp: BOARD_VARS.byPp,
