@@ -100,7 +100,8 @@ before you create the folder.
   A whole look can also go to your own layout presets.
 - **Install…** shows what would be installed and asks you to confirm. The styles are then in the app like
   any [style pack](/guide/style-packs), a whole look is also one of your layout presets, and the project
-  uses the installed ones and stops following the folder.
+  uses the installed ones and stops following the folder. A whole look whose `shape` no longer fits
+  the project is installed all the same, but the project keeps what it has and goes on following.
 - **Stop watching** leaves the project as it looks now and stops following the folder.
 
 Closing the app stops following too. To go on later, choose **Open style folder…** in the same project: it

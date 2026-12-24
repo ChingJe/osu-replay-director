@@ -35,8 +35,8 @@ once. You can mix styles from different sets: each element has its own style.
    licence, the licences of its fonts, the number of images, fonts and options, and what it needs.
 4. Confirm to install it. The pack then appears in the **Installed packs** group of the tiles, and
    the element uses it.
-   A pack made for the other shape of video than your project's is installed too, but the element
-   keeps its style and the pack is not listed here.
+   A pack that your project does not list because of its [shape of video](#a-style-for-vertical-videos)
+   (a vertical pack in a horizontal project, say) is installed too, but the element keeps its style.
 
 A pack styles one kind of element or card. If you choose a pack made for another kind, the app says
 what it does style.
