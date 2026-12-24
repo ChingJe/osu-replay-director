@@ -269,6 +269,9 @@
   border-radius: 2px;
   background: var(--gradient-scene-thumb);
 }
+.studio-scene-thumb--tall {
+  aspect-ratio: 9 / 16;
+}
 .studio-scene-thumb--still canvas {
   display: block;
   width: 100%;
