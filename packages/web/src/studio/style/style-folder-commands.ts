@@ -5,13 +5,15 @@
  */
 
 import { currentStyles, isDraftStyle, packSourceOf } from '../../render/pack/installed-packs.ts';
-import type { StyleFolderState, StyledType } from '@ord/core';
+import { isOfferedInShape } from '@ord/core';
+import type { FrameShape, StyleFolderState, StyledType } from '@ord/core';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
 import type { FolderTarget } from '../../project/style-folder-target.ts';
 import type { ProjectMark, StyleLinks } from '../../project/style-links.ts';
 import { shownDraft } from '../../project/style-link-states.ts';
+import { otherShapeNote } from '../panel/offered-styles.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import type { DropdownItem } from '../../ui/dropdown.ts';
 import { showToast } from '../../ui/toast.ts';
@@ -27,17 +29,30 @@ export interface FolderCommands {
   readonly target: FolderTarget;
   /** The style the clips have now; null when they differ. */
   readonly styleId: string | null;
+  /** The shape of the project's video. */
+  readonly shape: FrameShape;
+}
+
+/** Whether the clips take the style `styleId`: one of the project's shape, or the one they have. */
+function takes(commands: FolderCommands, styleId: string): boolean {
+  const style = currentStyles().get(styleId);
+  return (
+    style === undefined ||
+    styleId === commands.styleId ||
+    isOfferedInShape(currentStyles(), style, commands.shape)
+  );
 }
 
 /**
- * The styles a new folder can start from: those of the type that are style packs, the application's
- * first, and the version of a folder the clips are drawn in now, named with the folder's so that it
+ * The styles a new folder can start from: those of the type that are style packs and that the
+ * clips take, the application's first, and the version of a folder the clips are drawn in now, named with the folder's so that it
  * can be told from the style it was made from.
  */
 function startingStyles(commands: FolderCommands): StartStyle[] {
   const starts: StartStyle[] = currentStyles()
     .stylesOf(commands.type)
     .filter((style) => !isDraftStyle(style.id) && packSourceOf(style.id) !== undefined)
+    .filter((style) => takes(commands, style.id))
     .map((style) => ({ id: style.id, name: style.name }));
   const inUse = commands.styleId === null ? undefined : currentStyles().get(commands.styleId);
   const folder = commands.styleId === null ? null : commands.links.linkOf(commands.styleId);
@@ -95,6 +110,12 @@ async function useFolder(
     return;
   }
   if (!ready) throw new Error('The folder could not be read. Try again.');
+  const style = currentStyles().get(draft);
+  // A folder just made from the style the clips have is that style, of the other shape or not.
+  const own = start !== null && start === commands.styleId;
+  if (style !== undefined && !own && !takes(commands, draft)) {
+    throw new Error(otherShapeNote(state.name, style));
+  }
   const refused = commands.target.use({ start, draft });
   if (refused !== null) throw new Error(refused);
 }

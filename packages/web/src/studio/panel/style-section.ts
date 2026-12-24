@@ -8,7 +8,7 @@
  * caller's: the section only tells it.
  */
 
-import { resolveStyle } from '@ord/core';
+import { isOfferedInShape, resolveStyle } from '@ord/core';
 import { shapeOf } from '@ord/core/edit';
 import type {
   ComponentTheme,
@@ -21,7 +21,7 @@ import type {
 } from '@ord/core';
 import { el } from '../../dom.ts';
 import { describeStyleWarning } from '../../render/hud/hud.ts';
-import { offeredStyles, shownDraftIds } from './offered-styles.ts';
+import { offeredStyles, otherShapeNote, shownDraftIds } from './offered-styles.ts';
 import { currentStyles, isDraftStyle, packSourceOf } from '../../render/pack/installed-packs.ts';
 import type { FolderTarget } from '../../project/style-folder-target.ts';
 import { LaterEdit, mayApply } from '../../project/later-edit.ts';
@@ -36,7 +36,6 @@ import type { ThemeOwner } from '../../ui/options-form.ts';
 import type { FileChooser, RoleColours } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { packsFoldKey, packsOpenByDefault, pickerView, styleFold } from '../style/style-fold.ts';
-import { styleShapeGroups } from '../style/style-shapes.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import { newFolderItem, openFolderItem } from '../style/style-folder-commands.ts';
 import { folderRows } from '../style/style-folder-rows.ts';
@@ -129,14 +128,6 @@ function foldHeading(label: string, name: string, open: boolean, sub: boolean): 
   );
 }
 
-function shapeHeading(title: string): HTMLElement {
-  return el('div', {
-    class: 'studio-sec studio-sec--sub',
-    text: title,
-    attrs: { 'data-studio': `styles-${title.toLowerCase()}` },
-  });
-}
-
 /** The menu's item that imports a style pack file. */
 function importItem(input: StyleSectionInput): DropdownItem {
   return {
@@ -150,6 +141,12 @@ function importItem(input: StyleSectionInput): DropdownItem {
           showToast(
             `${pack.manifest.name} is a style for ${input.describeType(pack.manifest.type)}.`,
           );
+          return;
+        }
+        const style = currentStyles().get(pack.manifest.id);
+        const shape = shapeOf(input.state.project.timeline);
+        if (style !== undefined && !isOfferedInShape(currentStyles(), style, shape)) {
+          showToast(otherShapeNote(pack.manifest.name, style));
           return;
         }
         if (await mayApply(work, pack.manifest.name, showToast, 'installed'))
@@ -169,6 +166,7 @@ function plusItems(input: StyleSectionInput, links: StyleLinks | null): Dropdown
     links,
     target: input.folder,
     styleId: input.styleId,
+    shape: shapeOf(input.state.project.timeline),
   };
   // A video cannot be styled by a pack, so nothing of a folder is offered for it.
   const usable = input.type !== 'video';
@@ -202,8 +200,8 @@ function styleHeading(
 
 /**
  * The style picker: its heading, the tiles of the built-in styles, and the group of installed
- * packs; both once for each shape of video where the styles are not all for the project's (see
- * `styleShapeGroups`). The picker and the group fold (see `style-fold.ts`); it draws itself again when one does.
+ * packs, of those the project's shape of video takes and the one in use. The picker and the group
+ * fold (see `style-fold.ts`); it draws itself again when one does.
  */
 export function stylePicker(input: StyleSectionInput): HTMLElement {
   const { folds } = input;
@@ -212,14 +210,18 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   // watched (a folder of a whole look has its row in the Layouts tab).
   const found = input.styleId === null ? null : (links?.linkOf(input.styleId) ?? null);
   const folder = found?.kind === 'style' ? found : null;
+  const shape = shapeOf(input.state.project.timeline);
+  const registry = currentStyles();
   const styles = offeredStyles(
     input.styles,
     input.styleId,
     shownDraftIds(links?.states() ?? [], input.styleId),
     isDraftStyle,
-  );
-  const packs = styles.filter((entry) => entry.pack !== undefined && !isDraftStyle(entry.id));
-  const shape = shapeOf(input.state.project.timeline);
+  ).filter((entry) => entry.id === input.styleId || isOfferedInShape(registry, entry, shape));
+  const isPack = (entry: StyleDefinition): boolean =>
+    entry.pack !== undefined && !isDraftStyle(entry.id);
+  const own = styles.filter((entry) => !isPack(entry));
+  const installed = styles.filter(isPack);
   const fold = styleFold(input.type);
   const packsKey = packsFoldKey(input.type);
   const picker = el('div', {
@@ -228,7 +230,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   const rows = links === null || folder === null ? [] : folderRows(links, input.state, folder);
   // One style leaves nothing to choose: the heading stays, for the "+" that imports another and
   // for the tip about the style, and the tiles and folds go.
-  if (styles.length === 1) {
+  if (styles.length === 1 && (input.styles.length === 1 || styles[0]!.id === input.styleId)) {
     const only = styles[0]!;
     const label = withFocusTip(el('span', { text: 'Style' }), aboutStyle(only), 'About this style');
     picker.append(styleHeading(input, label, links), ...rows);
@@ -236,7 +238,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   }
   const draw = (): void => {
     const styleOpen = folds.isOpen(fold.key, fold.open);
-    const packsOpen = folds.isOpen(packsKey, packsOpenByDefault(packs.length));
+    const packsOpen = folds.isOpen(packsKey, packsOpenByDefault(installed.length));
     const tiles = (list: readonly StyleDefinition[], shownIds: readonly string[], key: string) =>
       el(
         'div',
@@ -254,30 +256,23 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
       draw();
     });
     const parts = [styleHeading(input, styleFold, links)];
-    for (const group of styleShapeGroups(styles, input.type, shape)) {
-      const isPack = (entry: StyleDefinition): boolean =>
-        entry.pack !== undefined && !isDraftStyle(entry.id);
-      const own = group.styles.filter((entry) => !isPack(entry));
-      const installed = group.styles.filter(isPack);
-      const view = pickerView(
-        own.map((entry) => entry.id),
-        installed.map((entry) => entry.id),
-        input.styleId ?? '',
-        styleOpen,
-        packsOpen,
-      );
-      if (styleOpen && group.title !== null) parts.push(shapeHeading(group.title));
-      if (view.builtin.length > 0) parts.push(tiles(own, view.builtin, 'styles'));
-      if (view.packsHeading) {
-        const packsFold = foldHeading('Installed packs', 'fold-style-packs', packsOpen, true);
-        packsFold.addEventListener('click', () => {
-          folds.setOpen(packsKey, !packsOpen);
-          draw();
-        });
-        parts.push(packsFold);
-      }
-      if (view.packs.length > 0) parts.push(tiles(installed, view.packs, 'pack-styles'));
+    const view = pickerView(
+      own.map((entry) => entry.id),
+      installed.map((entry) => entry.id),
+      input.styleId ?? '',
+      styleOpen,
+      packsOpen,
+    );
+    if (view.builtin.length > 0) parts.push(tiles(own, view.builtin, 'styles'));
+    if (view.packsHeading) {
+      const packsFold = foldHeading('Installed packs', 'fold-style-packs', packsOpen, true);
+      packsFold.addEventListener('click', () => {
+        folds.setOpen(packsKey, !packsOpen);
+        draw();
+      });
+      parts.push(packsFold);
     }
+    if (view.packs.length > 0) parts.push(tiles(installed, view.packs, 'pack-styles'));
     picker.replaceChildren(...parts, ...rows);
   };
   draw();

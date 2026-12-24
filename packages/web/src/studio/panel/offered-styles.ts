@@ -5,6 +5,7 @@
  * version than its own (the folder's row steps through them).
  */
 
+import { shapeOfStyle } from '@ord/core';
 import type { StyleDefinition, StyleFolderState } from '@ord/core';
 import { shownStyles } from '../../project/style-link-states.ts';
 
@@ -31,4 +32,10 @@ export function offeredStyles(
   isDraft: (styleId: string) => boolean,
 ): StyleDefinition[] {
   return styles.filter((entry) => !isDraft(entry.id) || entry.id === inUse || shown.has(entry.id));
+}
+
+/** What is told of a style that was not put on the clips because of the shape it is made for. */
+export function otherShapeNote(name: string, style: Pick<StyleDefinition, 'orientation'>): string {
+  const videos = shapeOfStyle(style) === 'vertical' ? 'vertical (9:16)' : 'horizontal (16:9)';
+  return `${name} is a style for ${videos} videos.`;
 }

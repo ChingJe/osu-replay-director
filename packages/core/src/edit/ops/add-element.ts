@@ -15,6 +15,7 @@ import type { ElementClip, PlayfieldClip, VideoClip, VideoTrack } from '../edit-
 import { newElementSkin } from '../clip-skins.ts';
 import { newClipTheme } from '../clip-theme.ts';
 import { elementCategory, newElementLook } from '../element-look.ts';
+import { shapeOf } from '../frame-shape.ts';
 import { CATEGORY_GROUPS, CLIP_DEFAULTS, restingTransform, videoTrack } from '../element-tracks.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from '../limits.ts';
 import { structureTracks } from '../structure-tracks.ts';
@@ -159,7 +160,7 @@ function trackIdOf(draft: Draft, type: string): string {
 
 export function addElement(draft: Draft, edit: AddElement): Outcome {
   const { type } = edit;
-  const look = newElementLook(type, null, draft.ctx.styles);
+  const look = newElementLook(type, null, draft.ctx.styles, shapeOf(draft.tl));
   if (look === null) refuse(`No style draws a ${ELEMENT_TYPE_INFO[type].name.toLowerCase()}`);
   const theme = newClipTheme(draft.tl, draft.ctx.fallbackTheme);
   const runs = clipRuns(draft, edit);

@@ -182,11 +182,13 @@ Version 5 adds `orientation`, for a style made for vertical (9:16) videos:
 
 - `"orientation": "vertical"` says that the style is drawn in a frame of 1080 × 1920: a card's `box`
   is 1080 × 1920, and the `place` of any other style is a place in that frame. A style made for
-  horizontal videos leaves it out. Both kinds can be chosen in every project, and a project lists the
-  ones made for its shape first.
+  horizontal videos leaves it out. A horizontal project does not list vertical styles. A vertical
+  project lists a horizontal one only when the application has no vertical drawing of its kind
+  (health and text, for example) and no vertical style stands for it; a style drawn with the skin is
+  listed in both. A clip that has a style of the other shape keeps it.
 - A vertical style whose id is another style's followed by `-vertical` (`mine:results.simple` and
-  `mine:results.simple-vertical`) is used in its place where a horizontal layout is put in a
-  vertical project.
+  `mine:results.simple-vertical`) stands for it: it takes its place when a
+  [vertical version](/guide/studio#horizontal-and-vertical-versions) is made.
 
 It also adds `scene.finalTag`, a yes or no a results card can read: yes when the card is to say that
 it shows the final result while the play still goes on. A card that reads it gets the “Final result”
