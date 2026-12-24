@@ -191,7 +191,7 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
       });
       const answered = (value: unknown): Result => ({
         ok: true,
-        value: { value, fetchedAt: 0, expired: null },
+        value: { value, fetchedAt: Date.now(), expired: null },
       });
       const ask = (event: unknown, channel: string, request: unknown) =>
         original(event, channel, request) as Promise<Result>;

@@ -1,9 +1,12 @@
 import type { ApiErrorCode, OsuApiAnswer } from '@ord/core';
 
-/** An answer of the website as the application's API client gives it; fresh unless `expired` says why not. */
+/**
+ * An answer of the website as the application's API client gives it: had at `fetchedAt`, and
+ * `expired` saying why there is no newer one.
+ */
 export function websiteAnswer<T>(
   value: T,
-  fetchedAt = 0,
+  fetchedAt = Date.now(),
   expired: ApiErrorCode | null = null,
 ): OsuApiAnswer<T> {
   return { value, fetchedAt, expired };
@@ -18,7 +21,7 @@ const READS: ReadonlySet<string> = new Set([
 
 /**
  * What the application answers on `channel` when the value of it is `value`: that of a channel
- * that reads the website as a fresh answer, unless it is an answer already.
+ * that reads the website as an answer had now, unless it is an answer already.
  */
 export function replyOn(channel: string, value: unknown): unknown {
   if (!READS.has(channel)) return value;

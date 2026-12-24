@@ -380,7 +380,9 @@ export async function fakeOnlineAnswers(
           await away.silence;
           return { ok: false, error: { code, message: 'no answer' } };
         }
-        if (away.since === null) return { ok: true, value: { value, fetchedAt: 0, expired: null } };
+        if (away.since === null) {
+          return { ok: true, value: { value, fetchedAt: Date.now(), expired: null } };
+        }
         if ((request as { allowExpired?: boolean }).allowExpired !== true) {
           return { ok: false, error: { code, message: 'no website' } };
         }
