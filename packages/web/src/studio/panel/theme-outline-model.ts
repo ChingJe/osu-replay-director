@@ -7,11 +7,20 @@ import {
   OUTLINE_GROUPS,
   OUTLINE_GROUP_NAMES,
   groupOutline,
+  outlineShown,
   themeItemOf,
   themeItemValue,
+  themeResetItems,
+  withThemeItem,
   AUTO_ITEM,
 } from '@ord/core';
-import type { ComponentTheme, OutlineGroup, ThemeItem, ThemeItemValue } from '@ord/core';
+import type {
+  ComponentTheme,
+  OutlineGroup,
+  ThemeItem,
+  ThemeItemValue,
+  ThemeResetTarget,
+} from '@ord/core';
 import { MIXED_TIP, rowValue } from './theme-model.ts';
 import type { ThemeView } from './theme-model.ts';
 
@@ -51,6 +60,28 @@ function changed(
 const colourText = (value: ThemeItemValue | null): string =>
   value === null ? 'Mixed' : String(value);
 
+/** What `view` shows once the reset of `target` has taken its values off every theme. */
+function after(view: ThemeView, target: ThemeResetTarget): ThemeView {
+  const { items } = themeResetItems(target);
+  const themes = view.themes.map((theme) =>
+    items.reduce<ComponentTheme>((now, item) => withThemeItem(now, item, AUTO_ITEM), theme),
+  );
+  return { ...view, themes };
+}
+
+/** What the reset of the outline of `group` names: its width, and the colour it takes. */
+function groupBack(view: ThemeView, group: OutlineGroup): string {
+  const back = after(view, `outlineGroup.${group}`);
+  const width = rowValue(back, widthOf(group));
+  if (width === null) return 'Back to each clip’s own';
+  const follows = back.themes.every((theme, at) => {
+    const shown = (item: ThemeItem) => outlineShown(theme, back.outlines[at]!, item);
+    return shown(colourOf(group)) === shown(COLOUR);
+  });
+  const colour = follows ? 'the colour above' : (rowValue(back, colourOf(group)) ?? 'its own');
+  return `Back to ${percent(width)} and ${String(colour)}`;
+}
+
 /** The names of the letters drawn black, and white, where no colour is chosen for them. */
 function contrasted(view: ThemeView): string {
   const taken = new Map<string, Set<string>>();
@@ -80,17 +111,14 @@ export interface OutlineModel {
   /** Empty for nothing to say. */
   readonly colourTip: string;
   readonly colourBack: string;
-  readonly groupBack: string;
+  readonly groupBack: Readonly<Record<OutlineGroup, string>>;
 }
 
 export function outlineModel(view: ThemeView): OutlineModel {
   const widths = changed(view, widthOf, percent);
   const colours = changed(view, colourOf, colourText);
-  const owns = new Set(view.outlines.map((facts) => facts.own.all?.share ?? 0));
-  const own = owns.size === 1 ? percent([...owns][0]!) : 'each clip’s own';
-  const surfaces = new Set(view.themes.map((theme) => theme.colours.surface));
-  const surface = surfaces.size === 1 ? [...surfaces][0]! : 'each clip’s own';
-  const above = rowValue(view, WIDTH);
+  const width = rowValue(after(view, 'textOutline'), WIDTH);
+  const colour = rowValue(after(view, 'textOutlineColour'), COLOUR);
   const note = contrasted(view);
   const differs = (item: Readonly<ThemeItem>): string =>
     rowValue(view, item) === null ? MIXED_TIP : '';
@@ -100,10 +128,14 @@ export function outlineModel(view: ThemeView): OutlineModel {
     widthTip:
       [differs(WIDTH), [widths, colours].filter(Boolean).join(', ')].filter(Boolean).join('. ') ||
       WIDTH_TIP,
-    widthBack: `Back to ${own}, ${blank}`,
+    widthBack: `Back to ${width === null ? 'each clip’s own' : percent(width)}, ${blank}`,
     colourTip: [differs(COLOUR), colours, note].filter(Boolean).join('. '),
-    colourBack: `Back to ${surface}, ${blank}`,
-    groupBack:
-      above === null ? 'Back to each clip’s own' : `Back to ${percent(above)} and the colour above`,
+    colourBack: `Back to ${colour === null ? 'each clip’s own' : String(colour)}, ${blank}`,
+    groupBack: {
+      text: groupBack(view, 'text'),
+      accent: groupBack(view, 'accent'),
+      muted: groupBack(view, 'muted'),
+      others: groupBack(view, 'others'),
+    },
   };
 }

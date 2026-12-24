@@ -168,8 +168,12 @@ function groupRow(parts: Parts, group: OutlineGroup): HTMLElement {
       off: !width.used,
       edited,
     },
-    back(edited, `Reset ${name} outline`, `theme-reset-outline-${group}`, outline.groupBack, () =>
-      edits.reset(`outlineGroup.${group}`),
+    back(
+      edited,
+      `Reset ${name} outline`,
+      `theme-reset-outline-${group}`,
+      outline.groupBack[group],
+      () => edits.reset(`outlineGroup.${group}`),
     ),
   );
   row.dataset.focusKey = `theme:outline-${group}`;
