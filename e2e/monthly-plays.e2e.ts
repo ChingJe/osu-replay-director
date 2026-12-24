@@ -114,7 +114,17 @@ describe('the months of a player with 64 of them', () => {
     expect(await page.textContent(YEAR)).toBe('2025');
     expect(await page.locator(`${ROW} [data-studio="player-months"] input`).count()).toBe(12);
     const before = await picture();
-    for (const year of [2024, 2023, 2022, 2021, 2020]) await turn(EARLIER, year);
+    for (const year of [2024, 2023, 2022, 2021]) await turn(EARLIER, year);
+    // By the keyboard: in the first year there is nothing earlier, and the focus is on the other one.
+    await page.focus(EARLIER);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      ([year, earlier, later]) =>
+        document.querySelector(year!)?.textContent === '2020' &&
+        document.querySelector<HTMLButtonElement>(earlier!)!.disabled &&
+        document.activeElement === document.querySelector(later!),
+      [YEAR, EARLIER, LATER],
+    );
     expect(await page.getAttribute(cell('2020-09'), 'placeholder')).toBe('900');
     expect(await page.getAttribute(cell('2020-08'), 'placeholder')).toBe('—');
     // Turning the grid drew nothing else and wrote nothing.
