@@ -299,6 +299,48 @@ describe('the layers of a text with a glow and an outline', () => {
   });
 });
 
+describe('an outline that is joined with the glyphs', () => {
+  const node = (change: Partial<TextFrame> = {}): TextFrame =>
+    textFrame({ shadow: SHADOW, outline: { width: 3, colour: BLUE, joined: true }, ...change });
+
+  it('is one text with a stroke and its own shadow, which the outlined letters cast', () => {
+    const layers = layersOf(node({ colour: { ...RED, a: 0.5 } }));
+    expect(layers).toHaveLength(1);
+    const [text] = layers as [Text];
+    expect(text.style.stroke).toMatchObject({ width: 6, color: 0x0000ff, join: 'round' });
+    expect(text.style.fill).toBe(0xff0000);
+    expect(text.style.dropShadow).toMatchObject({ blur: 6, distance: 2 });
+    // The whole picture fades, the outline with the glyphs.
+    expect(text.alpha).toBe(0.5);
+  });
+
+  it('leaves the glyphs where they are without it', () => {
+    for (const align of ['left', 'center', 'right'] as const) {
+      const [outlined] = layersOf(node({ align })) as [Text];
+      const [plain] = layersOf(textFrame({ align, shadow: SHADOW })) as [Text];
+      // The picture is 6 wider and higher: its corner is moved by 3 where it hangs from the left.
+      const share = align === 'left' ? 0 : align === 'center' ? 0.5 : 1;
+      expect(outlined.position.x - plain.position.x).toBeCloseTo(6 * share - 3, 9);
+      expect(outlined.position.y - plain.position.y).toBe(-3);
+    }
+  });
+
+  it('is taken off the text again when the node has none', () => {
+    const view = new PackView();
+    view.update([node()], CONTEXT);
+    const holder = view.display.children[0]!;
+    view.update([textFrame({ shadow: SHADOW })], CONTEXT);
+    expect(holder.children).toHaveLength(1);
+    expect((holder.children[0] as Text).style.stroke).toBeFalsy();
+    // And off the glyphs where the node comes to need layers.
+    view.update([node()], CONTEXT);
+    view.update([node({ outline: { width: 3, colour: BLUE } })], CONTEXT);
+    expect(holder.children).toHaveLength(3);
+    expect((holder.children.at(-1) as Text).style.stroke).toBeFalsy();
+    view.destroy();
+  });
+});
+
 describe('the gradient colour of a text', () => {
   const box = { x: 0, y: 0, width: 20, height: 10 };
   const linear = {

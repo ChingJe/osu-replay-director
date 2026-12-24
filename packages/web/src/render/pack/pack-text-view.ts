@@ -1,7 +1,7 @@
 /**
  * Draws the text node of a style pack's frame: the glyphs with their shadow, and the effects a
- * text can have round them. A text without a glow or an outline is one Pixi `Text`, which draws
- * its own shadow. With either, the text is drawn in layers from the back, as a CSS text would
+ * text can have round them. A text without a glow or an outline, or with an outline that is
+ * `joined`, is one Pixi `Text`, which draws its own shadow. With either otherwise, the text is drawn in layers from the back, as a CSS text would
  * paint them: the shadow, then the glow (a layer per strength), then the outline, then the glyphs
  * over all of them. Every layer is a `Text` with the same font and place, differing in what makes
  * it look as it does, so that no effect changes where the text is or how wide it is.
@@ -37,7 +37,8 @@ type Layer =
 
 /** The layers of `node` from the back, none when the text is drawn as one `Text`. */
 function layersOf(node: TextFrame): Layer[] {
-  const { glow, outline } = node;
+  const { glow } = node;
+  const outline = node.outline?.joined === true ? undefined : node.outline;
   if (glow === undefined && outline === undefined) return [];
   const layers: Layer[] = [];
   if (node.shadow !== null) layers.push({ kind: 'shadow', shadow: node.shadow });
@@ -224,14 +225,18 @@ export class TextView extends NodeView {
     const bleed = node.bleed ?? 0;
     // A text in layers keeps its shadow in a layer of its own; one text draws its own.
     const shadow = layers.length === 0 ? node.shadow : null;
+    const joined = node.outline?.joined === true ? node.outline : null;
+    // A stroke is centred on the glyphs' edge: twice as wide as the outline outside them.
+    const stroke = joined === null ? 0 : joined.width * 2;
     this.#draw(
       this.main,
       node,
       context,
       bleed,
       shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
-      0,
+      stroke,
     );
+    this.main.stroke(stroke, joined === null ? 0 : colourNumber(joined.colour));
     this.main.shadow(shadow);
     this.#glyphs(node);
     for (const [at, layer] of layers.entries()) {
