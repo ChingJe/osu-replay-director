@@ -8,7 +8,7 @@ import { withThemeItem } from '../src/theme/theme-items.ts';
 import type { ThemeItemId } from '../src/theme/theme-items.ts';
 import { ARC_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
-import { frameOf, only, packWith } from './style-pack-run-fixtures.ts';
+import { frameOf, only, packWith, playData } from './style-pack-run-fixtures.ts';
 
 type Json = Record<string, unknown>;
 
@@ -101,6 +101,50 @@ describe('the group of a text', () => {
     expect(group({ colour: 'theme.muted', tint: '#ffffff' })).toBe('muted');
     expect(group({ colour: 'theme.text', tint: 'theme.accent' })).toBe('others');
     expect(group({ colour: '#ffffff', tint: '#ff0000' })).toBe('others');
+  });
+});
+
+/** A text of `node` under a break that flashes it from the Miss colour back to its own. */
+function flashed(node: Json, time: number, theme: ComponentTheme, wrapped = false): TextFrame {
+  const flash = { keyframes: 'flash', on: 'combo.break', duration: '600ms', easing: 'linear' };
+  const letters = { type: 'text', text: 'abcd', size: 50, ...node };
+  const manifest = packWith({
+    formatVersion: 5,
+    keyframes: {
+      flash: {
+        '0%': { colour: 'theme.judgement.miss', tint: '#ff0000' },
+        '100%': { colour: 'theme.accent', tint: '#ffffff' },
+      },
+    },
+    root: wrapped
+      ? [{ type: 'group', animations: [flash], colour: node.colour, children: [{ type: 'text', text: 'abcd', size: 50 }] }]
+      : [{ ...letters, animations: [flash] }],
+  });
+  const play = playData({ 'combo.break': [{ time: 0, data: {} }] });
+  const [top] = frameOf(manifest, { theme: Object.fromEntries(themeValues(theme)), play, time });
+  return (top!.type === 'group' ? top!.children[0] : top) as TextFrame;
+}
+
+describe('a text whose colour is animated', () => {
+  const only2 = themed(['textOutline.accent', 0.04]);
+
+  it('keeps the group and the edge of its own colour all the way', () => {
+    for (const node of [{ colour: 'theme.accent' }, { colour: '#ffffff', tint: 'theme.accent' }]) {
+      for (const wrapped of [false, true]) {
+        const edges = [0, 100, 300, 599, 700].map((time) => {
+          const { outline } = flashed(node, time, only2, wrapped && !('tint' in node));
+          return outline === undefined ? null : [outline.width, hex(outline.colour)];
+        });
+        expect(edges, JSON.stringify([node, wrapped])).toEqual(
+          Array.from({ length: 5 }, () => [2, ARC_THEME.colours.surface]),
+        );
+      }
+    }
+  });
+
+  it('takes the colour of its edge from its own colour, not from the flash', () => {
+    const dark = themed(['textOutline', 0.1], ['accent', '#101418']);
+    expect(hex(flashed({ colour: 'theme.accent' }, 0, dark).outline!.colour)).toBe('#ffffff');
   });
 });
 

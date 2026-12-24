@@ -67,18 +67,23 @@ export function themeOutline(
 
 const isWhite = ({ r, g, b }: Colour): boolean => r === 255 && g === 255 && b === 255;
 
-/** The group of the letters of `frame`, by the colour of the theme the style draws them in. */
-function groupOf({ colour, tint, gradient }: TextFrame): OutlineGroup {
-  if (gradient !== undefined) return 'others';
+/** The colours a style gives a text, before any animation of them. */
+export interface LetterColours {
+  readonly colour: Colour;
+  readonly tint: Colour | null;
+}
+
+/** The group of letters of the colours `own`, by the colour of the theme they are drawn in. */
+function groupOf({ colour, tint }: LetterColours, gradient: boolean): OutlineGroup {
+  if (gradient) return 'others';
   if (tint === null || isWhite(tint)) return colour.role ?? 'others';
   // White letters under a tint are how a style draws a text whose colour changes.
   return isWhite(colour) && colour.role === undefined ? (tint.role ?? 'others') : 'others';
 }
 
-/** The colours the glyphs of `frame` show, its tint included. */
-function lettersOf(frame: TextFrame): Colour[] {
-  const own = frame.gradient?.stops.map((stop) => stop.colour) ?? [frame.colour];
-  const { tint } = frame;
+/** The colours the glyphs of `frame` show in the colours `colours`, its tint included. */
+function lettersOf(frame: TextFrame, { colour, tint }: LetterColours): Colour[] {
+  const own = frame.gradient?.stops.map((stop) => stop.colour) ?? [colour];
   if (tint === null) return own;
   return own.map(({ r, g, b, a }) => ({
     kind: 'colour',
@@ -93,16 +98,18 @@ const isSeen = ({ fill, stroke }: TextPlate): boolean =>
   !isColour(fill) || fill.a > 0 || (stroke !== null && stroke.colour.a > 0);
 
 /**
- * Gives `frame` the outline of `theme`. A text on something the style colours itself (`onChip`, or
- * a plate of its own that can be seen) keeps what the style wrote; a width of 0 takes any away, and
- * a colour without a width recolours the style's own.
+ * Gives `frame` the outline of `theme`, by the colours `ownColours` its style gives it, so that the
+ * edge stays while an animation changes them. A text on something the style colours itself
+ * (`onChip`, or a plate of its own that can be seen) keeps what the style wrote; a width of 0 takes
+ * any away, and a colour without a width recolours the style's own.
  */
 export function outlineByTheme(
   frame: Mutable<TextFrame>,
   theme: ReadonlyMap<string, Value>,
+  ownColours: LetterColours,
   onChip: boolean,
 ): void {
-  const group = groupOf(frame);
+  const group = groupOf(ownColours, frame.gradient !== undefined);
   const share = setting(theme, 'outline', group);
   const chosen = setting(theme, 'outlineColour', group) ?? null;
   const own = frame.outline;
@@ -115,10 +122,10 @@ export function outlineByTheme(
   if (share === undefined) {
     frame.outline = { width: own!.width, colour: { ...(chosen as Colour), a: own!.colour.a } };
   } else {
-    const letters = lettersOf(frame);
+    const letters = lettersOf(frame, ownColours);
     const scale = (frame.shrinkBoth === true ? frame.shrink : 1) * (frame.fitScale ?? 1);
     const { width, colour } = themeOutline(theme, group, letters, frame.size, scale)!;
-    const alpha = Math.max(...letters.map((letter) => letter.a));
+    const alpha = Math.max(...lettersOf(frame, frame).map((letter) => letter.a));
     frame.outline = { width, colour: { ...colour, a: alpha } };
   }
   const layered = frame.glow !== undefined || frame.gradient !== undefined || frame.tint !== null;
