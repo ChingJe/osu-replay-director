@@ -242,10 +242,9 @@ describeWithFfmpeg('the player values of a clip', () => {
     const field =
       '[data-studio="inspector"] [data-prop="player:globalRank"] [data-field="player-globalRank"]';
     const before = await playerOf(first);
-    const untouched = field.replaceAll('globalRank', 'countryRank');
     const borderOf = (selector: string): Promise<string> =>
       page.$eval(selector, (input) => getComputedStyle(input.parentElement!).borderTopColor);
-    const plain = await borderOf(untouched);
+    const plain = await borderOf(NAME);
     await page.fill(field, 'abc');
     await page.press(field, 'Enter');
     await untilValue(
@@ -254,12 +253,19 @@ describeWithFfmpeg('the player values of a clip', () => {
     );
     expect(await page.inputValue(field)).toBe('');
     await page.mouse.move(0, 0);
+    const danger = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.color = 'var(--color-danger)';
+      const colour = getComputedStyle(probe).color;
+      probe.remove();
+      return colour;
+    });
+    expect(plain).not.toBe(danger);
     // The border fades to its colour.
     await untilValue(
       () => borderOf(field),
-      (colour) => colour !== plain,
+      (colour) => colour === danger,
     );
-    const refused = await borderOf(field);
     // A step of the playhead draws the panel anew, with another input.
     const drawn = (await page.$(field))!;
     await page.keyboard.press('ArrowRight');
@@ -269,7 +275,7 @@ describeWithFfmpeg('the player values of a clip', () => {
     );
     await untilValue(
       () => borderOf(field),
-      (colour) => colour === refused,
+      (colour) => colour === danger,
     );
     await saveShot(page.locator('.studio-insp'), 'refused-field');
     await page.focus(field);
