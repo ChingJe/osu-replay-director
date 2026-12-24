@@ -2,6 +2,7 @@
 // alone by the theme's outline, which is of the surface colour and would ring it.
 import { expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import { VISOR_INKS } from '../src/style-packs/builtin/visor-inks.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { withThemeItem } from '../src/theme/theme-items.ts';
@@ -82,6 +83,8 @@ function chipUnder(
         `#${[r, g, b].map((part) => Math.round(part).toString(16).padStart(2, '0')).join('')}`,
     );
     const surface = rgbOf(theme.colours.surface);
+    // Visor writes its own surface as a constant in places; a text there counts as on the surface.
+    if (written.every((colour) => colour === VISOR_INKS.edge)) return null;
     const apart = colours.some(
       (colour) => contrast(over(surface, colour, shape.opacity), surface) >= APART,
     );
@@ -107,6 +110,10 @@ function ringed(nodes: readonly FrameNode[], theme: Readonly<ComponentTheme>): s
   return found;
 }
 
+/** The theme with a light surface, on which a dark colour of a style's own shows. */
+const lightened = (theme: Readonly<ComponentTheme>): ComponentTheme =>
+  withThemeItem(withThemeItem(theme, 'surface', '#f2f2f2'), 'text', '#121212');
+
 /** The states of a HUD style: the shared ones, and each choice of its switches and lists. */
 function hudStates(manifest: StylePackManifest): PackState[] {
   const chosen = (key: string, value: boolean | string): PackState => ({
@@ -121,31 +128,46 @@ function hudStates(manifest: StylePackManifest): PackState[] {
   return [...PACK_STATES, ...choices].filter((state) => appliesTo(manifest, state));
 }
 
+/** The built-in style as `base` draws it, with the outline asked for: each state a frame. */
+function* framesOf(
+  manifest: StylePackManifest,
+  themeFor: (base: Readonly<ComponentTheme>) => ComponentTheme,
+  own: Readonly<ComponentTheme> | undefined,
+): Generator<{ frame: readonly FrameNode[]; theme: ComponentTheme; state: string }> {
+  const cards = statesOf(manifest);
+  if (cards.length > 0) {
+    const theme = outlined(themeFor(lookOfCard(manifest.id).theme));
+    for (const state of cards) {
+      // What is on its way in passes over other texts.
+      if (/, \d+$/.test(state.name)) continue;
+      const time = timeOf(state, manifest);
+      const frame = cardFrame(manifest, state.data, state.options, time, theme);
+      yield { frame, theme, state: state.name };
+    }
+    return;
+  }
+  for (const [at, base] of (own === undefined
+    ? [CLASSIC_THEME, DIRECTOR_THEME]
+    : [own]
+  ).entries()) {
+    const theme = outlined(themeFor(base));
+    for (const state of hudStates(manifest)) {
+      const frame = frameIn(manifest, withinRange(manifest, state), theme);
+      yield { frame, theme, state: `${at} ${state.name}` };
+    }
+  }
+}
+
 it('rings no text of a built-in style that stands on a colour of its own', () => {
   const themes = new Map(checkedPacks().map(({ manifest, theme }) => [manifest.id, theme]));
   const found = new Set<string>();
   for (const { manifest } of BUILTIN_PACKS) {
     if (manifest.type === 'thumbnail') continue;
-    const cards = statesOf(manifest);
-    if (cards.length > 0) {
-      const theme = outlined(lookOfCard(manifest.id).theme);
-      for (const state of cards) {
-        // What is on its way in passes over other texts.
-        if (/, \d+$/.test(state.name)) continue;
-        const time = timeOf(state, manifest);
-        const frame = cardFrame(manifest, state.data, state.options, time, theme);
-        for (const text of ringed(frame, theme)) found.add(`${manifest.id}: ${text}`);
-      }
-      continue;
-    }
-    const own = themes.get(manifest.id);
-    for (const base of own === undefined ? [CLASSIC_THEME, DIRECTOR_THEME] : [own]) {
-      const theme = outlined(base);
-      for (const state of hudStates(manifest)) {
-        const frame = frameIn(manifest, withinRange(manifest, state), theme);
+    for (const themeFor of [(base: Readonly<ComponentTheme>) => base, lightened]) {
+      for (const { frame, theme } of framesOf(manifest, themeFor, themes.get(manifest.id))) {
         for (const text of ringed(frame, theme)) found.add(`${manifest.id}: ${text}`);
       }
     }
   }
   expect([...found]).toEqual([]);
-}, 120_000);
+}, 240_000);
