@@ -260,6 +260,25 @@ describe('the thumbnail workspace', () => {
     await shot('thumbnail-data');
   });
 
+  it('keeps a refused number marked when the Data panel is drawn again', async () => {
+    const field = '.thumb-insp input[data-thumb-manual="rank"]';
+    await page.fill(field, 'abc');
+    await page.press(field, 'Enter');
+    await untilValue(
+      () => page.getAttribute(field, 'aria-invalid'),
+      (invalid) => invalid === 'true',
+    );
+    const drawn = (await page.$(field))!;
+    await page.uncheck('[data-thumb-from-source="status"]');
+    await untilValue(
+      () => drawn.evaluate((input) => input.isConnected),
+      (connected) => !connected,
+    );
+    expect(await page.getAttribute(field, 'aria-invalid')).toBe('true');
+    await saveShot(page.locator('.thumb-insp'), 'thumbnail-refused-field');
+    await page.check('[data-thumb-from-source="status"]');
+  });
+
   it('draws the field of a token taken off its source on the next frame, on a busy page too', async () => {
     await page.click('.thumb-insp [data-tab="data"]');
     const box = '[data-thumb-from-source="artist"]';

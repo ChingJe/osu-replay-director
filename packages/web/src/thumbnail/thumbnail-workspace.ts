@@ -35,6 +35,7 @@ import { Select } from '../ui/select.ts';
 import { createSwitch } from '../ui/switch.ts';
 import { holdWhilePressed } from '../ui/press-hold.ts';
 import { keepingFocus } from '../ui/keep-focus.ts';
+import { keepingInvalid } from '../ui/keep-invalid.ts';
 import type { PressHold } from '../ui/press-hold.ts';
 import type { ToastKind } from '../messages.ts';
 import { ThumbnailCanvas } from './canvas-view.ts';
@@ -544,9 +545,10 @@ export class ThumbnailWorkspace {
     }
     this.panelStale = false;
     this.drawTabs();
-    keepingFocus(this.body, () =>
-      keepingOpenMenu(this.body, () => this.body.replaceChildren(...this.panelContent())),
-    );
+    const replace = (): void =>
+      keepingOpenMenu(this.body, () => this.body.replaceChildren(...this.panelContent()));
+    const fieldsOf = `${this.tab} ${this.selected}`;
+    keepingFocus(this.body, () => keepingInvalid(this.body, fieldsOf, replace));
   }
 
   /** The panel's content for the tab and the layer shown (not the YouTube tab's). */

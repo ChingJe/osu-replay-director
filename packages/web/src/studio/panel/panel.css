@@ -40,6 +40,11 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.studio-row__label--named {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .studio-row--file {
   grid-template-columns: 96px minmax(0, 1fr) auto;
 }
