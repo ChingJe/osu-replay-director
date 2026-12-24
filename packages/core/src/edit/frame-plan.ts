@@ -7,6 +7,7 @@
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { Anchor, LayoutRect } from '../styles/reference-frame.ts';
 import type { SceneKind } from '../scene-kinds.ts';
+import type { OwnValues } from './clip-look.ts';
 import type {
   Crop,
   EditTimeline,
@@ -141,6 +142,8 @@ export type ClipLayer =
       sceneTime: number;
       sceneDuration: number;
       placement: Placement;
+      /** The clip's own values, the framing of its pictures with them (its look leaves that out); absent: none. */
+      own?: OwnValues;
       /** The play as it stands at a time, in place of its result; absent: the result. */
       data?: ReplayData;
       /** It shows the result before the play is over, and says so; absent: it does not. */
@@ -153,10 +156,15 @@ export type ClipLayer =
       /** What it draws, and how: the clip's type, the key of its look (`lookKey`) and its anchor. */
       type: ElementClipType;
       look: string;
+      /** As a card's. */
+      own?: OwnValues;
       anchor: Anchor;
       placement: Placement;
-      /** A picture's animation or a video's file time, ms: `media.inPoint + (t − clip start) × media.speed`; null for other types. */
-      clock: number | null;
+      /**
+       * The time of what moves in it, ms: a picture's or video's own file time, `media.inPoint +
+       * (t − clip start) × media.speed`; the clip's own time for the pictures any other type shows.
+       */
+      clock: number;
       /** The file's name when it is missing (a "Media offline" placeholder is drawn instead); null otherwise. */
       offline: { fileName: string } | null;
       /**

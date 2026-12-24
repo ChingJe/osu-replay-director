@@ -188,7 +188,7 @@ function element(id: string, extra: Record<string, unknown> = {}): Layer {
     type: 'score',
     anchor: 'auto',
     placement: placement(),
-    clock: null,
+    clock: 0,
     offline: null,
     data: { kind: 'result' },
     card: null,
@@ -1206,6 +1206,27 @@ describe('the cards', () => {
       map: placementMap(own, [960, 540], PER),
       crop: croppedBox(FRAME, own.crop, PER),
     });
+  });
+
+  it('draws a card whose own view is still made with the view and the values it had', () => {
+    const [before, made] = [{ player: { name: 'Before' } }, { player: { name: 'After' } }];
+    const old = { display: { name: 'old' }, update: vi.fn() };
+    const view = { display: { name: 'new' }, update: vi.fn() };
+    const layer = { ...cardLayer('look-b', 200, 1500), own: made } as Layer;
+    const heldScenes = new Map([['s0', { view: old, own: before }]]);
+    const waiting = rig({
+      scenes: new Map(),
+      heldScenes: heldScenes as unknown as CompositorInput['heldScenes'],
+    });
+    frame(waiting, planOf(layer));
+    expect(old.update).toHaveBeenCalledWith(200, 1500, { ...RESULT, own: before });
+    const there = rig({
+      scenes: new Map([['look-b', view]]) as unknown as CompositorInput['scenes'],
+      heldScenes: heldScenes as unknown as CompositorInput['heldScenes'],
+    });
+    frame(there, planOf(layer));
+    expect(view.update).toHaveBeenCalledWith(200, 1500, { ...RESULT, own: made });
+    expect(old.update).toHaveBeenCalledTimes(1);
   });
 
   it('gives a card that reads the replay the HUD of its session until the play has its result', () => {

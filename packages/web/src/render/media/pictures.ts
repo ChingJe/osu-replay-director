@@ -7,9 +7,11 @@
 
 import type { WidgetSources } from '@ord/core';
 
+const PICTURE_URL = 'ord://picture/';
+
 /** The address the page reads the picture `sha256` at. */
 export function pictureUrl(sha256: string): string {
-  return `ord://picture/${sha256}`;
+  return `${PICTURE_URL}${sha256}`;
 }
 
 /** What the window's media (`AssetMedia`) keys the website's pictures by, before their hash. */
@@ -23,11 +25,20 @@ export function pictureKey(sha256: string): string {
   return `${PICTURE_KEY}${sha256}`;
 }
 
+/** The key the window's media keeps the picture at `url` under; an address elsewhere is its own key. */
+export function pictureKeyOfUrl(url: string): string {
+  return url.startsWith(PICTURE_URL) ? pictureKey(url.slice(PICTURE_URL.length)) : url;
+}
+
+/** Whether `key` is of a picture of the website's. */
+export function isWebsitePicture(key: string): boolean {
+  return key.startsWith(PICTURE_KEY);
+}
+
 /** The address of the picture the window's media keeps under `key`. */
 export function mediaPictureUrl(key: string): string {
-  return key.startsWith(PICTURE_KEY)
-    ? pictureUrl(key.slice(PICTURE_KEY.length))
-    : `ord://asset/${key}`;
+  if (isWebsitePicture(key)) return pictureUrl(key.slice(PICTURE_KEY.length));
+  return key.includes(':') ? key : `ord://asset/${key}`;
 }
 
 /** The SHA-256 of the profile picture of `userId` in `sources`; null when it has none. */

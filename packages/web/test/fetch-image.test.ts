@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fetchCheckedImage, fetchImageBitmap } from '../src/fetch-image.ts';
-import { solidPng, statingSize } from '../../../test-support/images.ts';
+import { makeGif, solidPng, statingSize } from '../../../test-support/images.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -21,6 +21,17 @@ describe('fetchImageBitmap', () => {
     const decode = serve(solidPng(2, 2, [1, 2, 3, 255]));
     await fetchImageBitmap('ord://x/a.png');
     expect(decode).toHaveBeenCalledOnce();
+  });
+
+  it('gives a GIF to the browser whole, whose bitmap of an animation is its first frame', async () => {
+    const red = [255, 0, 0, 255] as const;
+    const frames = [0, 1].map((colour) => ({ pixels: () => colour, delayMs: 100 }));
+    const gif = makeGif(2, 2, [red, red, red, red], frames);
+    const decode = serve(gif);
+    await fetchImageBitmap('ord://asset/a');
+    const [blob] = decode.mock.calls[0] as unknown as [Blob];
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(Uint8Array.from(gif));
+    expect(decode.mock.calls[0]).toHaveLength(1);
   });
 
   it('refuses a picture beyond the limits before anything decodes it', async () => {

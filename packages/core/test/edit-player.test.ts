@@ -423,8 +423,12 @@ describe('the thumbnail’s own player values', () => {
     expect(thumbnailData(FACTS, {}, { avatar: OWN }).values.country).toBe('JP');
   });
 
-  it('names its picture as a file of the project, and no layout preset keeps it', () => {
+  it('names its picture as a file of the project, a GIF too, and no layout preset keeps it', () => {
     expect(thumbnailAssetHashes(design()).has(PICTURE)).toBe(true);
+    const gif = { asset: { ...FILE, type: 'gif' as const, name: 'me.gif' }, frame: OWN.frame };
+    const animated = { ...design(), player: { avatar: gif } };
+    expect(() => checkThumbnailDesign(animated, 'design')).not.toThrow();
+    expect(thumbnailAssetHashes(animated).has(PICTURE)).toBe(true);
     expect(withoutPlayValues(design())).not.toHaveProperty('player');
   });
 });

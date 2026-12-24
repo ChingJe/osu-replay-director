@@ -5,9 +5,12 @@ import type { OsuKnownPlayer } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { Studio } from '../src/studio/studio.ts';
+import { ShownYear } from '../src/studio/panel/month-grid.ts';
 import { clipPlayerRows } from '../src/studio/panel/player-data.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
+
+const monthYear = new ShownYear(() => undefined);
 
 const call = vi.hoisted(() => vi.fn());
 vi.mock('../src/ipc.ts', () => ({ call, onEvent: vi.fn(), IpcCallError: class extends Error {} }));
@@ -43,7 +46,13 @@ function studio() {
   const draw = (): void => {
     const shown = cards().filter((clip) => state.selected.clips.includes(clip.id));
     const rows = clipPlayerRows(
-      { state, sceneData: null, files: {}, websiteLine: () => null } as unknown as PanelContext,
+      {
+        state,
+        sceneData: null,
+        files: {},
+        monthYear,
+        websiteLine: () => null,
+      } as unknown as PanelContext,
       shown,
     ) as unknown as FakeElement[];
     FakeElement.body.replaceChildren(...rows);

@@ -9,6 +9,7 @@ import { cardClipsOf } from '@ord/core/edit';
 import type { SceneClip } from '@ord/core/edit';
 import { rememberAsset } from '../src/assets/asset-catalogue.ts';
 import type { PanelContext } from '../src/studio/panel/context.ts';
+import { ShownYear } from '../src/studio/panel/month-grid.ts';
 import { clipPlayerRows } from '../src/studio/panel/player-data.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
@@ -58,10 +59,17 @@ function studio(first?: PlayerOverrides, second?: PlayerOverrides) {
   });
   const player = (index: number): SceneClip['player'] => cards()[index]!.player;
 
+  const monthYear = new ShownYear(() => undefined);
   /** Draws the Player section of the first `count` cards. */
   const draw = (count: number, data: SceneData | null = website(), files: object = {}): void => {
     const rows = clipPlayerRows(
-      { state, sceneData: data, files, websiteLine: () => null } as unknown as PanelContext,
+      {
+        state,
+        sceneData: data,
+        files,
+        monthYear,
+        websiteLine: () => null,
+      } as unknown as PanelContext,
       cards().slice(0, count),
     ) as unknown as FakeElement[];
     FakeElement.body.replaceChildren(...rows);
@@ -95,6 +103,154 @@ describe('the months of a clip that shows its own alone', () => {
     draw(1);
     expect(month('2025-11').getAttribute('placeholder')).toBe('5');
     expect(tipOf('monthly')).toContain('Empty follows the website.');
+  });
+});
+
+describe('the year of the months', () => {
+  /** 64 months up to December 2025: the first is September 2020, and the highest. */
+  const LONG = Array.from({ length: 64 }, (_, index) => {
+    const month = 2020 * 12 + 8 + index;
+    return {
+      month: `${Math.floor(month / 12)}-${String((month % 12) + 1).padStart(2, '0')}`,
+      count: index === 0 ? 900 : 10 + index,
+    };
+  });
+  const year = (): FakeElement => one('[data-studio="player-months-year"]');
+  const cells = (): string[] =>
+    FakeElement.body
+      .querySelectorAll('[data-studio="player-months"] input')
+      .map((input) => (input as unknown as FakeElement).getAttribute('data-field')!);
+  const button = (name: 'earlier' | 'later'): FakeElement & { disabled: boolean } =>
+    one(`[data-studio="player-months-${name}"]`) as FakeElement & { disabled: boolean };
+
+  it('is the newest one first, and each month of every other can be typed', () => {
+    const { draw, player } = studio();
+    const data = website({ monthlyPlayCounts: LONG });
+    draw(1, data);
+    expect(year().textContent).toBe('2025');
+    expect(cells()).toEqual(
+      Array.from(
+        { length: 12 },
+        (_, index) => `player-monthly-2025-${String(index + 1).padStart(2, '0')}`,
+      ),
+    );
+    for (let turned = 0; turned < 5; turned++) {
+      button('earlier').click();
+      draw(1, data);
+    }
+    expect(year().textContent).toBe('2020');
+    expect(month('2020-09').getAttribute('placeholder')).toBe('900');
+    expect(month('2020-08').getAttribute('placeholder')).toBe('—');
+    type(month('2020-09'), '40');
+    expect(player(0)).toEqual({ monthly: { '2020-09': 40 } });
+    draw(1, data);
+    expect(year().textContent).toBe('2020');
+    expect(year().classList.contains('is-edited')).toBe(true);
+    button('later').click();
+    draw(1, data);
+    expect(year().textContent).toBe('2021');
+    expect(year().classList.contains('is-edited')).toBe(false);
+  });
+
+  it('goes no earlier than 2007', () => {
+    const { draw } = studio();
+    const old = website({ monthlyPlayCounts: [{ month: '2008-02', count: 1 }] });
+    draw(1, old);
+    expect(button('earlier').disabled).toBe(false);
+    button('earlier').click();
+    draw(1, old);
+    expect(year().textContent).toBe('2007');
+    expect(button('earlier').disabled).toBe(true);
+    expect(button('later').disabled).toBe(false);
+  });
+
+  it('names each way to turn, and leaves the focus on a button that works in the last year', () => {
+    const { draw } = studio();
+    const old = website({ monthlyPlayCounts: [{ month: '2009-02', count: 1 }] });
+    draw(1, old);
+    expect(button('earlier').dataset.tip).toBe('Earlier year');
+    expect(button('later').dataset.tip).toBe('Later year');
+    button('earlier').focus();
+    button('earlier').click();
+    expect(document.activeElement).toBe(button('earlier'));
+    draw(1, old);
+    button('earlier').focus();
+    button('earlier').click();
+    expect(document.activeElement).toBe(button('later'));
+  });
+
+  it('stays when the only month typed in it is taken away again', () => {
+    const { draw, player } = studio({ monthly: { '2025-03': 7 } });
+    const data = website({ monthlyPlayCounts: [{ month: '2024-02', count: 1 }] });
+    draw(1, data);
+    expect(year().textContent).toBe('2025');
+    type(month('2025-03'), '');
+    expect(player(0)).toBeUndefined();
+    draw(1, data);
+    expect(year().textContent).toBe('2025');
+  });
+
+  it('stays where a month is typed for a player with none, and starts on that of the play', () => {
+    const { draw, player } = studio();
+    const none = website({ monthlyPlayCounts: [] });
+    none.player.playedAt = new Date(2023, 4, 5, 12).getTime();
+    draw(1, none);
+    expect(year().textContent).toBe('2023');
+    type(month('2023-05'), '7');
+    draw(1, none);
+    button('earlier').click();
+    draw(1, none);
+    type(month('2022-11'), '3');
+    draw(1, none);
+    expect(year().textContent).toBe('2022');
+    expect(player(0)).toEqual({ monthly: { '2022-11': 3, '2023-05': 7 } });
+  });
+
+  it('shows every month typed before, and is no step of the history nor a change of the project', () => {
+    const typed = { '2021-03': 8, '2024-12': 9, '2025-12': 1 };
+    const { state, draw } = studio({ monthly: typed });
+    const before = JSON.stringify(state.project);
+    const label = state.undoLabel;
+    const step = state.step;
+    const found: Record<string, number> = {};
+    draw(1);
+    for (let turned = 0; turned < 6; turned++) {
+      for (const name of Object.keys(typed)) {
+        const cell = FakeElement.body.querySelector(`[data-field="player-monthly-${name}"]`);
+        if (cell !== null) found[name] = Number(cell.getAttribute('value'));
+      }
+      button('earlier').click();
+      draw(1);
+    }
+    expect(found).toEqual(typed);
+    expect(JSON.stringify(state.project)).toBe(before);
+    expect(state.undoLabel).toBe(label);
+    expect(state.step).toBe(step);
+  });
+
+  it('gives back every year with one reset, which one undo takes back', () => {
+    const { state, draw, player } = studio();
+    draw(1);
+    type(month('2025-12'), '90');
+    button('earlier').click();
+    draw(1);
+    type(month('2024-01'), '80');
+    const typed = { monthly: { '2024-01': 80, '2025-12': 90 } };
+    expect(player(0)).toEqual(typed);
+    draw(1);
+    one('[data-studio="player-reset-monthly"]').click();
+    expect(player(0)).toBeUndefined();
+    state.undo();
+    expect(player(0)).toEqual(typed);
+  });
+
+  it('changes the months of one card and leaves the other', () => {
+    const own = { monthly: { '2025-11': 33 } };
+    const { draw, player } = studio(undefined, own);
+    draw(1);
+    type(month('2025-12'), '90');
+    expect(player(0)).toEqual({ monthly: { '2025-12': 90 } });
+    expect(player(1)).toEqual(own);
   });
 });
 
@@ -247,7 +403,7 @@ describe('website data that comes after the list was opened', () => {
             avatar: null,
             cover: null,
             badges: [],
-            refused: 0,
+            unread: [],
           },
     );
     const { draw, player } = studio();

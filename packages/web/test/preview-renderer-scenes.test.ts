@@ -6,12 +6,22 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTurn, until } from '../../../test-support/timing.ts';
 
+/** A card clip of the fake time lines. */
+interface Card {
+  readonly id: string;
+  readonly style: string;
+  readonly player?: { readonly name: string };
+}
+
+type Held = ReadonlyMap<string, { view: unknown; own: unknown }>;
+
 /** A view of a card: the data it was made from, and whether it was let go. */
 interface FakeView {
   readonly style: string;
   readonly rank: number;
   destroyed: boolean;
   layout(): void;
+  loadPictures(): Promise<void>;
   destroy(): void;
 }
 
@@ -23,7 +33,15 @@ const fakes = vi.hoisted(() => ({
   /** Whether the views asked for from now on cannot be made. */
   fail: false,
   /** The views each plan made so far draws its cards with, by the card's look key, and its data. */
-  plans: [] as { scenes: ReadonlyMap<string, unknown>; data: unknown }[],
+  plans: [] as {
+    scenes: ReadonlyMap<string, unknown>;
+    data: unknown;
+    held: ReadonlyMap<string, { view: unknown; own: unknown }>;
+  }[],
+  /** What happened to the pictures in use, the plans and the frames, in order. */
+  log: [] as string[],
+  /** What the pictures of the views asked for from now on wait for. */
+  pictures: Promise.resolve(),
 }));
 
 vi.mock('../src/export/plan-renderer.ts', () => ({
@@ -38,31 +56,37 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
   PlanRenderer: class {
     scenes: ReadonlyMap<string, unknown>;
     data: unknown;
+    held: Held;
     resolvedRects = new Map();
     constructor(
       _input: unknown,
-      project: { scenes: ReadonlyMap<string, unknown>; sceneData: unknown },
+      project: { scenes: ReadonlyMap<string, unknown>; sceneData: unknown; heldScenes: Held },
     ) {
       this.scenes = project.scenes;
       this.data = project.sceneData;
+      this.held = project.heldScenes;
       fakes.plans.push(this);
     }
     setTimeline(): void {}
-    setScenes(scenes: ReadonlyMap<string, unknown>, data: unknown): void {
+    setScenes(scenes: ReadonlyMap<string, unknown>, data: unknown, held: Held): void {
       this.scenes = scenes;
       this.data = data;
+      this.held = held;
     }
     warmScenes(): void {}
     planAt() {
       return { layers: [] };
     }
     async render() {
+      fakes.log.push('a frame drawn');
       return true;
     }
     textLines() {
       return null;
     }
-    dispose(): void {}
+    dispose(): void {
+      fakes.log.push('the parts let go');
+    }
   },
 }));
 vi.mock('../src/export/play-games.ts', () => ({
@@ -78,6 +102,14 @@ vi.mock('../src/render/pack/installed-packs.ts', () => ({
   currentStyles: () => [],
   installedPacks: () => [],
 }));
+vi.mock('../src/render/media/asset-media.ts', () => ({
+  windowAssetMedia: () => ({
+    keepPictures: () => {
+      fakes.log.push('the pictures kept');
+      return () => fakes.log.push('the pictures let go');
+    },
+  }),
+}));
 vi.mock('../src/render/media/media-memory.ts', () => ({ mediaMemory: { reserve: () => {} } }));
 vi.mock('../src/scenes/own-covers.ts', () => ({ withOwnCovers: async (data: unknown) => data }));
 vi.mock('../src/scenes/create-scene-view.ts', () => ({
@@ -89,6 +121,7 @@ vi.mock('../src/scenes/create-scene-view.ts', () => ({
         rank: data.rank,
         destroyed: false,
         layout: () => {},
+        loadPictures: () => fakes.pictures,
         destroy: () => {
           view.destroyed = true;
         },
@@ -100,20 +133,20 @@ vi.mock('../src/scenes/create-scene-view.ts', () => ({
       if (!fakes.hold) finish();
     }),
 }));
-// Each card is one look: its style names the board it ranks the play among.
+// A card's style is its look, and names the board it ranks the play among.
 vi.mock('../src/studio/preview/card-looks.ts', () => ({
-  cardLooks: (timeline: { cards: string[]; own?: object }) =>
+  cardLooks: (timeline: { cards: Card[]; own?: object }) =>
     new Map(
-      timeline.cards.map((style) => [
+      timeline.cards.map(({ style }) => [
         `look-${style}`,
         {
           kind: 'results',
           look: { styleId: style, options: {}, theme: null },
           own: timeline.own ?? {},
+          cards: timeline.cards.filter((card) => card.style === style),
         },
       ]),
     ),
-  cardLookKeys: (timeline: { cards: string[] }) => timeline.cards.map((style) => `look-${style}`),
   failLooks: () => [],
 }));
 vi.mock('@ord/core', async (original) => ({
@@ -123,7 +156,7 @@ vi.mock('@ord/core', async (original) => ({
 }));
 vi.mock('@ord/core/edit', async (original) => ({
   ...(await original<typeof import('@ord/core/edit')>()),
-  cardLookKey: (card: { styleId: string }) => `look-${card.styleId}`,
+  cardLookKey: (card: object) => JSON.stringify(card),
   clipLayers: () => [],
   skinEnvironmentOf: () => ({}),
   skinEnvironmentsOf: () => ({ drawn: [], elementsOnly: [] }),
@@ -134,14 +167,23 @@ const { PreviewRenderer } = await import('../src/studio/preview/preview-renderer
 type Scenes = import('../src/studio/preview/preview-renderer.ts').PreviewScenes;
 type Project = import('../src/studio/preview/preview-renderer.ts').PreviewProject;
 
-/** A project with a card ranked among each of the boards `styles` name. */
+const LINEAGE = {};
+const RESULT = {};
+
+/** A project with a card ranked among each of the boards `styles` name; a clip is named by its style. */
 function projectOf(...styles: string[]): Project {
+  return withCards(Object.fromEntries(styles.map((style) => [style, style])));
+}
+
+/** A project with the cards `cards`: the style of each by its clip's id. */
+function withCards(cards: Record<string, string>, lineage: object = LINEAGE): Project {
   return {
-    timeline: { cards: styles },
+    timeline: { cards: Object.entries(cards).map(([id, style]) => ({ id, style })) },
+    lineage,
     assets: [],
     absent: new Set(),
     offline: new Map(),
-    result: {},
+    result: RESULT,
   } as unknown as Project;
 }
 
@@ -208,6 +250,8 @@ afterEach(() => {
   fakes.plans.length = 0;
   fakes.hold = false;
   fakes.fail = false;
+  fakes.pictures = Promise.resolve();
+  fakes.log.length = 0;
   vi.restoreAllMocks();
 });
 
@@ -335,5 +379,151 @@ describe('the cards of the preview when the scene data is made again', () => {
     expect((club?.view as FakeView | undefined)?.destroyed).toBe(true);
     expect(shown('global')?.destroyed).toBe(false);
     expect(shown('country')?.destroyed).toBe(false);
+  });
+});
+
+describe('the cards of the preview when a card is given another look', () => {
+  const SCENES = scenesOf({});
+  /** What the card clip `id` of style `style` is drawn with now. */
+  const drawn = (id: string, style: string): FakeView | undefined =>
+    shown(style) ?? (fakes.plans.at(-1)?.held.get(id)?.view as FakeView | undefined);
+
+  /** A renderer that draws `project`, with its views made; those asked for after it wait. */
+  async function drawing(project: Project) {
+    const renderer = await rendererOf(project);
+    const draw = async (next: Project): Promise<void> => {
+      renderer.sync(next, SCENES);
+      await renderer.draw(0, how);
+    };
+    await draw(project);
+    await until(() => renderer.scenesPrepared, { what: 'the first views' });
+    fakes.hold = true;
+    const finish = async (style: string): Promise<void> => {
+      fakes.made.findLast((view) => view.style === style)!.finish();
+      await until(() => shown(style) !== undefined, { what: `the view of ${style}` });
+    };
+    return { renderer, draw, finish };
+  }
+
+  it('show the view they had until the new one is made, and make nothing else again', async () => {
+    const { draw, finish } = await drawing(withCards({ a: 'one', b: 'two' }));
+    const [before, other] = [shown('one'), shown('two')];
+    const plans = fakes.plans.length;
+    await draw(withCards({ a: 'red', b: 'two' }));
+    expect(drawn('a', 'red')).toBe(before);
+    // Edited again before the view of the first edit is there.
+    await draw(withCards({ a: 'blue', b: 'two' }));
+    expect(drawn('a', 'blue')).toBe(before);
+    expect(before?.destroyed).toBe(false);
+    await finish('blue');
+    expect(drawn('a', 'blue')?.style).toBe('blue');
+    expect(before?.destroyed).toBe(true);
+    expect(shown('two')).toBe(other);
+    expect(fakes.plans.length).toBe(plans);
+  });
+
+  it('leave the other card of the look they had as it was', async () => {
+    const { draw, finish } = await drawing(withCards({ a: 'one', b: 'one' }));
+    const both = shown('one');
+    await draw(withCards({ a: 'red', b: 'one' }));
+    expect(drawn('a', 'red')).toBe(both);
+    expect(drawn('b', 'one')).toBe(both);
+    await finish('red');
+    expect(shown('one')).toBe(both);
+    expect(both?.destroyed).toBe(false);
+  });
+
+  it('show each the view it had when several are given one look', async () => {
+    const { draw } = await drawing(withCards({ a: 'one', b: 'two' }));
+    const [first, second] = [shown('one'), shown('two')];
+    await draw(withCards({ a: 'red', b: 'red' }));
+    expect(drawn('a', 'red')).toBe(first);
+    expect(drawn('b', 'red')).toBe(second);
+  });
+
+  it('show the view of the look an undo gives back', async () => {
+    const { draw, finish } = await drawing(withCards({ a: 'one' }));
+    await draw(withCards({ a: 'red' }));
+    await finish('red');
+    await draw(withCards({ a: 'one' }));
+    await finish('one');
+    expect(drawn('a', 'one')?.style).toBe('one');
+    expect(fakes.plans.at(-1)?.held.size).toBe(0);
+  });
+
+  it('show a half cut meanwhile as the card it was cut from', async () => {
+    const { draw } = await drawing(withCards({ a: 'one' }));
+    const before = shown('one');
+    await draw(withCards({ a: 'red' }));
+    await draw(withCards({ a: 'red', cut: 'red' }));
+    expect(drawn('cut', 'red')).toBe(before);
+  });
+
+  it('show no view of a card that was deleted, nor of another project', async () => {
+    const { draw } = await drawing(withCards({ a: 'one', b: 'two' }));
+    const gone = shown('one');
+    await draw(withCards({ b: 'red' }));
+    expect(gone?.destroyed).toBe(true);
+    await draw(withCards({ a: 'red', b: 'red' }, {}));
+    expect(drawn('a', 'red')).toBeUndefined();
+    expect(drawn('b', 'red')).toBeUndefined();
+  });
+
+  it('go on showing the values they had with the view they had', async () => {
+    const named = (style: string, name: string): Project => {
+      const project = withCards({});
+      const cards = [{ id: 'a', style, player: { name } }];
+      return { ...project, timeline: { cards } } as unknown as Project;
+    };
+    const { draw } = await drawing(named('one', 'Before'));
+    await draw(named('red', 'After'));
+    expect(fakes.plans.at(-1)?.held.get('a')?.own).toEqual({ player: { name: 'Before' } });
+    // Changed again meanwhile: still what the view shows.
+    await draw(named('blue', 'Later'));
+    expect(fakes.plans.at(-1)?.held.get('a')?.own).toEqual({ player: { name: 'Before' } });
+  });
+
+  it('let go of a view whose pictures cannot be loaded, and go on as they were', async () => {
+    const { draw, renderer } = await drawing(withCards({ a: 'one' }));
+    const before = shown('one');
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    fakes.pictures = Promise.reject(new Error('The pictures cannot be loaded.'));
+    fakes.hold = false;
+    await draw(withCards({ a: 'red' }));
+    await until(() => renderer.scenesPrepared, { what: 'the end of the failed view' });
+    expect(said).toHaveBeenCalledTimes(1);
+    expect((fakes.made.at(-1)!.view as FakeView).destroyed).toBe(true);
+    expect(drawn('a', 'red')).toBe(before);
+  });
+
+  it('show the new view only once its pictures are loaded', async () => {
+    const { draw } = await drawing(withCards({ a: 'one' }));
+    const before = shown('one');
+    let load = (): void => {};
+    fakes.pictures = new Promise((resolve) => {
+      load = resolve;
+    });
+    fakes.hold = false;
+    await draw(withCards({ a: 'red' }));
+    await nextTurn();
+    expect(drawn('a', 'red')).toBe(before);
+    load();
+    await until(() => shown('red') !== undefined, { what: 'the view with its pictures' });
+  });
+});
+
+describe('the pictures of the preview when everything it draws with is made again', () => {
+  it('stay loaded until a frame is drawn with the new parts', async () => {
+    const { project, renderer } = await twoCards();
+    await renderer.draw(1, how);
+    fakes.log.length = 0;
+    renderer.sync({ ...project, result: {} } as Project, scenesOf({ global: 5, country: 2 }));
+    await renderer.draw(2, how);
+    expect(fakes.log).toEqual([
+      'the pictures kept',
+      'the parts let go',
+      'a frame drawn',
+      'the pictures let go',
+    ]);
   });
 });

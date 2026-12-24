@@ -6,7 +6,7 @@
 import type { StyledType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { BeatmapOverrides } from '../styles/beatmap-overrides.ts';
-import type { PlayerOverrides } from '../styles/player-overrides.ts';
+import type { FramedPicture, PlayerOverrides } from '../styles/player-overrides.ts';
 import { hiddenModsOf } from '../scenes/hidden-mods.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
 import type { TopPlays } from '../scenes/top-plays.ts';
@@ -84,6 +84,8 @@ export function styleKey(
  * shows, the rows and the best scores it changed, the mods it hides and its skin (the skin of its mod icons, or the skin and switch it is drawn with). Clips with the same key are drawn by one part. A card's type is
  * its scene's name (`playerCard`...), which no element type shares, so the key of a card never
  * equals an element's. A clip with neither player values nor rows has no part for them in its key.
+ * How the clip's own pictures are framed is not in it: each draw gives that (`ownValuesOf`), so that
+ * dragging a picture in its frame makes nothing again.
  */
 export function lookKey(clip: Readonly<StyledLook>): string {
   const key = styleKey(clip);
@@ -105,12 +107,32 @@ export function lookKey(clip: Readonly<StyledLook>): string {
   return own.length === 0 ? key : `${key.slice(0, -1)},${own.join(',')}]`;
 }
 
-/** An object's fields as a string, in a fixed order. */
+/** The values a clip shows of its own, as each draw of it gives them to what its look is drawn by. */
+export interface OwnValues {
+  readonly player?: Readonly<PlayerOverrides> | undefined;
+  readonly rows?: Readonly<BoardRows> | undefined;
+  readonly topPlays?: Readonly<TopPlays> | undefined;
+}
+
+/** The values `clip` has of its own; undefined for a clip with none. */
+export function ownValuesOf({ player, rows, topPlays }: OwnValues): OwnValues | undefined {
+  if (player === undefined && rows === undefined && topPlays === undefined) return undefined;
+  return { player, rows, topPlays };
+}
+
+/** A value without the framing of its picture, if it is a framed picture. */
+function unframed(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null || !Object.hasOwn(value, 'frame')) return value;
+  const { frame: _, ...picture } = value as FramedPicture;
+  return picture;
+}
+
+/** An object's fields as a string, in a fixed order, its framed pictures without their framing. */
 function pairsKey(fields: Readonly<object>): string {
   return JSON.stringify(
     Object.keys(fields)
       .sort()
-      .map((field) => [field, (fields as Record<string, unknown>)[field]]),
+      .map((field) => [field, unframed((fields as Record<string, unknown>)[field])]),
   );
 }
 

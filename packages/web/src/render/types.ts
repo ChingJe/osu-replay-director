@@ -33,6 +33,7 @@ import type {
 import type {
   ElementLook,
   FailClip,
+  OwnValues,
   Placement,
   PlayfieldClip,
   SkinEnvironment,
@@ -164,13 +165,15 @@ export interface HudState {
   /** The highest combo so far (the `{combo}` of the text the user adds); absent when not known. */
   maxCombo?: number;
   /**
-   * Video ms since the gameplay began: the clock of the pictures the user adds (which frame of
-   * an animation shows). An export gives its program's time, across cuts; absent in the player,
-   * which works it out from the beatmap time (see `elementTime`).
+   * Which frame a moving picture or a video shows, ms: the time its clip gives (`clock` of an
+   * element layer). Absent where no clip is drawn, which works it out from the beatmap time (see
+   * `elementTime`).
    */
   videoTime?: number;
   /** The clip an element is drawn for, which a video keeps its frame by; absent in the player. */
   clipId?: string;
+  /** The own values of the clip an element is drawn for (see `ShownValues`); absent: those it was made with. */
+  own?: OwnValues;
   /**
    * The id of the skin the video draws the play with at the frame's moment (`VideoLook.skinAt`):
    * what the `{skin}` of a text is the name of. Absent where it is not known: the text then
@@ -537,6 +540,8 @@ export type SceneAt = (moment: Moment | null) => SceneShown | null;
 export interface ElementShown {
   /** The key of the clip's look (`lookKey`). */
   readonly look: string;
+  /** The clip's own values (`HudState.own`); absent: none. */
+  readonly own?: OwnValues;
   /** The place of the clip's track (`StackedLook.track`). */
   readonly track: number;
   readonly anchor: Anchor;
@@ -544,12 +549,10 @@ export interface ElementShown {
   readonly opacity: number;
   readonly side?: DissolveSide;
   /**
-   * Where a picture's animation or a video is in its file, ms, as its clip says
-   * (`media.inPoint + (t − clip start) × media.speed`); null for an element that has no file clock. A
-   * clip that does not start with the video plays its file from its own start, not from the
-   * video's.
+   * The time of the moving pictures it shows, ms, as its clip says (`clock` of an element layer):
+   * a clip that does not start with the video plays them from its own start, not from the video's.
    */
-  readonly clock: number | null;
+  readonly clock: number;
 }
 
 /** See `VideoLook.shown`: the clips shown by their ids, back to front. */

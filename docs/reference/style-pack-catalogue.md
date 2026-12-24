@@ -484,7 +484,7 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | `player.cover` | `image` | - | `online` | The picture on top of the player’s profile (their own cover, or the preset they chose); no value without the osu! API, or when it could not be had. |
 | `player.badgeImages` | `list` | - | `online` | The pictures of the player’s badges, the first eight in the website’s order, one item each; badges whose picture could not be had are left out. `player.badges` counts all of them. |
 | `play.modBadges` | `list` | - | - | The mods of the play as a card writes them, one item each: Classic left out, and `NM` for a play without mods (unless the clip hides `NM`). Unlike `play.modList`, empty only when the clip hides every mod of the play. |
-| `player.monthlyPlays` | `list` | - | `online` | The player’s plays per month, oldest first; empty for fewer than two months. |
+| `player.monthlyPlays` | `list` | - | `online` | The player’s plays per month, oldest first: every month from the first with a count to the last, 0 for one without; empty for fewer than two months. |
 | `player.monthlyPlays.ticks` | `list` | - | `online` | The ticks of the axis of `player.monthlyPlays`, from the bottom. |
 | `player.monthlyPlays.years` | `list` | - | `online` | The years the axis of `player.monthlyPlays` writes under it, each at its January. |
 | `player.monthlyPlays.span` | `text` | - | `online` | The years `player.monthlyPlays` covers. |

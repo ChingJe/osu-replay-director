@@ -1,37 +1,37 @@
-/**
- * The months the Player section's plays-per-month grid shows, and what each is called: pure
- * arithmetic on `YYYY-MM`, so that a player the website has few months for (or none) still gets a
- * grid of twelve to type into.
- */
+/** The year the plays-per-month grid of the Player section shows, and its twelve months. */
 
 import type { MonthCount } from '@ord/core';
 
-/** The number of the month `YYYY-MM` counted from year 0: months are whole numbers to step by. */
-function monthIndex(month: string): number {
-  const [year, number] = month.split('-').map(Number);
-  return year! * 12 + (number! - 1);
-}
+/** The first year osu! has plays of. */
+const FIRST_YEAR = 2007;
 
-/** `YYYY-MM` of the month number `index` (see `monthIndex`). */
-function monthOfIndex(index: number): string {
-  return `${String(Math.floor(index / 12)).padStart(4, '0')}-${String((index % 12) + 1).padStart(2, '0')}`;
+const yearOf = (month: string): number => Number(month.slice(0, 4));
+
+/** The months of `year`, `YYYY-MM`, January first. */
+export function monthsOfYear(year: number): string[] {
+  return Array.from(
+    { length: 12 },
+    (_, index) => `${String(year).padStart(4, '0')}-${String(index + 1).padStart(2, '0')}`,
+  );
 }
 
 /**
- * The twelve months the grid shows: the newest of the list, with earlier calendar months before
- * them when it is shorter (a player the website has no months for gets the twelve ending with the
- * month of the play).
+ * The years the grid can show, and the one it starts on: that of the newest month `shown` (oldest
+ * first) has, or of the play (`playedAt`, null: not known) when it has none. Every month of `shown`
+ * is within them. `now`: ms since 1970.
  */
-export function gridMonths(shown: readonly MonthCount[], playedAt: number | null): string[] {
-  const months = shown.slice(-12).map((entry) => entry.month);
-  const played = new Date(playedAt ?? Date.now());
-  let first =
-    months.length > 0 ? monthIndex(months[0]!) : played.getFullYear() * 12 + played.getMonth() + 1;
-  while (months.length < 12) {
-    first -= 1;
-    months.unshift(monthOfIndex(first));
-  }
-  return months;
+export function gridYears(
+  shown: readonly MonthCount[],
+  playedAt: number | null,
+  now: number,
+): { first: number; last: number; start: number } {
+  const today = new Date(now).getFullYear();
+  const [oldest, newest] = [shown[0], shown.at(-1)];
+  const first = Math.min(FIRST_YEAR, oldest === undefined ? FIRST_YEAR : yearOf(oldest.month));
+  const last = Math.max(today, newest === undefined ? today : yearOf(newest.month));
+  const wanted =
+    newest === undefined ? new Date(playedAt ?? now).getFullYear() : yearOf(newest.month);
+  return { first, last, start: Math.min(last, Math.max(first, wanted)) };
 }
 
 const MONTH_NAMES = [
@@ -49,8 +49,39 @@ const MONTH_NAMES = [
   'Dec',
 ];
 
-/** `Mar 24` for `2024-03`. */
-export function monthLabel(month: string): string {
-  const [year, number] = month.split('-');
-  return `${MONTH_NAMES[Number(number) - 1] ?? ''} ${year!.slice(2)}`;
+/** `Mar` for `2024-03`. */
+export function monthName(month: string): string {
+  return MONTH_NAMES[Number(month.slice(5)) - 1] ?? '';
+}
+
+/** The year the grid was turned to, for as long as the same clips stay selected. */
+export class ShownYear {
+  private clips = '';
+  private year: number | null = null;
+  private readonly changed: () => void;
+
+  constructor(changed: () => void) {
+    this.changed = changed;
+  }
+
+  /** The year for the selection `clips`; null: the one the grid starts on. Another selection forgets it. */
+  yearFor(clips: readonly string[]): number | null {
+    const key = clips.join(',');
+    if (key !== this.clips) {
+      this.clips = key;
+      this.year = null;
+    }
+    return this.year;
+  }
+
+  /** Stays on `year`, whatever the newest month becomes. */
+  keep(year: number): void {
+    this.year = year;
+  }
+
+  /** Turns the grid to `year`. */
+  show(year: number): void {
+    this.year = year;
+    this.changed();
+  }
 }

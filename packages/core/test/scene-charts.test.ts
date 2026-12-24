@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   agoText,
+  everyMonth,
   judgementItems,
   judgementTotal,
   monthlyPlays,
@@ -145,6 +146,24 @@ describe('the axis of the plays per month', () => {
     expect(shortNumber(800)).toBe('800');
     expect(shortNumber(1000)).toBe('1k');
     expect(shortNumber(2500)).toBe('2.5k');
+  });
+});
+
+describe('every month of a chart', () => {
+  const list = (...months: [string, number][]) =>
+    months.map(([month, count]) => ({ month, count }));
+
+  it('is there from the first with a count to the last, 0 for those without', () => {
+    expect(everyMonth(list(['2023-11', 5], ['2024-02', 7]), 600)).toEqual(
+      list(['2023-11', 5], ['2023-12', 0], ['2024-01', 0], ['2024-02', 7]),
+    );
+    expect(everyMonth([], 600)).toEqual([]);
+    expect(everyMonth(list(['2024-02', 7]), 600)).toEqual(list(['2024-02', 7]));
+  });
+
+  it('is one of the newest, of more than the chart has room for', () => {
+    const months = everyMonth(list(['1990-01', 5], ['2024-02', 7]), 3);
+    expect(months).toEqual(list(['2023-12', 0], ['2024-01', 0], ['2024-02', 7]));
   });
 });
 

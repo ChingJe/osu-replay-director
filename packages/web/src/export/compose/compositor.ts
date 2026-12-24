@@ -43,7 +43,7 @@ import { StoryboardViews } from './storyboard-views.ts';
 import type { StoryboardSource } from '../../render/storyboard/storyboard-source.ts';
 import { createFailureEffect } from '../../scenes/failure-effect.ts';
 import type { FailureEffect } from '../../scenes/failure-effect.ts';
-import type { SceneView } from '../../scenes/scene-view.ts';
+import type { HeldScenes, SceneView } from '../../scenes/scene-view.ts';
 import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers, ShownElement } from '../../render/hud/element-layers.ts';
 import type { PlayGames } from '../play-games.ts';
@@ -82,6 +82,7 @@ export interface CompositorInput {
   readonly makeShot: (index: number) => Shot;
   /** The cards' views by look (`lookKey`; none without scene data). */
   readonly scenes: ReadonlyMap<string, SceneView>;
+  readonly heldScenes?: HeldScenes | undefined;
   /** What the failure effect reads; null without it (a failure shows the play only). */
   readonly sceneData: SceneData | null;
   /** The beatmap's storyboard; null when it has none. */
@@ -174,12 +175,16 @@ export class Compositor {
    * effect made from other data is made again from the new data when next drawn. Nothing the
    * playbacks go on from changes.
    */
-  setScenes(scenes: ReadonlyMap<string, SceneView>, sceneData: SceneData | null): void {
+  setScenes(
+    scenes: ReadonlyMap<string, SceneView>,
+    sceneData: SceneData | null,
+    heldScenes?: HeldScenes,
+  ): void {
     if (sceneData !== this.input.sceneData) {
       for (const { effect } of this.effects.values()) effect.destroy();
       this.effects.clear();
     }
-    this.input = { ...this.input, scenes, sceneData };
+    this.input = { ...this.input, scenes, heldScenes, sceneData };
   }
 
   /** How many playbacks the compositor made so far (see `ShotPool.size`). */
@@ -547,13 +552,20 @@ export class Compositor {
     canvas: Canvas,
   ): void {
     this.ensureBase(target, canvas);
-    const view = this.input.scenes.get(layer.look);
+    const { scenes, heldScenes } = this.input;
+    const own = scenes.get(layer.look);
+    const held = own === undefined ? heldScenes?.get(layer.clipId) : undefined;
+    const view = own ?? held?.view;
     const { data, placement, finalTag = false } = layer;
     // From the last judgement on the card tells the result itself, as the game recorded it.
     const decided = data === undefined || playIsDecided(this.input.facts, data.time);
     const live = decided ? null : this.hudOf(data, time);
     if (view === undefined || (!decided && live === null)) return;
-    view.update(layer.sceneTime, layer.sceneDuration, { live, finalTag });
+    view.update(layer.sceneTime, layer.sceneDuration, {
+      live,
+      finalTag,
+      own: held === undefined ? layer.own : held.own,
+    });
     const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
     const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
     this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
@@ -727,6 +739,7 @@ export class Compositor {
         data.beatmapTime,
         layer.clock,
         layer.clipId,
+        layer.own,
       );
     const shown = show();
     // The part is shared: what a text drew is kept with the clip that made it, for the monitor.

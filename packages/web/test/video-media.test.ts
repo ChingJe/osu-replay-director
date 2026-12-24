@@ -493,9 +493,8 @@ describe('the video element', () => {
     );
     // The time line shows the clip with a file clock at 130 ms (the frame 3), while the video
     // itself is at 5000 ms.
-    let fileClock: number | null = 130;
     const base = videoLook([clip], { media });
-    const shownWith = (clock: number | null) => {
+    const shownWith = (clock: number) => {
       const [entry] = base.shown!(0)!;
       return new Map([[entry![0], { ...entry![1], clock }]]);
     };
@@ -503,7 +502,7 @@ describe('the video element', () => {
       NO_TEXTURES,
       defaultSkinIni(),
       { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
-      { ...base, shown: () => shownWith(fileClock) },
+      { ...base, shown: () => shownWith(130) },
     );
     const release = await media.load([{ sha256: HASH, type: 'mp4', name: 'clip.mp4' }]);
     hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
@@ -516,10 +515,6 @@ describe('the video element', () => {
     await media.prepare(needs(HASH, [130, 5000]));
     hud.update({ ...STATE, videoTime: 5000 }, 0);
     expect(label(found[0]!.texture)).toBe('frame 3');
-    // An element whose clip has no file clock follows the video's time.
-    fileClock = null;
-    hud.update({ ...STATE, videoTime: 5000 }, 16);
-    expect(label(found[0]!.texture)).toBe('frame 11');
     hud.destroy();
     release();
   });

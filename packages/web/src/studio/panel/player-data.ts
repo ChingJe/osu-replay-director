@@ -73,7 +73,7 @@ const TIPS: Readonly<Partial<Record<PlayerField, string>>> = {
   cover: 'The picture across the top of the card, under its frame.',
   badges:
     'The badges the card shows: leave one of the website’s off, or add a picture of your own.',
-  monthly: 'The plays of each of the newest twelve months.',
+  monthly: 'The curve is drawn from two months on.',
   ppGain:
     'Worked out from the top plays this clip shows and the pp of this play. Typed here, it is the pp gain this clip shows.',
   place:

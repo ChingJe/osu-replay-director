@@ -411,8 +411,16 @@ describe('a value outside its limits', () => {
     expect(top({ date: '2020-01-01' })).toContain('s:1.date');
     expect(top({ date: DATE + 0.5 })).toContain('s:1.date');
     expect(
-      top({ cover: { asset: { sha256: PICTURE, type: 'gif', name: 'x.gif' }, frame: OWN.frame } }),
+      top({ cover: { asset: { sha256: PICTURE, type: 'mp4', name: 'x.mp4' }, frame: OWN.frame } }),
     ).toContain('Not a valid value');
+    const moving = {
+      asset: { sha256: PICTURE, type: 'gif' as const, name: 'x.gif' },
+      frame: OWN.frame,
+    };
+    ok(scenario(), {
+      op: 'setTopPlays',
+      changes: [{ clip: 'c', row: 's:1', set: { cover: moving } }],
+    });
     // The ends of each range are inside it.
     const kept = ok(scenario(), {
       op: 'setTopPlays',

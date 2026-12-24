@@ -116,11 +116,11 @@ export function added(
   return { id, look: { ...look, key: `${plain}@0`, look: plain, track: 0 }, rect };
 }
 
-/** The look of a video whose time line has `clips` on at every time, each in its own box. */
+/** The look of a video whose time line has `clips` on from its start to its end, each in its own box. */
 export function videoLook(clips: readonly Added[], extra: Partial<VideoLook> = {}): VideoLook {
   return {
     looks: clips.map((clip) => clip.look),
-    shown: () =>
+    shown: (at) =>
       new Map(
         clips.map((clip) => [
           clip.id,
@@ -129,7 +129,7 @@ export function videoLook(clips: readonly Added[], extra: Partial<VideoLook> = {
             track: clip.look.track,
             anchor: 'auto' as const,
             opacity: 1,
-            clock: null,
+            clock: at ?? 0,
             placement: {
               rect: clip.rect,
               position: [0, 0] as [number, number],

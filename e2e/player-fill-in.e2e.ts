@@ -4,13 +4,10 @@
 // nor the rows overflow the narrowest inspector. On a replay whose own player has badges and months
 // on a made-up website: a player who has none leaves the card none, and the list stays open under
 // presses elsewhere until something else is selected or the studio is left.
-import { createHash } from 'node:crypto';
-import { mkdir, writeFile } from 'node:fs/promises';
-import path from 'node:path';
-import type { OsuUser } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
+import { cacheAnswer, cachePicture, inventedUser as user } from './api-cache.ts';
 import { fakeImageHost, fakeOnlineAnswers, onlineAsks } from './fake-online.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -20,7 +17,7 @@ import { waitForPlayback } from './player.ts';
 import { clickClip, openAutoStudio, openSyntheticReplayStudio } from './studio-elements.ts';
 import { setInspectorWidth } from './theme-section.ts';
 import { selectClipAndShow } from './timeline-parts.ts';
-import { calendarNow, untilValue } from './timing.ts';
+import { untilValue } from './timing.ts';
 
 /** The smallest width the inspector can be dragged to. */
 const NARROWEST = 248;
@@ -36,53 +33,14 @@ const BADGE = 'https://assets.ppy.sh/profile-badges/invented.png';
 let launched: LaunchedApp;
 let page: Page;
 
-const sha256 = (data: string | Uint8Array): string =>
-  createHash('sha256').update(data).digest('hex');
-
-function user(userId: number, username: string, patch: Partial<OsuUser> = {}): OsuUser {
-  return {
-    userId,
-    username,
-    countryCode: 'NO',
-    avatarUrl: null,
-    globalRank: 1234,
-    countryRank: 56,
-    pp: 4321,
-    accuracy: 0.9876,
-    playCount: 12_345,
-    playTimeSeconds: 678 * 3600,
-    level: 100.5,
-    badges: 0,
-    badgeList: [],
-    coverUrl: null,
-    countryName: 'Norway',
-    monthlyPlayCounts: [],
-    fetchedAt: 0,
-    ...patch,
-  };
-}
-
-const apiCache = (): string => path.join(launched.tempDir, 'cache', 'osu-api');
-
 /** Writes the answer `key` into the API cache, as a look-up `age` ms ago would have. */
-async function entry(key: string, value: unknown, age: number): Promise<void> {
-  const storedAt = calendarNow() - age;
-  await mkdir(apiCache(), { recursive: true });
-  await writeFile(
-    path.join(apiCache(), sha256(key)),
-    JSON.stringify({ version: 1, key, storedAt, value }),
-  );
-}
+const entry = (key: string, value: unknown, age: number): Promise<void> =>
+  cacheAnswer(launched, key, value, age);
 
 /** Writes what earlier look-ups would have left in the API cache. */
 async function keepEarlierLookUps(): Promise<void> {
-  const cache = apiCache();
-  await mkdir(path.join(cache, 'pictures'), { recursive: true });
-  const picture = async (url: string, colour: [number, number, number, number]): Promise<void> => {
-    const bytes = solidPng(64, 64, colour);
-    await writeFile(path.join(cache, 'pictures', `${sha256(bytes)}.png`), bytes);
-    await entry(`picture:${url}`, { sha256: sha256(bytes), type: 'png' }, DAY);
-  };
+  const picture = (url: string, colour: [number, number, number, number]): Promise<void> =>
+    cachePicture(launched, url, solidPng(64, 64, colour), 'png', DAY);
   await picture(AVATAR, [255, 0, 255, 255]);
   await picture(COVER, [0, 160, 160, 255]);
   await picture(BADGE, [255, 200, 0, 255]);
