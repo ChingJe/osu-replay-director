@@ -11,7 +11,7 @@ replays, beatmaps, skins and the videos you make are never uploaded.
 
 | What                                                                                                                                                  | Where                                                                          |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Imported beatmaps, skins and replays, projects, media you added, layout presets, the settings that follow the library                                 | The **library folder**                                                         |
+| Imported beatmaps, skins and replays, projects, media you added, layout presets, the settings that follow the library, website data kept in projects  | The **library folder**                                                         |
 | What can be made again: the index of your osu! installations, osu! API answers and profile pictures, computed pp and star ratings, unfinished exports | The **cache folder**                                                           |
 | The settings of this computer, and the application's log                                                                                              | The **settings folder**                                                        |
 | Exported videos and thumbnails                                                                                                                        | The folder you chose (by default, `osu-replay-director` in your Videos folder) |
@@ -40,6 +40,18 @@ The cache can be deleted at any time. **Settings → Library** has two rows for 
   back. Other files in the default folder stay as they are; only something there whose name the
   library needs, such as a `songs` folder, has to be moved or renamed first, and the message says
   which.
+
+### Website data kept in a project
+
+**Keep as it is**, under **Website data** in the studio's **Project** panel, saves what the video shows
+from the osu! website: the leaderboards, player and beatmap data, with the names, scores and avatars
+of other players. The data is saved in the project and its pictures in the library folder, and
+**Clear API cache** leaves both.
+
+A project file (`.ordproject`) you export can carry them to whoever you give it to. To leave them
+out, untick **Website data** in the export dialog: the file then has none of the data and none of its
+pictures. Names and scores you typed or filled in yourself go with the file either way, and a project
+file with a replay names who played it.
 
 ### Removing the app and its data
 
