@@ -6,7 +6,6 @@
 import type { GameplayLook } from '../export/job.ts';
 import { sameData } from '../same-data.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import { hashOf } from '../style-packs/run/text-functions.ts';
 
 export type MadeChanges = Readonly<Record<string, string | readonly string[]>>;
 
@@ -105,10 +104,20 @@ function canonical(value: unknown): string {
   return `{${fields.join(',')}}`;
 }
 
+/** 32-bit FNV-1a of the UTF-16 code units, in hex. */
+function fnv1a(text: string): string {
+  let hash = 0x811c9dc5;
+  for (let at = 0; at < text.length; at++) {
+    hash = Math.imul(hash ^ text.charCodeAt(at), 0x01000193);
+  }
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+// Never change this, `canonical` included: project files keep digests without their content, so
+// a stored one cannot be converted.
 export function digestOf(content: unknown): string {
   const text = canonical(content);
-  const hex = (of: string): string => hashOf(of).toString(16).padStart(8, '0');
-  return hex(text) + hex(`#${text}`);
+  return fnv1a(text) + fnv1a(`#${text}`);
 }
 
 export function madeMemory(made: MadeChanges | null | undefined): MadeMemory {
