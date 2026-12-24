@@ -14,11 +14,12 @@ import {
 } from '../../../test-support/website-application.ts';
 import type { ClientSetup } from '../../../test-support/website-application.ts';
 import { until } from '../../../test-support/timing.ts';
+import { previewJobOnline, replayOnline } from '../src/export/play-online.ts';
 import { WebsiteStatus } from '../src/project/website-status.ts';
 import { WebsiteKeep } from '../src/studio/control/website-keep.ts';
 import { clipBoards } from './clip-boards.ts';
 import { loadProject, newState } from './project-fixtures.ts';
-import { ROUTES, openPlay, serve } from './website-play.ts';
+import { MD5, ROUTES, TARGET, exportPlay, openPlay, serve } from './website-play.ts';
 
 vi.mock('../src/page-log.ts', () => ({ logToApp: () => {} }));
 
@@ -137,6 +138,43 @@ describe('Keep as it is', () => {
     }
   });
 
+  it('is what every export has, without credentials or cache, asking nothing for any board order', async () => {
+    const website = (await kept()).state.committed.website!;
+    await app.client.disconnect();
+    await app.cache.clear();
+    const before = requests();
+    sent.length = 0;
+    const opened = await studio(website);
+    const sorted: BoardQuery = { ...DEFAULT_BOARD_QUERY, order: 'score', size: 50 };
+    await opened.feed.ensure(clipBoards([sorted]));
+    const dialog = await previewJobOnline(opened.feed, {
+      waiting: () => {},
+      open: () => true,
+      timeline: opened.state.timeline,
+      cardPlaces: () => opened.feed.cardPlaces,
+    });
+    if (typeof dialog === 'string') throw new Error(dialog);
+    const beatmap = { setId: TARGET.setId, md5: MD5 };
+    const line = await replayOnline(
+      'imported:r1',
+      beatmap,
+      opened.state.timeline,
+      exportPlay(),
+      website,
+    );
+    for (const { online } of [dialog, line]) {
+      expect(online.beatmap).toEqual(website.beatmap!.value);
+      expect(online.player).toEqual(website.player!.value);
+      expect(online.topPlays).toEqual(website.topPlays!.value);
+      expect(online.boards[0]!.scores).not.toHaveLength(0);
+      expect(online.avatars.length).toBeGreaterThan(0);
+    }
+    expect(line.online.boards).toEqual(dialog.online.boards);
+    expect(requests()).toBe(before);
+    const asked = /^osuApi\.(beatmap|leaderboard|user|userBest|pictures)$/;
+    expect(sent.filter((channel) => asked.test(channel))).toEqual([]);
+  });
+
   it('adds a board asked for later, once, as no step of the history', async () => {
     const opened = await kept();
     const { state, feed } = opened;
@@ -212,6 +250,36 @@ describe('Update now', () => {
     await idle(opened);
     expect(state.committed.website).toBeUndefined();
     expect(toast).not.toHaveBeenCalled();
+  });
+
+  it.each(['keeps the same data', 'follows the website'])(
+    'writes nothing into another version, one that %s, opened meanwhile',
+    async (which) => {
+      const opened = await kept();
+      const { state, keeper } = opened;
+      const old = state.committed.website!;
+      const project = loadProject('k', builtinSceneLooks());
+      const other = which === 'keeps the same data' ? { ...project, website: old } : project;
+      changeBoard();
+      keeper.update();
+      state.reset(other);
+      await idle(opened);
+      expect(state.committed).toBe(other);
+      expect(toast).toHaveBeenCalledExactlyOnceWith(
+        'The website data was not applied: another version was opened.',
+        'warning',
+      );
+    },
+  );
+
+  it('keeps nothing into another version opened while it was keeping', async () => {
+    const opened = await studio();
+    const { state, keeper } = opened;
+    const other = loadProject('k', builtinSceneLooks());
+    keeper.setKeep(true);
+    state.reset(other);
+    await idle(opened);
+    expect(state.committed.website).toBeUndefined();
   });
 
   it('writes nothing once the studio is closed', async () => {
