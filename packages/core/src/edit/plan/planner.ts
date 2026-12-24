@@ -6,6 +6,7 @@
  */
 
 import type { FramePlan, PlanInput } from '../frame-plan.ts';
+import { finalFromOf } from '../replay.ts';
 import { advanceAt, advanceTemplate } from './advance.ts';
 import type { AdvanceTemplate, FrameAdvance } from './advance.ts';
 import { planOfSelection } from './build.ts';
@@ -33,7 +34,12 @@ export class FrameChoice {
 
   /** What going through the frame needs of the replay. */
   get template(): AdvanceTemplate {
-    this.#template ??= advanceTemplate(this.#input.timeline, this.picks);
+    const { timeline, facts } = this.#input;
+    this.#template ??= advanceTemplate(
+      timeline,
+      this.picks,
+      finalFromOf(facts, timeline.playExtent),
+    );
     return this.#template;
   }
 

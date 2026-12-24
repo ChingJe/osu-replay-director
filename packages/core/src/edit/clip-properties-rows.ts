@@ -347,7 +347,7 @@ function replayProperties(): ClipProperty[] {
       owners: SOURCE_OWNERS,
       applies: (clip) => readsReplay(clip),
       samples: (clip) =>
-        [12_340, 23_450].filter((ms) => !readsReplay(clip) || ms !== replayInPoint(clip)),
+        [1_230, 2_340].filter((ms) => !readsReplay(clip) || ms !== replayInPoint(clip)),
       edit: (target, value) => edit(target.clip.id, { startsAt: value as number }),
     },
     {

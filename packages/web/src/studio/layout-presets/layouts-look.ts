@@ -6,8 +6,7 @@
  * tab's header shows.
  */
 
-import { builtinLayoutPresetById, layoutPresetChanges } from '@ord/core';
-import { DEFAULT_PLAYFIELD_SEED, newPlayfieldSeed, timelineStructure } from '@ord/core/edit';
+import { builtinLayoutPresetById } from '@ord/core';
 import type {
   LayoutPresetChange,
   LayoutPresetParts,
@@ -18,19 +17,12 @@ import type {
 import type { PresetFitter } from '../../layout-presets/fit-preset.ts';
 import { layoutPresetIdOf } from '../../layout-presets/layout-preset-library.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
-import {
-  currentParts,
-  partsAsApplied,
-  rulesBaseOf,
-  shortenedCards,
-} from '../../layout-presets/layout-preset-look.ts';
-import type { RulesReading } from '../../layout-presets/layout-preset-look.ts';
-import { savedSkinFallback } from '../../layout-presets/saved-skin-fallback.ts';
-import { UNNAMED_SKIN, nameSkinsAsSaved } from '../../layout-presets/unnamed-skins.ts';
+import { rulesBaseOf, shortenedCards } from '../../layout-presets/layout-preset-look.ts';
+import { lookChanges, nowPartsOf } from '../../layout-presets/look-changes.ts';
+import type { ComparedLookSource } from '../../layout-presets/look-changes.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { ShapedParts } from '../../project/look-fit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { absentSkin } from '../../skin/absent-skins.ts';
 
 /** What the look is read from. */
 export interface LayoutsLookSource {
@@ -63,42 +55,30 @@ export class LayoutsLook {
     this.source = source;
   }
 
-  /**
-   * The parts of the look as it is now; the time line rules are read back against the layout
-   * preset the project is made with (see `rulesBaseOf`). A skin that is away and has no name that
-   * is known keeps the one `saved`, what the parts are saved over or compared with, has there.
-   */
+  /** See `nowPartsOf`. */
   nowParts(saved: LayoutPresetParts | null = null): LayoutPresetParts {
-    const { project } = this.source.state;
-    const prefs = this.source.prefs();
-    const { frameMs } = this.source.state.editContext();
-    // A layout preset keeps one skin and look: the first playfield clip's (the same clip the
-    // gameplay switches are saved from).
-    const { skinId } = newPlayfieldSeed(project.timeline, DEFAULT_PLAYFIELD_SEED).look;
-    const nameOf = (id: string): string | null =>
-      this.source.skins().find((entry) => entry.id === id)?.name ??
-      (absentSkin(id)?.state === 'away' ? UNNAMED_SKIN : null);
-    const parts = currentParts({
-      project,
-      prefs,
-      skinName: nameOf(skinId),
-      skinNameOf: nameOf,
-      rules: this.rulesReading(),
-      frameMs,
-    });
-    nameSkinsAsSaved(parts, saved);
-    return parts;
+    return nowPartsOf(this.compared(), saved);
   }
 
   shortenedCards(): SceneKind[] {
-    return shortenedCards({ project: this.source.state.project, rules: this.rulesReading() });
+    const { project } = this.source.state;
+    return shortenedCards({
+      project,
+      rules: {
+        base: rulesBaseOf(project, this.source.layoutPresets, this.source.prefs()),
+        failed: this.source.state.editContext().facts.play.failTime !== null,
+      },
+    });
   }
 
-  private rulesReading(): RulesReading {
-    const { project } = this.source.state;
+  private compared(): ComparedLookSource {
+    const { state, layoutPresets } = this.source;
     return {
-      base: rulesBaseOf(project, this.source.layoutPresets, this.source.prefs()),
-      failed: this.source.state.editContext().facts.play.failTime !== null,
+      project: state.project,
+      prefs: this.source.prefs(),
+      skins: this.source.skins(),
+      context: state.editContext(),
+      layoutPresets,
     };
   }
 
@@ -127,18 +107,7 @@ export class LayoutsLook {
       if (fitted === null || this.prepared.get(parts) !== skins) void this.prepare(preset);
       return [];
     }
-    const saved = fitted.parts;
-    const changes = layoutPresetChanges(
-      partsAsApplied(saved, this.source.prefs()),
-      this.nowParts(saved),
-      {
-        structure: timelineStructure(project.timeline),
-        frameMs: this.source.state.editContext().frameMs,
-        timeline: project.timeline,
-        skinFallback: savedSkinFallback(saved, project.timeline, skins),
-        styles: this.source.state.editContext().styles,
-      },
-    );
+    const changes = lookChanges(fitted.parts, this.compared());
     this.lastChanges = { project, parts, skins, prefs, changes };
     return changes;
   }

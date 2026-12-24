@@ -26,6 +26,10 @@ export function quickClient(): ClientSetup {
       set: async (kind: string, key: string, value: unknown) => {
         entries.set(`${kind}:${key}`, { value: structuredClone(value), storedAt: now() });
       },
+      // Real disk work here would take real time, which a test's faked time runs on past.
+      remove: async (kind: string, key: string) => {
+        entries.delete(`${kind}:${key}`);
+      },
     });
   return setupClient('', { cache, clock: new TimerClock() });
 }

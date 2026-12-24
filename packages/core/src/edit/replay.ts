@@ -8,6 +8,7 @@
 
 import type { EditTimeline, ElementClip, PlayfieldClip, SceneClip } from './edit-timeline.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
+import type { PlayFacts } from './play-facts.ts';
 
 /** A clip that reads the replay. */
 export type ReplayClip =
@@ -41,6 +42,27 @@ export function replayTime(
   range: Readonly<ReplayRange>,
 ): number {
   return Math.min(range.end, Math.max(range.start, inPoint + (t - start) * clockRate));
+}
+
+/** From which beatmap time the replay shows the final result: the last judgement, the end at latest. */
+export function finalFromOf(
+  facts: Readonly<Pick<PlayFacts, 'decidedAt'>>,
+  range: Readonly<ReplayRange>,
+): number {
+  return Math.min(facts.decidedAt ?? range.end, range.end);
+}
+
+/**
+ * Whether `clip` needs a playback of the replay. A results card that starts reading where the
+ * result is final already (`finalFrom`, beatmap ms) is drawn as the result, also before its start
+ * in a transition, and needs none.
+ */
+export function needsPlayback(
+  clip: Readonly<{ kind: string }>,
+  finalFrom: number,
+): clip is ReplayClip {
+  if (!readsReplay(clip)) return false;
+  return clip.kind !== 'scene' || replayInPoint(clip) < finalFrom - TIME_EPSILON;
 }
 
 /** The replay in-point of `clip`: a playfield's, or what an element or a results card reads from. */
@@ -100,4 +122,26 @@ export function playMomentAt(timeline: Readonly<EditTimeline>, t: number): numbe
     }
   }
   return last === null ? null : last.outPoint;
+}
+
+/** The beatmap time `clip` would start at in step with the play. */
+export function stepWithPlay(
+  timeline: Readonly<EditTimeline>,
+  clip: Readonly<{ start: number }>,
+): number {
+  const { start } = timeline.playExtent;
+  return Math.max(start, playMomentAt(timeline, clip.start) ?? start);
+}
+
+/**
+ * `replay` for every results card of `timeline` that shows the result, so that it reads the replay
+ * in step with the play: what a card made new does.
+ */
+export function followPlayOnResults(timeline: EditTimeline): void {
+  for (const track of timeline.video) {
+    for (const clip of track.clips) {
+      if (clip.kind !== 'scene' || clip.scene !== 'results' || clip.replay !== undefined) continue;
+      clip.replay = { inPoint: stepWithPlay(timeline, clip) };
+    }
+  }
 }

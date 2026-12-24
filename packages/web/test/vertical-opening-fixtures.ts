@@ -7,9 +7,9 @@ import {
   editTimelineProblem,
   playfieldClipsOf,
   replayClipOrigin,
-  readsReplay,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, SceneClip, TimelineEdit, VideoClip } from '@ord/core/edit';
+import { needsPlayback } from '../../core/src/edit/replay.ts';
 import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
 import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
@@ -64,6 +64,7 @@ export async function vertical(was: StudioProject, facts: PlayFacts, name = 'Arc
       fitter,
       listSkins: async () => [],
       prefs: () => DEFAULT_PREFS,
+      read: async () => null,
       context: () => editContext(facts),
     },
     preset?.id.replace(/-vertical$/, '') ?? null,
@@ -124,7 +125,8 @@ export function edited(
 function expectInStep(timeline: EditTimeline): void {
   const [play] = playfieldClipsOf(timeline);
   const origin = replayClipOrigin(play!, timeline.clockRate);
-  const readers = clipsOf(timeline).filter(readsReplay);
+  // A card put after a failed play shows the final result and reads nothing.
+  const readers = clipsOf(timeline).filter((clip) => needsPlayback(clip, timeline.playExtent.end));
   expect(readers.length).toBeGreaterThan(1);
   for (const clip of readers) {
     expect(replayClipOrigin(clip, timeline.clockRate), clip.id).toBeCloseTo(origin, 2);

@@ -363,9 +363,14 @@ describe('the frame plan and the checks', () => {
       ...plain,
       data: { kind: 'replay', time: play.time, session: play.session },
     });
-    // Past the end of the replay it holds the last state.
+    // Over the end of the replay it holds the last state.
+    const held = ok(project([results('r', 56_000)]), set(replay, 'r'), CONTEXT).timeline;
+    expect(card(held).replay).toEqual({ inPoint: 54_000 });
+    expect(layerOf(held, 'r', 60_900)).toMatchObject({ data: { time: 58_900 } });
+    // Put after the play it starts on the final result, and reads no playback for it.
     const late = ok(project([results('r', 62_000)]), set(replay, 'r'), CONTEXT).timeline;
-    expect(layerOf(late, 'r', 66_000)).toMatchObject({ data: { time: 61_000 } });
+    expect(card(late).replay).toEqual({ inPoint: 60_000 });
+    expect(layerOf(late, 'r', 66_000)).not.toHaveProperty('data');
   });
 
   it('counts a card out of step among the plays at once', () => {

@@ -243,6 +243,22 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     expect(render.errors).toEqual([]);
   });
 
+  it('draws a new results card, which shows the replay, as one that shows the result', async () => {
+    const shows = structuredClone(base);
+    shows.video.motionBlur = { enabled: true, frames: 4, shutter: 1 };
+    const without = structuredClone(shows);
+    const card = without.timeline.video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'scene' && clip.scene === 'results');
+    if (card?.kind !== 'scene' || card.replay === undefined)
+      throw new Error('The new results card shows no replay');
+    delete card.replay;
+    const replayed = await runExport(page, named(shows, 'card-replay'));
+    const result = await runExport(page, named(without, 'card-result'));
+    expect(await drawnFrameHashes(page, replayed)).toEqual(await drawnFrameHashes(page, result));
+    expect(render.errors).toEqual([]);
+  });
+
   it('exports a missing picture as a placeholder, in silence, with a warning', async () => {
     const sha256 = 'f'.repeat(64);
     const job = withElementClips(base, [

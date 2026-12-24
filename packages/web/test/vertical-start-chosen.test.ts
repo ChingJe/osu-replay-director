@@ -650,7 +650,8 @@ describe('a built-in layout preset', () => {
       expect(notice).toBeNull();
       expect(offered.map((start) => start.name)).toEqual([name, 'Shrink this layout']);
       await offered[0]!.prepare(was);
-      const { project } = offered[0]!.make(was)!;
+      // What is remembered is of the layout preset chosen, which the other way does not have.
+      const { madeChanges: _, ...project } = offered[0]!.make(was)!.project;
       expect(project).toEqual({ ...(await vertical(was, PASSED, name)), layoutPresetId: id });
     },
   );

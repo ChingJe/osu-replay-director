@@ -46,6 +46,7 @@ const DIFFICULTIES = [
   'Seven',
   'Eight',
   'Nine',
+  'Ten',
 ] as const;
 type Difficulty = (typeof DIFFICULTIES)[number];
 const file = (version: string): string =>
@@ -614,6 +615,42 @@ describe('the layout preset new vertical versions start from', () => {
       (shown) => shown === 'The look of the 16:9 project',
     );
     await closeSettings(page);
+    expect(launched.consoleErrors).toEqual([]);
+  }, 180_000);
+
+  it('makes a version with nothing marked as modified, until an element of it is moved', async () => {
+    const modified = '[data-studio="modified"]';
+    await openStudio('Ten');
+    await clickRow('builtin:visor', 'Visor');
+    await offered();
+    await makeFromFirst();
+    const saved = await savedProjectWhen(
+      page,
+      ({ project }) => project.timeline.shape === 'vertical',
+    );
+    const combo = elementClipsOf(saved.project.timeline).find((clip) => clip.type === 'combo');
+    if (combo === undefined) throw new Error('The version has no combo');
+    const [x, y] = combo.transform.position.value;
+    const moveTo = (to: readonly [number, number]) =>
+      page.evaluate(
+        ({ clip, value }) =>
+          window.__ordTestEdit!({
+            op: 'setProperty',
+            clip,
+            property: 'position',
+            at: null,
+            value,
+          }),
+        { clip: combo.id, value: [...to] as [number, number] },
+      );
+    expect(await moveTo([x + 40, y])).toBeNull();
+    // The box has come up, so the comparison is being made: its absence means something.
+    await page.waitForSelector(modified);
+    expect(await page.textContent(modified)).toContain('1 track changed');
+    await saveShot(page, 'vertical-start-modified');
+    expect(await moveTo([x, y])).toBeNull();
+    await page.waitForSelector(modified, { state: 'detached' });
+    expect(await page.locator('[data-studio="status"] .studio-modified-badge').count()).toBe(0);
     expect(launched.consoleErrors).toEqual([]);
   }, 180_000);
 });

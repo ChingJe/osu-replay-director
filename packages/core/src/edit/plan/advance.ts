@@ -9,7 +9,7 @@ import type { VideoClip } from '../edit-timeline.ts';
 import type { FailureStyle } from '../play-facts.ts';
 import type { LayoutRect } from '../../styles/reference-frame.ts';
 import {
-  readsReplay,
+  needsPlayback,
   replayClipOrigin,
   replayInPoint,
   replaySession,
@@ -67,8 +67,8 @@ export interface AdvanceTemplate {
 }
 
 /** The session a clip that reads the replay reads, and where in the replay it reads from. */
-function readOf(clip: VideoClip, clockRate: number) {
-  if (!readsReplay(clip)) return null;
+function readOf(clip: VideoClip, clockRate: number, finalFrom: number) {
+  if (!needsPlayback(clip, finalFrom)) return null;
   return {
     session: replaySession(replayClipOrigin(clip, clockRate)),
     inPoint: replayInPoint(clip),
@@ -84,6 +84,7 @@ function readOf(clip: VideoClip, clockRate: number) {
 export function advanceTemplate(
   timeline: Readonly<EditTimeline>,
   picks: FrameSelection,
+  finalFrom: number,
 ): AdvanceTemplate {
   const clockRate = timeline.clockRate;
   const source = new Map<string, { inPoint: number; start: number }>();
@@ -91,7 +92,7 @@ export function advanceTemplate(
     for (const pick of picks) {
       if (pick === null || pick.pass !== pass) continue;
       for (const clip of clipsOf(pick)) {
-        const read = readOf(clip, clockRate);
+        const read = readOf(clip, clockRate, finalFrom);
         if (read !== null && !source.has(read.session)) source.set(read.session, read);
       }
     }
@@ -103,7 +104,7 @@ export function advanceTemplate(
   for (const pick of picks) {
     if (pick === undefined || pick === null) continue;
     for (const clip of clipsOf(pick)) {
-      const read = readOf(clip, clockRate);
+      const read = readOf(clip, clockRate, finalFrom);
       if (read !== null) {
         keys.add(`session:${read.session}`);
         if (clip.kind === 'playfield') {

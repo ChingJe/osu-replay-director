@@ -2,7 +2,7 @@ import { firstProblem, number } from '../../field-checks.ts';
 import { clipDuration, REPLAY_ELEMENT_TYPES } from '../clips.ts';
 import type { EditTimeline, ElementClip, SceneClip } from '../edit-timeline.ts';
 import { MAX_SOURCE_MS } from '../limits.ts';
-import { playfieldTimeAt, playMomentAt, readsReplay } from '../replay.ts';
+import { playfieldTimeAt, readsReplay, stepWithPlay } from '../replay.ts';
 import type { ReplayClip } from '../replay.ts';
 import { clipName, listed, placeOf, quoted, refuse, touch } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
@@ -24,15 +24,6 @@ export function canReadReplay(clip: Readonly<AnyClip>): clip is Reader {
 export function heldInReplay(timeline: Readonly<EditTimeline>, ms: number): number {
   const { start, end } = timeline.playExtent;
   return Math.min(end, Math.max(start, ms));
-}
-
-/** The beatmap time `clip` would start at in step with the play. */
-export function stepWithPlay(
-  timeline: Readonly<EditTimeline>,
-  clip: Readonly<{ start: number }>,
-): number {
-  const { start } = timeline.playExtent;
-  return Math.max(start, playMomentAt(timeline, clip.start) ?? start);
 }
 
 export function showSource(draft: Draft, clip: Reader, source: 'replay' | 'result'): void {
