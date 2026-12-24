@@ -45,6 +45,7 @@ function starts(
     fitter: new PresetFitter(new SkinBoxes(load), currentStyles),
     listSkins: async () => skins,
     prefs: () => DEFAULT_PREFS,
+    read: async () => null,
     context: () => editContext(facts),
   };
   return verticalStarts(source, layoutPresetId);

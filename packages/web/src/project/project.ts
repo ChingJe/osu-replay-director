@@ -25,6 +25,7 @@ import {
   keptThumbnailDesign,
   parseLibraryId,
   readExportLoudness,
+  readMadeChanges,
   savedElementClips,
   checkStoredScenes,
   resolveSceneChoice,
@@ -38,6 +39,7 @@ import type {
   ExportLoudness,
   FrameShape,
   LayoutPresetParts,
+  MadeChanges,
   ProjectPlay,
   SceneChoice,
   SceneKind,
@@ -126,6 +128,8 @@ export interface StudioProject {
   media: AssetRef[];
   /** The layout preset the look started from (`builtin:…` or `layoutPreset:…`); null for none. */
   layoutPresetId: string | null;
+  /** How the project differed from that layout preset when it was made; absent or null: in nothing. */
+  madeChanges?: MadeChanges | null;
   /** The video's thumbnail. */
   thumbnail: ThumbnailDesign;
   /** The YouTube title and description, filled in with the thumbnail's data. */
@@ -231,6 +235,7 @@ interface KeptProject {
   readonly inOut: InOut;
   readonly loudness: StoredLoudness | null;
   readonly media: AssetRef[];
+  readonly madeChanges: MadeChanges | null;
 }
 
 /** The marks stored as `value`; unset when they do not pass. */
@@ -262,7 +267,7 @@ function readMedia(value: unknown): AssetRef[] | null {
  */
 function readKept(value: unknown): KeptProject | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { timeline, inOut, loudness, media } = value as Record<string, unknown>;
+  const { timeline, inOut, loudness, media, madeChanges } = value as Record<string, unknown>;
   const list = readMedia(media);
   if (list === null) return null;
   return {
@@ -270,6 +275,7 @@ function readKept(value: unknown): KeptProject | null {
     media: list,
     inOut: readInOut(inOut),
     loudness: readExportLoudness(loudness),
+    madeChanges: readMadeChanges(madeChanges),
   };
 }
 
@@ -650,6 +656,7 @@ export function projectOf(
         // A time line fitted to the play sounds different: its measure is made again.
         loudness: same ? kept.loudness : null,
         media: kept.media,
+        ...(kept.madeChanges && { madeChanges: kept.madeChanges }),
       },
       origin: same ? 'kept' : 'fitted',
       notes,

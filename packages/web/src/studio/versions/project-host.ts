@@ -555,6 +555,7 @@ export class ProjectHost {
             inOut: of.inOut,
             loudness: of.loudness,
             media: of.media,
+            madeChanges: of.madeChanges ?? null,
           },
         },
         this.rules(),
