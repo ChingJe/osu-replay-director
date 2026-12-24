@@ -737,7 +737,7 @@ export class Compositor {
         layer.anchor,
         data.state,
         data.beatmapTime,
-        layer.clock,
+        layer.clock ?? time,
         layer.clipId,
         layer.own,
       );

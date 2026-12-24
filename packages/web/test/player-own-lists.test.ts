@@ -247,7 +247,6 @@ describe('website data that comes after the list was opened', () => {
             avatar: null,
             cover: null,
             badges: [],
-            refused: 0,
           },
     );
     const { draw, player } = studio();

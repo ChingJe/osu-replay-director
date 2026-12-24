@@ -8,7 +8,7 @@ import { AssetLibrary } from '../../src/assets/asset-library.ts';
 import { ApiCache } from '../../src/osu-api/cache.ts';
 import { KnownPlayers } from '../../src/osu-api/known-players.ts';
 import { PictureStore } from '../../src/osu-api/pictures.ts';
-import { solidPng } from '../../../../test-support/images.ts';
+import { makeGif, solidPng } from '../../../../test-support/images.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 
 const AVATAR = 'https://a.ppy.sh/61?1.png';
@@ -212,7 +212,6 @@ describe('copying a player looked up before', () => {
     expect(copy.badges.map((entry) => [entry.picture.sha256, entry.description])).toEqual([
       [badge, 'One'],
     ]);
-    expect(copy.refused).toBe(0);
     expect(
       (await readdir(path.join(root, 'assets'))).filter((name) => name.endsWith('.png')),
     ).toEqual([`${avatar}.png`, `${badge}.png`].sort());
@@ -236,14 +235,22 @@ describe('copying a player looked up before', () => {
     expect(await assets.list()).toEqual([]);
   });
 
-  it('counts a picture of a kind a clip cannot hold, and copies the rest', async () => {
+  it('copies an animated GIF as it is', async () => {
     await cache.set('user', 'id:1', profile());
-    await keepPicture(AVATAR, new TextEncoder().encode('GIF89a'), 'gif');
-    const badge = await keepPicture(BADGE, solidPng(5, 4, RED));
-    const copy = await players.copy(1, ['avatar', 'badges']);
-    expect(copy.avatar).toBeNull();
-    expect(copy.refused).toBe(1);
-    expect(copy.badges.map((entry) => entry.picture.sha256)).toEqual([badge]);
+    const gif = makeGif(
+      2,
+      2,
+      [RED, [0, 255, 0, 255], RED, RED],
+      [
+        { pixels: () => 0, delayMs: 100 },
+        { pixels: () => 1, delayMs: 100 },
+      ],
+    );
+    const sha256 = await keepPicture(AVATAR, gif, 'gif');
+    const copy = await players.copy(1, ['avatar']);
+    expect(copy.avatar).toMatchObject({ sha256, type: 'gif', name: 'Invented 1 avatar.gif' });
+    const stored = await readFile(path.join(root, 'assets', `${sha256}.gif`));
+    expect(new Uint8Array(stored)).toEqual(gif);
   });
 
   it('takes a picture whose file is not what its name says as not kept', async () => {

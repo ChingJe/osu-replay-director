@@ -114,16 +114,11 @@ function write(state: StudioState, target: FillTarget, found: Readonly<FoundPlay
   return outcome.ok;
 }
 
-/** What was left out, one line for each reason. */
-function sayLeftOut(refused: number, full: number, toast: PlayerFill['toast']): void {
-  if (refused > 0) {
-    const what = refused === 1 ? 'a GIF picture' : `${refused} GIF pictures`;
-    toast(`Left out ${what}: a clip takes PNG, JPEG or WebP.`, 'warning');
-  }
-  if (full > 0) {
-    const what = full === 1 ? '1 picture' : `${full} pictures`;
-    toast(`Left out ${what}: a project takes at most ${MAX_ASSETS} files.`, 'warning');
-  }
+/** Says how many pictures were left out because the project has no room for them. */
+function sayLeftOut(full: number, toast: PlayerFill['toast']): void {
+  if (full === 0) return;
+  const what = full === 1 ? '1 picture' : `${full} pictures`;
+  toast(`Left out ${what}: a project takes at most ${MAX_ASSETS} files.`, 'warning');
 }
 
 async function copyAndWrite({ state, userId, target, toast }: PlayerFill): Promise<void> {
@@ -150,7 +145,7 @@ async function copyAndWrite({ state, userId, target, toast }: PlayerFill): Promi
   const within = foundPlayerWithin(found, used);
   if (!write(state, to, within.found)) return;
   toast(`Filled in ${username}. Undo takes it back in one step.`);
-  sayLeftOut(copy.refused, within.left, toast);
+  sayLeftOut(within.left, toast);
 }
 
 /** Fills the player in; does nothing while a fill of the same project is under way. */

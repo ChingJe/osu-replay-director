@@ -234,7 +234,6 @@ describe('the players looked up before', () => {
       avatar: null,
       cover: null,
       badges: [],
-      refused: 0,
     }));
     const { handlers } = setup({}, [], { list, copy });
     expect(await handlers['osuApi.knownPlayers']({})).toEqual([]);

@@ -388,13 +388,11 @@ export type PlayerCopyPicture = (typeof PLAYER_COPY_PICTURES)[number];
 /** A player looked up before, with their kept pictures copied into the asset folder. */
 export interface OsuPlayerCopy {
   user: OsuUser;
-  /** Null: not asked for, not kept, or of a kind a clip cannot hold. */
+  /** Null: not asked for, or not kept. */
   avatar: AssetInfo | null;
   cover: AssetInfo | null;
   /** The badges whose picture was had, in the website's order. */
   badges: { picture: AssetInfo; description: string }[];
-  /** How many kept pictures are of a kind a clip cannot hold (a GIF). */
-  refused: number;
 }
 
 /** The names of {@link OsuApiChannels}; `IPC_CHANNELS` includes them. */

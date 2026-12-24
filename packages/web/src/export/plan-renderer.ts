@@ -41,14 +41,7 @@ import {
   skinEnvironmentsOf,
 } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
-import type {
-  ClipLayer,
-  EditTimeline,
-  Layer,
-  PlanInput,
-  PlayFacts,
-  PlayfieldLook,
-} from '@ord/core/edit';
+import type { ClipLayer, EditTimeline, PlanInput, PlayFacts, PlayfieldLook } from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
 import type { PlayParts } from '../playback/playback-setup.ts';
@@ -58,10 +51,10 @@ import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
 import type { ElementLayers } from '../render/hud/element-layers.ts';
 import { styleDefaultBox } from '../render/hud/hud-styles.ts';
-import { mediaSources } from './clip-media.ts';
+import { mediaNeeds, mediaSources } from './clip-media.ts';
+import type { ClipMedia } from './clip-media.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
-import type { MediaNeed } from '../render/media/asset-media.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { HudState, PartLook, RendererConfig } from '../render/types.ts';
 import type { SkinResolver } from '../skin/types.ts';
@@ -135,7 +128,7 @@ export class PlanRenderer {
   private frameKeys: FrameKeys;
   private readonly setup: PlanRenderSetup;
   /** The file and looping of each picture and video clip: what its frames are decoded from. */
-  private mediaOf: ReadonlyMap<string, Pick<MediaNeed, 'file' | 'loop'>>;
+  private mediaOf: ReadonlyMap<string, ClipMedia>;
   /** The skins whose mod icons the clips draw: loaded before a frame is drawn that waits for its media. */
   private iconSkins: ReadonlySet<string>;
   private readonly run: FrameRun;
@@ -283,10 +276,7 @@ export class PlanRenderer {
     const { times, plans } = subframePlans(this.planner, fps, motionBlur, index);
     const compositor = this.compositor;
     compositor.beginFrame();
-    await this.prepareMedia(
-      plans.flatMap((plan) => plan.layers),
-      wait,
-    );
+    await this.prepareMedia(plans, times, wait);
     if (plans.length === 1) {
       compositor.compose(plans[0]!, times[0]!, null);
     } else {
@@ -326,18 +316,19 @@ export class PlanRenderer {
     }
   }
 
-  /** Decodes the frames of the pictures and videos the layers show, at the file times they give. */
-  private async prepareMedia(layers: readonly Layer[], wait: boolean): Promise<void> {
+  /** Decodes the frames of the pictures and videos the plans show, each plan at its time of `times`. */
+  private async prepareMedia(
+    plans: readonly FramePlan[],
+    times: readonly number[],
+    wait: boolean,
+  ): Promise<void> {
     // A frame never depends on how fast a skin loaded: an export waits for the mod icons.
     if (wait && this.iconSkins.size > 0) await windowModIcons().ready(this.iconSkins);
-    await this.prepareStoryboard(clipLayers(layers), wait);
-    const needs: MediaNeed[] = [];
-    for (const layer of clipLayers(layers)) {
-      if (layer.kind !== 'element' || layer.clock === null || layer.offline !== null) continue;
-      const source = this.mediaOf.get(layer.clipId);
-      if (source !== undefined) needs.push({ ...source, clip: layer.clipId, time: layer.clock });
-    }
-    windowAssetMedia().onScreen(needs);
+    const layers = plans.map((plan) => clipLayers(plan.layers));
+    await this.prepareStoryboard(layers.flat(), wait);
+    const { files, pictures } = mediaNeeds(this.mediaOf, layers, times);
+    windowAssetMedia().onScreen(files);
+    const needs = [...files, ...pictures];
     if (needs.length === 0) return;
     // Drawn as it is when not waiting: drawing asks the media for the frames it lacks.
     if (!wait) return;

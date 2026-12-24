@@ -189,7 +189,7 @@ export class ScenePackView implements SceneView {
       pack,
       options,
       theme,
-      pictures: (ref) => this.pictureOf(ref, images),
+      pictures: (ref, time) => this.pictureOf(ref, images, time),
       onReady: () => {},
     });
     this.skinId =
@@ -216,9 +216,9 @@ export class ScenePackView implements SceneView {
   /**
    * The pictures of the scene: the avatar, the beatmap's background and the library's files. A
    * file that is not loaded (yet), or that the library lacks, draws nothing; the preview draws
-   * again when it is there.
+   * again when it is there. An animation of the library's shows the frame of the card's time.
    */
-  private pictureOf(ref: ImageRef, images: ScenePictures): DrawablePicture | null {
+  private pictureOf(ref: ImageRef, images: ScenePictures, time: number): DrawablePicture | null {
     if (ref.source === 'modIcon') return this.modIcons.picture(ref);
     let texture: Texture | null = null;
     if (ref.source === 'avatar') texture = images.avatar;
@@ -232,7 +232,7 @@ export class ScenePackView implements SceneView {
         picture = this.media.use(key);
         this.held.set(key, picture);
       }
-      texture = picture.textureAt(0);
+      texture = picture.textureAt(ref.source === 'picture' ? 0 : time);
     }
     return texture === null ? null : { texture, slice: null };
   }
@@ -263,7 +263,16 @@ export class ScenePackView implements SceneView {
     const { settle, natural, out } = this.timing;
     // A frame takes the pictures it draws: at rest and right before the exit a card has drawn all.
     for (const at of [settle, natural - out]) this.update(at, natural);
-    await Promise.all([...this.held.values()].map((picture) => picture.loaded));
+    await Promise.all(
+      [...this.held.values()].map(async (picture) => {
+        await picture.loaded;
+        // An animation draws the frame it showed last until the one asked for is decoded.
+        await picture.prepare(0).then(
+          () => picture.textureAt(0),
+          () => null,
+        );
+      }),
+    );
   }
 
   layout(frame: { width: number; height: number }): void {
