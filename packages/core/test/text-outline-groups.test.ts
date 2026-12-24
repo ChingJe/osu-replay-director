@@ -134,6 +134,7 @@ function flashed(node: Json, time: number, theme: ComponentTheme, wrapped = fals
 
 describe('a text whose colour is animated', () => {
   const only2 = themed(['textOutline.accent', 0.04]);
+  const everyLetter = themed(['textOutline', 0.04]);
 
   it('keeps the group and the edge of its own colour all the way', () => {
     for (const node of [{ colour: 'theme.accent' }, { colour: '#ffffff', tint: 'theme.accent' }]) {
@@ -147,6 +148,21 @@ describe('a text whose colour is animated', () => {
         );
       }
     }
+  });
+
+  it('fades its edge with the opacity the animation gives its letters', () => {
+    const fade = { keyframes: 'fade', on: 'combo.break', duration: '600ms', easing: 'linear' };
+    const manifest = packWith({
+      formatVersion: 5,
+      keyframes: { fade: { '0%': { colour: '#ffffff00' }, '100%': { colour: '#ffffff' } } },
+      root: [{ type: 'text', text: 'abcd', size: 50, animations: [fade] }],
+    });
+    const theme = Object.fromEntries(themeValues(everyLetter));
+    const play = playData({ 'combo.break': [{ time: 0, data: {} }] });
+    const [frame] = frameOf(manifest, { theme, play, time: 300 });
+    const { colour, outline } = frame as TextFrame;
+    expect(colour.a).toBeCloseTo(0.5, 2);
+    expect(outline!.colour.a).toBe(colour.a);
   });
 
   it('takes the colour of its edge from its own colour, not from the flash', () => {

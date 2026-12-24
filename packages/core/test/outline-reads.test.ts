@@ -95,6 +95,26 @@ describe('the edge a pack draws itself', () => {
   });
 });
 
+describe('the made-up play a pack is drawn in', () => {
+  const edged = (more: Record<string, unknown>) =>
+    text({ size: 25, outline: { width: 1, colour: '#000000' }, ...more });
+
+  it('has its start, where alone some text may show', () => {
+    expect(facts([edged({ visible: 'time < 5000' })]).own.all?.share).toBe(0.04);
+  });
+
+  it('is drawn anew for other option values of the same style', () => {
+    const manifest = packWith({
+      formatVersion: 5,
+      root: [edged({ size: 'var(--big) ? 50 : 25' })],
+      params: [{ key: 'big', kind: 'boolean', label: 'Big', default: false }],
+    });
+    const style = packStyleDefinition(manifest, [], 'f'.repeat(64));
+    const share = (big: boolean) => outlineFactsOf(style, { big }, ARC).own.all?.share;
+    expect([share(false), share(true), share(false)]).toEqual([0.04, 0.02, 0.04]);
+  });
+});
+
 describe('the built-in styles', () => {
   const own = (id: string): number =>
     outlineFactsOf(BUILTIN_STYLES.get(id)!, {}, ARC).own.all?.share ?? 0;

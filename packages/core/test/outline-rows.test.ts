@@ -160,6 +160,23 @@ describe('the outline rows of every built-in style', () => {
 });
 
 describe('writing what a row shows', () => {
+  it('stores a width of 0 for an edge no moment of the made-up play has', () => {
+    const style = packStyleDefinition(
+      packWith({
+        formatVersion: 5,
+        root: [
+          { type: 'text', text: 'x', visible: 'kiai', outline: { width: 1, colour: '#000000' } },
+        ],
+      }),
+      [],
+      'f'.repeat(64),
+    );
+    const clip = element('a', 'score', 0, 1000, { styleId: style.id, theme: BUILTIN_THEMES.arc });
+    expect(rows(style, BUILTIN_THEMES.arc).width).toBe(0);
+    const item = themeItemOf('textOutline')!;
+    expect(isRedundantOutline(clip, createStyleRegistry([style]), item, 0)).toBe(false);
+  });
+
   const pack = (size: number, colour = '#ffffff') =>
     packStyleDefinition(
       packWith({
