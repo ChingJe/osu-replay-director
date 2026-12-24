@@ -20,6 +20,7 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 import { clickClip } from './studio-elements.ts';
+import { saveShot } from './shots.ts';
 import { setInspectorWidth } from './theme-section.ts';
 import { calendarNow } from './timing.ts';
 
@@ -149,6 +150,79 @@ async function cutOptions(): Promise<string[]> {
   );
 }
 
+/** The name of every option of the built-in styles. */
+const OPTION_NAMES = [
+  ...new Set(BUILTIN_STYLES.styles.flatMap((style) => style.options.map((spec) => spec.label))),
+];
+
+type Added = Extract<VideoClip, { kind: 'element' }>['type'];
+
+/** Adds a `type` element and draws it in a built-in style that has the option `name`. */
+async function showOption(type: Added, name: string): Promise<void> {
+  const style = BUILTIN_STYLES.styles.find(
+    (one) => one.type === type && one.options.some((spec) => spec.label === name),
+  )!;
+  const add = { op: 'addElement' as const, type, at: 0 };
+  expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), add)).toBeNull();
+  const clip = (
+    await savedWhen(page, (t) => elementsOf(t, type).length > 0).then((t) => elementsOf(t, type))
+  ).at(-1)!;
+  await clickClip(page, clip.id);
+  const change = { op: 'setLook' as const, clips: [clip.id], styleId: style.id };
+  expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), change)).toBeNull();
+  await waitForInspector(page, [clip.id]);
+}
+
+function elementsOf(timeline: EditTimeline, type: Added): VideoClip[] {
+  return timeline.video
+    .flatMap((track) => track.clips)
+    .filter((clip) => clip.kind === 'element' && clip.type === type);
+}
+
+/** The row of the inspector that is labelled `name`, scrolled into view. */
+async function rowNamed(name: string): Promise<void> {
+  await page
+    .locator('[data-studio="inspector"] .studio-row', { hasText: name })
+    .first()
+    .evaluate((row) => row.scrollIntoView({ block: 'center' }));
+}
+
+/**
+ * A real option row of the inspector given each of `names` in turn: the names that are not shown
+ * whole or make the row wider than the panel, and how high the label and the row are for each.
+ */
+async function rowsNamed(names: readonly string[]) {
+  return page.$eval(
+    '[data-studio="inspector"]',
+    (panel, all) => {
+      const real = panel.querySelector('.studio-row[data-prop^="option:"]:has(.switch)')!;
+      const row = real.cloneNode(true) as HTMLElement;
+      real.after(row);
+      const label = row.querySelector<HTMLElement>('.studio-row__label')!;
+      const edge = panel.getBoundingClientRect().left + panel.clientLeft + panel.clientWidth;
+      const cut: string[] = [];
+      const heights: Record<string, { label: number; row: number }> = {};
+      for (const name of all) {
+        label.textContent = name;
+        const text = document.createRange();
+        text.selectNodeContents(label);
+        const box = label.getBoundingClientRect();
+        const shown = [...text.getClientRects()].every(
+          (line) => line.right <= box.right + 0.5 && line.bottom <= box.bottom + 0.5,
+        );
+        const past = Math.max(
+          ...[row, ...row.children].map((part) => part.getBoundingClientRect().right - edge),
+        );
+        if (!shown || label.scrollWidth > label.clientWidth || past > 0.5) cut.push(name);
+        heights[name] = { label: box.height, row: row.getBoundingClientRect().height };
+      }
+      row.remove();
+      return { cut, heights };
+    },
+    names,
+  );
+}
+
 /** Drags the inspector to its narrowest and waits until it is marked narrow. */
 async function narrowest(): Promise<void> {
   await setInspectorWidth(page, NARROWEST);
@@ -218,6 +292,28 @@ describe('the inspector at its narrowest width', () => {
       }
     }
     expect(wide).toEqual({});
+  });
+
+  it('shows every option name of the built-in styles whole, on a second line when long', async () => {
+    await setInspectorWidth(page, 300);
+    await showOption('playerInfo', 'Shake on a miss');
+    for (const width of [200, NARROWEST, 300]) {
+      await setInspectorWidth(page, width);
+      const { cut, heights } = await rowsNamed(OPTION_NAMES);
+      expect(cut, `at ${width}`).toEqual([]);
+      const one = heights['Name']!;
+      const two = heights['Shake on a miss']!;
+      expect(one.row, `at ${width}`).toBe(28);
+      expect(two.label, `at ${width}`).toBe(2 * one.label);
+      expect(two.row, `at ${width}`).toBeGreaterThanOrEqual(two.label);
+    }
+    await setInspectorWidth(page, NARROWEST);
+    await rowNamed('Shake on a miss');
+    await saveShot(page.locator('.studio-insp'), 'option-names-player-info');
+    const longest = OPTION_NAMES.reduce((a, b) => (b.length > a.length ? b : a));
+    await showOption('strainGraph', longest);
+    await rowNamed(longest);
+    await saveShot(page.locator('.studio-insp'), 'option-names-longest');
   });
 
   it('has none for several clips selected together', async () => {
