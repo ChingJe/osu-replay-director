@@ -208,6 +208,10 @@ colour, so say `"onChip": true` on a text that stands on a chip, a badge or a pl
 it keeps what the style wrote. A text with a `plate` that can be seen is left alone without saying so.
 A pack that does not say it works as before.
 
+**Text shadow** in the Theme section takes the place of every text's own `shadow`, and a text with
+`onChip` or a plate then has none; where a `shadow` draws a second ink of the letters rather than a
+shadow, say `"shadowIsPrint": true` so that it stays.
+
 The user can set the outline apart by the colour of the letters. A text in `theme.text`,
 `theme.accent` or `theme.muted` is in that group, `theme.soft`, `theme.faint` and a `mix` of text and
 muted in that of muted, with any opacity, and so is an option that holds `text`, `accent` or `muted`.
