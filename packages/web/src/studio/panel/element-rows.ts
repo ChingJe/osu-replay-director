@@ -29,8 +29,8 @@ type StyleRowsContext = Pick<
  * several selected together: a change is made to all of them in one step; see `commonLook` for what
  * the picker and the fields show when they differ). The board data (the order, size and mods
  * filter of the place a clip shows on the leaderboard) has a section of its own for the clips that
- * show a place. `skipFiles` leaves out the options that choose a file (a clip's panel has its own row for
- * replacing it).
+ * show a place. `skipFiles` leaves out the options that choose a file (a clip's panel has its own
+ * row for replacing it).
  */
 export function styleRows(
   ctx: StyleRowsContext,

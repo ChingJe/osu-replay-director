@@ -1,7 +1,7 @@
 import { UNKNOWN_PLAYER, playerNameKey } from './local-rows.ts';
 import type { LeaderboardRow } from './widget-data.ts';
 
-/** The player of the play: the website's id (null when it is not known) and the name in the replay file. */
+/** The player of the play: the website's id (null when not known) and the name in the replay. */
 export interface PlayPlayer {
   readonly userId: number | null;
   readonly name: string;

@@ -1,4 +1,4 @@
-/** The quiet notice of the studio: a yellow mark that explains itself, alone or before a short text. */
+/** The studio's quiet notice: a yellow mark that explains itself, alone or before a short text. */
 
 import { el } from '../dom.ts';
 import { icon } from './icons.ts';

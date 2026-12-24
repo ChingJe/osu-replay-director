@@ -3,8 +3,8 @@
  * them: each store reads its sample as it is (a project of format 2 is not upgraded, a layout
  * preset is not rewritten in another format and keeps no backup), and saving what it read writes
  * the same bytes (a layout preset's beatmap card, which the sample stores without `Show mods`, is
- * written with it off, and its leaderboard without the source nobody chose). The samples are never made again after the release that first writes format 2
- * (see the README next to them).
+ * written with it off, and its leaderboard without the source nobody chose). The samples are never
+ * made again after the release that first writes format 2 (see the README next to them).
  */
 import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';

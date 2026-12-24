@@ -1,4 +1,4 @@
-/** The player card of the pictures that show what the osu! API adds, with the website's data or without. */
+/** The player card of the pictures of what the osu! API adds, with its data or without. */
 
 import {
   CLASSIC_THEME,

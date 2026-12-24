@@ -42,7 +42,7 @@ const SOURCE_KEYS = [BOARD_SCORES_FROM_KEY, keptKeyOf(BOARD_SCORES_FROM_KEY)!];
 /** What 0.3.0 stored on every leaderboard of the website, chosen or not: read as nobody's choice. */
 const UNCHOSEN_WEBSITE = 'website';
 
-/** The stored `options` of a leaderboard without the source nobody chose; the very value when it has none. */
+/** A leaderboard's stored `options` without the source nobody chose; the same value if none. */
 export function withoutUnchosenSource<T>(
   options: Readonly<Record<string, T>>,
 ): Readonly<Record<string, T>> {

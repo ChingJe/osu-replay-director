@@ -1,8 +1,8 @@
 /**
- * Changing the look of element and card clips (`setLook`): the style, one option, one option back to
- * not chosen, or all options back to the defaults. A style of a look (`LOOK_IDS`) brings the look's theme when the clip's own
- * is unedited (see `themeAfterStyleChange`). Every clip owns its look, so the change is made to the clips named and to
- * no other, whatever their type or style share. A card is the whole picture, so a new style leaves
+ * Changing the look of element and card clips (`setLook`): the style, one option, one option back
+ * to not chosen, or all options back to the defaults. A style of a look (`LOOK_IDS`) brings the
+ * look's theme when the clip's own is unedited (see `themeAfterStyleChange`). Every clip owns its
+ * look, so the change is made to the clips named and to no other. A card is the whole picture, so a new style leaves
  * its transform alone, and the background clip under it is a clip of its own. A video's Loop is
  * also the Loop of the sound clips linked to it that play the same file.
  */
