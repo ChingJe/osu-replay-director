@@ -1,6 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { MAX_KEPT_BOARDS, MAX_KEPT_PICTURES, keptBoardKey, readKeptWebsite } from '../src/index.ts';
+import {
+  MAX_KEPT_BOARDS,
+  MAX_KEPT_PICTURES,
+  MAX_PROJECT_BYTES,
+  keptBoardKey,
+  readKeptWebsite,
+} from '../src/index.ts';
 import type { KeptWebsite } from '../src/index.ts';
 
 /** The format as first written: every later version must read it. */
@@ -63,6 +69,23 @@ describe('readKeptWebsite', () => {
     expect(
       readKeptWebsite({ ...full, avatars: [...full.avatars, avatar(MAX_KEPT_PICTURES)] }),
     ).toBeNull();
+  });
+
+  it('fits in a project file with every board full', () => {
+    const sample = stored();
+    const score = sample.boards[0]!.scores![0]!;
+    const scores = Array.from({ length: 100 }, (_, i) => ({ ...score, scoreId: i + 1 }));
+    const full = {
+      ...sample,
+      boards: Array.from({ length: MAX_KEPT_BOARDS }, (_, i) => ({
+        mods: [`M${i}`],
+        scores,
+        fetchedAt: 1,
+      })),
+    };
+    const text = JSON.stringify(full);
+    expect(text.length).toBeLessThan(MAX_PROJECT_BYTES);
+    expect(readKeptWebsite(JSON.parse(text))!.boards).toHaveLength(MAX_KEPT_BOARDS);
   });
 
   it('names a board by its mods whatever their order', () => {

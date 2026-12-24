@@ -5,6 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BOARD_QUERY, builtinSceneLooks } from '@ord/core';
 import type { BoardQuery, KeptWebsite, OrdBridge } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import {
   bridgeTo,
   fixture,
@@ -15,10 +16,13 @@ import {
 import type { ClientSetup } from '../../../test-support/website-application.ts';
 import { until } from '../../../test-support/timing.ts';
 import { previewJobOnline, replayOnline } from '../src/export/play-online.ts';
+import { currentParts, projectFromParts } from '../src/layout-presets/layout-preset-look.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import { boardNeeds } from '../src/project/website-needs.ts';
 import { WebsiteStatus } from '../src/project/website-status.ts';
 import { WebsiteKeep } from '../src/studio/control/website-keep.ts';
 import { clipBoards } from './clip-boards.ts';
-import { loadProject, newState } from './project-fixtures.ts';
+import { FACTS, loadProject, newState } from './project-fixtures.ts';
 import { MD5, ROUTES, TARGET, exportPlay, openPlay, serve } from './website-play.ts';
 
 vi.mock('../src/page-log.ts', () => ({ logToApp: () => {} }));
@@ -138,41 +142,66 @@ describe('Keep as it is', () => {
     }
   });
 
-  it('is what every export has, without credentials or cache, asking nothing for any board order', async () => {
-    const website = (await kept()).state.committed.website!;
+  it('gives every export the same data as when it was kept, whatever happens to the website', async () => {
+    const opened = await studio();
+    const beatmap = { setId: TARGET.setId, md5: MD5 };
+    const exported = async ({ state }: Studio) => {
+      const { website } = state.committed;
+      const line = replayOnline('imported:r1', beatmap, state.timeline, exportPlay(), website);
+      return JSON.stringify((await line).online);
+    };
+    const asGiven = await exported(opened);
+    opened.keeper.setKeep(true);
+    await idle(opened);
+    const website = opened.state.committed.website!;
+    changeBoard();
+    app.clock.time += MONTH;
     await app.client.disconnect();
     await app.cache.clear();
     const before = requests();
     sent.length = 0;
-    const opened = await studio(website);
+    const again = await studio(website);
     const sorted: BoardQuery = { ...DEFAULT_BOARD_QUERY, order: 'score', size: 50 };
-    await opened.feed.ensure(clipBoards([sorted]));
-    const dialog = await previewJobOnline(opened.feed, {
+    await again.feed.ensure(clipBoards([sorted]));
+    const dialog = await previewJobOnline(again.feed, {
       waiting: () => {},
       open: () => true,
-      timeline: opened.state.timeline,
-      cardPlaces: () => opened.feed.cardPlaces,
+      timeline: again.state.timeline,
+      cardPlaces: () => again.feed.cardPlaces,
     });
     if (typeof dialog === 'string') throw new Error(dialog);
-    const beatmap = { setId: TARGET.setId, md5: MD5 };
-    const line = await replayOnline(
-      'imported:r1',
-      beatmap,
-      opened.state.timeline,
-      exportPlay(),
-      website,
-    );
-    for (const { online } of [dialog, line]) {
-      expect(online.beatmap).toEqual(website.beatmap!.value);
-      expect(online.player).toEqual(website.player!.value);
-      expect(online.topPlays).toEqual(website.topPlays!.value);
-      expect(online.boards[0]!.scores).not.toHaveLength(0);
-      expect(online.avatars.length).toBeGreaterThan(0);
-    }
-    expect(line.online.boards).toEqual(dialog.online.boards);
+    expect(await exported(again)).toBe(asGiven);
+    expect(JSON.stringify(dialog.online)).toBe(asGiven);
     expect(requests()).toBe(before);
     const asked = /^osuApi\.(beatmap|leaderboard|user|userBest|pictures)$/;
     expect(sent.filter((channel) => asked.test(channel))).toEqual([]);
+  });
+
+  it('says on the board what a new filter lacks while the website is away', async () => {
+    const opened = await kept();
+    const { feed, status } = opened;
+    const hint = () => status.hint('board', boardNeeds([HIDDEN]));
+    app.website.offline = new TypeError('fetch failed');
+    await feed.ensure(clipBoards([HIDDEN]));
+    await until(() => hint() !== null);
+    expect(opened.state.committed.website!.boards).toHaveLength(1);
+  });
+
+  it('is no part of a layout preset, and stays when one is applied', async () => {
+    const { state } = await kept();
+    const website = state.committed.website!;
+    const parts = currentParts({
+      project: state.committed,
+      prefs: DEFAULT_PREFS,
+      rules: { base: DEFAULT_TIMELINE_RULES, failed: false },
+      frameMs: 1000 / 60,
+      skinName: null,
+    });
+    expect(JSON.stringify(parts)).not.toContain(website.player!.value!.username);
+    const context = { facts: FACTS, mediaLengths: new Map(), resolvedRects: new Map() };
+    const patch = projectFromParts(parts, state.committed, DEFAULT_PREFS, context);
+    expect(state.commit(patch, 'Apply').ok).toBe(true);
+    expect(state.committed.website).toBe(website);
   });
 
   it('adds a board asked for later, once, as no step of the history', async () => {
