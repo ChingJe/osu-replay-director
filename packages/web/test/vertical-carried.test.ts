@@ -1,8 +1,16 @@
 /** What a new vertical version takes of the horizontal one besides the look of its layout preset. */
 import { describe, expect, it } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, builtinSceneLooks, layoutPresetOfShape } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts, SceneClip, VideoClip } from '@ord/core/edit';
+import type {
+  EditTimeline,
+  ElementClip,
+  ElementClipType,
+  PlayFacts,
+  SceneClip,
+  VideoClip,
+} from '@ord/core/edit';
+import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
   projectMediaParamsOf,
@@ -10,8 +18,16 @@ import {
   timelineWithVideo,
 } from '../src/project/new-project-media.ts';
 import type { StudioProject } from '../src/project/project.ts';
+import { verticalStart } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
-import { PASSED, FAILED, clipsOf, horizontal, vertical } from './vertical-opening-fixtures.ts';
+import {
+  FAILED,
+  PASSED,
+  clipsOf,
+  edited,
+  horizontal,
+  vertical,
+} from './vertical-opening-fixtures.ts';
 import { editContext, loadProject, withElement } from './project-fixtures.ts';
 
 const FRAME = { x: 0, y: 0, width: 1080, height: 1920 };
@@ -127,6 +143,118 @@ describe('a new vertical version', () => {
     );
     expect((await vertical(horizontal(PASSED), PASSED, 'Riso Vertical')).layoutPresetId).toBe(
       'builtin:riso-vertical',
+    );
+  });
+});
+
+const STABLE_PLUS = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === 'builtin:stable-plus')!;
+const SKIN_TRACKS = [
+  'skin-score',
+  'skin-accuracy',
+  'skin-progress',
+  'skin-health',
+  'skin-combo',
+  'skin-keys',
+];
+
+/** `project` with a text of the user's on the track `trackId`, after what the track holds. */
+function withTextOn(project: StudioProject, trackId: string): [StudioProject, string] {
+  const added = withElement(project.timeline, 'text');
+  const { timeline } = added;
+  const text = elementClipsOf(timeline).find(({ id }) => id === added.id)!;
+  timeline.video = timeline.video.filter((track) => !track.clips.includes(text));
+  const track = timeline.video.find(({ id }) => id === trackId)!;
+  const element = track.clips[0] as ElementClip;
+  element.duration = 12_000 - element.start;
+  track.clips.push({ ...text, start: 12_000, duration: 2000 });
+  return [{ ...project, timeline }, added.id];
+}
+
+/** The elements but the texts, by their track. */
+const others = ({ timeline }: StudioProject): [string, ElementClipType][] =>
+  timeline.video.flatMap((track) =>
+    elementClipsOf({ video: [track] })
+      .filter(({ type }) => type !== 'text')
+      .map(({ type }): [string, ElementClipType] => [track.id, type]),
+  );
+
+const textsOf = ({ timeline }: StudioProject): string[] =>
+  elementClipsOf(timeline)
+    .filter(({ type }) => type === 'text')
+    .map(({ id }) => id);
+
+/** A vertical version in a saved layout preset with the elements of the built-in one. */
+async function inSaved(wide: StudioProject): Promise<StudioProject> {
+  const { tracks, scenes } = BUILTIN_LAYOUT_PRESETS.find(
+    ({ id }) => id === 'builtin:arc-vertical',
+  )!.parts;
+  const parts = structuredClone({ tracks, scenes });
+  const preset = layoutPresetOfShape(
+    newLayoutPreset('Tall sample', parts, '1.0.0', null),
+    'vertical',
+  );
+  const start = verticalStart(
+    { listSkins: async () => [], prefs: () => DEFAULT_PREFS, context: () => editContext(PASSED) },
+    STABLE_PLUS.id,
+    { kind: 'saved', id: 'layoutPreset:7', preset },
+  );
+  await start.prepare();
+  return start.make(wide)!.project;
+}
+
+describe('an element of the horizontal video that the vertical layout preset lacks', () => {
+  const ways = [
+    ['the built-in look', (wide: StudioProject) => vertical(wide, PASSED)],
+    ['a saved look', inSaved],
+  ] as const;
+
+  it.each(ways)('stays behind, also on one track with a text, in %s', async (_, make) => {
+    const bare = horizontal(PASSED, STABLE_PLUS);
+    let wide = bare;
+    const texts: string[] = [];
+    for (const trackId of SKIN_TRACKS) {
+      const [next, text] = withTextOn(wide, trackId);
+      wide = next;
+      texts.push(text);
+    }
+    const made = await make(wide);
+    expect(textsOf(made).sort()).toEqual(texts.sort());
+    expect(others(made)).toEqual(others(await make(bare)));
+  });
+
+  it('leaves no link, transition or group behind', async () => {
+    let { timeline } = horizontal(PASSED);
+    const stars: { id: string; trackId: string }[] = [];
+    for (let added = 0; added < 3; added++) {
+      const next = withElement(timeline, 'stars');
+      timeline = next.timeline;
+      const track = timeline.video.find(({ clips }) => clips.some(({ id }) => id === next.id))!;
+      stars.push({ id: next.id, trackId: track.id });
+    }
+    const [shared, ...alone] = stars;
+    const [mixed, text] = withTextOn({ ...horizontal(PASSED), timeline }, shared!.trackId);
+    const wide = edited(
+      mixed,
+      PASSED,
+      ...mixed.timeline.groups.map(({ id }) => ({ op: 'ungroup' as const, group: id })),
+      { op: 'link', clips: [shared!.id, text] },
+      {
+        op: 'addTransition',
+        track: shared!.trackId,
+        kind: 'crossDissolve',
+        durationMs: 200,
+        at: { edge: 'start', clip: shared!.id },
+      },
+      { op: 'group', tracks: alone.map(({ trackId }) => trackId), name: 'Stars' },
+    );
+    const made = (await vertical(wide, PASSED)).timeline;
+    const track = made.video.find(({ id }) => id === shared!.trackId)!;
+    expect(track.clips.map(({ id }) => id)).toEqual([text]);
+    expect(track.transitions).toEqual([]);
+    expect(made.links.filter(({ clips }) => clips.includes(shared!.id))).toEqual([]);
+    expect(made.groups.map(({ name }) => name)).not.toContain('Stars');
+    expect(elementClipsOf(made).filter(({ id }) => stars.some((each) => each.id === id))).toEqual(
+      [],
     );
   });
 });

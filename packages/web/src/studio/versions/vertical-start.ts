@@ -18,6 +18,7 @@ import {
   HORIZONTAL_PLAYFIELD,
   verticalScenes,
   verticalTimeline,
+  withoutUncarried,
 } from '@ord/core/edit';
 import type {
   EditContext,
@@ -56,6 +57,7 @@ interface VerticalLook {
 type Laying = Omit<Parameters<typeof withPreset>[2], 'warn'>;
 type ChosenStart = Exclude<ReadStart, { kind: 'none' }>;
 type BehindOf = (card: Readonly<SceneClip>) => ReturnType<typeof cardBehindOf>;
+type Tracks = VerticalLook['parts']['tracks'];
 
 /** The time line and the looks of new cards of a horizontal project, turned for a vertical one. */
 function turnedVertical(
@@ -73,6 +75,16 @@ function turnedVertical(
     timeline: verticalTimeline(timeline, context),
     scenes: verticalScenes(scenes, styles),
   };
+}
+
+/** `timeline` with the elements of the horizontal video that `tracks` does not take left out. */
+function carriedInto(
+  timeline: Readonly<EditTimeline>,
+  tracks: Tracks,
+  { facts, styles }: EditContext,
+  among?: ReadonlySet<string>,
+): EditTimeline {
+  return withoutUncarried(timeline, tracks, { appears: facts.appears, styles }, among);
 }
 
 /** A results card over the play, with no background clip of its own, darkens what is under it. */
@@ -180,6 +192,7 @@ function inSavedLook(
   { id, preset: { parts } }: Extract<ChosenStart, { kind: 'saved' }>,
   usual: VerticalMade,
   horizontal: Readonly<EditTimeline>,
+  carried: ReadonlySet<string>,
   on: Laying,
 ): VerticalMade {
   const { tracks, scenes, skin } = parts;
@@ -188,7 +201,9 @@ function inSavedLook(
   const given = { ...(own && { tracks: own }), ...(scenes && { scenes }) };
   const notes = tracks === undefined ? [...usual.notes] : [];
   const warn = (note: string): void => void notes.push(note);
-  const made = withPreset({ shape: 'vertical', parts: given }, usual.project, { ...on, warn });
+  const under = own && carriedInto(usual.project.timeline, own, on.context, carried);
+  const project = { ...usual.project, ...(under && { timeline: under }) };
+  const made = withPreset({ shape: 'vertical', parts: given }, project, { ...on, warn });
   const timeline = withOwnOf(horizontal, made.timeline);
   return {
     project: {
@@ -246,12 +261,17 @@ export function verticalStart(
       skins = await source.listSkins().catch(() => null);
     },
     make: (project) => {
-      const turned = turnedVertical(project, source.context().styles);
-      const on = { skins, prefs: source.prefs(), context: source.context() };
+      const context = source.context();
+      const turned = turnedVertical(project, context.styles);
+      const timeline = carriedInto(turned.timeline, look.parts.tracks, context);
+      const carried = new Set(elementClipsOf(timeline).map(({ id }) => id));
+      const on = { skins, prefs: source.prefs(), context };
       const later = saved?.preset.parts.scenes?.results ?? [];
-      const made = inLook(look, { ...project, ...turned }, project.timeline, on, later);
+      const made = inLook(look, { ...project, ...turned, timeline }, project.timeline, on, later);
       return remembering(
-        followingPlay(saved === null ? made : inSavedLook(saved, made, project.timeline, on)),
+        followingPlay(
+          saved === null ? made : inSavedLook(saved, made, project.timeline, carried, on),
+        ),
       );
     },
   };

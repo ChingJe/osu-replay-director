@@ -198,3 +198,4 @@ export { HORIZONTAL_PLAYFIELD } from './vertical-frame.ts';
 export { verticalScenes } from './vertical-transform.ts';
 export type { VerticalContext } from './vertical-transform.ts';
 export { verticalTimeline } from './vertical-timeline.ts';
+export { withoutUncarried } from './vertical-carried.ts';
