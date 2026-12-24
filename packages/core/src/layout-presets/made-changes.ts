@@ -114,7 +114,8 @@ function fnv1a(text: string): string {
 }
 
 // Never change this, `canonical` included: project files keep digests without their content, so
-// a stored one cannot be converted.
+// a stored one cannot be converted. Layers, transforms and transitions are hashed whole: a field
+// one of them gains has to be optional, and absent when it has its default.
 export function digestOf(content: unknown): string {
   const text = canonical(content);
   return fnv1a(text) + fnv1a(`#${text}`);

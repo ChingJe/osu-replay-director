@@ -1,13 +1,13 @@
 // A theme field or an option that a later version adds, and fills in at reading, is not a change
 // of a project made before it.
 import { describe, expect, it } from 'vitest';
-import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural/tuning.ts';
 import { layoutPresetChanges, madeChangesOf } from '../src/layout-presets/layout-preset-changes.ts';
 import type { LayoutPresetParts } from '../src/layout-presets/layout-preset.ts';
 import { layoutPresetPartsWithAddedOptions } from '../src/stored-looks/added-options.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { createStyleRegistry } from '../src/styles/registry.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
+import { RELEASED_TUNING } from './released-tuning.ts';
 
 const CONTEXT = { structure: { gameplay: null, scenes: {}, videoEnd: 0 }, frameMs: 1000 / 60 };
 const OWN = '#123456';
@@ -122,8 +122,8 @@ const cursor = (auto: object): LayoutPresetParts => ({ cursor: { auto: auto as n
 
 describe('a tuning field of Auto’s cursor added later', () => {
   it('changes nothing when it is filled in with its default', () => {
-    const saved = cursor({ style: 'lazer', seed: 1, tuning: NATURAL_TUNING_DEFAULTS });
-    const { leanTime, ...tuning } = NATURAL_TUNING_DEFAULTS;
+    const saved = cursor({ style: 'lazer', seed: 1, tuning: RELEASED_TUNING });
+    const { leanTime, ...tuning } = RELEASED_TUNING;
     const had = cursor({ style: 'lazer', seed: 2, tuning });
     const now = (value: number) =>
       cursor({ style: 'lazer', seed: 2, tuning: { ...tuning, leanTime: value } });
