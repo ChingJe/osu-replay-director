@@ -17,6 +17,7 @@ const seen = vi.hoisted(() => ({
   menu: [] as readonly unknown[],
   installed: null as unknown,
   starts: [] as readonly { id: string }[],
+  made: null as unknown,
   opened: null as unknown,
   toast: vi.fn(),
 }));
@@ -31,8 +32,9 @@ vi.mock('../src/studio/style/style-packs.ts', () => ({
   removeStylePack: () => {},
 }));
 vi.mock('../src/studio/style/new-style-folder-dialog.ts', () => ({
-  openNewStyleFolderDialog: (input: { starts: readonly { id: string }[] }) => {
+  openNewStyleFolderDialog: (input: { starts: readonly { id: string }[]; made: unknown }) => {
     seen.starts = input.starts;
+    seen.made = input.made;
   },
 }));
 
@@ -165,5 +167,31 @@ describe('a style folder opened in a project of the other shape', () => {
     expect(target.use).toHaveBeenCalledOnce();
     expect(links.discard).not.toHaveBeenCalled();
     expect(seen.toast).not.toHaveBeenCalled();
+  });
+});
+
+describe('a new style folder of the style the clips have, of the other shape', () => {
+  const COPY = 'builtin:combo.block';
+  const made = async (start: string) => {
+    const { commands, target, links } = commandsOf('vertical', WIDE);
+    const state = {
+      link: 'e'.repeat(32),
+      name: 'my-combo',
+      versions: [{ number: 1, styles: { '': COPY } }],
+    };
+    links.linkOf = () => ({ ...state, shown: 1 }) as never;
+    newFolderItem(commands).run({} as MouseEvent);
+    const done = seen.made as (draft: string, start: string, mark: unknown) => Promise<void>;
+    await done(COPY, start, {});
+    return target;
+  };
+
+  it('is used for the clips, as the style it was made from is', async () => {
+    const target = await made(WIDE);
+    expect(target.use).toHaveBeenCalledExactlyOnceWith({ start: WIDE, draft: COPY });
+  });
+
+  it('is not used when it was made from another style', async () => {
+    await expect(made(COPY)).rejects.toThrow('my-combo is a style for horizontal (16:9) videos.');
   });
 });
