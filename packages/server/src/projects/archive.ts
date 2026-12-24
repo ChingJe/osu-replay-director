@@ -6,10 +6,9 @@
  * directory is checked before anything is unpacked, every entry is unpacked counting the bytes
  * it actually gives, `project.json` is checked as a whole, and each file must be the one the
  * project lists, of the size listed, with the hash its description gives. An asset must also pass
- * the check the files the user adds pass. Any problem refuses the whole file, except that a
- * website picture may be missing or hold other bytes, and is then left out. The files are only
- * checked, or written to the places a reader gives (temporary files, which the importer moves
- * into place once the whole file passed).
+ * the check the files the user adds pass. Any problem refuses the whole file, but a website
+ * picture that is missing or holds other bytes is left out. The files are only checked, or written
+ * to the places a reader gives (temporary files, moved into place once the whole file passed).
  *
  * Writing streams the archive to a temporary file beside the target, which then takes the
  * target's place at once; nothing is left behind on a failure.

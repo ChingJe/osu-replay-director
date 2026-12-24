@@ -2,18 +2,16 @@
  * The `.ordproject` file: a zip archive that takes one studio project to another computer. It
  * holds `project.json` (the project, the facts the project list shows, and the list of what else
  * is in the file) and, each only when the project has or the user asked for it:
- *
  * - `assets/<sha256>.<ext>`: the files of the asset folder the project names, packed by the
  *   rules of a layout preset's files (`planPacking`: one file at most 300 MB, all of them
  *   1 GB); a file beyond them is only named, and shows as missing where the project is imported;
- * - `website/<sha256>.<ext>`: the website pictures of the data the project keeps, only when the
- *   user chose to include that data (which is in the project itself);
- * - `replay.osr`: the replay the project was made for (a project made for Auto has none);
- * - `beatmapset.osz`: the whole beatmap set, only when the user chose to include it.
+ * - `website/<sha256>.<ext>`: the pictures of the website data in the project, when chosen;
+ * - `replay.osr` (the replay the project was made for; none for Auto) and `beatmapset.osz` (the
+ *   whole beatmap set, only when the user chose to include it).
  *
- * The beatmap is otherwise looked for by its MD5 where the project is imported. This module
- * holds the rules every reader and writer applies (names, sizes, what must be there); reading
- * and writing the zip itself is the main process's (see the server's `projects/archive.ts`).
+ * The beatmap is otherwise looked for by its MD5 where the project is imported. Here are the
+ * rules every reader and writer applies (names, sizes, what must be there); the zip itself is
+ * read and written by the server's `projects/archive.ts`.
  */
 
 import type { ProjectMeta } from '../api-projects.ts';
