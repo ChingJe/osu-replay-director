@@ -4,7 +4,11 @@
  * value is plain data; evaluating never keeps anything between frames.
  */
 
+import type { OutlineGroup } from '../../theme/theme.ts';
 import type { PictureFrame } from '../../styles/picture-frame.ts';
+
+/** The colour of the theme that letters are drawn in (see `theme-outline.ts`). */
+export type ColourRole = Exclude<OutlineGroup, 'others'>;
 
 /** A colour: red, green and blue 0–255, alpha 0–1. */
 export interface Colour {
@@ -13,6 +17,8 @@ export interface Colour {
   readonly g: number;
   readonly b: number;
   readonly a: number;
+  /** Absent: a colour of its own, and every colour while no outline is set by role. */
+  readonly role?: ColourRole;
 }
 
 export interface GradientStop {
@@ -117,10 +123,20 @@ export function withAlpha(colour: Colour, factor: number): Colour {
   return { ...colour, a: Math.min(1, Math.max(0, colour.a * factor)) };
 }
 
+/** A grey between text and muted is a secondary tone, as muted is; other mixes are no role's. */
+function mixedRole(a: Colour, b: Colour, t: number): ColourRole | undefined {
+  if (t === 0 || a.role === b.role) return a.role;
+  if (t === 1) return b.role;
+  const roles = [a.role, b.role];
+  return roles.includes('text') && roles.includes('muted') ? 'muted' : undefined;
+}
+
 /** The colour `t` of the way from `a` to `b`, channel by channel (alpha too). */
 export function mixColours(a: Colour, b: Colour, t: number): Colour {
   const k = Math.min(1, Math.max(0, t));
+  const role = mixedRole(a, b, k);
   return {
+    ...(role === undefined ? {} : { role }),
     kind: 'colour',
     r: a.r + (b.r - a.r) * k,
     g: a.g + (b.g - a.g) * k,
