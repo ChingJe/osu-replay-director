@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { FONT_IDS } from '../src/theme/theme.ts';
+import type { FontId } from '../src/theme/theme.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
@@ -90,7 +91,7 @@ describe('the accuracy and the grade on paper', () => {
   const { manifest } = BUILTIN_PACKS.find((pack) => pack.manifest.id === 'builtin:accuracy.riso')!;
   const paper = manifest.box.width - 4;
 
-  function drawn(font: string, text: string, grade: string) {
+  function drawn(font: FontId, text: string, grade: string) {
     const theme = { ...RISO.theme, fonts: { ...RISO.theme.fonts, numbers: font } };
     const measurer = fontMeasurer(theme.fonts);
     const values = { 'accuracy.text': text, grade };
