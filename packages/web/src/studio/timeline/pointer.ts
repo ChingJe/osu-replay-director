@@ -7,7 +7,7 @@
  * release, `cancel` for Esc.
  */
 
-import { clipDuration, clipPlaces, linkedPartners } from '@ord/core/edit';
+import { clipDuration, clipPlaces, clipsPushedByTrim, linkedPartners } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, TimelineEdit } from '@ord/core/edit';
 import type { InOut } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -242,7 +242,10 @@ export function moveDrag(
   return { ...drag, alone };
 }
 
-/** Drags the edge of the clips to a time. */
+/**
+ * Drags the edge of a clip to a time: `clips` is that clip, then the rest of the selection whose
+ * same edge moves by as much.
+ */
 export function trimDrag(
   host: PointerHost,
   event: PointerEvent,
@@ -253,19 +256,28 @@ export function trimDrag(
 ): Drag {
   const { state } = host;
   const x0 = event.clientX;
+  const several = clips.length > 1;
+  const base = state.committed.timeline;
   // What trims with the clips (their partners at the same edge) is no target either.
   const exclude = new Set(clips);
   if (!alone) {
-    for (const id of linkedPartners(state.committed.timeline, clips)) exclude.add(id);
+    for (const id of linkedPartners(base, clips)) exclude.add(id);
   }
-  let targets: SnapTarget[] | null = null;
+  // Nor, outward, what a trim of several pushes along.
+  const outwardExclude = several
+    ? new Set([...exclude, ...clipsPushedByTrim(base, clips, edge)])
+    : exclude;
+  const inward = new SnapCache();
+  const outward = new SnapCache();
   const drag = afterThreshold(
     event,
     () => (ev) => {
       let to = from + (ev.clientX - x0) / host.pxPerMs();
       host.guide(null);
       if (host.snapping() && !ev.shiftKey) {
-        targets ??= targetsFor(host, exclude);
+        const targets = (edge === 'start' ? to < from : to > from)
+          ? outward.get(host, outwardExclude)
+          : inward.get(host, exclude);
         const target = nearestTarget(to, targets, SNAP_PX / host.pxPerMs());
         if (target !== null) {
           to = target.at;
@@ -278,7 +290,18 @@ export function trimDrag(
         state.say(null);
         return;
       }
-      state.previewEdit({ op: 'trim', clips: [...clips], edge, to, alone });
+      if (!several) {
+        state.previewEdit({ op: 'trim', clips: [...clips], edge, to, alone });
+        return;
+      }
+      const result = state.previewEdit({ op: 'trimTogether', clips: [...clips], edge, to });
+      if (!result.ok) {
+        // Not one of them can move this way: the clips are where they began, not where the
+        // pointer last took them.
+        state.cancel();
+        state.say(result.reason);
+        host.guide(null);
+      } else if (result.stopped !== undefined) host.guide(null);
     },
     () => {
       host.guide(null);

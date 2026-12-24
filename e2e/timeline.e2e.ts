@@ -314,6 +314,61 @@ describe('the timeline', () => {
     await page.click('[data-studio="fit"]');
   });
 
+  it('drags the end of one of two selected clips and trims both by as much, in one step', async () => {
+    await page.click('[data-studio="fit"]');
+    const line = await saved();
+    const group = line.groups.find((entry) => entry.kind === 'video' && !entry.collapsed)!;
+    const [first, second, third] = line.video
+      .filter((track) => track.group === group.id)
+      .map((track) => track.clips[0]!.id);
+    const lengths = async (): Promise<number[]> => {
+      const clips = (await saved()).video.flatMap((track) => track.clips);
+      return [first, second, third].map((id) => {
+        const clip = clips.find((entry) => entry.id === id)!;
+        return 'duration' in clip ? clip.duration : Number.NaN;
+      });
+    };
+    /** Drags the end of `id` to the left by `by` px; `keys` are held from the press to the release. */
+    const dragEnd = async (id: string, by: number, keys: { alt?: boolean }): Promise<void> => {
+      const edge = await settledBox(page.locator(`[data-clip="${id}"] [data-edge="end"]`));
+      const x = edge.x + edge.width / 2;
+      const y = edge.y + edge.height / 2;
+      if (keys.alt === true) await page.keyboard.down('Alt');
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      // Shift from here on: no snapping (at the press it would add to the selection).
+      await page.keyboard.down('Shift');
+      await page.mouse.move(x - by, y, { steps: 6 });
+      await page.mouse.up();
+      await page.keyboard.up('Shift');
+      if (keys.alt === true) await page.keyboard.up('Alt');
+    };
+    const whole = await lengths();
+    // The second is made shorter than the others first.
+    await dragEnd(second!, 60, { alt: true });
+    const [, shorter] = await untilValue(lengths, (now) => now[1]! < whole[1]!);
+    const before = await lengths();
+    await page.locator(`[data-clip="${first}"]`).click();
+    await page.locator(`[data-clip="${second}"]`).click({ modifiers: ['Control'] });
+    const pxPerMs = await page.evaluate(() =>
+      Number(document.querySelector<HTMLElement>('[data-px-per-ms]')!.dataset.pxPerMs),
+    );
+    await dragEnd(first!, 1000 * pxPerMs, {});
+    const after = await untilValue(lengths, (now) => now[0]! < before[0]!);
+    // A second, to within the pixel the pointer is placed on and the frame the edge lands on.
+    const taken = before[0]! - after[0]!;
+    expect(Math.abs(taken - 1000)).toBeLessThan(1 / pxPerMs + 1000 / 30);
+    expect(before[1]! - after[1]!).toBeCloseTo(taken, 6);
+    expect(shorter).not.toBeCloseTo(before[0]!, 0);
+    expect(after[2]).toBe(before[2]);
+    expect(await page.textContent('[data-studio="status-line"]')).toBe('Trim 2 clips');
+    await page.keyboard.press('Control+KeyZ');
+    expect(await untilValue(lengths, (now) => now[0] === before[0])).toEqual(before);
+    await page.keyboard.press('Control+KeyZ');
+    await untilValue(lengths, (now) => now[1] === whole[1]);
+    await page.keyboard.press('Escape');
+  });
+
   it('fits a window of 1280×720 without a horizontal scroll', async () => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await waitForStableLayout(page, ['[data-studio="timeline"]']);

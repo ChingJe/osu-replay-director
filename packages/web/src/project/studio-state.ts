@@ -25,7 +25,7 @@ export type StudioChange = 'project' | 'selection' | 'status' | 'message' | 'sto
  * (the next clip or the end of its file is in the way).
  */
 export type EditOutcome =
-  { ok: true; label: string; cutShort?: true } | { ok: false; reason: string };
+  { ok: true; label: string; cutShort?: true; stopped?: string } | { ok: false; reason: string };
 
 /** A stretch of empty time on a track, selected (Delete closes it). */
 export interface GapSelection {
@@ -88,7 +88,7 @@ const sameMarks = (a: InOut, b: InOut): boolean => a.in === b.in && a.out === b.
 
 export class StudioState {
   /** The project while an edit is in progress; null otherwise. */
-  private draft: { project: StudioProject; label: string | null } | null = null;
+  private draft: { project: StudioProject; label: string | null; held?: string } | null = null;
   private selection: TimelineSelection = NO_SELECTION;
   private message: string | null = null;
   /** How many edits were refused and how many drags or edits ended: panels draw again on each. */
@@ -220,6 +220,11 @@ export class StudioState {
 
   get dragging(): boolean {
     return this.draft !== null;
+  }
+
+  /** The clip whose edge a drag of several clips' edges holds; null without one. */
+  get draggedEdge(): string | null {
+    return this.draft?.held ?? null;
   }
 
   /** The clip selected last; null for none. */
@@ -470,13 +475,19 @@ export class StudioState {
       this.say(result.reason);
       return result;
     }
-    this.draft = { project: { ...base, timeline: result.timeline }, label: result.label };
-    this.say(result.label);
+    const held = 'op' in edit && edit.op === 'trimTogether' ? edit.clips[0] : undefined;
+    this.draft = {
+      project: { ...base, timeline: result.timeline },
+      label: result.label,
+      ...(held === undefined ? {} : { held }),
+    };
+    this.say(result.stopped ?? result.label);
     this.notify('project');
     return {
       ok: true,
       label: result.label,
       ...(result.cutShort === true ? { cutShort: true as const } : {}),
+      ...(result.stopped === undefined ? {} : { stopped: result.stopped }),
     };
   }
 
