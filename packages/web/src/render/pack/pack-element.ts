@@ -12,7 +12,7 @@
 import type { Texture } from 'pixi.js';
 import {
   boardQueryFromOptions,
-  noRows,
+  leaderboardQueryFromOptions,
   referenceScale,
   shownPictureReads,
   writesSpeedBeside,
@@ -115,7 +115,7 @@ export class PackElement implements HudElement {
   private readonly background: () => Texture | null;
   private readonly hitWindows: Readonly<HitWindows>;
   /** What the element's own Data options say of the board it ranks the play among. */
-  private readonly query: Readonly<BoardQuery>;
+  private readonly boardOf: (rows: Readonly<BoardRows> | undefined) => Readonly<BoardQuery>;
   /** The board, with the rows the clip drawn changed. */
   private board: Readonly<BoardQuery>;
   /** The player values and rows of the clip drawn. */
@@ -145,9 +145,13 @@ export class PackElement implements HudElement {
     this.media = init.media;
     this.background = init.background;
     this.hitWindows = init.hitWindows;
-    this.query = boardQueryFromOptions(init.options);
+    const ranked = init.pack.manifest.type === 'leaderboard';
+    this.boardOf = (rows) =>
+      ranked
+        ? leaderboardQueryFromOptions(init.options, rows)
+        : boardQueryFromOptions(init.options);
     this.own = new ShownValues({ player: init.player, rows: init.rows });
-    this.board = this.boardNow();
+    this.board = this.boardOf(init.rows);
     if (init.siteKey !== undefined) {
       const framed = registerFramedSites(init.siteKey, () =>
         framedSitesOf(this.renderer.nodes, this.renderer.scope.box),
@@ -201,15 +205,8 @@ export class PackElement implements HudElement {
     this.renderer.layout(referenceScale(frame) * resolution);
   }
 
-  private boardNow(): BoardQuery {
-    const { rows } = this.own.values;
-    return rows === undefined || noRows(rows)
-      ? { ...this.query }
-      : { ...this.query, rows: rows as BoardRows };
-  }
-
   update(state: Readonly<HudState>, time: number): void {
-    if (this.own.take(state.own)) this.board = this.boardNow();
+    if (this.own.take(state.own)) this.board = this.boardOf(this.own.values.rows);
     const { player } = this.own.values;
     if (this.readsRows) this.loadRowPictures(state.widgetSources?.avatars ?? null);
     if (!this.display.visible) return;

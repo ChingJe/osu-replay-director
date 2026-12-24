@@ -215,9 +215,12 @@ export class ThumbnailWorkspace {
         ),
       toast: (message, kind) => config.toast(message, kind),
       line: () =>
-        websiteLines(config.website)('youtube', () =>
-          youtubeNeeds(state.project.thumbnail, state.project.youtube),
-        ),
+        websiteLines(config.website)('youtube', () => [
+          {
+            section: 'youtube',
+            needs: youtubeNeeds(state.project.thumbnail, state.project.youtube),
+          },
+        ]),
     });
 
     this.accentPicker = el('input', {

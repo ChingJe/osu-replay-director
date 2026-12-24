@@ -143,10 +143,10 @@ describe('opening a project of format 1 that uses a style pack', () => {
 });
 
 describe('opening a project of the current format', () => {
+  const clipsOf = (project: Json): Json[] =>
+    (project.timeline.video as Json[]).flatMap((track) => track.clips as Json[]);
   const beatmapCards = (project: Json): Json[] =>
-    (project.timeline.video as Json[])
-      .flatMap((track) => track.clips as Json[])
-      .filter((clip) => clip.kind === 'scene' && clip.scene === 'beatmapCard');
+    clipsOf(project).filter((clip) => clip.kind === 'scene' && clip.scene === 'beatmapCard');
 
   it('reads a beatmap card stored without Show mods as it was drawn, and does not write the file', async () => {
     const stored = fixture('format-2', 'project.json').project as Json;
@@ -170,6 +170,10 @@ describe('opening a project of the current format', () => {
     const stored = structuredClone(fixture('format-2', 'project.json').project) as Json;
     for (const clip of beatmapCards(stored)) clip.options.showMods = true;
     stored.scenes.beatmapCard[0].options.showMods = true;
+    // The source 0.3.0 stored on every leaderboard is read as nobody's choice.
+    for (const board of clipsOf(stored).filter((clip) => clip.type === 'leaderboard')) {
+      board.options.scoresFrom = 'osuWebsite';
+    }
     files.set('cccccccccccc', { project: stored, meta: META, version: 2 });
     const read = (await loadStoredProject('cccccccccccc')) as { project: Json };
     expect(read.project).toBe(stored);

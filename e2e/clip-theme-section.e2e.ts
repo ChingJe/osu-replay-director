@@ -9,6 +9,7 @@ import { savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { clickClip, openAutoStudio } from './studio-elements.ts';
+import { clickStyle, setStylesOpen } from './style-menu.ts';
 import {
   FOLD,
   HEADING_RESET,
@@ -355,10 +356,15 @@ describe('the heading of the Theme section', () => {
     expect(await page.locator(`${INSPECTOR} [data-studio="theme-name"]`).count()).toBe(0);
     expect(await page.locator(`${INSPECTOR} [data-studio="theme-swatch"]`).count()).toBe(0);
     await saveShot(page, 'theme-section-open');
+    await setStylesOpen(page, false);
     // The state belongs to the user's settings: the thumbnail workspace's section is open too…
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('.playback[data-workspace="thumbnail"] [data-thumb="canvas"]');
     await page.waitForSelector(`.thumb-insp [data-studio="fold-theme"][aria-expanded="true"]`);
+    // … while its Style picker, folded in the Inspector, is open there.
+    await page.waitForSelector(
+      `[data-thumb="styles"] [data-studio="fold-style"][aria-expanded="true"]`,
+    );
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
     await page.waitForSelector('.playback[data-workspace="video"]');
     // … and the project does not keep it.
@@ -376,6 +382,7 @@ describe('the heading of the Theme section', () => {
     await page.waitForSelector('.playback[data-studio]');
     await selectClipAndShow(page, '[data-clip="results"]');
     await page.waitForSelector(`${FOLD}[aria-expanded="true"]`);
+    await page.waitForSelector(`${INSPECTOR} [data-studio="fold-style"][aria-expanded="false"]`);
     await setThemeOpen(page, false);
   });
 });
@@ -655,8 +662,9 @@ describe('choosing a style of a built-in look', () => {
     const classic = await themeOf('results');
     // The tile of Block shows the card in Block’s theme before it is chosen, as it is after.
     const tile = (style: string) => `${INSPECTOR} [data-style="builtin:results.${style}"] canvas`;
+    await setStylesOpen(page, true);
     const unedited = await drawnPicture(tile('block'));
-    await page.click(`${INSPECTOR} [data-style="builtin:results.block"]`);
+    await clickStyle(page, 'builtin:results.block');
     await undoNames(page, 'Style of Results');
     await waitForInspector(page);
     expect(await themeOf('results')).toEqual(BUILTIN_THEMES.block);
@@ -673,7 +681,7 @@ describe('choosing a style of a built-in look', () => {
       'is-edited',
     );
     expect(await drawnPicture(tile('hairline'))).not.toBe(hairlineUnedited);
-    await page.click(`${INSPECTOR} [data-style="builtin:results.hairline"]`);
+    await clickStyle(page, 'builtin:results.hairline');
     await undoNames(page, 'Style of Results');
     await waitForInspector(page);
     const kept = await themeOf('results');
@@ -706,7 +714,7 @@ describe('choosing a style of a built-in look', () => {
       return (await page.evaluate(() => window.__ordTestPreview!.snapshot().hash))!;
     };
     const pick = async (style: string): Promise<void> => {
-      await page.click(`${INSPECTOR} [data-style="builtin:results.${style}"]`);
+      await clickStyle(page, `builtin:results.${style}`);
       await undoNames(page, 'Style of Results');
     };
     const classic = await themeOf('results');
@@ -842,7 +850,7 @@ describe.each(['riso', 'visor', 'facet'] as const)('two cards in the %s look', (
         .find((clip) => clip.id === id);
     const pick = async (id: string, style: string): Promise<void> => {
       await selectClipAndShow(page, `[data-clip="${id}"]`);
-      await page.click(`${INSPECTOR} [data-style="${style}"]`);
+      await clickStyle(page, style);
       await undoNames(
         page,
         id === 'player-card' ? 'Style of Player card' : 'Style of Beatmap card',

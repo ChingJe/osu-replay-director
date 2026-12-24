@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES, OUTLINE_GROUPS, THEME_ITEMS, withThemeItem } from '@ord/core';
 import type { ComponentTheme, OutlineGroup, ThemeItemId } from '@ord/core';
 import type { OutlineFacts } from '@ord/core/edit';
+import { THEME_FOLD_KEY } from '../src/studio/style/style-fold.ts';
 import type { ThemeEdits } from '../src/ui/theme-edits.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 
@@ -62,7 +63,7 @@ function build(themes: ComponentTheme[], options: Options = {}) {
     reset: (target) => void calls.push(['reset', target]),
   };
   const folded = new Map<string, boolean>([
-    ['theme', true],
+    [THEME_FOLD_KEY, true],
     ['textOutline', options.open === true],
   ]);
   const root = themeSection({

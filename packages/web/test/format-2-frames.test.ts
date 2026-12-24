@@ -127,7 +127,7 @@ describe('the frames of the format 2 sample', () => {
     const icons = iconsOf(clip.skinId);
     const live = rows.findIndex((row) => row.live);
     const text = elementFrame(clip, {
-      'leaderboard.rows': leaderboardRowItems(rows, null, 'stable', undefined, null, icons),
+      'leaderboard.rows': leaderboardRowItems(rows, null, 'stable', undefined, icons),
       'leaderboard.rowMods': leaderboardRowMods(rows, icons),
       'leaderboard.order': 'score',
       'leaderboard.liveRank': live + 1,

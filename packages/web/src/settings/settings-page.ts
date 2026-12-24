@@ -29,6 +29,8 @@ import type { SettingsContext } from './settings-context.ts';
  */
 const KEEP_FOCUS = { fields: true, fallback: 'row' } as const;
 
+const idsOf = (rows: readonly SettingRow[]): string => rows.map((row) => row.id).join(' ');
+
 export class SettingsPage {
   readonly search = el('input', {
     attrs: {
@@ -55,6 +57,10 @@ export class SettingsPage {
   readonly #remember: (category: SettingsCategory) => void;
   /** Holds the drawing of rows back while a control of the page is pressed. */
   readonly #press: PressHold;
+  /** The ids of the rows the page shows, in order. */
+  #shown = '';
+  /** What the list of the categories was drawn from. */
+  #navDrawn = '';
   /** The rows to draw again once the press ends. */
   readonly #heldRows = new Set<string>();
 
@@ -113,6 +119,10 @@ export class SettingsPage {
   }
 
   #renderNav(words: readonly string[], counts: ReadonlyMap<SettingsCategory, number>): void {
+    // The same list is left as it is: a category just chosen has the focus.
+    const drawn = JSON.stringify([words.length > 0, this.category, ...counts]);
+    if (drawn === this.#navDrawn) return;
+    this.#navDrawn = drawn;
     this.nav.replaceChildren(
       ...SETTINGS_CATEGORIES.map((id) => {
         const count = counts.get(id) ?? 0;
@@ -140,15 +150,31 @@ export class SettingsPage {
     );
   }
 
+  /** Whether the page lists `row`: the category's rows, or those the search for `words` finds. */
+  #lists(row: SettingRow, words: readonly string[]): boolean {
+    return words.length === 0
+      ? row.category === this.category
+      : rowMatches(row, words, searchExtra(row));
+  }
+
+  /** The rows of the page that are shown now. */
+  #rowsNow(words: readonly string[]): SettingRow[] {
+    return visibleRows(this.#ctx).filter((row) => this.#lists(row, words));
+  }
+
   /** Builds the page again: the category, or the search's results. */
   renderContent(): void {
     const words = queryWords(this.query);
-    const rows = visibleRows(this.#ctx);
-    const found =
-      words.length === 0 ? [] : rows.filter((row) => rowMatches(row, words, searchExtra(row)));
+    if (words.length > 0) {
+      // Also for a row that is not shown yet: what is loaded may say that it is.
+      const matching = SETTING_ROWS.filter((row) => this.#lists(row, words));
+      for (const category of new Set(matching.map((row) => row.category))) this.#load(category);
+    }
+    const found = this.#rowsNow(words);
+    this.#shown = idsOf(found);
     const counts = new Map<SettingsCategory, number>();
-    for (const row of found) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
-    for (const shown of counts.keys()) this.#load(shown);
+    if (words.length > 0)
+      for (const row of found) counts.set(row.category, (counts.get(row.category) ?? 0) + 1);
     this.#renderNav(words, counts);
     const children: HTMLElement[] = [];
     if (words.length > 0) {
@@ -193,7 +219,7 @@ export class SettingsPage {
       this.#intro.replaceChildren();
       this.#showIntro();
       let group: string | undefined;
-      for (const row of rows.filter((candidate) => candidate.category === this.category)) {
+      for (const row of found) {
         if (row.group !== undefined && row.group !== group) {
           group = row.group;
           const heading = el('div', {
@@ -223,6 +249,13 @@ export class SettingsPage {
     if (this.#ctx.signal.aborted) return;
     if (this.#press.held()) {
       this.#heldRows.add(id);
+      return;
+    }
+    // What a row says of itself can decide whether another row is shown.
+    if (idsOf(this.#rowsNow(queryWords(this.query))) !== this.#shown) {
+      const list = openSelectIn(this.page);
+      this.renderContent();
+      list?.();
       return;
     }
     const current = this.page.querySelector<HTMLElement>(`[data-setting="${id}"]`);

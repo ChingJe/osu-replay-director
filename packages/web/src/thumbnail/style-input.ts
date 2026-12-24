@@ -79,7 +79,6 @@ export interface ThumbnailBoardInput {
   readonly replayMods: readonly string[];
   /** Whether the thumbnail's style has the option. */
   readonly hasOption: (key: string) => boolean;
-  readonly line?: HTMLElement | null;
 }
 
 /** The style picker and the rows under it, and the board rows of the Data tab, made by the studio. */

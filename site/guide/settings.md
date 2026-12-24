@@ -63,11 +63,12 @@ How the files you add in the studio are brought in. See [Media](/guide/media).
 Optional and free. You make a key on the osu! website and paste it here: the steps are in
 [Getting started](/guide/getting-started#the-osu-api-optional).
 
-| Row                         | What it does                                                                                                                                                                                                    | Default |
-| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| **Connect to the osu! API** | A three-step wizard for your own OAuth application. The secret is kept in the system's keychain.                                                                                                                |         |
-| **Auto-load leaderboards**  | On: the library's Online leaderboard tab loads by itself. Off: it waits for **Load leaderboard**.                                                                                                               | Off     |
-| **Refresh online data**     | How long leaderboards, player profiles and top plays are kept before they are fetched again: 15 minutes, 1 hour, 6 hours, 1 day or 1 week. Beatmaps, scores and avatars change rarely and keep their own times. | 1 hour  |
+| Row                                  | What it does                                                                                                                                                                                                    | Default |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| **Connect to the osu! API**          | A three-step wizard for your own OAuth application. The secret is kept in the system's keychain.                                                                                                                |         |
+| **Say when website data is missing** | Shown while the osu! API is not set up. On: the studio marks a video that has no osu! website data, and says so in the Inspector. **Don't show again** in the studio turns it off.                              | On      |
+| **Auto-load leaderboards**           | On: the library's Online leaderboard tab loads by itself. Off: it waits for **Load leaderboard**.                                                                                                               | Off     |
+| **Refresh online data**              | How long leaderboards, player profiles and top plays are kept before they are fetched again: 15 minutes, 1 hour, 6 hours, 1 day or 1 week. Beatmaps, scores and avatars change rarely and keep their own times. | 1 hour  |
 
 ## Appearance
 

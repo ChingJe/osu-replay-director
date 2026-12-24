@@ -14,6 +14,8 @@ export interface SegmentedConfig<T extends string> {
   readonly value: T | null;
   /** Value for automated tests (`data-segmented`). */
   readonly name: string;
+  /** Whether choosing the option already selected is a choice too. */
+  readonly again?: boolean;
   onChange(value: T): void;
 }
 
@@ -36,7 +38,10 @@ export class Segmented<T extends string> {
         },
         text: option.label,
       });
-      button.addEventListener('click', () => this.pick(option.value, config.onChange));
+      button.addEventListener('click', () => {
+        if (config.again === true && option.value === this.current) config.onChange(option.value);
+        else this.pick(option.value, config.onChange);
+      });
       tipWhenClipped(button, option.label);
       return button;
     });

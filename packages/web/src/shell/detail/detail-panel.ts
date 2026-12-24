@@ -22,11 +22,10 @@ import type { DifficultyLoader } from '../../library/difficulty-loader.ts';
 import { autoModsLabel, difficultyStats } from './difficulty-stats.ts';
 import type { DifficultyStats } from './difficulty-stats.ts';
 import type { LeaderboardTab } from './leaderboard-tab.ts';
+import { UNKNOWN, gradeBadge } from '../../ui/score-parts.ts';
 import {
-  UNKNOWN,
   difficultyColour,
   difficultyDots,
-  gradeBadge,
   replayCount,
   starBadge,
 } from '../lists/library-parts.ts';

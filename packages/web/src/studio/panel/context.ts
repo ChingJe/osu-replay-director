@@ -10,7 +10,9 @@ import type {
   BoardRowEntry,
   LayoutRect,
   LeaderboardOrder,
+  PlayPlayer,
   SceneData,
+  UnsetScoresFrom,
 } from '@ord/core';
 import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
@@ -92,6 +94,8 @@ export interface PanelContext {
   openMixer(): void;
   readonly websiteLine: WebsiteLineOf;
   videoNeeds(): WebsiteNeeds;
+  /** What a leaderboard nobody chose a source for lists. */
+  readonly unsetScoresFrom: UnsetScoresFrom;
   /** `Keep as it is` and `Update now` of the project's website data. */
   readonly keeper: WebsiteKeep;
   /** The library's files were read again or changed: reads them and draws what shows them. */
@@ -102,8 +106,7 @@ export interface PanelContext {
 export interface RowPictures {
   /** Another one whenever the pictures known change. */
   readonly key: unknown;
-  /** The id of the player of the play, when the website knows it. */
-  readonly playerId: number | null;
+  readonly play: PlayPlayer;
   /** The address of the website's picture of the player `userId`; null when there is none. */
   avatarUrl(userId: number | null): string | null;
 }

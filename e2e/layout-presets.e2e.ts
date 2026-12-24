@@ -414,7 +414,14 @@ describe('layout presets', () => {
     );
     expect(
       elementLooksOf(job).map(({ type, styleId, options }) => ({ type, styleId, options })),
-    ).toEqual(savedClips.map(({ type, styleId, options }) => ({ type, styleId, options })));
+    ).toEqual(
+      // No API is set up here, and a job names the source of a leaderboard nobody chose one for.
+      savedClips.map(({ type, styleId, options }) => ({
+        type,
+        styleId,
+        options: type === 'leaderboard' ? { ...options, scoresFrom: 'local' } : options,
+      })),
+    );
     // Every clip of the layout preset carries its own theme into the job.
     expect(elementClipsOf(job.timeline).map((clip) => clip.theme)).toEqual(
       savedClips.map((clip) => clip.theme),

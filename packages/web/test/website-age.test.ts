@@ -274,8 +274,8 @@ describe('a play looked at after the lifetimes of its answers', () => {
     status.follow();
     app.clock.time += LONG;
     expect(feed.reads!.player).toMatchObject({ state: 'expired', reason: null });
-    expect(status.hint('board', boardNeeds([HD]))).toBeNull();
-    expect(status.badge(state.timeline, false)).toBeNull();
+    expect(status.hint([{ section: 'board', needs: boardNeeds([HD]) }])).toBeNull();
+    expect(status.badge(state.timeline)).toBeNull();
     // So that an export still says it is waiting.
     expect(feed.isWanting).toBe(true);
   });
@@ -297,7 +297,7 @@ describe('a play looked at after the lifetimes of its answers', () => {
     await until(() => !feed.waitsFor([]));
     const fresh = { state: 'fresh', fetchedAt: app.clock.time };
     expect(feed.reads).toMatchObject({ beatmap: fresh, player: fresh, topPlays: fresh });
-    expect(status.hint('board', boardNeeds([HD]))).toBeNull();
+    expect(status.hint([{ section: 'board', needs: boardNeeds([HD]) }])).toBeNull();
     const job = await previewJobOnline(feed, {
       waiting: () => {},
       open: () => true,

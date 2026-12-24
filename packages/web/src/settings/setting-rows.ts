@@ -302,6 +302,15 @@ export const SETTING_ROWS: readonly SettingRow[] = [
     wide: true,
   },
   {
+    id: 'say-website-missing',
+    category: 'api',
+    label: 'Say when website data is missing',
+    description:
+      'While the osu! API is not set up, the studio says which elements and cards have no osu! website data: a mark in the bar above the preview and a line in the Inspector. Off: it says neither on this computer.',
+    keywords: 'no website data hint notice mark warning inspector dont show again hidden',
+    help: 'settings-api',
+  },
+  {
     id: 'auto-load-leaderboard',
     category: 'api',
     label: 'Auto-load leaderboards',

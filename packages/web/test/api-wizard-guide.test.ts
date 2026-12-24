@@ -3,6 +3,7 @@ import {
   FrameScope,
   colourOfHex,
   compilePack,
+  defaultStyleId,
   evaluateFrame,
   paramValues,
   themeValues,
@@ -10,7 +11,12 @@ import {
 import type { FrameNode } from '@ord/core';
 import { ESTIMATED_MEASURER } from '../../core/src/style-packs/run/estimated-measurer.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { boardRequest, playerRequest } from '../src/settings/api-adds.ts';
+import { boardRequest, scoreLinkWindow } from '../src/settings/api-adds.ts';
+import { scenePackOf } from '../src/scenes/create-scene-view.ts';
+import { packSourceOf } from '../src/render/pack/installed-packs.ts';
+import { sampleCardRequest } from '../src/ui/api-sample-card.ts';
+import { sampleScoreLink } from '../src/ui/api-sample.ts';
+import { scoreLinkCard } from '../src/ui/score-link-parts.ts';
 import type { SettingsContext } from '../src/settings/settings-context.ts';
 import { SettingsPage } from '../src/settings/settings-page.ts';
 import type { StillRequest } from '../src/render/pack/still-pack.ts';
@@ -195,8 +201,8 @@ describe('the pictures of what the osu! API adds', () => {
   it('stand under the lead while it is not connected', () => {
     const { root } = open();
     expect(allOf(root, '.api-adds figcaption').map((text) => text.textContent)).toEqual([
-      'Avatars, country, ranks and best scores on the cards',
-      'Leaderboards beside the gameplay',
+      'Avatars, ranks and play history on the cards',
+      'The osu! website’s leaderboard',
       'Replays from a score link',
     ]);
   });
@@ -225,24 +231,42 @@ describe('the pictures of what the osu! API adds', () => {
     expect(allOf(open(CONNECTED).root, '.api-adds')).toEqual([]);
   });
 
-  it('draw the made-up play among four other rows', () => {
+  it('draw the play among four other rows, with the leaderboard’s own pack', () => {
+    expect(boardRequest()!.pack).toEqual(packSourceOf('builtin:leaderboard.classic'));
     const texts = textsOf(boardRequest()!);
     expect(texts('rank')).toEqual(['#1', '#2', '#3', '#4', '#5']);
-    expect(texts('name')).toEqual(['Maya R.', 'Oliver K.', 'Hana S.', 'nightwhisk', 'Lucas B.']);
+    expect(texts('name')).toEqual(['Maya R.', 'Oliver K.', 'Hana S.', 'x81u', 'Lucas B.']);
     expect(texts('value')).toEqual(['642pp', '611pp', '599pp', '584pp', '571pp']);
     expect(texts('mods')).toEqual(['HDDT', 'DT', 'HDDT', 'HDDT', 'HR']);
   });
 
-  it('draw the made-up player with a picture, the country and the rank, at 11 px or more', () => {
-    const request = playerRequest()!;
-    const texts = textsOf(request);
-    expect(texts('name')).toEqual(['nightwhisk']);
-    expect(texts('country-text')).toEqual(['FI']);
-    expect(texts('rank')).toEqual(['#1,284']);
-    expect(nodesOf(request).filter((node) => node.type === 'image')).toHaveLength(1);
-    // A picture of 640 px is shown 259 px wide in a window of 1280.
-    const scale = (request.size.width / request.pack.manifest.box.width) * (259 / 640);
-    for (const node of nodesOf(request))
-      if (node.type === 'text') expect(node.size * scale, node.text).toBeGreaterThanOrEqual(11);
+  it('draw the player with the card a video draws, here and in the studio’s explanation', () => {
+    const connected = sampleCardRequest(true)!;
+    expect(connected.pack).toEqual(scenePackOf(defaultStyleId('playerCard')));
+    const texts = (request: StillRequest) => nodesOf(request).filter(({ type }) => type === 'text');
+    const written = (request: StillRequest) =>
+      texts(request).map((node) => (node.type === 'text' ? node.text : ''));
+    expect(written(connected)).toContain('x81u');
+    expect(written(connected)).toContain('#20,177');
+    // The monthly plays from July 2021 on, the highest in the month after.
+    expect(written(connected).join(' ')).toContain('peak 4,026 · Aug 2021');
+    expect(written(connected)).toContain('Taiwan');
+    const without = written(sampleCardRequest(false)!);
+    expect(without).toContain('x81u');
+    expect(without).not.toContain('#20,177');
+  });
+
+  it('show the dialog of a score link with the card it shows of a score', () => {
+    const shown = scoreLinkWindow() as unknown as FakeElement;
+    const card = scoreLinkCard(sampleScoreLink()) as unknown as FakeElement;
+    const inPicture = shown.querySelector('.score-link__card')!;
+    expect(inPicture.textContent).toBe(card.textContent);
+    expect(inPicture.textContent).toContain('Lumen Drift - Velvet Horizon [Crimson Insane]');
+    expect(inPicture.textContent).toContain('2026-12-20');
+    expect(allOf(shown, 'button').map((button) => button.textContent)).toEqual([
+      'Look up',
+      'Close',
+      'Download replay',
+    ]);
   });
 });

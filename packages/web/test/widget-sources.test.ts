@@ -437,7 +437,9 @@ describe('loadWidgetSources', () => {
   it('asks for the board of each clip that shows the play’s place, each board once', () => {
     const { timeline, board } = boards();
     // A new leaderboard ranks by pp, among every score, listing 100.
-    expect(projectBoardQueries(timeline)).toEqual([query('pp')]);
+    expect(projectBoardQueries(timeline)).toEqual([
+      { ...query('pp'), scoresFrom: 'unset', leaderboard: true },
+    ]);
     board.options = { ...board.options, order: 'score', modsMode: 'custom', modsCombos: 'DT' };
     const [asked] = projectBoardQueries(timeline);
     expect(asked!.order).toBe('score');
@@ -495,7 +497,7 @@ describe('loadWidgetSources', () => {
     };
     const asked = projectBoardQueries(timeline, thumbnail);
     expect(asked).toContainEqual(expect.objectContaining({ order: 'score', size: 50 }));
-    expect(asked).toContainEqual(query('pp'));
+    expect(asked).toContainEqual(expect.objectContaining(query('pp')));
   });
 
   it('names the filter of the leaderboard it draws', async () => {

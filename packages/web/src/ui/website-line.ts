@@ -1,39 +1,37 @@
 /**
- * The one line a section of a panel has where it lacks the osu! website's values: why, and the
- * button that does something about it.
+ * The one line a panel has under the name of what it shows where that lacks the osu! website's
+ * values: why, and the button that does something about it.
  */
 
 import { el } from '../dom.ts';
 import { sameData } from '@ord/core';
-import type { WebsiteHint, WebsiteLineActions, WebsiteSection } from '../project/website-hint.ts';
-import type { WebsiteNeeds } from '../project/website-needs.ts';
-import { icon } from './icons.ts';
+import type { SectionNeeds, WebsiteHint, WebsiteLineActions } from '../project/website-hint.ts';
+import { hintLine } from './hint-line.ts';
 
-/** Draws the line of a section that draws what `needs` gives; null when it has none. */
+export type WebsitePlace = 'clips' | 'project' | 'thumbnail' | 'youtube';
+
+/** Draws the line of a place that draws what `needs` gives; null when it has none. */
 export type WebsiteLineOf = (
-  section: WebsiteSection,
-  needs: () => WebsiteNeeds,
+  place: WebsitePlace,
+  needs: () => readonly SectionNeeds[],
 ) => HTMLElement | null;
 
 function button(
-  section: WebsiteSection,
+  place: WebsitePlace,
   hint: WebsiteHint,
   actions: WebsiteLineActions,
 ): HTMLElement | null {
   if (hint.action === null) return null;
   const setup = hint.action === 'setup';
-  const made = el(
-    'button',
-    {
-      class: 'btn btn--sm',
-      attrs: {
-        type: 'button',
-        'data-studio': setup ? 'website-setup' : 'website-retry',
-        'data-focus-key': `website-line-${section}`,
-      },
+  const made = el('button', {
+    class: 'btn btn--sm btn--ghost',
+    attrs: {
+      type: 'button',
+      'data-studio': setup ? 'website-setup' : 'website-retry',
+      'data-focus-key': `website-line-${place}`,
     },
-    setup ? [icon('key-round', 'sm'), 'Set up osu! API…'] : ['Retry'],
-  );
+    text: setup ? 'Set up…' : 'Retry',
+  });
   // Not `disabled`, which would take the focus from a button pressed with the keyboard.
   if (!setup && actions.retrying) made.setAttribute('aria-disabled', 'true');
   made.addEventListener('click', () => {
@@ -44,28 +42,23 @@ function button(
 }
 
 export function websiteLine(
-  section: WebsiteSection,
+  place: WebsitePlace,
   hint: WebsiteHint,
   actions: WebsiteLineActions,
 ): HTMLElement {
-  return el(
-    'div',
-    {
-      class: hint.warning ? 'website-line website-line--warn' : 'website-line',
-      attrs: { 'data-website': section },
-    },
-    [el('span', { text: hint.text }), button(section, hint, actions)],
-  );
+  const line = hintLine('website', hint.text, hint.tip, button(place, hint, actions));
+  line.dataset.website = place;
+  return line;
 }
 
 export function websiteLines(
   source: WebsiteLineActions & {
-    hint(section: WebsiteSection, needs: WebsiteNeeds): WebsiteHint | null;
+    hint(sections: readonly SectionNeeds[]): WebsiteHint | null;
   },
 ): WebsiteLineOf {
-  return (section, needs) => {
-    const hint = source.hint(section, needs());
-    return hint === null ? null : websiteLine(section, hint, source);
+  return (place, needs) => {
+    const hint = source.hint(needs());
+    return hint === null ? null : websiteLine(place, hint, source);
   };
 }
 
@@ -93,7 +86,7 @@ export class HeldLines {
     this.stale = false;
   }
 
-  /** The line to draw at `slot` (a section for one selection), which says what `now` gives. */
+  /** The line to draw at `slot` (a place for one selection), which says what `now` gives. */
   take(slot: string, now: () => WebsiteHint | null, typing: boolean): WebsiteHint | null {
     const hint = now();
     const kept = typing ? this.before.get(slot) : undefined;

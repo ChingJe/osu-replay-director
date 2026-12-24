@@ -63,7 +63,8 @@ export function listDeps(
     ]),
     ctx.boardsVersion,
     ctx.rowPictures.key,
-    ctx.rowPictures.playerId,
+    ctx.rowPictures.play.userId,
+    ctx.rowPictures.play.name,
     selected.join(','),
     liveRank,
   ];

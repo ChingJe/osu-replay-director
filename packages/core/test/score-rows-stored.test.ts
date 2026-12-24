@@ -88,8 +88,11 @@ function hashOf(value: unknown): string {
 /** What a leaderboard's style reads of the stored rows: the rows at a few values of the play. */
 function boardFrames(order: 'pp' | 'score'): unknown {
   const source = { scores: SCORES, order, rows: STORED.rows } as unknown as LeaderboardSource;
-  return [1, 80, 95, 400].map(
-    (pp) => liveLeaderboard(source, sources({ leaderboard: source }), LIVE, pp, 'A').rows,
+  // `playerName` is no value of a style: it only tells whose score the row is.
+  return [1, 80, 95, 400].map((pp) =>
+    liveLeaderboard(source, sources({ leaderboard: source }), LIVE, pp, 'A').rows.map(
+      ({ playerName: _, ...row }) => row,
+    ),
   );
 }
 

@@ -13,7 +13,7 @@ import {
   BOARD_DATA_KEYS,
   BOARD_ORDER_KEY,
   BOARD_SCORES_FROM_KEY,
-  DEFAULT_SCORES_FROM,
+  WEBSITE_SCORES,
 } from '../widgets/board-query.ts';
 import type { OptionSpec } from '../styles/option-schema.ts';
 import type { StyleParam } from './types.ts';
@@ -45,19 +45,21 @@ export const BOARD_SIZE_OPTION = {
 
 /**
  * Where a leaderboard takes its scores from: the website's, the replays of the library, or both.
- * A leaderboard's own option (the other owners of a board have the website's).
+ * A leaderboard's own option (the other owners of a board have the website's), stored only once it
+ * is chosen: `UnsetScoresFrom` stands in for it until then.
  */
 export const BOARD_SCORES_FROM_OPTION = {
   key: BOARD_SCORES_FROM_KEY,
   kind: 'enum',
   label: 'Scores from',
-  default: DEFAULT_SCORES_FROM,
+  default: WEBSITE_SCORES,
+  unset: true,
   choices: [
-    { value: 'website', label: 'Website' },
+    { value: WEBSITE_SCORES, label: 'Website' },
     { value: 'local', label: 'Local replays' },
     { value: 'both', label: 'Both' },
   ],
-} satisfies EnumOption;
+} satisfies OptionSpec;
 
 /** Every option of a board query, in the order of {@link BOARD_DATA_KEYS}. */
 export const BOARD_DATA_OPTIONS: readonly OptionSpec[] = Object.freeze([

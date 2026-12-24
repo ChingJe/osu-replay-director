@@ -21,6 +21,7 @@ import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { groupSelection } from '../timeline/actions.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
+import { clipHints } from './clip-hints.ts';
 import { styleRows } from './element-rows.ts';
 import { stemRows } from './stem-rows.ts';
 import { gameSoundSkinRow, hitsoundsRow, selectionSkinRows, skinRows } from './skin-rows.ts';
@@ -45,7 +46,13 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
     const place = places.get(id);
     return place === undefined ? [] : [place];
   });
-  const rows: HTMLElement[] = [head('Selection', `${found.length} items`)];
+  const rows: HTMLElement[] = [
+    head('Selection', `${found.length} items`),
+    ...clipHints(
+      ctx,
+      found.map((place) => place.clip),
+    ),
+  ];
   rows.push(
     ...sourceRows(
       ctx,
@@ -56,19 +63,7 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   const elements = found.flatMap((place) => (place.clip.kind === 'element' ? [place.clip] : []));
   let styled = false;
   if (elements.length === found.length && elements.every((c) => c.type === elements[0]!.type)) {
-    rows.push(
-      ...styleRows(
-        state,
-        elements,
-        ctx.files,
-        ctx.styleFolds,
-        ctx.replayMods,
-        ctx.drawnMods,
-        ctx.modsDraft,
-        ctx.websiteLine,
-        true,
-      ),
-    );
+    rows.push(...styleRows(ctx, elements, true));
     styled = true;
   }
   // Cards of one kind: their style and options are changed together too. Cards of different kinds,

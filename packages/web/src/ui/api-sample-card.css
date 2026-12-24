@@ -1,0 +1,7 @@
+/* The frame's empty border is cut off, so that the card is large enough to read. */
+.sample-card {
+  display: block;
+  width: 132%;
+  height: auto;
+  margin: -9% -16%;
+}

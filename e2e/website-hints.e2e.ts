@@ -1,6 +1,6 @@
-// What the studio says while the osu! website's data is missing or old: the lines of the Inspector,
-// the mark in the monitor's header and its explanation, `Retry`, and `Don’t show again`.
-import { elementClipsOf } from '@ord/core/edit';
+// What the studio says while the osu! website's data is missing or old: the line of the Inspector,
+// the mark in the monitor's header and its explanation, `Retry`, `Don’t show again` and its setting.
+import { elementClipsOf, styledClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -15,6 +15,7 @@ import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { pausePlayback, waitForPlayback } from './player.ts';
 import { savedProjectWhen } from './saved.ts';
+import { closeSettings, openSettings } from './settings-start-rows.ts';
 import { saveShot as shot } from './shots.ts';
 import { clickClip, openSyntheticReplayStudio } from './studio-elements.ts';
 import { setInspectorWidth } from './theme-section.ts';
@@ -29,7 +30,9 @@ const MARK = '[data-studio="website-mark"]';
 const HEAD = '.studio-monhead';
 const DIALOG = '[data-dialog="website-data"]';
 
-const lineOf = (section: string): string => `[data-website="${section}"]`;
+const lineOf = (place: string): string => `[data-website="${place}"]`;
+const tipOf = (page: Page, place: string) =>
+  page.locator(`${lineOf(place)} [data-tip]`).getAttribute('data-tip');
 
 /** The website as it is for an application with no credentials, until `setUp`. */
 async function notSetUp(launched: LaunchedApp): Promise<void> {
@@ -123,26 +126,56 @@ describe('a studio with the osu! API not set up', () => {
     await launched?.close();
   });
 
-  it('says so in the project’s panel, the leaderboard’s Data and the monitor’s header', async () => {
+  it('says so under the name in the project’s and a leaderboard’s panel, and in the monitor’s header', async () => {
     await page.waitForSelector(lineOf('project'));
-    expect(await textOf(page, lineOf('project'))).toBe(
-      'Leaderboards, player and beatmap data come from the osu! website. Set up osu! API…',
+    expect(await textOf(page, lineOf('project'))).toBe('No osu! website data Set up…');
+    expect(await tipOf(page, 'project')).toBe(
+      'Leaderboards, player and beatmap data come from the osu! website.',
     );
     expect(await textOf(page, MARK)).toBe('NO WEBSITE DATA');
     await shot(page, 'website-not-set-up-project');
     await selectLeaderboard(page);
-    expect(await textOf(page, lineOf('board'))).toBe(
-      'The leaderboard comes from the osu! website. Set up osu! API…',
-    );
+    expect(await textOf(page, lineOf('clips'))).toBe('No osu! website data Set up…');
+    expect(await tipOf(page, 'clips')).toContain('lists the replays in your library.');
     await shot(page, 'website-not-set-up-board');
+  });
+
+  it('is seen without scrolling for a leaderboard, the player info and each card, in a panel 248 px wide', async () => {
+    await setInspectorWidth(page, 248);
+    const { timeline } = (await savedProjectWhen(page, () => true)).project;
+    const elements = elementClipsOf(timeline).filter(
+      ({ type }) => type === 'leaderboard' || type === 'playerInfo',
+    );
+    const cards = styledClipsOf(timeline).filter(({ kind }) => kind === 'scene');
+    expect(cards.length).toBeGreaterThanOrEqual(3);
+    for (const { id } of [...elements, ...cards]) {
+      await clickClip(page, id);
+      await waitForInspector(page, [id]);
+      await page.waitForSelector(lineOf('clips'));
+      const place = await page.locator(lineOf('clips')).evaluate((line) => {
+        const panel = line.closest('[data-studio="inspector"]')!.getBoundingClientRect();
+        const box = line.getBoundingClientRect();
+        const name = document.querySelector('[data-studio="inspector"] .studio-insp__head')!;
+        return {
+          inside: box.top >= panel.top && box.bottom <= panel.bottom && box.right <= panel.right,
+          underName: name.nextElementSibling === line,
+        };
+      });
+      expect(place, id).toEqual({ inside: true, underName: true });
+      expect(await overflow(page, INSPECTOR)).toBeLessThanOrEqual(0);
+    }
+    await selectLeaderboard(page);
   });
 
   it('says so in the thumbnail’s Data', async () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.click('.thumb-insp [data-tab="data"]');
-    await page.waitForSelector(`.thumb-insp ${lineOf('player')}`);
-    expect(await textOf(page, `.thumb-insp ${lineOf('player')}`)).toBe(
-      'Country, ranks and pp come from the osu! website. Set up osu! API…',
+    await page.waitForSelector(`.thumb-insp ${lineOf('thumbnail')}`);
+    expect(await textOf(page, `.thumb-insp ${lineOf('thumbnail')}`)).toBe(
+      'No osu! website data Set up…',
+    );
+    expect(await tipOf(page, 'thumbnail')).toContain(
+      'Country, ranks and pp come from the osu! website.',
     );
     await shot(page, 'website-not-set-up-thumbnail');
     await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
@@ -151,7 +184,7 @@ describe('a studio with the osu! API not set up', () => {
 
   it('keeps the lines and the mark inside a narrow inspector and a narrow header', async () => {
     await setInspectorWidth(page, 248);
-    await page.waitForSelector(lineOf('board'));
+    await page.waitForSelector(lineOf('clips'));
     expect(await overflow(page, INSPECTOR)).toBeLessThanOrEqual(0);
     await shot(page, 'website-narrow-inspector');
     await page.setViewportSize({ width: 900, height: 700 });
@@ -188,7 +221,7 @@ describe('a studio with the osu! API not set up', () => {
     );
   });
 
-  it('hides the mark for good, the line staying', async () => {
+  it('hides the mark and the line for good, until the settings bring them back', async () => {
     await page.focus(MARK);
     await page.keyboard.press('Enter');
     await page.focus(`${DIALOG} [data-website-action="hide"]`);
@@ -199,7 +232,10 @@ describe('a studio with the osu! API not set up', () => {
         () => document.activeElement?.closest('[data-select="monitor-zoom"]') != null,
       ),
     ).toBe(true);
-    await page.waitForSelector('.toast >> text=Hidden on this computer.');
+    await page.waitForSelector(
+      '.toast >> text=Hidden on this computer. Settings › osu! API brings it back.',
+    );
+    await page.waitForSelector(lineOf('clips'), { state: 'detached' });
     launched = await launched.restart();
     page = launched.page;
     await page.setViewportSize({ width: 1600, height: 900 });
@@ -211,20 +247,28 @@ describe('a studio with the osu! API not set up', () => {
     await pausePlayback(page);
     await openStudio(page);
     await selectLeaderboard(page);
-    await page.waitForSelector(lineOf('board'));
+    expect(await page.locator(lineOf('clips')).count()).toBe(0);
     expect(await page.locator(MARK).isHidden()).toBe(true);
+    await openSettings(page, 'api');
+    const say = '[data-setting="say-website-missing"] [data-switch="sayWebsiteMissing"]';
+    expect(await page.getAttribute(say, 'aria-checked')).toBe('false');
+    await page.click(say);
+    await shot(page, 'website-settings-say-missing');
+    await closeSettings(page);
+    await page.waitForSelector(lineOf('clips'));
+    await page.waitForSelector(MARK, { state: 'visible' });
   }, 240_000);
 
   it('asks for the data by itself once the API is set up: the picture has it, the line goes', async () => {
     await page.evaluate(() => window.__ordTestPreview!.seekFrame(300));
     await page.waitForFunction(() => window.__ordTestPreview!.snapshot().time >= 4900);
     const without = await pictureOf(page);
-    await page.click(`${lineOf('board')} [data-studio="website-setup"]`);
+    await page.click(`${lineOf('clips')} [data-studio="website-setup"]`);
     await page.waitForSelector('.settings');
     await setUp(launched);
     await page.click('[data-settings="close"]');
     await page.waitForSelector('.settings', { state: 'detached' });
-    await page.waitForSelector(lineOf('board'), { state: 'detached' });
+    await page.waitForSelector(lineOf('clips'), { state: 'detached' });
     const now = await waitForPlayback(page, (state) => state.leaderboard !== null);
     expect([...now.leaderboard!.players].sort()).toEqual(NAMES);
     await untilValue(
@@ -264,10 +308,9 @@ describe('a studio with old data of the website while it cannot be reached', () 
 
   it('names the date in the lines and in the mark, which shows the project’s panel', async () => {
     await selectLeaderboard(page);
-    await page.waitForSelector(lineOf('board'));
-    expect(await textOf(page, lineOf('board'))).toMatch(
-      /^The osu! website cannot be reached\. Showing its data of 1[45] Nov 2023\. Retry$/,
-    );
+    await page.waitForSelector(lineOf('clips'));
+    expect(await textOf(page, lineOf('clips'))).toBe('The osu! website cannot be reached. Retry');
+    expect(await tipOf(page, 'clips')).toMatch(/Showing its data of 1[45] Nov 2023\.$/);
     expect(await textOf(page, MARK)).toMatch(/^WEBSITE DATA OF 1[45] NOV 2023$/i);
     expect(await page.locator(MARK).getAttribute('data-tip')).toMatch(DATE);
     await shot(page, 'website-old-board');

@@ -36,6 +36,7 @@ import {
   replacementTypes,
 } from '../../assets/replace-file.ts';
 import { cardClipKind, sceneRows } from './scene-inspector.ts';
+import { clipHints } from './clip-hints.ts';
 import { clipName } from '../timeline/labels.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { trackLabel } from '../timeline/model.ts';
@@ -141,22 +142,11 @@ function elementRows(
   place: Extract<ClipPlace, { kind: 'video' }>,
   media: ClipMedia | null,
 ): HTMLElement[] {
-  const { state } = ctx;
   const clip: ElementClip | VideoClip = place.clip;
   if (clip.kind !== 'element') return [];
   const rows: HTMLElement[] = [
     ...sourceRows(ctx, [clip]),
-    ...styleRows(
-      state,
-      [clip],
-      ctx.files,
-      ctx.styleFolds,
-      ctx.replayMods,
-      ctx.drawnMods,
-      ctx.modsDraft,
-      ctx.websiteLine,
-      clipFileTypes(clip) !== null,
-    ),
+    ...styleRows(ctx, [clip], clipFileTypes(clip) !== null),
     ...clipRowRows(ctx, [clip]),
     ...clipPlayerRows(ctx, [clip]),
   ];
@@ -416,6 +406,7 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
   const media = mediaOf(ctx, clip);
   const rows: HTMLElement[] = [
     head(headKind(place), name),
+    ...clipHints(ctx, [clip]),
     ...fileSection(ctx, place, media),
     formRow(
       'Enable',

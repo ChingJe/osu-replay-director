@@ -201,6 +201,10 @@ describe('the inputs of the places', () => {
       ...base,
       boards: () => Object.assign(boardOf(base), { knownFrom: 80 }),
     }),
+    noBoard: (base) => ({
+      ...base,
+      boards: () => Object.assign(boardOf(base), { noBoard: true as const }),
+    }),
     performance: (base) => ({ ...base, performance: { ...base.performance! } }),
     failedAt: (base) => ({ ...base, markedFailTime: 2700 }),
     client: (base) => ({ ...base, client: 'stable' }),

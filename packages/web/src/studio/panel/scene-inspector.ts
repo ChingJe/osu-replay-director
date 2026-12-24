@@ -142,7 +142,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
         ctx.replayMods,
         ctx.modsDraft,
         ctx.sceneData,
-        ctx.websiteLine,
+        ctx.unsetScoresFrom,
       ),
     after: () => [...modIconRows(state, cards), ...hiddenModsRows(state, cards)],
   });

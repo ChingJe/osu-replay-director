@@ -187,7 +187,7 @@ function context(state: StudioState, ids: readonly string[], rows: readonly RowI
     rowSelection,
     rowsList: new RowsListCache(),
     boardsVersion: 0,
-    rowPictures: { key: null, playerId: null, avatarUrl: () => null },
+    rowPictures: { key: null, play: { userId: null, name: '' }, avatarUrl: () => null },
     files: { pick: async () => null },
     drawnRows: () => null,
     boardRows: (query: BoardQuery) =>
@@ -270,6 +270,39 @@ const toolsOf = (lines: FakeElement[]): string[] =>
 function pick(row: FakeElement, value: string): void {
   row.querySelector(`[data-value="${value}"]`)!.click();
 }
+
+describe('the list of the rows', () => {
+  it('shows the player’s other rows with the name and picture of the clip’s Player', () => {
+    const { state, boards } = studio();
+    const [target, other] = boards;
+    for (const id of boards) restyle(state, id, 'builtin:leaderboard.arc');
+    const mine = SCORES[0]!.user.username;
+    const asset = { sha256: 'e'.repeat(64), type: 'png' as const, name: 'me.png' };
+    for (const [field, value] of [
+      ['name', 'Typed'],
+      ['avatar', { asset, frame: { x: 0, y: 0, scale: 1 } }],
+    ] as const)
+      expect(state.edit({ op: 'setPlayer', clips: [target], field, value }).ok).toBe(true);
+    const listed = (id: string) => {
+      const ctx = context(state, [id], []);
+      const lines = drawRows(
+        { ...ctx, rowPictures: { ...ctx.rowPictures, play: { userId: null, name: mine } } },
+        [boardOf(state, id)],
+      ) as unknown as FakeElement[];
+      return SCORES.map((_, at) => {
+        const line = one(lines, `[data-row="s:${at + 1}"]`);
+        return [line.querySelector('.studio-rows__name')!.text, line.querySelector('img') !== null];
+      });
+    };
+    expect(listed(target)[0]).toEqual(['Typed', true]);
+    expect(
+      listed(target)
+        .slice(1)
+        .every(([name, picture]) => name !== 'Typed' && !picture),
+    ).toBe(true);
+    expect(listed(other)[0]).toEqual([mine, false]);
+  });
+});
 
 describe('the fields of a row of a leaderboard', () => {
   it('are the same nine for a score of the website and for a row the user added', () => {

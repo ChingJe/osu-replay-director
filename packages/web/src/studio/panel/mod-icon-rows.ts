@@ -13,6 +13,7 @@ import { sharedValue, MIXED_TIP } from '../../project/skin-gameplay.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { windowModIcons } from '../../render/media/mod-icon-store.ts';
 import { skinOptionLabel, skinOptions } from '../../skin/skin-options.ts';
+import { hintMark } from '../../ui/hint-line.ts';
 import { formRow } from '../../ui/options-form.ts';
 import { Select } from '../../ui/select.ts';
 import { withTip } from './parts.ts';
@@ -24,7 +25,7 @@ const MOD_ICONS_TIP =
   'Draw each mod with the icon of this skin. A mod the skin has no icon for keeps its text badge. This is the clip’s own choice: changing the gameplay clip’s skin does not change it.';
 
 /** What is shown when the skin chosen has no icon of any mod. */
-const NO_MOD_ICONS = 'This skin has no mod icons';
+const NO_MOD_ICONS = 'This skin has no mod icons, so the mods are drawn as text badges.';
 
 /** The value of the first option of the list: no skin, the badges the app draws. */
 const TEXT_BADGES = '';
@@ -49,8 +50,8 @@ export function clipsWithModIcons(
 }
 
 /**
- * The `Mod icons` row of `clips`, and under it the note when the skin chosen has no icon at all;
- * nothing when none of the clips draws icons.
+ * The `Mod icons` row of `clips`, with a mark beside its list when the skin chosen has no icon at
+ * all; nothing when none of the clips draws icons.
  */
 export function modIconRows(
   state: StudioState,
@@ -91,7 +92,10 @@ export function modIconRows(
     },
     () => undefined,
   );
-  const row = formRow('Mod icons', select.element, 'modIcons');
+  const none = hintMark('mod-icons', NO_MOD_ICONS);
+  none.hidden = true;
+  const control = el('div', { class: 'studio-row__hinted' }, [none, select.element]);
+  const row = formRow('Mod icons', control, 'modIcons');
   // What the choice has, for the tests: `text`, `loading` while the skin's icons are read, then
   // `some` or `none` (as the thumbnail's control says it); a mixed choice has none of them.
   const mark = (): void => {
@@ -103,24 +107,19 @@ export function modIconRows(
     row.dataset.mixed = 'true';
     row.dataset.tip = MIXED_TIP;
   } else withTip(row, MOD_ICONS_TIP);
-  const note = el('div', {
-    class: 'studio-problem',
-    attrs: { role: 'status', 'data-studio': 'mod-icons-note', hidden: '' },
-    text: NO_MOD_ICONS,
-  });
   // A skin that has no icon says so as soon as its files are read.
   if (shared !== null && shared !== TEXT_BADGES) {
     const store = windowModIcons();
     const show = (): void => {
       mark();
-      note.hidden = store.hasIcons(shared) !== false;
+      none.hidden = store.hasIcons(shared) !== false;
     };
     show();
     const stop = store.subscribe(() => {
-      if (!note.isConnected) stop();
+      if (!row.isConnected) stop();
       else show();
     });
     void store.ready([shared]).then(show);
   }
-  return [row, note];
+  return [row];
 }

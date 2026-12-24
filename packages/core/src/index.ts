@@ -295,6 +295,8 @@ export {
 export { ROW_GRADES, rowIdOfScore } from './scores/score-rows.ts';
 export * from './widgets/board-rows.ts';
 export * from './widgets/local-rows.ts';
+export { isRowOfPlayer } from './widgets/same-player.ts';
+export type { PlayPlayer } from './widgets/same-player.ts';
 export { isUploadedScore, uploadedValueFloor } from './widgets/uploaded-score.ts';
 export type { PlayIdentity } from './widgets/uploaded-score.ts';
 export { leaderboardMoments } from './widgets/leaderboard-moments.ts';
@@ -318,7 +320,8 @@ export {
   drawnBoardOwners,
   needsLocalRows,
   placeCardIds,
-  timelineBoardQueries,
+  jobBoardQueries,
+  withScoresFrom,
   websiteQueries,
 } from './export/job-boards.ts';
 export { NO_CARD_PLACES } from './export/job-boards.ts';
@@ -421,6 +424,7 @@ export type { ListHistory, ListHistorySource } from './style-packs/run/play-data
 export { performanceTrackSources } from './style-packs/run/performance-tracks.ts';
 export { leaderboardPlaceSource } from './style-packs/run/place-source.ts';
 export { PlaceCheck } from './style-packs/place-check.ts';
+export { ALONE } from './style-packs/run/follow.ts';
 export { FrameScope } from './style-packs/run/frame-scope.ts';
 export { evaluateFrame } from './style-packs/run/frame.ts';
 export { ALIGN_SHARE, lineShift } from './style-packs/run/text-lines.ts';

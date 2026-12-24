@@ -23,6 +23,7 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import type { PreviewApp } from './preview-setup.ts';
 import { saveShot } from './shots.ts';
 import { clickClip } from './studio-elements.ts';
+import { clickStyle } from './style-menu.ts';
 import {
   FOLD,
   HEADING_RESET,
@@ -116,13 +117,13 @@ describe('a card whose theme is based on no built-in theme', () => {
   });
 
   it('keeps its theme through a style of a set, and Based on then makes the next one bring its set’s', async () => {
-    await page.click(`${INSPECTOR} [data-style="builtin:results.block"]`);
+    await clickStyle(page, 'builtin:results.block');
     await undoNames(page, 'Style of');
     await waitForInspector(page);
     expect((await themeOf(cardId)).baseId).toBe('mine');
     await chooseOption(page, 'theme-base', 'arc');
     expect(await themeOf(cardId)).toEqual(BUILTIN_THEMES.arc);
-    await page.click(`${INSPECTOR} [data-style="builtin:results.hairline"]`);
+    await clickStyle(page, 'builtin:results.hairline');
     await undoNames(page, 'Style of');
     await waitForInspector(page);
     expect(await themeOf(cardId)).toEqual(BUILTIN_THEMES.hairline);

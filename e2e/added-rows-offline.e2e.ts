@@ -1,6 +1,6 @@
-// The rows added to a leaderboard clip in an app without the osu! API: the clip draws them with
-// the play among them, the inspector lists and edits them, a second leaderboard without rows
-// draws nothing, and an export draws the frame the preview shows.
+// The leaderboards of an app without the osu! API: one nobody chose a source for lists the
+// library's replays, one of the website draws the play alone and without a rank, the rows added to
+// it stand among it, and an export draws the frame the preview shows.
 import type { AddedRow } from '@ord/core';
 import type { ElementClip, TimelineEdit } from '@ord/core/edit';
 import type { Page } from 'playwright';
@@ -101,6 +101,36 @@ afterAll(async () => {
   await app?.launched.close();
 });
 
+const shownSource = (): Promise<string | null> =>
+  page.getAttribute(
+    `${INSPECTOR} [data-segmented="leaderboard-scores-from"] [aria-checked="true"]`,
+    'data-value',
+  );
+const livePlace = (): Promise<string | null> =>
+  page.textContent(`${LIST} [data-row="live"] .studio-rows__place`);
+
+describe('a leaderboard without the osu! API', () => {
+  it('lists the library’s replays until Website is chosen, for that clip alone', async () => {
+    await select(first);
+    expect(await shownSource()).toBe('local');
+    expect((await savedElementClip(page, first)).options).not.toHaveProperty('scoresFrom');
+    await picture();
+    await expect.poll(livePlace).toBe('1');
+    await page.click(
+      `${INSPECTOR} [data-segmented="leaderboard-scores-from"] [data-value="osuWebsite"]`,
+    );
+    await untilValue(
+      () => savedElementClip(page, first),
+      ({ options }) => options.scoresFrom === 'osuWebsite',
+    );
+    await picture();
+    await expect.poll(livePlace).toBe('–');
+    await select(second);
+    expect(await shownSource()).toBe('local');
+    expect((await savedElementClip(page, second)).options).not.toHaveProperty('scoresFrom');
+  });
+});
+
 describe('the rows added to a leaderboard without the osu! API', () => {
   it('are drawn for that clip alone, listed with their places and edited as any other', async () => {
     const without = await picture();
@@ -126,12 +156,9 @@ describe('the rows added to a leaderboard without the osu! API', () => {
         ['a:low', '3'],
       ]);
 
-    // The other leaderboard has no row to draw: without it the picture is the same.
     await select(second);
     expect(await listedNames()).toEqual([]);
     expect(await rowsOf(second)).toBeUndefined();
-    await edit({ op: 'setProperty', clip: second, property: 'opacity', at: null, value: 0 });
-    expect(await picture()).toBe(drawn);
 
     await select(first);
     await page.click(`${LISTED}[data-row="a:low"] .studio-rows__name`);
@@ -141,7 +168,7 @@ describe('the rows added to a leaderboard without the osu! API', () => {
     await untilValue(listedNames, (names) => names[1] === 'Player three');
     expect(await picture()).not.toBe(drawn);
 
-    // Unticked, the rows are still listed; without them nothing is drawn, as before.
+    // Unticked, the rows are still listed; without them the play is alone, as before.
     for (const id of ['a:high', 'a:low']) await page.click(`${LISTED}[data-row="${id}"] input`);
     await untilValue(
       () => rowsOf(first),

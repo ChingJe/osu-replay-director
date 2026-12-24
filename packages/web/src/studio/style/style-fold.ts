@@ -1,9 +1,6 @@
 /**
- * Which tiles of the inspector's style picker are shown when its parts are folded. The picker has
- * two parts that fold, each with an arrow on its heading: the whole "Style" picker, and the
- * "Installed packs" group in it. Folded, a part shows only the style in use, so that the picker
- * still says which style the element has. Whether a part is open is remembered for each element
- * type, in the user's interface settings (not in the project).
+ * Which tiles of the style picker are shown when its parts are folded: a folded part shows only the
+ * style in use. Whether a part is open is in the user's interface settings, not in the project.
  */
 
 /** Where the open or folded state of the picker's parts is kept. */
@@ -19,8 +16,13 @@ export interface StyleFolds {
  */
 export const TILES_PER_ROW = 3;
 
-/** The key of the whole picker's state for the element type `type`. */
-export const styleFoldKey = (type: string): string => `style:${type}`;
+/** One state for every element and card; the thumbnail's picker is the content of its column. */
+export const styleFold = (type: string): { readonly key: string; readonly open: boolean } =>
+  type === 'thumbnail'
+    ? { key: 'style:thumbnail', open: true }
+    : { key: 'inspector.style', open: false };
+
+export const THEME_FOLD_KEY = 'inspector.theme';
 
 /** The key of the "Installed packs" group's state for the element type `type`. */
 export const packsFoldKey = (type: string): string => `packs:${type}`;

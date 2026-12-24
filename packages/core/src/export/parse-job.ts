@@ -5,7 +5,7 @@
  */
 
 import { withClipSkins } from '../edit/clip-skins.ts';
-import { tracksWithAddedOptions } from '../stored-looks/added-options.ts';
+import { jobTracksWithAddedOptions } from '../stored-looks/added-options.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { jobStyles } from './job-packs.ts';
@@ -26,7 +26,7 @@ const MAX_EXPORT_JOB_LENGTH = 8 * 1024 * 1024;
  */
 function withAddedOptions(value: unknown): unknown {
   if (!isPlainObject(value) || !isPlainObject(value.timeline)) return value;
-  const video = tracksWithAddedOptions(value.timeline.video, BUILTIN_STYLES);
+  const video = jobTracksWithAddedOptions(value.timeline.video, BUILTIN_STYLES);
   return video === value.timeline.video
     ? value
     : { ...value, timeline: { ...value.timeline, video } };

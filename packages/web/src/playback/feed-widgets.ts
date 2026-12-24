@@ -85,7 +85,7 @@ export function feedWidgets(
       // Its failure is thrown where the sources are made of it.
       () => feed.hasOwn(null),
     );
-    const parts = await askOnlineParts(website, asked);
+    const [parts] = await Promise.all([askOnlineParts(website, asked), website.learnState()]);
     const pool = new BoardPool(
       parts.beatmap,
       rules.mods.map((mod) => mod.acronym),

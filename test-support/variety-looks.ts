@@ -345,7 +345,7 @@ function caseOf(spec: Spec): VarietyCase {
     ),
   };
   const rowsOf = (sources: WidgetSources | null): Item[] =>
-    live === null ? [] : leaderboardRowItems(live.rows, sources, client, undefined, userId);
+    live === null ? [] : leaderboardRowItems(live.rows, sources, client);
   const at = live === null ? 0 : live.rows.findIndex((row) => row.live);
   return {
     name: spec.name,

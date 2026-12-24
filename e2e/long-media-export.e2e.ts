@@ -14,7 +14,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { sampleExportJob } from '../test-support/export-job.ts';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { jobTimelineProblem } from './edit-timeline.ts';
+import { jobTimeline, jobTimelineProblem } from './edit-timeline.ts';
 import { difficultyKey, runExport, watchRenderWindow } from './export-run.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -63,17 +63,19 @@ beforeAll(async () => {
   rules.intro.playerCard = { enabled: false, duration: 1500 };
   rules.intro.beatmapCard = { enabled: false, duration: 1500 };
   rules.outro.results = { enabled: false, duration: 1500 };
-  base.timeline = buildEditTimeline({
-    cards: builtinSceneChoices(),
-    rules,
-    tracks: DEFAULT_PRESET_TRACKS,
-    facts: {
-      play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
-      previewTime: -1,
-      songLength: 8000,
-      appears: {},
-    },
-  });
+  base.timeline = jobTimeline(
+    buildEditTimeline({
+      cards: builtinSceneChoices(),
+      rules,
+      tracks: DEFAULT_PRESET_TRACKS,
+      facts: {
+        play: { start: 500, end: 3500, failTime: null, clockRate: 1 },
+        previewTime: -1,
+        songLength: 8000,
+        appears: {},
+      },
+    }),
+  );
 }, 180_000);
 
 afterAll(async () => {

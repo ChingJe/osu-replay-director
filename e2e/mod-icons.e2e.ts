@@ -61,7 +61,7 @@ const iconRequests: string[] = [];
 
 const ROW = '[data-studio="inspector"] [data-prop="modIcons"]';
 const SELECT = `${ROW} [data-select="clip-mod-icons"]`;
-const NOTE = '[data-studio="mod-icons-note"]';
+const NOTE = `${ROW} [data-hint="mod-icons"]`;
 const BACK = '[data-tip="Back to the library"]';
 const ROWS_LIST = '[data-studio="inspector"] [data-studio="rows-list"]';
 
@@ -337,7 +337,11 @@ describe('mod icons of the clips and the cards', () => {
       await waitForModIcons(page, 'none');
       await page.waitForSelector(NOTE, { state: 'visible', timeout: 30_000 });
       expect(await page.isVisible(NOTE)).toBe(true);
-      expect(await page.textContent(NOTE)).toBe('This skin has no mod icons');
+      expect(await page.getAttribute(NOTE, 'data-tip')).toBe(
+        'This skin has no mod icons, so the mods are drawn as text badges.',
+      );
+      // A notice, not an error: beside the list, and no red box.
+      expect(await page.locator('[data-studio="inspector"] .studio-problem').count()).toBe(0);
       await clearSelection();
       await settle();
       expect(await previewHash(page, inFirst)).toBe(badges);

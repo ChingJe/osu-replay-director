@@ -10,7 +10,6 @@ import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { boardQueryOf } from '../src/scenes/stored-options.ts';
-import { scoresFromOf } from '../src/widgets/board-query.ts';
 import { ok } from './edit-ops-fixtures.ts';
 import { PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
 
@@ -40,10 +39,10 @@ describe('a layout preset and the scores a leaderboard lists', () => {
       styleId: applied.styleId,
       options: applied.options,
     });
-    expect(scoresFromOf(query)).toBe('both');
+    expect(query.scoresFrom).toBe('both');
   });
 
-  it('gives the website for a preset saved before the choice existed', () => {
+  it('leaves the choice open for a preset saved before it existed', () => {
     const before = projectOf(PROJECT_TRACKS);
     const chosen = ok(before, {
       op: 'setLook',
@@ -61,6 +60,6 @@ describe('a layout preset and the scores a leaderboard lists', () => {
       styleId: applied.styleId,
       options: applied.options,
     });
-    expect(scoresFromOf(query)).toBe('website');
+    expect(query.scoresFrom).toBe('unset');
   });
 });

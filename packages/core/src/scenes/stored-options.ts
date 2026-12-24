@@ -9,9 +9,9 @@ import {
   BOARD_SCORES_FROM_KEY,
   boardQueryFromOptions,
   boardQueryKey,
+  leaderboardQueryFromOptions,
 } from '../widgets/board-query.ts';
 import type { BoardQuery } from '../widgets/board-query.ts';
-import { noRows } from '../widgets/board-rows.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
 import { isPlainObject } from '../field-checks.ts';
@@ -57,14 +57,12 @@ export function boardQueryOf(styles: StyleRegistry, owner: BoardOwner): BoardQue
   const stored = isPlainObject(owner.options) ? owner.options : {};
   // A style this version does not have is drawn in the type's default, but what the clip stored
   // of its data stays what it asks for.
-  const query =
-    style === null || warning !== null
-      ? boardQueryFromOptions(stored)
-      : boardQueryFromOptions(resolveStoredOptions(style, stored).values);
+  const values =
+    style === null || warning !== null ? stored : resolveStoredOptions(style, stored).values;
   // Only a leaderboard lists rows: the rows are part of the board it draws.
-  return owner.type === 'leaderboard' && owner.rows !== undefined && !noRows(owner.rows)
-    ? { ...query, rows: owner.rows as BoardRows }
-    : query;
+  return owner.type === 'leaderboard'
+    ? leaderboardQueryFromOptions(values, owner.rows)
+    : boardQueryFromOptions(values);
 }
 
 /**

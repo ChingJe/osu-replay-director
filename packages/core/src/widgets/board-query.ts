@@ -25,14 +25,18 @@ import {
 import type { LeaderboardSize } from './leaderboard-size.ts';
 import type { LeaderboardOrder } from './widget-data.ts';
 
+/**
+ * The website's scores, chosen. Not `website`: 0.3.0 stored that on every leaderboard, chosen or
+ * not (see `stored-looks/added-options.ts`). A board that is not a leaderboard's always lists them.
+ */
+export const WEBSITE_SCORES = 'osuWebsite';
+
 /** Where a leaderboard takes its scores from: the website's, the library's replays, or both. */
-export const SCORES_FROM = ['website', 'local', 'both'] as const;
+export const SCORES_FROM = [WEBSITE_SCORES, 'local', 'both'] as const;
 export type ScoresFrom = (typeof SCORES_FROM)[number];
 
-/**
- * What a leaderboard that stored nothing takes its scores from (and what every other owner does).
- */
-export const DEFAULT_SCORES_FROM: ScoresFrom = 'website';
+/** What stands in for the source of a leaderboard nobody chose one for. */
+export type UnsetScoresFrom = Exclude<ScoresFrom, 'both'>;
 
 /**
  * The option key that holds where a leaderboard takes its scores from (a leaderboard has it only).
@@ -45,8 +49,13 @@ export interface BoardQuery {
   /** How many of the scores the API gave the board lists. */
   size: LeaderboardSize;
   mods: LeaderboardModsFilter;
-  /** Where the scores come from; absent: the website. A leaderboard's own setting. */
-  scoresFrom?: ScoresFrom;
+  /**
+   * Where the scores come from; absent: the website. A leaderboard's own setting; `unset`: nobody
+   * chose one, and what stands in for it depends on the osu! API ({@link UnsetScoresFrom}).
+   */
+  scoresFrom?: ScoresFrom | 'unset';
+  /** A leaderboard asks: where the website has no board it still draws the play's row. */
+  leaderboard?: true;
   /**
    * The rows the clip changed (a leaderboard only): they decide which rows of the scores the
    * board lists and what they show, not which scores are asked of the website.
@@ -80,32 +89,64 @@ export function isBoardDataKey(key: string): boolean {
   return BOARD_DATA_KEYS.includes(key) || key === BOARD_SCORES_FROM_KEY;
 }
 
+/** A query whose source is known. */
+export type SourcedQuery = Omit<BoardQuery, 'scoresFrom'> & { scoresFrom?: ScoresFrom };
+
+/** `query` with `unset` for a source nobody chose. */
+export function sourcedQuery(
+  query: Readonly<BoardQuery>,
+  unset: UnsetScoresFrom,
+): Readonly<SourcedQuery> {
+  const { scoresFrom, ...rest } = query;
+  if (scoresFrom === undefined) return rest;
+  const from = scoresFrom === 'unset' ? unset : scoresFrom;
+  return from === WEBSITE_SCORES ? rest : { ...rest, scoresFrom: from };
+}
+
 /** Where `query` takes its scores from. */
-export function scoresFromOf(query: Readonly<Pick<BoardQuery, 'scoresFrom'>>): ScoresFrom {
-  return query.scoresFrom ?? DEFAULT_SCORES_FROM;
+export function scoresFromOf(query: Readonly<Pick<SourcedQuery, 'scoresFrom'>>): ScoresFrom {
+  return query.scoresFrom ?? WEBSITE_SCORES;
 }
 
 /** Whether `query` lists the website's scores (they are asked of the website). */
-export function usesWebsite(query: Readonly<Pick<BoardQuery, 'scoresFrom'>>): boolean {
+export function usesWebsite(query: Readonly<Pick<SourcedQuery, 'scoresFrom'>>): boolean {
   return scoresFromOf(query) !== 'local';
 }
 
 /** Whether `query` lists the library's replays (they are read from the library). */
-export function usesLocal(query: Readonly<Pick<BoardQuery, 'scoresFrom'>>): boolean {
-  return scoresFromOf(query) !== 'website';
+export function usesLocal(query: Readonly<Pick<SourcedQuery, 'scoresFrom'>>): boolean {
+  return scoresFromOf(query) !== WEBSITE_SCORES;
+}
+
+/** The source the option values `options` of a leaderboard hold; null: nobody chose one. */
+export function chosenScoresFrom(options: Readonly<Record<string, unknown>>): ScoresFrom | null {
+  return SCORES_FROM.find((candidate) => candidate === options[BOARD_SCORES_FROM_KEY]) ?? null;
 }
 
 /** The query the option values `options` hold; what is missing or not valid reads as the default. */
-export function boardQueryFromOptions(options: Readonly<Record<string, unknown>>): BoardQuery {
+export function boardQueryFromOptions(options: Readonly<Record<string, unknown>>): SourcedQuery {
   const order = options[BOARD_ORDER_KEY];
-  const from = SCORES_FROM.find((candidate) => candidate === options[BOARD_SCORES_FROM_KEY]);
+  const from = chosenScoresFrom(options);
   return {
     order: leaderboardOrderOf(order, DEFAULT_LEADERBOARD_ORDER),
     size: leaderboardSizeFrom(options[LEADERBOARD_SIZE_KEY]),
     mods: modsFilterFromOptions(options),
     // Only what is not the website's is written on the query: a clip of the website's is the
     // query every clip had before there was a choice.
-    ...(from === undefined || from === DEFAULT_SCORES_FROM ? {} : { scoresFrom: from }),
+    ...(from === null || from === WEBSITE_SCORES ? {} : { scoresFrom: from }),
+  };
+}
+
+/** {@link boardQueryFromOptions} for a leaderboard with the rows it changed. */
+export function leaderboardQueryFromOptions(
+  options: Readonly<Record<string, unknown>>,
+  rows?: Readonly<BoardRows>,
+): BoardQuery {
+  return {
+    ...boardQueryFromOptions(options),
+    ...(chosenScoresFrom(options) === null ? { scoresFrom: 'unset' } : {}),
+    leaderboard: true,
+    ...(rows === undefined || noRows(rows) ? {} : { rows: rows as BoardRows }),
   };
 }
 
@@ -118,9 +159,9 @@ export function boardQueryToOptions(query: Readonly<BoardQuery>): Record<string,
     [BOARD_ORDER_KEY]: query.order,
     [LEADERBOARD_SIZE_KEY]: String(query.size),
     ...modsFilterToOptions(query.mods),
-    ...(scoresFromOf(query) === DEFAULT_SCORES_FROM
+    ...(query.scoresFrom === undefined || query.scoresFrom === 'unset'
       ? {}
-      : { [BOARD_SCORES_FROM_KEY]: scoresFromOf(query) }),
+      : { [BOARD_SCORES_FROM_KEY]: query.scoresFrom }),
   };
 }
 
@@ -133,12 +174,12 @@ export function boardQueryKey(query: Readonly<BoardQuery>): string {
   // Asked for every element on every frame: a query object is made once and read many times.
   let key = keys.get(query);
   if (key === undefined) {
-    const from = scoresFromOf(query);
+    const from = query.scoresFrom ?? WEBSITE_SCORES;
     key = JSON.stringify([
       query.order,
       query.size,
       effectiveModsFilter(query.mods),
-      ...(from === DEFAULT_SCORES_FROM ? [] : [from]),
+      ...(from === WEBSITE_SCORES ? [] : [from]),
     ]);
     keys.set(query, key);
   }
@@ -153,12 +194,13 @@ const rowsIds = new WeakMap<object, number>();
 let rowsMade = 0;
 
 /**
- * What names the board a query makes for drawing: {@link boardQueryKey} and the rows it changes.
+ * What names the board a query makes for drawing: {@link boardQueryKey}, whether a leaderboard
+ * draws it and the rows it changes.
  * Queries with the same data but other rows load the same scores and draw other boards. The rows
  * are told apart by identity (stored rows are not changed, an edit makes new ones).
  */
 export function boardViewKey(query: Readonly<BoardQuery>): string {
-  const key = boardQueryKey(query);
+  const key = `${boardQueryKey(query)}${query.leaderboard === true ? '+' : ''}`;
   // Rows that change nothing make the board the scores give.
   if (query.rows === undefined || noRows(query.rows)) return key;
   let id = rowsIds.get(query.rows);

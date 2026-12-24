@@ -222,6 +222,8 @@ export type TimelineEdit =
   | { op: 'addElement'; type: ElementClipType; at: number; track?: string | null }
   | { op: 'setLook'; clips: string[]; styleId: string }
   | { op: 'setLook'; clips: string[]; option: { key: string; value: OptionValue } }
+  /** Back to nobody having chosen the option `unset`, one that is stored only once it is chosen. */
+  | { op: 'setLook'; clips: string[]; unset: string }
   | { op: 'setLook'; clips: string[]; resetOptions: true }
   /**
    * Set one item of the component theme (`ThemeItemId`) of element, card and failure clips, each

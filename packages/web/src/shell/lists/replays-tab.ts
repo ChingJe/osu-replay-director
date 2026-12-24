@@ -20,13 +20,12 @@ import { showToast } from '../../ui/toast.ts';
 import type { BeatmapLookup } from '../online/beatmap-lookup.ts';
 import {
   UNKNOWN,
-  failedTag,
   formatAccuracyPercent,
   formatPp,
   gradeBadge,
   modBadges,
-  starBadge,
-} from './library-parts.ts';
+} from '../../ui/score-parts.ts';
+import { failedTag, starBadge } from './library-parts.ts';
 import { formatLength } from '../screen/library-model.ts';
 import { formatReplayDate, playerLabel } from '../../library/replay-model.ts';
 import { openReplayMenuOn, replayMenuButton } from './replay-rows.ts';

@@ -360,9 +360,9 @@ describe('the rows a clip added, without the osu! API', () => {
     pp: 10,
   });
   const rows = { edits: {}, added: [row('one', 'Player one'), row('two', 'Player two')] };
-  const withRows: BoardQuery = { ...DEFAULT_BOARD_QUERY, rows };
+  const withRows: BoardQuery = { ...DEFAULT_BOARD_QUERY, leaderboard: true, rows };
 
-  it('are drawn and listed for that clip alone; unticked, they are listed only', async () => {
+  it('are drawn and listed for that clip alone; unticked, they are listed beside the play alone', async () => {
     const website = bridge({ more: { 'osuApi.status': () => ({ state: 'notConfigured' }) } });
     const fed = feed(website.ord);
     await fed.settled;
@@ -374,7 +374,7 @@ describe('the rows a clip added, without the osu! API', () => {
 
     const off = { 'a:one': { shown: false }, 'a:two': { shown: false } };
     const unticked: BoardQuery = { ...withRows, rows: { ...rows, edits: off } };
-    expect(fed.sources!.boards(unticked)).toBeNull();
+    expect(fed.sources!.boards(unticked)?.noBoard).toBe(true);
     expect(names(unticked)).toEqual(['Player one', 'Player two']);
     expect(fed.orderOf(unticked)).toBe(fed.orderOf(withRows));
     expect(website.channels().filter((channel) => channel.startsWith('osuApi.'))).toEqual([

@@ -15,10 +15,10 @@ import {
   SETTLE_MS,
   fetchLeaderboard,
   peekLeaderboard,
-  statusText,
   websiteUrl,
 } from '../src/shell/detail/leaderboard-tab.ts';
 import type { LeaderboardState } from '../src/shell/detail/leaderboard-tab.ts';
+import { statusText } from '../src/ui/score-parts.ts';
 import { IpcCallError } from '../src/ipc.ts';
 import { PendingReveal, REVEAL_WAIT_MS } from '../src/shell/online/library-online.ts';
 
