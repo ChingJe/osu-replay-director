@@ -112,13 +112,16 @@ describe.each(Object.entries(cases))('%s, framed otherwise', (_name, { styleId, 
 });
 
 describe('the cover of a card, framed otherwise', () => {
-  it('moves in the view, which is not made again', async () => {
+  it.each([
+    ['with the result', null],
+    ['while the play is on', STATE],
+  ])('moves in the view, which is not made again: %s', async (_name, live) => {
     const { media, fetched } = fakeMedia();
     const view = await cardWithCover(media, framed(0));
     await view.loadPictures();
     const at = (x: number): string | null => {
       view.update(1500, 4000, {
-        live: null,
+        live,
         finalTag: false,
         own: { player: { name: 'Someone', cover: framed(x) } },
       });

@@ -10,6 +10,7 @@ import { nextTurn, until } from '../../../test-support/timing.ts';
 interface Card {
   readonly id: string;
   readonly style: string;
+  readonly player?: { readonly name: string };
 }
 
 type Held = ReadonlyMap<string, { view: unknown; own: unknown }>;
@@ -37,6 +38,8 @@ const fakes = vi.hoisted(() => ({
     data: unknown;
     held: ReadonlyMap<string, { view: unknown; own: unknown }>;
   }[],
+  /** What happened to the pictures in use, the plans and the frames, in order. */
+  log: [] as string[],
   /** What the pictures of the views asked for from now on wait for. */
   pictures: Promise.resolve(),
 }));
@@ -75,12 +78,15 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
       return { layers: [] };
     }
     async render() {
+      fakes.log.push('a frame drawn');
       return true;
     }
     textLines() {
       return null;
     }
-    dispose(): void {}
+    dispose(): void {
+      fakes.log.push('the parts let go');
+    }
   },
 }));
 vi.mock('../src/export/play-games.ts', () => ({
@@ -97,7 +103,12 @@ vi.mock('../src/render/pack/installed-packs.ts', () => ({
   installedPacks: () => [],
 }));
 vi.mock('../src/render/media/asset-media.ts', () => ({
-  windowAssetMedia: () => ({ keepPictures: () => () => {} }),
+  windowAssetMedia: () => ({
+    keepPictures: () => {
+      fakes.log.push('the pictures kept');
+      return () => fakes.log.push('the pictures let go');
+    },
+  }),
 }));
 vi.mock('../src/render/media/media-memory.ts', () => ({ mediaMemory: { reserve: () => {} } }));
 vi.mock('../src/scenes/own-covers.ts', () => ({ withOwnCovers: async (data: unknown) => data }));
@@ -240,6 +251,7 @@ afterEach(() => {
   fakes.hold = false;
   fakes.fail = false;
   fakes.pictures = Promise.resolve();
+  fakes.log.length = 0;
   vi.restoreAllMocks();
 });
 
@@ -457,6 +469,20 @@ describe('the cards of the preview when a card is given another look', () => {
     expect(drawn('b', 'red')).toBeUndefined();
   });
 
+  it('go on showing the values they had with the view they had', async () => {
+    const named = (style: string, name: string): Project => {
+      const project = withCards({});
+      const cards = [{ id: 'a', style, player: { name } }];
+      return { ...project, timeline: { cards } } as unknown as Project;
+    };
+    const { draw } = await drawing(named('one', 'Before'));
+    await draw(named('red', 'After'));
+    expect(fakes.plans.at(-1)?.held.get('a')?.own).toEqual({ player: { name: 'Before' } });
+    // Changed again meanwhile: still what the view shows.
+    await draw(named('blue', 'Later'));
+    expect(fakes.plans.at(-1)?.held.get('a')?.own).toEqual({ player: { name: 'Before' } });
+  });
+
   it('show the new view only once its pictures are loaded', async () => {
     const { draw } = await drawing(withCards({ a: 'one' }));
     const before = shown('one');
@@ -470,5 +496,21 @@ describe('the cards of the preview when a card is given another look', () => {
     expect(drawn('a', 'red')).toBe(before);
     load();
     await until(() => shown('red') !== undefined, { what: 'the view with its pictures' });
+  });
+});
+
+describe('the pictures of the preview when everything it draws with is made again', () => {
+  it('stay loaded until a frame is drawn with the new parts', async () => {
+    const { project, renderer } = await twoCards();
+    await renderer.draw(1, how);
+    fakes.log.length = 0;
+    renderer.sync({ ...project, result: {} } as Project, scenesOf({ global: 5, country: 2 }));
+    await renderer.draw(2, how);
+    expect(fakes.log).toEqual([
+      'the pictures kept',
+      'the parts let go',
+      'a frame drawn',
+      'the pictures let go',
+    ]);
   });
 });
