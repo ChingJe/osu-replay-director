@@ -6,6 +6,7 @@ import {
   cardClipsOf,
   elementClipsOf,
   fitTimelineToPlay,
+  followPlayOnResults,
   holdsPlay,
   newClipTheme,
   openedOnPlay,
@@ -17,7 +18,8 @@ import {
 } from '@ord/core/edit';
 import type { EditContext, EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
 import type { PresetFitter } from '../../layout-presets/fit-preset.ts';
-import { readLayoutPreset } from '../../layout-presets/layout-preset-library.ts';
+import { layoutPresetIdOf, readLayoutPreset } from '../../layout-presets/layout-preset-library.ts';
+import { lookMadeChanges } from '../../layout-presets/look-changes.ts';
 import { withPreset } from '../../layout-presets/preset-on-project.ts';
 import { readStart } from '../../layout-presets/start-choice.ts';
 import type { LayoutPresetSource, ReadStart } from '../../layout-presets/start-choice.ts';
@@ -25,15 +27,19 @@ import { selectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { unreadSkinNotes } from '../../project/look-fit.ts';
+import type { ShapedParts } from '../../project/look-fit.ts';
 import { cardBehindOf, marksThrough } from '../../project/project.ts';
 import type { InOut, StudioProject } from '../../project/project.ts';
+import { logToApp } from '../../page-log.ts';
 import { skinsToName } from '../../skin/absent-skins.ts';
 import type { VerticalMade, VerticalStart, VerticalStarts } from './file-host.ts';
 
 export interface VerticalStartSource {
   readonly fitter: PresetFitter;
   listSkins(): Promise<readonly SkinInfo[]>;
-  prefs(): Pick<Prefs, 'export'>;
+  /** A layout preset the user saved. */
+  read: LayoutPresetSource;
+  prefs(): Prefs;
   context(): EditContext;
 }
 
@@ -195,6 +201,28 @@ function lookOfProject(layoutPresetId: string | null): VerticalLook {
   return builtinLook(preset, false);
 }
 
+/** The results cards are made new with the version, so they show the replay, matched once all is in place. */
+function followingPlay(made: VerticalMade): VerticalMade {
+  const timeline = structuredClone(made.project.timeline) as EditTimeline;
+  followPlayOnResults(timeline);
+  return { ...made, project: { ...made.project, timeline } };
+}
+
+/** The layout preset "Modified" compares a project of `id` with; null when there is none to read. */
+async function comparedPreset(
+  id: string | null,
+  chosen: ChosenStart | null,
+  read: LayoutPresetSource,
+): Promise<ShapedParts | null> {
+  const saved = layoutPresetIdOf(id);
+  if (saved === null) return builtinLayoutPresetById(id) ?? null;
+  if (chosen?.kind === 'saved' && chosen.id === id) return chosen.preset;
+  return read(saved).catch((error: unknown) => {
+    logToApp('warn', 'The layout preset of the project could not be read.', error);
+    return null;
+  });
+}
+
 export function verticalStarts(
   source: VerticalStartSource,
   layoutPresetId: string | null,
@@ -204,9 +232,35 @@ export function verticalStarts(
   const look =
     chosen?.kind === 'builtin' ? builtinLook(chosen.preset, true) : lookOfProject(layoutPresetId);
   let skins: readonly SkinInfo[] | null = null;
-  const prepare = async ({ timeline }: StudioProject): Promise<void> => {
+  const compared = new Map<string | null, ShapedParts | null>();
+  const prepareFor = async (id: string | null, { timeline }: StudioProject): Promise<void> => {
     skins = await source.listSkins().catch(() => null);
     await fitter.prepareTimeline(timeline);
+    const preset = await comparedPreset(id, chosen, source.read);
+    compared.set(id, preset);
+    if (preset) await fitter.prepare(preset, { ...timeline, shape: 'vertical' }, skins ?? []);
+  };
+  /**
+   * `made` with what it differs from its layout preset in, so that it is not told as modified.
+   * Null when that layout preset was not prepared (the project changed which it is made with).
+   */
+  const remembering = (made: VerticalMade): VerticalMade | null => {
+    const { layoutPresetId: id, timeline } = made.project;
+    const preset = compared.get(id);
+    if (preset === undefined) return null;
+    if (!preset || !skins) return made;
+    const fitted = fitter.partsFor(preset, timeline, skins);
+    if (!fitted || fitted.unreadSkins.length > 0) return made;
+    const madeChanges = lookMadeChanges(fitted.parts, {
+      project: made.project,
+      prefs: source.prefs(),
+      skins,
+      context: source.context(),
+      layoutPresets: {
+        find: (of) => (layoutPresetIdOf(of) === null ? null : { layoutPreset: preset }),
+      },
+    });
+    return madeChanges ? { ...made, project: { ...made.project, madeChanges } } : made;
   };
   const shrunk = (project: StudioProject): VerticalMade | null => {
     const made = fitter.shrunk(project.timeline, project.scenes, skins ?? []);
@@ -214,42 +268,53 @@ export function verticalStarts(
     const { timeline, scenes } = made;
     return { project: { ...project, timeline, scenes }, notes: unreadSkinNotes(made) };
   };
+  const saved = chosen?.kind === 'saved' ? chosen : null;
   return [
     {
-      name: chosen?.kind === 'saved' ? chosen.preset.manifest.name : look.name,
-      prepare,
+      name: saved ? saved.preset.manifest.name : look.name,
+      prepare: (project) =>
+        prepareFor(saved?.id ?? look.layoutPresetId ?? project.layoutPresetId, project),
       make: (project) => {
         const small = shrunk(project)?.project;
         if (small === undefined) return null;
         const on = { fitter, skins, prefs: source.prefs(), context: source.context() };
-        const saved = chosen?.kind === 'saved' ? chosen : null;
         const later = saved?.preset.parts.scenes?.results ?? [];
         const made = inLook(look, small, project.timeline, on, later);
-        return saved === null ? made : inSavedLook(saved, made, project.timeline, on);
+        return remembering(
+          followingPlay(saved === null ? made : inSavedLook(saved, made, project.timeline, on)),
+        );
       },
     },
-    { name: 'Shrink this layout', prepare, make: shrunk },
+    {
+      name: 'Shrink this layout',
+      prepare: (project) => prepareFor(project.layoutPresetId, project),
+      make: (project) => {
+        const made = shrunk(project);
+        return made && remembering(followingPlay(made));
+      },
+    },
   ];
 }
 
 export async function askedStarts(
-  source: VerticalStartSource,
+  source: Omit<VerticalStartSource, 'read'>,
   layoutPresetId: string | null,
   selected: SelectedLayoutPreset | null,
   read: LayoutPresetSource,
 ): Promise<VerticalStarts> {
   const chosen = selected === null ? null : await readStart(selected, 'vertical', read);
+  const from = { ...source, read };
   if (chosen?.kind !== 'none') {
-    return { starts: verticalStarts(source, layoutPresetId, chosen), notice: null };
+    return { starts: verticalStarts(from, layoutPresetId, chosen), notice: null };
   }
   return {
-    starts: verticalStarts(source, layoutPresetId),
+    starts: verticalStarts(from, layoutPresetId),
     notice: chosen.told('the look of the 16:9 project is offered instead'),
   };
 }
 
 export function studioStarts(
-  source: Omit<VerticalStartSource, 'listSkins'>,
+  source: Omit<VerticalStartSource, 'listSkins' | 'read'>,
   layoutPresetId: string | null,
 ): Promise<VerticalStarts> {
   return askedStarts(

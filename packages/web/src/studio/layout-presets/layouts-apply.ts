@@ -121,7 +121,12 @@ export class LayoutsApply {
       change.timeline = fitter.withPictures(parts.tracks, change.timeline);
     }
     const made = state.commit(
-      layoutPresetId === null ? change : { ...change, layoutPresetId },
+      {
+        ...change,
+        ...(layoutPresetId === null ? {} : { layoutPresetId }),
+        // The look is the layout preset's now: what was there when the project was made is gone.
+        ...(state.project.madeChanges && { madeChanges: null }),
+      },
       label,
     );
     if (!made.ok) {

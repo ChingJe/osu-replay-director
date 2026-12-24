@@ -12,6 +12,7 @@ const PART_OF = {
   loudness: 'measured',
   media: 'edited',
   layoutPresetId: 'edited',
+  madeChanges: 'edited',
   thumbnail: 'edited',
   youtube: 'edited',
   website: 'edited',

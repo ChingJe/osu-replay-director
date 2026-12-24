@@ -44,6 +44,7 @@ function shrink(gate: Promise<void> = Promise.resolve()): VerticalStart {
       fitter: new PresetFitter(new SkinBoxes(load), currentStyles),
       listSkins: async () => [],
       prefs: () => DEFAULT_PREFS,
+      read: async () => null,
       context: () => editContext(),
     },
     null,

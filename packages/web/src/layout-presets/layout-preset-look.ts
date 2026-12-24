@@ -66,7 +66,6 @@ import { cardBackgroundOf, layingNotes } from '../project/project.ts';
 import type { StudioProject } from '../project/project.ts';
 import { installedPacks } from '../render/pack/installed-packs.ts';
 import { withAwaySceneSkins } from './unnamed-skins.ts';
-import type { LayoutPresetLibrary } from './layout-preset-library.ts';
 
 /**
  * How the time line rules are read back from a project: what its time line cannot say (a card
@@ -76,6 +75,13 @@ import type { LayoutPresetLibrary } from './layout-preset-library.ts';
 export interface RulesReading {
   readonly base: Readonly<TimelineRules>;
   readonly failed: boolean;
+}
+
+/** Where the layout preset a project is made with is looked up. */
+export interface RulesPresets {
+  find(layoutPresetId: string | null): {
+    readonly layoutPreset: { readonly parts: Pick<LayoutPresetParts, 'timeline'> };
+  } | null;
 }
 
 /**
@@ -88,7 +94,7 @@ export interface RulesReading {
  */
 export function rulesBaseOf(
   project: Pick<StudioProject, 'layoutPresetId'>,
-  layoutPresets: Pick<LayoutPresetLibrary, 'find'>,
+  layoutPresets: RulesPresets,
   prefs: Pick<Prefs, 'export'>,
 ): Readonly<TimelineRules> {
   return (
@@ -172,7 +178,7 @@ export function orderedParts(parts: LayoutPresetParts): LayoutPresetParts {
  * that changes nothing. A skin `away` says cannot be read now stays the project's.
  */
 export function followingSaved(
-  project: Pick<StudioProject, 'scenes' | 'timeline'>,
+  project: Pick<StudioProject, 'scenes' | 'timeline' | 'madeChanges'>,
   parts: Readonly<LayoutPresetParts>,
   layoutPresetId: string | null,
   skins: readonly SkinInfo[] | null = null,
@@ -180,6 +186,8 @@ export function followingSaved(
 ): Partial<StudioProject> | null {
   const change: Partial<StudioProject> = {};
   if (layoutPresetId !== null) change.layoutPresetId = layoutPresetId;
+  // The layout preset has the look now: what differed when the project was made is in it.
+  if (project.madeChanges) change.madeChanges = null;
   if (parts.scenes !== undefined) {
     // The saved looks name their skins; the project's own are of ids of this library.
     const saved = withModIconSkins({ scenes: parts.scenes }, skins).scenes!;

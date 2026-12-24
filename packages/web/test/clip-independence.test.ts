@@ -23,6 +23,7 @@ import type { AnyClip, EditTimeline } from '@ord/core/edit';
 import { clipDrawInputs, layersAt, thumbnailDrawInput } from './clip-draw-input.ts';
 import type { DrawSources } from './clip-draw-input.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import type { PropertyOwner } from '@ord/core/edit';
 import { FACTS, newTimeline } from './project-fixtures.ts';
 import {
   FRAME_MS,
@@ -32,6 +33,7 @@ import {
   pairOf,
   run,
 } from './clip-independence-pairs.ts';
+import type { Pair } from './clip-independence-pairs.ts';
 import { KNOWN_VIOLATIONS } from './clip-independence.known.ts';
 import { PROJECT_APPLIERS } from './clip-independence-world.ts';
 import type { World } from './clip-independence-world.ts';
@@ -163,6 +165,23 @@ interface Found {
   appliedThumbnail: Set<string>;
 }
 
+/**
+ * The clips A and B for `owner`; a results card twice, as it has properties of its own showing
+ * the replay (as made new) and showing the result.
+ */
+function pairsOf(owner: PropertyOwner, styleId: string | null): Pair[] {
+  const pair = pairOf(newTimeline(), CONTEXT, owner, styleId);
+  if (owner !== 'scene:results') return [pair];
+  const clips = [pair.a.id, pair.b.id];
+  const timeline = run(
+    pair.timeline,
+    { op: 'setReplay', clips, patch: { source: 'result' } },
+    CONTEXT,
+  );
+  const now = (id: string) => clipsOf(timeline).find((clip) => clip.id === id)!;
+  return [pair, { timeline, a: now(pair.a.id), b: now(pair.b.id) }];
+}
+
 /** What every property of every owner, of the thumbnail and every project edit does to what it should not touch. */
 function findViolations(): Found {
   const violations = new Map<string, Violation>();
@@ -182,27 +201,28 @@ function findViolations(): Found {
     const styleIds =
       type === null ? [null] : STYLES.stylesOf(type as never).map((style) => style.id);
     for (const styleId of styleIds) {
-      const { timeline, a, b } = pairOf(newTimeline(), CONTEXT, owner, styleId);
-      const state = world(timeline);
-      const before = snapshotOf(state, a, b, new Set());
-      const unedited = JSON.stringify(timeline);
-      for (const property of properties) {
-        if (!property.owners.includes(owner) || !property.applies(a, STYLES)) continue;
-        const track = [...timeline.video, ...timeline.audio].find((candidate) =>
-          candidate.clips.some((clip) => clip.id === a.id),
-        )!;
-        for (const sample of property.samples(a, STYLES)) {
-          cases++;
-          applied.add(property.id);
-          const edit = property.edit({ clip: a, track }, sample);
-          const edited = run(timeline, edit, CONTEXT);
-          // A sample that changes nothing proves nothing.
-          if (JSON.stringify(edited) === unedited) {
-            ineffective.push(`${property.id} @ ${owner} (${styleId ?? 'no style'})`);
+      for (const { timeline, a, b } of pairsOf(owner, styleId)) {
+        const state = world(timeline);
+        const before = snapshotOf(state, a, b, new Set());
+        const unedited = JSON.stringify(timeline);
+        for (const property of properties) {
+          if (!property.owners.includes(owner) || !property.applies(a, STYLES)) continue;
+          const track = [...timeline.video, ...timeline.audio].find((candidate) =>
+            candidate.clips.some((clip) => clip.id === a.id),
+          )!;
+          for (const sample of property.samples(a, STYLES)) {
+            cases++;
+            applied.add(property.id);
+            const edit = property.edit({ clip: a, track }, sample);
+            const edited = run(timeline, edit, CONTEXT);
+            // A sample that changes nothing proves nothing.
+            if (JSON.stringify(edited) === unedited) {
+              ineffective.push(`${property.id} @ ${owner} (${styleId ?? 'no style'})`);
+            }
+            const after = snapshotOf({ ...state, timeline: edited }, a, b, new Set());
+            const differs = changed(before, after);
+            if (differs.length > 0) note(property.id, owner, differs);
           }
-          const after = snapshotOf({ ...state, timeline: edited }, a, b, new Set());
-          const differs = changed(before, after);
-          if (differs.length > 0) note(property.id, owner, differs);
         }
       }
     }

@@ -110,16 +110,22 @@ afterAll(async () => {
 });
 
 describe('a results card that reads the replay', () => {
-  it('is drawn as the result once the play is over', async () => {
-    const card = cardOf(await savedTimeline(page));
+  it('is what a new card starts with, and is drawn as the result once the play is over', async () => {
+    const made = await savedTimeline(page);
+    const card = cardOf(made);
+    expect(card.replay!.inPoint).toBeCloseTo(made.playExtent.end, 3);
     const at = onFrameGrid(card.start + card.duration / 2);
     await clickClip(page, card.id);
+    expect(await page.textContent('[data-select="clip-source"] .select__btn')).toContain('Replay');
+    expect(await page.locator(START).count()).toBe(1);
+    const replayed = await pictureAt(at);
+    await chooseSource('result');
+    await savedWhen(page, (t) => cardOf(t).replay === undefined);
     expect(await page.locator(START).count()).toBe(0);
-    const result = await pictureAt(at);
+    expect(await pictureAt(at)).toBe(replayed);
     await chooseSource('replay');
     const after = await savedWhen(page, (t) => cardOf(t).replay !== undefined);
     expect(cardOf(after).replay!.inPoint).toBeCloseTo(after.playExtent.end, 3);
-    expect(await pictureAt(at)).toBe(result);
   }, 120_000);
 
   it('starts at the moment under the playhead after End here, wherever it was dragged', async () => {

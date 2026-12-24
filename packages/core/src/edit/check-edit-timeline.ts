@@ -16,7 +16,13 @@ import type { CheckCounts } from './check-clips.ts';
 import { checkTransitions } from './check-transitions.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
-import { readsReplay, replayClipOrigin, replayInPoint, replaySession } from './replay.ts';
+import {
+  needsPlayback,
+  readsReplay,
+  replayClipOrigin,
+  replayInPoint,
+  replaySession,
+} from './replay.ts';
 import type { AudioClip, EditTimeline, VideoClip, VideoTrack } from './edit-timeline.ts';
 import {
   EDIT_LIMITS,
@@ -280,7 +286,8 @@ function checkSimultaneousPlays(
   const events: { at: number; change: number; session: string }[] = [];
   /** `clip` is drawn from `from` to `to` (video ms): its own span, or a handle of a transition. */
   const draws = (clip: VideoClip, from: number, to: number): void => {
-    if (clip.disabled || !readsReplay(clip) || !(to > from)) return;
+    // The play's end stands for the last judgement, which the time line does not know.
+    if (clip.disabled || !needsPlayback(clip, extent.end) || !(to > from)) return;
     const session = replaySession(replayClipOrigin(clip, clockRate));
     events.push({ at: from, change: 1, session });
     // Touching clips (within the tolerance) are not drawn together.
