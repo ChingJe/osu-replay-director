@@ -134,6 +134,8 @@ describe('the months of a player with 64 of them', () => {
 
   it('are inside the narrowest inspector, with the year and the reset', async () => {
     await showCard((await playerCards())[0]!.id);
+    // The card is still selected, so the grid is still on the year it was turned to.
+    for (const year of [2021, 2022, 2023, 2024, 2025]) await turn(LATER, year);
     await type('2025-03', '123456');
     await untilValue(
       async () => (await playerCards())[0]!.player?.monthly,

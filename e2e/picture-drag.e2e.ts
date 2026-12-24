@@ -14,7 +14,7 @@ import { fakeOnlineAnswers } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { stillBox } from './layout.ts';
+import { settledBox } from './layout.ts';
 import { previewHash } from './preview-rig.ts';
 import { savedProject } from './saved.ts';
 import { openSyntheticReplayStudio, savedElementClips, selectClip } from './studio-elements.ts';
@@ -49,8 +49,10 @@ function watchMonitor(): Promise<void> {
       const { data } = context.getImageData(0, 0, 960, 540);
       const counted = { magenta: 0, green: 0 };
       for (let at = 0; at < data.length; at += 4) {
-        if (data[at]! > 200 && data[at + 1]! < 60 && data[at + 2]! > 200) counted.magenta++;
-        else if (data[at]! < 60 && data[at + 1]! > 200 && data[at + 2]! < 60) counted.green++;
+        // The card's banner darkens its cover to a little over half.
+        const [red, green, blue] = [data[at]!, data[at + 1]!, data[at + 2]!];
+        if (red > 120 && green < 60 && blue > 120) counted.magenta++;
+        else if (red < 60 && green > 120 && blue < 60) counted.green++;
       }
       seen.push(counted);
       requestAnimationFrame(look);
@@ -77,7 +79,7 @@ async function seenNow(): Promise<Seen> {
 
 /** Drags from the middle of `selector` to the left and back, in moves that each get a frame. */
 async function dragAcross(selector: string, by: number): Promise<void> {
-  const box = await stillBox(page.locator(selector));
+  const box = await settledBox(page.locator(selector));
   const x = box.x + box.width / 2;
   const y = box.y + box.height / 2;
   await page.mouse.move(x, y);
@@ -121,9 +123,9 @@ async function showCard(): Promise<void> {
   await previewHash(page, card.start + card.duration * 0.5);
 }
 
-/** Selects the first element of `type`, with the playhead in it. */
+/** Selects the last element of `type`, which is over the others, with the playhead in it. */
 async function showElement(type: string): Promise<string> {
-  const clip = (await savedElementClips(page)).find((one) => one.type === type)!;
+  const clip = (await savedElementClips(page)).findLast((one) => one.type === type)!;
   await selectClip(page, clip.id);
   await waitForInspector(page, [clip.id]);
   await previewHash(page, clip.start + clip.duration * 0.5);
@@ -172,6 +174,7 @@ describe('a picture dragged in its frame on the monitor', () => {
   }
 
   it('stays in the player element with every frame of the drag', async () => {
+    const known = (await savedElementClips(page)).filter((c) => c.type === 'playerInfo').length;
     const refused = await page.evaluate(() => {
       const live = window.__ordTestProject!()!;
       const { timeline } = live.project as {
@@ -183,15 +186,16 @@ describe('a picture dragged in its frame on the monitor', () => {
     });
     expect(refused).toBeNull();
     await untilValue(
-      async () => (await savedElementClips(page)).some((clip) => clip.type === 'playerInfo'),
-      (added) => added,
+      async () => (await savedElementClips(page)).filter((clip) => clip.type === 'playerInfo'),
+      (clips) => clips.length > known,
     );
     await showElement('playerInfo');
     const before = await choose('player:avatar', 'avatar');
     const frame = '[data-studio="monitor-frame-avatar"]';
     await page.waitForSelector(frame);
     await watchMonitor();
-    await dragAcross(frame, 60);
+    // About half the width of the frame on the monitor: every move shows another part.
+    await dragAcross(frame, 12);
     const frames = await stopWatching();
     expectNeverGone(frames, before);
     expect(new Set(frames.map((seen) => seen.magenta)).size).toBeGreaterThan(2);
