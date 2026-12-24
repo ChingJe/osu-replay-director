@@ -36,7 +36,7 @@ const OTHER_ROWS_UNDIMMED = 100;
 const OTHER_ROWS_LOOK_KEY = 'otherRowsLook';
 
 /** The value a look of `style` had for each option that did not exist when it was stored. */
-function addedValues(
+export function addedValues(
   style: Pick<StyleDefinition, 'id' | 'type'>,
 ): Readonly<Record<string, OptionValue>> {
   if (!style.id.startsWith('builtin:')) return {};

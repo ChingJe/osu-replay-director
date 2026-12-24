@@ -7,7 +7,8 @@
 import { cardClipsOf } from '../edit/card-look.ts';
 import type { CardRule } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import { builtInEncoder } from '../export/job.ts';
+import { AUTO_CURSOR_DEFAULTS } from '../auto/auto-cursor.ts';
+import { builtInEncoder, DEFAULT_VIDEO_SETTINGS } from '../export/job.ts';
 import type { GameplayLook, VideoSettings } from '../export/job.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
@@ -20,7 +21,8 @@ import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 import { sameData } from '../same-data.ts';
 import { madeMemory, orderChanged, recordingMemory } from './made-changes.ts';
 import type { MadeChanges, MadeKey, MadeMemory } from './made-changes.ts';
-import { ownOptions, tracksChange } from './tracks-changes.ts';
+import { beyondDefaults, ownOptions, ownTheme } from './made-content.ts';
+import { tracksChange } from './tracks-changes.ts';
 import type { TracksContext } from './tracks-changes.ts';
 
 export interface LayoutPresetChange {
@@ -227,7 +229,7 @@ function compare(
           },
         );
         if (!sameData(before.theme, after.theme)) {
-          told('scenes', key('theme'), `${label} theme`, after.theme);
+          told('scenes', key('theme'), `${label} theme`, ownTheme(after.theme));
         }
         // The skin of the mod icons, kept by name.
         if (before.skinName !== after.skinName) {
@@ -382,7 +384,7 @@ function compare(
         label: 'Auto cursor options',
         key: 'cursor:options',
         same: sameData(before, after),
-        content: () => after,
+        content: () => [after.style, beyondDefaults(after, AUTO_CURSOR_DEFAULTS)],
       },
     );
   }
@@ -412,7 +414,7 @@ function compare(
         label: 'Encoder options',
         key: 'export:encoderOptions',
         same: sameData(before.video.encoder, after.video.encoder),
-        content: () => after.video.encoder,
+        content: () => beyondDefaults(after.video.encoder, DEFAULT_VIDEO_SETTINGS.encoder),
       },
     );
     pick(
@@ -428,7 +430,7 @@ function compare(
         label: 'Motion blur shutter',
         key: 'export:motionBlurOptions',
         same: sameData(before.video.motionBlur, after.video.motionBlur),
-        content: () => after.video.motionBlur,
+        content: () => beyondDefaults(after.video.motionBlur, DEFAULT_VIDEO_SETTINGS.motionBlur),
       },
     );
     const [was, is] = [before.fileNameTemplate, after.fileNameTemplate];
@@ -457,7 +459,7 @@ function compare(
       },
     );
     if (!sameData(before.theme, after.theme)) {
-      told('thumb', 'thumb:theme', 'Thumbnail theme', after.theme);
+      told('thumb', 'thumb:theme', 'Thumbnail theme', ownTheme(after.theme));
     }
     if (before.skinName !== after.skinName) {
       told('thumb', 'thumb:modIcons', 'Thumbnail mod icons', after.skinName ?? null);
