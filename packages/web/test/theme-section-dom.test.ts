@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES, THEME_ITEMS, withThemeItem } from '@ord/core';
 import type { ComponentTheme, ThemeItemId } from '@ord/core';
+import { THEME_FOLD_KEY } from '../src/studio/style/style-fold.ts';
 import type { ThemeEdits } from '../src/ui/theme-edits.ts';
 import { allOf, installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
@@ -52,7 +53,7 @@ const ALL: ReadonlySet<ThemeItemId> = new Set(THEME_ITEMS.map((item) => item.id 
 
 /** The folds as the user's settings keep them: open or not by key. */
 function folds(open = false) {
-  const state = new Map<string, boolean>([['theme', open]]);
+  const state = new Map<string, boolean>([[THEME_FOLD_KEY, open]]);
   return {
     state,
     isOpen: (key: string, fallback: boolean) => state.get(key) ?? fallback,
@@ -158,14 +159,14 @@ describe('the heading of the Theme section', () => {
   it('opens and folds with the arrow, and keeps the choice with the folds', () => {
     const { root, keep } = build([ARC]);
     root.querySelector('[data-studio="fold-theme"]')!.click();
-    expect(keep.state.get('theme')).toBe(true);
+    expect(keep.state.get(THEME_FOLD_KEY)).toBe(true);
     const open = root.querySelector('[data-studio="fold-theme"]')!;
     expect(open.getAttribute('aria-expanded')).toBe('true');
     // Open, the name and the swatch are the rows `Based on` and `Theme accent`.
     expect(root.querySelector('[data-studio="theme-name"]')).toBeNull();
     expect(root.querySelector('[data-studio="theme-swatch"]')).toBeNull();
     open.click();
-    expect(keep.state.get('theme')).toBe(false);
+    expect(keep.state.get(THEME_FOLD_KEY)).toBe(false);
     expect(props(root)).toEqual(['theme:accent']);
   });
 });

@@ -38,7 +38,7 @@ function shown(
     styleId,
     options: {},
     styles,
-    folds: { isOpen: (_key: string, fallback: boolean) => open && fallback, setOpen: () => {} },
+    folds: { isOpen: () => open, setOpen: () => {} },
   } as unknown as StyleSectionInput) as unknown as FakeElement;
   return allOf(picker, '[data-studio], [data-style]').flatMap((node) => {
     const style = node.getAttribute('data-style');

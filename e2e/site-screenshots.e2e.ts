@@ -38,6 +38,7 @@ import { ffmpeg } from './test-videos.ts';
 import { autoReplayFile } from './synthetic-replay.ts';
 import { calendarNow } from './timing.ts';
 import { writeResult } from './shots.ts';
+import { setStylesOpen } from './style-menu.ts';
 
 const enabled = process.env.ORD_SITE_SHOTS !== undefined && process.env.ORD_SITE_SHOTS !== '';
 
@@ -584,7 +585,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     const card = page.locator('[data-lane="cards"] [data-kind="scene"]').first();
     await card.click();
     await waitForInspector(page);
-    await page.waitForSelector('[data-studio="style-picker"] [data-style]');
+    await setStylesOpen(page, true);
     await settle(['[data-studio="style-picker"]']);
     await save('style-packs-picker', {
       target: page.locator('[data-studio="inspector"]'),

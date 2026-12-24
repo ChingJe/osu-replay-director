@@ -409,7 +409,7 @@ describe('remembered choices', () => {
         compact: true,
         mixer: false,
         closedBins: ['media-imported'],
-        styleFolds: { 'style:hp': false, 'packs:hp': true },
+        styleFolds: { 'inspector.style': true, 'packs:hp': true },
         markerKinds: ['miss', 'hit100'],
         platformAreas: 'custom',
         customAreas: { top: 0, bottom: 800, left: 12, right: 400 },
@@ -460,13 +460,22 @@ describe('the studio layout prefs, the style picker folds', () => {
     parseStudioLayout({ styleFolds }).styleFolds;
 
   it('keep the keys with a true or false and drop the rest', () => {
-    expect(folds({ 'style:hp': false, 'packs:hp': true, bad: 1, worse: 'yes' })).toEqual({
-      'style:hp': false,
+    expect(folds({ 'inspector.style': true, 'packs:hp': true, bad: 1, worse: 'yes' })).toEqual({
+      'inspector.style': true,
       'packs:hp': true,
     });
     expect(folds('style:hp')).toEqual({});
     expect(folds([true])).toEqual({});
     expect(folds(undefined)).toEqual({});
+  });
+
+  it('drop what was kept for each element type and for the Theme section before', () => {
+    const old = Object.fromEntries(
+      Array.from({ length: 40 }, (_, index) => [`style:type-${index}`, true]),
+    );
+    expect(
+      folds({ ...old, theme: true, 'style:thumbnail': false, 'inspector.theme': true }),
+    ).toEqual({ 'style:thumbnail': false, 'inspector.theme': true });
   });
 
   it('keep at most 40 keys, each at most 40 characters long', () => {
@@ -502,7 +511,7 @@ describe('the studio layout prefs', () => {
         compact: true,
         mixer: true,
         closedBins: ['media-project', 'media-project', 7, 'elements-own'],
-        styleFolds: { 'style:hp': false, 'packs:hp': 'yes' },
+        styleFolds: { 'inspector.style': true, 'packs:hp': 'yes' },
         markerKinds: ['hit50', 'miss', 'miss', 'x'],
         platformAreas: 'reels',
       }),
@@ -514,7 +523,7 @@ describe('the studio layout prefs', () => {
       mixer: true,
       // Each id once, and what is no id is dropped.
       closedBins: ['media-project', 'elements-own'],
-      styleFolds: { 'style:hp': false },
+      styleFolds: { 'inspector.style': true },
       markerKinds: ['miss', 'hit50'],
       platformAreas: 'reels',
       customAreas: null,

@@ -35,7 +35,7 @@ import { optionRows } from '../../ui/options-form.ts';
 import type { ThemeOwner } from '../../ui/options-form.ts';
 import type { FileChooser, RoleColours } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
-import { packsFoldKey, packsOpenByDefault, pickerView, styleFoldKey } from '../style/style-fold.ts';
+import { packsFoldKey, packsOpenByDefault, pickerView, styleFold } from '../style/style-fold.ts';
 import { styleShapeGroups } from '../style/style-shapes.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import { newFolderItem, openFolderItem } from '../style/style-folder-commands.ts';
@@ -220,7 +220,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   );
   const packs = styles.filter((entry) => entry.pack !== undefined && !isDraftStyle(entry.id));
   const shape = shapeOf(input.state.project.timeline);
-  const styleKey = styleFoldKey(input.type);
+  const fold = styleFold(input.type);
   const packsKey = packsFoldKey(input.type);
   const picker = el('div', {
     attrs: { 'data-studio': 'style-picker', 'data-prop': 'style', 'data-focus-key': 'style' },
@@ -235,7 +235,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
     return picker;
   }
   const draw = (): void => {
-    const styleOpen = folds.isOpen(styleKey, true);
+    const styleOpen = folds.isOpen(fold.key, fold.open);
     const packsOpen = folds.isOpen(packsKey, packsOpenByDefault(packs.length));
     const tiles = (list: readonly StyleDefinition[], shownIds: readonly string[], key: string) =>
       el(
@@ -250,7 +250,7 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
       );
     const styleFold = foldHeading('Style', 'fold-style', styleOpen, false);
     styleFold.addEventListener('click', () => {
-      folds.setOpen(styleKey, !styleOpen);
+      folds.setOpen(fold.key, !styleOpen);
       draw();
     });
     const parts = [styleHeading(input, styleFold, links)];

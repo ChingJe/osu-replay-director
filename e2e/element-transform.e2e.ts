@@ -30,6 +30,7 @@ import {
 } from './studio-elements.ts';
 import { rulerBox, savedWhen, xOfTime } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
+import { clickStyle } from './style-menu.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -74,7 +75,7 @@ describe('several clips selected together', () => {
     [left, right] = clipsOfType(timeline, 'score') as [ElementClip, ElementClip];
     // The right half is given another style, by itself.
     await selectClip(page, right.id);
-    await page.click('[data-style="builtin:score.classic"]');
+    await clickStyle(page, 'builtin:score.classic');
     await savedWhen(page, (t) => clipsOfType(t, 'score')[1]!.styleId === 'builtin:score.classic');
     // Both: the picker has no selected tile.
     await selectClip(page, left.id);
@@ -96,7 +97,7 @@ describe('several clips selected together', () => {
     const third = BUILTIN_STYLES.stylesOf('score')
       .map((style) => style.id)
       .find((id) => id !== original && id !== 'builtin:score.classic')!;
-    await page.click(`[data-style="${third}"]`);
+    await clickStyle(page, third);
     const changed = await savedWhen(page, (t) =>
       clipsOfType(t, 'score').every((clip) => clip.styleId === third),
     );

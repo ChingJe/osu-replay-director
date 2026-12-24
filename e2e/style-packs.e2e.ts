@@ -33,7 +33,8 @@ import { savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { quietFor } from './timing.ts';
-import { chooseStyleMenuItem } from './style-menu.ts';
+import { waitForInspector } from './inspector.ts';
+import { chooseStyleMenuItem, setStylesOpen } from './style-menu.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -191,29 +192,36 @@ describe('folding the style picker', () => {
 
   // The layout preset above left two combo clips: the Showcase's in a built-in style and "pack-1"
   // in the pack's.
-  it('shows only the style in use, and stays folded for another element of the type', async () => {
-    const plain = (await savedElementClips(page)).find(
-      (clip) => clip.type === 'combo' && clip.styleId !== PACK_ID,
-    )!;
+  it('starts folded to the style in use, and is open or folded for every element and card', async () => {
+    const clips = await savedElementClips(page);
+    const plain = clips.find((clip) => clip.type === 'combo' && clip.styleId !== PACK_ID)!;
+    const other = clips.find((clip) => clip.type === 'score')!;
     await selectClip(page, 'pack-1');
     await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
-    expect(await page.locator(tiles).count()).toBeGreaterThan(1);
-    await page.click('[data-studio="fold-style"]');
     await only(1);
     expect(await folded()).toBe('false');
     expect(await page.getAttribute(tiles, 'data-style')).toBe(PACK_ID);
-    expect(await page.getAttribute(tiles, 'aria-pressed')).toBe('true');
     await saveShot(page, 'style-picker-folded');
-    // Another combo element: the picker is folded for the type, and shows that element's style.
-    await selectClip(page, plain.id);
-    await only(1);
-    expect(await folded()).toBe('false');
-    expect(await page.getAttribute(tiles, 'data-style')).toBe(plain.styleId);
-    // Opened again it shows every style, and that is remembered too.
-    await page.click('[data-studio="fold-style"]');
+    for (const clip of [plain, other]) {
+      await selectClip(page, clip.id);
+      await waitForInspector(page, clip.id);
+      await only(1);
+      expect(await folded()).toBe('false');
+      expect(await page.getAttribute(tiles, 'data-style')).toBe(clip.styleId);
+    }
+    // Opened for one element, it is open for another type and for a card.
+    await setStylesOpen(page, true);
     expect(await page.locator(tiles).count()).toBeGreaterThan(1);
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await waitForInspector(page, 'results');
+    expect(await folded()).toBe('true');
+    await setStylesOpen(page, false);
+    await selectClip(page, plain.id);
+    await waitForInspector(page, plain.id);
+    expect(await folded()).toBe('false');
+    await setStylesOpen(page, true);
     await selectClip(page, 'pack-1');
-    await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
+    await waitForInspector(page, 'pack-1');
     expect(await folded()).toBe('true');
   });
 

@@ -17,6 +17,7 @@ import { FONT_LABELS, numberField } from '../../ui/options-form.ts';
 import { Select } from '../../ui/select.ts';
 import { createSwitch } from '../../ui/switch.ts';
 import type { ThemeEdits } from '../../ui/theme-edits.ts';
+import { THEME_FOLD_KEY } from '../style/style-fold.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import {
   BASE_CHOICES,
@@ -29,9 +30,6 @@ import {
   unusedTip,
 } from './theme-model.ts';
 import type { ThemeRowModel, ThemeView } from './theme-model.ts';
-
-/** Where the open or folded state of the section is kept (the style picker's folds, same place). */
-const THEME_FOLD_KEY = 'theme';
 
 /** What the section is made from. */
 export interface ThemeSectionInput extends ThemeView {
@@ -477,7 +475,7 @@ function heading(
 
 /**
  * The Theme section of the themes in `input`: folded to its heading by default (the user's choice
- * is kept with the style picker's folds, under the key `theme`). It draws itself again when it is
+ * is kept with the style picker's folds). It draws itself again when it is
  * folded or opened.
  */
 export function themeSection(input: ThemeSectionInput): HTMLElement {

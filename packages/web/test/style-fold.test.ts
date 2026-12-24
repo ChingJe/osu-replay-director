@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { ELEMENT_TYPES, SCENE_KINDS } from '@ord/core';
+import { parseStudioLayout } from '../src/prefs/studio-layout-prefs.ts';
 import {
+  THEME_FOLD_KEY,
   TILES_PER_ROW,
   packsFoldKey,
   packsOpenByDefault,
   pickerView,
-  styleFoldKey,
+  styleFold,
 } from '../src/studio/style/style-fold.ts';
 
 const builtin = ['skin', 'plain'];
@@ -56,8 +59,27 @@ describe('the style picker folds', () => {
     expect(packsOpenByDefault(0)).toBe(true);
   });
 
-  it('remember each element type on its own', () => {
-    expect(styleFoldKey('hp')).not.toBe(styleFoldKey('combo'));
-    expect(styleFoldKey('hp')).not.toBe(packsFoldKey('hp'));
+  it('keep one state for every element and card, folded at first, and one for the thumbnail', () => {
+    for (const type of [...ELEMENT_TYPES, ...SCENE_KINDS])
+      expect(styleFold(type)).toEqual(styleFold('results'));
+    expect(styleFold('results').open).toBe(false);
+    expect(styleFold('thumbnail').open).toBe(true);
+    const keys = [
+      styleFold('hp').key,
+      styleFold('thumbnail').key,
+      packsFoldKey('hp'),
+      THEME_FOLD_KEY,
+    ];
+    expect(new Set(keys).size).toBe(4);
+  });
+
+  it('are kept with the studio’s layout, and what earlier versions kept is not read', () => {
+    const read = (stored: object): Readonly<Record<string, boolean>> =>
+      parseStudioLayout(JSON.parse(JSON.stringify({ styleFolds: stored }))).styleFolds;
+    const earlier = read({ 'style:hp': true, 'style:results': true, theme: true });
+    for (const type of ['hp', 'results']) expect(earlier[styleFold(type).key]).toBeUndefined();
+    expect(earlier[THEME_FOLD_KEY]).toBeUndefined();
+    const chosen = { [styleFold('hp').key]: true, [THEME_FOLD_KEY]: true };
+    expect(read(chosen)).toEqual(chosen);
   });
 });

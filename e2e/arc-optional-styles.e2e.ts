@@ -37,6 +37,7 @@ import { savedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
 import { saveShotOf } from './shots.ts';
 import { clickClip } from './studio-elements.ts';
+import { clickStyle } from './style-menu.ts';
 import { INSPECTOR, undo, undoNames } from './theme-section.ts';
 
 let app: PreviewApp;
@@ -142,14 +143,14 @@ describe('an optional style chosen in the inspector', () => {
       expect((before as { theme: unknown }).theme).toEqual(BUILTIN_THEMES.block);
       await clickClip(page, a);
       await waitForInspector(page);
-      await page.click(`${INSPECTOR} [data-style="${styleId}"]`);
+      await clickStyle(page, styleId);
       await undoNames(page, 'Style of');
       await waitForInspector(page);
       const chosen = (await savedClip(a)) as { styleId: string; theme: unknown };
       expect(chosen.styleId).toBe(styleId);
       expect(chosen.theme).toEqual(BUILTIN_THEMES[look]);
       // Chosen again: nothing changes.
-      await page.click(`${INSPECTOR} [data-style="${styleId}"]`);
+      await clickStyle(page, styleId);
       await waitForInspector(page);
       expect(await savedClip(a)).toEqual(chosen);
       // One Undo gives back the style and the theme together.
