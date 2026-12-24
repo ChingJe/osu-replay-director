@@ -325,6 +325,7 @@ describe('the player a project keeps', () => {
       'Cached later',
     ]);
     expect((await players.copy(7, [], player)).user.username).toBe('Cached later');
+    clock += HOUR;
     const newer = ofProject({ username: 'Kept newer' });
     expect((await players.list(newer))[0]!.username).toBe('Kept newer');
     expect((await players.copy(7, [], newer)).user.username).toBe('Kept newer');
