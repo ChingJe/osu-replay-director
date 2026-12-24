@@ -113,13 +113,13 @@ describe('the source of a results card', () => {
   it('has a start only while it counts on with the replay, and the tag only while it does not', () => {
     const state = newState(project());
     let rows = rowsOf(state, one);
+    expect(rows.row('replayIn')).not.toBeNull();
+    expect(rows.tag()).toBeNull();
+    show(state, [card(state).id], 'result');
+    rows = rowsOf(state, one);
     expect(rows.row('replayIn')).toBeNull();
     expect(rows.tag()).not.toBeNull();
     expect(rows.label('finalTag')).toBe('Final result');
-    show(state, [card(state).id], 'replay');
-    rows = rowsOf(state, one);
-    expect(rows.row('replayIn')).not.toBeNull();
-    expect(rows.tag()).toBeNull();
   });
 
   it('starts where it is typed, held within the replay, and stays for a text that is no time', () => {
