@@ -75,9 +75,6 @@ function contrasted(view: ThemeView): string {
 export interface OutlineModel {
   /** A group has a width or a colour of its own: the arrow says so while the groups are folded. */
   readonly inside: boolean;
-  /** A group has a width, and a colour, of its own: the row above can put them back. */
-  readonly widthInside: boolean;
-  readonly colourInside: boolean;
   readonly widthTip: string;
   readonly widthBack: string;
   /** Empty for nothing to say. */
@@ -98,8 +95,6 @@ export function outlineModel(view: ThemeView): OutlineModel {
   const blank = 'with every colour of letters';
   return {
     inside: widths !== '' || colours !== '',
-    widthInside: widths !== '',
-    colourInside: colours !== '',
     widthTip: [widths, colours].filter(Boolean).join(', ') || WIDTH_TIP,
     widthBack: `Back to ${own}, ${blank}`,
     colourTip: [colours, note].filter(Boolean).join('. '),

@@ -7,8 +7,7 @@ import { BUILTIN_THEMES, OUTLINE_GROUPS, THEME_ITEMS, withThemeItem } from '@ord
 import type { ComponentTheme, OutlineGroup, ThemeItemId } from '@ord/core';
 import type { OutlineFacts } from '@ord/core/edit';
 import type { ThemeEdits } from '../src/ui/theme-edits.ts';
-import { installFakeDom } from './fake-dom.ts';
-import type { FakeElement } from './fake-dom.ts';
+import { FakeElement, installFakeDom } from './fake-dom.ts';
 
 vi.mock('../src/ui/select.ts', () => ({
   Select: class {
@@ -275,5 +274,46 @@ describe('the rows of the groups', () => {
     expect(group('text').querySelector('.studio-swatch')!.className).toContain(
       'studio-swatch--off',
     );
+  });
+});
+
+describe('the outline of a theme that started from no built-in one', () => {
+  const theme = {
+    ...set(wide(0.08), ['textOutlineColour', '#336699'], ['textOutline.accent', 0.02]),
+    baseId: 'hand-made',
+  };
+
+  it('offers no reset on either row or on a group', () => {
+    const { at, group, back } = build([theme], { open: true });
+    for (const row of [at('textOutline'), at('textOutlineColour'), group('accent')]) {
+      expect(back(row)).toBeNull();
+    }
+  });
+});
+
+describe('emptying a field of the outline', () => {
+  const edited = set(wide(0.08), ['textOutlineColour', '#336699']);
+  const emptied = (theme: ComponentTheme): unknown[][] => {
+    const { root, at, calls } = build([theme]);
+    // A field that is off the page commits nothing.
+    FakeElement.body.append(root);
+    for (const id of ['textOutline', 'textOutlineColour'] as const) {
+      const type = id === 'textOutline' ? 'number' : 'text';
+      const field = at(id).querySelector(`input[type="${type}"]`)!;
+      (field as unknown as { value: string }).value = '';
+      field.dispatch('change');
+    }
+    return calls;
+  };
+
+  it('takes back what was set', () => {
+    expect(emptied(edited)).toEqual([
+      ['set', 'textOutline', 'auto'],
+      ['set', 'textOutlineColour', 'auto'],
+    ]);
+  });
+
+  it('does nothing in a theme that started from no built-in one', () => {
+    expect(emptied({ ...edited, baseId: 'hand-made' })).toEqual([]);
   });
 });

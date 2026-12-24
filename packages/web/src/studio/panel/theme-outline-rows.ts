@@ -28,6 +28,12 @@ export interface OutlineFold {
   readonly toggle: () => void;
 }
 
+/** Whether some group has a `of` that the reset of the row above puts back. */
+const editedInside = (
+  rows: Parts['rows'],
+  of: (group: OutlineGroup) => Readonly<ThemeItem>,
+): boolean => OUTLINE_GROUPS.some((group) => rows.get(of(group).id)!.edited);
+
 interface Parts {
   readonly view: ThemeView;
   readonly rows: ReadonlyMap<string, ThemeRowModel>;
@@ -92,7 +98,7 @@ function widthRow({ view, rows, edits, outline }: Parts, fold: OutlineFold): HTM
       mixed: model.value === null,
     },
     back(
-      model.edited || outline.widthInside,
+      model.edited || editedInside(rows, widthOf),
       `Reset ${WIDTH.label}`,
       `theme-reset-${WIDTH.id}`,
       outline.widthBack,
@@ -121,7 +127,7 @@ function colourRow({ view, rows, edits, outline }: Parts): HTMLElement {
       mixed: model.value === null,
     },
     back(
-      model.edited || outline.colourInside,
+      model.edited || editedInside(rows, colourOf),
       `Reset ${COLOUR.label}`,
       `theme-reset-${COLOUR.id}`,
       outline.colourBack,
