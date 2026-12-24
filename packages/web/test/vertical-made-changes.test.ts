@@ -372,7 +372,10 @@ const CHANGES: readonly (readonly [string, Change])[] = [
   ],
   ['the YouTube title', ({ youtube }) => void (youtube.title += '!')],
   ['the cursor’s style', (_, { auto }) => void Object.assign(auto.cursor, { style: 'lazer' })],
-  ['an option of the cursor', (_, { auto }) => void Object.assign(auto.cursor, { seed: auto.cursor.seed + 1 })],
+  [
+    'an option of the cursor',
+    (_, { auto }) => void Object.assign(auto.cursor, { seed: auto.cursor.seed + 1 }),
+  ],
   ['the frame rate', (_, prefs) => void (video(prefs).fps = 30)],
   [
     'an option of the encoder',
