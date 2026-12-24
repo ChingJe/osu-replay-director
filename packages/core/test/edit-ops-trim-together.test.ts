@@ -196,6 +196,39 @@ describe('trimming several clips outward into clips that touch', () => {
     expect((clipOf(result.timeline, 'm1') as MediaAudioClip).inPoint).toBe(500);
   });
 
+  it('keeps the start of a linked clip that is not level when one of its link keeps its', () => {
+    // v touches the clip before it; its sound starts earlier and ends later.
+    const base = timeline({
+      video: [
+        videoTrack('cam', [element('v0', 'text', 0, 2000), element('v', 'text', 2000, 2000)]),
+        videoTrack('over', [element('x', 'text', 8000, 1000)]),
+      ],
+      audio: [audioTrack('voice', [media('m', 1800, 2400, { inPoint: 1000 })])],
+      links: [{ id: 'link-v', clips: ['m', 'v'], fadesLinked: true }],
+    });
+    (base.video[0]!.clips[1] as ElementClip).media.inPoint = 1000;
+    const result = trimmed(base, ['v', 'm', 'x'], 'start', 1500);
+    expect(span(result.timeline, 'v')).toEqual([2000, 4500]);
+    expect(span(result.timeline, 'm')).toEqual([1800, 4700]);
+    expect((clipOf(result.timeline, 'v') as ElementClip).media.inPoint).toBe(500);
+    expect((clipOf(result.timeline, 'm') as MediaAudioClip).inPoint).toBe(500);
+  });
+
+  it('lengthens at the front a linked clip that is before the one that keeps its start', () => {
+    const base = linked(
+      lines({
+        a: [
+          ['a', 1000, 2000],
+          ['b', 2000, 3000],
+        ],
+      }),
+      ['a', 'b'],
+    );
+    const result = trimmed(base, ['a', 'b'], 'start', 500);
+    expect(span(result.timeline, 'a')).toEqual([500, 2000]);
+    expect(span(result.timeline, 'b')).toEqual([2000, 3500]);
+  });
+
   it('moves no clip twice, however many links lead to it', () => {
     // a2 is pushed along its own track, and by its link to b2, which is pushed along b.
     const base = linked(

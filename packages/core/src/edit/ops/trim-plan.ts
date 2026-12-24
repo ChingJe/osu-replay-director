@@ -85,9 +85,17 @@ function pushAlongTracks(plan: Planning, tracks: ReadonlySet<ClipPlace['track']>
   return raised;
 }
 
+/** Whether the clip, or what is level with it, is before `source` on the track of `source`. */
+function isBefore(plan: Planning, id: string, source: ClipPlace): boolean {
+  return (plan.units.get(id) ?? [id]).some((member) => {
+    const place = placeIn(plan, member);
+    return place.track === source.track && place.clip.start < source.clip.start;
+  });
+}
+
 /**
- * Linked clips move as far as the one of them pushed furthest. Not a clip (or what is level with
- * it) that is before that one on its own track: it is what pushes it.
+ * Linked clips move as far as the one of them pushed furthest. Not one that is before it on its
+ * own track: it is what pushes it.
  */
 function pushLinks(plan: Planning): boolean {
   let raised = false;
@@ -97,11 +105,7 @@ function pushLinks(plan: Planning): boolean {
       if (count === undefined) continue;
       const source = placeIn(plan, from);
       for (const id of link.clips) {
-        const behind = (plan.units.get(id) ?? [id]).some((member) => {
-          const place = placeIn(plan, member);
-          return place.track === source.track && place.clip.start < source.clip.start;
-        });
-        if (!behind) raised = raise(plan, id, count) || raised;
+        if (!isBefore(plan, id, source)) raised = raise(plan, id, count) || raised;
       }
     }
   }
@@ -115,6 +119,24 @@ function push(plan: Planning): void {
     const along = pushAlongTracks(plan, tracks);
     raised = pushLinks(plan) || along;
   }
+}
+
+/**
+ * A pushing clip keeps its start, and with it the trimmed clips linked to it, or their content
+ * would part from its own. Not one before it on its track, which it would then grow into.
+ */
+function keptStarts(plan: Planning): Set<string> {
+  const kept = new Set(plan.pushing);
+  for (const link of plan.timeline.links) {
+    for (const from of link.clips) {
+      if (!plan.pushing.has(from)) continue;
+      const source = placeIn(plan, from);
+      for (const id of link.clips) {
+        if (plan.units.has(id) && !isBefore(plan, id, source)) kept.add(id);
+      }
+    }
+  }
+  return kept;
 }
 
 /** `own` are clips of the time line, without repeats; `outward`: the edge makes them longer. */
@@ -143,15 +165,9 @@ export function planTrim(
     plan.pushing = new Set(own.filter((id) => touches(plan, id, edge)));
     push(plan);
   }
-  const keepStart = new Set<string>();
-  if (edge === 'start') {
-    for (const unit of new Set(units.values())) {
-      if (unit.some((id) => plan.pushing.has(id))) for (const id of unit) keepStart.add(id);
-    }
-  }
   return {
     trimmed: new Set(units.keys()),
-    keepStart,
+    keepStart: edge === 'start' ? keptStarts(plan) : new Set(),
     pushes: plan.pushes,
     byLink: new Set([...plan.pushes.keys()].filter((id) => !plan.alongTrack.has(id))),
   };
