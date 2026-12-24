@@ -15,9 +15,9 @@ import {
 } from '../style-packs/outline-reads.ts';
 import type { OutlineFacts } from '../style-packs/outline-reads.ts';
 import type { DrawnText } from '../style-packs/outline-frames.ts';
-import type { FrameShadow, Mutable, TextFrame } from '../style-packs/run/frame-types.ts';
+import type { Mutable, TextFrame } from '../style-packs/run/frame-types.ts';
 import { themeOutline } from '../style-packs/run/theme-outline.ts';
-import { shadowByTheme } from '../style-packs/run/theme-shadow.ts';
+import { freezeLineShadow, shadowByTheme } from '../style-packs/run/theme-shadow.ts';
 import { themeValues } from '../style-packs/run/theme-values.ts';
 import { colourOfHex } from '../style-packs/run/values.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
@@ -51,16 +51,10 @@ export function drawnStyle(
 function freezeTexts(theme: Readonly<ComponentTheme>): DrawnText[] {
   const values = themeValues(theme);
   const size = 100;
-  const soft: FrameShadow = {
-    x: 0,
-    y: 2,
-    blur: 8,
-    colour: { ...colourOfHex('#000000')!, a: theme.text.shadow },
-  };
   // The stamp is in the Miss colour, which is no role's.
   const letters = [
     ['others', theme.colours.judgement.miss, null],
-    ['text', theme.colours.text, theme.text.shadow > 0 ? soft : null],
+    ['text', theme.colours.text, freezeLineShadow(theme)],
   ] as const;
   return letters.map(([group, ink, own]) => {
     const frame = { size, shadow: own } as Mutable<TextFrame>;

@@ -11,11 +11,12 @@ import {
   colourNumber,
   colourOfHex,
   failedTexts,
+  freezeLineShadow,
   themeOutline,
   themeShadow,
   themeValues,
 } from '@ord/core';
-import type { ComponentTheme, SceneData, ThemeShadow } from '@ord/core';
+import type { ComponentTheme, FrameShadow, SceneData, ThemeShadow } from '@ord/core';
 import { videoFontFamily } from '../render/hud/font.ts';
 import { pixiColourOf, widgetColours } from '../render/hud/widget.ts';
 
@@ -26,8 +27,8 @@ export interface StampPalette {
   readonly text: number;
   /** The font lists of the display and body roles. */
   readonly fonts: Readonly<Record<'display' | 'body', string[]>>;
-  /** The strength (0–1) of the soft shadow under the line, where the theme sets no shadow. */
-  readonly textShadow: number;
+  /** The soft shadow under the line, where the theme sets no shadow. */
+  readonly lineShadow: FrameShadow | null;
   /** The theme's shadow under the letters of the stamp and the line under it; null without one. */
   readonly shadow: ThemeShadow | null;
   /**
@@ -71,7 +72,7 @@ export function stampPalette(theme: Readonly<ComponentTheme>): StampPalette {
     failed: widgetColours(theme).judgement.miss,
     text: pixiColourOf(theme.colours.text),
     fonts: { display: fontList(theme.fonts.display), body: fontList(theme.fonts.body) },
-    textShadow: theme.text.shadow,
+    lineShadow: freezeLineShadow(theme),
     shadow: themeShadow(theme),
     outline: outlineOf(theme),
   };
@@ -102,7 +103,7 @@ function line(
   palette: StampPalette,
 ): Text {
   const { glow } = options;
-  const shadow = glow === undefined && palette.textShadow > 0;
+  const soft = palette.lineShadow;
   return new Text({
     text: content,
     style: {
@@ -115,14 +116,14 @@ function line(
       padding: glow === undefined ? 12 : 48,
       dropShadow:
         glow === undefined
-          ? shadow && {
-              color: 0x000000,
+          ? soft !== null && {
+              color: colourNumber(soft.colour),
               // The theme's shadow is a picture of its own; this one still counts in the size of
               // this picture, so that the letters do not move.
-              alpha: palette.shadow === null ? palette.textShadow : 0,
-              blur: 8,
-              distance: 2,
-              angle: Math.PI / 2,
+              alpha: palette.shadow === null ? soft.colour.a : 0,
+              blur: soft.blur,
+              distance: Math.hypot(soft.x, soft.y),
+              angle: Math.atan2(soft.y, soft.x),
             }
           : { color: glow, alpha: 0.45, blur: 30, distance: 0, angle: 0 },
     },

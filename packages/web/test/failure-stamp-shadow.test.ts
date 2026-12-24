@@ -2,8 +2,10 @@
 import { DOMAdapter } from 'pixi.js';
 import type { Container, Text } from 'pixi.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { CLASSIC_THEME, withThemeItem } from '@ord/core';
+import { BUILTIN_STYLES, CLASSIC_THEME, withThemeItem } from '@ord/core';
 import type { ComponentTheme } from '@ord/core';
+import { outlineFactsOfClip } from '@ord/core/edit';
+import type { FailClip } from '@ord/core/edit';
 import {
   drawStamp,
   drawStampNote,
@@ -106,6 +108,19 @@ describe('the shadow of the freeze failure effect', () => {
     // The shadow's picture is as much bigger as its distance is beyond the note's own 2 px.
     expect(under!.x - note.x).toBeCloseTo((3.8 - 2) * 0.5);
     expect(under!.y - note.y).toBeCloseTo((3.8 - 2) * 0.5);
+  });
+
+  it('has the strength the Text shadow row shows, where the theme sets none', () => {
+    for (const strength of [0, 0.35, 0.7]) {
+      const theme = { ...CLASSIC_THEME, text: { ...CLASSIC_THEME.text, shadow: strength } };
+      const { stamp, under, note } = words(theme);
+      expect(stamp).toHaveLength(1);
+      expect(under).toBeNull();
+      const drawn = drop(note)?.alpha ?? 0;
+      expect(drawn).toBe(strength);
+      const clip = { kind: 'fail', style: 'freeze', theme } as FailClip;
+      expect(outlineFactsOfClip(clip, BUILTIN_STYLES).shadow).toBe(drawn);
+    }
   });
 
   it('is none at a strength of 0, and the old soft shadow without the field', () => {
