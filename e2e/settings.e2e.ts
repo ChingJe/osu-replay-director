@@ -946,26 +946,34 @@ describe('the settings screen', () => {
 
     // The card and the leaderboard are drawn, and the dialog of a score link is laid out.
     await page.waitForFunction(() => {
-      const drawn = (selector: string, points: [number, number][]): boolean => {
+      /** Whether each of `parts` ([x, y, width, height] of 1) of the picture has something in it. */
+      const drawn = (selector: string, parts: [number, number, number, number][]): boolean => {
         const canvas = document.querySelector<HTMLCanvasElement>(selector);
         const context = canvas?.getContext('2d');
         return (
           !!canvas &&
           !!context &&
-          points.every(([x, y]) => {
-            const at = [Math.round(x * canvas.width), Math.round(y * canvas.height)] as const;
-            return context.getImageData(...at, 1, 1).data[3]! > 0;
+          parts.every(([x, y, width, height]) => {
+            const { data } = context.getImageData(
+              Math.round(x * canvas.width),
+              Math.round(y * canvas.height),
+              Math.round(width * canvas.width),
+              Math.round(height * canvas.height),
+            );
+            return data.some((value, index) => index % 4 === 3 && value > 0);
           })
         );
       };
       return (
         drawn('[data-api-adds="cards"] canvas', [
-          [0.2, 0.3],
-          [0.5, 0.6],
+          // The picture of the player, and the plays of the months.
+          [0.17, 0.2, 0.08, 0.15],
+          [0.2, 0.5, 0.6, 0.25],
         ]) &&
         drawn('[data-api-adds="leaderboard"] canvas', [
-          [0.4, 0.1],
-          [0.6, 0.6],
+          // The first row's name, and the row of the play.
+          [0.25, 0.02, 0.2, 0.12],
+          [0.3, 0.62, 0.4, 0.12],
         ]) &&
         document.querySelector('[data-api-adds="score-link"] .score-link__card') !== null
       );

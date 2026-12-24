@@ -191,11 +191,11 @@ describe('folding the style picker', () => {
     );
 
   // The layout preset above left two combo clips: the Showcase's in a built-in style and "pack-1"
-  // in the pack's.
+  // in the pack's. The info of the map is an element of another type.
   it('starts folded to the style in use, and is open or folded for every element and card', async () => {
     const clips = await savedElementClips(page);
     const plain = clips.find((clip) => clip.type === 'combo' && clip.styleId !== PACK_ID)!;
-    const other = clips.find((clip) => clip.type === 'score')!;
+    const other = clips.find((clip) => clip.type === 'mapInfo')!;
     await selectClip(page, 'pack-1');
     await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
     await only(1);
