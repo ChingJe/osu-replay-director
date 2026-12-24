@@ -450,8 +450,8 @@ export class TextView extends NodeView {
         const { shadow, edge } = layer;
         const room = Math.max(bleed, shadowRoom(shadow));
         this.#draw(pass, node, context, room, shadow, edge * 2);
-        // Cast at full strength from a shape that is not seen: the strength is the picture's, so
-        // that the edge and the fill do not add up.
+        // Cast at full strength from a shape that is not seen, the strength being the picture's: the
+        // edge's shadow and the fill's then do not double where solid. Soft rims still add a little.
         pass.stroke(edge * 2, 0x000000, 0);
         pass.shadow({ ...shadow, colour: { ...shadow.colour, a: 1 } });
         pass.hideFill();

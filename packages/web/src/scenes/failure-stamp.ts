@@ -155,7 +155,8 @@ export function stampShadow(label: Text, palette: StampPalette): Text | null {
   if (ringed !== null) style.stroke = { ...hidden, width: ringed.width, join: 'round' };
   style.dropShadow = {
     color: colourNumber(colourOfHex(shadow.colour)!),
-    // At full strength, and the picture at the theme's: the ring and the fill do not add up.
+    // At full strength, the picture faded to the theme's: the ring's shadow and the fill's then do
+    // not double where solid. Soft rims still add a little.
     alpha: 1,
     blur,
     distance,
