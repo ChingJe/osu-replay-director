@@ -303,7 +303,7 @@ describe('the Broadcast bar with Show mods', () => {
           ...report.texts
             .filter((text) => text.id !== null && /^(mod-acronym|mods-speed)/.test(text.id))
             .map((text) => [text.x0, text.y0, text.x1, text.y1] as const),
-          ...boxesOfIds(frame, new Set(['mod-icons-row-bar'])),
+          ...boxesOfIds(frame, new Set(['mod-icons-row-bar', 'mod-icons-row-bar-two'])),
         ];
         expect(drawnParts.length).toBeGreaterThan(0);
         const right = Math.max(...drawnParts.map((part) => part[2]));
@@ -325,7 +325,7 @@ describe('the Broadcast bar with Show mods', () => {
         expect(speed, report.texts.map((text) => text.text).join(' | ')).toBeDefined();
         const marks =
           kind === 'icons'
-            ? boxesOfIds(frame, new Set(['mod-bar']))
+            ? boxesOfIds(frame, new Set(['mod-bar', 'mod-bar-two']))
             : report.texts
                 .filter((text) => text.id === 'mod-acronym')
                 .map((text) => [text.x0, text.y0, text.x1, text.y1] as const);

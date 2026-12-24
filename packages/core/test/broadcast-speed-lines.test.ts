@@ -5,8 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
-import { BUILTIN_THEMES, DIRECTOR_THEME } from '../src/theme/theme.ts';
+import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { BUILTIN_THEMES, DIRECTOR_THEME, FONT_IDS } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { compose, IDENTITY, own } from '../../../test-support/frame-affine.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
@@ -22,6 +22,25 @@ const THEMES: readonly [string, ComponentTheme][] = [
 ];
 /** The height of the bar's band. */
 const BAND = 66;
+/** The share of a text's box that round digits reach past the baseline and the capital height. */
+const OVERSHOOT = 0.025;
+
+/** Where the capitals and digits of `node` are drawn, in its own coordinates. */
+function glyphsOf(node: TextFrame, measurer: ReturnType<typeof fontMeasurer>): [number, number] {
+  const metrics = measurer.measure({
+    text: node.text,
+    font: node.font,
+    size: node.size,
+    weight: node.weight,
+    letterSpacing: node.letterSpacing,
+    tabular: node.tabular,
+    shadowDistance: 0,
+  });
+  const height = node.ascent + node.descent;
+  const baseline = (node.height - height) / 2 + (node.capEdge?.shiftY ?? 0) + node.ascent;
+  const cap = (metrics.capHeight * node.ascent) / metrics.ascent;
+  return [baseline - cap - height * OVERSHOOT, baseline + height * OVERSHOOT];
+}
 
 interface Drawn {
   /** The id of the text or picture. */
@@ -62,8 +81,8 @@ function draw(theme: ComponentTheme, play: Play): { marks: Drawn[]; problems: un
       if (node.type === 'group') walk(node.children, map);
       else if (node.type === 'text' && node.text !== '' && node.id !== null) {
         const size = node.size * node.shrink * map.d;
-        const middle = map.f;
-        marks.push({ id: node.id, size, top: middle - size * 0.36, bottom: middle + size * 0.36 });
+        const [top, bottom] = glyphsOf(node, measurer);
+        marks.push({ id: node.id, size, top: map.f + top * map.d, bottom: map.f + bottom * map.d });
       } else if (node.type === 'image' && node.id !== null && node.id.includes('-icon')) {
         const size = node.height * map.d;
         marks.push({ id: node.id, size, top: map.f, bottom: map.f + size });
@@ -95,14 +114,34 @@ describe.each(THEMES)('the mods of the Broadcast bar at a speed, %s', (_name, th
     const speed = speedOf(marks);
     expect(mods).toHaveLength(play.mods);
     for (const mod of mods) {
-      expect(mod.size).toBeGreaterThanOrEqual(modsOf(two.marks)[0]!.size - 0.01);
+      // Icons are a little lower on two lines.
+      const least = play.icons
+        ? Math.min(20, modsOf(two.marks)[0]!.size)
+        : modsOf(two.marks)[0]!.size;
+      expect(mod.size).toBeGreaterThanOrEqual(least - 0.01);
       expect(speed.top).toBeGreaterThanOrEqual(mod.bottom);
     }
-    // The widest number font writes the speed smaller beside a rank of seven digits.
-    expect(speed.size).toBeGreaterThanOrEqual(play.rank < 1_000_000 ? 17 : 14.5);
-    expect(speed.bottom).toBeLessThanOrEqual(BAND);
+    expect(speed.size).toBeGreaterThanOrEqual(14);
+    expect(speed.size).toBeLessThanOrEqual(15);
     expect(problems).toEqual([]);
   });
+
+  it.each(FONT_IDS.flatMap((font) => [false, true].map((icons) => ({ font, icons }))))(
+    'leaves room round both lines in $font, icons $icons',
+    ({ font, icons }) => {
+      const fonts = { ...theme.fonts, numbers: font };
+      const { marks } = draw({ ...theme, fonts }, { mods: 2, rank: 123_456, speed: true, icons });
+      const speed = speedOf(marks);
+      const above = modsOf(marks);
+      const label = marks.find((mark) => mark.id === 'label-mods')!;
+      expect(BAND - speed.bottom).toBeGreaterThanOrEqual(5);
+      for (const mod of above) {
+        expect(speed.top - mod.bottom).toBeGreaterThanOrEqual(2);
+        expect(mod.top - label.bottom).toBeGreaterThanOrEqual(2);
+        if (icons) expect(mod.size).toBeGreaterThanOrEqual(19);
+      }
+    },
+  );
 
   it('keeps one mod and its speed on one line beside a short rank', () => {
     const { marks } = draw(theme, { mods: 1, rank: 7, speed: true });
