@@ -311,6 +311,29 @@ describe('a play looked at after the lifetimes of its answers', () => {
     expect(told.mock.calls.length).toBeGreaterThan(before);
   });
 
+  it('is to be loaded again once a part is old, though the board in use is not', async () => {
+    const { opened } = await open();
+    app.clock.time += 30 * MINUTE;
+    await use(opened, DEFAULT_BOARD_QUERY);
+    expect(opened.feed.leaderboardAsked(clipBoards(wanted))).toBe(true);
+    app.clock.time += 40 * MINUTE;
+    expect(opened.feed.leaderboardAsked(clipBoards(wanted))).toBe(false);
+  });
+
+  it('does not add to what is kept an old word that there is no such player', async () => {
+    app.website.on(ROUTES.player, { status: 404, json: { error: null } });
+    const { opened } = await open();
+    await keep(opened);
+    app.clock.time += LONG;
+    const { state } = opened;
+    hold('osuApi.user');
+    state.commit({ website: without(state.committed.website!, 'player') }, 'Without it');
+    await quietFor(100);
+    expect(state.committed.website!.player).toBeUndefined();
+    release();
+    await until(() => state.committed.website!.player?.fetchedAt === app.clock.time);
+  });
+
   it('asks again whether there is still no such player before keeping it so', async () => {
     app.website.on(ROUTES.player, { status: 404, json: { error: null } });
     const { opened } = await open();

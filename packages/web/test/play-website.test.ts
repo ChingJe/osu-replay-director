@@ -18,6 +18,8 @@ const KINDS = [
 
 /** The time of day of these tests: what is dated 500 is long past its lifetime then. */
 const NOW = 100 * 24 * 3600_000;
+/** Longer than the lifetime of every kind of answer. */
+const LONG = 40 * 24 * 3600_000;
 
 /** The application answering `reply` now, in `state`; and the time, which a test moves. */
 function application() {
@@ -98,6 +100,32 @@ describe.each(KINDS)('%s', (channel, question, value) => {
       fetchedAt: 500,
       reason: 'refused',
     });
+  });
+
+  it('stays in hand, as expired, past its lifetime when nothing can be had', async () => {
+    const { app, website } = application();
+    app.reply = fresh;
+    await website.have(channel, question);
+    app.date += LONG;
+    app.reply = { code: 'API_UNREACHABLE' };
+    expect(await website.have(channel, question)).toEqual({
+      state: 'expired',
+      value,
+      fetchedAt: NOW,
+      reason: 'unreachable',
+    });
+  });
+
+  it('is not replaced by the older one a job was given at its start', async () => {
+    const { app, website } = application();
+    app.reply = fresh;
+    await website.have(channel, question);
+    const job = website.forJob(30_000);
+    app.date += LONG;
+    app.reply = { value: websiteAnswer(value, app.date) };
+    await website.have(channel, question);
+    website.take(job);
+    expect(website.known(channel, question)).toMatchObject({ state: 'fresh', fetchedAt: app.date });
   });
 
   it('is none when the website says so, and not asked for again', async () => {

@@ -5,8 +5,7 @@
  * waits for its turn, in the order requests came; one that would wait longer than `maxWaitMs`
  * fails at once with API_RATE_LIMITED instead of waiting. After a 429 answer the caller calls
  * `pauseFor` with the wait the website asked for, and every request waits until it is over; the
- * requests already waiting that would now wait longer than `maxWaitMs` fail at once too. A
- * patient request waits for our own limit however long, but not for a longer pause than that.
+ * requests already waiting that would now wait longer than `maxWaitMs` fail at once too.
  *
  * Time comes from the `now` and `sleep` given, so tests run without real waiting. `now` is a
  * monotonic clock: with the system's, setting it back an hour would hold every request for an hour.
