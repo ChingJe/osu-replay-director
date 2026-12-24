@@ -78,25 +78,25 @@ A layout preset is made for one shape of video: that of the project it was saved
   there is room. **Labels**, an option of each of the two, writes `BEST` and `IF FC` in place of
   the `/`. Under your place on the leaderboard a bar shows how near the next place is; **Progress
   bar**, an option of the leaderboard, takes it away:
-  - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none. **Dark edge**,
-    which this layout preset turns on, keeps those two and the accuracy readable on a bright
-    background. The words on no plate of the results card have the same option.
+  - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none. Those two,
+    the accuracy and the words on no plate of the results card have a dark edge, so that they also
+    read on a bright background.
   - **Block Vertical**: square black, yellow and white blocks set edge to edge.
   - **Hairline Vertical**: light type and thin lines on no plates. The letters and lines
-    have a thin edge, so that they also read on a bright background. On the health bar, the hit
-    error, the accuracy and the strain graph it is the option **Dark edge**, which this layout preset
-    turns on.
+    have a thin edge, so that they also read on a bright background.
   - **Arcade Vertical**: slanted plates either side of a round picture that pulses with the beat, and
     the largest combo.
   - **Riso Vertical**: sheets of paper printed in pink and blue, the combo and the pp on tickets whose
     stub holds the second number. **Dark paper**, which this layout preset turns on, prints the strain
     graph on darker paper (**Dim the part played** is greyed then).
   - **Visor Vertical**: brackets and thin scales on no plates. The letters and lines have a dark
-    edge, so that they also read on a bright background. On the health bar, the hit error and the
-    accuracy it is the option **Dark edge**, which this layout preset turns on; on the strain graph
-    the same option puts a dark plate behind the lines.
+    edge, so that they also read on a bright background; behind the lines of the strain graph it is
+    a dark plate.
   - **Facet Vertical**: plates with cut corners either side of the player's picture, and the grade in a
     diamond on the results card.
+
+  The dark edges are part of these styles. **Text outline** of a clip's theme, at 0, takes them
+  away ([Studio](studio.md)).
 
 ## New projects
 

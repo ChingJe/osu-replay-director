@@ -275,7 +275,14 @@ instead of wider. Whether the section is open is remembered on this computer, no
 style's own, so that they read over a busy picture. It is a share of the letter height (up to 12%),
 grows with the element and takes no room. The field shows the width that is drawn: 0 for a style
 that has no outline of its own, and the style's own width where it has one; setting 0 takes every
-outline away. **Outline colour** shows the colour of the style's own outline until you set a width,
+outline away.
+
+The same rows govern the dark edges under thin lines and small marks that have no plate. The styles
+of the built-in vertical layout presets that need them have them with no width set, as do Visor's
+health bar and combo track in any video. With a width set, every style that has such lines draws
+them, as wide as the style made them; at 0 there are none. **Outline colour** gives them its colour.
+
+**Outline colour** shows the colour of the style's own outline until you set a width,
 and the theme's surface colour for a style without one. With a width set, the outline takes the
 surface colour, and letters too close to it take black or white, which the row's tip names.
 

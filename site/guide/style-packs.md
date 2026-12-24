@@ -214,6 +214,15 @@ colour, so say `"onChip": true` on a text that stands on a chip, a badge or a pl
 it keeps what the style wrote. A text with a `plate` that can be seen is left alone without saying so.
 A pack that does not say it works as before.
 
+A thin line or a small mark on no plate can have a dark edge that follows the same setting. Draw
+the edge as a rectangle, ellipse or polygon under the line, a little wider, and give it
+`"outlineEdge": {}` (format version 5). It is drawn while the **Text outline** has a width, never at
+0, and with `"auto": true` also while no width is set. It is written in the colour you give it; a
+chosen **Outline colour** replaces that, and with only a width set it takes the theme's surface
+colour, or black or white where `ink`, the colour of the line (`theme.text` when left out), is too
+close to it. An edge takes no room, cannot stand directly in a row or column layout, and does not
+count among the shapes of a frame: edges have a limit of their own.
+
 **Text shadow** in the Theme section takes the place of every text's own `shadow`, and a text with
 `onChip` or a plate then has none; where a `shadow` draws a second ink of the letters rather than a
 shadow, say `"shadowIsPrint": true` so that it stays.
