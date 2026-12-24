@@ -1,14 +1,17 @@
 // What one made project stores, written out: a change of a key, of the content of an item or of
 // the digest function makes every project stored before it say "Modified".
 import { describe, expect, it } from 'vitest';
-import { NATURAL_TUNING_DEFAULTS } from '../src/auto/natural/tuning.ts';
 import { layoutPresetChanges, madeChangesOf } from '../src/layout-presets/layout-preset-changes.ts';
 import type { LayoutPresetParts } from '../src/layout-presets/layout-preset.ts';
 import type { MadeChanges } from '../src/layout-presets/made-changes.ts';
+import { layoutPresetPartsWithAddedOptions } from '../src/stored-looks/added-options.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
+import { RELEASED_TUNING } from './released-tuning.ts';
 
 const CONTEXT = { structure: { gameplay: null, scenes: {}, videoEnd: 0 }, frameMs: 1000 / 60 };
-const THEME = { ...CLASSIC_THEME, accent: '#123456' };
+const tinted = (accent: string) => ({ ...CLASSIC_THEME, accent });
+const THEME = tinted('#123456');
 const OFF = { enabled: false, duration: 5000 };
 const on = (duration: number) => ({ enabled: true, duration });
 const FADE = (durationMs: number) => ({ kind: 'fade', durationMs });
@@ -32,7 +35,7 @@ const rules = (made: boolean) => ({
       volumeDb: made ? -3 : 0,
       stems: {
         musicDb: made ? -1.5 : 0,
-        hitsoundsDb: made ? -2 : 0,
+        hitsoundsDb: made ? -2.125 : 0,
         effectsDb: made ? -4 : 0,
       },
     },
@@ -41,38 +44,95 @@ const rules = (made: boolean) => ({
   },
 });
 
-const track = (id: string, name: string, x: number) => ({
+const TIMING = { start: { to: 'videoStart', offset: 0 }, end: { duration: 1000 } };
+
+const element = (id: string, more: object) => ({
+  id,
+  kind: 'element',
+  theme: THEME,
+  disabled: false,
+  replay: null,
+  timing: TIMING,
+  ...more,
+});
+
+const combo = (id: string, x: number) =>
+  element(id, { type: 'combo', styleId: 'mine', options: { size: 2 }, transform: { x } });
+
+const track = (id: string, name: string, clips: object[], group: string | null = null) => ({
   id,
   kind: 'video',
   name,
-  group: null,
+  group,
   disabled: false,
+  clips,
+});
+
+const board = element('own-1', {
+  type: 'leaderboard',
+  styleId: 'builtin:leaderboard.classic',
+  options: { showMods: true, order: 'pp' },
+});
+
+const song = {
+  id: 'song',
+  kind: 'audio',
+  name: 'Music',
+  group: null,
+  muted: false,
   clips: [
     {
-      id: `${id}-1`,
-      kind: 'element',
-      type: 'combo',
-      styleId: 'mine',
-      options: { size: 2 },
-      theme: THEME,
-      transform: { x },
+      id: 'song-1',
+      kind: 'media',
+      name: 'Song',
       disabled: false,
-      replay: null,
-      timing: { start: { to: 'videoStart', offset: 0 }, end: { duration: 1000 } },
+      timing: TIMING,
+      source: { asset: { sha256: 'ab'.repeat(32) } },
     },
   ],
-});
+};
 
 const tracks = (made: boolean) => ({
   video: [
     { role: 'playfield', id: 'p', ...(made && { transform: { x: 8 } }) },
-    track('hud', 'HUD', made ? 40 : 0),
-    ...(made ? [track('own', 'Own', 0)] : []),
+    track('hud', 'HUD', [combo('hud-1', made ? 40.1256 : 0)]),
+    ...(made
+      ? [track('own', 'Own', [board], 'folder')]
+      : [track('gone', 'Gone', [combo('gone-1', 0)])]),
   ],
-  audio: [],
-  groups: [],
+  audio: made ? [song] : [],
+  groups: made ? [{ id: 'folder', name: 'Folder' }] : [],
   links: [],
 });
+
+const look = (styleId: string, size: number, theme: object) => ({
+  styleId,
+  options: { size },
+  theme,
+});
+
+const scenes = (made: boolean) =>
+  made
+    ? {
+        playerCard: [look('player', 4, tinted('#222222'))],
+        beatmapCard: [look('map', 5, tinted('#333333'))],
+        results: [
+          {
+            styleId: 'builtin:results.arc',
+            options: { credit: true, topPlays: false },
+            theme: THEME,
+            skinName: 'Card skin',
+            hiddenMods: ['HD'],
+            behind: { dim: 0.2, blur: 4 },
+          },
+          look('other', 3, { ...THEME, baseId: 'mine' }),
+        ],
+      }
+    : {
+        playerCard: [look('mine', 1, CLASSIC_THEME)],
+        beatmapCard: [look('mine', 1, CLASSIC_THEME)],
+        results: [{ ...look('mine', 1, CLASSIC_THEME), behind: { dim: 0, blur: 10 } }],
+      };
 
 const gameplay = (made: boolean) => ({
   cursorSize: made ? 1.5 : 1,
@@ -85,81 +145,76 @@ const gameplay = (made: boolean) => ({
 });
 
 /** The parts of the layout preset (`made` false) and of the project made with it (`made` true). */
+const stored = (made: boolean) => ({
+  scenes: scenes(made),
+  timeline: rules(made),
+  tracks: tracks(made),
+  skin: { name: made ? 'Other skin' : 'Skin', gameplay: gameplay(made) },
+  cursor: {
+    auto: {
+      style: made ? 'dancer' : 'lazer',
+      keys: 'hybrid',
+      seed: made ? 7 : 1,
+      tuning: { ...RELEASED_TUNING, ...(made && { scatter: 0.5 }) },
+    },
+  },
+  export: {
+    video: {
+      width: made ? 1280 : 1920,
+      height: made ? 720 : 1080,
+      fps: made ? 30 : 60,
+      quality: made ? 'draft' : 'high',
+      encoder: made
+        ? { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 }
+        : { kind: 'webcodecs', codec: 'h264' },
+      motionBlur: made
+        ? { enabled: true, frames: 4, shutter: 0.5 }
+        : { enabled: false, frames: 8, shutter: 1 },
+    },
+    fileNameTemplate: made ? '{title} tall' : '{title}',
+  },
+  thumb: {
+    styleId: made ? 'other' : 'mine',
+    options: { size: made ? 2 : 1 },
+    theme: made ? THEME : CLASSIC_THEME,
+    styleHidden: made,
+    ...(!made && { skinName: 'Skin' }),
+    layers: made
+      ? [
+          { id: 'b', x: 0 },
+          { id: 'a', x: 5.6789 },
+        ]
+      : [
+          { id: 'a', x: 0 },
+          { id: 'gone', x: 0 },
+        ],
+  },
+  youtube: {
+    title: made ? '{title} tall' : '{title}',
+    description: made ? 'Tall' : 'Wide',
+  },
+});
+
+/** As the application compares them: read from a file first. */
 const parts = (made: boolean): LayoutPresetParts =>
-  ({
-    scenes: {
-      playerCard: [],
-      beatmapCard: [],
-      results: [
-        made
-          ? {
-              styleId: 'other',
-              options: { size: 2 },
-              theme: THEME,
-              skinName: 'Card skin',
-              hiddenMods: ['HD'],
-              behind: { dim: 0.2, blur: 4 },
-            }
-          : {
-              styleId: 'mine',
-              options: { size: 1 },
-              theme: CLASSIC_THEME,
-              behind: { dim: 0, blur: 10 },
-            },
-      ],
-    },
-    timeline: rules(made),
-    tracks: tracks(made),
-    skin: { name: made ? 'Other skin' : 'Skin', gameplay: gameplay(made) },
-    cursor: {
-      auto: {
-        style: made ? 'dancer' : 'lazer',
-        keys: 'hybrid',
-        seed: made ? 7 : 1,
-        tuning: { ...NATURAL_TUNING_DEFAULTS, ...(made && { scatter: 0.5 }) },
-      },
-    },
-    export: {
-      video: {
-        width: made ? 1280 : 1920,
-        height: made ? 720 : 1080,
-        fps: made ? 30 : 60,
-        quality: made ? 'draft' : 'high',
-        encoder: made
-          ? { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 192_000 }
-          : { kind: 'webcodecs', codec: 'h264' },
-        motionBlur: made
-          ? { enabled: true, frames: 4, shutter: 0.5 }
-          : { enabled: false, frames: 8, shutter: 1 },
-      },
-      fileNameTemplate: made ? '{title} tall' : '{title}',
-    },
-    thumb: {
-      styleId: made ? 'other' : 'mine',
-      options: { size: made ? 2 : 1 },
-      theme: made ? THEME : CLASSIC_THEME,
-      styleHidden: made,
-      ...(!made && { skinName: 'Skin' }),
-      layers: made
-        ? [
-            { id: 'b', x: 0 },
-            { id: 'a', x: 5 },
-          ]
-        : [{ id: 'a', x: 0 }],
-    },
-    youtube: {
-      title: made ? '{title} tall' : '{title}',
-      description: made ? 'Tall' : 'Wide',
-    },
-  }) as never;
+  layoutPresetPartsWithAddedOptions(stored(made), BUILTIN_STYLES);
 
 const STORED: MadeChanges = {
-  'scenes:results:0:style': 'e5600e5564a3e660',
-  'scenes:results:0:options': 'b4483164d0763c57',
+  'scenes:playerCard:0:style': 'c276af66f48b80c5',
+  'scenes:playerCard:0:options': '2c06c923633fbc7a',
+  'scenes:playerCard:0:theme': 'cc39a1fce5905b2d',
+  'scenes:beatmapCard:0:style': '4e8d1d4952c9e0ac',
+  'scenes:beatmapCard:0:options': '4db9d13522248cba',
+  'scenes:beatmapCard:0:theme': '3f512de2e7a21607',
+  'scenes:results:0:style': '88091d10aca41f0d',
+  'scenes:results:0:options': '37615fe8bea5d0bf',
   'scenes:results:0:theme': '7aa1c061ecffa7dc',
   'scenes:results:0:icons': 'a8dba376e89d5e57',
   'scenes:results:0:hidden': 'ae510d9518ee0f66',
   'scenes:results:0:behind': 'cc8afd22e9929157',
+  'scenes:results:1:style': 'e5600e5564a3e660',
+  'scenes:results:1:options': '2341df5363f88a68',
+  'scenes:results:1:theme': '6236c8124627f89d',
   'timeline:playerCard': 'd49e09f1aff87176',
   'timeline:beatmapCard': '77074ba4ad78d753',
   'timeline:results': '2f50453effaad38b',
@@ -171,13 +226,15 @@ const STORED: MadeChanges = {
   'timeline:gameplayVolume': '16cd0d5105dd813a',
   'timeline:cardMusicVolume': '19cd120a02dd7c81',
   'timeline:musicVolume': '1be98f5ee974b0a1',
-  'timeline:hitSoundsVolume': '15cd0bbe06dd82cd',
+  'timeline:hitSoundsVolume': '3ffdb4b20f01c051',
   'timeline:effectsVolume': '17cd0ee400dd795b',
   'timeline:masterVolume': '18cd1077ffdd77c8',
   'timeline:normalizeLoudness': '4db211e55ff3801e',
   'timeline:targetLoudness': 'dbc6eba737ad8f86',
-  'tracks:track:hud': '411e2bf1fb6a3ba6',
-  'tracks:track:own': 'f7de1f123a0995e9',
+  'tracks:track:hud': '7c1d78ed8dfe081e',
+  'tracks:track:own': '56a4e91f2fe722dc',
+  'tracks:track:song': '8c755ed0415712fb',
+  'tracks:track:gone': '77074ba4ad78d753',
   'tracks:playfield': 'dc3a236babb38842',
   'skin:name': '5605df4c09f691d3',
   'skin:cursorSize': 'e84217394de667e0',
@@ -202,11 +259,12 @@ const STORED: MadeChanges = {
   'thumb:theme': '7aa1c061ecffa7dc',
   'thumb:modIcons': '77074ba4ad78d753',
   'thumb:styleHidden': '4db211e55ff3801e',
-  'thumb:layer:a': '594d11fa9c7fe441',
+  'thumb:layer:a': '7e58703669993105',
   'thumb:layer:b': '7032aea2747b2b7d',
+  'thumb:layer:gone': '77074ba4ad78d753',
   'youtube:title': 'b29c4a10d3680b1f',
   'youtube:description': '892da09c4a87de8f',
-  'tracks:order': ['p', 'hud', 'own'],
+  'tracks:order': ['p', 'hud', 'own', 'song'],
   'thumb:order': ['b', 'a'],
 };
 
