@@ -33,8 +33,9 @@ export function createOsuApiHandlers(
       osuApi.user(who, { allowExpired, withinMs, refresh }),
     'osuApi.userBest': ({ userId, limit, ...terms }) => osuApi.userBest(userId, limit, terms),
     'osuApi.pictures': ({ urls, withinMs }) => pictures.download(urls, withinMs),
-    'osuApi.knownPlayers': () => knownPlayers.list(),
-    'osuApi.copyPlayer': ({ userId, pictures: wanted }) => knownPlayers.copy(userId, wanted),
+    'osuApi.knownPlayers': ({ kept }) => knownPlayers.list(kept),
+    'osuApi.copyPlayer': ({ userId, pictures: wanted, kept }) =>
+      knownPlayers.copy(userId, wanted, kept),
     'osuApi.scoreLink': async ({ link: text }) => {
       const link = parseScoreLink(text);
       if (link === null) throw new OrdError('BAD_REQUEST', 'This is not a link to an osu! score.');

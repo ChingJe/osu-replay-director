@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import type { OsuUser } from '@ord/core';
+import type { KeptPlayer, OsuUser } from '@ord/core';
 import { AssetLibrary } from '../../src/assets/asset-library.ts';
 import { ApiCache } from '../../src/osu-api/cache.ts';
 import { KnownPlayers } from '../../src/osu-api/known-players.ts';
@@ -24,6 +24,15 @@ let pictures: PictureStore;
 let assets: AssetLibrary;
 let players: KnownPlayers;
 let asked: string[];
+/** The pictures a project keeps, in the library. */
+let kept: Map<string, Uint8Array>;
+
+const keptPictures = {
+  bytes: async (sha256: string) => {
+    const bytes = kept.get(sha256);
+    return bytes === undefined ? null : { type: 'png' as const, bytes };
+  },
+};
 
 beforeEach(async () => {
   root = await makeTempRoot();
@@ -39,7 +48,8 @@ beforeEach(async () => {
     },
   });
   assets = new AssetLibrary({ folder: () => path.join(root, 'assets'), inUse: async () => [] });
-  players = new KnownPlayers({ cache, pictures, assets });
+  kept = new Map();
+  players = new KnownPlayers({ cache, pictures, keptPictures, assets });
 });
 
 afterEach(async () => {
@@ -136,6 +146,7 @@ describe('the list of players looked up before', () => {
     const counted = new KnownPlayers({
       cache,
       assets,
+      keptPictures,
       pictures: {
         keptBytes: (url) => pictures.keptBytes(url),
         kept: async (url) => {
@@ -266,5 +277,56 @@ describe('copying a player looked up before', () => {
     await cache.set('user', 'id:1', profile());
     await cache.clear();
     await expect(players.copy(1, [])).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+});
+
+describe('the player a project keeps', () => {
+  /** The project's player as looked up now, their avatar kept in the library only. */
+  function ofProject(patch: Partial<OsuUser> = {}): KeptPlayer {
+    const bytes = solidPng(4, 4, RED);
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    kept.set(sha256, bytes);
+    return {
+      user: user(7, { avatarUrl: AVATAR, ...patch }),
+      fetchedAt: clock,
+      pictures: [{ url: AVATAR, sha256 }],
+    };
+  }
+
+  it('is listed and filled from with an empty cache, their picture too, asking nothing', async () => {
+    const player = ofProject();
+    const sha256 = player.pictures[0]!.sha256;
+    expect(await players.list(player)).toEqual([
+      {
+        userId: 7,
+        username: 'Invented 7',
+        countryCode: 'NO',
+        globalRank: 70,
+        avatar: sha256,
+        lookedUpAt: clock,
+      },
+    ]);
+    const copy = await players.copy(7, ['avatar'], player);
+    expect(copy.user).toEqual(player.user);
+    expect(copy.avatar!.sha256).toBe(sha256);
+    expect(await players.list()).toEqual([]);
+    await expect(players.copy(7, [])).rejects.toMatchObject({ code: 'NOT_FOUND' });
+    expect(asked).toEqual([]);
+  });
+
+  it('is listed once, by the newer of their answer and the cached one', async () => {
+    const player = ofProject({ username: 'Kept' });
+    clock += HOUR;
+    await cache.set('user', 'id:7', user(7, { username: 'Cached later' }));
+    clock += HOUR;
+    await cache.set('user', 'id:8', user(8));
+    expect((await players.list(player)).map((entry) => entry.username)).toEqual([
+      'Invented 8',
+      'Cached later',
+    ]);
+    expect((await players.copy(7, [], player)).user.username).toBe('Cached later');
+    const newer = ofProject({ username: 'Kept newer' });
+    expect((await players.list(newer))[0]!.username).toBe('Kept newer');
+    expect((await players.copy(7, [], newer)).user.username).toBe('Kept newer');
   });
 });

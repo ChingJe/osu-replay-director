@@ -4,7 +4,14 @@
  */
 
 import { MAX_KEPT_BOARDS, keptBoardKey } from '@ord/core';
-import type { IpcRequest, IpcResponse, KeptPart, KeptWebsite, PictureAnswer } from '@ord/core';
+import type {
+  IpcRequest,
+  IpcResponse,
+  KeptPart,
+  KeptPlayer,
+  KeptWebsite,
+  PictureAnswer,
+} from '@ord/core';
 import type { Ask } from './online-play.ts';
 import type { ReadChannel, WebsiteRead } from './play-website.ts';
 
@@ -86,6 +93,20 @@ export function keptPictures(kept: KeptWebsite): Map<string, string> {
     if (avatarUrl !== null && sha256 !== undefined) found.set(avatarUrl, sha256);
   }
   return found;
+}
+
+/** The project's kept player, as the players looked up before take it; undefined when it keeps none. */
+export function keptPlayerOf(kept: KeptWebsite | undefined): KeptPlayer | undefined {
+  const part = kept?.player;
+  if (kept === undefined || part === undefined || part.value === null) return undefined;
+  const user = part.value;
+  const have = keptPictures(kept);
+  const urls = [user.avatarUrl, user.coverUrl, ...user.badgeList.map((badge) => badge.imageUrl)];
+  const pictures = [...new Set(urls)].flatMap((url) => {
+    const sha256 = url === null ? undefined : have.get(url);
+    return url === null || sha256 === undefined ? [] : [{ url, sha256 }];
+  });
+  return { user, fetchedAt: part.fetchedAt, pictures };
 }
 
 /** `ask`, which answers for the pictures the project keeps without asking for them. */

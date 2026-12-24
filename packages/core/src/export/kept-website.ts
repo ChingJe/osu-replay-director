@@ -48,6 +48,17 @@ export const MAX_KEPT_BOARDS = 128;
 /** Of profile pictures, and again of the other pictures. */
 export const MAX_KEPT_PICTURES = 1000;
 
+/**
+ * The project's own player, as the list of players looked up before takes it: one of the players
+ * it lists and fills from.
+ */
+export interface KeptPlayer {
+  user: OsuUser;
+  fetchedAt: number;
+  /** The player's kept pictures, by address. */
+  pictures: PictureRef[];
+}
+
 /** Times: ms since 1970, up to the year 5000. */
 const MAX_TIME = 1e14;
 const MAX_MODS = 16;
@@ -130,4 +141,14 @@ export function readKeptWebsite(value: unknown): KeptWebsite | null {
     checkKeptWebsite(value, 'website');
   });
   return problem === null ? (value as KeptWebsite) : null;
+}
+
+export function isKeptPlayer(value: unknown): value is KeptPlayer {
+  const problem = firstProblem(() => {
+    const fields = object(value, 'kept', ['user', 'fetchedAt', 'pictures']);
+    checkUser(fields.user, 'kept.user');
+    time(fields.fetchedAt, 'kept.fetchedAt');
+    checkPictures(fields.pictures, 'kept.pictures');
+  });
+  return problem === null;
 }

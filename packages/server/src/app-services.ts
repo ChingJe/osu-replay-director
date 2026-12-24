@@ -621,7 +621,12 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     osuApi,
     pictures,
     websitePictures,
-    knownPlayers: new KnownPlayers({ cache: apiCache, pictures, assets }),
+    knownPlayers: new KnownPlayers({
+      cache: apiCache,
+      pictures,
+      keptPictures: websitePictures,
+      assets,
+    }),
     ffmpeg,
     media,
     mediaIndexer,

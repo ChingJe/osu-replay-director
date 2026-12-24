@@ -239,7 +239,12 @@ describe('the players looked up before', () => {
     const { handlers } = setup({}, [], { list, copy });
     expect(await handlers['osuApi.knownPlayers']({})).toEqual([]);
     await handlers['osuApi.copyPlayer']({ userId: 7, pictures: ['avatar'] });
-    expect(copy).toHaveBeenCalledWith(7, ['avatar']);
+    expect(copy).toHaveBeenCalledWith(7, ['avatar'], undefined);
+    const kept = { user: {} as OsuUser, fetchedAt: 1, pictures: [] };
+    await handlers['osuApi.knownPlayers']({ kept });
+    expect(list).toHaveBeenLastCalledWith(kept);
+    await handlers['osuApi.copyPlayer']({ userId: 7, pictures: [], kept });
+    expect(copy).toHaveBeenLastCalledWith(7, [], kept);
   });
 });
 

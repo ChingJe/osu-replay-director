@@ -165,10 +165,11 @@ export { checkUser as checkOsuUser } from './export/online.ts';
 export {
   MAX_KEPT_BOARDS,
   MAX_KEPT_PICTURES,
+  isKeptPlayer,
   keptBoardKey,
   readKeptWebsite,
 } from './export/kept-website.ts';
-export type { KeptBoard, KeptPart, KeptWebsite } from './export/kept-website.ts';
+export type { KeptBoard, KeptPart, KeptPlayer, KeptWebsite } from './export/kept-website.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export {
   MAX_YOUTUBE_TEXT,

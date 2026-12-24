@@ -5,6 +5,7 @@
  */
 import {
   MAX_PICTURES_PER_REQUEST,
+  isKeptPlayer,
   MAX_READ_WITHIN_MS,
   PLAYER_COPY_PICTURES,
   isMd5Hex,
@@ -123,9 +124,11 @@ export const OSU_API_VALIDATORS: {
   'osuApi.scoreLink': (value) =>
     hasExactKeys(value, ['link']) && isText(value.link, MAX_LINK_LENGTH),
   'osuApi.downloadReplay': (value) => hasExactKeys(value, ['score']) && isScoreLink(value.score),
-  'osuApi.knownPlayers': isEmptyRequest,
+  'osuApi.knownPlayers': (value) =>
+    isEmptyRequest(value) || (hasExactKeys(value, ['kept']) && isKeptPlayer(value.kept)),
   'osuApi.copyPlayer': (value) =>
-    hasExactKeys(value, ['userId', 'pictures']) &&
+    (hasExactKeys(value, ['userId', 'pictures']) ||
+      (hasExactKeys(value, ['userId', 'pictures', 'kept']) && isKeptPlayer(value.kept))) &&
     isIntegerIn(value.userId, 1, MAX_ID) &&
     isPictureKinds(value.pictures),
 };

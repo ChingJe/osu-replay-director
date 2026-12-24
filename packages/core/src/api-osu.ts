@@ -18,6 +18,7 @@ import type { ImportResult, ReplayGrade } from './api-library.ts';
 import type { ScoreStatistics } from './api-performance.ts';
 import type { AppliedMod } from './mods.ts';
 import { MAX_PICTURES } from './asset-refs.ts';
+import type { KeptPlayer } from './export/kept-website.ts';
 
 /**
  * Most requests the application sends in any 60 seconds, all kinds together: half of the 60 the
@@ -342,17 +343,18 @@ export interface OsuApiChannels {
    */
   'osuApi.downloadReplay': { request: { score: ScoreLink }; response: ImportResult };
   /**
-   * The players the API cache holds, the most recently looked up first, expired answers
-   * included. Nothing is sent to the website, and no credentials are needed.
+   * The players the API cache holds, expired answers included, and the project's `kept` one, the
+   * most recently looked up first, the newer answer of the two for one player. Nothing is sent to
+   * the website, and no credentials are needed.
    */
-  'osuApi.knownPlayers': { request: EmptyRequest; response: OsuKnownPlayer[] };
+  'osuApi.knownPlayers': { request: { kept?: KeptPlayer }; response: OsuKnownPlayer[] };
   /**
    * The cached profile of one of those players, with those of its kept pictures that `pictures`
    * names copied into the asset folder. Nothing is downloaded. NOT_FOUND when the cache holds
    * the player no more.
    */
   'osuApi.copyPlayer': {
-    request: { userId: number; pictures: PlayerCopyPicture[] };
+    request: { userId: number; pictures: PlayerCopyPicture[]; kept?: KeptPlayer };
     response: OsuPlayerCopy;
   };
 }

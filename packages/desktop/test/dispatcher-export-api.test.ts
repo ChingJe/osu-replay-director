@@ -18,6 +18,13 @@ import { createDispatcher, isValidRequest } from '../src/ipc/dispatcher.ts';
 import { createHandlers } from '../src/handlers/handlers.ts';
 import type { HandlerContext, PerformanceRequests } from '../src/handlers/handlers.ts';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+import { sampleOnline } from '../../../test-support/scene-data.ts';
+
+const KEPT_PLAYER = {
+  user: sampleOnline().player,
+  fetchedAt: 1,
+  pictures: [],
+};
 
 const absolute = process.platform === 'win32' ? 'C:\\Videos' : '/home/me/Videos';
 const bytes = new ArrayBuffer(16);
@@ -136,8 +143,9 @@ const VALID: Record<string, unknown[]> = {
     { score: { kind: 'score', id: 123 } },
     { score: { kind: 'legacy', id: 456 } },
   ],
-  'osuApi.knownPlayers': [{}],
+  'osuApi.knownPlayers': [{}, { kept: KEPT_PLAYER }],
   'osuApi.copyPlayer': [
+    { userId: 2, pictures: [], kept: KEPT_PLAYER },
     { userId: 2, pictures: [] },
     { userId: 2, pictures: ['avatar', 'cover', 'badges'] },
   ],
@@ -302,8 +310,14 @@ const INVALID: Record<string, unknown[]> = {
     { beatmapId: 1, mods: [], limit: 50, withinMs: 1000 },
     { beatmapId: -1, mods: [], limit: 50 },
   ],
-  'osuApi.knownPlayers': [{ query: 'a' }],
+  'osuApi.knownPlayers': [
+    { query: 'a' },
+    { kept: null },
+    { kept: { ...KEPT_PLAYER, user: { userId: 2 } } },
+    { kept: { ...KEPT_PLAYER, pictures: [{ url: 'https://example.com/a', sha256: 'a' }] } },
+  ],
   'osuApi.copyPlayer': [
+    { userId: 2, pictures: [], kept: { ...KEPT_PLAYER, fetchedAt: -1 } },
     { userId: 0, pictures: [] },
     { userId: '2', pictures: [] },
     { userId: 2 },
