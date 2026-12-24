@@ -24,8 +24,13 @@ function themed(width?: number, colour?: string, surface?: string): ComponentThe
 
 /** A text of 50 px (a character is 25 px wide) under `theme`. */
 function text(node: Json, theme: ComponentTheme, type = 'score'): TextFrame {
+  const whole = { box: { width: 1280, height: 720, resize: 'scale' }, place: { x: 0, y: 0 } };
   const manifest = packWith(
-    { formatVersion: 5, root: [{ type: 'text', text: 'abcd', size: 50, ...node }] },
+    {
+      formatVersion: 5,
+      root: [{ type: 'text', text: 'abcd', size: 50, ...node }],
+      ...(type === 'thumbnail' ? whole : {}),
+    },
     type,
   );
   return only(frameOf(manifest, { theme: Object.fromEntries(themeValues(theme)) }), 'text');
@@ -43,6 +48,12 @@ describe('a theme without an outline', () => {
     );
     const frame = text({ outline: OWN }, ARC_THEME);
     expect(frame.outline).toEqual({ width: 3, colour: expect.objectContaining({ r: 255 }) });
+  });
+});
+
+describe('a thumbnail', () => {
+  it('takes no outline from the theme', () => {
+    expect(text({ colour: '#ffffff' }, themed(0.08), 'thumbnail').outline).toBeUndefined();
   });
 });
 
@@ -115,6 +126,12 @@ describe('the colour of the outline', () => {
     // One end of a gradient is enough.
     const gradient = 'linear-gradient(90deg, #ffffff, #202020)';
     expect(colourOf({ colour: gradient }, themed(0.08))).not.toBe(SURFACE);
+  });
+
+  it('turns from the surface at 2:1, not before and not after', () => {
+    // Greys 1.8 and 2.2 times as light as the surface.
+    expect(colourOf({ colour: '#404040' }, themed(0.08))).not.toBe(SURFACE);
+    expect(colourOf({ colour: '#4c4c4c' }, themed(0.08))).toBe(SURFACE);
   });
 
   it('is the colour chosen, whatever it is against', () => {
