@@ -4,9 +4,9 @@ group#known 0,0 330x174
   rect#rule 0,3 330x2 fill #f2efe8
   group#numbers 0,0 330x174
     group#main-line 4,0 322x174
-      group#main-fit 135,35.6 187x98
-        text#value 147,78.4 0x0 "515" numbers 98 w300 right/baseline #f2efe8
-        text#unit 155,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
+      group#main-fit 139.5,38 182.5x95
+        text#value 142.5,76 0x0 "515" numbers 95 w300 right/baseline #f2efe8
+        text#unit 150.5,76 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
   group#second 4,0 322x174
     group#second-fit 178,134.4 144x32
       text#second-value 144,25.6 0x0 "/ 1,477pp" numbers 32 w400 right/baseline #f2efe8
@@ -17,9 +17,9 @@ group#known 0,0 330x174
   rect#rule 0,3 330x2 fill #f2efe8
   group#numbers 0,0 330x174
     group#main-line 4,0 322x174
-      group#main-fit 135,35.6 187x98
-        text#value 147,78.4 0x0 "515" numbers 98 w300 right/baseline #f2efe8
-        text#unit 155,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
+      group#main-fit 139.5,38 182.5x95
+        text#value 142.5,76 0x0 "515" numbers 95 w300 right/baseline #f2efe8
+        text#unit 150.5,76 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
   group#second 4,0 322x174
     group#second-fit 178,134.4 144x32
       text#second-value 144,25.6 0x0 "/ 1,477pp" numbers 32 w400 right/baseline #f2efe8
@@ -30,9 +30,9 @@ group#known 0,0 330x174
   rect#rule 0,3 330x2 fill #f2efe8
   group#numbers 0,0 330x174
     group#main-line 4,0 322x174
-      group#main-fit 135,35.6 187x98
-        text#value 147,78.4 0x0 "515" numbers 98 w300 right/baseline #f2efe8
-        text#unit 155,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
+      group#main-fit 139.5,38 182.5x95
+        text#value 142.5,76 0x0 "515" numbers 95 w300 right/baseline #f2efe8
+        text#unit 150.5,76 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
   group#second 4,0 322x174
     group#second-fit 178,134.4 144x32
       text#second-value 144,25.6 0x0 "/ 1,477pp" numbers 32 w400 right/baseline #f2efe8
@@ -43,9 +43,9 @@ group#known 0,0 330x174
   rect#rule 0,3 330x2 fill #f2efe8
   group#numbers 0,0 330x174
     group#main-line 4,0 322x174
-      group#main-fit 135,35.6 187x98
-        text#value 147,78.4 0x0 "515" numbers 98 w300 right/baseline #f2efe8
-        text#unit 155,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
+      group#main-fit 139.5,38 182.5x95
+        text#value 142.5,76 0x0 "515" numbers 95 w300 right/baseline #f2efe8
+        text#unit 150.5,76 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
   group#second 4,0 322x174
     group#second-fit 178,134.4 144x32
       text#second-value 144,25.6 0x0 "/ 1,477pp" numbers 32 w400 right/baseline #f2efe8
@@ -56,9 +56,9 @@ group#known 0,0 330x174
   rect#rule 0,3 330x2 fill #f2efe8
   group#numbers 0,0 330x174
     group#main-line 4,0 322x174
-      group#main-fit 135,35.6 187x98
-        text#value 147,78.4 0x0 "515" numbers 98 w300 right/baseline #f2efe8
-        text#unit 155,78.4 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
+      group#main-fit 139.5,38 182.5x95
+        text#value 142.5,76 0x0 "515" numbers 95 w300 right/baseline #f2efe8
+        text#unit 150.5,76 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
   group#second 4,0 322x174
     group#second-fit 178,134.4 144x32
       text#second-value 144,25.6 0x0 "/ 1,477pp" numbers 32 w400 right/baseline #f2efe8
@@ -69,6 +69,6 @@ group#known 0,0 330x174
   rect#rule 0,3 330x2 fill #f2efe8
   group#numbers 0,0 330x174
     group#main-line 4,0 322x174
-      group#main-fit 231,43.4 91x102
-        text#value 51,81.6 0x0 "—" numbers 102 w300 right/baseline #f2efe8
-        text#unit 59,81.6 0x0 "pp" numbers 32 w400 left/baseline #f2efe8
+      group#main-fit 234.5,48 87.5x95
+        text#value 47.5,76 0x0 "—" numbers 95 w300 right/baseline #f2efe8
+        text#unit 55.5,76 0x0 "pp" numbers 32 w400 left/baseline #f2efe8

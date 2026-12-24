@@ -4,9 +4,9 @@ group#known 0,0 335x182
   polygon#foot 0,0 0x0 5 points 0.75,130..0.75,181.25 #67e511dbbb closed fill #2c2342 stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
-      group#main-fit 75.5,24.2 184x96
-        text#value 144,76.8 0x0 "515" numbers 96 w600 right/baseline #f3efff
-        text#unit 148,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+      group#main-fit 78.5,27.4 178x92
+        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #f3efff
+        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
     group#second-fit 91,139.8 153x34
       text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
@@ -17,9 +17,9 @@ group#known 0,0 335x182
   polygon#foot 0,0 0x0 5 points 0.75,130..0.75,181.25 #67e511dbbb closed fill #2c2342 stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
-      group#main-fit 75.5,24.2 184x96
-        text#value 144,76.8 0x0 "515" numbers 96 w600 right/baseline #f3efff
-        text#unit 148,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+      group#main-fit 78.5,27.4 178x92
+        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #f3efff
+        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
     group#second-fit 91,139.8 153x34
       text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
@@ -30,9 +30,9 @@ group#known 0,0 335x182
   polygon#foot 0,0 0x0 5 points 0.75,130..0.75,181.25 #67e511dbbb closed fill #2c2342 stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
-      group#main-fit 75.5,24.2 184x96
-        text#value 144,76.8 0x0 "515" numbers 96 w600 right/baseline #f3efff
-        text#unit 148,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+      group#main-fit 78.5,27.4 178x92
+        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #f3efff
+        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
     group#second-fit 91,139.8 153x34
       text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
@@ -43,9 +43,9 @@ group#known 0,0 335x182
   polygon#foot 0,0 0x0 5 points 0.75,130..0.75,181.25 #67e511dbbb closed fill #2c2342 stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
-      group#main-fit 75.5,24.2 184x96
-        text#value 144,76.8 0x0 "515" numbers 96 w600 right/baseline #f3efff
-        text#unit 148,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+      group#main-fit 78.5,27.4 178x92
+        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #f3efff
+        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
     group#second-fit 91,139.8 153x34
       text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
@@ -56,9 +56,9 @@ group#known 0,0 335x182
   polygon#foot 0,0 0x0 5 points 0.75,130..0.75,181.25 #67e511dbbb closed fill #2c2342 stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
-      group#main-fit 75.5,24.2 184x96
-        text#value 144,76.8 0x0 "515" numbers 96 w600 right/baseline #f3efff
-        text#unit 148,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+      group#main-fit 78.5,27.4 178x92
+        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #f3efff
+        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
     group#second-fit 91,139.8 153x34
       text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
@@ -68,6 +68,6 @@ group#known 0,0 335x182
   polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,181.25 #4ddf0b76f7 closed fill #15111f stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
-      group#main-fit 123.5,48.2 88x96
-        text#value 48,76.8 0x0 "—" numbers 96 w600 right/baseline #f3efff
-        text#unit 52,76.8 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+      group#main-fit 124.5,51.4 86x92
+        text#value 46,73.6 0x0 "—" numbers 92 w600 right/baseline #f3efff
+        text#unit 50,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb

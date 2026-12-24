@@ -298,6 +298,9 @@ function dropped(
   ];
 }
 
+const COMBO_FIGURES = { size: 94, fits: 94 } as const;
+const PP_FIGURES = { size: 83, fits: 84 } as const;
+
 function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter): StyleNode[] {
   const isCombo = spec.side === 'left';
   const box = isCombo ? BOXES.combo : BOXES.pp;
@@ -311,16 +314,14 @@ function counter(tokens: SetTokens, shape: VerticalSlabs, spec: VerticalCounter)
     isCombo
       ? {
           y: [107, 125],
-          size: 94,
-          fits: 94,
+          ...COMBO_FIGURES,
           unitSize: 44,
           unitInk: 'theme.accent',
           digits: 'end',
         }
       : {
           y: [104, 122],
-          size: 83,
-          fits: 84,
+          ...PP_FIGURES,
           unitSize: 28,
           ink: accentInk,
           unitInk: accentInk,
@@ -583,6 +584,7 @@ export function slabsDrawing(shape: VerticalSlabs): VerticalDrawing {
     comboKeyframes: burstKeyframes(shape.burst),
     song: (tokens) => song(cast(tokens), shape),
     player: (tokens) => player(cast(tokens), shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) => counter(cast(tokens), shape, spec),
     rank: (tokens) => rank(cast(tokens)),
     counts: (tokens) => counts(tokens, shape),

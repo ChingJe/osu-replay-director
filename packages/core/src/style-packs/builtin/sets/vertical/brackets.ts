@@ -205,6 +205,9 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   ];
 }
 
+const COMBO_FIGURES = { size: 86, fits: 93 } as const;
+const PP_FIGURES = { size: 86, fits: 86 } as const;
+
 function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const margin = 16;
@@ -218,8 +221,7 @@ function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounte
   } as const;
   const { value, unit } = counterNumber(tokens, spec, {
     y: [104, 122],
-    size: 86,
-    fits: spec.side === 'left' ? 93 : 86,
+    ...(spec.side === 'left' ? COMBO_FIGURES : PP_FIGURES),
     unitSize: 32,
   });
   const second = counterSecond(tokens, spec, { y: 157, size: 34, labelSize: 28 });
@@ -469,6 +471,7 @@ export function bracketDrawing(shape: VerticalBracket): VerticalDrawing {
     },
     song: (tokens) => song(tokens, shape),
     player: (tokens) => player(tokens, shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
     counts: (tokens) => counts(tokens, shape),

@@ -7,6 +7,7 @@ import type { ElementClip } from '../src/edit/edit-timeline.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
 import type { LookId } from '../src/theme/looks.ts';
@@ -38,6 +39,22 @@ const marksOf = (look: LookId) => ({
   pp: look === 'block' ? ' PP' : 'pp',
 });
 
+/**
+ * The look's own fonts. Tabular digits are measured as zeros by `PackTextMeasurer` and drawn as
+ * they are: the wider of the two has to have room.
+ */
+function measurerOf(look: LookId): TextMeasurer {
+  const fonts = fontMeasurer(BUILTIN_THEMES[look].fonts);
+  return {
+    measure: (run) => {
+      const drawn = fonts.measure(run);
+      if (!run.tabular) return drawn;
+      const zeros = fonts.measure({ ...run, text: run.text.replace(/[0-9]/g, '0') });
+      return zeros.width > drawn.width ? zeros : drawn;
+    },
+  };
+}
+
 function frameOf(
   look: LookId,
   type: Counter,
@@ -45,9 +62,8 @@ function frameOf(
   params: Params = {},
   manifest = counterOf(look, type),
 ): FrameNode[] {
-  const theme = BUILTIN_THEMES[look];
-  const measurer = fontMeasurer(theme.fonts);
-  return frameIn(manifest, { name: 'counter', values, params, measurer }, theme);
+  const measurer = measurerOf(look);
+  return frameIn(manifest, { name: 'counter', values, params, measurer }, BUILTIN_THEMES[look]);
 }
 
 const textOf = (frame: readonly FrameNode[], id: string): TextFrame | undefined =>
@@ -152,9 +168,19 @@ describe.each(LOOKS)('the vertical combo and pp of %s', (look) => {
   });
 });
 
-/** Four digits, each of them: the widest of a font that does not give them all one width. */
-const USUAL = [1, 2, 3, 4, 5, 6, 7, 8, 9].map((digit) => digit * 1111);
 const ALONE = 1.2;
+
+/** The number of four digits that is drawn widest in the look's counter of `type`. */
+function widest(look: LookId, type: Counter): number {
+  const values = type === 'combo' ? combo(8888, 8888) : pp(8888, null);
+  const drawn = textOf(frameOf(look, type, values), 'value')!;
+  const measurer = measurerOf(look);
+  const widthOf = (n: number): number =>
+    measurer.measure({ ...drawn, text: n.toLocaleString('en-US'), shadowDistance: 0 }).width;
+  let found = 1000;
+  for (let n = 1001; n <= 9999; n++) if (widthOf(n) > widthOf(found)) found = n;
+  return found;
+}
 
 function sized(node: StyleNode, size: number): StyleNode {
   if (node.id === 'value') return { ...node, size };
@@ -164,14 +190,16 @@ function sized(node: StyleNode, size: number): StyleNode {
 }
 
 describe.each(LOOKS)('the sizes of the vertical counters of %s in its own fonts', (look) => {
-  const measurer = fontMeasurer(BUILTIN_THEMES[look].fonts);
+  const measurer = measurerOf(look);
 
   describe.each(['combo', 'pp'] as const)('the %s', (type) => {
     const alone = (n: number): Values => (type === 'combo' ? combo(n, n) : pp(n, null));
     const both = (n: number): Values => (type === 'combo' ? combo(n, n + 1) : pp(n, n));
 
-    it('draws the usual digits full size, with a second number and without', () => {
-      for (const values of USUAL.flatMap((n) => [alone(n), both(n)])) {
+    const usualWidest = widest(look, type);
+
+    it('draws the widest usual number full size, with a second number and without', () => {
+      for (const values of [alone(usualWidest), both(usualWidest)]) {
         const frame = frameOf(look, type, values);
         const [, drawn] = written(frame).find(([id]) => id === 'value')!;
         expect(drawn.size, drawn.text).toBeCloseTo(textOf(frame, 'value')!.size, 6);
@@ -186,11 +214,9 @@ describe.each(LOOKS)('the sizes of the vertical counters of %s in its own fonts'
       const fits = (size: number): boolean => {
         const manifest = counterOf(look, type);
         const root = (manifest.root as StyleNode[]).map((node) => sized(node, size));
-        return USUAL.every((n) => {
-          const frame = frameOf(look, type, alone(n), off, { ...manifest, root });
-          const [, value] = written(frame).find(([id]) => id === 'value')!;
-          return value.size >= size - 1e-6;
-        });
+        const frame = frameOf(look, type, alone(usualWidest), off, { ...manifest, root });
+        const [, value] = written(frame).find(([id]) => id === 'value')!;
+        return value.size >= size - 1e-6;
       };
       expect(drawn).toBeLessThanOrEqual(most);
       expect(drawn).toBeGreaterThanOrEqual(usual);

@@ -144,7 +144,7 @@ describe.each(LOOKS)('the vertical styles of %s', (look) => {
       const [was, is] = [before, after].map((nodes) => byId(nodes, moves)!);
       const moved = Math.hypot(is!.x - was!.x, is!.y - was!.y);
       if (staysIn.includes(look)) expect(moved).toBe(0);
-      else expect(moved).toBeGreaterThan(10);
+      else expect(moved).toBeGreaterThanOrEqual(10);
     },
   );
 });

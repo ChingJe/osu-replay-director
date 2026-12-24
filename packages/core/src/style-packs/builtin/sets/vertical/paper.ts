@@ -272,6 +272,9 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
 const STUB = 52;
 const HOLES = { count: 22, width: 7, height: 4 } as const;
 
+const COMBO_FIGURES = { size: 96, fits: 106 } as const;
+const PP_FIGURES = { size: 96, fits: 97 } as const;
+
 function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter): StyleNode[] {
   const { off } = shape;
   const width = BOXES.combo.width - off;
@@ -279,8 +282,7 @@ function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter)
   const main = height - STUB;
   const { value, unit } = counterNumber(tokens, spec, {
     y: [98, 98],
-    size: 96,
-    fits: spec.side === 'left' ? 106 : 97,
+    ...(spec.side === 'left' ? COMBO_FIGURES : PP_FIGURES),
     unitSize: 36,
   });
   const second = counterSecond(tokens, spec, { y: height - 15, size: 34, labelSize: 28 });
@@ -502,6 +504,7 @@ export function paperDrawing(shape: VerticalPaper): VerticalDrawing {
     },
     song: (tokens) => song(tokens, shape),
     player: (tokens) => player(tokens, shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
     accuracy: {

@@ -179,12 +179,14 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
   ];
 }
 
+const COMBO_FIGURES = { size: 92, fits: 101 } as const;
+const PP_FIGURES = { size: 92, fits: 93 } as const;
+
 function counter(tokens: SetTokens, shape: VerticalPlain, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { value, unit } = counterNumber(tokens, spec, {
     y: [106, 121],
-    size: 92,
-    fits: spec.side === 'left' ? 101 : 93,
+    ...(spec.side === 'left' ? COMBO_FIGURES : PP_FIGURES),
     unitSize: 32,
   });
   const second = counterSecond(tokens, spec, { y: 154, size: 34, labelSize: 28 });
@@ -391,6 +393,7 @@ export function plainDrawing(shape: VerticalPlain): VerticalDrawing {
     },
     song,
     player: (tokens) => player(tokens, shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
     counts: (tokens) => counts(tokens, shape),

@@ -255,14 +255,16 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
 
 const FOOT = 52;
 
+const COMBO_FIGURES = { size: 96, fits: 100 } as const;
+const PP_FIGURES = { size: 92, fits: 92 } as const;
+
 function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { counterCut: cut } = shape;
   const corners = spec.side === 'left' ? 'tl bl' : 'tr br';
   const { value, unit } = counterNumber(tokens, spec, {
     y: [101, 125],
-    size: 96,
-    fits: spec.side === 'left' ? 105 : 96,
+    ...(spec.side === 'left' ? COMBO_FIGURES : PP_FIGURES),
     unitSize: 36,
     digits: 'end',
   });
@@ -298,7 +300,7 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
           fitId: 'main-fit',
           width,
           height,
-          room: width - 28,
+          room: width - 20,
           gap: 4,
           align: 'center',
           keeps: '40%',
@@ -517,6 +519,7 @@ export function cutDrawing(shape: VerticalCut): VerticalDrawing {
     },
     song: (tokens) => song(tokens, shape),
     player: (tokens) => player(tokens, shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
     counts: (tokens) => counts(tokens, shape),

@@ -278,12 +278,14 @@ const RULE = 8;
 
 const STRIP = 48;
 
+const COMBO_FIGURES = { size: 102, fits: 106 } as const;
+const PP_FIGURES = { size: 102, fits: 103 } as const;
+
 function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
   const { value, unit } = counterNumber(tokens, spec, {
     y: [105, 129],
-    size: 102,
-    fits: 106,
+    ...COMBO_FIGURES,
     unitSize: 40,
     unitInk: 'theme.accent',
     digits: 'end',
@@ -356,8 +358,7 @@ function pp(tokens: SetTokens, shape: VerticalBlocks, spec: VerticalCounter): St
   const ink = plateInk('theme.accent', shape.ink);
   const { value, unit } = counterNumber(tokens, spec, {
     y: [102, 126],
-    size: 102,
-    fits: 103,
+    ...PP_FIGURES,
     unitSize: 36,
     ink,
     unitInk: ink,
@@ -547,6 +548,7 @@ export function blocksDrawing(shape: VerticalBlocks): VerticalDrawing {
     },
     song: (tokens) => song(tokens, shape),
     player: (tokens) => player(tokens, shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) =>
       spec.side === 'left' ? combo(tokens, spec) : pp(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
