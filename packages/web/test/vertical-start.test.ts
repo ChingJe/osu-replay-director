@@ -12,12 +12,9 @@ import {
   timelineEnd,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, TimelineEdit, VideoClip } from '@ord/core/edit';
-import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
-import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { verticalStart } from '../src/studio/versions/vertical-start.ts';
 import { random } from '../../../test-support/random.ts';
 import { FACTS, editContext, loadProject } from './project-fixtures.ts';
@@ -29,9 +26,7 @@ function startOf(
   skins: readonly SkinInfo[] = [],
   facts = FACTS,
 ) {
-  const load = () => Promise.reject(new Error('no skin'));
   const source = {
-    fitter: new VerticalFitter(new SkinBoxes(load), currentStyles),
     listSkins: async () => skins,
     prefs: () => DEFAULT_PREFS,
     context: () => editContext(facts),
@@ -97,7 +92,7 @@ describe('a built-in vertical layout preset', () => {
     for (const clip of elementClipsOf(was.timeline))
       clip.theme = { ...clip.theme, accent: '#123456' } as never;
     const start = startOf();
-    await start.prepare(was);
+    await start.prepare();
     const { project } = start.make(was)!;
     expect(shapeOf(project.timeline)).toBe('vertical');
     // The play starts 10 s earlier than after the cards of the horizontal version.
@@ -120,7 +115,7 @@ describe('a built-in vertical layout preset', () => {
   it('takes Hairline’s accuracy without its name, as the layout preset has it', async () => {
     const was = newProject();
     const start = startOf('builtin:hairline');
-    await start.prepare(was);
+    await start.prepare();
     const accuracy = elementClipsOf(start.make(was)!.project.timeline).filter(
       ({ type }) => type === 'accuracy',
     );
@@ -134,7 +129,7 @@ describe('a built-in vertical layout preset', () => {
       cardClipsOf(project.timeline).find((card) => card.scene === 'results')!;
     const was = newProject();
     const start = startOf();
-    await start.prepare(was);
+    await start.prepare();
     const made = start.make(was)!.project;
     expect(results(made).behind).toEqual({ dim: 0, blur: 10 });
     expect(backgroundsOfCards(made.timeline).has(results(made).id)).toBe(false);
@@ -160,7 +155,7 @@ describe('every built-in layout preset', () => {
     const on = { skins: [], prefs: DEFAULT_PREFS, context: editContext() };
     for (let round = 0; round < 25; round++) {
       const wide = randomlyGrouped(next);
-      await start.prepare(wide);
+      await start.prepare();
       const tall = start.make(wide)!.project;
       expect(shapeOf(tall.timeline)).toBe('vertical');
       for (const { id, parts, shape } of BUILTIN_LAYOUT_PRESETS) {

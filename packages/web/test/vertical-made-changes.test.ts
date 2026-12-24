@@ -1,29 +1,24 @@
 // A vertical version just made is not "Modified", whichever way it was made and however the
 // horizontal project had been changed; what the user changes afterwards is, and only that.
 import { describe, expect, it } from 'vitest';
-import { Texture } from 'pixi.js';
 import {
   BUILTIN_LAYOUT_PRESETS,
   builtinLayoutPresetById,
   builtinSceneLooks,
-  defaultSkinIni,
   layoutPresetOfShape,
 } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
 import { elementClipsOf, stepWithPlay } from '@ord/core/edit';
-import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import {
   currentParts,
   followingSaved,
   newLayoutPreset,
 } from '../src/layout-presets/layout-preset-look.ts';
-import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
-import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { LayoutsApply } from '../src/studio/layout-presets/layouts-apply.ts';
 import { LayoutsLook } from '../src/studio/layout-presets/layouts-look.ts';
 import { askedStart } from '../src/studio/versions/vertical-start.ts';
@@ -34,22 +29,6 @@ import { PASSED, cardsOf, horizontal } from './vertical-opening-fixtures.ts';
 const SCENES = builtinSceneLooks();
 const OWN = '#13579b';
 const SAVED = 'layoutPreset:7';
-/** A skin of empty pictures, so that the elements a skin places can be placed. */
-const fitter = new VerticalFitter(
-  new SkinBoxes(async () => ({
-    textures: {
-      image: () => Texture.EMPTY,
-      animation: () => [Texture.EMPTY],
-      frameDuration: () => 1000,
-      font: () => new Map(),
-      sources: [],
-      bytes: 0,
-      destroy: () => {},
-    },
-    ini: defaultSkinIni(),
-  })),
-  currentStyles,
-);
 
 const WIDE = BUILTIN_LAYOUT_PRESETS.filter(
   ({ id }) => builtinLayoutPresetById(`${id}-vertical`) !== undefined,
@@ -95,14 +74,13 @@ async function made(
   prefs: Prefs = DEFAULT_PREFS,
 ) {
   const source = {
-    fitter,
     listSkins: async () => [],
     prefs: () => prefs,
     context: () => editContext(PASSED),
   };
   const chosen = selected === null ? null : { id: selected, name: 'Chosen' };
   const { start } = await askedStart(source, was.layoutPresetId, chosen, async () => preset);
-  await start.prepare(was);
+  await start.prepare();
   return start.make(was)!;
 }
 

@@ -11,15 +11,13 @@ import type { SceneChoice, StylePackManifest } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, backgroundsOfCards } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
-import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
-import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { projectMediaParamsOf } from '../src/project/new-project-media.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { currentStyles, setInstalledPacks } from '../src/render/pack/installed-packs.ts';
+import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { verticalStart } from '../src/studio/versions/vertical-start.ts';
 import { scene, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { PLAYER_DIM, editContext } from './project-fixtures.ts';
@@ -146,10 +144,6 @@ it('start as the installed style of a saved look says, where the look does not',
     );
     const start = verticalStart(
       {
-        fitter: new VerticalFitter(
-          new SkinBoxes(() => Promise.reject(new Error('no skin'))),
-          currentStyles,
-        ),
         listSkins: async () => [],
         prefs: () => DEFAULT_PREFS,
         context: () => editContext(PASSED),
@@ -157,7 +151,7 @@ it('start as the installed style of a saved look says, where the look does not',
       null,
       { kind: 'saved', id: 'layoutPreset:7', preset },
     );
-    await start.prepare(wide);
+    await start.prepare();
     return cardsOf(start.make(wide)!.project.timeline, 'results').sort((a, b) => a.start - b.start);
   };
   const madeIn = async (results: SceneChoice) => (await allIn([results]))[0]!;

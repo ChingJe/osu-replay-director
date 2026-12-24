@@ -13,7 +13,9 @@ const settle = async (): Promise<void> => {
 const start = (name: string): VerticalStart => ({
   name,
   prepare: async () => {},
-  make: () => null,
+  make: () => {
+    throw new Error('no version is made here');
+  },
 });
 const version = (id: string, shape?: 'vertical'): ProjectSummary => ({
   id,

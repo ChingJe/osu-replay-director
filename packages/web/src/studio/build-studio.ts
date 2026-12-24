@@ -56,8 +56,6 @@ import type { StudioChange } from '../project/studio-state.ts';
 import { StudioWorkspaces } from './workspace/workspaces.ts';
 import { playerTiming } from './player-timing.ts';
 import type { PlayerTiming } from '../playback/video-look.ts';
-import { SkinBoxes, skinPicturesOf } from '../layout-presets/skin-boxes.ts';
-import { VerticalFitter } from '../layout-presets/vertical-fitter.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
@@ -436,13 +434,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     showInProjects: () => config.showInProjects(),
   });
   const saved = new SaveStatusChip(config.file, (anchor) => versionMenu.toggle(anchor));
-  const skinPictures = skinPicturesOf(() => config.parts().data.manifest);
   const shape = new ShapeSwitch({
     file: config.file,
     start: () =>
       studioStart(
         {
-          fitter: new VerticalFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
           prefs: () => config.prefs(),
           context: () => state.editContext(),
         },

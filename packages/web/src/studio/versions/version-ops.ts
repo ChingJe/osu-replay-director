@@ -311,7 +311,7 @@ export class VersionOps {
   ): Promise<{ id: string; name: string; created: boolean; notes: readonly string[] } | null> {
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const state = this.ready();
-      await start.prepare(state.committed);
+      await start.prepare();
       if (!goesOn()) return null;
       for (let tries = 0; this.hasUnwritten(); tries++) {
         if (!(await this.writeRound(tries, goesOn))) return null;
@@ -323,9 +323,9 @@ export class VersionOps {
         return { id: there.id, name: there.meta!.name, created: false, notes: [] };
       }
       this.ready();
-      // An edit made meanwhile may need more to be read, or has to be written first.
-      const made = this.hasUnwritten() ? null : start.make(state.committed);
-      if (made === null) continue;
+      // An edit made meanwhile has to be written first.
+      if (this.hasUnwritten()) continue;
+      const made = start.make(state.committed);
       const { origin } = this.fitted(openProject(this.h.scenes, made.project));
       if (origin !== 'kept' && origin !== 'fitted') {
         throw new Error('The vertical version could not be made from this project.');

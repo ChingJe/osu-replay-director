@@ -15,25 +15,33 @@ import {
   timelineEnd,
   withClipTheme,
   withoutSkin,
+  HORIZONTAL_PLAYFIELD,
+  verticalScenes,
+  verticalTimeline,
 } from '@ord/core/edit';
-import type { EditContext, EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
+import type {
+  EditContext,
+  EditTimeline,
+  ElementClip,
+  SceneClip,
+  VerticalContext,
+} from '@ord/core/edit';
 import { layoutPresetIdOf, readLayoutPreset } from '../../layout-presets/layout-preset-library.ts';
 import { lookMadeChanges } from '../../layout-presets/look-changes.ts';
 import { withPreset } from '../../layout-presets/preset-on-project.ts';
 import { readStart } from '../../layout-presets/start-choice.ts';
 import type { LayoutPresetSource, ReadStart } from '../../layout-presets/start-choice.ts';
-import type { VerticalFitter } from '../../layout-presets/vertical-fitter.ts';
 import { selectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { SelectedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import type { ShapedParts } from '../../project/look-fit.ts';
 import { cardBehindOf, marksThrough } from '../../project/project.ts';
 import type { InOut, StudioProject } from '../../project/project.ts';
+import { stylePlaceOf, styleDefaultBox } from '../../render/hud/hud-styles.ts';
 import { skinsToName } from '../../skin/absent-skins.ts';
 import type { AskedVerticalStart, VerticalMade, VerticalStart } from './file-host.ts';
 
 export interface VerticalStartSource {
-  readonly fitter: VerticalFitter;
   listSkins(): Promise<readonly SkinInfo[]>;
   prefs(): Prefs;
   context(): EditContext;
@@ -48,6 +56,24 @@ interface VerticalLook {
 type Laying = Omit<Parameters<typeof withPreset>[2], 'warn'>;
 type ChosenStart = Exclude<ReadStart, { kind: 'none' }>;
 type BehindOf = (card: Readonly<SceneClip>) => ReturnType<typeof cardBehindOf>;
+
+/** The time line and the looks of new cards of a horizontal project, turned for a vertical one. */
+function turnedVertical(
+  { timeline, scenes }: Pick<StudioProject, 'timeline' | 'scenes'>,
+  styles: VerticalContext['styles'],
+): Pick<StudioProject, 'timeline' | 'scenes'> {
+  const context: VerticalContext = {
+    styles,
+    placeOf: stylePlaceOf,
+    boxOf: (clip) => styleDefaultBox(clip, 'horizontal'),
+    verticalBoxOf: (clip) => styleDefaultBox(clip, 'vertical'),
+    playfield: HORIZONTAL_PLAYFIELD,
+  };
+  return {
+    timeline: verticalTimeline(timeline, context),
+    scenes: verticalScenes(scenes, styles),
+  };
+}
 
 /** A results card over the play, with no background clip of its own, darkens what is under it. */
 function withBehindResults(timeline: Readonly<EditTimeline>, behindOf: BehindOf): EditTimeline {
@@ -194,7 +220,6 @@ export function verticalStart(
   layoutPresetId: string | null,
   chosen: ChosenStart | null = null,
 ): VerticalStart {
-  const { fitter } = source;
   const saved = chosen?.kind === 'saved' ? chosen : null;
   const builtin = chosen?.kind === 'builtin' ? chosen.preset : lookOfProject(layoutPresetId);
   const look = builtinLook(builtin);
@@ -217,13 +242,11 @@ export function verticalStart(
   };
   return {
     name: saved ? saved.preset.manifest.name : look.name,
-    prepare: async ({ timeline }) => {
+    prepare: async () => {
       skins = await source.listSkins().catch(() => null);
-      await fitter.prepare(timeline);
     },
     make: (project) => {
-      const turned = fitter.turn(project.timeline, project.scenes);
-      if (turned === null) return null;
+      const turned = turnedVertical(project, source.context().styles);
       const on = { skins, prefs: source.prefs(), context: source.context() };
       const later = saved?.preset.parts.scenes?.results ?? [];
       const made = inLook(look, { ...project, ...turned }, project.timeline, on, later);

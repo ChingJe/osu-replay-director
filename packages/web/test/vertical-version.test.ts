@@ -16,11 +16,8 @@ import {
 } from '../src/project/project-files.ts';
 import { IpcCallError } from '../src/ipc.ts';
 import { LaterEdit } from '../src/project/later-edit.ts';
-import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
-import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { describeError } from '../src/messages.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
-import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import type { VerticalStart } from '../src/studio/versions/file-host.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { verticalStart } from '../src/studio/versions/vertical-start.ts';
@@ -38,17 +35,15 @@ let host: ProjectHost;
 
 /** A start whose reading of the skins waits for `gate`. */
 function usual(gate: Promise<void> = Promise.resolve()): VerticalStart {
-  const load = () => Promise.reject(new Error('no skin'));
   const start = verticalStart(
     {
-      fitter: new VerticalFitter(new SkinBoxes(load), currentStyles),
       listSkins: async () => [],
       prefs: () => DEFAULT_PREFS,
       context: () => editContext(),
     },
     null,
   );
-  return { ...start, prepare: (project) => gate.then(() => start.prepare(project)) };
+  return { ...start, prepare: () => gate.then(() => start.prepare()) };
 }
 
 async function open(id?: string): Promise<ProjectHost> {
@@ -230,25 +225,22 @@ describe('making a vertical version', () => {
     expect(host.shape).toBe('vertical');
   });
 
-  it('reads again when the project changed while it read', async () => {
+  it('writes and reads again when the project changed while it listed the versions', async () => {
     await openSaved();
     const start = usual();
-    let changed = false;
     const prepare = vi.fn(start.prepare);
-    const made = await host.file.createVertical({
-      ...start,
-      prepare,
-      make: (project) => {
-        if (changed) return start.make(project);
+    let changed = false;
+    before = async (channel) => {
+      if (channel === 'projects.list' && !changed) {
         changed = true;
         edit('meanwhile');
         addText();
-        return null;
-      },
-    });
+      }
+      return null;
+    };
+    const made = await host.file.createVertical({ ...start, prepare });
     expect(made).toMatchObject({ created: true, opened: true });
     expect(textsShown()).toBe(1);
-    expect(prepare.mock.calls.map(([project]) => project.layoutPresetId).at(-1)).toBe('meanwhile');
     expect(prepare).toHaveBeenCalledTimes(2);
     expect((await ofA()).bytes).toContain('"meanwhile"');
   });

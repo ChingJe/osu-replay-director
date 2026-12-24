@@ -196,5 +196,5 @@ export { PLAYFIELD_PLACE, followLook, holdsLook, placesOfTracks } from './look-f
 export type { LookFollowInput, PlaceVersions, PlacedClip } from './look-follow.ts';
 export { HORIZONTAL_PLAYFIELD } from './vertical-frame.ts';
 export { verticalScenes } from './vertical-transform.ts';
-export type { VerticalContext, VerticalElement } from './vertical-transform.ts';
+export type { VerticalContext } from './vertical-transform.ts';
 export { verticalTimeline } from './vertical-timeline.ts';

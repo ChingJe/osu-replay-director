@@ -30,7 +30,6 @@ import type {
   TimelineEdit,
   VideoClip,
 } from '@ord/core/edit';
-import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import {
   currentParts,
   missingElementSkinNotice,
@@ -38,7 +37,6 @@ import {
   newLayoutPreset,
 } from '../src/layout-presets/layout-preset-look.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
-import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import {
   forgetLayoutPreset,
@@ -48,7 +46,6 @@ import {
 import type { SelectedLayoutPreset } from '../src/prefs/prefs-store.ts';
 import { openProject as openStored, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { askedStart, studioStart } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 import { element, videoTrack } from '../../core/test/edit-fixtures.ts';
@@ -76,15 +73,12 @@ const LOST = 'Absent sample';
 const saved = (parts: LayoutPresetParts, shape: FrameShape = 'vertical'): LayoutPreset =>
   layoutPresetOfShape(newLayoutPreset('Tall sample', parts, '1.0.0', null), shape);
 
-const aFitter = () =>
-  new VerticalFitter(new SkinBoxes(() => Promise.reject(new Error('no skin'))), currentStyles);
 async function asking(
   selected: SelectedLayoutPreset | null,
   read: (id: string) => Promise<LayoutPreset | null>,
   { facts = PASSED, layoutPresetId = null as string | null, skins = [HERE, OTHER] } = {},
 ) {
   const source = {
-    fitter: aFitter(),
     listSkins: async () => skins,
     prefs: () => DEFAULT_PREFS,
     context: () => editContext(facts),
@@ -99,7 +93,7 @@ async function madeFrom(preset: LayoutPreset, was: StudioProject, facts: PlayFac
   });
   expect(notice).toBeNull();
   expect(start.name).toBe('Tall sample');
-  await start.prepare(was);
+  await start.prepare();
   const made = start.make(was)!;
   expect(JSON.stringify(was)).toBe(before);
   const { timeline } = made.project;
@@ -421,13 +415,12 @@ describe('what the studio offers', () => {
     rememberLayoutPreset({ id: 'layoutPreset:3', name: 'Wide sample' });
     rememberLayoutPreset(MINE, 'vertical');
     const source = {
-      fitter: aFitter(),
       prefs: () => DEFAULT_PREFS,
       context: () => editContext(PASSED),
     };
     const { start } = await studioStart(source, null);
     const was = horizontal(PASSED);
-    await start.prepare(was);
+    await start.prepare();
     const { project, notes } = start.make(was)!;
     expect(asked).toContainEqual(['layoutPresets.get', { id: '7' }]);
     expect(notes.filter((note) => note.includes('“Unlisted”'))).toHaveLength(told);
@@ -458,7 +451,7 @@ describe('the colours of the texts of the horizontal project', () => {
     expect(themesOf(await vertical(was, PASSED))).toEqual([theme, PICKED]);
     const { id, name } = BUILTIN_LAYOUT_PRESETS.find((each) => each.name === 'Block Vertical')!;
     const { start } = await asking({ id, name }, async () => null);
-    await start.prepare(was);
+    await start.prepare();
     expect(themesOf(start.make(was)!.project)).toEqual([theme, PICKED]);
   });
 
@@ -515,7 +508,7 @@ describe('a built-in layout preset', () => {
       });
       expect(notice).toBeNull();
       expect(start.name).toBe(name);
-      await start.prepare(was);
+      await start.prepare();
       expect(start.make(was)!.project).toEqual(await vertical(was, PASSED, name));
     },
   );
@@ -563,8 +556,8 @@ describe('the layout preset chosen, when it cannot be used', () => {
       expect(usual.notice).toBeNull();
       expect(asked.start.name).toBe('Block Vertical');
       const was = horizontal(PASSED);
-      await asked.start.prepare(was);
-      await usual.start.prepare(was);
+      await asked.start.prepare();
+      await usual.start.prepare();
       expect(asked.start.make(was)).toEqual(usual.start.make(was));
       expect(selectedLayoutPreset('vertical')).toEqual(chosen);
     },

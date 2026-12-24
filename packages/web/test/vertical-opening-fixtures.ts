@@ -10,13 +10,10 @@ import {
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, SceneClip, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { needsPlayback } from '../../core/src/edit/replay.ts';
-import { VerticalFitter } from '../src/layout-presets/vertical-fitter.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
-import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { openProject as openStored, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { verticalStart } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 import { CLIP_FILE } from '../../core/test/edit-fixtures.ts';
@@ -41,11 +38,6 @@ export const DOUBLE_TIME: PlayFacts = {
 };
 export const SKIPPED: PlayFacts = { ...PASSED, play: { ...PASSED.play, start: 6123 } };
 
-const fitter = new VerticalFitter(
-  new SkinBoxes(() => Promise.reject(new Error('no skin'))),
-  currentStyles,
-);
-
 export function horizontal(facts: PlayFacts, preset = BUILTIN_LAYOUT_PRESETS[0]!): StudioProject {
   const { tracks, scenes } = preset.parts;
   return withPreset({ parts: { tracks, scenes } }, loadProject('new', SCENES, null, facts), {
@@ -60,7 +52,6 @@ export async function vertical(was: StudioProject, facts: PlayFacts, name = 'Arc
   const preset = BUILTIN_LAYOUT_PRESETS.find((each) => each.name === name);
   const start = verticalStart(
     {
-      fitter,
       listSkins: async () => [],
       prefs: () => DEFAULT_PREFS,
       context: () => editContext(facts),
@@ -68,7 +59,7 @@ export async function vertical(was: StudioProject, facts: PlayFacts, name = 'Arc
     preset?.id.replace(/-vertical$/, '') ?? null,
   );
   if (start.name !== name) throw new Error(`no start called ${name}`);
-  await start.prepare(was);
+  await start.prepare();
   const { project } = start.make(was)!;
   expect(JSON.stringify(was)).toBe(before);
   const { timeline } = project;

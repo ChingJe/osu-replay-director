@@ -21,10 +21,9 @@ export interface SaveStatusHost {
 /** A way to make a vertical project of a horizontal one. */
 export interface VerticalStart {
   readonly name: string;
-  /** Reads what {@link make} needs of `project`. */
-  prepare(project: StudioProject): Promise<void>;
-  /** Null when something it reads was not prepared: the project is not the one prepared for. */
-  make(project: StudioProject): VerticalMade | null;
+  /** Reads what {@link make} needs. */
+  prepare(): Promise<void>;
+  make(project: StudioProject): VerticalMade;
 }
 
 export interface AskedVerticalStart {
