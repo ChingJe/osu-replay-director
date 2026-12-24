@@ -15,7 +15,7 @@ import { themeItemOf, withThemeItem } from '../src/theme/theme-items.ts';
 import type { ThemeItemId } from '../src/theme/theme-items.ts';
 import { BUILTIN_THEMES, isBuiltinThemeId } from '../src/theme/theme.ts';
 import type { ComponentTheme, OutlineGroup } from '../src/theme/theme.ts';
-import { element } from './edit-fixtures.ts';
+import { element, scene } from './edit-fixtures.ts';
 import { packWith } from './style-pack-run-fixtures.ts';
 
 const OUTLINED = BUILTIN_STYLES.styles.filter(canOutline);
@@ -98,8 +98,7 @@ describe('the outline rows of every built-in style', () => {
       const following = followers(styleTexts(style, {}, theme), 0.08);
       const top = rows(style, theme);
       expect(top.width).toBe(0.08);
-      const all = widest(following);
-      if (all !== null) expect([style.id, top.colour]).toEqual([style.id, all.colour]);
+      expect([style.id, top.colour]).toEqual([style.id, theme.colours.surface]);
       for (const group of top.groups) {
         const row = rows(style, theme, group);
         expect(row.width).toBe(0.08);
@@ -130,6 +129,17 @@ describe('the outline rows of every built-in style', () => {
         expect([style.id, group, others(texts)]).toEqual([style.id, group, others(before)]);
       }
     }
+  });
+
+  it('keep a picked surface colour where some letters take another', () => {
+    const style = BUILTIN_STYLES.get('builtin:results.riso')!;
+    const theme = withThemeItem(themeOf(style), 'textOutline', 0.04);
+    const { surface } = theme.colours;
+    expect(rows(style, theme).colour).toBe(surface);
+    expect(styleTexts(style, {}, theme).some((t) => hex(t.outline!.colour) !== surface)).toBe(true);
+    const clip = scene('a', 0, 1000, { scene: 'results', styleId: style.id, theme });
+    const item = themeItemOf('textOutlineColour')!;
+    expect(isRedundantOutline(clip, BUILTIN_STYLES, item, surface)).toBe(false);
   });
 
   it('keep each letter’s group and edge while the animations of a break run', () => {

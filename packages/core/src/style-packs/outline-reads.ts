@@ -36,15 +36,15 @@ export interface OutlineFacts {
   /** The edges the style draws itself. */
   readonly own: Edges;
   /**
-   * The edges the theme draws, texts on a chip or a plate of the style's left out, `all` also
-   * without the groups that have a colour of their own; none while the theme sets no width.
+   * The edge of each group once a width is set and no colour, texts on a chip or a plate of the
+   * style's left out; none while the theme sets no width.
    */
-  readonly drawn: Edges;
+  readonly drawn: Edges['groups'];
 }
 
 const NO_EDGES: Edges = { all: null, groups: {} };
 
-export const NO_OUTLINE_FACTS: OutlineFacts = { groups: new Set(), own: NO_EDGES, drawn: NO_EDGES };
+export const NO_OUTLINE_FACTS: OutlineFacts = { groups: new Set(), own: NO_EDGES, drawn: {} };
 
 const WIDEST_SHARE = 12;
 
@@ -69,13 +69,13 @@ function widest(texts: readonly DrawnText[]): Edge | null {
   return found === null ? null : edgeOf(found);
 }
 
-function edgesOf(texts: readonly DrawnText[], all: readonly DrawnText[] = texts): Edges {
+function edgesOf(texts: readonly DrawnText[]): Edges {
   const groups: Partial<Record<OutlineGroup, Edge>> = {};
   for (const group of OUTLINE_GROUPS) {
     const edge = widest(texts.filter((text) => text.group === group));
     if (edge !== null) groups[group] = edge;
   }
-  return { all: widest(all), groups };
+  return { all: widest(texts), groups };
 }
 
 /** `theme` without what it sets of the outline: what a style draws itself. */
@@ -84,20 +84,22 @@ function withoutOutline(theme: Readonly<ComponentTheme>): ComponentTheme {
   return { ...theme, text: { shadow, letterSpacing, uppercaseLabels } };
 }
 
+/** Any width above 0: the colour of an edge does not depend on which. */
+const SOME_WIDTH = 0.08;
+
 /** The facts of letters of `groups`, drawn by `draw` under a theme made from `theme`. */
 export function outlineFacts(
   groups: ReadonlySet<OutlineGroup>,
   theme: Readonly<ComponentTheme>,
   draw: (theme: Readonly<ComponentTheme>) => readonly DrawnText[],
 ): OutlineFacts {
-  const own = edgesOf(draw(withoutOutline(theme)));
+  const bare = withoutOutline(theme);
+  const own = edgesOf(draw(bare));
   const widths = OUTLINE_GROUPS.map((group) => groupOutline(theme, group).width);
-  if (widths.every((width) => width === undefined)) return { groups, own, drawn: NO_EDGES };
-  const texts = draw(theme).filter((text) => !text.kept);
-  const following = texts.filter(
-    (text) => theme.text.outlineGroups?.[text.group]?.colour === undefined,
-  );
-  return { groups, own, drawn: edgesOf(texts, following) };
+  if (widths.every((width) => width === undefined)) return { groups, own, drawn: {} };
+  const wide = { ...bare, text: { ...bare.text, outline: SOME_WIDTH } };
+  const drawn = edgesOf(draw(wide).filter((text) => !text.kept)).groups;
+  return { groups, own, drawn };
 }
 
 /** A colour a text may have: a role of the theme, plain white (which a tint colours), or another. */

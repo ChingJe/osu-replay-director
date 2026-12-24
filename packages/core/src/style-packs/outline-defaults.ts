@@ -17,7 +17,7 @@ function groupColour(
 ): string {
   const { surface } = theme.colours;
   if (groupOutline(theme, group).width === undefined) return own.groups[group]?.colour ?? surface;
-  const edge = drawn.groups[group];
+  const edge = drawn[group];
   if (edge !== undefined) return edge.colour;
   if (group === 'others') return surface;
   const ink = group === 'accent' ? theme.accent : theme.colours[group];
@@ -36,8 +36,8 @@ export function outlineDefault(
     return theme.text.outline ?? facts.own.groups[group]?.share ?? 0;
   }
   if (group !== undefined) return theme.text.outlineColour ?? groupColour(theme, facts, group);
-  const edges = theme.text.outline === undefined ? facts.own : facts.drawn;
-  return edges.all?.colour ?? theme.colours.surface;
+  const { surface } = theme.colours;
+  return theme.text.outline === undefined ? (facts.own.all?.colour ?? surface) : surface;
 }
 
 /** The value `item` of `theme` shows: its own, else its default. */

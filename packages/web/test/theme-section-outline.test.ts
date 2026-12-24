@@ -21,7 +21,7 @@ const ARC: ComponentTheme = BUILTIN_THEMES.arc;
 const SURFACE = ARC.colours.surface;
 const ALL: ReadonlySet<ThemeItemId> = new Set(THEME_ITEMS.map((item) => item.id as ThemeItemId));
 
-type Edges = OutlineFacts['drawn'];
+type Edges = OutlineFacts['own'];
 const NONE: Edges = { all: null, groups: {} };
 
 /** Every group of `groups` with an edge `share` high of the colour `colour`. */
@@ -38,7 +38,7 @@ const edges = (
 const facts = (own = 0, drawn: Edges = NONE): OutlineFacts => ({
   groups: new Set(OUTLINE_GROUPS),
   own: own === 0 ? NONE : edges(own),
-  drawn,
+  drawn: drawn.groups,
 });
 
 const set = (theme: ComponentTheme, ...items: [ThemeItemId, unknown][]): ComponentTheme =>
@@ -166,10 +166,10 @@ describe('the Text outline row', () => {
 });
 
 describe('the Outline colour row', () => {
-  it('shows the colour of the style’s own edge until a width is set, then what is drawn', () => {
+  it('shows the colour of the style’s own edge until a width is set, then the surface', () => {
     const outlines = [facts(0.04, edges(0.08, '#ffffff'))];
     expect(build([ARC], { outlines }).hex('textOutlineColour')).toBe('#000000');
-    expect(build([wide(0.08)], { outlines }).hex('textOutlineColour')).toBe('#ffffff');
+    expect(build([wide(0.08)], { outlines }).hex('textOutlineColour')).toBe(SURFACE);
     const group = build([wide(0.08)], { open: true, outlines }).swatch('textOutlineColour.accent');
     expect(group.getAttribute('value')).toBe('#ffffff');
   });

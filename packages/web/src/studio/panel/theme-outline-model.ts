@@ -56,9 +56,9 @@ function contrasted(view: ThemeView): string {
   const taken = new Map<string, Set<string>>();
   view.themes.forEach((theme, at) => {
     const { surface } = theme.colours;
-    for (const [group, edge] of Object.entries(view.outlines[at]!.drawn.groups)) {
+    for (const [group, edge] of Object.entries(view.outlines[at]!.drawn)) {
       const { width, colour } = groupOutline(theme, group as OutlineGroup);
-      if (width === undefined || colour !== undefined || edge.colour === surface) continue;
+      if (!width || colour !== undefined || edge.colour === surface) continue;
       if (edge.colour !== '#000000' && edge.colour !== '#ffffff') continue;
       const name = edge.colour === '#000000' ? 'black' : 'white';
       const names = taken.get(name) ?? new Set();
