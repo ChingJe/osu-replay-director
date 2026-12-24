@@ -5,13 +5,11 @@
 
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { StyleDefinition } from '../styles/registry.ts';
-import { isThemeItemEdited } from '../theme/theme-items.ts';
 import type { ComponentTheme, OutlineGroup } from '../theme/theme.ts';
-import { evaluateWith } from './evaluate.ts';
-import type { Lookup, ParamValue } from './evaluate.ts';
+import type { ParamValue } from './evaluate.ts';
 import { ExpressionError, parseExpression } from './expression.ts';
 import type { Expr } from './expression.ts';
-import { manifestOf } from './theme-reads.ts';
+import { manifestOf, matchParts, matched, paramEvaluator, picked } from './theme-reads.ts';
 import type { StyleNode } from './types.ts';
 
 export interface OutlineFacts {
@@ -34,6 +32,8 @@ type Tone = 'text' | 'accent' | 'muted' | 'white' | 'other';
 interface Reading {
   readonly vars: Readonly<Record<string, string>>;
   readonly params: Readonly<Record<string, ParamValue>>;
+  /** What an expression comes to from the parameters alone; undefined where it needs the play. */
+  readonly value: (expr: Expr) => ParamValue | undefined;
   readonly theme: Readonly<ComponentTheme>;
   readonly groups: Set<OutlineGroup>;
   readonly inks: Set<string>;
@@ -57,50 +57,6 @@ function parsed(value: unknown): Expr | null {
     if (error instanceof ExpressionError) return null;
     throw error;
   }
-}
-
-/** `expr` with what it reads of the theme's edited items written in: they are known here. */
-function withFlags(expr: Expr, theme: Readonly<ComponentTheme>): Expr {
-  const inner = (part: Expr): Expr => withFlags(part, theme);
-  switch (expr.kind) {
-    case 'name': {
-      const item = /^theme\.edited\.(text|muted|judgement\.miss)$/.exec(expr.name)?.[1];
-      if (item === undefined) return expr;
-      const id = item as 'text' | 'muted' | 'judgement.miss';
-      return { kind: 'bool', value: isThemeItemEdited(theme, id) };
-    }
-    case 'unary':
-      return { ...expr, arg: inner(expr.arg) };
-    case 'binary':
-      return { ...expr, left: inner(expr.left), right: inner(expr.right) };
-    case 'cond': {
-      const then = inner(expr.then);
-      return { ...expr, test: inner(expr.test), then, otherwise: inner(expr.otherwise) };
-    }
-    case 'call':
-      return { ...expr, args: expr.args.map(inner) };
-    default:
-      return expr;
-  }
-}
-
-/** The value of `expr` from the parameters alone; undefined when it needs the play. */
-function knownValue(
-  reading: Reading,
-  expr: Expr,
-  seen = new Set<string>(),
-): ParamValue | undefined {
-  const lookup: Lookup = (name) => {
-    if (Object.hasOwn(reading.params, name)) return reading.params[name] ?? null;
-    const source = Object.hasOwn(reading.vars, name) ? parsed(reading.vars[name]) : null;
-    const value =
-      source === null || seen.has(name)
-        ? undefined
-        : knownValue(reading, source, new Set([...seen, name]));
-    if (value === undefined) throw new ExpressionError(`${name} needs the play`);
-    return value;
-  };
-  return evaluateWith(withFlags(expr, reading.theme), lookup);
 }
 
 const isWhiteText = (text: string): boolean => /^#(fff|ffffff)(ff|f)?$/i.test(text);
@@ -134,27 +90,14 @@ function mixed(a: Tone, b: Tone): Tone {
 const union = <T>(...sets: readonly ReadonlySet<T>[]): Set<T> =>
   new Set(sets.flatMap((set) => [...set]));
 
-/** The expressions `expr` may come to, as far as the parameters tell which. */
+/** The expressions a `match` or `pick` may come to; null for any other call. */
 function branches(reading: Reading, expr: Extract<Expr, { kind: 'call' }>): readonly Expr[] | null {
-  const args = expr.args;
+  const { args } = expr;
   if (expr.name === 'match') {
-    const subject = knownValue(reading, args[0]!);
-    const results: Expr[] = [];
-    for (let at = 1; at + 1 < args.length; at += 2) {
-      if (subject !== undefined && knownValue(reading, args[at]!) === subject)
-        return [args[at + 1]!];
-      results.push(args[at + 1]!);
-    }
-    const otherwise = args[args.length - 1]!;
-    return subject === undefined ? [...results, otherwise] : [otherwise];
+    const { subject, keys, results, otherwise } = matchParts(args);
+    return matched(reading.value, subject, keys, results, otherwise);
   }
-  if (expr.name === 'pick') {
-    const index = knownValue(reading, args[0]!);
-    if (index === undefined) return args.slice(1);
-    const chosen = typeof index === 'number' && index >= 0 ? args[index + 1] : undefined;
-    return chosen === undefined ? [] : [chosen];
-  }
-  return null;
+  return expr.name === 'pick' ? picked(reading.value, args[0]!, args.slice(1)) : null;
 }
 
 /** The tones `expr` may give a text; empty where it gives no colour. */
@@ -181,7 +124,7 @@ function tonesOf(reading: Reading, expr: Expr, seen = new Set<string>()): Set<To
       return tonesOf(reading, source, new Set([...seen, expr.name]));
     }
     case 'cond': {
-      const test = knownValue(reading, expr.test);
+      const test = reading.value(expr.test);
       if (test === undefined) return union(of(expr.then), of(expr.otherwise));
       return of(test === true ? expr.then : expr.otherwise);
     }
@@ -192,7 +135,7 @@ function tonesOf(reading: Reading, expr: Expr, seen = new Set<string>()): Set<To
       if (chosen !== null) return union(new Set<Tone>(), ...chosen.map(of));
       if (expr.name === 'alpha') return of(expr.args[0]!);
       if (expr.name !== 'mix') return new Set(['other']);
-      const share = knownValue(reading, expr.args[2]!);
+      const share = reading.value(expr.args[2]!);
       if (share === 0 || share === 1) return of(expr.args[share]!);
       const second = [...of(expr.args[1]!)];
       return new Set([...of(expr.args[0]!)].flatMap((a) => second.map((b) => mixed(a, b))));
@@ -239,7 +182,7 @@ function numberOf(reading: Reading, value: unknown): number | null {
   if (typeof value === 'number') return value;
   const expr = parsed(value);
   if (expr === null) return null;
-  const known = knownValue(reading, expr);
+  const known = reading.value(expr);
   if (typeof known === 'number') return known;
   const first = /(?<![\w.])\d+(\.\d+)?/.exec(value as string)?.[0];
   return first === undefined ? null : Number(first);
@@ -249,7 +192,7 @@ const isTrue = (reading: Reading, value: unknown): boolean | undefined => {
   if (typeof value === 'boolean') return value;
   const expr = parsed(value);
   if (expr === null) return undefined;
-  const known = knownValue(reading, expr);
+  const known = reading.value(expr);
   return known === undefined ? undefined : known === true;
 };
 
@@ -310,10 +253,7 @@ export function outlineFactsOf(
     params[spec.key] = (own === undefined ? spec.default : own) as ParamValue;
   }
   const { judgement } = theme.colours;
-  const flags = (['text', 'muted', 'judgement.miss'] as const).map((id) =>
-    isThemeItemEdited(theme, id),
-  );
-  const key = JSON.stringify([params, flags, judgement]);
+  const key = JSON.stringify([params, judgement]);
   let answers = ANSWERS.get(style);
   if (answers === undefined) {
     answers = new Map();
@@ -321,9 +261,14 @@ export function outlineFactsOf(
   }
   const remembered = answers.get(key);
   if (remembered !== undefined) return remembered;
+  const vars = manifest.vars ?? {};
+  const value = paramEvaluator(params, (name) =>
+    Object.hasOwn(vars, name) ? (parsed(vars[name]) ?? undefined) : undefined,
+  );
   const reading: Reading = {
-    vars: manifest.vars ?? {},
+    vars,
     params,
+    value,
     theme,
     groups: new Set(),
     inks: new Set(),
