@@ -139,15 +139,15 @@ const RANK_WANT = `length(${rankText('player.globalRank')}) * ${WANTS.rankLetter
  */
 const MODS_ROOM = `max(1, min((${SHARED_ROOM}) * (${MODS_WANT}) / (${MODS_WANT} + ${RANK_WANT}), ${SHARED_ROOM} - ${RANK_WANT} * ${WANTS.rankLeast}))`;
 
+/** A square icon of the bar and the gap after it, px: most skins' mod icons are about square. */
+const ICON_AND_GAP = MODS.icon + 2;
+
 /** The width of an acronym of two capitals and of a speed, at `MODS.size` in each numbers font. */
 const ACRONYM_WIDTH = `match(theme.numbersFont, 'saira-semi-condensed', 22, 'jetbrains-mono', 24, 27)`;
 const SPEED_WIDTH = `match(theme.numbersFont, 'saira-semi-condensed', 39, 'outfit', 43, 'jetbrains-mono', 60, 53)`;
 
-/**
- * How wide the mods and the speed are in one line. An icon with the gap after it is about as wide
- * as `WANTS.acronym`; the speed stands `MODS.gap` from its mod.
- */
-const ONE_LINE_WIDTH = `(play.hasModIcons ? (length(play.modList) ?? 0) * ${WANTS.acronym} + ${MODS.gap} : (length(play.modList) ?? 0) * (${ACRONYM_WIDTH} + ${MODS.gap})) + ${SPEED_WIDTH}`;
+/** How wide the mods and the speed are in one line; the speed stands `MODS.gap` from its mod. */
+const ONE_LINE_WIDTH = `(play.hasModIcons ? (length(play.modList) ?? 0) * ${ICON_AND_GAP} + ${MODS.gap} : (length(play.modList) ?? 0) * (${ACRONYM_WIDTH} + ${MODS.gap})) + ${SPEED_WIDTH}`;
 
 /**
  * Whether the speed goes on a line of its own under the mods: in one line with them it would be
@@ -206,7 +206,7 @@ function iconsOfBar(spec: {
     column: MODS_COLUMN,
     height: spec.height,
     iconHeight: spec.height,
-    gap: 2,
+    gap: ICON_AND_GAP - MODS.icon,
     visible: spec.visible,
     each: 'play.modList',
     max: STYLE_PACK_LIMITS.mods,

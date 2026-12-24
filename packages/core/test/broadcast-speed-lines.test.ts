@@ -54,21 +54,23 @@ interface Drawn {
 interface Play {
   readonly mods: number;
   readonly speed: boolean;
-  readonly rank: number;
-  readonly icons?: boolean;
+  readonly rank: number | null;
+  /** Whether a skin draws the mods, or how wide its icons are against their height. */
+  readonly icons?: boolean | number;
 }
 
 function draw(theme: ComponentTheme, play: Play): { marks: Drawn[]; problems: unknown[] } {
   const acronyms = ['HD', 'DT', 'HR', 'FL'];
+  const aspect = play.icons === true ? 1.3 : play.icons || undefined;
   const list = (play.mods === 1 ? ['DT'] : acronyms.slice(0, play.mods)).map((acronym) =>
-    play.icons === true
-      ? { acronym, icon: modIconRef('skin:a', acronym), 'icon.aspect': 1.3 }
-      : { acronym },
+    aspect === undefined
+      ? { acronym }
+      : { acronym, icon: modIconRef('skin:a', acronym), 'icon.aspect': aspect },
   );
   const measurer = fontMeasurer(theme.fonts);
   const values = {
     'play.modList': list,
-    'play.hasModIcons': play.icons === true,
+    'play.hasModIcons': aspect !== undefined,
     'player.globalRank': play.rank,
     rate: play.speed ? 1.15 : 1.5,
     'rate.normal': 1.5,
@@ -142,6 +144,23 @@ describe.each(THEMES)('the mods of the Broadcast bar at a speed, %s', (_name, th
       }
     },
   );
+
+  // Two or three square icons and a speed have their room beside these ranks.
+  const FULL =
+    theme.fonts.numbers === 'jetbrains-mono'
+      ? [{ mods: 2, rank: 1 }]
+      : [
+          { mods: 2, rank: 12 },
+          { mods: 3, rank: null },
+        ];
+
+  it.each(FULL)('keeps $mods square icons at full size on one line, rank $rank', (play) => {
+    const { marks } = draw(theme, { ...play, icons: 1, speed: true });
+    const mods = modsOf(marks);
+    for (const mod of mods) expect(mod.size).toBeCloseTo(22);
+    expect(speedOf(marks).size).toBeCloseTo(20);
+    expect(speedOf(marks).top).toBeLessThan(mods[0]!.bottom);
+  });
 
   it('keeps one mod and its speed on one line beside a short rank', () => {
     const { marks } = draw(theme, { mods: 1, rank: 7, speed: true });
