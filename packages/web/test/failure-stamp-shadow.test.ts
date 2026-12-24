@@ -4,7 +4,7 @@ import type { Container, Text } from 'pixi.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES, CLASSIC_THEME, withThemeItem } from '@ord/core';
 import type { ComponentTheme } from '@ord/core';
-import { outlineFactsOfClip } from '@ord/core/edit';
+import { letterFactsOfClip } from '@ord/core/edit';
 import type { FailClip } from '@ord/core/edit';
 import {
   drawStamp,
@@ -119,7 +119,7 @@ describe('the shadow of the freeze failure effect', () => {
       const drawn = drop(note)?.alpha ?? 0;
       expect(drawn).toBe(strength);
       const clip = { kind: 'fail', style: 'freeze', theme } as FailClip;
-      expect(outlineFactsOfClip(clip, BUILTIN_STYLES).shadow).toBe(drawn);
+      expect(letterFactsOfClip(clip, BUILTIN_STYLES).shadow).toBe(drawn);
     }
   });
 

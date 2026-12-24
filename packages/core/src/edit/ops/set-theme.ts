@@ -19,7 +19,7 @@ import {
   withThemeReset,
 } from '../../theme/theme-items.ts';
 import type { ThemeItem, ThemeItemValue, ThemeResetTarget } from '../../theme/theme-items.ts';
-import { isRedundantLetterItem } from '../clip-outline.ts';
+import { isRedundantLetterItem } from '../clip-letters.ts';
 import type { ElementClip, FailClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';

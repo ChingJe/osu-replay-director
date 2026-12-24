@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES, THEME_ITEMS, withThemeItem } from '@ord/core';
 import type { ComponentTheme, ThemeItemId } from '@ord/core';
-import type { OutlineFacts } from '@ord/core/edit';
+import type { LetterFacts } from '@ord/core/edit';
 import type { ThemeEdits } from '../src/ui/theme-edits.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 
@@ -22,7 +22,7 @@ const ALL: ReadonlySet<ThemeItemId> = new Set(THEME_ITEMS.map((item) => item.id 
 const PARTS = ['shadowDistance', 'shadowBlur', 'shadowAngle', 'shadowColour'] as const;
 
 /** A style whose own shadow has the strength `shadow`. */
-const facts = (shadow = 0): OutlineFacts => ({
+const facts = (shadow = 0): LetterFacts => ({
   groups: new Set(),
   own: { all: null, groups: {} },
   drawn: {},
@@ -56,7 +56,7 @@ function build(themes: ComponentTheme[], options: Options = {}) {
     themes,
     used: ALL,
     owner: 'clips',
-    outlines: themes.map((_, at) => facts(options.shadows?.[at] ?? 0)),
+    letters: themes.map((_, at) => facts(options.shadows?.[at] ?? 0)),
     folds: {
       isOpen: (key, fallback) => folded.get(key) ?? fallback,
       setOpen: (key, value) => void folded.set(key, value),

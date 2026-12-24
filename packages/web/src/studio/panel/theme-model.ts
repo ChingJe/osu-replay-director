@@ -21,7 +21,7 @@ import {
   themeItemValue,
   themeResetItems,
 } from '@ord/core';
-import type { OutlineFacts } from '@ord/core/edit';
+import type { LetterFacts } from '@ord/core/edit';
 import type {
   BuiltinThemeId,
   ComponentTheme,
@@ -40,7 +40,7 @@ export interface ThemeView {
   /** The items at least one of them is drawn from. */
   readonly used: ReadonlySet<ThemeItemId>;
   /** What is known of the letters each theme is drawn with, in the order of `themes`. */
-  readonly outlines: readonly OutlineFacts[];
+  readonly letters: readonly LetterFacts[];
   readonly owner: ThemeOwnerKind;
 }
 
@@ -86,21 +86,21 @@ export function sharedValue(
 
 /** What `item` is drawn with in each theme, its own value or what stands for none. */
 function shownValues(
-  view: Pick<ThemeView, 'themes' | 'outlines'>,
+  view: Pick<ThemeView, 'themes' | 'letters'>,
   item: Readonly<ThemeItem>,
 ): ThemeItemValue[] {
-  return view.themes.map((theme, at) => letterItemShown(theme, view.outlines[at]!, item));
+  return view.themes.map((theme, at) => letterItemShown(theme, view.letters[at]!, item));
 }
 
 /** The value the row of `item` shows; null when the themes differ. */
 export const rowValue = (
-  view: Pick<ThemeView, 'themes' | 'outlines'>,
+  view: Pick<ThemeView, 'themes' | 'letters'>,
   item: Readonly<ThemeItem>,
 ): ThemeItemValue | null => shared(shownValues(view, item));
 
 /** Whether some theme draws a width above 0 by one of `items`. */
 export const someEdge = (
-  view: Pick<ThemeView, 'themes' | 'outlines'>,
+  view: Pick<ThemeView, 'themes' | 'letters'>,
   items: readonly ThemeItem[],
 ): boolean =>
   items.some((item) =>
@@ -110,7 +110,7 @@ export const someEdge = (
 /** Whether some letters shown take the surface colour for an edge the themes set. */
 function surfaceEdges(view: ThemeView): boolean {
   return view.themes.some((theme, at) =>
-    [...view.outlines[at]!.groups].some((group) => {
+    [...view.letters[at]!.groups].some((group) => {
       const { width = 0, colour } = groupOutline(theme, group);
       return width > 0 && colour === undefined;
     }),

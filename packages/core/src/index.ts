@@ -449,7 +449,7 @@ export type { ResolvedSceneTiming, SceneClock } from './style-packs/scene-timing
 export { paramValues } from './style-packs/run/param-values.ts';
 export { themeOutline } from './style-packs/run/theme-outline.ts';
 export { freezeLineShadow } from './style-packs/run/theme-shadow.ts';
-export { letterItemShown } from './style-packs/outline-defaults.ts';
+export { letterItemShown } from './style-packs/letter-defaults.ts';
 export { roleColour, themeValues } from './style-packs/run/theme-values.ts';
 export { colourNumber, colourOfHex } from './style-packs/run/values.ts';
 export type {

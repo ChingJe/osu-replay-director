@@ -68,10 +68,10 @@ export {
   themeItemsUsedByAny,
   withClipTheme,
 } from './clip-theme.ts';
-export { NO_OUTLINE_FACTS } from '../style-packs/outline-reads.ts';
-export type { OutlineFacts } from '../style-packs/outline-reads.ts';
+export { NO_LETTER_FACTS } from '../style-packs/letter-reads.ts';
+export type { LetterFacts } from '../style-packs/letter-reads.ts';
 export type { ThemedClip } from './clip-theme.ts';
-export { outlineFactsOfClip } from './clip-outline.ts';
+export { letterFactsOfClip } from './clip-letters.ts';
 export {
   DEFAULT_PLAYFIELD_LOOK,
   DEFAULT_PLAYFIELD_SEED,

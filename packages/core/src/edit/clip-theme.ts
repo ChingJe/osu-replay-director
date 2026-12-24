@@ -6,13 +6,13 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import type { OutlineFacts } from '../style-packs/outline-reads.ts';
+import type { LetterFacts } from '../style-packs/letter-reads.ts';
 import { isPackStyle, themeItemsUsed } from '../style-packs/theme-reads.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { themeResetItems } from '../theme/theme-items.ts';
 import type { ThemeItemId } from '../theme/theme-items.ts';
-import { drawnStyle, outlineFactsOfClip } from './clip-outline.ts';
+import { drawnStyle, letterFactsOfClip } from './clip-letters.ts';
 import type { EditTimeline, ElementClip, FailClip, SceneClip } from './edit-timeline.ts';
 
 /** A clip that is drawn with a component theme of its own. */
@@ -86,7 +86,7 @@ const PACK_TEXT_ITEMS: readonly ThemeItemId[] = [
 ];
 
 /** The items of the groups some letters of `facts` fall into. */
-const groupItems = ({ groups }: OutlineFacts): ThemeItemId[] =>
+const groupItems = ({ groups }: LetterFacts): ThemeItemId[] =>
   [...groups].flatMap((group) => [`textOutline.${group}`, `textOutlineColour.${group}`] as const);
 
 /**
@@ -100,13 +100,13 @@ export function themeItemsUsedBy(
 ): ReadonlySet<ThemeItemId> {
   if (clip.kind === 'fail') {
     if (clip.style !== 'freeze') return new Set();
-    return new Set([...FREEZE_ITEMS, ...groupItems(outlineFactsOfClip(clip, styles))]);
+    return new Set([...FREEZE_ITEMS, ...groupItems(letterFactsOfClip(clip, styles))]);
   }
   const drawn = drawnStyle(clip, styles);
   if (drawn === null) return new Set();
   const read = themeItemsUsed(drawn.style, drawn.options);
   if (!isPackStyle(drawn.style)) return read;
-  const letters = groupItems(outlineFactsOfClip(clip, styles));
+  const letters = groupItems(letterFactsOfClip(clip, styles));
   return new Set([...read, ...PACK_TEXT_ITEMS, ...letters]);
 }
 

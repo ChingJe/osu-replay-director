@@ -8,7 +8,7 @@
 
 import { isBoardDataKey, resolveOptions, themeAfterStyleChange } from '@ord/core';
 import type { SceneKind } from '@ord/core';
-import { outlineFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
+import { letterFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
 import type { SceneClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
@@ -108,7 +108,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
     themeSection: {
       themes: cards.map((card) => card.theme),
       used: themeItemsUsedByAny(cards, currentStyles()),
-      outlines: cards.map((card) => outlineFactsOfClip(card, currentStyles())),
+      letters: cards.map((card) => letterFactsOfClip(card, currentStyles())),
       edits: themeEdits(state, cards),
     },
     thumb: (style) =>

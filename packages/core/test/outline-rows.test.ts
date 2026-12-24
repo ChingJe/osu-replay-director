@@ -1,11 +1,11 @@
 // What the outline rows show of every built-in style, against the frames that are drawn.
 import { describe, expect, it } from 'vitest';
-import { isRedundantLetterItem } from '../src/edit/clip-outline.ts';
+import { isRedundantLetterItem } from '../src/edit/clip-letters.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { letterItemShown } from '../src/style-packs/outline-defaults.ts';
-import { drawnTexts, ofPlay } from '../src/style-packs/outline-frames.ts';
-import type { DrawnText } from '../src/style-packs/outline-frames.ts';
-import { canOutline, outlineFactsOf, styleTexts } from '../src/style-packs/outline-reads.ts';
+import { letterItemShown } from '../src/style-packs/letter-defaults.ts';
+import { drawnTexts, ofPlay } from '../src/style-packs/letter-frames.ts';
+import type { DrawnText } from '../src/style-packs/letter-frames.ts';
+import { canOutline, letterFactsOf, styleTexts } from '../src/style-packs/letter-reads.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import { AFTER_BREAK, TIME } from '../src/style-packs/sample-play.ts';
 import { manifestOf } from '../src/style-packs/theme-reads.ts';
@@ -44,7 +44,7 @@ function widest(texts: readonly DrawnText[]) {
 
 /** What the two rows of `group` (of all letters without one) show under `theme`. */
 function rows(style: StyleDefinition, theme: ComponentTheme, group?: OutlineGroup) {
-  const facts = outlineFactsOf(style, {}, theme);
+  const facts = letterFactsOf(style, {}, theme);
   const suffix = group === undefined ? '' : `.${group}`;
   const shown = (item: string) =>
     letterItemShown(theme, facts, themeItemOf(`${item}${suffix}` as ThemeItemId)!);

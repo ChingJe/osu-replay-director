@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES, THEME_ITEMS, withThemeItem } from '@ord/core';
 import type { ComponentTheme, ThemeItemId } from '@ord/core';
-import { NO_OUTLINE_FACTS } from '@ord/core/edit';
+import { NO_LETTER_FACTS } from '@ord/core/edit';
 import type { ThemeEdits } from '../src/ui/theme-edits.ts';
 import { allOf, installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
@@ -84,7 +84,7 @@ function build(
     themes,
     used: options.used ?? ALL,
     owner: options.owner ?? 'clips',
-    outlines: themes.map(() => NO_OUTLINE_FACTS),
+    letters: themes.map(() => NO_LETTER_FACTS),
     folds: keep,
     edits: handlers,
   }) as unknown as FakeElement;

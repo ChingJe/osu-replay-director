@@ -3,18 +3,18 @@
  * and the values that are not worth storing because they draw what is drawn without them.
  */
 
-import { letterItemDefault } from '../style-packs/outline-defaults.ts';
+import { letterItemDefault } from '../style-packs/letter-defaults.ts';
 import {
-  NO_OUTLINE_FACTS,
+  NO_LETTER_FACTS,
   canOutline,
   canShadow,
   castShadow,
-  outlineFacts,
-  outlineFactsOf,
+  letterFacts,
+  letterFactsOf,
   styleTexts,
-} from '../style-packs/outline-reads.ts';
-import type { OutlineFacts } from '../style-packs/outline-reads.ts';
-import type { DrawnText } from '../style-packs/outline-frames.ts';
+} from '../style-packs/letter-reads.ts';
+import type { LetterFacts } from '../style-packs/letter-reads.ts';
+import type { DrawnText } from '../style-packs/letter-frames.ts';
 import type { Mutable, TextFrame } from '../style-packs/run/frame-types.ts';
 import { themeOutline } from '../style-packs/run/theme-outline.ts';
 import { freezeLineShadow, shadowByTheme } from '../style-packs/run/theme-shadow.ts';
@@ -29,7 +29,7 @@ import type { ThemeItem, ThemeItemValue } from '../theme/theme-items.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import type { ElementClip, FailClip, SceneClip } from './edit-timeline.ts';
 
-type OutlinedClip = Readonly<ElementClip | SceneClip | FailClip>;
+type ThemedClip = Readonly<ElementClip | SceneClip | FailClip>;
 
 /** The style an element or a card is drawn in, with the values of its options. */
 export function drawnStyle(
@@ -65,13 +65,13 @@ function freezeTexts(theme: Readonly<ComponentTheme>): DrawnText[] {
 }
 
 /** What the outline and shadow rows of the Inspector know of the letters `clip` draws. */
-export function outlineFactsOfClip(clip: OutlinedClip, styles: StyleRegistry): OutlineFacts {
+export function letterFactsOfClip(clip: ThemedClip, styles: StyleRegistry): LetterFacts {
   if (clip.kind === 'fail') {
-    if (clip.style !== 'freeze') return NO_OUTLINE_FACTS;
-    return outlineFacts(new Set(['text', 'others']), clip.theme, freezeTexts);
+    if (clip.style !== 'freeze') return NO_LETTER_FACTS;
+    return letterFacts(new Set(['text', 'others']), clip.theme, freezeTexts);
   }
   const drawn = drawnStyle(clip, styles);
-  return drawn === null ? NO_OUTLINE_FACTS : outlineFactsOf(drawn.style, drawn.options, clip.theme);
+  return drawn === null ? NO_LETTER_FACTS : letterFactsOf(drawn.style, drawn.options, clip.theme);
 }
 
 /**
@@ -80,12 +80,12 @@ export function outlineFactsOfClip(clip: OutlinedClip, styles: StyleRegistry): O
  * off, so it is stored wherever some text of the style can have one, in any state of the play.
  */
 export function isRedundantLetterItem(
-  clip: OutlinedClip,
+  clip: ThemedClip,
   styles: StyleRegistry,
   item: Readonly<ThemeItem>,
   value: ThemeItemValue,
 ): boolean {
-  if (value !== letterItemDefault(clip.theme, outlineFactsOfClip(clip, styles), item)) return false;
+  if (value !== letterItemDefault(clip.theme, letterFactsOfClip(clip, styles), item)) return false;
   const drawn = clip.kind === 'fail' ? null : drawnStyle(clip, styles);
   if (value === 0 && drawn !== null) {
     const followsNone = item.group === undefined || clip.theme.text.outline === undefined;

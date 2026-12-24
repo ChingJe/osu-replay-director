@@ -18,8 +18,8 @@ import {
   withThemeItem,
   withThemeItemReset,
 } from '../src/theme/theme-items.ts';
-import { letterItemShown } from '../src/style-packs/outline-defaults.ts';
-import { NO_OUTLINE_FACTS } from '../src/style-packs/outline-reads.ts';
+import { letterItemShown } from '../src/style-packs/letter-defaults.ts';
+import { NO_LETTER_FACTS } from '../src/style-packs/letter-reads.ts';
 import type { ElementClip } from '../src/edit/edit-timeline.ts';
 import type { ThemeItemId } from '../src/theme/theme-items.ts';
 import { BUILTIN_THEMES, BUILTIN_THEME_IDS, checkComponentTheme } from '../src/theme/theme.ts';
@@ -301,7 +301,7 @@ describe('writing what an outline item stands at anyway', () => {
 
 describe('the automatic colour of the outline of a group', () => {
   const shown = (theme: ComponentTheme, id: ThemeItemId) =>
-    letterItemShown(withThemeItem(theme, 'textOutline', 0.08), NO_OUTLINE_FACTS, themeItemOf(id)!);
+    letterItemShown(withThemeItem(theme, 'textOutline', 0.08), NO_LETTER_FACTS, themeItemOf(id)!);
 
   it('is the surface, or black or white where the group’s colour is too close to it', () => {
     expect(shown(ARC, 'textOutlineColour.text')).toBe(ARC.colours.surface);

@@ -11,8 +11,8 @@ import type { ComponentTheme, OutlineGroup } from '../theme/theme.ts';
 import type { ParamValue } from './evaluate.ts';
 import { ExpressionError, parseExpression } from './expression.ts';
 import type { Expr } from './expression.ts';
-import { drawnTexts } from './outline-frames.ts';
-import type { DrawnText } from './outline-frames.ts';
+import { drawnTexts } from './letter-frames.ts';
+import type { DrawnText } from './letter-frames.ts';
 import type { Colour } from './run/values.ts';
 import { manifestOf, matchParts, matched, paramEvaluator, picked } from './theme-reads.ts';
 import type { StyleNode, StylePackManifest } from './types.ts';
@@ -31,7 +31,7 @@ export interface Edges {
   readonly groups: Readonly<Partial<Record<OutlineGroup, Edge>>>;
 }
 
-export interface OutlineFacts {
+export interface LetterFacts {
   /** The groups some letters of the style fall into. */
   readonly groups: ReadonlySet<OutlineGroup>;
   /** The edges the style draws itself. */
@@ -50,7 +50,7 @@ export interface OutlineFacts {
 
 const NO_EDGES: Edges = { all: null, groups: {} };
 
-export const NO_OUTLINE_FACTS: OutlineFacts = {
+export const NO_LETTER_FACTS: LetterFacts = {
   groups: new Set(),
   own: NO_EDGES,
   drawn: {},
@@ -114,11 +114,11 @@ function withoutLetterSettings(theme: Readonly<ComponentTheme>): ComponentTheme 
 const SOME_WIDTH = 0.08;
 
 /** The facts of letters of `groups`, drawn by `draw` under a theme made from `theme`. */
-export function outlineFacts(
+export function letterFacts(
   groups: ReadonlySet<OutlineGroup>,
   theme: Readonly<ComponentTheme>,
   draw: (theme: Readonly<ComponentTheme>) => readonly DrawnText[],
-): OutlineFacts {
+): LetterFacts {
   const bare = withoutLetterSettings(theme);
   const texts = draw(bare);
   const [own, shadow] = [edgesOf(texts), shadowStrength(texts)];
@@ -370,13 +370,13 @@ export function styleTexts(
  * The facts of `style` with the option values `options` under `theme`; a style that is no style
  * pack has no letters here.
  */
-export function outlineFactsOf(
+export function letterFactsOf(
   style: StyleDefinition,
   options: OptionValues,
   theme: Readonly<ComponentTheme>,
-): OutlineFacts {
+): LetterFacts {
   const manifest = manifestOf(style);
-  if (manifest === undefined) return NO_OUTLINE_FACTS;
+  if (manifest === undefined) return NO_LETTER_FACTS;
   const params: Record<string, ParamValue> = {};
   for (const spec of style.options) {
     const own = options[spec.key];
@@ -385,5 +385,5 @@ export function outlineFactsOf(
   const groups = remembered(style, `groups ${JSON.stringify(params)}`, () =>
     groupsOf(manifest, params),
   );
-  return outlineFacts(groups, theme, (under) => styleTexts(style, options, under));
+  return letterFacts(groups, theme, (under) => styleTexts(style, options, under));
 }

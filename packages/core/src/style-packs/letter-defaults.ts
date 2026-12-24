@@ -6,13 +6,13 @@
 import { THEME_SHADOW_DEFAULTS, groupOutline } from '../theme/theme.ts';
 import type { ComponentTheme, OutlineGroup } from '../theme/theme.ts';
 import type { ThemeItem, ThemeItemValue } from '../theme/theme-items.ts';
-import type { OutlineFacts } from './outline-reads.ts';
+import type { LetterFacts } from './letter-reads.ts';
 import { automaticOutlineColour } from './run/theme-outline.ts';
 
 /** The colour of the edge of `group`, which has none of its own and no row above to follow. */
 function groupColour(
   theme: Readonly<ComponentTheme>,
-  { own, drawn }: OutlineFacts,
+  { own, drawn }: LetterFacts,
   group: OutlineGroup,
 ): string {
   const { surface } = theme.colours;
@@ -35,7 +35,7 @@ const SHADOW_DETAILS: Readonly<Record<string, number | string>> = {
 /** The value the optional item `item` of `theme` has without a field of its own. */
 export function letterItemDefault(
   theme: Readonly<ComponentTheme>,
-  facts: OutlineFacts,
+  facts: LetterFacts,
   item: Readonly<ThemeItem>,
 ): number | string {
   if (item.id === 'textShadow') return facts.shadow;
@@ -54,7 +54,7 @@ export function letterItemDefault(
 /** The value `item` of `theme` shows: its own, else its default. */
 export function letterItemShown(
   theme: Readonly<ComponentTheme>,
-  facts: OutlineFacts,
+  facts: LetterFacts,
   item: Readonly<ThemeItem>,
 ): ThemeItemValue {
   let at: unknown = theme;

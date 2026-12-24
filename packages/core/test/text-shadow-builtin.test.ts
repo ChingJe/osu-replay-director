@@ -2,9 +2,9 @@
 // to the frames that are drawn, and what the Text shadow row shows of the style's own.
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { letterItemShown } from '../src/style-packs/outline-defaults.ts';
-import { drawnFrames } from '../src/style-packs/outline-frames.ts';
-import { outlineFactsOf } from '../src/style-packs/outline-reads.ts';
+import { letterItemShown } from '../src/style-packs/letter-defaults.ts';
+import { drawnFrames } from '../src/style-packs/letter-frames.ts';
+import { letterFactsOf } from '../src/style-packs/letter-reads.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { manifestOf } from '../src/style-packs/theme-reads.ts';
 import type { StyleDefinition } from '../src/styles/registry.ts';
@@ -161,7 +161,7 @@ describe('the Text shadow row of every built-in style', () => {
   }
 
   const shown = (style: StyleDefinition, theme: ComponentTheme): unknown =>
-    letterItemShown(theme, outlineFactsOf(style, {}, theme), themeItemOf('textShadow')!);
+    letterItemShown(theme, letterFactsOf(style, {}, theme), themeItemOf('textShadow')!);
 
   it('shows the style’s own strength while unset', () => {
     const some = new Set<unknown>();
