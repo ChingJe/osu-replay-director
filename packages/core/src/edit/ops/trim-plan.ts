@@ -64,8 +64,8 @@ function raise(plan: Planning, id: string, count: number): boolean {
 }
 
 /**
- * From a pushing clip on, every later clip of its track moves at least as far as the one before
- * it, and one length further when that one is pushing.
+ * From a pushing clip on, or a moved one with the next against it, every later clip of the track
+ * moves at least as far as the one before it, and one length further when that one is pushing.
  */
 function pushAlongTracks(plan: Planning, tracks: ReadonlySet<ClipPlace['track']>): boolean {
   let raised = false;
@@ -76,10 +76,11 @@ function pushAlongTracks(plan: Planning, tracks: ReadonlySet<ClipPlace['track']>
         plan.alongTrack.add(clip.id);
         raised = raise(plan, clip.id, least) || raised;
       }
-      least = Math.max(
-        least,
-        (plan.pushes.get(clip.id) ?? 0) + (plan.pushing.has(clip.id) ? 1 : 0),
-      );
+      const pushing = plan.pushing.has(clip.id);
+      // A clip moved by its link with room after it takes nothing along.
+      if (least > 0 || pushing || touches(plan, clip.id, 'end')) {
+        least = Math.max(least, (plan.pushes.get(clip.id) ?? 0) + (pushing ? 1 : 0));
+      }
     }
   }
   return raised;

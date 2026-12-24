@@ -229,6 +229,51 @@ describe('trimming several clips outward into clips that touch', () => {
     expect(span(result.timeline, 'b')).toEqual([2000, 3500]);
   });
 
+  it('pushes no clip of a track that nothing pushed there is against', () => {
+    // c moves by its link; b, seven seconds on, only grows.
+    const base = linked(
+      lines({
+        a: [
+          ['a', 0, 2000],
+          ['a2', 2000, 3000],
+        ],
+        other: [
+          ['c', 2000, 3000],
+          ['b', 10_000, 11_000],
+          ['b2', 11_000, 12_000],
+        ],
+      }),
+      ['a2', 'c'],
+    );
+    const result = trimmed(base, ['a', 'b'], 'end', 2500);
+    expect(span(result.timeline, 'c')).toEqual([2500, 3500]);
+    expect(span(result.timeline, 'b')).toEqual([10_000, 11_500]);
+    expect(span(result.timeline, 'b2')).toEqual([11_500, 12_500]);
+  });
+
+  it('pushes the clip that one moved by its link is against', () => {
+    // d moves with e, which q pushes; p, right after d, has to make way.
+    const base = linked(
+      lines({
+        a: [
+          ['d', 0, 2000],
+          ['p', 2000, 3000],
+        ],
+        b: [
+          ['q0', 0, 1000],
+          ['q', 1000, 2000],
+          ['e', 2000, 3000],
+        ],
+      }),
+      ['d', 'e'],
+    );
+    const result = trimmed(base, ['q', 'p'], 'start', 500);
+    expect(span(result.timeline, 'd')).toEqual([500, 2500]);
+    expect(span(result.timeline, 'p')).toEqual([2500, 4000]);
+    expect(span(result.timeline, 'e')).toEqual([2500, 3500]);
+    expect(span(result.timeline, 'q')).toEqual([1000, 2500]);
+  });
+
   it('moves no clip twice, however many links lead to it', () => {
     // a2 is pushed along its own track, and by its link to b2, which is pushed along b.
     const base = linked(
