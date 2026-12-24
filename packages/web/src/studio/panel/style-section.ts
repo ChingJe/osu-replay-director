@@ -146,7 +146,7 @@ function importItem(input: StyleSectionInput): DropdownItem {
         const style = currentStyles().get(pack.manifest.id);
         const shape = shapeOf(input.state.project.timeline);
         if (style !== undefined && !isOfferedInShape(currentStyles(), style, shape)) {
-          showToast(otherShapeNote(pack.manifest.name, style));
+          showToast(`Installed ${pack.manifest.name}. ${otherShapeNote('It', style)}`);
           return;
         }
         if (await mayApply(work, pack.manifest.name, showToast, 'installed'))

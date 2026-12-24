@@ -39,8 +39,8 @@ vi.mock('../src/studio/style/new-style-folder-dialog.ts', () => ({
 const WIDE = 'builtin:combo.arc';
 const TALL = 'builtin:combo.arc-vertical';
 const NOTES: Record<string, string> = {
-  [WIDE]: 'Mine is a style for horizontal (16:9) videos.',
-  [TALL]: 'Mine is a style for vertical (9:16) videos.',
+  [WIDE]: 'Installed Mine. It is a style for horizontal (16:9) videos.',
+  [TALL]: 'Installed Mine. It is a style for vertical (9:16) videos.',
 };
 
 const stateOf = (shape: FrameShape): StudioState => {
