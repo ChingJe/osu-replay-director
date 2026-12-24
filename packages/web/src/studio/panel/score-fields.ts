@@ -74,7 +74,6 @@ function textControl<R, V extends ListView<R>>(
       input.value = kept;
       return;
     }
-    input.removeAttribute('aria-invalid');
     if (raw === '') {
       kept = '';
       reset();
@@ -86,6 +85,7 @@ function textControl<R, V extends ListView<R>>(
       input.setAttribute('aria-invalid', 'true');
       return;
     }
+    input.removeAttribute('aria-invalid');
     // The value the field has, typed another way (`1412` over `1,412x`): nothing changes.
     if (kept !== '' && text.format(value) === kept) {
       input.value = kept;

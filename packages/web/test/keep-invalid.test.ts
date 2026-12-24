@@ -82,24 +82,47 @@ function shownInspector() {
   FakeElement.body.append(root);
   inspector.update();
   const field = () => allOf(root, 'input')[0] as Field;
-  const enter = (text: string): void => {
+  const type = (text: string): void => {
     field().value = text;
+    field().dispatch('input');
+  };
+  // Enter commits and then leaves the field, which commits again.
+  const enter = (text: string): void => {
+    type(text);
     field().dispatch('keydown', { key: 'Enter' });
+    field().dispatch('blur');
   };
   const marked = () => field().getAttribute('aria-invalid') === 'true';
-  return { inspector, state, clips, field, enter, marked };
+  return { inspector, state, clips, field, type, enter, marked };
 }
 
 describe('a field whose entry was refused', () => {
   it('is still marked when the panel is drawn again', () => {
     const { inspector, field, enter, marked } = shownInspector();
     enter('abc');
+    expect(marked()).toBe(true);
     const before = field();
     inspector.redraw();
     expect(field()).not.toBe(before);
     expect(marked()).toBe(true);
     inspector.redraw();
     expect(marked()).toBe(true);
+  });
+
+  it('loses its mark as soon as it is typed in again', () => {
+    const { type, enter, marked } = shownInspector();
+    enter('abc');
+    type('1');
+    expect(marked()).toBe(false);
+  });
+
+  it('is not marked after the value it had is typed again', () => {
+    typed = '5';
+    const { inspector, enter, marked } = shownInspector();
+    enter('abc');
+    enter('5');
+    inspector.redraw();
+    expect(marked()).toBe(false);
   });
 
   it('is not marked once another clip is selected', () => {
