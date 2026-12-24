@@ -12,7 +12,7 @@ const unmark = (event: Event): void => {
 
 /**
  * Draws `root` again with `draw` and marks as refused (`aria-invalid`) each field that was, when
- * the field drawn in its place shows the same value. `selection` names what the fields are of:
+ * the field drawn in its place shows the same value and hint. `selection` names what the fields are of:
  * after another one, which has fields of the same names, nothing is marked. From the first
  * drawing on, typing in a field takes its mark off.
  */
@@ -30,6 +30,9 @@ export function keepingInvalid(root: HTMLElement, selection: string, draw: () =>
     const name = nameOf(old);
     if (name === null) continue;
     const field = drawn.find((input) => nameOf(input) === name);
-    if (field?.value === old.value) field.setAttribute('aria-invalid', 'true');
+    if (field === undefined || field.value !== old.value) continue;
+    // An empty field shows what it follows as its placeholder.
+    if (field.getAttribute('placeholder') !== old.getAttribute('placeholder')) continue;
+    field.setAttribute('aria-invalid', 'true');
   }
 }

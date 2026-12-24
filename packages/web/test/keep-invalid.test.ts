@@ -11,6 +11,8 @@ import { FAILED, wholeProject } from './skin-project.ts';
 
 /** The number the panel's second field has of its own, as it is written; empty for none. */
 let typed = '';
+/** What an empty field follows, shown as its placeholder. */
+let hint = '12';
 /** The rows picked in the list. */
 let picked: readonly string[] = [];
 /** Whether the fields are in the Rows section, which is drawn again alone when the boards change. */
@@ -23,7 +25,7 @@ function textField(name: string, value: string): HTMLElement {
     label: name,
     typed: value,
     mixed: false,
-    hint: '12',
+    hint,
     maxLength: 8,
     number: true,
     parse: (text) => (/^\d+$/.test(text) ? Number(text) : undefined),
@@ -68,6 +70,7 @@ const tagged = (tag: string) => ({
 
 beforeEach(() => {
   typed = '';
+  hint = '12';
   picked = [];
   inRows = false;
   boardsVersion = 0;
@@ -154,6 +157,14 @@ describe('a field whose entry was refused', () => {
     inspector.update();
     expect(field()).not.toBe(before);
     expect(marked()).toBe(true);
+  });
+
+  it('is not marked once what it follows while empty is another', () => {
+    const { inspector, enter, marked } = shownInspector();
+    enter('abc');
+    hint = '34';
+    inspector.redraw();
+    expect(marked()).toBe(false);
   });
 
   it('is not marked once other rows are picked', () => {
