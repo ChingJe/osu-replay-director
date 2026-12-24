@@ -229,6 +229,48 @@ describe('pictures a project file brings', () => {
     expect(existsSync(folder)).toBe(false);
   });
 
+  it('wait for what was asked before them, and are refused when a move began meanwhile', async () => {
+    const { pictures, folder } = stores();
+    let moving = false;
+    const refuseWrites = async () => {
+      if (moving) throw new Error('The library is being moved.');
+    };
+    const kept = new WebsitePictures({ folder: () => folder, pictures, refuseWrites });
+    let release!: () => void;
+    const first = kept.add(
+      [await brought(SHA256, PICTURE)],
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    const next = vi.fn(nothing);
+    const second = kept.add([await brought(OTHER_SHA256, OTHER)], next);
+    const refused = expect(second).rejects.toThrow('The library is being moved.');
+    expect(await settlesWithin(kept.idle(), 200)).toBe(false);
+    expect(next).not.toHaveBeenCalled();
+    moving = true;
+    release();
+    await first;
+    await refused;
+    expect(next).not.toHaveBeenCalled();
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+  });
+
+  it('are in place before a cleaning that was asked for meanwhile', async () => {
+    const { kept, folder } = stores();
+    let release!: () => void;
+    const adding = kept.add(
+      [await brought(SHA256, PICTURE)],
+      () => new Promise<void>((resolve) => (release = resolve)),
+    );
+    const used = vi.fn(async () => [SHA256]);
+    const pruning = kept.prune(used);
+    expect(await settlesWithin(pruning, 200)).toBe(false);
+    expect(used).not.toHaveBeenCalled();
+    release();
+    await adding;
+    expect(await pruning).toBe(0);
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+  });
+
   it('are refused while the library is not there, and no folder is made where it was', async () => {
     const { pictures } = stores();
     const kept = new WebsitePictures({

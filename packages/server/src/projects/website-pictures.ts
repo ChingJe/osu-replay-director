@@ -82,8 +82,8 @@ export class WebsitePictures {
     next: () => Promise<void>,
   ): Promise<void> {
     if (pictures.length === 0) return next();
-    await this.#options.refuseWrites?.();
     await this.#inTurn(async () => {
+      await this.#options.refuseWrites?.();
       const folder = await this.#reachable('nothing was imported');
       const added: string[] = [];
       let made = false;
