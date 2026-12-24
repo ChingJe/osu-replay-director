@@ -10,7 +10,7 @@ import {
   layoutPresetOfShape,
 } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
-import { elementClipsOf } from '@ord/core/edit';
+import { elementClipsOf, stepWithPlay } from '@ord/core/edit';
 import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import {
   currentParts,
@@ -265,6 +265,14 @@ describe('what is changed after a vertical version is made', () => {
     expect(told(await changesOf(changed))).toEqual(['Thumbnail style options: changed']);
   });
 
+  it('gives a card made before there was a replay one in step, in a saved preset too', async () => {
+    const was = ownProject();
+    for (const card of cardsOf(was.timeline, 'results')) delete card.replay;
+    const { project } = await made(was, SAVED, 0, await savedPreset());
+    const [card] = cardsOf(project.timeline, 'results');
+    expect(card!.replay).toEqual({ inPoint: stepWithPlay(project.timeline, card!) });
+  });
+
   it('leaves the other version as it was', async () => {
     const [one, other] = [await make(), await make()];
     const before = JSON.stringify(other);
@@ -364,10 +372,7 @@ const CHANGES: readonly (readonly [string, Change])[] = [
   ],
   ['the YouTube title', ({ youtube }) => void (youtube.title += '!')],
   ['the cursor’s style', (_, { auto }) => void Object.assign(auto.cursor, { style: 'lazer' })],
-  [
-    'an option of the cursor',
-    (_, { auto }) => void Object.assign(auto.cursor, { seed: auto.cursor.seed + 1 }),
-  ],
+  ['an option of the cursor', (_, { auto }) => void Object.assign(auto.cursor, { seed: auto.cursor.seed + 1 })],
   ['the frame rate', (_, prefs) => void (video(prefs).fps = 30)],
   [
     'an option of the encoder',

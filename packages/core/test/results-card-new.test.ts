@@ -13,6 +13,7 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { buildFramePlan } from '../src/edit/plan/build.ts';
 import { FramePlanner } from '../src/edit/plan/planner.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { followPlayOnResults } from '../src/edit/replay.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { TimelineRules } from '../src/edit/rules.ts';
 import { firstProblem } from '../src/field-checks.ts';
@@ -122,6 +123,15 @@ describe('the results card of a new project', () => {
       }),
     ];
     expectSameAsResult(built, play);
+  });
+});
+
+describe('the results card of a new version', () => {
+  it('keeps the replay the user set', () => {
+    const built = build(PASSED, DEFAULT_TIMELINE_RULES);
+    resultsOf(built).replay = { inPoint: 1234 };
+    followPlayOnResults(built);
+    expect(resultsOf(built).replay).toEqual({ inPoint: 1234 });
   });
 });
 

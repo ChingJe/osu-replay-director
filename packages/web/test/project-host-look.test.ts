@@ -24,7 +24,7 @@ import type { OpenedProject, ProjectLook } from '../src/project/project.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import type { StartLookSource } from '../src/layout-presets/start-seed.ts';
 import type { Begin } from '../src/studio/versions/project-host.ts';
-import { FACTS, LOAD_LOOK, loadProject } from './project-fixtures.ts';
+import { FACTS, LOAD_LOOK, editContext, loadProject } from './project-fixtures.ts';
 
 vi.mock('../src/ui/toast.ts', () => ({ showToast: () => ({ dismiss: () => {} }) }));
 
@@ -169,6 +169,21 @@ function heldBegin(
   };
   return { begin, begun: asked, release: () => release() };
 }
+
+describe('the record of what a version was made with', () => {
+  it('is kept when the project is fitted to a play loaded again', async () => {
+    const madeChanges = { 'thumb:order': ['a'] };
+    const stored = { ...loadProject('k', builtinSceneLooks()), madeChanges };
+    files.set(ID, JSON.parse(JSON.stringify(stored)));
+    const made = host((opened) => Promise.resolve(opened), ID);
+    await made.ready();
+    const longer = { ...FACTS, play: { ...FACTS.play, end: FACTS.play.end + 4000 } };
+    made.attach(FACTS, () => editContext(FACTS), LOAD_LOOK);
+    const { state, origin } = made.attach(longer, () => editContext(longer), LOAD_LOOK);
+    expect(origin).toBe('fitted');
+    expect(state.project.madeChanges).toEqual(madeChanges);
+  });
+});
 
 describe('the look of a project host', () => {
   it('is what new projects start with while a new project starts', async () => {
