@@ -12,7 +12,7 @@ import {
   emptyBins,
   moundBins,
   sampleBins,
-} from '../src/style-folders/hit-bins-sample.ts';
+} from '../src/style-packs/hit-bins-sample.ts';
 import { HIT_ERROR_BINS } from '../src/hud/hit-bins.ts';
 import type { FrameNode, GroupFrame, RectFrame } from '../src/style-packs/run/frame-types.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';

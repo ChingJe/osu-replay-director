@@ -9,7 +9,7 @@ import {
   fullBins,
   moundBins,
   sampleBins,
-} from '../src/style-folders/hit-bins-sample.ts';
+} from '../src/style-packs/hit-bins-sample.ts';
 import {
   LISTED_SET_MANIFESTS,
   SETS,
