@@ -132,6 +132,19 @@ describe('the stored plays per month', () => {
   });
 });
 
+describe('the badges only counted', () => {
+  const counted = (unlisted: unknown): string | null =>
+    problem(() => checkPlayerBadges({ removed: [], added: [], unlisted }, 'badges'));
+
+  it('are a whole number from 1 up to the limit of the counts, and a change by themselves', () => {
+    expect(counted(1)).toBeNull();
+    expect(counted(999_999_999)).toBeNull();
+    for (const wrong of [0, -1, 1.5, 1_000_000_000, '3', null, undefined]) {
+      expect(counted(wrong), String(wrong)).not.toBeNull();
+    }
+  });
+});
+
 describe('the badges a clip shows', () => {
   it("are the website's when nothing was changed", () => {
     expect(shownBadges(undefined, WEBSITE, 3)).toEqual({
@@ -157,6 +170,15 @@ describe('the badges a clip shows', () => {
     expect(
       shownBadges({ removed: WEBSITE.map((b) => b.imageUrl), added: [] }, WEBSITE, 1).total,
     ).toBe(0);
+  });
+
+  it('count those in no list', () => {
+    const badges = { removed: [], added: [{ id: 'mine', picture: FILE, label: '' }] };
+    expect(shownBadges({ ...badges, unlisted: 12 }, [], 0)).toMatchObject({ total: 13 });
+    expect(shownBadges({ removed: [], added: [], unlisted: 20 }, [], 0)).toEqual({
+      list: [],
+      total: 20,
+    });
   });
 
   it('ignore an address the website does not list now', () => {

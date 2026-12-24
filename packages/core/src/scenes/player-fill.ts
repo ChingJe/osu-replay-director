@@ -70,14 +70,14 @@ function monthsOf(user: Readonly<OsuUser>): PlayerMonthly {
 }
 
 function badgesOf(found: Readonly<FoundPlayer>): PlayerBadges {
-  return {
-    removed: [],
-    added: found.badges.slice(0, PLAYER_LIST_LIMITS.addedBadges).map((badge, index) => ({
-      id: `filled-${index + 1}`,
-      picture: badge.picture,
-      label: cut(badge.description, PLAYER_LIST_LIMITS.badgeLabel),
-    })),
-  };
+  const added = found.badges.slice(0, PLAYER_LIST_LIMITS.addedBadges).map((badge, index) => ({
+    id: `filled-${index + 1}`,
+    picture: badge.picture,
+    label: cut(badge.description, PLAYER_LIST_LIMITS.badgeLabel),
+  }));
+  const { max } = PLAYER_LIST_LIMITS.count;
+  const unlisted = whole(found.user.badges - added.length, { min: 1, max });
+  return { removed: [], added, ...(unlisted === null ? {} : { unlisted }) };
 }
 
 /**
@@ -110,7 +110,7 @@ export function filledPlayer(found: Readonly<FoundPlayer>): PlayerOverrides {
     if (value !== null) values[field as keyof typeof numbers] = value;
   }
   const badges = badgesOf(found);
-  if (badges.added.length > 0) values.badges = badges;
+  if (badges.added.length > 0 || badges.unlisted !== undefined) values.badges = badges;
   const monthly = monthsOf(user);
   if (Object.keys(monthly).length > 0) values.monthly = monthly;
   return values;

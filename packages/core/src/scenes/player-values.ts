@@ -172,7 +172,8 @@ export function typedWebsiteValues(
   if (numbers.some((field) => typeof player[field] === 'number')) return true;
   if (typeof player.country === 'string') return true;
   if (player.cover !== undefined && player.cover.asset !== null) return true;
-  if (player.badges !== undefined && player.badges.added.length > 0) return true;
+  const { added = [], unlisted = 0 } = player.badges ?? {};
+  if (added.length > 0 || unlisted > 0) return true;
   return player.monthly !== undefined && Object.keys(player.monthly).length > 0;
 }
 

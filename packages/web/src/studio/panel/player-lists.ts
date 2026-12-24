@@ -128,9 +128,13 @@ export function badgesControl(
   ctx: PanelContext,
   those: readonly StyledClip[],
 ): { control: HTMLElement; below: HTMLElement | null } {
-  const lists = those.map((clip) => shownOf(ctx, clip)?.badges?.list ?? []);
-  const mixed = lists.some((list) => JSON.stringify(list) !== JSON.stringify(lists[0]));
-  const first = lists[0] ?? [];
+  const shown = those.map((clip) => {
+    const badges = shownOf(ctx, clip)?.badges;
+    return { list: badges?.list ?? [], total: badges?.total ?? 0 };
+  });
+  // Clips can list the same pictures and still write other numbers.
+  const mixed = shown.some((badges) => JSON.stringify(badges) !== JSON.stringify(shown[0]));
+  const first = shown[0]?.list ?? [];
   const label = mixed
     ? 'Mixed'
     : first.length === 0

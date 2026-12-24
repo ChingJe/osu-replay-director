@@ -206,6 +206,41 @@ describe('editing the marked lists', () => {
     expect(shown(player).badges!.total).toBe(0);
   });
 
+  const counted = (player: PlayerOverrides): EditTimeline =>
+    ok(clips(), { op: 'fillPlayer', clips: ['one', 'two'], player }).timeline;
+
+  it('counts one badge less when the file of one is taken out, none when it was the last', () => {
+    const other = { ...ADDED, id: 'b', picture: { ...FILE, sha256: 'e'.repeat(64) } };
+    let tl = counted({
+      ownBadgesOnly: true,
+      badges: { removed: [], added: [ADDED, other], unlisted: 12 },
+    });
+    for (const [sha256, total] of [
+      [PICTURE, 13],
+      [other.picture.sha256, 0],
+    ] as const) {
+      const removal = removeAssetUses(tl, sha256, BUILTIN_STYLES);
+      if (!removal.ok) throw new Error(removal.reason);
+      tl = removal.timeline;
+      expect(shown(playerOf(tl, 'one')).badges!.total).toBe(total);
+    }
+    expect(playerOf(tl, 'one')).toEqual({ ownBadgesOnly: true });
+  });
+
+  it('keeps the badges only counted when another file of the clip is taken out', () => {
+    const tl = counted({
+      ownBadgesOnly: true,
+      avatar: { asset: FILE, frame: { x: 0, y: 0, scale: 1 } },
+      badges: { removed: [], added: [], unlisted: 20 },
+    });
+    const removal = removeAssetUses(tl, PICTURE, BUILTIN_STYLES);
+    if (!removal.ok) throw new Error(removal.reason);
+    expect(playerOf(removal.timeline, 'one')).toEqual({
+      ownBadgesOnly: true,
+      badges: { removed: [], added: [], unlisted: 20 },
+    });
+  });
+
   it('copies the marks to both halves of a split', () => {
     const split = ok(filled(), { op: 'split', clips: ['one'], at: 10_000, alone: true }).timeline;
     const halves = split.video[1]!.clips.filter((clip) => clip.start < 12_000) as SceneClip[];

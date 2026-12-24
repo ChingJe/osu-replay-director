@@ -38,6 +38,8 @@ export interface PlayerBadges {
   /** The pictures (addresses) of the website's badges that are left off. */
   removed: string[];
   added: AddedBadge[];
+  /** Badges the player has that are in neither list: they are only counted. */
+  unlisted?: number;
 }
 
 /** The plays per month a clip typed, by month (`YYYY-MM`). */
@@ -69,7 +71,7 @@ function checkAddedBadge(value: unknown, path: string): void {
  * changes nothing (an empty set is not stored).
  */
 export function checkPlayerBadges(value: unknown, path: string): void {
-  const fields: Fields = object(value, path, ['removed', 'added']);
+  const fields: Fields = object(value, path, ['removed', 'added'], ['unlisted']);
   const removed = list(fields.removed, `${path}.removed`, PLAYER_LIST_LIMITS.removedBadges);
   const seen = new Set<string>();
   removed.forEach((address, index) => {
@@ -85,7 +87,12 @@ export function checkPlayerBadges(value: unknown, path: string): void {
     if (ids.has(id)) fail(`${path}.added[${index}].id`, 'different from the others');
     ids.add(id);
   });
-  if (removed.length === 0 && added.length === 0) fail(path, 'left out when it changes nothing');
+  const counted = Object.hasOwn(fields, 'unlisted');
+  const { max } = PLAYER_LIST_LIMITS.count;
+  if (counted) integer(fields.unlisted, `${path}.unlisted`, 1, max);
+  if (removed.length === 0 && added.length === 0 && !counted) {
+    fail(path, 'left out when it changes nothing');
+  }
 }
 
 /**
@@ -137,7 +144,8 @@ export interface ShownBadge {
 /**
  * The badges a clip shows: the website's (`website`, in its order) without those left off, then
  * the added ones. `total` is how many badges the player has in all (the website's count, which
- * may be more than it lists), less the listed ones that are left off, plus the added ones.
+ * may be more than it lists), less the listed ones that are left off, plus the added ones and
+ * those only counted.
  */
 export function shownBadges(
   badges: Readonly<PlayerBadges> | undefined,
@@ -153,7 +161,7 @@ export function shownBadges(
   }
   return {
     list: shown,
-    total: Math.max(0, websiteTotal - left) + (badges?.added.length ?? 0),
+    total: Math.max(0, websiteTotal - left) + (badges?.added.length ?? 0) + (badges?.unlisted ?? 0),
   };
 }
 

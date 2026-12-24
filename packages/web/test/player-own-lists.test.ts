@@ -175,6 +175,42 @@ describe('editing marked lists', () => {
     draw(2);
     expect(badgesShown()).toBe('Mixed');
   });
+
+  it('is Mixed when the same pictures stand for another number of badges', () => {
+    const counted = (unlisted: number): PlayerOverrides => ({
+      ownBadgesOnly: true,
+      badges: { removed: [], added: [], unlisted },
+    });
+    const { draw } = studio(counted(20), counted(5));
+    draw(2);
+    expect(badgesShown()).toBe('Mixed');
+  });
+
+  it('keeps the badges only counted while one is left to take away, and no longer', () => {
+    const other = { ...ADDED, id: 'b' };
+    const { draw, player } = studio({
+      ownBadgesOnly: true,
+      badges: { removed: [], added: [ADDED, other], unlisted: 12 },
+    });
+    draw(1);
+    one('[data-studio="player-badge-remove"]').click();
+    expect(player(0)!.badges).toEqual({ removed: [], added: [other], unlisted: 12 });
+    draw(1);
+    one('[data-studio="player-badge-remove"]').click();
+    expect(player(0)).toEqual({ ownBadgesOnly: true });
+  });
+
+  it('keeps the badges only counted when one is added', async () => {
+    rememberAsset({ ...FILE, bytes: 1, lastUsedMs: 0, durationMs: null });
+    const { draw, player } = studio({
+      ownBadgesOnly: true,
+      badges: { removed: [], added: [], unlisted: 20 },
+    });
+    draw(1, website(), { pick: async () => PICTURE });
+    one('[data-studio="player-badge-add"]').click();
+    await vi.waitFor(() => expect(player(0)!.badges!.added).toHaveLength(1));
+    expect(player(0)!.badges!.unlisted).toBe(20);
+  });
 });
 
 describe('website data that comes after the list was opened', () => {
