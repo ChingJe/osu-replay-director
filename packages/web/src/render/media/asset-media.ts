@@ -14,7 +14,7 @@
  * (a moment later), while an export first waits for the frames of the times it draws
  * (`prepare`), which are kept whatever the budget until the next frame's, so that every frame of
  * a video is exact. A frame that cannot be decoded makes its picture failed: the player stops
- * asking for it, an export fails naming the file.
+ * asking for it, an export fails naming the file, or goes on without a picture of the website's.
  */
 
 import { ImageSource, Texture } from 'pixi.js';
