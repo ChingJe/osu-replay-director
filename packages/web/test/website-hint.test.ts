@@ -112,6 +112,15 @@ describe.each(SECTIONS)('the line of the %s section', (section) => {
     // Had before the credentials were removed: the picture draws it.
     expect(hint(playOf('notConfigured', fresh))).toBeNull();
   });
+
+  it.each([null, 'notConfigured', 'unreachable'] as const)(
+    'is not there, nor the mark, where expired data had before the credentials went is drawn (%s)',
+    (reason) => {
+      const play = playOf('notConfigured', expired(reason));
+      expect(hint(play)).toBeNull();
+      expect(websiteBadge(NEEDS[section], play, NOW)).toBeNull();
+    },
+  );
 });
 
 describe('a section that draws nothing of the website', () => {

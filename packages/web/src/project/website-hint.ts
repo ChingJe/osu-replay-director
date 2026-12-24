@@ -62,7 +62,8 @@ function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null
   const parts = partsOf(needs, play);
   if (parts.length === 0) return null;
   if (!isApiUsable(state)) {
-    const had = parts.every((part) => part?.state === 'fresh' || part?.state === 'none');
+    // Expired data in hand is drawn all the same.
+    const had = parts.every((part) => part !== null && part.state !== 'missing');
     return had ? null : { why: state as MissingReason, since: null };
   }
   // A part not asked for because the API was not set up then is being asked for again; one that
