@@ -3,7 +3,7 @@
  * afterwards, which is added to what is kept.
  */
 
-import { MAX_PICTURES_PER_REQUEST } from '@ord/core';
+import { MAX_PICTURES_PER_REQUEST, readKeptWebsite } from '@ord/core';
 import type { KeptWebsite } from '@ord/core';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
@@ -177,6 +177,11 @@ export class WebsiteKeep {
     if (website === null || questions === null) return;
     const kept = await this.pictured(this.collect(website, questions, 'any'));
     if (!(await mayApply(work, WHAT, toast)) || this.on) return;
+    // What cannot be read back is not stored.
+    if (readKeptWebsite(kept) === null) {
+      toast('The website data could not be kept.', 'warning');
+      return;
+    }
     state.commit({ website: kept }, 'Keep website data');
   }
 
@@ -211,6 +216,13 @@ export class WebsiteKeep {
     if (!(await mayApply(work, WHAT, toast))) return;
     // Given up, or another one than was asked about: these answers are not put into it.
     if (!isGrownFrom(before, state.committed.website)) return;
+    if (readKeptWebsite(updated) === null) {
+      toast(
+        'The website data was not updated: The osu! website gave an unexpected answer.',
+        'warning',
+      );
+      return;
+    }
     state.commit({ website: updated }, 'Update website data');
     toast('Website data updated.', 'success');
   }
@@ -244,6 +256,10 @@ export class WebsiteKeep {
       // Updated or undone meanwhile: what is new is told of the data kept then.
       if (state.committed.website === kept) {
         const added = newSince(kept, grown);
+        if (readKeptWebsite(added) === null) {
+          console.warn('What the website told since cannot be read back and is not kept.');
+          return;
+        }
         this.addToSteps(added);
         const copied = keptPictures(state.committed.website!);
         for (const url of drawn) if (!copied.has(url)) this.uncopied.add(url);

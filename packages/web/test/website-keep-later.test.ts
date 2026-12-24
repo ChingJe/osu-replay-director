@@ -204,3 +204,44 @@ describe('a picture the play had only after Keep', () => {
     expect(copied).toHaveLength(1);
   });
 });
+
+describe('data that could not be read back', () => {
+  const tooMuch = (channel: string) => (name: string, value: { pp: number }) => {
+    if (name === channel) value.pp = -1;
+  };
+
+  it('is not kept, and the user is told', async () => {
+    spoil = tooMuch('osuApi.user');
+    const opened = await openStudio(toast);
+    opened.keeper.setKeep(true);
+    await idle(opened);
+    expect(opened.state.committed.website).toBeUndefined();
+    expect(toast).toHaveBeenCalledWith('The website data could not be kept.', 'warning');
+  });
+
+  it('leaves what is kept as it was at Update', async () => {
+    const opened = await kept();
+    const before = opened.state.committed.website;
+    spoil = tooMuch('osuApi.user');
+    opened.keeper.update();
+    await idle(opened);
+    expect(opened.state.committed.website).toBe(before);
+    expect(toast).toHaveBeenCalledWith(
+      'The website data was not updated: The osu! website gave an unexpected answer.',
+      'warning',
+    );
+  });
+
+  it('is not added to what is kept', async () => {
+    const opened = await kept();
+    spoil = (channel, value: { scores: { pp: number }[] }) => {
+      if (channel === 'osuApi.leaderboard') value.scores[0]!.pp = -1;
+    };
+    await opened.feed.ensure(inUse(HD));
+    await quietFor(200);
+    expect(modsKept(opened)).toEqual(['']);
+    expect(console.warn).toHaveBeenCalledWith(
+      'What the website told since cannot be read back and is not kept.',
+    );
+  });
+});
