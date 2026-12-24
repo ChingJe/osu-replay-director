@@ -2,8 +2,8 @@
 // no osu! API set up: the empty list, the list of what the API cache holds, the search, filling a
 // card (values and pictures, no request sent, one undo), the thumbnail, and that neither the list
 // nor the rows overflow the narrowest inspector. On a replay whose own player has badges and months
-// on a made-up website: a player who has none leaves the card none, and one press reaches what is
-// under the open list.
+// on a made-up website: a player who has none leaves the card none, and the list stays open under
+// presses elsewhere until something else is selected or the studio is left.
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -365,18 +365,33 @@ describe('filling in over a replay whose own player has badges and months', () =
     expect(launched.consoleErrors).toEqual([]);
   });
 
-  it('takes one press on a button under the open list, and gives a field pressed the focus', async () => {
+  it('stays open under presses elsewhere, until a selection or the studio is left', async () => {
     await page.click(button);
     await page.waitForSelector(row);
     await page.click(`${inspector} [data-studio="player-reset-name"]`);
     await untilValue(playerOfCard, (value) => !('name' in (value as object)));
-    await page.waitForSelector(list, { state: 'detached' });
-    await page.click(button);
-    await page.waitForSelector(row);
+    expect(await page.locator(list).count()).toBe(1);
     await page.click(`${inspector} [data-field="player-level"]`);
-    await page.waitForSelector(list, { state: 'detached' });
     expect(await page.evaluate(() => document.activeElement?.getAttribute('data-field'))).toBe(
       'player-level',
     );
+    expect(await page.locator(list).count()).toBe(1);
+
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await page.waitForSelector(list, { state: 'detached' });
+    await showPlayerCard();
+    await page.waitForSelector(button);
+    expect(await page.locator(list).count()).toBe(0);
+
+    await page.click(button);
+    await page.waitForSelector(row);
+    // Out of the search field, where E is a letter.
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await page.waitForSelector(list, { state: 'detached' });
+    expect(await page.getAttribute(button, 'aria-expanded')).toBe('false');
   });
 });
