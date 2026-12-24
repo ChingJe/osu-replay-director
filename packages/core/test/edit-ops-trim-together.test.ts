@@ -485,20 +485,18 @@ describe('where a trim of several clips stops', () => {
     expect(span(result.timeline, 'b')).toEqual([0, 1513]);
   });
 
-  it('counts the pushes when a clip it pushes meets a neighbour', () => {
-    // b is pushed by a and grows: it closes on the free clip after it twice as fast.
-    const base = lines({
-      a: [
-        ['a', 0, 1000],
-        ['b', 1000, 2000],
-        ['free', 3000, 4000],
-      ],
+  it('stops just before a neighbour that a clip comes at twice as fast', () => {
+    // The sound of b moves with it and grows, towards a clip that stays.
+    const base = timeline({
+      video: [videoTrack('cam', [element('a', 'text', 0, 1000), element('b', 'text', 1000, 1000)])],
+      audio: [audioTrack('voice', [media('pb', 1000, 1000), media('wall', 3010, 1000)])],
+      links: [{ id: 'link-b', clips: ['b', 'pb'], fadesLinked: true }],
     });
     const result = trimmed(base, ['a', 'b'], 'end', 9000);
-    expect(span(result.timeline, 'a')).toEqual([0, 2000]);
-    expect(span(result.timeline, 'b')).toEqual([2000, 4000]);
-    expect(span(result.timeline, 'free')).toEqual([4000, 5000]);
-    expect(result.stopped).toBeDefined();
+    expect(span(result.timeline, 'pb')).toEqual([1500, 3000]);
+    expect(span(result.timeline, 'b')).toEqual([1500, 3000]);
+    expect(span(result.timeline, 'wall')).toEqual([3010, 4010]);
+    expect(result.stopped).toContain('would run into');
   });
 
   it('stops where the video ends', () => {

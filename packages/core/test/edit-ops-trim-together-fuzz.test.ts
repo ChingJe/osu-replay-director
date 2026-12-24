@@ -99,6 +99,9 @@ describe('random selections, links and touching clips', () => {
       if (!result.ok) {
         seen.refused++;
         expect(result.reason, `seed ${seed}`).toMatch(REFUSALS);
+        // No shorter length would have done: the shortest there is is refused too.
+        const to = old + Math.sign(asked) * FRAME;
+        expect(applyEdit(line, { ...edit, to }, CTX).ok, `seed ${seed}`).toBe(false);
         continue;
       }
       seen.done++;
