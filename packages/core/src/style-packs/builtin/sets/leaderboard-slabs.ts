@@ -73,14 +73,16 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
   const modBadge: ModBadgeLook = {
     fill: 'theme.text',
     text: (spec) =>
-      text({
-        ...spec,
-        align: 'center',
-        size: mods.size,
-        weight: 900,
-        colour: onMods,
-        shrink: 'both',
-      }),
+      onChip(
+        text({
+          ...spec,
+          align: 'center',
+          size: mods.size,
+          weight: 900,
+          colour: onMods,
+          shrink: 'both',
+        }),
+      ),
   };
   return rowContent(tokens, [
     {
@@ -114,17 +116,19 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
             fill: rank.fill,
             stroke: { width: rank.ring, colour: `item.live ? ${onAccent} : theme.text` },
           },
-          text({
-            id: 'rank',
-            text: '{item.rank.text}',
-            x: rank.side / 2,
-            y: rank.side / 2,
-            align: 'center',
-            size: rank.size,
-            weight: 900,
-            colour: 'var(--rank)',
-            maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
-          }),
+          onChip(
+            text({
+              id: 'rank',
+              text: '{item.rank.text}',
+              x: rank.side / 2,
+              y: rank.side / 2,
+              align: 'center',
+              size: rank.size,
+              weight: 900,
+              colour: 'var(--rank)',
+              maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
+            }),
+          ),
         ],
       },
       endingPair('name-line', [
@@ -233,21 +237,23 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
             fill: 'theme.text',
             lean: mods.lean,
           }),
-          text({
-            id: 'mods-text',
-            // A long combination is shrunk evenly to the plate, then cut with an ellipsis.
-            text: '{item.mods}',
-            x: mods.width / 2,
-            y: mods.height / 2 + 0.5,
-            align: 'center',
-            size: mods.size,
-            weight: 900,
-            colour: onMods,
-            maxWidth: mods.width - 2 * mods.lean,
-            shrink: 'x',
-            minShrink: MODS_TEXT_FLOOR,
-            overflow: 'ellipsis',
-          }),
+          onChip(
+            text({
+              id: 'mods-text',
+              // A long combination is shrunk evenly to the plate, then cut with an ellipsis.
+              text: '{item.mods}',
+              x: mods.width / 2,
+              y: mods.height / 2 + 0.5,
+              align: 'center',
+              size: mods.size,
+              weight: 900,
+              colour: onMods,
+              maxWidth: mods.width - 2 * mods.lean,
+              shrink: 'x',
+              minShrink: MODS_TEXT_FLOOR,
+              overflow: 'ellipsis',
+            }),
+          ),
         ],
       },
       ...modLines({
@@ -303,7 +309,8 @@ export function leaderboardSlabs(tokens: SetTokens, shape: LeaderboardSlabs): St
       rank: readableOn(shape.rank.fill, 'theme.text', { stays: 'theme.edited.text' }),
     },
     root: setBoardRoot([
-      ...boardRows([onChip(content(tokens, shape))], {
+      // The play's row is filled with the accent.
+      ...boardRows([onChip(content(tokens, shape), 'item.live')], {
         left: row.left,
         height: row.height,
         x: shape.rank.x,

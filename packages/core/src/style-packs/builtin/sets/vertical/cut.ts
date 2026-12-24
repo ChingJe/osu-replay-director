@@ -12,6 +12,7 @@ import {
 } from '../../cut-draw.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalCut } from '../variant-token-types.ts';
+import { WHILE_FLASHING } from '../counters.ts';
 import { counterNumber, counterSecond } from './counters.ts';
 import type { VerticalCounter, VerticalDrawing } from './drawing.ts';
 import { fittedRow } from './geometry.ts';
@@ -271,7 +272,8 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
     digits: 'end',
   });
   // The combo's plate flashes in the colour of a break.
-  const flashing = (node: StyleNode): StyleNode => (spec.side === 'left' ? onChip(node) : node);
+  const flashing = (node: StyleNode): StyleNode =>
+    spec.side === 'left' ? onChip(node, WHILE_FLASHING) : node;
   const second = counterSecond(tokens, spec, { y: height - 15, size: 34, labelSize: 28 });
   const footTop = height - FOOT;
   const foot = cutPoints(width, height, cut, corners, CUT_INSET).filter(

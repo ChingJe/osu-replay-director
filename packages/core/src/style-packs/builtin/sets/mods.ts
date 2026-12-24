@@ -333,7 +333,10 @@ function badgeLook(tokens: SetTokens, height: number): ModBadgeLook {
   if (shape.kind === 'cut') {
     return {
       plate: ({ id, width }) => cutPlate(id, { width, height, cut: shape.cut, fill: shape.fill }),
-      text: (spec) => onChip(modsText(tokens, { ...spec, align: 'center', shrink: 'both' })),
+      text: (spec) => {
+        const written = modsText(tokens, { ...spec, align: 'center', shrink: 'both' });
+        return shape.fill === 'theme.surface' ? written : onChip(written);
+      },
     };
   }
   if (shape.kind === 'plate') {

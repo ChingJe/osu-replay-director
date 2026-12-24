@@ -3,7 +3,7 @@ import type { StyleNode } from '../../../types.ts';
 import { inkMuted, inkText, plateInk, platePalette } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalBlocks } from '../variant-token-types.ts';
-import { BREAK_FLASH } from '../counters.ts';
+import { BREAK_FLASH, WHILE_FLASHING } from '../counters.ts';
 import { counterNumber, counterSecond } from './counters.ts';
 import type { VerticalCounter, VerticalDrawing } from './drawing.ts';
 import { fittedRow } from './geometry.ts';
@@ -334,7 +334,7 @@ function combo(tokens: SetTokens, spec: VerticalCounter): StyleNode[] {
           gap: 4,
           align: 'center',
           keeps: '45%',
-          children: [onChip(value), onChip(unit)],
+          children: [onChip(value, WHILE_FLASHING), onChip(unit, WHILE_FLASHING)],
         }),
       ],
     },
@@ -541,7 +541,7 @@ function keys(tokens: SetTokens): StyleNode[] {
         height: 'var(--keyHeight)',
         fill: `${HELD} ? ${QUIET_PLATE} : ${SURFACE}`,
       },
-      ...keyName(tokens, { colour: LIGHT }).map((node) => onChip(node)),
+      ...keyName(tokens, { colour: LIGHT }).map((node) => onChip(node, HELD)),
     ]),
   ];
 }

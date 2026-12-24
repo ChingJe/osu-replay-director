@@ -206,6 +206,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
               fill: 'item.live ? theme.text : theme.surface',
             },
           ];
+  // Blocks have a block of their own colour where the rank stands.
+  const onRankBlock = (node: StyleNode): StyleNode =>
+    shape.kind === 'plain' || shape.kind === 'cut' ? node : onChip(node);
   const modBadge: ModBadgeLook = {
     fill: platePalette(tokens).raised,
     text: (spec) =>
@@ -223,17 +226,19 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
   return rowContent(tokens, [
     ...plates,
     dimmedPart([
-      cell(tokens, {
-        id: 'rank',
-        text: '{item.rank.text}',
-        x: rank.x,
-        y: 'var(--rankY)',
-        align: 'center',
-        size: rank.size,
-        weight: 800,
-        colour: plain ? 'theme.muted' : plateInkOf('rank'),
-        maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
-      }),
+      onRankBlock(
+        cell(tokens, {
+          id: 'rank',
+          text: '{item.rank.text}',
+          x: rank.x,
+          y: 'var(--rankY)',
+          align: 'center',
+          size: rank.size,
+          weight: 800,
+          colour: plain ? 'theme.muted' : plateInkOf('rank'),
+          maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
+        }),
+      ),
       pictureNodes(tokens, shape),
       // On the picture's corner the grade ends at its right edge and is squeezed to the picture's
       // width, so that the widest one stays on the picture; without pictures it sits under the
@@ -253,14 +258,16 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         }),
         'item.avatar == null',
       ),
-      gradeCell(tokens, {
-        id: 'grade-bare',
-        visible: 'not var(--avatars)',
-        x: shape.grade.without.x,
-        y: shape.grade.without.y,
-        align: 'center',
-        maxWidth: shape.grade.without.maxWidth,
-      }),
+      onRankBlock(
+        gradeCell(tokens, {
+          id: 'grade-bare',
+          visible: 'not var(--avatars)',
+          x: shape.grade.without.x,
+          y: shape.grade.without.y,
+          align: 'center',
+          maxWidth: shape.grade.without.maxWidth,
+        }),
+      ),
       endingPair('name-line', [
         cell(tokens, {
           id: 'name',
@@ -445,8 +452,10 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
                 } satisfies StyleNode,
               ]
             : []),
-          // On blocks and cut plates every text of a row stands on one.
-          shape.kind === 'plain' ? content(tokens, shape) : onChip(content(tokens, shape)),
+          // On blocks and cut plates the play's row is filled with another colour.
+          shape.kind === 'plain'
+            ? content(tokens, shape)
+            : onChip(content(tokens, shape), 'item.live'),
         ],
         {
           left: row.left,

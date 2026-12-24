@@ -31,11 +31,22 @@ const WHITE = { kind: 'colour', r: 255, g: 255, b: 255, a: 1 } as const;
 const rgbOf = (hex: string): Rgb =>
   [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as unknown as Rgb;
 
-/** The contrast with the surface from which a colour is told apart from it (WCAG 2). */
+/**
+ * The contrast with the surface from which a colour is told apart from it (WCAG 2): from `APART` a
+ * text on it may not be ringed, from `OTHER` it may be left alone.
+ */
 const APART = 1.25;
+const OTHER = 1.1;
 
-/** A shape as solid as this is something a text stands on, not a shade over the picture. */
+/** A state in which texts pass over one another, so that what is under one says nothing. */
+const MOVING = /entering|follow-swap|follow-scrolled/;
+
+/**
+ * A shape as solid as `SOLID` is something a text stands on, not a shade over the picture. A mark is
+ * allowed on a plate the picture shows through more, down to `SEEN`.
+ */
 const SOLID = 0.8;
+const SEEN = 0.5;
 
 /** How much of `shape` shows under `text`: what fades along with the text counts whole. */
 const shown = (shape: Painted, text: Painted): number => Math.min(1, shape.opacity / text.opacity);
@@ -68,6 +79,7 @@ function chipUnder(
   shapes: readonly Painted[],
   painted: Painted,
   theme: Readonly<ComponentTheme>,
+  { solid, contrasting }: { readonly solid: number; readonly contrasting: number },
 ): string | null {
   const points = seenPoints(painted);
   for (let at = shapes.length - 1; at >= 0; at--) {
@@ -76,7 +88,7 @@ function chipUnder(
     const fill = node.fill;
     if (fill === null || fill === undefined) continue;
     const colours = fill.kind === 'colour' ? [fill] : fill.stops.map((stop) => stop.colour);
-    if (Math.max(...colours.map((colour) => colour.a)) * shown(shape, painted) < SOLID) continue;
+    if (Math.max(...colours.map((colour) => colour.a)) * shown(shape, painted) < solid) continue;
     if (points.filter((point) => covers(shape, point)).length * 2 <= points.length) continue;
     const written = colours.map(
       ({ r, g, b }) =>
@@ -86,7 +98,7 @@ function chipUnder(
     // Visor writes its own surface as a constant in places; a text there counts as on the surface.
     if (written.every((colour) => colour === VISOR_INKS.edge)) return null;
     const apart = colours.some(
-      (colour) => contrast(over(surface, colour, shape.opacity), surface) >= APART,
+      (colour) => contrast(over(surface, colour, shown(shape, painted)), surface) >= contrasting,
     );
     return apart ? written.join(' ') : null;
   }
@@ -104,7 +116,7 @@ function ringed(nodes: readonly FrameNode[], theme: Readonly<ComponentTheme>): s
       continue;
     }
     if (node.text === '' || painted.opacity === 0 || !isOutlined(node)) continue;
-    const under = chipUnder(shapes, painted, theme);
+    const under = chipUnder(shapes, painted, theme, { solid: SOLID, contrasting: APART });
     if (under !== null) found.push(`${node.id ?? node.text} on ${under}`);
   }
   return found;
@@ -113,6 +125,35 @@ function ringed(nodes: readonly FrameNode[], theme: Readonly<ComponentTheme>): s
 /** The theme with a light surface, on which a dark colour of a style's own shows. */
 const lightened = (theme: Readonly<ComponentTheme>): ComponentTheme =>
   withThemeItem(withThemeItem(theme, 'surface', '#f2f2f2'), 'text', '#121212');
+
+/** The texts of a frame that are left alone, each with whether it stands on a chip. */
+function unringed(
+  nodes: readonly FrameNode[],
+  theme: Readonly<ComponentTheme>,
+): [string, boolean][] {
+  const shapes: Painted[] = [];
+  const found: [string, boolean][] = [];
+  const painting = [...paintedOf(nodes)];
+  const ids = new Set(painting.map(({ node }) => node.id));
+  for (const painted of painting) {
+    const { node } = painted;
+    if (node.type !== 'text') {
+      if (node.type !== 'image') shapes.push(painted);
+      continue;
+    }
+    if (node.text === '' || painted.opacity === 0 || isOutlined(node)) continue;
+    // A card's label may stand on the plate of the unseen text that sizes it.
+    if (ids.has(node.id?.replace(/-text$/, '-sizer'))) continue;
+    // The big grade letters are marked whatever they stand on, and the upper of two prints is.
+    if (node.plate !== undefined || node.colour.a === 0 || node.blend === 'multiply') continue;
+    if (node.id?.startsWith('grade-letter')) continue;
+    found.push([
+      node.id ?? node.text,
+      chipUnder(shapes, painted, theme, { solid: SEEN, contrasting: OTHER }) !== null,
+    ]);
+  }
+  return found;
+}
 
 /** The states of a HUD style: the shared ones, and each choice of its switches and lists. */
 function hudStates(manifest: StylePackManifest): PackState[] {
@@ -158,16 +199,28 @@ function* framesOf(
   }
 }
 
-it('rings no text of a built-in style that stands on a colour of its own', () => {
+it('leaves alone just the texts of a built-in style that stand on a colour of their own', () => {
   const themes = new Map(checkedPacks().map(({ manifest, theme }) => [manifest.id, theme]));
   const found = new Set<string>();
+  const bare = new Map<string, string>();
   for (const { manifest } of BUILTIN_PACKS) {
     if (manifest.type === 'thumbnail') continue;
+    const onSome = new Map<string, boolean>();
     for (const themeFor of [(base: Readonly<ComponentTheme>) => base, lightened]) {
-      for (const { frame, theme } of framesOf(manifest, themeFor, themes.get(manifest.id))) {
+      for (const { frame, theme, state } of framesOf(manifest, themeFor, themes.get(manifest.id))) {
         for (const text of ringed(frame, theme)) found.add(`${manifest.id}: ${text}`);
+        if (MOVING.test(state)) continue;
+        for (const [at, [id, chip]] of unringed(frame, theme).entries()) {
+          const key = `${state}|${at}|${id}`;
+          onSome.set(key, (onSome.get(key) ?? false) || chip);
+        }
       }
     }
+    for (const [key, chip] of onSome) {
+      const [state, , id] = key.split('|') as [string, string, string];
+      if (!chip && !bare.has(`${manifest.id}: ${id}`)) bare.set(`${manifest.id}: ${id}`, state);
+    }
   }
+  expect([...bare].map(([text, state]) => `${text} (${state})`)).toEqual([]);
   expect([...found]).toEqual([]);
 }, 240_000);

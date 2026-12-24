@@ -21,6 +21,7 @@ import {
 import type { DrawnTrack } from './combo-track-values.ts';
 import {
   BREAK_FLASH,
+  WHILE_FLASHING,
   breakKeyframes,
   burstFrame,
   burstKeyframes,
@@ -149,8 +150,8 @@ export function comboTrackSet(tokens: SetTokens, shape: ComboTrackShape): StyleP
         ...(burst === null ? {} : burstKeyframes(burst)),
       },
       root: [
-        // A plate that flashes in the colour of a break is a chip.
-        ((known: StyleNode) => (breakFlash === 'plate' ? onChip(known) : known))({
+        // A plate that flashes in the colour of a break is a chip while it does.
+        ((known: StyleNode) => (breakFlash === 'plate' ? onChip(known, WHILE_FLASHING) : known))({
           type: 'group',
           id: 'known',
           visible: READY,

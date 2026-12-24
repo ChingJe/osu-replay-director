@@ -72,33 +72,36 @@ export function paperRow(
         'theme.surface',
       ),
       blocks,
-      // The trail's blocks pass under the speed.
-      onChip({
-        type: 'group',
-        id: `speed-${index}`,
-        visible: 'var(--bpm)',
-        x: fromLeft(paperSpeedEnd(shape) - speed.inset - speed.width - off),
-        y: speed.y,
-        width: speed.width,
-        layout: { direction: 'row', gap: speed.gap, align: 'end' },
-        children: [
-          paperNumber(tokens, {
-            id: `speed-${index}-value`,
-            text: `{round(k${index}.bpm / var(--divisor))}`,
-            y: 0,
-            size: speed.size,
-            tabular: true,
-          }),
-          paperLabel(tokens, speed.unitSize, {
-            id: `speed-${index}-unit`,
-            text: tokens.units.bpm,
-            y: speed.unitY,
-            colour: secondInk,
-            maxWidth: speed.unitRoom,
-            shrink: 'both',
-          }),
-        ],
-      }),
+      // The trail's blocks pass under the speed while the key is down.
+      onChip(
+        {
+          type: 'group',
+          id: `speed-${index}`,
+          visible: 'var(--bpm)',
+          x: fromLeft(paperSpeedEnd(shape) - speed.inset - speed.width - off),
+          y: speed.y,
+          width: speed.width,
+          layout: { direction: 'row', gap: speed.gap, align: 'end' },
+          children: [
+            paperNumber(tokens, {
+              id: `speed-${index}-value`,
+              text: `{round(k${index}.bpm / var(--divisor))}`,
+              y: 0,
+              size: speed.size,
+              tabular: true,
+            }),
+            paperLabel(tokens, speed.unitSize, {
+              id: `speed-${index}-unit`,
+              text: tokens.units.bpm,
+              y: speed.unitY,
+              colour: secondInk,
+              maxWidth: speed.unitRoom,
+              shrink: 'both',
+            }),
+          ],
+        },
+        held,
+      ),
       plate(
         shape,
         `key-plate-${index}`,

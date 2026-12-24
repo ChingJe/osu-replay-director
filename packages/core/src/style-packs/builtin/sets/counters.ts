@@ -195,8 +195,17 @@ function ppRest(tokens: SetTokens): string {
   return `{var(--fc) and var(--fcNow) != null ? ' / ' + thousands(var(--fcNow)) + '${unit}' : '${unit}'}`;
 }
 
+const BREAK_MS = 600;
+
 /** When a combo break's flash starts and how long it takes to settle back. */
-export const BREAK_FLASH = { on: 'combo.break', duration: '600ms', easing: 'ease-out' } as const;
+export const BREAK_FLASH = {
+  on: 'combo.break',
+  duration: `${BREAK_MS}ms`,
+  easing: 'ease-out',
+} as const;
+
+/** While a plate that flashes is in another colour than the surface. */
+export const WHILE_FLASHING = `since(${BREAK_FLASH.on}) < ${BREAK_MS}`;
 
 /** How a combo break flashes (`break`): the number goes red, or the plate does; both settle back. */
 export function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyframes']> {
@@ -389,9 +398,9 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
   });
 }
 
-/** `nodes` marked where the combo stands on a plate that flashes in the colour of a break. */
+/** `nodes` marked while the combo's plate flashes, where the plate is what flashes. */
 function onFlashingPlate(breakFlash: unknown, nodes: StyleNode[]): StyleNode[] {
-  return breakFlash === 'plate' ? nodes.map((node) => onChip(node)) : nodes;
+  return breakFlash === 'plate' ? nodes.map((node) => onChip(node, WHILE_FLASHING)) : nodes;
 }
 
 /** The pp so far and the pp the play would have as a full combo from here, both gliding. */

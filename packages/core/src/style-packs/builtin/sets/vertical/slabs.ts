@@ -567,7 +567,7 @@ function keys(tokens: SetTokens): StyleNode[] {
           },
         ],
       },
-      ...keyName(tokens, { colour: LIGHT }).map((node) => onChip(node)),
+      ...keyName(tokens, { colour: LIGHT }).map((node) => onChip(node, HELD)),
     ]),
   ];
 }

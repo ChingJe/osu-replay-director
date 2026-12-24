@@ -452,7 +452,7 @@ function keys(tokens: SetTokens, { edge }: VerticalBracket): StyleNode[] {
         ],
       },
       ...keyName(tokens, { colour: 'theme.text', size: 26 })
-        .map((node) => onChip(node))
+        .map((node) => onChip(node, HELD))
         .flatMap((node) => edged(node, edge)),
     ]),
   ];

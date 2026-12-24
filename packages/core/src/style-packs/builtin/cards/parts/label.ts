@@ -155,7 +155,7 @@ export function label(context: PartContext, spec: LabelSpec): StyleNode {
   // Three of the looks fill a plate under the text. The tag of the surface colour is no chip.
   const { kind } = context.tokens.label;
   const plated = kind === 'slanted' || kind === 'square' || kind === 'cut';
-  const ofSurface = spec.scoreTag !== true && spec.fill === 'theme.surfaceSolid';
+  const ofSurface = spec.scoreTag !== true && /^(?:alpha\()?theme\.surfaceSolid\b/u.test(spec.fill);
   return plated && !ofSurface ? onChip(node) : node;
 }
 
