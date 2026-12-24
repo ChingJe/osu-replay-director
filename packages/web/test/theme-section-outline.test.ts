@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES, OUTLINE_GROUPS, THEME_ITEMS, withThemeItem } from '@ord/core';
 import type { ComponentTheme, OutlineGroup, ThemeItemId } from '@ord/core';
-import type { OutlineFacts } from '@ord/core/edit';
+import type { LetterFacts } from '@ord/core/edit';
 import { THEME_FOLD_KEY } from '../src/studio/style/style-fold.ts';
 import type { ThemeEdits } from '../src/ui/theme-edits.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
@@ -22,7 +22,7 @@ const ARC: ComponentTheme = BUILTIN_THEMES.arc;
 const SURFACE = ARC.colours.surface;
 const ALL: ReadonlySet<ThemeItemId> = new Set(THEME_ITEMS.map((item) => item.id as ThemeItemId));
 
-type Edges = OutlineFacts['own'];
+type Edges = LetterFacts['own'];
 const NONE: Edges = { all: null, groups: {} };
 
 /** Every group of `groups` with an edge `share` high of the colour `colour`. */
@@ -36,10 +36,11 @@ const edges = (
 });
 
 /** A style with letters of every group, an edge of its own `own` high, drawn as `drawn` says. */
-const facts = (own = 0, drawn: Edges = NONE): OutlineFacts => ({
+const facts = (own = 0, drawn: Edges = NONE): LetterFacts => ({
   groups: new Set(OUTLINE_GROUPS),
   own: own === 0 ? NONE : edges(own),
   drawn: drawn.groups,
+  shadow: 0,
 });
 
 const set = (theme: ComponentTheme, ...items: [ThemeItemId, unknown][]): ComponentTheme =>
@@ -49,7 +50,7 @@ const wide = (width: number, theme = ARC): ComponentTheme => set(theme, ['textOu
 interface Options {
   readonly open?: boolean;
   readonly used?: ReadonlySet<ThemeItemId>;
-  readonly outlines?: readonly OutlineFacts[];
+  readonly letters?: readonly LetterFacts[];
 }
 
 function build(themes: ComponentTheme[], options: Options = {}) {
@@ -70,7 +71,7 @@ function build(themes: ComponentTheme[], options: Options = {}) {
     themes,
     used: options.used ?? ALL,
     owner: 'clips',
-    outlines: options.outlines ?? themes.map(() => facts()),
+    letters: options.letters ?? themes.map(() => facts()),
     folds: {
       isOpen: (key, fallback) => folded.get(key) ?? fallback,
       setOpen: (key, value) => void folded.set(key, value),
@@ -101,7 +102,7 @@ describe('the Text outline row', () => {
     expect(plain.number('textOutline').getAttribute('aria-label')).toBe('Text outline');
     expect(plain.at('textOutline').className).not.toContain('studio-row--edited');
     expect(plain.back(plain.at('textOutline'))).toBeNull();
-    const own = build([ARC], { outlines: [facts(0.04)] });
+    const own = build([ARC], { letters: [facts(0.04)] });
     expect(own.value('textOutline')).toBe('4');
     expect(own.at('textOutline').getAttribute('data-tip')).toBe(
       'The edge around the letters, as a share of their height',
@@ -109,7 +110,7 @@ describe('the Text outline row', () => {
   });
 
   it('shows a width that was set, with a reset that names what comes back', () => {
-    const { at, value, back, calls } = build([wide(0)], { outlines: [facts(0.04)] });
+    const { at, value, back, calls } = build([wide(0)], { letters: [facts(0.04)] });
     expect(value('textOutline')).toBe('0');
     expect(at('textOutline').className).toContain('studio-row--edited');
     const reset = back(at('textOutline'))!;
@@ -122,7 +123,7 @@ describe('the Text outline row', () => {
     const differ = build([ARC, wide(0.05)]);
     expect(differ.value('textOutline')).toBe('');
     expect(differ.number('textOutline').getAttribute('placeholder')).toBe('Mixed');
-    const same = build([ARC, wide(0.05)], { outlines: [facts(0.05), facts()] });
+    const same = build([ARC, wide(0.05)], { letters: [facts(0.05), facts()] });
     expect(same.value('textOutline')).toBe('5');
     expect(same.at('textOutline').className).toContain('studio-row--edited');
   });
@@ -168,10 +169,10 @@ describe('the Text outline row', () => {
 
 describe('the Outline colour row', () => {
   it('shows the colour of the style’s own edge until a width is set, then the surface', () => {
-    const outlines = [facts(0.04, edges(0.08, '#ffffff'))];
-    expect(build([ARC], { outlines }).hex('textOutlineColour')).toBe('#000000');
-    expect(build([wide(0.08)], { outlines }).hex('textOutlineColour')).toBe(SURFACE);
-    const group = build([wide(0.08)], { open: true, outlines }).swatch('textOutlineColour.accent');
+    const letters = [facts(0.04, edges(0.08, '#ffffff'))];
+    expect(build([ARC], { letters }).hex('textOutlineColour')).toBe('#000000');
+    expect(build([wide(0.08)], { letters }).hex('textOutlineColour')).toBe(SURFACE);
+    const group = build([wide(0.08)], { open: true, letters }).swatch('textOutlineColour.accent');
     expect(group.getAttribute('value')).toBe('#ffffff');
   });
 
@@ -191,8 +192,8 @@ describe('the Outline colour row', () => {
       );
       expect(number('textOutlineColour').disabled).toBe(true);
     }
-    for (const options of [{ outlines: [facts(0.04)] }, {}]) {
-      const theme = 'outlines' in options ? ARC : set(wide(0), ['textOutline.muted', 0.02]);
+    for (const options of [{ letters: [facts(0.04)] }, {}]) {
+      const theme = 'letters' in options ? ARC : set(wide(0), ['textOutline.muted', 0.02]);
       const some = build([theme], options);
       expect(some.number('textOutlineColour').disabled).toBe(false);
     }
@@ -202,18 +203,18 @@ describe('the Outline colour row', () => {
     const dark = set(wide(0.08), ['accent', '#101418']);
     const white = (group: OutlineGroup) => [facts(0, edges(0.08, '#ffffff', [group]))];
     expect(
-      build([dark], { outlines: white('accent') })
+      build([dark], { letters: white('accent') })
         .at('textOutlineColour')
         .getAttribute('data-tip'),
     ).toBe('Accent letters take white');
     expect(
-      build([wide(0.08)], { outlines: white('others') })
+      build([wide(0.08)], { letters: white('others') })
         .at('textOutlineColour')
         .getAttribute('data-tip'),
     ).toBe('some other letters take white');
     const chosen = set(dark, ['textOutlineColour', '#336699']);
     expect(
-      build([chosen], { outlines: white('accent') })
+      build([chosen], { letters: white('accent') })
         .at('textOutlineColour')
         .getAttribute('data-tip'),
     ).toBeNull();

@@ -204,6 +204,12 @@ describe('a failure effect', () => {
     // The edge takes its colour from the surface, which the stamp does not read otherwise.
     await open('surface');
     expect(await previewHash(page, failMiddle), 'the stamp is ringed').not.toBe(afterMiss);
+    const ringed = await previewHash(page, failMiddle);
+    const shadow = `${row('textShadow')} [data-field="theme-textShadow"]`;
+    await page.fill(shadow, '80');
+    await page.press(shadow, 'Enter');
+    await undoNames(page, 'Text shadow of');
+    expect(await previewHash(page, failMiddle), 'the stamp casts a shadow').not.toBe(ringed);
     // The text colour is read by the line under the stamp, which only a play that failed has: the
     // synthetic play does not, so the picture stays, and the value is kept all the same.
     await typeColour(page, 'text', '#ff00aa');

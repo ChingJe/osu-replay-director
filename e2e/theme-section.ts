@@ -12,6 +12,7 @@ export const FOLD = `${INSPECTOR} [data-studio="fold-theme"]`;
 export const HEADING_SWATCH = `${INSPECTOR} [data-studio="theme-swatch"] input`;
 export const HEADING_RESET = `${INSPECTOR} [data-studio="theme-reset"]`;
 export const OUTLINE_FOLD = `${INSPECTOR} [data-studio="fold-textOutline"]`;
+export const SHADOW_FOLD = `${INSPECTOR} [data-studio="fold-textShadow"]`;
 
 /** The row of the item `item` (`text`, `fonts.numbers`…) of the open section. */
 export const row = (item: string): string => `${INSPECTOR} [data-prop="theme:${item}"]`;
@@ -31,6 +32,10 @@ export const setThemeOpen = (page: Page, open: boolean): Promise<void> => setOpe
 /** The groups of letters under `Text outline` of the open section. */
 export const setOutlineOpen = (page: Page, open: boolean): Promise<void> =>
   setOpen(page, OUTLINE_FOLD, open);
+
+/** The rows behind `Text shadow` of the open section. */
+export const setShadowOpen = (page: Page, open: boolean): Promise<void> =>
+  setOpen(page, SHADOW_FOLD, open);
 
 /** Types `colour` into the text field of the colour row `item` and commits it. */
 export async function typeColour(page: Page, item: string, colour: string): Promise<void> {

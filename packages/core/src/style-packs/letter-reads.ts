@@ -1,6 +1,7 @@
 /**
- * What the outline rows of the Inspector know of a style: the groups its letters fall into, read
- * from the pack (see `run/theme-outline.ts`), and the edges it is drawn with, from its frames.
+ * What the outline and shadow rows of the Inspector know of a style: the groups its letters fall
+ * into, read from the pack (see `run/theme-outline.ts`), and the edges and shadows it is drawn
+ * with, from its frames.
  */
 
 import type { OptionValues } from '../styles/option-schema.ts';
@@ -10,8 +11,8 @@ import type { ComponentTheme, OutlineGroup } from '../theme/theme.ts';
 import type { ParamValue } from './evaluate.ts';
 import { ExpressionError, parseExpression } from './expression.ts';
 import type { Expr } from './expression.ts';
-import { drawnTexts } from './outline-frames.ts';
-import type { DrawnText } from './outline-frames.ts';
+import { drawnTexts } from './letter-frames.ts';
+import type { DrawnText } from './letter-frames.ts';
 import type { Colour } from './run/values.ts';
 import { manifestOf, matchParts, matched, paramEvaluator, picked } from './theme-reads.ts';
 import type { StyleNode, StylePackManifest } from './types.ts';
@@ -30,7 +31,7 @@ export interface Edges {
   readonly groups: Readonly<Partial<Record<OutlineGroup, Edge>>>;
 }
 
-export interface OutlineFacts {
+export interface LetterFacts {
   /** The groups some letters of the style fall into. */
   readonly groups: ReadonlySet<OutlineGroup>;
   /** The edges the style draws itself. */
@@ -40,11 +41,21 @@ export interface OutlineFacts {
    * style's left out; none while the theme sets no width.
    */
   readonly drawn: Edges['groups'];
+  /**
+   * The strength, 0–1 in whole hundredths, of the shadow the style draws itself under the largest
+   * letters that have one; 0 where none has.
+   */
+  readonly shadow: number;
 }
 
 const NO_EDGES: Edges = { all: null, groups: {} };
 
-export const NO_OUTLINE_FACTS: OutlineFacts = { groups: new Set(), own: NO_EDGES, drawn: {} };
+export const NO_LETTER_FACTS: LetterFacts = {
+  groups: new Set(),
+  own: NO_EDGES,
+  drawn: {},
+  shadow: 0,
+};
 
 const WIDEST_SHARE = 12;
 
@@ -78,8 +89,23 @@ function edgesOf(texts: readonly DrawnText[]): Edges {
   return { all: widest(texts), groups };
 }
 
-/** `theme` without what it sets of the outline: what a style draws itself. */
-function withoutOutline(theme: Readonly<ComponentTheme>): ComponentTheme {
+/** The shadow `text` casts: a second print a style writes as its shadow is none. */
+export function castShadow({ printed, shadow }: DrawnText): DrawnText['shadow'] {
+  return printed && shadow?.themed !== true ? null : shadow;
+}
+
+function shadowStrength(texts: readonly DrawnText[]): number {
+  let found: DrawnText | null = null;
+  for (const text of texts) {
+    const shadow = castShadow(text);
+    if (shadow === null || shadow.colour.a <= 0) continue;
+    if (found === null || text.size > found.size) found = text;
+  }
+  return found === null ? 0 : Math.round(100 * found.shadow!.colour.a) / 100;
+}
+
+/** `theme` without what it sets of the outline and the shadow: what a style draws itself. */
+function withoutLetterSettings(theme: Readonly<ComponentTheme>): ComponentTheme {
   const { shadow, letterSpacing, uppercaseLabels } = theme.text;
   return { ...theme, text: { shadow, letterSpacing, uppercaseLabels } };
 }
@@ -88,18 +114,19 @@ function withoutOutline(theme: Readonly<ComponentTheme>): ComponentTheme {
 const SOME_WIDTH = 0.08;
 
 /** The facts of letters of `groups`, drawn by `draw` under a theme made from `theme`. */
-export function outlineFacts(
+export function letterFacts(
   groups: ReadonlySet<OutlineGroup>,
   theme: Readonly<ComponentTheme>,
   draw: (theme: Readonly<ComponentTheme>) => readonly DrawnText[],
-): OutlineFacts {
-  const bare = withoutOutline(theme);
-  const own = edgesOf(draw(bare));
+): LetterFacts {
+  const bare = withoutLetterSettings(theme);
+  const texts = draw(bare);
+  const [own, shadow] = [edgesOf(texts), shadowStrength(texts)];
   const widths = OUTLINE_GROUPS.map((group) => groupOutline(theme, group).width);
-  if (widths.every((width) => width === undefined)) return { groups, own, drawn: {} };
+  if (widths.every((width) => width === undefined)) return { groups, own, drawn: {}, shadow };
   const wide = { ...bare, text: { ...bare.text, outline: SOME_WIDTH } };
   const drawn = edgesOf(draw(wide).filter((text) => !text.kept)).groups;
-  return { groups, own, drawn };
+  return { groups, own, drawn, shadow };
 }
 
 /** A colour a text may have: a role of the theme, plain white (which a tint colours), or another. */
@@ -282,18 +309,27 @@ function groupsOf(
   return reading.groups;
 }
 
-const hasEdge = (nodes: readonly StyleNode[]): boolean =>
+const someText = (nodes: readonly StyleNode[], has: (text: StyleNode) => boolean): boolean =>
   nodes.some(
     (node) =>
-      (node.type === 'text' && node.outline !== undefined) ||
-      hasEdge((node.children ?? []) as StyleNode[]) ||
-      (node.item !== undefined && hasEdge([node.item as StyleNode])),
+      (node.type === 'text' && has(node)) ||
+      someText((node.children ?? []) as StyleNode[], has) ||
+      (node.item !== undefined && someText([node.item as StyleNode], has)),
   );
 
 /** Whether some text of `style` can have an edge of the style's own, in any state of the play. */
 export function canOutline(style: StyleDefinition): boolean {
   const manifest = manifestOf(style);
-  return manifest !== undefined && hasEdge(manifest.root);
+  return manifest !== undefined && someText(manifest.root, (text) => text.outline !== undefined);
+}
+
+/** The same of a shadow. */
+export function canShadow(style: StyleDefinition): boolean {
+  const manifest = manifestOf(style);
+  return (
+    manifest !== undefined &&
+    someText(manifest.root, (text) => text.shadow !== undefined && text.shadowIsPrint !== true)
+  );
 }
 
 /** How many answers are kept for one style before they start over. */
@@ -334,13 +370,13 @@ export function styleTexts(
  * The facts of `style` with the option values `options` under `theme`; a style that is no style
  * pack has no letters here.
  */
-export function outlineFactsOf(
+export function letterFactsOf(
   style: StyleDefinition,
   options: OptionValues,
   theme: Readonly<ComponentTheme>,
-): OutlineFacts {
+): LetterFacts {
   const manifest = manifestOf(style);
-  if (manifest === undefined) return NO_OUTLINE_FACTS;
+  if (manifest === undefined) return NO_LETTER_FACTS;
   const params: Record<string, ParamValue> = {};
   for (const spec of style.options) {
     const own = options[spec.key];
@@ -349,5 +385,5 @@ export function outlineFactsOf(
   const groups = remembered(style, `groups ${JSON.stringify(params)}`, () =>
     groupsOf(manifest, params),
   );
-  return outlineFacts(groups, theme, (under) => styleTexts(style, options, under));
+  return letterFacts(groups, theme, (under) => styleTexts(style, options, under));
 }

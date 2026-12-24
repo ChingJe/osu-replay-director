@@ -6,8 +6,17 @@
 
 import { Container, Graphics, Text } from 'pixi.js';
 import type { TextStyleFontWeight } from 'pixi.js';
-import { colourNumber, colourOfHex, failedTexts, themeOutline, themeValues } from '@ord/core';
-import type { ComponentTheme, SceneData } from '@ord/core';
+import {
+  STYLE_PACK_LIMITS,
+  colourNumber,
+  colourOfHex,
+  failedTexts,
+  freezeLineShadow,
+  themeOutline,
+  themeShadow,
+  themeValues,
+} from '@ord/core';
+import type { ComponentTheme, FrameShadow, SceneData, ThemeShadow } from '@ord/core';
 import { videoFontFamily } from '../render/hud/font.ts';
 import { pixiColourOf, widgetColours } from '../render/hud/widget.ts';
 
@@ -18,8 +27,10 @@ export interface StampPalette {
   readonly text: number;
   /** The font lists of the display and body roles. */
   readonly fonts: Readonly<Record<'display' | 'body', string[]>>;
-  /** The strength (0–1) of the soft shadow under text. */
-  readonly textShadow: number;
+  /** The soft shadow under the line, where the theme sets no shadow. */
+  readonly lineShadow: FrameShadow | null;
+  /** The theme's shadow under the letters of the stamp and the line under it; null without one. */
+  readonly shadow: ThemeShadow | null;
   /**
    * The theme's outline round the letters of the stamp (`failed`) or of the line under it
    * (`text`), `size` px high; null without one.
@@ -61,7 +72,8 @@ export function stampPalette(theme: Readonly<ComponentTheme>): StampPalette {
     failed: widgetColours(theme).judgement.miss,
     text: pixiColourOf(theme.colours.text),
     fonts: { display: fontList(theme.fonts.display), body: fontList(theme.fonts.body) },
-    textShadow: theme.text.shadow,
+    lineShadow: freezeLineShadow(theme),
+    shadow: themeShadow(theme),
     outline: outlineOf(theme),
   };
 }
@@ -91,7 +103,7 @@ function line(
   palette: StampPalette,
 ): Text {
   const { glow } = options;
-  const shadow = glow === undefined && palette.textShadow > 0;
+  const soft = palette.lineShadow;
   return new Text({
     text: content,
     style: {
@@ -104,12 +116,14 @@ function line(
       padding: glow === undefined ? 12 : 48,
       dropShadow:
         glow === undefined
-          ? shadow && {
-              color: 0x000000,
-              alpha: palette.textShadow,
-              blur: 8,
-              distance: 2,
-              angle: Math.PI / 2,
+          ? soft !== null && {
+              color: colourNumber(soft.colour),
+              // The theme's shadow is a picture of its own; this one still counts in the size of
+              // this picture, so that the letters do not move.
+              alpha: palette.shadow === null ? soft.colour.a : 0,
+              blur: soft.blur,
+              distance: Math.hypot(soft.x, soft.y),
+              angle: Math.atan2(soft.y, soft.x),
             }
           : { color: glow, alpha: 0.45, blur: 30, distance: 0, angle: 0 },
     },
@@ -122,6 +136,43 @@ function ring(label: Text, outline: TextOutline | null): void {
   const { colour, alpha, width } = outline;
   // Half of a stroke is under the letters' fill.
   label.style.stroke = { color: colour, alpha, width: 2 * width, join: 'round' };
+}
+
+/**
+ * The theme's shadow of the letters of `label` and of their ring, to be put behind it; null where
+ * the theme casts none.
+ */
+export function stampShadow(label: Text, palette: StampPalette): Text | null {
+  const { shadow } = palette;
+  if (shadow === null || shadow.opacity <= 0) return null;
+  const size = label.style.fontSize as number;
+  const distance = shadow.distance * size;
+  const blur = Math.min(STYLE_PACK_LIMITS.shadowBlur, shadow.blur * size);
+  const style = label.style.clone();
+  const hidden = { color: 0x000000, alpha: 0 };
+  style.fill = hidden;
+  const ringed = label.style.stroke as { width: number } | null;
+  if (ringed !== null) style.stroke = { ...hidden, width: ringed.width, join: 'round' };
+  style.dropShadow = {
+    color: colourNumber(colourOfHex(shadow.colour)!),
+    // At full strength, the picture faded to the theme's: the ring's shadow and the fill's then do
+    // not double where solid. Soft rims still add a little.
+    alpha: 1,
+    blur,
+    distance,
+    angle: (shadow.angle * Math.PI) / 180,
+  };
+  style.padding = Math.ceil(distance + 2 * blur);
+  const under = new Text({ text: label.text, style });
+  under.alpha = shadow.opacity;
+  under.anchor.copyFrom(label.anchor);
+  // PixiJS counts a shadow's distance in the size the anchor is a share of.
+  const counted = label.style.dropShadow ? label.style.dropShadow.distance : 0;
+  under.position.set(
+    label.x + (distance - counted) * label.anchor.x,
+    label.y + (distance - counted) * label.anchor.y,
+  );
+  return under;
 }
 
 /** The FAILED stamp: red letters in a red frame, turned slightly, centred in `size`. */
@@ -153,7 +204,8 @@ export function drawStamp(
     .stroke({ width: border, color: palette.failed, alignment: 0.5 });
   ring(label, palette.outline('failed', fontSize));
   label.x = fontSize * 0.06;
-  stamp.addChild(frame, label);
+  const under = stampShadow(label, palette);
+  stamp.addChild(frame, ...(under === null ? [] : [under]), label);
   stamp.rotation = (-7 * Math.PI) / 180;
   stamp.position.set(size.width / 2, size.height / 2);
   const fit = Math.min(1, (size.width * 0.98) / width, (size.height * 1.3) / height);

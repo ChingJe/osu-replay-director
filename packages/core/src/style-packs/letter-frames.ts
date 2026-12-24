@@ -1,6 +1,6 @@
 /**
- * The letters of a style pack as the program draws them in a made-up play: before it, in it and
- * just after a combo break, a card once it has come in.
+ * The letters of a style pack as the program draws them in a made-up play, for the outline and
+ * shadow rows: before it, in it and just after a combo break, a card once it has come in.
  */
 
 import { SAMPLE_SCENE_DATA } from '../scenes/sample-scene-data.ts';
@@ -9,7 +9,7 @@ import type { ComponentTheme } from '../theme/theme.ts';
 import { ESTIMATED_MEASURER } from './run/estimated-measurer.ts';
 import { PlaceTimeline } from './run/follow-places.ts';
 import { FrameScope } from './run/frame-scope.ts';
-import type { FrameNode, FrameOutline } from './run/frame-types.ts';
+import type { FrameNode, FrameOutline, FrameShadow, TextFrame } from './run/frame-types.ts';
 import { evaluateFrame } from './run/frame.ts';
 import { paramValues } from './run/param-values.ts';
 import { PackPlayData } from './run/play-data.ts';
@@ -26,10 +26,12 @@ import { AFTER_BREAK, START_VALUES, TIME, middle } from './sample-play.ts';
 import { sceneClock, sceneTimingOf } from './scene-timing.ts';
 import type { StylePackManifest } from './types.ts';
 
-/** A text of a frame: how high its letters are and the edge drawn round them. */
+/** A text of a frame: how high its letters are, the edge drawn round them and their shadow. */
 export interface DrawnText extends LetterTag {
   readonly size: number;
   readonly outline: FrameOutline | null;
+  /** Null for letters that are not seen, too. */
+  readonly shadow: FrameShadow | null;
 }
 
 /** A moment the pack is drawn at. */
@@ -83,6 +85,10 @@ function momentsOf(manifest: Readonly<StylePackManifest>): Moment[] {
   return [{ values, time: clock.time, play: scenePlayData(clock) }];
 }
 
+/** Whether the letters of `node` themselves show, a gradient's stops having their own opacity. */
+const areSeen = ({ colour, gradient }: TextFrame): boolean =>
+  colour.a > 0 || gradient !== undefined;
+
 function collect(nodes: readonly FrameNode[], into: DrawnText[]): void {
   for (const node of nodes) {
     if (node.opacity === 0) continue;
@@ -90,7 +96,9 @@ function collect(nodes: readonly FrameNode[], into: DrawnText[]): void {
     // An edge takes the opacity of its letters: with none, neither is seen.
     if (node.type !== 'text' || node.text === '' || node.outline?.colour.a === 0) continue;
     const tag = letterTag(node);
-    if (tag !== undefined) into.push({ ...tag, size: node.size, outline: node.outline ?? null });
+    if (tag === undefined) continue;
+    const shadow = areSeen(node) ? node.shadow : null;
+    into.push({ ...tag, size: node.size, outline: node.outline ?? null, shadow });
   }
 }
 
@@ -106,27 +114,27 @@ function programOf(manifest: Readonly<StylePackManifest>): PackProgram {
 }
 
 /**
- * The texts `manifest` draws with the option values `options` under `theme`, moment by moment;
- * none where the pack cannot be drawn (the renderer then shows nothing either).
+ * The frames `manifest` draws with the option values `options` under `theme`, moment by moment, the
+ * group of letters marked on every text; none where the pack cannot be drawn (the renderer then
+ * shows nothing either).
  */
-export function drawnTexts(
+export function drawnFrames(
   manifest: Readonly<StylePackManifest>,
   options: OptionValues,
   theme: Readonly<ComponentTheme>,
   moments?: readonly Moment[],
-): DrawnText[] {
+): FrameNode[][] {
   // Roles are marked on the colours only where a theme has groups: without them none is told apart.
   const marked: ComponentTheme = {
     ...theme,
     text: { ...theme.text, outlineGroups: theme.text.outlineGroups ?? {} },
   };
-  const texts: DrawnText[] = [];
   try {
     const program = programOf(manifest);
     const params = paramValues(manifest, options, marked);
     const values = new Map(themeValues(marked)).set(TAG_LETTERS, true);
     const { box } = manifest;
-    for (const moment of moments ?? momentsOf(manifest)) {
+    return (moments ?? momentsOf(manifest)).map((moment) => {
       const scope = new FrameScope(program.vars);
       scope.values = new Map(moment.values);
       scope.params = params;
@@ -144,10 +152,16 @@ export function drawnTexts(
         size: 16,
         weight: 400,
       };
-      collect(evaluateFrame(program, scope, ESTIMATED_MEASURER, root), texts);
-    }
+      return evaluateFrame(program, scope, ESTIMATED_MEASURER, root);
+    });
   } catch {
     return [];
   }
+}
+
+/** The texts of the frames {@link drawnFrames} gives. */
+export function drawnTexts(...of: Parameters<typeof drawnFrames>): DrawnText[] {
+  const texts: DrawnText[] = [];
+  for (const frame of drawnFrames(...of)) collect(frame, texts);
   return texts;
 }

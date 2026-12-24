@@ -22,7 +22,7 @@ import { DEFAULT_TIMELINE_RULES, slowedTime } from '@ord/core/edit';
 import { REFERENCE_FRAMES, clampUnit, referenceFrameOf, referenceScale } from '@ord/core';
 import type { ComponentTheme, FailureStyle } from '@ord/core';
 import type { LookTarget, StageLook } from '../render/types.ts';
-import { drawStamp, drawStampNote, stampNote, stampPalette } from './failure-stamp.ts';
+import { drawStamp, drawStampNote, stampNote, stampPalette, stampShadow } from './failure-stamp.ts';
 import type { StampData, StampPalette } from './failure-stamp.ts';
 import { easeOut } from './scene-timing.ts';
 
@@ -244,13 +244,13 @@ class FreezeEffect extends BaseEffect {
     drawn.position.set(-rect.width / 2, -rect.height / 2);
     this.stamp.addChild(drawn);
     if (this.note !== null) {
-      this.stamp.addChild(
-        drawStampNote(
-          this.note,
-          { width: NOTE.width, y: NOTE.y + NOTE.height / 2 - centre.y },
-          this.palette,
-        ),
+      const note = drawStampNote(
+        this.note,
+        { width: NOTE.width, y: NOTE.y + NOTE.height / 2 - centre.y },
+        this.palette,
       );
+      const under = stampShadow(note, this.palette);
+      this.stamp.addChild(...(under === null ? [] : [under]), note);
     }
   }
 

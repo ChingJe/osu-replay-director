@@ -16,11 +16,13 @@ import {
   HEADING_SWATCH,
   INSPECTOR,
   OUTLINE_FOLD,
+  SHADOW_FOLD,
   chooseOption,
   row,
   savedThemes,
   setInspectorWidth,
   setOutlineOpen,
+  setShadowOpen,
   setThemeOpen,
   typeColour,
   undo,
@@ -508,7 +510,7 @@ describe('several clips selected together', () => {
     expect(await savedThemes(page)).toEqual(before);
   });
 
-  it('take a whole built-in theme from Based on, and then nothing reads Mixed', async () => {
+  it('take a whole built-in theme from Based on, and then only shadows of their own differ', async () => {
     await selectTogether(['player-card', 'beatmap-card', elementId]);
     await setThemeOpen(page, true);
     await chooseOption(page, 'theme-base', 'block');
@@ -516,10 +518,20 @@ describe('several clips selected together', () => {
     for (const id of ['player-card', 'beatmap-card', elementId]) {
       expect(after[id], id).toEqual(BUILTIN_THEMES.block);
     }
+    // Each style still draws the shadow it wrote itself, and the three differ: the row says so.
     expect(
-      await page.locator(`${INSPECTOR} [data-studio="theme-section"] [data-mixed]`).count(),
-    ).toBe(0);
+      await page.$$eval(`${INSPECTOR} [data-studio="theme-section"] [data-mixed]`, (rows) =>
+        rows.map((node) => node.getAttribute('data-prop')),
+      ),
+    ).toEqual(['theme:textShadow']);
     expect(await page.textContent(`${row('base')} .select__btn .val`)).toBe('Block');
+    const strengths = new Set<string>();
+    for (const id of ['player-card', 'beatmap-card', elementId]) {
+      await selectClipAndShow(page, `[data-clip="${id}"]`);
+      await setThemeOpen(page, true);
+      strengths.add(await page.locator(`${row('textShadow')} input`).inputValue());
+    }
+    expect(strengths.size).toBeGreaterThan(1);
     await undo(page);
   });
 
@@ -561,6 +573,58 @@ describe('several clips selected together', () => {
     await undoNames(page, 'Reset Text outline of Results');
     expect((await themeOf('results')).text).not.toHaveProperty('outline');
     await setOutlineOpen(page, false);
+  });
+
+  it('unfolds Text shadow, sets one of its rows and puts it back, a blur drawing the same twice', async () => {
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, true);
+    await setShadowOpen(page, false);
+    expect(await page.locator(row('shadowBlur')).count()).toBe(0);
+    await setShadowOpen(page, true);
+    expect(await page.getAttribute(row('shadowBlur'), 'class')).toContain('studio-row--theme-off');
+    expect(await page.getAttribute(row('shadowBlur'), 'data-tip')).toBe(
+      'Set Text shadow above first.',
+    );
+    const none = await monitorHash();
+    const enter = async (item: string, value: string, step: string) => {
+      const field = `${row(item)} [data-field="theme-${item}"]`;
+      await page.fill(field, value);
+      await page.press(field, 'Enter');
+      await undoNames(page, `${step} of Results`);
+    };
+    await enter('textShadow', '60', 'Text shadow');
+    expect((await themeOf('results')).text.shadowOpacity).toBe(0.6);
+    for (const [item, shown] of [
+      ['shadowDistance', '8'],
+      ['shadowBlur', '15'],
+      ['shadowAngle', '45'],
+      ['shadowColour', '#000000'],
+    ]) {
+      expect(await page.inputValue(`${row(item!)} [data-field="theme-${item}"]`), item).toBe(shown);
+    }
+    await enter('shadowBlur', '30', 'Shadow blur');
+    const blurred = await monitorHash();
+    expect(blurred).not.toBe(none);
+    // The letters are drawn anew for the other distance and again after the undo.
+    await enter('shadowDistance', '20', 'Shadow distance');
+    expect(await monitorHash()).not.toBe(blurred);
+    await undo(page);
+    await undoNames(page, 'Shadow blur of Results');
+    expect(await monitorHash()).toBe(blurred);
+    await page
+      .locator(row('shadowColour'))
+      .evaluate((node) => node.scrollIntoView({ block: 'end' }));
+    await saveShot(page, 'theme-section-shadow-rows');
+    await setShadowOpen(page, false);
+    expect(await page.getAttribute(SHADOW_FOLD, 'class')).toContain('is-inside');
+    expect(await page.getAttribute(row('textShadow'), 'data-tip')).toBe('Shadow blur 30 %');
+    await page.hover(row('textShadow'));
+    await page.click(`${row('textShadow')} .studio-theme__back`);
+    await undoNames(page, 'Reset Text shadow of Results');
+    const { text } = await themeOf('results');
+    expect(text).not.toHaveProperty('shadowOpacity');
+    expect(text).not.toHaveProperty('shadowBlur');
+    expect(await monitorHash()).toBe(none);
   });
 
   it('put each clip back to its own theme from the reset of a row, in one step', async () => {
@@ -936,8 +1000,27 @@ describe('the section in an inspector 248 and 320 px wide', () => {
       await inspectorShot(`theme-panel-folded-${width}`, width);
       await setThemeOpen(page, true);
       await setOutlineOpen(page, true);
-      // The arrow of the groups hangs in the panel's margin.
+      await setShadowOpen(page, true);
+      // The arrows hang in the panel's margin.
       await within(`${OUTLINE_FOLD} .icon`);
+      await within(`${SHADOW_FOLD} .icon`);
+      // The names of the five shadow rows are written whole beside their controls.
+      const clear = async (items: readonly string[]) => {
+        for (const item of items) {
+          const gap = await page.$eval(row(item), (node) => {
+            const words = document.createRange();
+            words.selectNodeContents(node.querySelector('.studio-row__label')!);
+            return (
+              node.children[1]!.getBoundingClientRect().left - words.getBoundingClientRect().right
+            );
+          });
+          expect(gap, item).toBeGreaterThanOrEqual(0);
+        }
+      };
+      await clear(['textShadow', 'shadowDistance', 'shadowBlur', 'shadowAngle', 'shadowColour']);
+      await setShadowOpen(page, false);
+      await clear(['textShadow']);
+      await setShadowOpen(page, true);
       // Open: every control is in the panel, there is no sideways scroll, a hex colour shows whole.
       const controls = await page.$$eval(
         `${INSPECTOR} [data-studio="theme-section"] input, ${INSPECTOR} [data-studio="theme-section"] .select__btn, ${INSPECTOR} [data-studio="theme-section"] [role="switch"]`,
@@ -1001,6 +1084,7 @@ describe('the section in an inspector 248 and 320 px wide', () => {
       await page.waitForSelector('[data-tip]');
       await inspectorShot(`theme-panel-open-${width}`, width);
       await setOutlineOpen(page, false);
+      await setShadowOpen(page, false);
     });
   }
 

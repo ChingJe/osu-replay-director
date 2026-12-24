@@ -286,8 +286,13 @@ rows above until it has a width or a colour of its own. Clearing the field makes
 and so does typing the value it would have anyway where that draws the same picture. The reset of a
 row above puts its groups back with it.
 
+**Text shadow** likewise gives the letters one shadow in place of the style's own, 0 taking every
+shadow away (the second ink of the Riso cards is a print and stays), and the arrow beside it unfolds
+**Shadow distance**, **Shadow blur**, **Shadow angle** and **Shadow colour**, which wait for a
+strength above 0.
+
 Letters that stand on a coloured plate or key (in Block, Riso, Facet and Arcade's leaderboard, for
-example) take no outline. The words of the freeze failure effect follow these rows (**FAILED** as
+example) take no outline and no shadow you set. The words of the freeze failure effect follow these rows (**FAILED** as
 Others, the line under it as Text); the classic one writes none.
 
 A colour option of a style (an **Accent**, say) is a role of the theme or **Custom**, a colour of your

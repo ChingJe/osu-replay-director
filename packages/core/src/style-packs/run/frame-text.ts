@@ -15,7 +15,8 @@ import type {
 } from './frame-types.ts';
 import type { CompiledNode, Em, Raw } from './program.ts';
 import { plateOf } from './frame-plate.ts';
-import { outlineByTheme } from './theme-outline.ts';
+import { isKept, outlineByTheme } from './theme-outline.ts';
+import { shadowByTheme } from './theme-shadow.ts';
 import {
   colourOrNull,
   glowOf,
@@ -305,7 +306,10 @@ export function textNode(
   }
   if (outlined !== null) {
     const own = { colour: inherited.ownColour, tint: outlined.tint };
-    outlineByTheme(frame, outlined.theme, own, values.get('onChip') === true);
+    const onChip = values.get('onChip') === true;
+    const printed = values.get('shadowIsPrint') === true;
+    outlineByTheme(frame, outlined.theme, own, { onChip, printed });
+    shadowByTheme(frame, outlined.theme, { kept: isKept(frame, onChip), printed });
   }
   return frame;
 }

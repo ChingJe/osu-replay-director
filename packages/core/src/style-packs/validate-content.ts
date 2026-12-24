@@ -129,8 +129,10 @@ export function checkText(
   if (Object.hasOwn(node, 'plate')) checkPlate(context, `${path}.plate`, node.plate, scope);
   if (Object.hasOwn(node, 'outline')) checkOutline(context, `${path}.outline`, node.outline, scope);
   if (Object.hasOwn(node, 'glow')) checkGlow(context, `${path}.glow`, node.glow, scope);
-  if (Object.hasOwn(node, 'onChip') && context.has(`${path}.onChip`, FORMAT_VERSION_5)) {
-    checkValue(context, `${path}.onChip`, node.onChip, 'boolean', scope);
+  for (const name of ['onChip', 'shadowIsPrint'] as const) {
+    if (Object.hasOwn(node, name) && context.has(`${path}.${name}`, FORMAT_VERSION_5)) {
+      checkValue(context, `${path}.${name}`, node[name], 'boolean', scope);
+    }
   }
 }
 
