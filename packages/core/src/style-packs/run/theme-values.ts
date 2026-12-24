@@ -89,5 +89,11 @@ export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value>
   const { outline, outlineColour } = theme.text;
   if (outline !== undefined) values.set('theme.outline', outline);
   if (outlineColour !== undefined) values.set('theme.outlineColour', themeColour(outlineColour));
+  for (const [group, own] of Object.entries(theme.text.outlineGroups ?? {})) {
+    if (own.width !== undefined) values.set(`theme.outline.${group}`, own.width);
+    if (own.colour !== undefined) {
+      values.set(`theme.outlineColour.${group}`, themeColour(own.colour));
+    }
+  }
   return values;
 }
