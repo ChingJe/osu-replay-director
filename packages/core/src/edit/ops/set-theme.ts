@@ -6,8 +6,10 @@
  * theme stays as it was.
  */
 
+import { outlineDefault } from '../../style-packs/outline-defaults.ts';
 import { isBuiltinThemeId } from '../../theme/theme.ts';
 import {
+  AUTO_ITEM,
   ThemeItemError,
   baseThemeOf,
   themeItemOf,
@@ -17,7 +19,8 @@ import {
   withThemeItemReset,
   withThemeReset,
 } from '../../theme/theme-items.ts';
-import type { ThemeItem, ThemeResetTarget } from '../../theme/theme-items.ts';
+import type { ThemeItem, ThemeItemValue, ThemeResetTarget } from '../../theme/theme-items.ts';
+import { outlineFactsOfClip } from '../clip-theme.ts';
 import type { ElementClip, FailClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
@@ -54,12 +57,24 @@ function itemOf(id: string): ThemeItem {
   return item;
 }
 
+/** `value`, or nothing of its own for `clip` where an outline item has that value without one. */
+function stored(
+  draft: Draft,
+  clip: Readonly<ElementClip | SceneClip | FailClip>,
+  item: ThemeItem,
+  value: ThemeItemValue,
+): ThemeItemValue {
+  if (item.optional !== true || value === AUTO_ITEM) return value;
+  const { own } = outlineFactsOfClip(clip, draft.ctx.styles);
+  return value === outlineDefault(clip.theme, own, item) ? AUTO_ITEM : value;
+}
+
 export function setThemeItem(draft: Draft, edit: SetThemeItem): Outcome {
   const item = itemOf(edit.item);
   const { clips, name } = themedClips(draft, edit.clips);
   for (const clip of clips) {
     try {
-      clip.theme = withThemeItem(clip.theme, item, edit.value);
+      clip.theme = withThemeItem(clip.theme, item, stored(draft, clip, item, edit.value));
     } catch (error) {
       if (error instanceof ThemeItemError) refuse(error.message);
       throw error;

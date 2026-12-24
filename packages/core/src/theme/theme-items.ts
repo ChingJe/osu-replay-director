@@ -436,12 +436,22 @@ export function themeItemSamples(
   let candidates: ThemeItemValue[];
   switch (item.kind) {
     case 'colour':
-      // A group starts as the row above, so its samples are not that row's.
-      candidates = item.group === undefined ? ['#12ab34', '#ab3412'] : ['#34ab12', '#1234ab'];
+      candidates =
+        item.group !== undefined
+          ? ['#34ab12', '#1234ab']
+          : item.optional === true
+            ? ['#12ab34', '#3412ab']
+            : ['#12ab34', '#ab3412'];
       break;
     case 'percent':
-      // Where a theme lacks the item, a sample that is not what its row already shows.
-      candidates = item.optional === true ? [item.max, 0.07] : [0, 0.07, item.max];
+      // Where a theme lacks an item, samples are not what its row already shows: a group shows
+      // the row above.
+      candidates =
+        item.group !== undefined
+          ? [0.11, 0.05]
+          : item.optional === true
+            ? [item.max, 0.07]
+            : [0, 0.07, item.max];
       break;
     case 'spacing':
       candidates = [-0.1, 0.13, 0.5];

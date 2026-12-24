@@ -26,6 +26,16 @@ function automatic(surface: Colour, letters: readonly Colour[]): Colour {
   return least(black) >= least(white) ? black : white;
 }
 
+/** The colour of the edge, none chosen, round letters of the colours `inks` (all `#rrggbb`). */
+export function automaticOutlineColour(surface: string, inks: readonly string[]): string {
+  const under = colourOfHex(surface)!;
+  const chosen = automatic(
+    under,
+    inks.map((ink) => colourOfHex(ink)!),
+  );
+  return chosen === under ? surface : chosen.r === 0 ? '#000000' : '#ffffff';
+}
+
 /** What the theme sets for the letters of `group`: its own, else that of every letter. */
 function setting(
   theme: ReadonlyMap<string, Value>,

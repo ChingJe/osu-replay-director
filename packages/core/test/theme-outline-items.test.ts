@@ -18,9 +18,13 @@ import {
   withThemeItem,
   withThemeItemReset,
 } from '../src/theme/theme-items.ts';
+import { outlineShown } from '../src/style-packs/outline-defaults.ts';
+import type { ElementClip } from '../src/edit/edit-timeline.ts';
+import type { ThemeItemId } from '../src/theme/theme-items.ts';
 import { BUILTIN_THEMES, BUILTIN_THEME_IDS, checkComponentTheme } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
-import { element } from './edit-fixtures.ts';
+import { element, timeline, videoTrack } from './edit-fixtures.ts';
+import { ok } from './edit-ops-fixtures.ts';
 
 const ARC = BUILTIN_THEMES.arc;
 const width = themeItemOf('textOutline')!;
@@ -224,5 +228,73 @@ describe('the outline of one group of letters', () => {
       ) as never,
     );
     for (const [type, theme] of themesOf(preset)) expect(again.get(type), type).toEqual(theme);
+  });
+});
+
+describe('writing what an outline item stands at anyway', () => {
+  const clipOf = (styleId: string, theme = ARC) =>
+    element('a', 'combo', 0, 1000, { styleId, theme: structuredClone(theme) });
+
+  /** The theme of the clip of `styleId` after each of the writes. */
+  function written(styleId: string, ...writes: [ThemeItemId, unknown][]): ComponentTheme {
+    let now = timeline({ video: [videoTrack('t', [clipOf(styleId)])] });
+    for (const [item, value] of writes) {
+      now = ok(now, { op: 'setThemeItem', clips: ['a'], item, value } as never).timeline;
+    }
+    return (now.video[0]!.clips[0] as ElementClip).theme;
+  }
+
+  it('stores nothing: the style’s own width, the surface, and for a group the row above', () => {
+    expect(written('builtin:combo.arc', ['textOutline', 0])).toEqual(ARC);
+    expect(written('builtin:combo.arc', ['textOutlineColour', ARC.colours.surface])).toEqual(ARC);
+    expect(written('builtin:combo.visor', ['textOutline', 0.04])).toEqual(ARC);
+    expect(written('builtin:combo.visor', ['textOutline', 0]).text.outline).toBe(0);
+    expect(written('builtin:combo.visor', ['textOutline.accent', 0.04])).toEqual(ARC);
+    const whole = written('builtin:combo.arc', ['textOutline', 0.08]);
+    expect(written('builtin:combo.arc', ['textOutline', 0.08], ['textOutline.text', 0.08])).toEqual(
+      whole,
+    );
+    expect(
+      written(
+        'builtin:combo.arc',
+        ['textOutlineColour', '#102030'],
+        ['textOutlineColour.muted', '#102030'],
+      ).text,
+    ).not.toHaveProperty('outlineGroups');
+  });
+
+  it('takes a group back to the row above by writing that value', () => {
+    const theme = written(
+      'builtin:combo.arc',
+      ['textOutline', 0.08],
+      ['textOutline.text', 0.02],
+      ['textOutline.text', 0.08],
+    );
+    expect(theme.text).not.toHaveProperty('outlineGroups');
+    expect(theme.text.outline).toBe(0.08);
+  });
+
+  it('keeps what a group has of its own when the row above changes', () => {
+    const theme = written(
+      'builtin:combo.arc',
+      ['textOutline.accent', 0.02],
+      ['textOutline', 0.08],
+    );
+    expect(theme.text.outlineGroups).toEqual({ accent: { width: 0.02 } });
+  });
+});
+
+describe('the automatic colour of the outline of a group', () => {
+  const shown = (theme: ComponentTheme, id: ThemeItemId) =>
+    outlineShown(theme, 0, themeItemOf(id)!);
+
+  it('is the surface, or black or white where the group’s colour is too close to it', () => {
+    expect(shown(ARC, 'textOutlineColour.text')).toBe(ARC.colours.surface);
+    const dark = withThemeItem(ARC, 'accent', '#101418');
+    expect(shown(dark, 'textOutlineColour.accent')).toBe('#ffffff');
+    expect(shown(dark, 'textOutlineColour')).toBe(ARC.colours.surface);
+    expect(shown(dark, 'textOutlineColour.others')).toBe(ARC.colours.surface);
+    const chosen = withThemeItem(dark, 'textOutlineColour', '#102030');
+    expect(shown(chosen, 'textOutlineColour.accent')).toBe('#102030');
   });
 });
