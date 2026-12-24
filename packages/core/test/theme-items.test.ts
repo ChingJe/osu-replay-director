@@ -42,9 +42,11 @@ const ITEM_IDS: readonly ThemeItemId[] = [
   'fonts.display',
   'fonts.body',
   'fonts.numbers',
+  'textOutline',
+  'textOutlineColour',
+  'textShadow',
   'letterSpacing',
   'uppercaseLabels',
-  'textShadow',
   'plate',
   'card.plate',
   'card.radius',
@@ -59,7 +61,7 @@ function objectsIn(value: unknown): object[] {
 }
 
 describe('the items of a theme', () => {
-  it('are the twenty that have something drawn from them, without motion and the card shadow', () => {
+  it('are the twenty-two that have something drawn from them, without motion and the card shadow', () => {
     expect(THEME_ITEMS.map((entry) => entry.id)).toEqual(ITEM_IDS);
     const paths = THEME_ITEMS.map((entry) => entry.path.join('.'));
     expect(new Set(paths).size).toBe(paths.length);
@@ -120,6 +122,8 @@ describe('what an item takes', () => {
     'fonts.numbers': ['nunito ', 1],
     letterSpacing: [-0.11, 0.51, 1, -1, Number.NaN],
     uppercaseLabels: ['true', 1, 0, null],
+    textOutline: [-0.01, 0.13, '0.05', null],
+    textOutlineColour: ['ink', '#FFFFFF', 1],
     textShadow: [-0.5, 1.2],
     plate: ['dashed', 'Solid', true],
     'card.plate': ['filled', 0],

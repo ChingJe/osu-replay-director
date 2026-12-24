@@ -91,6 +91,10 @@ export interface ComponentTheme {
     /** Extra space between letters of labels, in ems (-0.1–0.5). */
     letterSpacing: number;
     uppercaseLabels: boolean;
+    /** Width of the outline round the letters, a share of their height (0–0.12); absent: the style's own. */
+    outline?: number;
+    /** `#rrggbb`; absent: the surface colour, or black or white where that is too close to the text's. */
+    outlineColour?: string;
   };
   motion: {
     /** How long an element takes to enter, ms (0–3,000). */
@@ -441,14 +445,21 @@ export function checkComponentTheme(value: unknown, path: string): void {
   number(card.radius, `${path}.card.radius`, 0, 64);
   oneOf(card.plate, `${path}.card.plate`, PLATES);
   number(card.shadow, `${path}.card.shadow`, 0, 1);
-  const textStyle = object(fields.text, `${path}.text`, [
-    'shadow',
-    'letterSpacing',
-    'uppercaseLabels',
-  ]);
+  const textStyle = object(
+    fields.text,
+    `${path}.text`,
+    ['shadow', 'letterSpacing', 'uppercaseLabels'],
+    ['outline', 'outlineColour'],
+  );
   number(textStyle.shadow, `${path}.text.shadow`, 0, 1);
   number(textStyle.letterSpacing, `${path}.text.letterSpacing`, -0.1, 0.5);
   boolean(textStyle.uppercaseLabels, `${path}.text.uppercaseLabels`);
+  if (Object.hasOwn(textStyle, 'outline')) {
+    number(textStyle.outline, `${path}.text.outline`, 0, 0.12);
+  }
+  if (Object.hasOwn(textStyle, 'outlineColour')) {
+    hexColour(textStyle.outlineColour, `${path}.text.outlineColour`);
+  }
   const motion = object(fields.motion, `${path}.motion`, ['enterMs', 'stagger', 'easing']);
   number(motion.enterMs, `${path}.motion.enterMs`, 0, 3000);
   number(motion.stagger, `${path}.motion.stagger`, 0, 2);

@@ -506,6 +506,7 @@ export {
   themeOfStyle,
 } from './theme/style-themes.ts';
 export {
+  AUTO_ITEM,
   THEME_ITEMS,
   baseThemeOf,
   editedThemeItems,

@@ -6,7 +6,7 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { themeItemsUsed } from '../style-packs/theme-reads.ts';
+import { isPackStyle, themeItemsUsed } from '../style-packs/theme-reads.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
@@ -70,7 +70,12 @@ const FREEZE_ITEMS: readonly ThemeItemId[] = [
   'fonts.display',
   'fonts.body',
   'textShadow',
+  'textOutline',
+  'textOutlineColour',
 ];
+
+/** The items the program draws on every text of a style pack, whatever the pack reads. */
+const PACK_TEXT_ITEMS: readonly ThemeItemId[] = ['textOutline', 'textOutlineColour'];
 
 /**
  * The items of its own theme `clip` is drawn from: those its style reads (see `themeItemsUsed`) for
@@ -86,10 +91,11 @@ export function themeItemsUsedBy(
   const { style, warning } = resolveStyle(styles, type, clip.styleId);
   if (style === null) return new Set();
   // A style that is not installed is drawn in the default one, with that one's own options.
-  return themeItemsUsed(
+  const read = themeItemsUsed(
     style,
     resolveStoredOptions(style, warning === null ? clip.options : {}).values,
   );
+  return isPackStyle(style) ? new Set([...read, ...PACK_TEXT_ITEMS]) : read;
 }
 
 /** The items at least one of `clips` is drawn from: what an edit of several clips can change. */

@@ -270,7 +270,12 @@ function sharedTheme(themes: readonly ComponentTheme[]): ComponentTheme {
       bestCount = count;
     }
   }
-  return copyData(best);
+  const shared = copyData(best) as ComponentTheme;
+  // An entry's override cannot take a field away, so an optional one is shared only if all have it.
+  for (const key of ['outline', 'outlineColour'] as const) {
+    if (themes.some((theme) => theme.text[key] === undefined)) delete shared.text[key];
+  }
+  return shared;
 }
 
 /** The held style `held` as the schema of its options. */
