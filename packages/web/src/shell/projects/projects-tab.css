@@ -288,10 +288,14 @@
   min-width: 0;
 }
 
-.pack-row__what > * {
+.pack-row__what > b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.pack-row__what > small {
+  overflow-wrap: anywhere;
 }
 
 .pack-row__size {

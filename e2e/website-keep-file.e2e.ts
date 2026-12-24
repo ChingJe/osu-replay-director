@@ -82,6 +82,11 @@ async function exportTo(file: string, website: boolean): Promise<void> {
   await page.waitForSelector(ONE);
   expect(await page.isChecked('[data-pack-website]')).toBe(true);
   expect(await page.textContent(ONE)).toMatch(/Website data of \d{1,2} \w{3} \d{4}/);
+  // What a row says of itself is all there to read, on as many lines as it takes.
+  const cut = await page
+    .locator(`${ONE} .pack-row small`)
+    .evaluateAll((notes) => notes.filter((note) => note.scrollWidth > note.clientWidth).length);
+  expect(cut).toBe(0);
   await page.check('[data-field="include-beatmap-set"]');
   if (website) await shot(page, 'website-export-one');
   else await page.uncheck('[data-pack-website]');

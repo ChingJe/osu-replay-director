@@ -162,9 +162,10 @@ export interface ProjectChannels {
   /**
    * Shows the save dialog and writes the project `id` as a `.ordproject` file with what `pack`
    * says: the asset files whose hashes it lists, the replay it was made for, the whole beatmap set
-   * (read from the library or the osu! folders, never written). What is not packed is only named
-   * and shows as missing where the project is opened (the replay is looked for by its hash, the
-   * beatmap by its MD5). BAD_REQUEST for a file that cannot be packed (over the limit of one file,
+   * (read from the library or the osu! folders, never written), and the website data it keeps.
+   * An asset file not packed is only named and shows as missing where the project is opened; the
+   * replay is then looked for by its hash and the beatmap by its MD5; website data not packed is
+   * not in the file. BAD_REQUEST for a file that cannot be packed (over the limit of one file,
    * or past the total) or that the project does not use. Resolves to what was written, or null when
    * the dialog was cancelled. NOT_FOUND when the project is not there; BAD_REQUEST for a project
    * file that cannot be read, or a beatmap set larger than a file may hold.

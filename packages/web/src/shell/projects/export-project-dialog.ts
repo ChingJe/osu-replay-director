@@ -206,7 +206,9 @@ function openExportProjectDialog(
     ]),
     el('p', {
       class: 'faint',
-      text: 'Tick what the file takes along. What is not ticked is only named in it: a picture, video or sound shows as missing where the project is opened, and can be pointed to a file with Replace file….',
+      text:
+        'Tick what the file takes along. A picture, video or sound that is not ticked is only named in the file: it shows as missing where the project is opened, and can be pointed to a file with Replace file….' +
+        (plan.website === null ? '' : ' Website data that is not ticked is not in the file.'),
     }),
     ...sections,
     notPacked,

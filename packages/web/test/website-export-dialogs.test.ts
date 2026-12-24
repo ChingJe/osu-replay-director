@@ -11,6 +11,9 @@ vi.mock('../src/project/save-guard.ts', () => ({ settleSaves }));
 afterEach(() => vi.unstubAllGlobals());
 
 const NOTE = 'Names, scores and avatars of the players on the leaderboards';
+const NAMED_ONLY =
+  'Tick what the file takes along. A picture, video or sound that is not ticked is only named in the file: it shows as missing where the project is opened, and can be pointed to a file with Replace file….';
+const DATA_LEFT = 'Website data that is not ticked is not in the file.';
 const MB = 1024 * 1024;
 
 /** The dialogs set `checked` on their boxes, which the fake document does not declare. */
@@ -50,6 +53,14 @@ describe('the export dialog of one project', () => {
     expect(one.box().checked).toBe(true);
     expect(one.total()).toBe('Total: 2.0 MB (and the project)');
     expect(await one.sent()).toMatchObject({ website: true });
+  });
+
+  it('says above the rows what one that is not ticked means, for the data only with its row', async () => {
+    const kept = await openOne(keeping(MB));
+    expect(kept.dialog().textContent).toContain(`${NAMED_ONLY} ${DATA_LEFT}`);
+    const none = await openOne(PLAN);
+    expect(none.dialog().textContent).toContain(NAMED_ONLY);
+    expect(none.dialog().textContent).not.toContain(DATA_LEFT);
   });
 
   it('leaves it out when unticked', async () => {
