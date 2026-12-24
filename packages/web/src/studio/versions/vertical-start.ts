@@ -6,6 +6,7 @@ import {
   cardClipsOf,
   elementClipsOf,
   fitTimelineToPlay,
+  followPlayOnResults,
   holdsPlay,
   newClipTheme,
   openedOnPlay,
@@ -195,6 +196,13 @@ function lookOfProject(layoutPresetId: string | null): VerticalLook {
   return builtinLook(preset, false);
 }
 
+/** The results cards are made new with the version, so they show the replay, matched once all is in place. */
+function followingPlay(made: VerticalMade): VerticalMade {
+  const timeline = structuredClone(made.project.timeline) as EditTimeline;
+  followPlayOnResults(timeline);
+  return { ...made, project: { ...made.project, timeline } };
+}
+
 export function verticalStarts(
   source: VerticalStartSource,
   layoutPresetId: string | null,
@@ -225,10 +233,19 @@ export function verticalStarts(
         const saved = chosen?.kind === 'saved' ? chosen : null;
         const later = saved?.preset.parts.scenes?.results ?? [];
         const made = inLook(look, small, project.timeline, on, later);
-        return saved === null ? made : inSavedLook(saved, made, project.timeline, on);
+        return followingPlay(
+          saved === null ? made : inSavedLook(saved, made, project.timeline, on),
+        );
       },
     },
-    { name: 'Shrink this layout', prepare, make: shrunk },
+    {
+      name: 'Shrink this layout',
+      prepare,
+      make: (project) => {
+        const made = shrunk(project);
+        return made && followingPlay(made);
+      },
+    },
   ];
 }
 
