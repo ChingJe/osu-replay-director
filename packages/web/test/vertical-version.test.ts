@@ -33,7 +33,6 @@ let fileOf: (id: string) => string;
 let before: (channel: string) => Promise<ApiErrorCode | null>;
 let host: ProjectHost;
 
-/** A start whose reading of the skins waits for `gate`. */
 function usual(gate: Promise<void> = Promise.resolve()): VerticalStart {
   const start = verticalStart(
     {
