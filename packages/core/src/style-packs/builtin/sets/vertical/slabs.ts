@@ -43,6 +43,7 @@ import {
   songStars,
   songTitle,
 } from './top-parts.ts';
+import { MODS_IN_LINE, aloneName, nameRow, playerFitVars } from './player-fit.ts';
 
 const BOXES = {
   mapInfo: { x: 72, y: 236, width: 392, height: 104 },
@@ -132,16 +133,32 @@ function song(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
 const PICTURE = { x: 24, y: 32, side: 104 } as const;
 const SPEED_WIDTH = 80;
 const MOD = { width: 52, height: LOWER.height, gap: 0, overhang: LOWER.lean - 6 } as const;
+/** How far before the end of the rank's slab the mods start: plates lock into it, icons stand clear. */
+const UNDER_SLAB = `(play.hasModIcons ? -4 : ${MOD.overhang})`;
+const NAME = { y: 47, size: 40 } as const;
+const LINE_GAP = 12;
+const TEXTS = { x: 148, width: BOXES.playerInfo.width - 148 } as const;
+const NAME_ROOM = TEXTS.width - 2 * UPPER.lean - 16;
+
+/** The width of the slab of a rank of `chars` characters. */
+const rankSlab = (chars: string): string => `max(164, ${chars} * 13 + 76)`;
+
+const PLAYER_VARS = playerFitVars({
+  mods: { ...MOD, speed: SPEED_WIDTH, size: 28 },
+  fits: (rank) =>
+    `(var(--modsWidth) + ${rankSlab(rank.chars)} - ${UNDER_SLAB}) * var(--fit) <= ${TEXTS.width - UPPER.lean - 6}`,
+  name: { room: `${NAME_ROOM}`, gap: LINE_GAP, size: NAME.size },
+});
 
 function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
   const { width: whole } = BOXES.playerInfo;
   const { ring } = shape;
   const { side } = PICTURE;
-  const x = 148;
+  const { x } = TEXTS;
   const top = 6;
   const width = whole - x;
   const { height, lean } = LOWER;
-  const rankWidth = `max(164, ${RANK_LENGTH} * 13 + 76)`;
+  const rankWidth = rankSlab(RANK_LENGTH);
   const lower = width - UPPER.lean - 6;
   const modPlate = (id: string, own: number): StyleNode =>
     slantedPlate(tokens, {
@@ -152,6 +169,22 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
       lean,
       fill: platePalette(tokens).raised,
     });
+  const mods = playerMods(tokens, {
+    ...MOD,
+    size: 28,
+    weight: 900,
+    ink: inkText(tokens),
+    plate: modPlate('mod-plate', MOD.width),
+    speed: { lead: 0, width: SPEED_WIDTH, plate: modPlate('mod-speed-plate', SPEED_WIDTH) },
+  });
+  const name = playerName(tokens, {
+    x: x + width / 2,
+    y: NAME.y,
+    align: 'center',
+    size: NAME.size,
+    weight: 900,
+    room: NAME_ROOM,
+  });
   return [
     {
       ...slab(
@@ -160,15 +193,20 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
         { x, y: top },
         { side: 'right', width, fill: SURFACE, ...UPPER },
       ),
-      visible: 'var(--name) and player.name != null',
+      visible: '(var(--name) and player.name != null) or var(--modsUp)',
     },
-    playerName(tokens, {
-      x: x + width / 2,
-      y: top + 41,
+    aloneName(name),
+    nameRow({
+      mods,
+      name,
+      gap: LINE_GAP,
+      baseline: NAME.y,
+      size: NAME.size,
+      modsHeight: MOD.height,
+      x: x + (width - NAME_ROOM) / 2,
+      width: NAME_ROOM,
+      room: `${NAME_ROOM}`,
       align: 'center',
-      size: 40,
-      weight: 900,
-      room: width - 2 * UPPER.lean - 16,
     }),
     fittedRow({
       id: 'line',
@@ -185,7 +223,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
           type: 'group',
           id: 'rank-part',
           visible: 'var(--ranks) and player.globalRank != null',
-          width: `${rankWidth} - ${MOD.overhang}`,
+          width: `${rankWidth} - ${UNDER_SLAB}`,
           height,
           children: [
             slab(
@@ -215,14 +253,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
             }),
           ],
         },
-        playerMods(tokens, {
-          ...MOD,
-          size: 28,
-          weight: 900,
-          ink: inkText(tokens),
-          plate: modPlate('mod-plate', MOD.width),
-          speed: { lead: 0, width: SPEED_WIDTH, plate: modPlate('mod-speed-plate', SPEED_WIDTH) },
-        }),
+        { ...mods, visible: MODS_IN_LINE },
       ],
     }),
     playerPicture(tokens, {
@@ -526,6 +557,7 @@ export function slabsDrawing(shape: VerticalSlabs): VerticalDrawing {
   const cast = (tokens: SetTokens): SetTokens => ({ ...tokens, shadow: shape.textShadow });
   return {
     boxes: BOXES,
+    playerVars: PLAYER_VARS,
     describes: {
       mapInfo:
         'The title of the song on a leaning slab, the star rating and the name of the difficulty on two under it.',

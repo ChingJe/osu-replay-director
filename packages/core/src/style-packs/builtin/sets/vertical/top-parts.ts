@@ -293,9 +293,7 @@ export function playerMods(
   };
 }
 
-const GLOBAL_RANK = "'#' + thousands(player.globalRank)";
-
-export const RANK_LENGTH = `length(${GLOBAL_RANK})`;
+export const RANK_LENGTH = 'length(var(--rankText))';
 
 export function globalRank(
   tokens: SetTokens,
@@ -352,7 +350,7 @@ export function globalRank(
       onBaseline(
         setText(tokens, {
           id: 'global-number',
-          text: `{${GLOBAL_RANK}}`,
+          text: '{var(--rankText)}',
           x: 2 * globe.radius + globe.gap,
           y: spec.y,
           size: spec.size,

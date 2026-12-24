@@ -44,6 +44,7 @@ import {
   songStars,
   songTitle,
 } from './top-parts.ts';
+import { MODS_IN_LINE, aloneName, nameRow, playerFitVars } from './player-fit.ts';
 
 const BOXES = {
   mapInfo: { x: 0, y: 232, width: 1080, height: 64 },
@@ -130,29 +131,67 @@ const PLAYER = {
   mod: { width: 52, height: 46, gap: GAP },
 } as const;
 
+const NAME = { y: 42, size: 36 } as const;
+const LINE_GAP = 12;
+const PLAYER_SPEED = { lead: 6, width: 78 } as const;
+/** Each half of the player, either side of the picture, and the room of the name in its half. */
+const HALF = (BOXES.playerInfo.width - PLAYER.side) / 2 - GAP;
+const NAME_ROOM = HALF - 16 - MARGIN;
+
+/** The width of the block of a rank of `chars` characters. */
+const rankBlock = (chars: string): string => `max(168, ${chars} * 10 + 100)`;
+
+const PLAYER_VARS = playerFitVars({
+  mods: { ...PLAYER.mod, speed: PLAYER_SPEED.lead + PLAYER_SPEED.width, size: 30 },
+  fits: (rank) =>
+    `var(--modsWidth) * var(--fit) <= ${HALF - 14 - MARGIN} - (${rankBlock(rank.chars)} + ${GAP})`,
+  name: { room: `${NAME_ROOM}`, gap: LINE_GAP, size: NAME.size },
+});
+
 function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
   const { width } = BOXES.playerInfo;
   const { top, side, frame, row, mod } = PLAYER;
-  const rank = `max(168, ${RANK_LENGTH} * 10 + 100)`;
+  const rank = rankBlock(RANK_LENGTH);
   const ranked = 'var(--ranks) and player.globalRank != null';
   /** Where the block of the mods starts: after the rank. */
   const beside = `(${ranked} ? ${rank} + ${GAP} : 0)`;
-  const half = (width - side) / 2 - GAP;
+  const half = HALF;
   const inner = side - 2 * frame;
   const light = plateInk(LIGHT, shape.ink);
+  const mods = playerMods(tokens, {
+    ...mod,
+    speed: PLAYER_SPEED,
+    size: 30,
+    weight: 800,
+    ink: inkText(tokens),
+    plate: { type: 'rect', width: mod.width, height: mod.height, fill: SURFACE },
+  });
+  const name = playerName(tokens, {
+    x: half - 16,
+    y: NAME.y,
+    align: 'right',
+    size: NAME.size,
+    weight: 800,
+    room: NAME_ROOM,
+  });
   return [
     {
       ...block('name-block', 0, half, row, SURFACE),
       y: top,
-      visible: 'var(--name) and player.name != null',
+      visible: '(var(--name) and player.name != null) or var(--modsUp)',
     },
-    playerName(tokens, {
-      x: half - 16,
-      y: top + 35,
-      align: 'right',
-      size: 36,
-      weight: 800,
-      room: half - 16 - MARGIN,
+    aloneName(name),
+    nameRow({
+      mods,
+      name,
+      gap: LINE_GAP,
+      baseline: NAME.y,
+      size: NAME.size,
+      modsHeight: mod.height,
+      x: MARGIN,
+      width: NAME_ROOM,
+      room: `${NAME_ROOM}`,
+      align: 'end',
     }),
     playerPicture(tokens, {
       x: (width - inner) / 2,
@@ -228,16 +267,7 @@ function player(tokens: SetTokens, shape: VerticalBlocks): StyleNode[] {
           room: `${half - 14 - MARGIN} - ${beside}`,
           gap: 0,
           keeps: '50%',
-          children: [
-            playerMods(tokens, {
-              ...mod,
-              speed: { lead: 6, width: 78 },
-              size: 30,
-              weight: 800,
-              ink: inkText(tokens),
-              plate: { type: 'rect', width: mod.width, height: mod.height, fill: SURFACE },
-            }),
-          ],
+          children: [{ ...mods, visible: MODS_IN_LINE }],
         }),
       ],
     },
@@ -497,6 +527,7 @@ function keys(tokens: SetTokens): StyleNode[] {
 export function blocksDrawing(shape: VerticalBlocks): VerticalDrawing {
   return {
     boxes: BOXES,
+    playerVars: PLAYER_VARS,
     describes: {
       mapInfo:
         'A strip of blocks: the star rating, the title of the song and the name of the difficulty.',

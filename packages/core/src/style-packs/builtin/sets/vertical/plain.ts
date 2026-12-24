@@ -41,6 +41,7 @@ import {
   songTitle,
   starsRoom,
 } from './top-parts.ts';
+import { MODS_IN_LINE, aloneName, nameRow, playerFitVars } from './player-fit.ts';
 
 const BOXES = {
   mapInfo: { x: 69, y: 240, width: 401, height: 108 },
@@ -94,10 +95,44 @@ function song(tokens: SetTokens): StyleNode[] {
 const PICTURE = { x: 12, y: 10, side: 116 } as const;
 const MOD = { width: 48, height: 34, gap: 4 } as const;
 
+const PLAYER_WIDTH = BOXES.playerInfo.width - EDGE_ROOM;
+/** The room right of the picture, and all of it without one. */
+const BESIDE = `(var(--avatar) ? ${PLAYER_WIDTH - PICTURE.x - PICTURE.side - 16} : ${PLAYER_WIDTH - PICTURE.x})`;
+const NAME = { y: PICTURE.y + 46, size: 44 } as const;
+const LINE_GAP = 18;
+const GLOBE = { radius: 11.5, line: 4, gap: 8.5 } as const;
+const SPEED = { lead: 6, width: 80 } as const;
+const PLAYER_VARS = playerFitVars({
+  mods: { ...MOD, speed: SPEED.lead + SPEED.width, size: 28 },
+  fits: (rank) =>
+    `(var(--modsWidth) + ${LINE_GAP + 2 * GLOBE.radius + GLOBE.gap} + ${rank.width(32)}) * var(--fit) <= ${BESIDE}`,
+  name: { room: BESIDE, gap: LINE_GAP, size: NAME.size },
+});
+
 function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
-  const width = BOXES.playerInfo.width - EDGE_ROOM;
-  /** The room right of the picture, and all of it without one. */
-  const beside = `(var(--avatar) ? ${width - PICTURE.x - PICTURE.side - 16} : ${width - PICTURE.x})`;
+  const width = PLAYER_WIDTH;
+  const beside = BESIDE;
+  const name = playerName(tokens, {
+    x: width,
+    y: NAME.y,
+    align: 'right',
+    size: NAME.size,
+    weight: 700,
+    room: beside,
+  });
+  const mods = playerMods(tokens, {
+    ...MOD,
+    speed: SPEED,
+    size: 28,
+    weight: 800,
+    plate: {
+      type: 'rect',
+      width: MOD.width,
+      height: MOD.height,
+      radius: shape.modRadius,
+      fill: platePalette(tokens).raised,
+    },
+  });
   return [
     playerPicture(tokens, {
       ...PICTURE,
@@ -105,13 +140,18 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
       initial: { size: 62, weight: 900 },
       edge: 6,
     }),
-    playerName(tokens, {
-      x: width,
-      y: PICTURE.y + 46,
-      align: 'right',
-      size: 44,
-      weight: 700,
+    aloneName(name),
+    nameRow({
+      mods,
+      name,
+      gap: LINE_GAP,
+      baseline: NAME.y,
+      size: NAME.size,
+      modsHeight: MOD.height,
+      x: `${width} - ${beside}`,
+      width: beside,
       room: beside,
+      align: 'end',
     }),
     fittedRow({
       id: 'line',
@@ -120,28 +160,16 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
       width,
       height: MOD.height,
       room: beside,
-      gap: 18,
+      gap: LINE_GAP,
       align: 'end',
       keeps: '50%',
       children: [
-        playerMods(tokens, {
-          ...MOD,
-          speed: { lead: 6, width: 80 },
-          size: 28,
-          weight: 800,
-          plate: {
-            type: 'rect',
-            width: MOD.width,
-            height: MOD.height,
-            radius: shape.modRadius,
-            fill: platePalette(tokens).raised,
-          },
-        }),
+        { ...mods, visible: MODS_IN_LINE },
         globalRank(tokens, {
           height: MOD.height,
           y: 28,
           size: 32,
-          globe: { radius: 11.5, line: 4, gap: 8.5 },
+          globe: GLOBE,
         }),
       ],
     }),
@@ -347,6 +375,7 @@ function keys(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
 export function plainDrawing(shape: VerticalPlain): VerticalDrawing {
   return {
     boxes: BOXES,
+    playerVars: PLAYER_VARS,
     describes: {
       mapInfo: 'The title of the song over its star rating and the name of the difficulty.',
       playerInfo: 'A square profile picture with the name, the mods and the global rank beside it.',

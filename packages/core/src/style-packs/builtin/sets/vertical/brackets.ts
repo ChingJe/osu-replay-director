@@ -41,6 +41,7 @@ import {
   songTitle,
   starsRoom,
 } from './top-parts.ts';
+import { MODS_IN_LINE, aloneName, nameRow, playerFitVars } from './player-fit.ts';
 
 const BOXES = {
   mapInfo: { x: 72, y: 240, width: 410, height: 120 },
@@ -92,38 +93,58 @@ function song(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
 
 /** The brackets round the picture; the picture turns inside them when it shakes. */
 const PICTURE = { x: 402, y: 10, frame: 120, reach: 8 } as const;
-const MOD = { width: 48, height: 36, gap: 4 } as const;
+/** A mod and its brackets, which leave its letters 8 px or more. */
+const MOD = { width: 52, height: 42, gap: 4 } as const;
+const PLAYER_SPEED = { lead: 6, width: 92 } as const;
+const LINE_GAP = 10;
+/** Where the player's texts end: left of the picture, or the frame's right side without one. */
+const PLAYER_RIGHT = `(var(--avatar) ? ${PICTURE.x - 12} : ${PICTURE.x + PICTURE.frame})`;
+const PLAYER_VARS = playerFitVars({
+  mods: { ...MOD, speed: PLAYER_SPEED.lead + PLAYER_SPEED.width, size: 28 },
+  fits: (rank) =>
+    `(var(--modsWidth) + ${LINE_GAP + 27} + ${rank.width(29)}) * var(--fit) <= ${PLAYER_RIGHT} - 6`,
+  name: { room: `${PLAYER_RIGHT} - 4`, gap: LINE_GAP, size: 40 },
+});
 
 function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   const { stroke, edge } = shape;
   const { x, y, reach } = PICTURE;
   const side = PICTURE.frame - 2 * reach;
-  const right = `(var(--avatar) ? ${x - 12} : ${x + PICTURE.frame})`;
+  const right = PLAYER_RIGHT;
+  const mods = playerMods(tokens, {
+    ...MOD,
+    speed: PLAYER_SPEED,
+    size: 28,
+    weight: 700,
+    ink: 'theme.accent',
+    plate: {
+      type: 'group',
+      children: [brackets('mod-frame', { ...MOD, arm: 8, stroke: 2 })],
+    },
+  });
+  const name = playerName(tokens, {
+    x: right,
+    y: y + 46,
+    align: 'right',
+    size: 40,
+    weight: 700,
+    room: `(${right} - 4)`,
+  });
   const line = fittedRow({
     id: 'line',
     fitId: 'line-fit',
-    y: y + 68,
+    y: y + 65,
     width: x + PICTURE.frame,
     height: MOD.height,
     room: `${right} - 6`,
-    gap: 10,
+    gap: LINE_GAP,
     align: 'end',
     keeps: '50%',
     children: [
-      playerMods(tokens, {
-        ...MOD,
-        speed: { lead: 6, width: 92 },
-        size: 28,
-        weight: 700,
-        ink: 'theme.accent',
-        plate: {
-          type: 'group',
-          children: [insetBrackets('mod-frame', { ...MOD, arm: 9, stroke: 2 })],
-        },
-      }),
+      { ...mods, visible: MODS_IN_LINE },
       globalRank(tokens, {
         height: MOD.height,
-        y: 29,
+        y: 32,
         size: 29,
         globe: { radius: 10.5, line: 4, gap: 6 },
       }),
@@ -154,14 +175,19 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
         edge,
       ),
     },
+    ...edged(aloneName(name), edge),
     ...edged(
-      playerName(tokens, {
-        x: right,
-        y: y + 46,
-        align: 'right',
+      nameRow({
+        mods,
+        name,
+        gap: LINE_GAP,
+        baseline: y + 46,
         size: 40,
-        weight: 700,
+        modsHeight: MOD.height,
+        x: 4,
+        width: `${right} - 4`,
         room: `(${right} - 4)`,
+        align: 'end',
       }),
       edge,
     ),
@@ -266,7 +292,7 @@ function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
       children: [
         ownPlace(tokens, {
           x: SCALE.x,
-          y: 44,
+          y: 45,
           size: 42,
           weight: 700,
           colour: 'theme.accent',
@@ -418,6 +444,7 @@ function keys(tokens: SetTokens, { edge }: VerticalBracket): StyleNode[] {
 export function bracketDrawing(shape: VerticalBracket): VerticalDrawing {
   return {
     boxes: BOXES,
+    playerVars: PLAYER_VARS,
     describes: {
       mapInfo:
         'The title of the song in brackets, over its star rating and the name of the difficulty.',
