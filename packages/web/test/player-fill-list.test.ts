@@ -152,6 +152,15 @@ describe('the list of players looked up before', () => {
     expect(choose).toHaveBeenCalledExactlyOnceWith(known[0]);
   });
 
+  it('takes Esc for itself alone', async () => {
+    const { search, body } = await opened();
+    const outside = vi.fn();
+    body.addEventListener('keydown', outside);
+    search.dispatch('keydown', { key: 'Escape' });
+    expect(body.querySelector('.player-fill')).toBeNull();
+    expect(outside).not.toHaveBeenCalled();
+  });
+
   it('closes by its button, and the button says so', async () => {
     const { button, body } = await opened();
     button.dispatch('click');
@@ -240,6 +249,42 @@ describe('the list of players looked up before', () => {
     await vi.waitFor(() => expect(toast).toHaveBeenCalledWith(expect.any(String), 'error'));
     expect(drawn.body.querySelector('.player-fill')).toBeNull();
     expect(FakeElement.focused).toBe(drawn.button);
+  });
+
+  it('says nothing of a failure once it was closed or left', async () => {
+    const leaving = [
+      (button: FakeElement) => button.dispatch('click'),
+      () => FakeElement.body.replaceChildren(),
+    ];
+    for (const leave of leaving) {
+      let fail: (error: Error) => void = () => {};
+      call.mockImplementation(() => new Promise((_, reject) => (fail = reject)));
+      const drawn = panel(`left ${keys++}`);
+      drawn.button.dispatch('click');
+      leave(drawn.button);
+      const elsewhere = new FakeElement('input');
+      FakeElement.focused = elsewhere;
+      fail(new Error('no'));
+      await new Promise((done) => setTimeout(done, 0));
+      expect(toast).not.toHaveBeenCalled();
+      expect(FakeElement.focused).toBe(elsewhere);
+      expect(drawn.button.getAttribute('aria-expanded')).toBe('false');
+    }
+  });
+
+  it('stays open when the answer to an earlier opening fails', async () => {
+    let fail: (error: Error) => void = () => {};
+    call.mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    const drawn = panel('again');
+    drawn.button.dispatch('click');
+    drawn.button.dispatch('click');
+    drawn.button.dispatch('click');
+    fail(new Error('no'));
+    await vi.waitFor(() => expect(drawn.body.querySelector('.player-fill__row')).not.toBeNull());
+    await new Promise((done) => setTimeout(done, 0));
+    expect(toast).not.toHaveBeenCalled();
+    expect(drawn.body.querySelector('.player-fill')).not.toBeNull();
+    expect(drawn.button.getAttribute('aria-expanded')).toBe('true');
   });
 
   it('leaves the focus elsewhere when the players cannot be read', async () => {

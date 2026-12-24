@@ -88,7 +88,6 @@ function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLE
     [el('label', { class: 'input input--sm' }, [search]), rows],
   );
   let players: readonly OsuKnownPlayer[] | null = null;
-  let closed = false;
   let query = '';
   let scrolled = 0;
 
@@ -109,7 +108,6 @@ function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLE
     },
     close: () => {
       if (open === list) open = null;
-      closed = true;
       element.remove();
       list.button.setAttribute('aria-expanded', 'false');
     },
@@ -195,7 +193,10 @@ function show(options: PlayerFillOptions, button: HTMLButtonElement, head: HTMLE
       draw();
     },
     (error: unknown) => {
-      if (closed) return;
+      if (!element.isConnected) {
+        if (open === list) list.close();
+        return;
+      }
       if (element.contains(document.activeElement)) leave();
       else list.close();
       options.toast(describeError(error), 'error');
