@@ -3,7 +3,7 @@
  * what the project keeps, what is asked for it, and what the history holds.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_BOARD_QUERY, builtinSceneLooks } from '@ord/core';
+import { BUILTIN_STYLES, DEFAULT_BOARD_QUERY, builtinSceneLooks } from '@ord/core';
 import type { BoardQuery, KeptWebsite, OrdBridge } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import {
@@ -21,6 +21,7 @@ import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { boardNeeds } from '../src/project/website-needs.ts';
 import { WebsiteStatus } from '../src/project/website-status.ts';
 import { WebsiteKeep } from '../src/studio/control/website-keep.ts';
+import { contextFor } from './clip-independence-pairs.ts';
 import { clipBoards } from './clip-boards.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
 import { MD5, ROUTES, TARGET, exportPlay, openPlay, serve } from './website-play.ts';
@@ -198,7 +199,7 @@ describe('Keep as it is', () => {
       skinName: null,
     });
     expect(JSON.stringify(parts)).not.toContain(website.player!.value!.username);
-    const context = { facts: FACTS, mediaLengths: new Map(), resolvedRects: new Map() };
+    const context = contextFor(BUILTIN_STYLES, FACTS);
     const patch = projectFromParts(parts, state.committed, DEFAULT_PREFS, context);
     expect(state.commit(patch, 'Apply').ok).toBe(true);
     expect(state.committed.website).toBe(website);
