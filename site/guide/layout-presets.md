@@ -79,7 +79,8 @@ A layout preset is made for one shape of video: that of the project it was saved
   under the combo (`/ 1,173×`) only while the combo is below it, the pp of a full combo from here on
   under the pp (`/ 2,105pp`), and a number that stands alone is drawn in the middle, larger where
   there is room. **Labels**, an option of each of the two, writes `BEST` and `IF FC` in place of
-  the `/`:
+  the `/`. Under your place on the leaderboard a bar shows how near the next place is; **Progress
+  bar**, an option of the leaderboard, takes it away:
   - **Arc Vertical**: leaning plates with a thin rule, the song and the player on none. **Dark edge**,
     which this layout preset turns on, keeps those two and the accuracy readable on a bright
     background. The words on no plate of the results card have the same option.
