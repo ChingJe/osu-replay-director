@@ -55,6 +55,7 @@ async function replace(state: ReturnType<typeof newState>, id: string): Promise<
     sceneData: null,
     replayMods: [],
     drawnMods: [],
+    websiteLine: () => null,
     refreshFiles: () => {},
     files: {
       pick: () => Promise.resolve(NEW),

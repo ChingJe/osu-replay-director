@@ -162,7 +162,7 @@ describe('Keep as it is', () => {
   it('says on the board what a new filter lacks while the website is away', async () => {
     const opened = await kept();
     const { feed, status } = opened;
-    const hint = () => status.hint('board', boardNeeds([HIDDEN]));
+    const hint = () => status.hint([{ section: 'board', needs: boardNeeds([HIDDEN]) }]);
     app.website.offline = new TypeError('fetch failed');
     await feed.ensure(clipBoards([HIDDEN]));
     await until(() => hint() !== null);

@@ -101,25 +101,39 @@ export function websiteDay(ms: number): string {
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-export type WebsiteSection = 'player' | 'beatmap' | 'board' | 'project' | 'youtube';
+export type WebsiteSection = 'player' | 'beatmap' | 'board' | 'localBoard' | 'project' | 'youtube';
+
+/** What a place of the project draws of one kind; `localBoard` is a leaderboard of local replays. */
+export interface SectionNeeds {
+  readonly section: WebsiteSection;
+  readonly needs: WebsiteNeeds;
+}
 
 const COMES_FROM: Readonly<Record<WebsiteSection, string>> = {
   player: 'Country, ranks and pp come from the osu! website.',
   beatmap: 'Status, favourites, plays and the date come from the osu! website.',
   board: 'The leaderboard comes from the osu! website.',
+  localBoard:
+    'This leaderboard lists the replays in your library. With the osu! API it lists the scores of the osu! website.',
   project: 'Leaderboards, player and beatmap data come from the osu! website.',
   youtube: 'Country and rank come from the osu! website.',
 };
 
-const AUTO = 'Auto has no profile on the osu! website. Type the values, or fill in a player.';
+const NO_DATA = 'No osu! website data';
+const AUTO: WebsiteHint = {
+  text: 'Auto has no profile on the osu! website.',
+  tip: 'Type the values, or fill in a player.',
+  action: null,
+};
 
 export interface WebsiteHint {
   readonly text: string;
+  /** One line for each thing it says. */
+  readonly tip: string;
   readonly action: 'setup' | 'retry' | null;
-  readonly warning: boolean;
 }
 
-function unanswered(why: 'unreachable' | 'refused' | 'other'): Omit<WebsiteHint, 'warning'> {
+function unanswered(why: 'unreachable' | 'refused' | 'other'): Omit<WebsiteHint, 'tip'> {
   switch (why) {
     case 'unreachable':
       return { text: 'The osu! website cannot be reached.', action: 'retry' };
@@ -130,30 +144,33 @@ function unanswered(why: 'unreachable' | 'refused' | 'other'): Omit<WebsiteHint,
   }
 }
 
-function words(section: WebsiteSection, { why, since }: WebsiteLack): WebsiteHint {
-  const from = COMES_FROM[section];
+/** The line for `why`, whose tip says `lines` and what else there is to say. */
+function words(why: MissingReason, since: number | null, lines: readonly string[]): WebsiteHint {
+  const tip = (more: string | null) => [...lines, ...(more === null ? [] : [more])].join('\n');
   switch (why) {
     case 'notConfigured':
-      return { text: from, action: 'setup', warning: false };
+      return { text: NO_DATA, tip: tip(null), action: 'setup' };
     case 'keychainUnavailable':
       return {
-        text: `${from} This system offers no keychain to keep the osu! API secret in, so the API cannot be set up here.`,
+        text: NO_DATA,
+        tip: tip(
+          'This system offers no keychain to keep the osu! API secret in, so the API cannot be set up here.',
+        ),
         action: null,
-        warning: false,
       };
     case 'newerFile':
       return {
-        text: `${from} ${madeByNewer('The file with your osu! API credentials')}`,
+        text: NO_DATA,
+        tip: tip(madeByNewer('The file with your osu! API credentials')),
         action: null,
-        warning: false,
       };
     case 'unreachable':
     case 'refused':
-    case 'other': {
-      const { text, action } = unanswered(why);
-      const data = since === null ? '' : ` Showing its data of ${websiteDay(since)}.`;
-      return { text: `${text}${data}`, action, warning: true };
-    }
+    case 'other':
+      return {
+        ...unanswered(why),
+        tip: tip(since === null ? null : `Showing its data of ${websiteDay(since)}.`),
+      };
   }
 }
 
@@ -163,17 +180,39 @@ export interface WebsiteLineActions {
   readonly retrying: boolean;
 }
 
-/** The line of a section that draws `needs`; null when it has none. */
+function lackOf({ section, needs }: SectionNeeds, play: WebsitePlay): WebsiteLack | null {
+  if (section !== 'localBoard') return websiteLack(needs, play);
+  const { state } = play;
+  return state === null || isApiUsable(state) ? null : { why: state as MissingReason, since: null };
+}
+
+/**
+ * The one line of a place that draws `sections`; null when it has none. With `hideUnset` the place
+ * does not say that the API is not set up.
+ */
 export function websiteHint(
-  section: WebsiteSection,
-  needs: WebsiteNeeds,
+  sections: readonly SectionNeeds[],
   play: WebsitePlay,
+  hideUnset = false,
 ): WebsiteHint | null {
-  if (section === 'player' && play.player === 'auto') {
-    return needs.untyped === true ? { text: AUTO, action: null, warning: false } : null;
-  }
-  const lack = websiteLack(needs, play);
-  return lack === null ? null : words(section, lack);
+  const leftToAuto = ({ section, needs }: SectionNeeds): boolean =>
+    section === 'player' && play.player === 'auto' && needs.untyped === true;
+  const auto = sections.some(leftToAuto);
+  const lacks = sections
+    .filter(({ section }) => section !== 'player' || play.player !== 'auto')
+    .flatMap((one) => {
+      const lack = lackOf(one, play);
+      return lack === null ? [] : [{ from: COMES_FROM[one.section], ...lack }];
+    });
+  // The state of the API is the same for all of them, so either every one lacks it or none does.
+  const why = REASONS.find((reason) => lacks.some((lack) => lack.why === reason)) ?? lacks[0]?.why;
+  const unset = play.state !== null && !isApiUsable(play.state);
+  if (why === undefined || (unset && hideUnset)) return auto ? AUTO : null;
+  const dates = lacks.flatMap(({ since }) => (since === null ? [] : [since]));
+  return words(why, dates.length === 0 ? null : Math.min(...dates), [
+    ...lacks.map(({ from }) => from),
+    ...(auto ? [`${AUTO.text} ${AUTO.tip}`] : []),
+  ]);
 }
 
 export interface WebsiteBadge {

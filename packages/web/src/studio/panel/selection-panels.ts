@@ -21,6 +21,7 @@ import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { groupSelection } from '../timeline/actions.ts';
 import { trackLabel } from '../timeline/model.ts';
 import type { PanelContext } from './context.ts';
+import { clipHints } from './clip-hints.ts';
 import { styleRows } from './element-rows.ts';
 import { stemRows } from './stem-rows.ts';
 import { gameSoundSkinRow, hitsoundsRow, selectionSkinRows, skinRows } from './skin-rows.ts';
@@ -45,7 +46,13 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
     const place = places.get(id);
     return place === undefined ? [] : [place];
   });
-  const rows: HTMLElement[] = [head('Selection', `${found.length} items`)];
+  const rows: HTMLElement[] = [
+    head('Selection', `${found.length} items`),
+    ...clipHints(
+      ctx,
+      found.map((place) => place.clip),
+    ),
+  ];
   rows.push(
     ...sourceRows(
       ctx,

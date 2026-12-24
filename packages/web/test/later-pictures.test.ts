@@ -95,7 +95,7 @@ describe('a picture chosen while something else changed', () => {
       files,
       toast: () => {},
       boardRows: () => [],
-      playerLine: () => null,
+      websiteLine: () => null,
       fillPlayer: () => {},
       keptPlayer: () => undefined,
     };

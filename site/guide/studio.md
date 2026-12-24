@@ -34,8 +34,8 @@ and the results and player cards) can draw them as the icons of a skin instead o
 under its style's options: the first choice, **Text badges**, is what the clip draws until you choose
 a skin. A mod the skin has no icon for and `NM` keep their text badge, and the icons are the ones of
 the stable skin elements (`selection-mod-hidden` and the like). The built-in skins have none, so choose
-one of your own; a skin with no mod icons says **This skin has no mod icons** under the row and the clip
-stays as it was.
+one of your own; a skin with no mod icons gets a yellow mark beside the list, and the mods stay text
+badges.
 
 A mod at another speed than its usual one keeps its icon where the speed is written beside the mods
 (`1.30×`: the Mods element, the leaderboards of the seven looks, the Broadcast bar, the Classic player
@@ -118,6 +118,13 @@ offline, and each version of the project keeps its own. **Data of** is when the 
 had. **Update now** asks the osu! website again. Undo takes back either of them. It has other players'
 names and scores in it, and a project file takes it along unless you say otherwise
 ([Privacy](/guide/privacy#website-data-kept-in-a-project)).
+
+A yellow mark under a clip's name says that something is missing which is no fault: rest the pointer
+on it, or reach it with Tab, to read what. **No osu! website data** means that the clip shows values
+only the website has; **Set up…** opens the settings where you connect the osu! API, and **Retry**
+asks again when the website could not be reached. **Don't show again**, behind the **NO WEBSITE DATA** mark over the
+picture, hides both on this computer while the API is not set up, and
+[a setting](/guide/settings#osu-api) brings them back.
 
 A skin can be out of reach for a while: its osu! folder is off in **Settings → osu! folders**, on a
 drive that is not plugged in, or not the one that is read now (you chose another one there). The
@@ -243,7 +250,8 @@ style and place. **Text** adds your own words.
 Pictures and videos of your own are added from the **Media** tab.
 
 Select a clip, on the timeline or on the monitor, and the inspector chooses its Style and the
-style's options (see [The inspector](#the-inspector)). Nothing is shared with
+style's options (see [The inspector](#the-inspector)). **Style** starts folded to the style in use; open
+it once and it stays open for every element and card. Nothing is shared with
 other clips: splitting a clip copies its style, options and transform, and the two halves can then
 look different. A clip shows where it lies on the timeline; to hide it, disable it (Shift+E) or
 turn its track's eye off. [Style packs](/guide/style-packs) explains how to get more.

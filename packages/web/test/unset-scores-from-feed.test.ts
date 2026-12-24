@@ -86,6 +86,7 @@ function open() {
     playerName: () => 'someone',
     keeps: () => false,
     drawsPlace: () => undefined,
+    hidesUnset: () => false,
     openApiSettings: () => {},
   });
   feedWidgets(feed, [], {

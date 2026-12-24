@@ -36,7 +36,6 @@ import { showToast } from '../../ui/toast.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { fillPlayerIn } from '../../project/player-fill.ts';
 import { keptPlayerOf } from '../../playback/kept-website.ts';
-import { playerNeeds } from '../../project/website-needs.ts';
 import type { PanelContext } from './context.ts';
 import { allSame, ownValueRow, valueTextControl } from './own-value-rows.ts';
 import { badgesControl, monthlyControl } from './player-lists.ts';
@@ -196,13 +195,6 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
   const fill = fillFor(state, shown);
   const head = heading(state, ctx, ids(shown), resets, anyTyped, tip, fill?.button ?? null);
   const rows: HTMLElement[] = [head, ...(fill?.under(head) ?? [])];
-  const line = ctx.websiteLine('player', () =>
-    playerNeeds(
-      styles,
-      shown.map((entry) => entry.clip),
-    ),
-  );
-  if (line !== null) rows.push(line);
   for (const field of PLAYER_FIELDS) {
     const those = shown.filter((entry) => entry.fields.includes(field));
     if (those.length === 0) continue;

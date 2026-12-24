@@ -275,7 +275,6 @@ const dataOf = (state: StudioState, ids: string[], unset: 'osuWebsite' | 'local'
     [],
     new ModsDraft(),
     null,
-    () => null,
     unset,
   ) as unknown as FakeElement[];
 const sourceButton = (rows: FakeElement[], value: string): FakeElement =>

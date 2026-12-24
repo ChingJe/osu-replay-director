@@ -37,9 +37,10 @@ export interface DataPanelConfig {
   sourceValues(): TextValues | null;
   readonly files: FileChooser;
   toast(message: string): void;
+  /** What the tab's values lack of the osu! website, above everything; null when nothing. */
+  websiteLine(): HTMLElement | null;
   /** The rows that say which scores the thumbnail's place is among (its own Data), above the tokens. */
   boardRows(): HTMLElement[];
-  playerLine(): HTMLElement | null;
   /** Fills the thumbnail's player values in from a player looked up before. */
   fillPlayer(player: OsuKnownPlayer): void;
   /** The project's kept player, among those filled from. */
@@ -106,7 +107,9 @@ export function dataContent(config: DataPanelConfig): HTMLElement[] {
       }
       return el('div', { class: 'thumb-field' }, [box, el('code', { text: `{${token}}` }), value]);
     });
+  const line = config.websiteLine();
   return [
+    ...(line === null ? [] : [line]),
     ...config.boardRows(),
     playerSection(config),
     section('Fields', [
@@ -247,9 +250,7 @@ function playerSection(config: DataPanelConfig): HTMLElement {
       without('country', 'Thumbnail country'),
     ),
   );
-  const line = config.playerLine();
   const heading = section('Player', [
-    ...(line === null ? [] : [line]),
     tokenRow(config, 'player', false),
     countryRow,
     avatarRow,

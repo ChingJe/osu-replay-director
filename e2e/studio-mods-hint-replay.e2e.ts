@@ -8,7 +8,7 @@ import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickClip, openSyntheticReplayStudio, savedElementClips } from './studio-elements.ts';
 
-const NOTE = '[data-studio="inspector"] [data-studio="mods-empty-note"]';
+const NOTE = '[data-studio="inspector"] [data-hint="no-mods"]';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -33,6 +33,8 @@ describe('the note of a Mods clip on a stable replay without mods', () => {
     ).toBeNull();
     const mods = (await savedElementClips(page)).find((clip) => clip.type === 'mods')!;
     await clickClip(page, mods.id);
-    expect(await page.textContent(NOTE)).toBe('This play has no mods, so nothing is drawn.');
+    expect(await page.getAttribute(NOTE, 'data-tip')).toBe(
+      'This play has no mods, so nothing is drawn.',
+    );
   });
 });

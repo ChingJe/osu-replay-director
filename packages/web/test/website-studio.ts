@@ -23,6 +23,7 @@ export async function openStudio(
     playerName: () => 'someone',
     keeps: () => state.committed.website !== undefined,
     drawsPlace: () => undefined,
+    hidesUnset: () => false,
     openApiSettings: () => {},
   });
   status.follow();

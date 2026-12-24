@@ -314,11 +314,11 @@ export class Inspector {
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),
-      websiteLine: (section, needs) => {
+      websiteLine: (place, needs) => {
         const { website } = this.config;
-        const slot = `${section} ${state.selected.clips.join()}`;
-        const hint = this.lines.take(slot, () => website.hint(section, needs()), typing);
-        return hint === null ? null : websiteLine(section, hint, website);
+        const slot = `${place} ${state.selected.clips.join()}`;
+        const hint = this.lines.take(slot, () => website.hint(needs()), typing);
+        return hint === null ? null : websiteLine(place, hint, website);
       },
       videoNeeds: () => this.config.website.videoNeeds(state.timeline),
       unsetScoresFrom: this.config.website.unsetScoresFrom,

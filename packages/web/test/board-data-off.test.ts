@@ -65,7 +65,6 @@ function section(state: StudioState, ids: string[], data: SceneData = ONLINE): F
     [],
     new ModsDraft(),
     data,
-    () => null,
     WEBSITE_SCORES,
   ) as unknown as FakeElement[];
 }
@@ -159,7 +158,6 @@ describe('the Data section of a results card that draws no place', () => {
       [],
       new ModsDraft(),
       null,
-      () => null,
       WEBSITE_SCORES,
     ) as unknown as FakeElement[];
     expect(controls(rows).every((control) => !control.disabled)).toBe(true);

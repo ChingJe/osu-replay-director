@@ -409,6 +409,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
     keeps: () => state.committed.website !== undefined,
     drawsPlace: () => preview.cardPlaces(),
+    hidesUnset: () => config.prefs().hideWebsiteDataBadge,
     openApiSettings: () => config.openSettings('api'),
   });
   lifetime.signal.addEventListener('abort', () => website.dispose());
@@ -671,7 +672,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
           hide: () => {
             config.applyPrefs({ ...config.prefs(), hideWebsiteDataBadge: true });
             hooks.updateMarks();
-            config.toast('Hidden on this computer. The Inspector still says it.', 'info');
+            config.toast('Hidden on this computer. Settings › osu! API brings it back.', 'info');
           },
         }),
       showProject: () => state.select({}),

@@ -18,11 +18,11 @@ import type { WidgetFeed } from '../playback/widget-sources.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { websiteBadge, websiteHint } from './website-hint.ts';
 import type {
+  SectionNeeds,
   WebsiteBadge,
   WebsiteHint,
   WebsiteLineActions,
   WebsitePlay,
-  WebsiteSection,
 } from './website-hint.ts';
 import { videoNeeds } from './website-needs.ts';
 import type { WebsiteNeeds } from './website-needs.ts';
@@ -36,6 +36,8 @@ export interface WebsiteStatusConfig {
   keeps(): boolean;
   /** Whether a card draws the play's place; undefined while that cannot be told. */
   drawsPlace(): CardPlaceJudge | undefined;
+  /** Whether this computer is not to say that the API is not set up. */
+  hidesUnset(): boolean;
   openApiSettings(): void;
 }
 
@@ -47,10 +49,12 @@ export class WebsiteStatus implements WebsiteLineActions {
   private readonly stop: () => void;
   private readonly listeners = new Set<() => void>();
   private asking = false;
+  private hidden: boolean;
   version = 0;
 
   constructor(config: WebsiteStatusConfig) {
     this.config = config;
+    this.hidden = config.hidesUnset();
     const take = (status: OsuApiStatus): void => this.take(status.state);
     this.stop = onEvent(window.ord, 'osuApi.changed', take);
     if (window.ord) {
@@ -93,8 +97,13 @@ export class WebsiteStatus implements WebsiteLineActions {
     return () => this.listeners.delete(listener);
   }
 
-  /** Listens to the playback's feed, which is another after a load. */
+  /** Listens to the playback's feed, which is another after a load, and sees the setting changed. */
   follow(): void {
+    const hidden = this.config.hidesUnset();
+    if (hidden !== this.hidden) {
+      this.hidden = hidden;
+      queueMicrotask(() => this.changed());
+    }
     const feed = this.config.feed();
     if (feed === this.followed) return;
     this.unfollow();
@@ -150,8 +159,8 @@ export class WebsiteStatus implements WebsiteLineActions {
     };
   }
 
-  hint(section: WebsiteSection, needs: WebsiteNeeds): WebsiteHint | null {
-    return websiteHint(section, needs, this.play());
+  hint(sections: readonly SectionNeeds[]): WebsiteHint | null {
+    return websiteHint(sections, this.play(), this.config.hidesUnset());
   }
 
   videoNeeds(timeline: Readonly<Pick<EditTimeline, 'video'>>): WebsiteNeeds {
@@ -162,14 +171,11 @@ export class WebsiteStatus implements WebsiteLineActions {
     });
   }
 
-  /**
-   * `hideSetup` is `Don’t show again`, which hides the neutral mark alone. A project that keeps
-   * its data has no mark.
-   */
-  badge(timeline: Readonly<Pick<EditTimeline, 'video'>>, hideSetup: boolean): WebsiteBadge | null {
+  /** A project that keeps its data has no mark. */
+  badge(timeline: Readonly<Pick<EditTimeline, 'video'>>): WebsiteBadge | null {
     if (this.config.feed()?.website?.kept !== undefined) return null;
     const badge = websiteBadge(this.videoNeeds(timeline), this.play(), Date.now());
-    return hideSetup && badge?.kind === 'setup' ? null : badge;
+    return this.config.hidesUnset() && badge?.kind === 'setup' ? null : badge;
   }
 
   dispose(): void {

@@ -45,7 +45,12 @@ import {
   usageControl,
   versionControl,
 } from './system-rows.ts';
-import { apiRefreshControl, autoLoadLeaderboardControl } from './online-rows.ts';
+import {
+  apiRefreshControl,
+  autoLoadLeaderboardControl,
+  sayWebsiteMissingControl,
+} from './online-rows.ts';
+import { isApiUsable } from '../playback/api-usable.ts';
 import { updateCheckControl } from './update-rows.ts';
 import {
   ffmpegFramesControl,
@@ -144,6 +149,10 @@ export const BUILDERS: Readonly<
   'media-quality': { build: mediaQualityControl },
   'media-picture-length': { build: mediaPictureControl },
   api: { build: apiControl },
+  'say-website-missing': {
+    build: sayWebsiteMissingControl,
+    shown: ({ data: { api } }) => api !== null && !isApiUsable(api.state),
+  },
   'auto-load-leaderboard': { build: autoLoadLeaderboardControl },
   theme: { build: themeControl },
   mode: { build: modeControl },

@@ -97,7 +97,7 @@ describe('a board asked for after Keep', () => {
     app.clock.time += 40 * DAY;
     const opened = await kept();
     const { state, feed, status } = opened;
-    const hint = () => status.hint('board', boardNeeds([HD]))?.text ?? '';
+    const hint = () => status.hint([{ section: 'board', needs: boardNeeds([HD]) }])?.tip ?? '';
     app.website.offline = new TypeError('fetch failed');
     await feed.ensure(inUse(HD));
     await until(() => hint().includes('Showing its data of'));
@@ -109,7 +109,7 @@ describe('a board asked for after Keep', () => {
     await until(() => state.committed.website!.boards.length === 2);
     expect(requests()).toBe(sent + 1);
     expect(state.committed.website!.boards[1]!.fetchedAt).toBe(app.clock.time);
-    await until(() => status.hint('board', boardNeeds([HD])) === null);
+    await until(() => status.hint([{ section: 'board', needs: boardNeeds([HD]) }]) === null);
   });
 });
 

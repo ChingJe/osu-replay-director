@@ -36,6 +36,7 @@ import {
   replacementTypes,
 } from '../../assets/replace-file.ts';
 import { cardClipKind, sceneRows } from './scene-inspector.ts';
+import { clipHints } from './clip-hints.ts';
 import { clipName } from '../timeline/labels.ts';
 import { formatLength, formatTenths } from '../../ui/time-format.ts';
 import { trackLabel } from '../timeline/model.ts';
@@ -405,6 +406,7 @@ export function clipPanel(ctx: PanelContext, clipId: string): HTMLElement[] {
   const media = mediaOf(ctx, clip);
   const rows: HTMLElement[] = [
     head(headKind(place), name),
+    ...clipHints(ctx, [clip]),
     ...fileSection(ctx, place, media),
     formRow(
       'Enable',
