@@ -339,6 +339,24 @@ describe('a play looked at after the lifetimes of its answers', () => {
     await until(() => state.committed.website!.player?.fetchedAt === app.clock.time);
   });
 
+  it.each([
+    ['beatmap', ROUTES.beatmap],
+    ['player', ROUTES.player],
+    ['board', ROUTES.board],
+  ])('keeps the word that there is no such %s with the date it was had', async (part, route) => {
+    app.website.on(route, { status: 404, json: { error: null } });
+    const { opened, at } = await open();
+    app.clock.time += 10 * MINUTE;
+    await keep(opened);
+    const kept = opened.state.committed.website!;
+    const none = { value: null, fetchedAt: at };
+    if (part === 'board') expect(kept.boards).toMatchObject([{ scores: null, fetchedAt: at }]);
+    else expect(kept[part as 'beatmap' | 'player']).toEqual(none);
+    const { reads } = opened.feed;
+    const read = part === 'board' ? reads!.boards[0] : reads![part as 'beatmap' | 'player'];
+    expect(read).toEqual({ state: 'none', fetchedAt: at });
+  });
+
   it('asks again whether there is still no such player before keeping it so', async () => {
     app.website.on(ROUTES.player, { status: 404, json: { error: null } });
     const { opened } = await open();

@@ -21,28 +21,21 @@ export interface BoardQuestion {
 export type Taken = 'any' | 'fresh';
 
 /** Undefined for a question that has no answer to take. */
-function partOf<T>(
-  read: WebsiteRead<T> | null,
-  now: number,
-  taken: Taken,
-): KeptPart<T> | undefined {
+function partOf<T>(read: WebsiteRead<T> | null, taken: Taken): KeptPart<T> | undefined {
   if (read === null || read.state === 'missing') return undefined;
   if (read.state === 'expired' && taken === 'fresh') return undefined;
-  return read.state === 'none'
-    ? { value: null, fetchedAt: now }
-    : { value: read.value, fetchedAt: read.fetchedAt };
+  return { value: read.state === 'none' ? null : read.value, fetchedAt: read.fetchedAt };
 }
 
 /** Each request of `boards` that `website` has answered, by its mods once. */
 function answeredBoards(
   website: PlayWebsite,
   boards: readonly BoardQuestion[],
-  now: number,
   taken: Taken,
 ): KeptBoard[] {
   const found = new Map<string, KeptBoard>();
   for (const question of boards) {
-    const part = partOf(website.answered('osuApi.leaderboard', question), now, taken);
+    const part = partOf(website.answered('osuApi.leaderboard', question), taken);
     if (part === undefined || found.size === MAX_KEPT_BOARDS) continue;
     const { value, fetchedAt } = part;
     const mods = [...question.mods];
@@ -53,20 +46,18 @@ function answeredBoards(
 
 /**
  * What `website` has been told of the play and of the requests `boards`, without the pictures;
- * what it was not told, is asking again, or what `taken` leaves, is left out. `now` dates the
- * answers that there is no such thing.
+ * what it was not told, is asking again, or what `taken` leaves, is left out.
  */
 export function collectKept(
   website: PlayWebsite,
   play: OnlinePlay,
   boards: readonly BoardQuestion[],
-  now: number,
   taken: Taken,
 ): KeptWebsite {
   const reads = onlineReads(website, play, 'answered');
-  const beatmap = partOf(reads.beatmap, now, taken);
-  const player = partOf(reads.player, now, taken);
-  const topPlays = partOf(reads.topPlays, now, taken);
+  const beatmap = partOf(reads.beatmap, taken);
+  const player = partOf(reads.player, taken);
+  const topPlays = partOf(reads.topPlays, taken);
   return {
     ...(beatmap === undefined ? {} : { beatmap }),
     ...(player === undefined ? {} : { player }),
@@ -77,7 +68,6 @@ export function collectKept(
     boards: answeredBoards(
       website,
       boards.filter(({ beatmapId }) => !beatmap || beatmap.value?.beatmapId === beatmapId),
-      now,
       taken,
     ),
     avatars: [],

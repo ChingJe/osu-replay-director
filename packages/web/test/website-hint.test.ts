@@ -16,7 +16,7 @@ const EARLIER = day(2026, 12, 20);
 const NOW = day(2026, 12, 24);
 
 const fresh: WebsiteRead<unknown> = { state: 'fresh', value: {}, fetchedAt: NOW };
-const none: WebsiteRead<unknown> = { state: 'none' };
+const none: WebsiteRead<unknown> = { state: 'none', fetchedAt: NOW };
 const missing = (reason: MissingReason): WebsiteRead<unknown> => ({ state: 'missing', reason });
 const expired = (reason: MissingReason, fetchedAt = EARLIER): WebsiteRead<unknown> => ({
   state: 'expired',

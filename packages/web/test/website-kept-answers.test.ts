@@ -54,6 +54,7 @@ describe('a question about a play whose project keeps the answer', () => {
     // The website has none: said as it would say it, in whatever order the mods are named.
     expect(await website.have('osuApi.leaderboard', board(['DT', 'HD']))).toEqual({
       state: 'none',
+      fetchedAt: kept.boards[1]!.fetchedAt,
     });
     expect(website.isSettled('osuApi.leaderboard', board([]))).toBe(true);
     expect(website.isPending('osuApi.leaderboard', board([]))).toBe(false);

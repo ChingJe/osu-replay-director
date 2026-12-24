@@ -38,7 +38,7 @@ export type WebsiteRead<T> =
       /** Why the website gave no newer one. */
       readonly reason: MissingReason;
     }
-  | { readonly state: 'none' }
+  | { readonly state: 'none'; readonly fetchedAt: number }
   | {
       readonly state: 'missing';
       readonly reason: MissingReason;
@@ -187,7 +187,7 @@ export class PlayWebsite {
   private readOf(key: string, told: Told): WebsiteRead<unknown> {
     if ('state' in told) return told;
     const { value, fetchedAt, why } = told;
-    if (value === null) return { state: 'none' };
+    if (value === null) return { state: 'none', fetchedAt };
     return this.isCurrent(key, told)
       ? { state: 'fresh', value, fetchedAt }
       : { state: 'expired', value, fetchedAt, reason: why ?? 'other' };

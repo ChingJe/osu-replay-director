@@ -135,7 +135,7 @@ describe.each(KINDS)('%s', (channel, question, value) => {
     app.reply =
       channel === 'osuApi.beatmap' ? { value: websiteAnswer(null, NOW) } : { code: 'NOT_FOUND' };
     website.forgetTries();
-    expect(await website.have(channel, question)).toEqual({ state: 'none' });
+    expect(await website.have(channel, question)).toEqual({ state: 'none', fetchedAt: NOW });
     website.forgetTries();
     await website.have(channel, question);
     expect(app.asked).toHaveLength(2);

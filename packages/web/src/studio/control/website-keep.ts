@@ -198,7 +198,7 @@ export class WebsiteKeep {
     taken: Taken,
   ): KeptWebsite {
     const boards = queries.flatMap((query) => pool.questionsOf(query));
-    return collectKept(website, play, boards, Date.now(), taken);
+    return collectKept(website, play, boards, taken);
   }
 
   private pictured(kept: KeptWebsite, before?: KeptWebsite): Promise<KeptWebsite> {

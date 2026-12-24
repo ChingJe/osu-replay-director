@@ -38,7 +38,7 @@ export function isGrownFrom(
 }
 
 function answer<T>(value: T | null, fetchedAt: number): WebsiteRead<T> {
-  return value === null ? { state: 'none' } : { state: 'fresh', value, fetchedAt };
+  return value === null ? { state: 'none', fetchedAt } : { state: 'fresh', value, fetchedAt };
 }
 
 function partAnswer(part: KeptPart<unknown> | undefined): WebsiteRead<unknown> | null {
