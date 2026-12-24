@@ -12,6 +12,7 @@ import type { Value } from '../src/style-packs/run/values.ts';
 import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
+import { TIME } from '../src/style-folders/hud-states.ts';
 import { withBuiltinTheme } from '../src/index.ts';
 import { byId, placed } from './card-fixtures.ts';
 import { element, timeline, videoTrack } from './edit-fixtures.ts';
@@ -240,6 +241,51 @@ describe.each(LOOKS)('the sizes of the vertical counters of %s in its own fonts'
       );
       expect(violations.filter(({ rule }) => rule !== 'squashed')).toEqual([]);
     });
+  });
+});
+
+describe.each(LOOKS)('the pop of the vertical combo of %s', (look) => {
+  const manifest = counterOf(look, 'combo');
+  const measurer = measurerOf(look);
+  const n = widest(look, 'combo');
+
+  /** Where the number and its mark are drawn, at rest or at the top of the pop of a hit. */
+  function drawn(values: Values, popping: boolean) {
+    const events: Record<string, { time: number }[]> = popping
+      ? { 'combo.increase': [{ time: TIME }] }
+      : {};
+    const state = { name: 'pop', values, measurer, events };
+    const frame = frameIn(manifest, state, BUILTIN_THEMES[look]);
+    const texts = checkTextBoxes(frame, manifest.box, measurer).texts.filter(
+      ({ id }) => id === 'value' || id === 'unit',
+    );
+    expect(texts).toHaveLength(2);
+    return {
+      x0: Math.min(...texts.map(({ x0 }) => x0)),
+      x1: Math.max(...texts.map(({ x1 }) => x1)),
+      y0: Math.min(...texts.map(({ y0 }) => y0)),
+      y1: Math.max(...texts.map(({ y1 }) => y1)),
+    };
+  }
+  const growth = (values: Values): number => {
+    const [rest, popped] = [drawn(values, false), drawn(values, true)];
+    return (popped.x1 - popped.x0) / (rest.x1 - rest.x0);
+  };
+
+  it('reaches no further with four digits alone than beside a second number', () => {
+    const alone = drawn(combo(n, n), true);
+    const [rest, popped] = [drawn(combo(n, n + 1), false), drawn(combo(n, n + 1), true)];
+    expect(alone.x0).toBeGreaterThanOrEqual(Math.min(rest.x0, popped.x0) - 0.01);
+    expect(alone.x1).toBeLessThanOrEqual(Math.max(rest.x1, popped.x1) + 0.01);
+    expect(alone.y0).toBeGreaterThanOrEqual(0);
+    expect(alone.y1).toBeLessThanOrEqual(manifest.box.height);
+  });
+
+  it('pops a shorter number as far as ever', () => {
+    const full = growth(combo(n, n + 1));
+    expect(full).toBeGreaterThan(1.1);
+    expect(growth(combo(999, 999))).toBeCloseTo(full, 6);
+    expect(growth(combo(8, 8))).toBeCloseTo(full, 6);
   });
 });
 

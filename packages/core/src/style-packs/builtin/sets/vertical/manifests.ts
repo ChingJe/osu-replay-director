@@ -7,6 +7,7 @@ import { PP_GLIDE, setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalTokens } from '../variant-token-types.ts';
 import { bracketDrawing } from './brackets.ts';
+import { aloneSize } from './counters.ts';
 import { cutDrawing } from './cut.ts';
 import type { VerticalDrawing } from './drawing.ts';
 import { blocksDrawing } from './blocks.ts';
@@ -92,6 +93,10 @@ const labelsParam = (help: string, enabledIf: string): StyleParam => ({
 
 function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
   const { pop, comboMark } = tokens.counters;
+  const second = 'var(--max) and (combo.max ?? 0) > combo';
+  // A number alone is larger: popping as far as ever, four digits of it would leave the plate.
+  const held = (pop.scale * drawing.comboFigures.size) / aloneSize(drawing.comboFigures);
+  const popped = `combo >= 1000 and not (${second}) ? ${held} : ${pop.scale}`;
   return setManifest(
     tokens,
     'combo',
@@ -103,7 +108,7 @@ function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManif
         labelsParam('Writes BEST before the highest combo.', 'var(--max)'),
       ],
       keyframes: {
-        pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
+        pop: { '0%': { scale: popped }, '100%': { scale: 1 } },
         ...breakKeyframes(tokens),
         ...drawing.comboKeyframes,
       },
@@ -119,7 +124,7 @@ function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManif
             easing: pop.easing,
           },
           unit: comboMark,
-          second: 'var(--max) and (combo.max ?? 0) > combo',
+          second,
           label: 'best',
           secondValue: `${SLASH}{thousands(combo.max ?? 0)}${comboMark}`,
         }),
