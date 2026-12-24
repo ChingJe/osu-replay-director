@@ -6,7 +6,7 @@
 
 import { Container, Graphics, Text } from 'pixi.js';
 import type { TextStyleFontWeight } from 'pixi.js';
-import { failedTexts } from '@ord/core';
+import { colourNumber, colourOfHex, failedTexts, themeOutline, themeValues } from '@ord/core';
 import type { ComponentTheme, SceneData } from '@ord/core';
 import { videoFontFamily } from '../render/hud/font.ts';
 import { pixiColourOf, widgetColours } from '../render/hud/widget.ts';
@@ -20,6 +20,25 @@ export interface StampPalette {
   readonly fonts: Readonly<Record<'display' | 'body', string[]>>;
   /** The strength (0–1) of the soft shadow under text. */
   readonly textShadow: number;
+  /** The theme's outline round letters of `colour`, `size` px high; null without one. */
+  readonly outline: (colour: number, size: number) => TextOutline | null;
+}
+
+export interface TextOutline {
+  readonly colour: number;
+  readonly alpha: number;
+  /** How far it reaches outside the letters, px. */
+  readonly width: number;
+}
+
+function outlineOf(theme: Readonly<ComponentTheme>): StampPalette['outline'] {
+  const values = themeValues(theme);
+  return (colour, size) => {
+    const letters = colourOfHex(`#${colour.toString(16).padStart(6, '0')}`)!;
+    const outline = themeOutline(values, [letters], size);
+    if (outline === null) return null;
+    return { colour: colourNumber(outline.colour), alpha: outline.colour.a, width: outline.width };
+  };
 }
 
 /** A theme font's list, each family once (Inter stands in for the others). */
@@ -34,6 +53,7 @@ export function stampPalette(theme: Readonly<ComponentTheme>): StampPalette {
     text: pixiColourOf(theme.colours.text),
     fonts: { display: fontList(theme.fonts.display), body: fontList(theme.fonts.body) },
     textShadow: theme.text.shadow,
+    outline: outlineOf(theme),
   };
 }
 
@@ -87,6 +107,14 @@ function line(
   });
 }
 
+/** Rings the letters of `label`; its measured size before this is the one to lay out by. */
+function ring(label: Text, outline: TextOutline | null): void {
+  if (outline === null) return;
+  const { colour, alpha, width } = outline;
+  // Half of a stroke is under the letters' fill.
+  label.style.stroke = { color: colour, alpha, width: 2 * width, join: 'round' };
+}
+
 /** The FAILED stamp: red letters in a red frame, turned slightly, centred in `size`. */
 export function drawStamp(
   fontSize: number,
@@ -114,6 +142,7 @@ export function drawStamp(
     .roundRect(-width / 2, -height / 2, width, height, fontSize * 0.17)
     .fill({ color: 0x140408, alpha: 0.45 })
     .stroke({ width: border, color: palette.failed, alignment: 0.5 });
+  ring(label, palette.outline(palette.failed, fontSize));
   label.x = fontSize * 0.06;
   stamp.addChild(frame, label);
   stamp.rotation = (-7 * Math.PI) / 180;
@@ -131,7 +160,9 @@ export function drawStampNote(
   box: { width: number; y: number },
   palette: StampPalette,
 ): Text {
-  const label = line(content, { size: 38, weight: 600, fill: palette.text, font: 'body' }, palette);
+  const size = 38;
+  const label = line(content, { size, weight: 600, fill: palette.text, font: 'body' }, palette);
+  ring(label, palette.outline(palette.text, size));
   label.anchor.set(0.5, 0.5);
   label.position.set(0, box.y);
   return label;
