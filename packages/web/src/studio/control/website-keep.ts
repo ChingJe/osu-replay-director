@@ -254,15 +254,18 @@ export class WebsiteKeep {
     });
     let failed: Missing | undefined;
     let boards = pool;
+    const missingPart = () => missingIn(Object.values(onlineReads(asked, play)));
     try {
+      // Nothing more is asked after a part that was not answered.
       const parts = await askOnlineParts(asked, play);
+      failed = missingPart();
       const needsTopPlays = status.videoNeeds(state.committed.timeline).topPlays;
-      if (!over() && (before.topPlays !== undefined || needsTopPlays)) {
+      if (!over() && failed === undefined && (before.topPlays !== undefined || needsTopPlays)) {
         await loadTopPlays(asked, parts.player);
+        failed = missingPart();
       }
       boards = pool.anew(parts.beatmap, asked);
       const wanted = queries.flatMap((query) => boards.questionsOf(query));
-      failed = missingIn(Object.values(onlineReads(asked, play)));
       // Those still waiting in the queue are taken back at once, however long they would wait.
       failed ??= await askBoards(asked, wanted, over, drop);
     } finally {

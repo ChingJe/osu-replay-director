@@ -58,8 +58,9 @@ const boardMods = (index: number) => `M${index}`;
 const asked = () => sent.filter(({ url }) => /mods%5B%5D=M\d/.test(url));
 
 /** A studio that keeps its data, whose boards in use are then `BOARDS` requests. */
-async function kept() {
+async function kept({ topPlays = false } = {}) {
   const { value: opened } = await timed(openStudio(toast));
+  if (topPlays) await timed(opened.feed.topPlays());
   opened.keeper.setKeep(true);
   await timed(idle(opened));
   const beatmapId = (fixture('beatmap-lookup') as { id: number }).id;
@@ -129,6 +130,26 @@ describe('Update now with many boards', () => {
     expect(asked()).toHaveLength(reached);
     expect(reached).toBeLessThan(BOARDS);
     expect(toast).not.toHaveBeenCalledWith('Website data updated.', 'success');
+  });
+
+  it.each([
+    ['beatmap', ROUTES.beatmap, [ROUTES.beatmap, ROUTES.player]],
+    ['player', ROUTES.player, [ROUTES.beatmap, ROUTES.player]],
+    ['best scores', ROUTES.best, [ROUTES.beatmap, ROUTES.player, ROUTES.best]],
+  ])('asks nothing more after the %s failed', async (_part, failing, reached) => {
+    const opened = await kept({ topPlays: true });
+    const before = opened.state.committed.website;
+    app.website.on(failing, (url) => {
+      sent.push({ at: performance.now(), url: url.pathname });
+      return { status: 503, json: {} };
+    });
+    opened.keeper.update();
+    await timed(idle(opened));
+    await later();
+    const paths = reached.map((route) => `/api/v2${route.split(' ')[1]}`);
+    expect(sent.map(({ url }) => url.split('?')[0]).sort()).toEqual(paths.sort());
+    expect(toast).toHaveBeenCalledWith(expect.stringContaining('was not updated'), 'warning');
+    expect(opened.state.committed.website).toBe(before);
   });
 
   it('is refused at once during a longer pause the website asked for', async () => {
