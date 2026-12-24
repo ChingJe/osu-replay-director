@@ -13,6 +13,8 @@ import { FAILED, wholeProject } from './skin-project.ts';
 let typed = '';
 /** What an empty field follows, shown as its placeholder. */
 let hint = '12';
+/** Whether the fields are turned off, as a style that does not draw their value does. */
+let off = false;
 /** The rows picked in the list. */
 let picked: readonly string[] = [];
 /** Whether the fields are in the Rows section, which is drawn again alone when the boards change. */
@@ -37,7 +39,7 @@ function textField(name: string, value: string): HTMLElement {
     },
   });
   const input = (control as unknown as FakeElement).children[0]!;
-  Object.assign(input, { value, defaultValue: value });
+  Object.assign(input, { value, defaultValue: value, disabled: off });
   return control;
 }
 
@@ -71,6 +73,7 @@ const tagged = (tag: string) => ({
 beforeEach(() => {
   typed = '';
   hint = '12';
+  off = false;
   picked = [];
   inRows = false;
   boardsVersion = 0;
@@ -163,6 +166,14 @@ describe('a field whose entry was refused', () => {
     const { inspector, enter, marked } = shownInspector();
     enter('abc');
     hint = '34';
+    inspector.redraw();
+    expect(marked()).toBe(false);
+  });
+
+  it('is not marked once it is turned off', () => {
+    const { inspector, enter, marked } = shownInspector();
+    enter('abc');
+    off = true;
     inspector.redraw();
     expect(marked()).toBe(false);
   });
