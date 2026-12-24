@@ -358,13 +358,15 @@ function counts(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
         label: y + 29,
         value: y + 73,
         size: 46,
-        room: width - 16,
+        // The last number stands beside the arms of the lower brackets.
+        room: index === COUNTS.length - 1 ? width - 28 : width - 16,
       }).flatMap((node) => edged(node, shape.edge));
     }),
   ];
 }
 
-const LANES: LaneShape = { top: 4, foot: 8 };
+/** Keys high enough that their names stand 8 px or more from their brackets. */
+const LANES: LaneShape = { top: 4, foot: 8, key: { height: 40, tall: 61 } };
 
 /** The line of the look's keys stood up: a tick where a press begins, and under it how long it is. */
 function keys(tokens: SetTokens, { edge }: VerticalBracket): StyleNode[] {
