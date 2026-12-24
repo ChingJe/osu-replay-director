@@ -8,6 +8,7 @@ import {
   NO_OUTLINE_FACTS,
   canOutline,
   canShadow,
+  castShadow,
   outlineFacts,
   outlineFactsOf,
   styleTexts,
@@ -102,7 +103,7 @@ export function isRedundantLetterItem(
     let texts: readonly DrawnText[] = [];
     if (drawn !== null) texts = styleTexts(drawn.style, drawn.options, theme);
     else if (clip.kind === 'fail' && clip.style === 'freeze') texts = freezeTexts(theme);
-    return JSON.stringify(texts.map((text) => [text.outline, text.shadow]));
+    return JSON.stringify(texts.map((text) => [text.outline, castShadow(text)]));
   };
   return letters(value) === letters(AUTO_ITEM);
 }

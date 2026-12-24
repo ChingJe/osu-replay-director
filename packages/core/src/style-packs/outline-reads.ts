@@ -89,11 +89,16 @@ function edgesOf(texts: readonly DrawnText[]): Edges {
   return { all: widest(texts), groups };
 }
 
-/** A second print written as a shadow is none. */
+/** The shadow `text` casts: a second print a style writes as its shadow is none. */
+export function castShadow({ printed, shadow }: DrawnText): DrawnText['shadow'] {
+  return printed && shadow?.themed !== true ? null : shadow;
+}
+
 function shadowStrength(texts: readonly DrawnText[]): number {
   let found: DrawnText | null = null;
   for (const text of texts) {
-    if (text.printed || text.shadow === null || text.shadow.colour.a <= 0) continue;
+    const shadow = castShadow(text);
+    if (shadow === null || shadow.colour.a <= 0) continue;
     if (found === null || text.size > found.size) found = text;
   }
   return found === null ? 0 : Math.round(100 * found.shadow!.colour.a) / 100;
@@ -304,24 +309,27 @@ function groupsOf(
   return reading.groups;
 }
 
-const someText = (nodes: readonly StyleNode[], property: 'outline' | 'shadow'): boolean =>
+const someText = (nodes: readonly StyleNode[], has: (text: StyleNode) => boolean): boolean =>
   nodes.some(
     (node) =>
-      (node.type === 'text' && node[property] !== undefined) ||
-      someText((node.children ?? []) as StyleNode[], property) ||
-      (node.item !== undefined && someText([node.item as StyleNode], property)),
+      (node.type === 'text' && has(node)) ||
+      someText((node.children ?? []) as StyleNode[], has) ||
+      (node.item !== undefined && someText([node.item as StyleNode], has)),
   );
 
 /** Whether some text of `style` can have an edge of the style's own, in any state of the play. */
 export function canOutline(style: StyleDefinition): boolean {
   const manifest = manifestOf(style);
-  return manifest !== undefined && someText(manifest.root, 'outline');
+  return manifest !== undefined && someText(manifest.root, (text) => text.outline !== undefined);
 }
 
 /** The same of a shadow. */
 export function canShadow(style: StyleDefinition): boolean {
   const manifest = manifestOf(style);
-  return manifest !== undefined && someText(manifest.root, 'shadow');
+  return (
+    manifest !== undefined &&
+    someText(manifest.root, (text) => text.shadow !== undefined && text.shadowIsPrint !== true)
+  );
 }
 
 /** How many answers are kept for one style before they start over. */

@@ -1,7 +1,7 @@
 // The five fields of the text shadow as edits: what is stored, what is put back, that one clip's
 // are its own, and that whatever reads a theme checks and keeps them.
 import { describe, expect, it } from 'vitest';
-import type { ElementClip } from '../src/edit/edit-timeline.ts';
+import type { ElementClip, SceneClip } from '../src/edit/edit-timeline.ts';
 import { themeItemsUsedBy } from '../src/edit/clip-theme.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
@@ -19,7 +19,7 @@ import {
 import type { ThemeItemId } from '../src/theme/theme-items.ts';
 import { BUILTIN_THEMES, BUILTIN_THEME_IDS, checkComponentTheme } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
-import { element, timeline, videoTrack } from './edit-fixtures.ts';
+import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
 import { ok } from './edit-ops-fixtures.ts';
 
 const FIELDS = [
@@ -138,6 +138,20 @@ describe('what is stored of a shadow', () => {
   it('takes nothing for a 0 on a style that writes no shadow', () => {
     const bare = stored('builtin:score.visor', BUILTIN_THEMES.visor, 'textShadow', 0);
     expect(bare).not.toHaveProperty('shadowOpacity');
+  });
+
+  it('takes nothing for a 0 on a card whose only shadow is a second print', () => {
+    for (const type of ['playerCard', 'beatmapCard'] as const) {
+      const card = scene('a', 0, 3000, {
+        scene: type,
+        styleId: `builtin:${type}.riso`,
+        theme: BUILTIN_THEMES.riso,
+      });
+      const start = timeline({ video: [videoTrack('v', [card])] });
+      const made = ok(start, { op: 'setThemeItem', clips: ['a'], item: 'textShadow', value: 0 });
+      const [after] = made.timeline.video[0]!.clips as SceneClip[];
+      expect(after!.theme.text, type).not.toHaveProperty('shadowOpacity');
+    }
   });
 
   it('takes nothing for a part that is what it stands at without it', () => {
