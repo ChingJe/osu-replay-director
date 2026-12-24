@@ -16,7 +16,7 @@ import type {
   OsuUser,
 } from '@ord/core';
 import { valueIn } from './play-website.ts';
-import type { PlayWebsite, WebsiteRead } from './play-website.ts';
+import type { PlayWebsite, Question, WebsiteRead } from './play-website.ts';
 
 /** The name a play of Auto gives its player. */
 const AUTO_NAME = 'Auto';
@@ -106,16 +106,59 @@ export interface OnlineReads {
   readonly topPlays: WebsiteRead<readonly OsuScore[]> | null;
 }
 
-export function onlineReads(website: PlayWebsite, play: OnlinePlay): OnlineReads {
+/** With `taken` as `answered`, without what is being asked again (`PlayWebsite.answered`). */
+export function onlineReads(
+  website: PlayWebsite,
+  play: OnlinePlay,
+  taken: 'known' | 'answered' = 'known',
+): OnlineReads {
   const difficulty = beatmapOf(play);
   const who = playerOf(play);
-  const player = who === null ? null : website.known('osuApi.user', who);
-  const known = valueIn(player);
+  const player = who === null ? null : website[taken]('osuApi.user', who);
+  // Whose best scores are asked for is known also while the player is asked again.
+  const known = who === null ? null : valueIn(website.known('osuApi.user', who));
   return {
-    beatmap: difficulty === null ? null : website.known('osuApi.beatmap', difficulty),
+    beatmap: difficulty === null ? null : website[taken]('osuApi.beatmap', difficulty),
     player,
-    topPlays: known === null ? null : website.known('osuApi.userBest', topPlaysOf(known)),
+    topPlays: known === null ? null : website[taken]('osuApi.userBest', topPlaysOf(known)),
   };
+}
+
+type PartChannel = 'osuApi.beatmap' | 'osuApi.user' | 'osuApi.userBest';
+
+/** The questions about the parts of `play` that can be asked now, as `of` answers each. */
+function ofParts<T>(
+  website: PlayWebsite,
+  play: OnlinePlay,
+  of: <C extends PartChannel>(channel: C, question: Question<C>) => T,
+): T[] {
+  const difficulty = beatmapOf(play);
+  const who = playerOf(play);
+  const known = who === null ? null : valueIn(website.known('osuApi.user', who));
+  return [
+    ...(difficulty === null ? [] : [of('osuApi.beatmap', difficulty)]),
+    ...(who === null ? [] : [of('osuApi.user', who)]),
+    ...(known === null ? [] : [of('osuApi.userBest', topPlaysOf(known))]),
+  ];
+}
+
+export function isPartDue(website: PlayWebsite, play: OnlinePlay): boolean {
+  return ofParts(website, play, (channel, question) => website.isDue(channel, question)).includes(
+    true,
+  );
+}
+
+export function isPartPending(website: PlayWebsite, play: OnlinePlay): boolean {
+  return ofParts(website, play, (channel, question) =>
+    website.isPending(channel, question),
+  ).includes(true);
+}
+
+/** `PlayWebsite.renew` for each part of `play`. */
+export async function renewParts(website: PlayWebsite, play: OnlinePlay): Promise<void> {
+  await Promise.all(
+    ofParts(website, play, (channel, question) => website.renew(channel, question)),
+  );
 }
 
 /**

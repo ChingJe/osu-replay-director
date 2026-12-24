@@ -317,6 +317,32 @@ export class BoardPool {
     );
   }
 
+  /** Whether an answer of a board of `queries` is to be asked for again and is not yet. */
+  isDue(queries: readonly Readonly<BoardQuery>[]): boolean {
+    return this.questionsIn(queries).some((question) =>
+      this.website?.isDue('osuApi.leaderboard', question),
+    );
+  }
+
+  isPending(queries: readonly Readonly<BoardQuery>[]): boolean {
+    return this.questionsIn(queries).some((question) =>
+      this.website?.isPending('osuApi.leaderboard', question),
+    );
+  }
+
+  /** `PlayWebsite.renew` for each request of the boards of `queries`. */
+  async renew(queries: readonly Readonly<BoardQuery>[]): Promise<void> {
+    await Promise.all(
+      this.questionsIn(queries).map((question) =>
+        this.website?.renew('osuApi.leaderboard', question),
+      ),
+    );
+  }
+
+  private questionsIn(queries: readonly Readonly<BoardQuery>[]): BoardQuestion[] {
+    return queries.flatMap((query) => this.questionsOf(query));
+  }
+
   private isSettled(mods: readonly string[]): boolean {
     return this.website?.isSettled('osuApi.leaderboard', this.question(mods)) ?? true;
   }

@@ -4,6 +4,7 @@
  */
 
 import type {
+  ApiAnswerKind,
   ApiErrorCode,
   IpcRequest,
   IpcResponse,
@@ -13,7 +14,8 @@ import type {
   OsuApiState,
   ReadTerms,
 } from '@ord/core';
-import { sameData } from '@ord/core';
+import { isAnswerCurrent, sameData } from '@ord/core';
+import { loadPrefs } from '../prefs/prefs-store.ts';
 import { isApiUsable } from './api-usable.ts';
 import { keptAnswer } from './kept-website.ts';
 
@@ -47,10 +49,10 @@ export type WebsiteRead<T> =
 export type ReadChannel =
   'osuApi.beatmap' | 'osuApi.leaderboard' | 'osuApi.user' | 'osuApi.userBest';
 /** What is asked on a channel; the terms it is asked on are decided here. */
-type Question<C extends ReadChannel> = IpcRequest<C> & { [T in keyof ReadTerms]?: never };
-type Told<C extends ReadChannel> = NonNullable<IpcResponse<C>['value']>;
+export type Question<C extends ReadChannel> = IpcRequest<C> & { [T in keyof ReadTerms]?: never };
+type ValueOf<C extends ReadChannel> = NonNullable<IpcResponse<C>['value']>;
 
-/** How long a question that got no fresh answer is not asked again, ms. */
+/** How long a question that got no current answer is not asked again, ms. */
 const RETRY_AFTER_MS = 30_000;
 
 /** The states of the API in which nothing is asked. */
@@ -60,11 +62,23 @@ const BARRING: ReadonlySet<string> = new Set<MissingReason>([
   'newerFile',
 ]);
 
+interface Had {
+  /** Null: the website said that there is no such thing. */
+  readonly value: unknown;
+  readonly fetchedAt: number;
+  /** Why the website gave no newer one when asked; null when nothing was said of that. */
+  readonly why: MissingReason | null;
+}
+
+/** What a question was told. Whether it is still current, its date says at each read. */
+type Told = Had | Extract<WebsiteRead<unknown>, { state: 'missing' }>;
+
 interface Asked {
-  read: WebsiteRead<unknown> | null;
+  told: Told | null;
   pending: Promise<void> | null;
-  triedAt: number;
-  /** Looked up again at its next need; `read` is known until then. */
+  /** When it was last asked without getting a current answer, on `now`'s clock. */
+  failedAt: number;
+  /** Looked up again at its next need; `told` is known until then. */
   stale?: boolean;
 }
 
@@ -96,10 +110,10 @@ export function isWanting(read: WebsiteRead<unknown> | null): boolean {
   return read !== null && hasReason(read) && !BARRING.has(read.reason);
 }
 
-/** What is known after `told`: an expired answer stays when even that is gone (the cache was cleared). */
-function newer(known: WebsiteRead<unknown> | null, told: WebsiteRead<unknown>): typeof told {
-  return told.state === 'missing' && known?.state === 'expired'
-    ? { ...known, reason: told.reason }
+/** What is held after `told`: an answer in hand stays when even the cache has none any more. */
+function newer(held: Told | null, told: Told): Told {
+  return 'state' in told && held !== null && 'value' in held && held.value !== null
+    ? { ...held, why: told.reason }
     : told;
 }
 
@@ -112,17 +126,25 @@ export function isLost(read: WebsiteRead<unknown> | null): boolean {
 export class PlayWebsite {
   private readonly bridge: Pick<OrdBridge, 'invoke'>;
   private readonly now: () => number;
+  private readonly date: () => number;
   private readonly questions = new Map<string, Asked>();
   private readonly listeners = new Set<Listener>();
+  private readonly askingListeners = new Set<() => void>();
   /** When its answers are waited for no longer, on `now`'s clock; null: until the website has answered. */
   private until: number | null = null;
   private barred: Promise<MissingReason | null> | null = null;
   private source: () => KeptWebsite | undefined = () => undefined;
   private terms: ReadTerms = { allowExpired: true };
 
-  constructor(bridge: Pick<OrdBridge, 'invoke'>, now: () => number = () => performance.now()) {
+  /** `date` is the time of day, ms since 1970, which the answers are dated by. */
+  constructor(
+    bridge: Pick<OrdBridge, 'invoke'>,
+    now: () => number = () => performance.now(),
+    date: () => number = () => Date.now(),
+  ) {
     this.bridge = bridge;
     this.now = now;
+    this.date = date;
   }
 
   /** What the project keeps comes before the website, which is not asked for any of it. */
@@ -153,21 +175,55 @@ export class PlayWebsite {
     for (const listener of [...this.listeners]) listener('osuApi.leaderboard');
   }
 
-  /** What is known; null while the question was not answered yet, or never asked. */
-  known<C extends ReadChannel>(channel: C, question: Question<C>): WebsiteRead<Told<C>> | null {
-    const read =
-      this.fromKept(channel, question) ??
-      this.questions.get(keyOf(channel, question))?.read ??
-      null;
-    return read as WebsiteRead<Told<C>> | null;
+  private isCurrent(key: string, told: Told): boolean {
+    if ('state' in told) return false;
+    const kind = channelOf(key).slice('osuApi.'.length) as ApiAnswerKind;
+    const { value, fetchedAt } = told;
+    return isAnswerCurrent(kind, value, fetchedAt, this.date(), loadPrefs().apiRefreshMs);
   }
 
+  private readOf(key: string, told: Told): WebsiteRead<unknown> {
+    if ('state' in told) return told;
+    const { value, fetchedAt, why } = told;
+    if (value === null) return { state: 'none' };
+    return this.isCurrent(key, told)
+      ? { state: 'fresh', value, fetchedAt }
+      : { state: 'expired', value, fetchedAt, reason: why ?? 'other' };
+  }
+
+  /** What is known; null while the question was not answered yet, or never asked. */
+  known<C extends ReadChannel>(channel: C, question: Question<C>): WebsiteRead<ValueOf<C>> | null {
+    const kept = this.fromKept(channel, question);
+    const key = keyOf(channel, question);
+    const told = this.questions.get(key)?.told ?? null;
+    const read = kept ?? (told === null ? null : this.readOf(key, told));
+    return read as WebsiteRead<ValueOf<C>> | null;
+  }
+
+  /**
+   * {@link known}, when it is not being asked again: what a project may keep. An outdated word
+   * that there is no such thing is left out too, being due to be asked again.
+   */
+  answered<C extends ReadChannel>(
+    channel: C,
+    question: Question<C>,
+  ): WebsiteRead<ValueOf<C>> | null {
+    const read = this.known(channel, question);
+    if (read === null || this.fromKept(channel, question) !== null) return read;
+    const key = keyOf(channel, question);
+    const asked = this.questions.get(key)!;
+    if (asked.pending !== null || asked.stale === true) return null;
+    return read.state === 'none' && !this.isCurrent(key, asked.told!) ? null : read;
+  }
+
+  /** Whether there is nothing to ask now: a current answer, or a try that was made just now. */
   isSettled<C extends ReadChannel>(channel: C, question: Question<C>): boolean {
     if (this.fromKept(channel, question) !== null) return true;
-    const asked = this.questions.get(keyOf(channel, question));
-    if (asked === undefined || asked.read === null || asked.stale === true) return false;
-    if (!hasReason(asked.read)) return true;
-    return asked.pending === null && this.now() - asked.triedAt < RETRY_AFTER_MS;
+    const key = keyOf(channel, question);
+    const asked = this.questions.get(key);
+    if (asked === undefined || asked.told === null || asked.stale === true) return false;
+    if (this.isCurrent(key, asked.told)) return true;
+    return asked.pending === null && this.now() - asked.failedAt < RETRY_AFTER_MS;
   }
 
   isPending<C extends ReadChannel>(channel: C, question: Question<C>): boolean {
@@ -175,41 +231,68 @@ export class PlayWebsite {
     return (this.questions.get(keyOf(channel, question))?.pending ?? null) !== null;
   }
 
+  /** Whether an answer in hand is to be asked for again and is not yet. */
+  isDue<C extends ReadChannel>(channel: C, question: Question<C>): boolean {
+    const told = this.questions.get(keyOf(channel, question))?.told;
+    if (told == null || 'state' in told || this.isPending(channel, question)) return false;
+    return !this.isSettled(channel, question);
+  }
+
+  /** Asks again for an answer that is due, or waits for it; what was never had is left. */
+  async renew<C extends ReadChannel>(channel: C, question: Question<C>): Promise<void> {
+    if (this.isDue(channel, question) || this.isPending(channel, question)) {
+      await this.have(channel, question);
+    }
+  }
+
   /**
-   * What the website has: as known, else looked for. A question that got nothing, or only an expired
-   * answer, is asked again at the next need 30 s later, or after {@link forgetTries}.
+   * What the website has: a current answer as known, else looked for. A question that got nothing,
+   * or nothing current, is asked again at the next need 30 s later, or after {@link forgetTries}.
    */
   async have<C extends ReadChannel>(
     channel: C,
     question: Question<C>,
-  ): Promise<WebsiteRead<Told<C>>> {
+  ): Promise<WebsiteRead<ValueOf<C>>> {
     const key = keyOf(channel, question);
     if (!this.isSettled(channel, question)) {
-      const asked: Asked = this.questions.get(key) ?? { read: null, pending: null, triedAt: 0 };
+      const asked: Asked = this.questions.get(key) ?? {
+        told: null,
+        pending: null,
+        failedAt: Number.NEGATIVE_INFINITY,
+      };
       this.questions.set(key, asked);
-      asked.pending ??= this.look(channel, question)
-        .catch((): WebsiteRead<never> => ({ state: 'missing', reason: 'other' }))
-        .then((told) => {
-          asked.pending = null;
-          asked.stale = false;
-          asked.triedAt = this.now();
-          this.tell(channel, asked, told);
-        });
+      if (asked.pending === null) {
+        asked.pending = this.look(channel, question)
+          .catch((): Told => ({ state: 'missing', reason: 'other' }))
+          .then((told) => {
+            asked.pending = null;
+            asked.stale = false;
+            const current = this.isCurrent(key, newer(asked.told, told));
+            asked.failedAt = current ? Number.NEGATIVE_INFINITY : this.now();
+            this.tell(channel, asked, told);
+            this.tellAsking();
+          });
+        this.tellAsking();
+      }
       await asked.pending;
     }
     return this.known(channel, question) ?? { state: 'missing', reason: 'other' };
   }
 
-  private tell(channel: ReadChannel, asked: Asked, told: WebsiteRead<unknown>): void {
-    const read = newer(asked.read, told);
+  private tell(channel: ReadChannel, asked: Asked, told: Told): void {
+    const next = newer(asked.told, told);
     // An expired answer given again leaves what was made of it as it is.
-    if (sameData(asked.read, read)) return;
-    asked.read = read;
+    if (sameData(asked.told, next)) return;
+    asked.told = next;
     for (const listener of [...this.listeners]) listener(channel);
   }
 
+  private tellAsking(): void {
+    for (const listener of [...this.askingListeners]) listener();
+  }
+
   forgetTries(): void {
-    for (const asked of this.questions.values()) asked.triedAt = Number.NEGATIVE_INFINITY;
+    for (const asked of this.questions.values()) asked.failedAt = Number.NEGATIVE_INFINITY;
   }
 
   /**
@@ -224,19 +307,24 @@ export class PlayWebsite {
     this.listeners.add(listener);
   }
 
+  /** Calls `listener` whenever a question starts or ends being asked. */
+  onAsking(listener: () => void): void {
+    this.askingListeners.add(listener);
+  }
+
   /**
-   * The questions of a job of the play, which waits `withinMs` in all: what is fresh is known, and
-   * the rest is asked again at its first need. What the job is told is not known here until
+   * The questions of a job of the play, which waits `withinMs` in all: what is current is known,
+   * and the rest is asked again at its first need. What the job is told is not known here until
    * {@link take}.
    */
   forJob(withinMs: number): PlayWebsite {
-    const job = new PlayWebsite(this.bridge, this.now);
+    const job = new PlayWebsite(this.bridge, this.now, this.date);
     job.until = this.now() + withinMs;
     // As it is now: a later change of the project is not the job's.
     const kept = this.source();
     job.keeping(() => kept);
-    for (const [key, { read }] of this.questions) {
-      job.questions.set(key, { read, pending: null, triedAt: Number.NEGATIVE_INFINITY });
+    for (const [key, { told }] of this.questions) {
+      job.questions.set(key, { told, pending: null, failedAt: Number.NEGATIVE_INFINITY });
     }
     return job;
   }
@@ -251,21 +339,19 @@ export class PlayWebsite {
    * here meanwhile, keeps its own answer, which is waited for longer.
    */
   take(job: PlayWebsite): void {
-    for (const [key, { read, triedAt }] of job.questions) {
-      const asked: Asked = this.questions.get(key) ?? { read: null, pending: null, triedAt };
-      if (read === null || asked.pending !== null) continue;
+    for (const [key, { told, failedAt }] of job.questions) {
+      const asked: Asked = this.questions.get(key) ?? { told: null, pending: null, failedAt };
+      if (told === null || asked.pending !== null) continue;
       // The play was answered after the job had gone on without.
-      if (asked.read !== null && !hasReason(asked.read) && hasReason(read)) continue;
+      const has = asked.told !== null && this.isCurrent(key, asked.told);
+      if (has && !this.isCurrent(key, told)) continue;
       this.questions.set(key, asked);
-      asked.triedAt = Math.max(asked.triedAt, triedAt);
-      this.tell(channelOf(key), asked, read);
+      asked.failedAt = Math.max(asked.failedAt, failedAt);
+      this.tell(channelOf(key), asked, told);
     }
   }
 
-  private async look<C extends ReadChannel>(
-    channel: C,
-    question: Question<C>,
-  ): Promise<WebsiteRead<Told<C>>> {
+  private async look<C extends ReadChannel>(channel: C, question: Question<C>): Promise<Told> {
     const barred = await this.barredNow();
     if (barred !== null) return { state: 'missing', reason: barred };
     const { leftMs } = this;
@@ -277,18 +363,14 @@ export class PlayWebsite {
     const result: IpcResult<IpcResponse<C>> = await this.bridge.invoke(channel, request);
     if (!result.ok) {
       const { code, message } = result.error;
-      if (code === 'NOT_FOUND') return { state: 'none' };
+      if (code === 'NOT_FOUND') return { value: null, fetchedAt: this.date(), why: null };
       // For a read that says it to the user (`Update now`).
       const limited = code === 'API_RATE_LIMITED' && this.terms.group !== undefined;
       const said = limited ? { said: message } : {};
       return { state: 'missing', reason: reasonOfCode(code), ...said };
     }
     const { value, fetchedAt, expired } = result.value;
-    if (value === null) return { state: 'none' };
-    const had = { value: value as Told<C>, fetchedAt };
-    return expired === null
-      ? { state: 'fresh', ...had }
-      : { state: 'expired', ...had, reason: reasonOfCode(expired) };
+    return { value, fetchedAt, why: expired === null ? null : reasonOfCode(expired) };
   }
 
   /** Why nothing can be asked; null when it can, which is then not looked at again. */

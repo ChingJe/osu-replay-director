@@ -9,6 +9,7 @@ import {
 } from '@ord/core';
 import type { ExportOnline, IpcChannel, IpcRequest, IpcResponse } from '@ord/core';
 import type { Page } from 'playwright';
+import { hadJustNow } from '../test-support/website-answer.ts';
 import { invokeResult } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 
@@ -123,6 +124,7 @@ export async function fakeOnlineAnswers(
         best,
         covers,
         profile,
+        answeredAt,
       },
     ) => {
       type Handler = (event: unknown, ...args: unknown[]) => unknown;
@@ -381,7 +383,7 @@ export async function fakeOnlineAnswers(
           return { ok: false, error: { code, message: 'no answer' } };
         }
         if (away.since === null) {
-          return { ok: true, value: { value, fetchedAt: Date.now(), expired: null } };
+          return { ok: true, value: { value, fetchedAt: answeredAt, expired: null } };
         }
         if ((request as { allowExpired?: boolean }).allowExpired !== true) {
           return { ok: false, error: { code, message: 'no website' } };
@@ -403,6 +405,7 @@ export async function fakeOnlineAnswers(
       playPpFails: options.playPpFails ?? false,
       best: [...(options.topPlays ?? [])],
       covers: options.covers ?? false,
+      answeredAt: hadJustNow(),
       profile: {
         badges: [...(options.profile?.badges ?? [])],
         monthly: (options.profile?.monthly ?? []).map(([month, count]) => [month, count]),

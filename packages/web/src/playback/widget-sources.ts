@@ -27,10 +27,13 @@ import { apiCacheGeneration } from './api-cache.ts';
 import { askingKept } from './kept-website.ts';
 import {
   askOnlineParts,
+  isPartDue,
+  isPartPending,
   loadAvatars,
   loadTopPlays,
   notingLost,
   onlineReads,
+  renewParts,
 } from './online-play.ts';
 import type { Ask, OnlineParts, OnlinePlay, OnlineReads } from './online-play.ts';
 import type { BoardPool } from './board-pool.ts';
@@ -164,6 +167,7 @@ export class WidgetFeed {
   private noticed = '';
   private readonly boardListeners = new Set<() => void>();
   private readonly readListeners = new Set<() => void>();
+  private readonly askingListeners = new Set<() => void>();
   private readonly pictureListeners = new Set<() => void>();
   private stopWatchingPool = () => {};
 
@@ -240,6 +244,12 @@ export class WidgetFeed {
   onReadsChange(listener: () => void): () => void {
     this.readListeners.add(listener);
     return () => this.readListeners.delete(listener);
+  }
+
+  /** Calls `listener` whenever something starts or ends being asked (see {@link isAsking}). */
+  onAskingChange(listener: () => void): () => void {
+    this.askingListeners.add(listener);
+    return () => this.askingListeners.delete(listener);
   }
 
   /** Calls `listener` whenever the play has had a picture it had not before. */
@@ -352,6 +362,9 @@ export class WidgetFeed {
     play.pool.setMatched(this.matched);
     this.tellIfIncomplete(play.queries);
     this.website?.onAnswer(() => this.tellReads());
+    this.website?.onAsking(() => {
+      for (const listener of [...this.askingListeners]) listener();
+    });
     this.tellReads();
   }
 
@@ -418,6 +431,7 @@ export class WidgetFeed {
     if (this.play === null) return this.done;
     const { pool } = this.play;
     return (
+      !this.partsDue &&
       everyBoard(wanted).every((query) => pool.isAsked(query)) &&
       queryKeys(wanted.clips) === queryKeys(this.matched)
     );
@@ -429,7 +443,7 @@ export class WidgetFeed {
    */
   waitsFor(queries: readonly Readonly<BoardQuery>[]): boolean {
     if (!this.done) return true;
-    if (this.pictures !== null) return true;
+    if (this.pictures !== null || this.partsDue) return true;
     return this.play !== null && !this.play.pool.isLoaded(queries);
   }
 
@@ -448,6 +462,7 @@ export class WidgetFeed {
     const queries = everyBoard(apart);
     // Nothing was loaded (no API, no window): nothing to bring up to date.
     if (this.online === null || this.play === null) return;
+    if (this.partsDue) await this.renew();
     const { pool } = this.play;
     // The boards asked for decide whose pictures are in view: a set of boards that is not the one
     // shown shows (and brings) its own players' pictures even when no request was needed.
@@ -540,6 +555,36 @@ export class WidgetFeed {
         topPlays === null ? null : this.topPlays(),
       ]);
     });
+  }
+
+  private get partsDue(): boolean {
+    const { website, play } = this;
+    return website !== null && play !== null && isPartDue(website, play.asked);
+  }
+
+  /** Whether something the play is drawn from is being asked for. */
+  get isAsking(): boolean {
+    const { website, play } = this;
+    if (website === null || play === null) return false;
+    return isPartPending(website, play.asked) || play.pool.isPending(this.pictured);
+  }
+
+  /**
+   * Asks again for what the play holds of the website and is no longer current, waits for what
+   * is being asked, and shows what came.
+   */
+  async renew(): Promise<void> {
+    await this.settled;
+    const { website, play } = this;
+    if (website === null || play === null) return;
+    const { asked, pool } = play;
+    if (!this.partsDue && !pool.isDue(this.pictured) && !this.isAsking) return;
+    const { version } = pool;
+    await Promise.all([renewParts(website, asked), pool.renew(this.pictured)]);
+    this.adopt();
+    const { topPlays } = onlineReads(website, asked);
+    if (topPlays !== null) this.giveTopPlays(valueIn(topPlays));
+    if (pool.version !== version) this.showBoards();
   }
 
   /** Shows what a job of the play was told (`PlayWebsite.forJob`), so that nothing of it is asked again. */

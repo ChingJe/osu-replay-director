@@ -108,10 +108,11 @@ export class WebsiteKeep {
     return this.work;
   }
 
-  /** Whether the play's data is still coming. */
+  /** Whether the play's data is still coming, or a newer one of it. */
   get loading(): boolean {
     const feed = this.config.feed();
-    return feed !== null && (!feed.isSettled || (feed.reads?.boards.includes(null) ?? false));
+    if (feed === null) return false;
+    return !feed.isSettled || feed.isAsking || (feed.reads?.boards.includes(null) ?? false);
   }
 
   private reads(): (WebsiteRead<unknown> | null)[] {
@@ -211,6 +212,8 @@ export class WebsiteKeep {
     if (feed === null || this.on) return;
     const work = new LaterEdit(state);
     if (status.videoNeeds(state.committed.timeline).topPlays) await feed.topPlays();
+    // Last, so that nothing is waited for between this and what is collected.
+    await feed.renew();
     const { website, questions } = feed;
     if (website === null || questions === null) return;
     const kept = await this.pictured(this.collect(website, questions, 'any'));

@@ -42,6 +42,7 @@ const toast = vi.fn();
 beforeEach(async () => {
   root = await makeTempRoot();
   app = setupClient(root);
+  vi.spyOn(Date, 'now').mockImplementation(app.clock.now);
   serve(app);
   sent = [];
   toast.mockReset();

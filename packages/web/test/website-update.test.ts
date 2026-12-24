@@ -31,6 +31,7 @@ beforeEach(() => {
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   toast.mockReset();
   app = quickClient();
+  vi.spyOn(Date, 'now').mockImplementation(app.clock.now);
   serve(app);
   sent = [];
   refuses = () => false;

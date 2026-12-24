@@ -16,12 +16,16 @@ const KINDS = [
   ['osuApi.userBest', { userId: 7, limit: 100 }, [{ scoreId: 1 }]],
 ] as unknown as readonly [Kind, Kind, ...Kind[]];
 
+/** The time of day of these tests: what is dated 500 is long past its lifetime then. */
+const NOW = 100 * 24 * 3600_000;
+
 /** The application answering `reply` now, in `state`; and the time, which a test moves. */
 function application() {
   const app = {
     state: 'connected' as string | null,
     reply: { code: 'API_UNREACHABLE' } as Reply | Promise<Reply>,
     time: 0,
+    date: NOW,
     asked: [] as unknown[],
     looks: 0,
   };
@@ -39,18 +43,22 @@ function application() {
       ? { ok: false, error: { ...reply, message: 'x' } }
       : { ok: true, value: reply.value };
   };
-  const website = new PlayWebsite({ invoke } as unknown as OrdBridge, () => app.time);
+  const website = new PlayWebsite(
+    { invoke } as unknown as OrdBridge,
+    () => app.time,
+    () => app.date,
+  );
   return { app, website };
 }
 
 describe.each(KINDS)('%s', (channel, question, value) => {
-  const fresh = { value: websiteAnswer(value, 500) };
+  const fresh = { value: websiteAnswer(value, NOW) };
   const expired = { value: websiteAnswer(value, 500, 'API_UNREACHABLE') };
 
   it('is fresh, with its date, and not asked for again', async () => {
     const { app, website } = application();
     app.reply = fresh;
-    const told = { state: 'fresh', value, fetchedAt: 500 };
+    const told = { state: 'fresh', value, fetchedAt: NOW };
     expect(website.known(channel, question)).toBeNull();
     expect(await website.have(channel, question)).toEqual(told);
     app.time = 10 * 3600_000;
@@ -70,11 +78,11 @@ describe.each(KINDS)('%s', (channel, question, value) => {
     await website.have(channel, question);
     expect(app.asked).toHaveLength(1);
     app.time = 30_000;
-    app.reply = { value: websiteAnswer(value, 9_000) };
+    app.reply = { value: websiteAnswer(value, NOW) };
     const again = website.have(channel, question);
     // The expired one stays while a newer one is asked for.
     expect(website.known(channel, question)).toEqual(told);
-    expect(await again).toMatchObject({ state: 'fresh', fetchedAt: 9_000 });
+    expect(await again).toMatchObject({ state: 'fresh', fetchedAt: NOW });
     expect(app.asked).toHaveLength(2);
   });
 
@@ -97,7 +105,7 @@ describe.each(KINDS)('%s', (channel, question, value) => {
     app.reply = expired;
     await website.have(channel, question);
     app.reply =
-      channel === 'osuApi.beatmap' ? { value: websiteAnswer(null) } : { code: 'NOT_FOUND' };
+      channel === 'osuApi.beatmap' ? { value: websiteAnswer(null, NOW) } : { code: 'NOT_FOUND' };
     website.forgetTries();
     expect(await website.have(channel, question)).toEqual({ state: 'none' });
     website.forgetTries();
@@ -149,7 +157,7 @@ describe('the questions of a play', () => {
     expect(app.asked).toEqual([]);
     // It is connected meanwhile: asked at the next need.
     app.state = 'connected';
-    app.reply = { value: websiteAnswer(KINDS[0][2]) };
+    app.reply = { value: websiteAnswer(KINDS[0][2], NOW) };
     website.forgetTries();
     expect(await ask(website)).toMatchObject({ state: 'fresh' });
   });
@@ -195,7 +203,7 @@ it.each([
 describe('the questions of a job', () => {
   const [channel, question, value] = KINDS[0];
   const [boards, board, scores] = KINDS[1];
-  const fresh = (of: unknown) => ({ value: websiteAnswer(of) });
+  const fresh = (of: unknown) => ({ value: websiteAnswer(of, NOW) });
 
   it('are those of the play: what is fresh is not asked again, the rest is, in the time left', async () => {
     const { app, website } = application();

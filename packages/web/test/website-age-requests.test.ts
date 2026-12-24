@@ -73,7 +73,12 @@ it('asks each thing once while the answers are within their lifetimes', async ()
   });
   expect(typeof dialog).not.toBe('string');
   const inDialog = reads.length;
-  await replayOnline('imported:r1', { setId: TARGET.setId, md5: MD5 }, state.timeline, exportPlay());
+  await replayOnline(
+    'imported:r1',
+    { setId: TARGET.setId, md5: MD5 },
+    state.timeline,
+    exportPlay(),
+  );
   // Difficulty, player, best scores, and the two requests of the boards.
   expect(app.website.apiRequests()).toHaveLength(5);
   // Each once by the playback, which the dialog asks nothing more of; the command line reads

@@ -42,7 +42,7 @@ function answeredBoards(
 ): KeptBoard[] {
   const found = new Map<string, KeptBoard>();
   for (const question of boards) {
-    const part = partOf(website.known('osuApi.leaderboard', question), now, taken);
+    const part = partOf(website.answered('osuApi.leaderboard', question), now, taken);
     if (part === undefined || found.size === MAX_KEPT_BOARDS) continue;
     const { value, fetchedAt } = part;
     const mods = [...question.mods];
@@ -53,8 +53,8 @@ function answeredBoards(
 
 /**
  * What `website` has been told of the play and of the requests `boards`, without the pictures;
- * what it was not told, or what `taken` leaves, is left out. `now` dates the answers that there
- * is no such thing.
+ * what it was not told, is asking again, or what `taken` leaves, is left out. `now` dates the
+ * answers that there is no such thing.
  */
 export function collectKept(
   website: PlayWebsite,
@@ -63,7 +63,7 @@ export function collectKept(
   now: number,
   taken: Taken,
 ): KeptWebsite {
-  const reads = onlineReads(website, play);
+  const reads = onlineReads(website, play, 'answered');
   const beatmap = partOf(reads.beatmap, now, taken);
   const player = partOf(reads.player, now, taken);
   const topPlays = partOf(reads.topPlays, now, taken);
