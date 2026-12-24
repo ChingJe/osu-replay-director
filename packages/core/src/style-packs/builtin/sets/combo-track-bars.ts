@@ -211,7 +211,7 @@ export function paperTrack(tokens: SetTokens, shape: TrackPaper): DrawnTrack {
       { ...comboFill(track, ACCENT), blend: 'multiply' },
       { type: 'rect', id: 'cap', ...cap, fill: 'theme.text' },
       letters('fc-under', fc.off, secondInk),
-      { ...letters('fc', 0, ACCENT), blend: 'multiply' },
+      { ...letters('fc', 0, ACCENT), blend: 'multiply', onChip: true },
     ],
   };
 }

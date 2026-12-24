@@ -155,7 +155,7 @@ export function accuracyParts(tokens: SetTokens, print: AccuracyPrint): StyleNod
       height: print.height,
       children: [
         grade('under', off, { colour: print.secondInk, y: `${y} + ${off}` }),
-        grade('over', 0, { colour: 'theme.accent', blend: 'multiply' }),
+        grade('over', 0, { colour: 'theme.accent', blend: 'multiply', onChip: true }),
       ],
     },
   ];
