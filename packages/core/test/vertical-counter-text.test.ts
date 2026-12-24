@@ -123,6 +123,7 @@ describe.each(LOOKS)('the vertical combo and pp of %s', (look) => {
         kind: 'boolean',
         label: 'Labels',
         default: false,
+        enabledIf: type === 'combo' ? 'var(--max)' : 'var(--fc)',
       });
     }
   });
