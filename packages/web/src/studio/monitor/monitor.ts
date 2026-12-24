@@ -97,6 +97,7 @@ export class Monitor {
           (sha256) => (VIDEO_TYPES as readonly string[]).includes(assetType(sha256) ?? ''),
           state.selected.clips,
           state.editContext().frameMs,
+          state.draggedEdge,
         )
       : null;
     if (target === null) this.peek.hide();

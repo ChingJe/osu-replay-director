@@ -6,7 +6,7 @@
  */
 
 import { currentStyles } from '../../render/pack/installed-packs.ts';
-import { elementClipFile } from '@ord/core/edit';
+import { clickedClips, elementClipFile } from '@ord/core/edit';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
 
 /** What to show: a frame of the file `sha256`. */
@@ -40,7 +40,8 @@ function videoClips(
 /**
  * The frame to show for the edit `after` of `before`; null when no video clip's in or out point
  * changed. A clip whose in point changed shows its in point (a trim of its start); one
- * whose length changed shows its out point. With several, the one selected last.
+ * whose length changed shows its out point. With several, the one selected last. `held`: the
+ * clip whose edge is dragged with others': only it and the clips linked to it are shown.
  */
 export function peekTarget(
   before: Readonly<EditTimeline>,
@@ -48,12 +49,16 @@ export function peekTarget(
   isVideo: (sha256: string) => boolean,
   selected: readonly string[],
   frameMs: number,
+  held: string | null = null,
 ): PeekTarget | null {
+  // The pressed clip comes last: of its link it is the one shown.
+  const among = held === null ? null : clickedClips(before, held, false);
+  const picked = among ?? selected;
   const was = videoClips(before, isVideo);
   const targets: PeekTarget[] = [];
   for (const [id, { clip, sha256 }] of videoClips(after, isVideo)) {
     const old = was.get(id)?.clip;
-    if (old === undefined) continue;
+    if (old === undefined || among?.includes(id) === false) continue;
     if (clip.media.inPoint !== old.media.inPoint) {
       const at = clip.media.inPoint;
       targets.push({ sha256, clip: id, kind: 'In-point', at, frame: at });
@@ -62,6 +67,6 @@ export function peekTarget(
       targets.push({ sha256, clip: id, kind: 'Out-point', at, frame: Math.max(0, at - frameMs) });
     }
   }
-  const last = (target: PeekTarget): number => selected.lastIndexOf(target.clip);
+  const last = (target: PeekTarget): number => picked.lastIndexOf(target.clip);
   return targets.sort((a, b) => last(b) - last(a))[0] ?? null;
 }
