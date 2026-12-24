@@ -73,6 +73,11 @@ export interface PlayerFit {
  */
 export function playerFitVars({ mods, fits, name }: PlayerFit): Record<string, string> {
   const each = `(play.hasModIcons ? ${mods.height * ICON_ASPECT} : ${mods.width})`;
+  // Beside icons, the cell of a speed also holds what a plate would lean over.
+  const speed =
+    mods.overhang === undefined
+      ? `${mods.speed}`
+      : `${mods.speed} + (play.hasModIcons ? ${mods.overhang} : 0)`;
   const crowded = (rank: string): string =>
     `${RANKED} and (${MODS_SHOWN}) and not (${fits(rankText(`length(var(--${rank}))`))})`;
   const named =
@@ -82,7 +87,7 @@ export function playerFitVars({ mods, fits, name }: PlayerFit): Record<string, s
   return {
     // Beside a speed, which is letters, a row of icons is held to the letters' bound.
     fit: `play.hasModIcons and not (${OWN_SPEED}) ? ${LEAST / mods.height} : ${LEAST / mods.size}`,
-    modsWidth: `(length(play.modList) ?? 0) * (${each} + ${mods.gap}) - ${mods.gap} + ${mods.overhang ?? 0} + (${OWN_SPEED} ? ${mods.speed} : 0)`,
+    modsWidth: `(length(play.modList) ?? 0) * (${each} + ${mods.gap}) - ${mods.gap} + ${mods.overhang ?? 0} + (${OWN_SPEED} ? ${speed} : 0)`,
     rankUp: `player.globalRank == null ? 0 : ceil(player.globalRank / (${STEP})) * (${STEP})`,
     rankUnit: UNIT,
     rankDecimals: DECIMALS,

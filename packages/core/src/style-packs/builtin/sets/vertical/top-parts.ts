@@ -212,6 +212,8 @@ export function playerMods(
 ): StyleNode {
   const { width, height, gap, overhang = 0, speed } = spec;
   const mark = `(item.icon != null ? ${height} * item.icon.aspect : ${width})`;
+  // An icon does not lock into a leaning plate: the cell of a speed holds all of its plate.
+  const clear = overhang === 0 ? '' : ` + (play.hasModIcons ? ${overhang} : 0)`;
   return {
     type: 'group',
     id: 'mods',
@@ -232,7 +234,7 @@ export function playerMods(
         item: {
           type: 'group',
           id: 'mod',
-          width: `${mark} + (${SETS_SPEED} ? ${speed.lead + speed.width} : 0)`,
+          width: `${mark} + (${SETS_SPEED} ? ${speed.lead + speed.width}${clear} : 0)`,
           height,
           children: [
             {

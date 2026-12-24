@@ -23,10 +23,12 @@ interface Play {
   readonly rank: number;
   readonly speed?: boolean;
   readonly name?: string;
-  readonly icons?: boolean;
+  /** Whether a skin draws the mods, or how wide its icons are against their height. */
+  readonly icons?: boolean | number;
 }
 
 function playerOf(look: (typeof LOOKS)[number], play: Play) {
+  const aspect = play.icons === true ? 22 / 17 : play.icons || undefined;
   const theme = BUILTIN_THEMES[look];
   const measurer = fontMeasurer(theme.fonts);
   const id = `builtin:playerInfo.${look}-vertical`;
@@ -36,11 +38,11 @@ function playerOf(look: (typeof LOOKS)[number], play: Play) {
     'player.name': play.name ?? 'Made Up Name',
     'play.modList': MODS.slice(0, play.mods).map((acronym) => ({
       acronym,
-      ...(play.icons === true
-        ? { icon: modIconRef('skin:a', acronym), 'icon.aspect': 22 / 17 }
-        : {}),
+      ...(aspect === undefined
+        ? {}
+        : { icon: modIconRef('skin:a', acronym), 'icon.aspect': aspect }),
     })),
-    'play.hasModIcons': play.icons === true,
+    'play.hasModIcons': aspect !== undefined,
     rate: play.speed === true ? 1.15 : 1.5,
     'rate.normal': 1.5,
   };
@@ -53,7 +55,7 @@ function playerOf(look: (typeof LOOKS)[number], play: Play) {
     name: texts.find((text) => text.id === 'name' || text.id === 'name-up'),
     /** Whether the mods stand in the row of the name. */
     up:
-      play.icons === true
+      aspect !== undefined
         ? drawnBoxes(frame, 'mod-icon-up').length > 0
         : texts.some((text) => text.id === 'mod-acronym-up'),
     problems: checkTextBoxes(frame, manifest.box, measurer).violations,
@@ -164,5 +166,21 @@ describe('the icons of Arcade beside the slanted plate of the rank', () => {
     const icons = drawnBoxes(frame, 'mod-icon');
     expect(icons).toHaveLength(2);
     expect(Math.min(...icons.map((icon) => icon[0]))).toBeGreaterThanOrEqual(slab![2] + 2);
+  });
+});
+
+describe('a speed beside Arcade’s icons', () => {
+  it.each([1, 22 / 17])('is clear of the icon after it (%d wide)', (icons) => {
+    const { frame } = playerOf('arcade', { mods: 3, rank: 1234, speed: true, icons });
+    const { manifest } = BUILTIN_PACKS.find(
+      (pack) => pack.manifest.id === 'builtin:playerInfo.arcade-vertical',
+    )!;
+    const measurer = fontMeasurer(BUILTIN_THEMES.arcade.fonts);
+    const speed = checkTextBoxes(frame, manifest.box, measurer).texts.find(
+      (text) => text.id === 'mod-speed-text',
+    )!;
+    const after = drawnBoxes(frame, 'mod-icon').filter((icon) => icon[0] > speed.x0);
+    expect(after).toHaveLength(1);
+    expect(after[0]![0]).toBeGreaterThanOrEqual(speed.x1);
   });
 });
