@@ -211,6 +211,8 @@ it('leaves alone just the texts of a built-in style that stand on a colour of th
         for (const text of ringed(frame, theme)) found.add(`${manifest.id}: ${text}`);
         if (MOVING.test(state)) continue;
         for (const [at, [id, chip]] of unringed(frame, theme).entries()) {
+          // The card marks a badge on every card: its list cannot tell the play's one.
+          if (manifest.id === 'builtin:leaderboard.card' && id.startsWith('mod-badge')) continue;
           const key = `${state}|${at}|${id}`;
           onSome.set(key, (onSome.get(key) ?? false) || chip);
         }

@@ -130,7 +130,7 @@ function detailWithIcons(): StyleNode {
     x: TEXT_X,
     layout: { direction: 'row', gap: DETAIL_ICONS.gap },
     children: [
-      { ...detailText('detail-line', DETAIL), x: 0 },
+      { ...detailText('detail-line', DETAIL), x: 0, onChip: ON_LIVE_CARD },
       modIconsGroup({
         x: 0,
         y: `${MIDDLE} + 13 - ${DETAIL_ICONS.height / 2}`,
@@ -154,6 +154,8 @@ function detailWithIcons(): StyleNode {
             maxWidth: spec.maxWidth,
             shrink: 'both',
             colour: 'theme.text',
+            // The icons' list cannot tell the play's card: a badge counts as a plate on every one.
+            onChip: true,
           }),
         },
       }),
@@ -265,7 +267,7 @@ function cardChildren(step: string): StyleNode[] {
       maxWidth: 'box.width',
       overflow: 'ellipsis',
     },
-    onChip(detailWithIcons(), ON_LIVE_CARD),
+    detailWithIcons(),
     onChip(
       valueColumn({
         right: `${width} - ${CARD.padding}`,
