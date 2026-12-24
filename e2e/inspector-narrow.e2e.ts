@@ -327,7 +327,7 @@ describe('the inspector at its narrowest width', () => {
     const name = 'My very own long track name here';
     const rename = { op: 'setTrack' as const, track: track.id, patch: { name } };
     expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), rename)).toBeNull();
-    await waitForInspector(page);
+    await selectTogether(['player-card', 'results']);
     const label = page.locator('[data-studio="inspector"] .studio-row__label', { hasText: name });
     await label.first().hover();
     expect(await label.first().getAttribute('data-tip')).toBe(name);
