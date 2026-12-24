@@ -109,7 +109,9 @@ afterwards.
 **Keep as it is**, under **Website data** in the same panel, puts the leaderboards, player and beatmap
 data of the video into the project. The preview and every export then show it as it was, also
 offline, and each version of the project keeps its own. **Data of** is when the oldest of it was
-had. **Update now** asks the osu! website again. Undo takes back either of them.
+had. **Update now** asks the osu! website again. Undo takes back either of them. It has other players'
+names and scores in it, and a project file takes it along unless you say otherwise
+([Privacy](/guide/privacy#website-data-kept-in-a-project)).
 
 A skin can be out of reach for a while: its osu! folder is off in **Settings → osu! folders**, on a
 drive that is not plugged in, or not the one that is read now (you chose another one there). The
@@ -527,7 +529,9 @@ far as a new version and carries on in it, **Rename…** (F2) renames the versio
 own, so a new one is a safe place to try something.
 
 The project menu in the top bar offers
-**Export project…**, which writes a `.ordproject` file you can open on another computer.
+**Export project…**, which writes a `.ordproject` file you can open on another computer. Its dialog
+says what the file can take along: the files the project uses, the replay, the beatmap set and, for a
+project that keeps it, the **Website data**, ticked to start with.
 
 ### Horizontal and vertical versions
 

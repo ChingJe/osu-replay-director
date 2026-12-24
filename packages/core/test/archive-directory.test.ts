@@ -44,7 +44,7 @@ const FORMATS: Format[] = [
     manifest: 'project.json',
     other: `assets/${HASH}.png`,
     otherLimit: PROJECT_ARCHIVE_LIMITS.assetBytes,
-    most: 3 + MAX_ASSETS,
+    most: 3 + MAX_ASSETS + 2000,
     noPlace: 'a project',
   },
   {

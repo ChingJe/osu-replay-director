@@ -18,9 +18,9 @@ function isMeta(value: unknown): boolean {
   return !('problem' in checkProjectMeta(value));
 }
 
-/** What to pack: distinct SHA-256s of asset files (at most `MAX_ASSETS`), and two flags. */
+/** What to pack: distinct SHA-256s of asset files (at most `MAX_ASSETS`), and three flags. */
 function isPack(value: unknown): boolean {
-  if (!hasExactKeys(value, ['assets', 'replay', 'beatmapSet'])) return false;
+  if (!hasExactKeys(value, ['assets', 'replay', 'beatmapSet', 'website'])) return false;
   const { assets } = value;
   return (
     Array.isArray(assets) &&
@@ -28,7 +28,8 @@ function isPack(value: unknown): boolean {
     assets.every(isSha256) &&
     new Set(assets).size === assets.length &&
     typeof value.replay === 'boolean' &&
-    typeof value.beatmapSet === 'boolean'
+    typeof value.beatmapSet === 'boolean' &&
+    typeof value.website === 'boolean'
   );
 }
 

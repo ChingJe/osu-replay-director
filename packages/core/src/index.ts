@@ -607,6 +607,7 @@ export {
 } from './images/image-info.ts';
 export type { ImageInfo, ImageType } from './images/image-info.ts';
 export { imageSizeProblem, probeImage, readImage } from './images/probe.ts';
+export { statedSize } from './images/header-size.ts';
 export { pngScanlines, readPng } from './images/png.ts';
 export { VIDEO_TYPES, VideoProblem } from './media/video-info.ts';
 export { inspectMedia } from './media/inspect.ts';
@@ -729,6 +730,7 @@ export {
 } from './style-packs/scene-style-timing.ts';
 export { SAMPLE_SCENE_DATA } from './scenes/sample-scene-data.ts';
 export {
+  PROJECT_ARCHIVE_ENTRIES,
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
   PROJECT_ARCHIVE_VERSION,
@@ -739,5 +741,6 @@ export {
   checkProjectArchive,
   projectArchiveFilesProblem,
   projectArchiveProblem,
+  websiteEntryName,
 } from './project/archive.ts';
-export type { ProjectArchive } from './project/archive.ts';
+export type { ArchivedPicture, ProjectArchive } from './project/archive.ts';

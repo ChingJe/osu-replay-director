@@ -6,9 +6,9 @@
  * directory is checked before anything is unpacked, every entry is unpacked counting the bytes
  * it actually gives, `project.json` is checked as a whole, and each file must be the one the
  * project lists, of the size listed, with the hash its description gives. An asset must also pass
- * the check the files the user adds pass. Any problem refuses the whole file. The files are only
- * checked, or written to the places a reader gives (temporary files, which the importer moves
- * into place once the whole file passed).
+ * the check the files the user adds pass. Any problem refuses the whole file, but a website
+ * picture that is missing or holds other bytes is left out. The files are only checked, or written
+ * to the places a reader gives (temporary files, moved into place once the whole file passed).
  *
  * Writing streams the archive to a temporary file beside the target, which then takes the
  * target's place at once; nothing is left behind on a failure.
@@ -17,20 +17,21 @@
 import { rename } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  PROJECT_ARCHIVE_ENTRIES,
   PROJECT_ARCHIVE_FORMAT,
   PROJECT_ARCHIVE_LIMITS,
   PROJECT_ARCHIVE_VERSION,
   PROJECT_BEATMAP_SET_NAME,
   PROJECT_JSON_NAME,
   PROJECT_REPLAY_NAME,
-  MAX_ASSETS,
   assetEntryName,
   checkProjectArchive,
   projectArchiveFilesProblem,
   projectArchiveProblem,
   shownName,
+  websiteEntryName,
 } from '@ord/core';
-import type { LayoutPresetAsset, ProjectArchive } from '@ord/core';
+import type { ArchivedPicture, LayoutPresetAsset, ProjectArchive } from '@ord/core';
 import type yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
 import { readPackedAsset } from '../assets/packed-assets.ts';
@@ -50,6 +51,7 @@ import {
   streamEntryToFile,
   utf8Strict,
 } from '../fs/zip.ts';
+import { readWebsitePictures } from './website-archive.ts';
 
 const MISSING = 'That project file was not found.';
 
@@ -66,6 +68,8 @@ export interface ProjectArchiveTargets {
   replay: string | null;
   /** Where to write the beatmap set's archive (`beatmapset.osz`). */
   beatmapSet: string | null;
+  /** Where to write a website picture that passed its check. */
+  website(picture: ArchivedPicture): string | null;
 }
 
 const PROJECT_ENTRY = {
@@ -76,7 +80,12 @@ const PROJECT_ENTRY = {
   what: 'This project',
 };
 
-const NO_TARGETS: ProjectArchiveTargets = { asset: () => null, replay: null, beatmapSet: null };
+const NO_TARGETS: ProjectArchiveTargets = {
+  asset: () => null,
+  replay: null,
+  beatmapSet: null,
+  website: () => null,
+};
 
 /** Reads one non-asset file of the archive, checking its size and SHA-256; written to `place`. */
 async function readPlainFile(
@@ -105,7 +114,7 @@ export async function readProjectArchive(
   await existingFile(file, MISSING, 'the project file was not opened');
   const zip = await openArchive(file, refused);
   try {
-    const { entries, byName } = await readDirectory(zip, 3 + MAX_ASSETS, refused);
+    const { entries, byName } = await readDirectory(zip, PROJECT_ARCHIVE_ENTRIES, refused);
     const problem = projectArchiveProblem(entries);
     if (problem !== null) {
       await refuseNewerArchive(zip, byName, PROJECT_ENTRY);
@@ -162,6 +171,7 @@ export async function readProjectArchive(
         targets.beatmapSet,
       );
     }
+    await readWebsitePictures(zip, byName, archive.website ?? [], targets.website, refused);
     return archive;
   } catch (error) {
     if (error instanceof OrdError) throw error;
@@ -179,6 +189,8 @@ export interface ProjectArchiveSources {
   asset(asset: LayoutPresetAsset): string;
   replay: string | null;
   beatmapSet: string | null;
+  /** The file of a website picture the archive lists. */
+  website(picture: ArchivedPicture): string | null;
   /** Told of a half-written file that could not be removed after a failed write. */
   warn?(message: string, error?: unknown): void;
 }
@@ -214,6 +226,9 @@ export async function writeProjectArchive(
     if (archive.replay !== null) await add(PROJECT_REPLAY_NAME, sources.replay, 'replay');
     if (archive.beatmapSet !== null) {
       await add(PROJECT_BEATMAP_SET_NAME, sources.beatmapSet, 'beatmap set');
+    }
+    for (const picture of archive.website ?? []) {
+      await add(websiteEntryName(picture), sources.website(picture), 'website picture');
     }
     await zip.finish();
     await handle.close();

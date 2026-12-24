@@ -76,7 +76,7 @@ exports[`reading a project file > refuses an encrypted entry 1`] = `"INVALID_ARC
 
 exports[`reading a project file > refuses more entries than it can need, before looking at any name > at the limit 1`] = `"INVALID_ARCHIVE: This is not a usable project file: n0 has no place in a project."`;
 
-exports[`reading a project file > refuses more entries than it can need, before looking at any name 1`] = `"INVALID_ARCHIVE: This is not a usable project file: the file has more than 103 entries."`;
+exports[`reading a project file > refuses more entries than it can need, before looking at any name 1`] = `"INVALID_ARCHIVE: This is not a usable project file: the file has more than 2103 entries."`;
 
 exports[`reading a project file > says what it found when the file is missing or not a zip > empty 1`] = `"INVALID_ARCHIVE: This is not a usable project file: it is not a zip archive."`;
 
