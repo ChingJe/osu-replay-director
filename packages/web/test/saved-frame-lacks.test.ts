@@ -26,6 +26,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   app = quickClient();
+  vi.spyOn(Date, 'now').mockImplementation(app.clock.now);
   serve(app);
   // The website has no pictures: none is lost, and none has to be drawn.
   vi.stubGlobal('window', { ord: bridgeTo(app, () => false) });

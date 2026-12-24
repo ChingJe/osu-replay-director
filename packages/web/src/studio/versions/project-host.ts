@@ -16,7 +16,14 @@ import {
   newProjectId,
   versionNames,
 } from '@ord/core';
-import type { BoardQuery, CardPlaceJudge, FrameShape, ProjectMeta, ProjectPlay } from '@ord/core';
+import type {
+  BoardQuery,
+  CardPlaceJudge,
+  FrameShape,
+  KeptWebsite,
+  ProjectMeta,
+  ProjectPlay,
+} from '@ord/core';
 import {
   fitTimelineToPlayWithMap,
   newPlayfieldSeed,
@@ -414,6 +421,11 @@ export class ProjectHost {
     return (this.current?.project ?? this.opened).auto;
   }
 
+  /** The website's data the project keeps; undefined where it follows the website. */
+  get website(): KeptWebsite | undefined {
+    return this.current === null ? this.opened.kept?.website : this.current.project.website;
+  }
+
   /** The project's id; null while it is a draft with no file. */
   get id(): string | null {
     return this.ident.id;
@@ -555,6 +567,7 @@ export class ProjectHost {
             inOut: of.inOut,
             loudness: of.loudness,
             media: of.media,
+            website: of.website,
           },
         },
         this.rules(),

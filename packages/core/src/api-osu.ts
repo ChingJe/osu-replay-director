@@ -18,6 +18,7 @@ import type { ImportResult, ReplayGrade } from './api-library.ts';
 import type { ScoreStatistics } from './api-performance.ts';
 import type { AppliedMod } from './mods.ts';
 import { MAX_PICTURES } from './asset-refs.ts';
+import type { KeptPlayer } from './export/kept-website.ts';
 
 /**
  * Most requests the application sends in any 60 seconds, all kinds together: half of the 60 the
@@ -91,7 +92,17 @@ export interface ReadTerms {
    * counts as not reached. Absent: until it answers or asking it has failed.
    */
   withinMs?: number | undefined;
+  /** Whether the website is asked even where a fresh answer is kept; false when absent. */
+  refresh?: boolean | undefined;
+  /**
+   * The reads of one group wait for the request limit as long as it takes, and
+   * `osuApi.dropReads` takes back those not sent yet.
+   */
+  group?: string | undefined;
 }
+
+/** The longest name of a group of reads. */
+export const MAX_READ_GROUP_LENGTH = 64;
 
 export const MAX_READ_WITHIN_MS = 120_000;
 
@@ -299,6 +310,8 @@ export interface OsuApiChannels {
     request: { beatmapId: number; mods: string[]; limit: number };
     response: OsuLeaderboard | null;
   };
+  /** The reads of `group` that have not been sent yet fail, and are not sent. */
+  'osuApi.dropReads': { request: { group: string }; response: null };
   /**
    * A player's profile, by id, or by name (a replay only names its player; 1–32 characters,
    * matched as the website does, ignoring case). NOT_FOUND for an unknown or restricted player.
@@ -340,17 +353,18 @@ export interface OsuApiChannels {
    */
   'osuApi.downloadReplay': { request: { score: ScoreLink }; response: ImportResult };
   /**
-   * The players the API cache holds, the most recently looked up first, expired answers
-   * included. Nothing is sent to the website, and no credentials are needed.
+   * The players the API cache holds, expired answers included, and the project's `kept` one, the
+   * most recently looked up first, the newer answer of the two for one player. Nothing is sent to
+   * the website, and no credentials are needed.
    */
-  'osuApi.knownPlayers': { request: EmptyRequest; response: OsuKnownPlayer[] };
+  'osuApi.knownPlayers': { request: { kept?: KeptPlayer }; response: OsuKnownPlayer[] };
   /**
    * The cached profile of one of those players, with those of its kept pictures that `pictures`
    * names copied into the asset folder. Nothing is downloaded. NOT_FOUND when the cache holds
    * the player no more.
    */
   'osuApi.copyPlayer': {
-    request: { userId: number; pictures: PlayerCopyPicture[] };
+    request: { userId: number; pictures: PlayerCopyPicture[]; kept?: KeptPlayer };
     response: OsuPlayerCopy;
   };
 }
@@ -395,6 +409,7 @@ export const OSU_API_IPC_CHANNELS = [
   'osuApi.cachedLeaderboard',
   'osuApi.user',
   'osuApi.userBest',
+  'osuApi.dropReads',
   'osuApi.pictures',
   'osuApi.scoreLink',
   'osuApi.downloadReplay',

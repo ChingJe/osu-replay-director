@@ -80,6 +80,13 @@ function setWith(sets: readonly BeatmapSetInfo[], md5: string): BeatmapSetInfo |
   return sets.find((set) => set.difficulties.some((difficulty) => difficulty.md5 === md5));
 }
 
+/** `project` as a file to share has it: without the website data it keeps. */
+function withoutWebsiteData(project: unknown): unknown {
+  if (typeof project !== 'object' || project === null) return project;
+  const { website: _, ...rest } = project as Record<string, unknown>;
+  return rest;
+}
+
 /** The replay listed under the file hash `hash`, in any source. */
 function replayWith(replays: readonly ReplayInfo[], hash: string): ReplayInfo | undefined {
   return replays.find((replay) =>
@@ -189,10 +196,11 @@ export class ProjectTransfer {
       );
     }
     const play = stored.meta.plays[0]!;
+    const shared = { ...stored, project: withoutWebsiteData(stored.project) };
     // The files of the asset folder the project names (the hashes written anywhere in it).
-    const named = new Set(assetKeysIn(JSON.stringify(stored.project)));
+    const named = new Set(assetKeysIn(JSON.stringify(shared.project)));
     const present = (await assets.list()).filter((asset) => named.has(asset.sha256));
-    return { play, stored, present };
+    return { play, stored: shared, present };
   }
 
   /** What project `id` can take along, with sizes and where each file is used. */

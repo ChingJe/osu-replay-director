@@ -239,7 +239,12 @@ describe('the players looked up before', () => {
     const { handlers } = setup({}, [], { list, copy });
     expect(await handlers['osuApi.knownPlayers']({})).toEqual([]);
     await handlers['osuApi.copyPlayer']({ userId: 7, pictures: ['avatar'] });
-    expect(copy).toHaveBeenCalledWith(7, ['avatar']);
+    expect(copy).toHaveBeenCalledWith(7, ['avatar'], undefined);
+    const kept = { user: {} as OsuUser, fetchedAt: 1, pictures: [] };
+    await handlers['osuApi.knownPlayers']({ kept });
+    expect(list).toHaveBeenLastCalledWith(kept);
+    await handlers['osuApi.copyPlayer']({ userId: 7, pictures: [], kept });
+    expect(copy).toHaveBeenLastCalledWith(7, [], kept);
   });
 });
 
@@ -264,6 +269,7 @@ describe('the other osuApi channels', () => {
         'cachedLeaderboard',
         'user',
         'userBest',
+        'dropReads',
       ].map((name) => [name, record(name)]),
     );
     const pictures: unknown[] = [];
@@ -286,8 +292,11 @@ describe('the other osuApi channels', () => {
     await handlers['osuApi.cachedLeaderboard']({ beatmapId: 2, mods: ['HD'], limit: 50 });
     await handlers['osuApi.user']({ userId: 3 });
     await handlers['osuApi.user']({ username: 'Made Up', allowExpired: true, withinMs: 9 });
+    await handlers['osuApi.user']({ userId: 3, refresh: true });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10 });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10, allowExpired: true });
+    await handlers['osuApi.user']({ userId: 3, group: 'update' });
+    await handlers['osuApi.dropReads']({ group: 'update' });
     expect(await handlers['osuApi.pictures']({ urls: ['https://a.ppy.sh/3'] })).toEqual([
       'f'.repeat(64),
     ]);
@@ -305,8 +314,11 @@ describe('the other osuApi channels', () => {
       ['cachedLeaderboard', 2, ['HD'], 50],
       ['user', { userId: 3 }, {}],
       ['user', { username: 'Made Up' }, { allowExpired: true, withinMs: 9 }],
+      ['user', { userId: 3 }, { refresh: true }],
       ['userBest', 3, 10, {}],
       ['userBest', 3, 10, { allowExpired: true }],
+      ['user', { userId: 3 }, { group: 'update' }],
+      ['dropReads', 'update'],
     ]);
     // The pictures are the store's, not the API's.
     expect(pictures).toEqual([

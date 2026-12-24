@@ -1,7 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { ApiCache, CACHE_LIFETIMES } from '../../src/osu-api/cache.ts';
+import { ApiCache } from '../../src/osu-api/cache.ts';
 import { makeTempRoot, removeTempRoot } from '../helpers.ts';
 
 const DAY = 24 * 3600_000;
@@ -36,19 +36,15 @@ describe('ApiCache', () => {
   });
 
   it('forgets each kind after its lifetime', async () => {
-    expect(CACHE_LIFETIMES).toEqual({
-      beatmap: 7 * DAY,
-      picture: 30 * DAY,
-      score: DAY,
-    });
+    const lifetimes = { beatmap: 7 * DAY, picture: 30 * DAY, score: DAY };
     const start = time;
     // The three kinds the setting decides are tested below.
-    for (const kind of Object.keys(CACHE_LIFETIMES) as (keyof typeof CACHE_LIFETIMES)[]) {
+    for (const kind of Object.keys(lifetimes) as (keyof typeof lifetimes)[]) {
       time = start;
       await cache.set(kind, 'k', { status: 'pending' });
-      time = start + CACHE_LIFETIMES[kind] - 1;
+      time = start + lifetimes[kind] - 1;
       expect(await cache.get(kind, 'k'), kind).not.toBeNull();
-      time = start + CACHE_LIFETIMES[kind];
+      time = start + lifetimes[kind];
       expect(await cache.get(kind, 'k'), kind).toBeNull();
     }
   });

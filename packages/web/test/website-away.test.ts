@@ -36,6 +36,7 @@ let app: ClientSetup;
 beforeEach(async () => {
   root = await makeTempRoot();
   app = setupClient(root);
+  vi.spyOn(Date, 'now').mockImplementation(app.clock.now);
   serve(app);
   vi.stubGlobal('window', { ord: bridgeTo(app) });
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -441,6 +442,7 @@ describe('a play the website knows nothing of', () => {
 
   it('has nothing while the osu! API is not connected, and sends nothing', async () => {
     app = setupClient(root, { stored: null });
+    vi.spyOn(Date, 'now').mockImplementation(app.clock.now);
     vi.stubGlobal('window', { ord: bridgeTo(app) });
     const played = await playView();
     const missing = { state: 'missing', reason: 'notConfigured' };

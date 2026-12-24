@@ -51,6 +51,7 @@ import type {
   PlayIdentity,
   RulesClient,
 } from '@ord/core';
+import type { BoardQuestion } from './kept-collect.ts';
 import { libraryReplaysGeneration } from './library-replays.ts';
 import type { Ask } from './online-play.ts';
 import { isLost, valueIn } from './play-website.ts';
@@ -233,6 +234,16 @@ export class BoardPool {
     });
   }
 
+  /** A pool of the same play on `beatmap`, which asks `website` and knows nothing yet. */
+  anew(beatmap: OsuBeatmap | null, website: PlayWebsite): BoardPool {
+    return new BoardPool(beatmap, this.replayMods, this.client, website);
+  }
+
+  /** What the board `query` names asks of the website of the difficulty `beatmap`. */
+  questionsOf(query: Readonly<BoardQuery>, beatmap = this.beatmap): BoardQuestion[] {
+    return this.requestsOf(query, beatmap).map((mods) => this.question(mods, beatmap));
+  }
+
   /** The boards as the sources use them: asked with a query, answered with the board it names. */
   readonly lookup: BoardLookup = (query) => this.boardFor(query);
 
@@ -269,10 +280,10 @@ export class BoardPool {
   }
 
   /** The requests (lists of mods) the website is asked for to make the board `query` names. */
-  requestsOf(query: Readonly<BoardQuery>): string[][] {
+  requestsOf(query: Readonly<BoardQuery>, beatmap = this.beatmap): string[][] {
     // The library's replays are not asked of the website.
     if (!usesWebsite(query)) return [];
-    if (this.beatmap === null || !hasLeaderboard(this.beatmap.status)) return [];
+    if (beatmap === null || !hasLeaderboard(beatmap.status)) return [];
     return query.mods.mode === 'global' ? [[]] : leaderboardRequests(query.mods, this.replayMods);
   }
 
@@ -306,12 +317,38 @@ export class BoardPool {
     );
   }
 
+  /** Whether an answer of a board of `queries` is to be asked for again and is not yet. */
+  isDue(queries: readonly Readonly<BoardQuery>[]): boolean {
+    return this.questionsIn(queries).some((question) =>
+      this.website?.isDue('osuApi.leaderboard', question),
+    );
+  }
+
+  isPending(queries: readonly Readonly<BoardQuery>[]): boolean {
+    return this.questionsIn(queries).some((question) =>
+      this.website?.isPending('osuApi.leaderboard', question),
+    );
+  }
+
+  /** `PlayWebsite.renew` for each request of the boards of `queries`. */
+  async renew(queries: readonly Readonly<BoardQuery>[]): Promise<void> {
+    await Promise.all(
+      this.questionsIn(queries).map((question) =>
+        this.website?.renew('osuApi.leaderboard', question),
+      ),
+    );
+  }
+
+  private questionsIn(queries: readonly Readonly<BoardQuery>[]): BoardQuestion[] {
+    return queries.flatMap((query) => this.questionsOf(query));
+  }
+
   private isSettled(mods: readonly string[]): boolean {
     return this.website?.isSettled('osuApi.leaderboard', this.question(mods)) ?? true;
   }
 
-  private question(mods: readonly string[]): { beatmapId: number; mods: string[]; limit: number } {
-    return { beatmapId: this.beatmap?.beatmapId ?? 0, mods: [...mods], limit: LEADERBOARD_SIZE };
+  private question(mods: readonly string[], beatmap = this.beatmap): BoardQuestion {
+    return { beatmapId: beatmap?.beatmapId ?? 0, mods: [...mods], limit: LEADERBOARD_SIZE };
   }
 
   /** What became of each request of the board `query` names; null for one not asked for yet. */

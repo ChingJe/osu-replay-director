@@ -17,6 +17,7 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { LibraryKind } from './api-library.ts';
+import type { PictureAnswer } from './api-osu.ts';
 import type { PickedFolder } from './api-operations.ts';
 import type { AssetType } from './asset-refs.ts';
 
@@ -145,6 +146,12 @@ export interface ProjectChannels {
    * project. Resolves to the copy as listed. The errors of `projects.rename`.
    */
   'projects.duplicate': { request: { id: string; name: string }; response: ProjectSummary };
+  /**
+   * Copies the website picture at each of `urls` (at most `MAX_PICTURES_PER_REQUEST`) into the
+   * library, for the projects that keep them; answered as `osuApi.pictures`. WRITE_FAILED (or
+   * NO_SPACE) when one cannot be written.
+   */
+  'projects.keepPictures': { request: { urls: string[] }; response: PictureAnswer[] };
   /** Moves the project file `id` (of `projects.list`) to the system's trash. */
   'projects.delete': { request: { id: string }; response: null };
   /**
@@ -294,6 +301,7 @@ export const PROJECT_IPC_CHANNELS = [
   'projects.rename',
   'projects.duplicate',
   'projects.delete',
+  'projects.keepPictures',
   'projects.exportPlan',
   'projects.exportFile',
   'projects.pickExportFolder',

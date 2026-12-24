@@ -228,6 +228,21 @@ describe('a version whose time line could not be used', () => {
     expect(files.get(projects.id!)).toMatchObject({ layoutPresetId: 'later' });
   });
 
+  it('keeps the website data when a playback loaded again makes the time line anew', async () => {
+    page();
+    const projects = host();
+    await projects.ready();
+    const { state } = projects.attach(FACTS, context, LOAD_LOOK);
+    const website = { boards: [], avatars: [], pictures: [] };
+    state.commit({ website }, 'Keep website data');
+    const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+    state.commit({ timeline }, 'Add a text');
+    const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
+    const look = { ...LOAD_LOOK, skipIntro: state.committed.skipIntro };
+    expect(projects.attach(slower, context, look).origin).toBe('rebuilt');
+    expect(state.committed.website).toEqual(website);
+  });
+
   it('sets the file aside before writing over a time line that could not be used', async () => {
     const { calls, files } = page();
     const first = host();

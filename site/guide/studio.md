@@ -17,7 +17,7 @@ export draws it.
 - The **monitor** in the middle is the picture. Elements on it can be picked, moved and resized.
 - The panel at the left has four tabs: **Layouts**, **Elements**, **Media** and **Transitions**.
 - The **inspector** at the right edits whatever is selected. With nothing selected it shows the
-  **Project** panel: **Skip intro** and the master level. A playfield clip has the **Skin & gameplay**
+  **Project** panel: **Skip intro**, **Website data** and the master level. A playfield clip has the **Skin & gameplay**
   section, and a game sound clip **Ignore beatmap hitsounds**.
 - The **timeline** below has two tabs, **Timeline** and **Mixer**.
 - The switch at the top, **Video** and **Thumbnail**, changes the workspace. The thumbnail workspace
@@ -105,6 +105,11 @@ It does what changing **Skin** in this panel does with all those clips selected,
 clip, whose **Dim** you set in the inspector. A layout preset that has a skin part gives its skin and
 gameplay look to every playfield clip and game sound clip once; the clips keep their own copies
 afterwards.
+
+**Keep as it is**, under **Website data** in the same panel, puts the leaderboards, player and beatmap
+data of the video into the project. The preview and every export then show it as it was, also
+offline, and each version of the project keeps its own. **Data of** is when the oldest of it was
+had. **Update now** asks the osu! website again. Undo takes back either of them.
 
 A skin can be out of reach for a while: its osu! folder is off in **Settings → osu! folders**, on a
 drive that is not plugged in, or not the one that is read now (you chose another one there). The

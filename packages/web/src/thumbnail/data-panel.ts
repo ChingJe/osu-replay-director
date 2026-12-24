@@ -7,6 +7,7 @@
 import { DEFAULT_PICTURE_FRAME, tokensFor } from '@ord/core';
 import type {
   FieldSource,
+  KeptPlayer,
   OsuKnownPlayer,
   TextToken,
   ThumbnailDesign,
@@ -41,6 +42,8 @@ export interface DataPanelConfig {
   playerLine(): HTMLElement | null;
   /** Fills the thumbnail's player values in from a player looked up before. */
   fillPlayer(player: OsuKnownPlayer): void;
+  /** The project's kept player, among those filled from. */
+  keptPlayer(): KeptPlayer | undefined;
 }
 
 /** The tokens the Player section edits, as the Fields list's rows would. */
@@ -260,6 +263,7 @@ function playerSection(config: DataPanelConfig): HTMLElement {
     key: 'thumbnail',
     marker: ['data-thumb', 'player-fill'],
     toast: (message) => config.toast(message),
+    kept: () => config.keptPlayer(),
     choose: (chosen) => config.fillPlayer(chosen),
   });
   head.append(fill.button);

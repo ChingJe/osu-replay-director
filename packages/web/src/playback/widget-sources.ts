@@ -3,22 +3,16 @@
  * up to date with the boards the project asks for; an export draws from what its job kept of it.
  */
 
-import {
-  boardQueryKey,
-  boardRows,
-  clockRate,
-  NO_CARD_PLACES,
-  isMd5Hex,
-  sameData,
-  widgetFrameAt,
-} from '@ord/core';
+import { boardQueryKey, boardRows, NO_CARD_PLACES, sameData, widgetFrameAt } from '@ord/core';
 import type {
   AvatarRef,
   BoardQuery,
   BoardRowEntry,
   CardPlaceJudge,
   ExportBoard,
-  GameEvent,
+  IpcRequest,
+  IpcResponse,
+  KeptWebsite,
   LeaderboardOrder,
   LeaderboardSource,
   LiveValues,
@@ -29,28 +23,28 @@ import type {
   RuleSet,
   WidgetSources,
 } from '@ord/core';
-import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
-import { watchLibraryReplays } from './library-replays.ts';
+import { askingKept } from './kept-website.ts';
 import {
   askOnlineParts,
-  askThrough,
+  isPartDue,
+  isPartPending,
   loadAvatars,
   loadTopPlays,
   notingLost,
   onlineReads,
+  renewParts,
 } from './online-play.ts';
 import type { Ask, OnlineParts, OnlinePlay, OnlineReads } from './online-play.ts';
-import { BoardPool } from './board-pool.ts';
+import type { BoardPool } from './board-pool.ts';
 import type { LocalReplays } from './board-pool.ts';
-import { PlayWebsite, isWanting, valueIn } from './play-website.ts';
+import { type PlayWebsite, isWanting, valueIn } from './play-website.ts';
 import type { WebsiteRead } from './play-website.ts';
 import { everyBoard } from './project-boards.ts';
 import type { ProjectBoards } from './project-boards.ts';
-import { skinNames } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
-import { loadPlayValues, rankedPlay, widgetSources, withWebsite } from './widget-load.ts';
+import { rankedPlay, withWebsite } from './widget-load.ts';
 import type { PlayValues, WidgetPlayInput } from './widget-load.ts';
 
 /** The boards `queries` name as one text, whatever their order. */
@@ -145,6 +139,8 @@ export class WidgetFeed {
   private finish = () => {};
   private ask: Ask | null = null;
   readonly lostPictures = new Set<string>();
+  /** The addresses of the pictures the play has had. */
+  readonly hadPictures = new Set<string>();
   /** What the scenes were given last; undefined while they asked for none. */
   private givenTopPlays: readonly OsuScore[] | null | undefined;
   /** The API cache the pictures were downloaded into (`apiCacheGeneration`). */
@@ -171,6 +167,8 @@ export class WidgetFeed {
   private noticed = '';
   private readonly boardListeners = new Set<() => void>();
   private readonly readListeners = new Set<() => void>();
+  private readonly askingListeners = new Set<() => void>();
+  private readonly pictureListeners = new Set<() => void>();
   private stopWatchingPool = () => {};
 
   /** `notice` is told what the user should know of the leaderboards (one lists less than it should). */
@@ -246,6 +244,18 @@ export class WidgetFeed {
   onReadsChange(listener: () => void): () => void {
     this.readListeners.add(listener);
     return () => this.readListeners.delete(listener);
+  }
+
+  /** Calls `listener` whenever something starts or ends being asked (see {@link isAsking}). */
+  onAskingChange(listener: () => void): () => void {
+    this.askingListeners.add(listener);
+    return () => this.askingListeners.delete(listener);
+  }
+
+  /** Calls `listener` whenever the play has had a picture it had not before. */
+  onPicturesHad(listener: () => void): () => void {
+    this.pictureListeners.add(listener);
+    return () => this.pictureListeners.delete(listener);
   }
 
   private tellReads(): void {
@@ -352,12 +362,36 @@ export class WidgetFeed {
     play.pool.setMatched(this.matched);
     this.tellIfIncomplete(play.queries);
     this.website?.onAnswer(() => this.tellReads());
+    this.website?.onAsking(() => {
+      for (const listener of [...this.askingListeners]) listener();
+    });
     this.tellReads();
   }
 
-  /** `ask`, whose pictures the scenes are made again with when one was lost before. */
+  /**
+   * `ask`, which answers for the project's kept pictures itself; the scenes are made again when a
+   * picture that was lost before is had, and the pictures had are noted.
+   */
   noting(ask: Ask): Ask {
-    return notingLost(ask, this.lostPictures, () => this.scenesChanged());
+    const kept = askingKept(() => this.website?.kept, ask);
+    const lost = notingLost(kept, this.lostPictures, () => this.scenesChanged());
+    return async (channel, request) => {
+      const answer = await lost(channel, request);
+      if (channel === 'osuApi.pictures') {
+        const { urls } = request as IpcRequest<'osuApi.pictures'>;
+        this.noteHad(urls, answer as IpcResponse<'osuApi.pictures'> | null);
+      }
+      return answer;
+    };
+  }
+
+  private noteHad(urls: readonly string[], hashes: IpcResponse<'osuApi.pictures'> | null): void {
+    const before = this.hadPictures.size;
+    urls.forEach((url, index) => {
+      if (typeof hashes?.[index] === 'string') this.hadPictures.add(url);
+    });
+    if (this.hadPictures.size === before) return;
+    for (const listener of [...this.pictureListeners]) listener();
   }
 
   private giveTopPlays(topPlays: readonly OsuScore[] | null): void {
@@ -397,6 +431,7 @@ export class WidgetFeed {
     if (this.play === null) return this.done;
     const { pool } = this.play;
     return (
+      !this.partsDue &&
       everyBoard(wanted).every((query) => pool.isAsked(query)) &&
       queryKeys(wanted.clips) === queryKeys(this.matched)
     );
@@ -408,7 +443,7 @@ export class WidgetFeed {
    */
   waitsFor(queries: readonly Readonly<BoardQuery>[]): boolean {
     if (!this.done) return true;
-    if (this.pictures !== null) return true;
+    if (this.pictures !== null || this.partsDue) return true;
     return this.play !== null && !this.play.pool.isLoaded(queries);
   }
 
@@ -428,6 +463,9 @@ export class WidgetFeed {
     // Nothing was loaded (no API, no window): nothing to bring up to date.
     if (this.online === null || this.play === null) return;
     const { pool } = this.play;
+    const { beatmap } = this.online;
+    // Beside the boards: none of them waits for a part that is slow to come.
+    const parts = this.partsDue ? this.renew([]) : null;
     // The boards asked for decide whose pictures are in view: a set of boards that is not the one
     // shown shows (and brings) its own players' pictures even when no request was needed.
     const other =
@@ -437,6 +475,18 @@ export class WidgetFeed {
     this.matched = apart.clips;
     pool.setMatched(apart.clips);
     if (other) this.tellReads();
+    await this.loadBoards(pool, queries, other);
+    await parts;
+    // Another difficulty has boards of its own.
+    if (!sameData(beatmap, this.online.beatmap)) await this.loadBoards(pool, this.pictured, false);
+  }
+
+  /** Loads what is not known of the boards `queries`; shows them when something came, or `other`. */
+  private async loadBoards(
+    pool: BoardPool,
+    queries: readonly Readonly<BoardQuery>[],
+    other: boolean,
+  ): Promise<void> {
     const before = pool.version;
     await pool.ensure(queries);
     if (pool.version !== before || other) this.showBoards();
@@ -476,6 +526,35 @@ export class WidgetFeed {
   }
 
   /**
+   * What the website is asked about: the play, and the boards now in view, of `pool`. Null while
+   * nothing is asked.
+   */
+  get questions(): {
+    play: OnlinePlay;
+    pool: BoardPool;
+    queries: readonly Readonly<BoardQuery>[];
+  } | null {
+    if (this.play === null) return null;
+    const { asked, pool } = this.play;
+    return { play: asked, pool, queries: this.pictured };
+  }
+
+  /** The project keeps or gives up website data: the play is drawn from what answers it now. */
+  async keptChanged(): Promise<void> {
+    await this.settled;
+    await this.showNewer(async (website, { asked, pool }) => {
+      if (website.kept === undefined) website.lookAgain();
+      website.keptChanged();
+      await Promise.all([
+        askOnlineParts(website, asked),
+        pool.ensure(this.pictured),
+        this.givenTopPlays === undefined ? null : this.topPlays(),
+      ]);
+    });
+    this.tellReads();
+  }
+
+  /**
    * Asks the website again for what it did not give, or gave only an expired answer of, at once
    * and however short ago that was, and shows what came. Nothing is asked for what is fresh.
    */
@@ -490,6 +569,36 @@ export class WidgetFeed {
         topPlays === null ? null : this.topPlays(),
       ]);
     });
+  }
+
+  private get partsDue(): boolean {
+    const { website, play } = this;
+    return website !== null && play !== null && isPartDue(website, play.asked);
+  }
+
+  /** Whether something the play is drawn from is being asked for. */
+  get isAsking(): boolean {
+    const { website, play } = this;
+    if (website === null || play === null) return false;
+    return isPartPending(website, play.asked) || play.pool.isPending(this.pictured);
+  }
+
+  /**
+   * Asks again for what the play holds of the website and is no longer current, its parts and the
+   * boards `queries`, waits for what is being asked, and shows what came.
+   */
+  async renew(queries = this.pictured): Promise<void> {
+    await this.settled;
+    const { website, play } = this;
+    if (website === null || play === null) return;
+    const { asked, pool } = play;
+    if (!this.partsDue && !pool.isDue(queries) && !this.isAsking) return;
+    const { version } = pool;
+    await Promise.all([renewParts(website, asked), pool.renew(queries)]);
+    this.adopt();
+    const { topPlays } = onlineReads(website, asked);
+    if (topPlays !== null) this.giveTopPlays(valueIn(topPlays));
+    if (pool.version !== version) this.showBoards();
   }
 
   /** Shows what a job of the play was told (`PlayWebsite.forJob`), so that nothing of it is asked again. */
@@ -639,6 +748,8 @@ export interface WidgetPlay {
    * cannot be.
    */
   readonly cardPlaces?: ((data: CardPlacesData) => CardPlaceJudge | undefined) | undefined;
+  /** The website's data the project keeps, as it is at each ask. */
+  readonly kept?: (() => KeptWebsite | undefined) | undefined;
 }
 
 /**
@@ -655,138 +766,8 @@ export interface CardPlacesData {
 }
 
 /** Whether `a` and `b` name the same boards, the clips' and the thumbnail's alike. */
-function sameBoards(a: ProjectBoards, b: ProjectBoards): boolean {
+export function sameBoards(a: ProjectBoards, b: ProjectBoards): boolean {
   return (
     queryKeys(a.clips) === queryKeys(b.clips) && queryKeys(a.thumbnail) === queryKeys(b.thumbnail)
   );
-}
-
-/** `judge`, which gives undefined where it fails: what cannot be judged is asked for. */
-export function orUnjudged(
-  judge: NonNullable<OwnPlay['judgeCards']>,
-): NonNullable<OwnPlay['judgeCards']> {
-  return (told) => {
-    try {
-      return judge(told);
-    } catch (error) {
-      console.error('The cards cannot be judged:', error);
-      return undefined;
-    }
-  };
-}
-
-/**
- * Loads the information widgets' sources of the player's play (`events`: one run of the whole
- * play) into `feed`, in the background: the widgets show nothing until the pp and the website's
- * answers are there, then what could be loaded, and the players' pictures once downloaded. A
- * difficulty the library does not list (no MD5) gets no pp and no online data.
- */
-export function feedWidgets(
-  feed: WidgetFeed,
-  events: readonly GameEvent[],
-  play: WidgetPlay,
-): void {
-  if (!window.ord) {
-    feed.settle();
-    return;
-  }
-  const ask = askThrough(window.ord);
-  // The boards that list the library's replays read them again when the library's change.
-  watchLibraryReplays(window.ord);
-  const { data, rules, replay } = play;
-  void (async () => {
-    // The library's listing is asked for once for the playback: the scenes take the MD5 from here.
-    const lookup = replay?.beatmapMd5 == null ? difficultyMd5(play.target) : null;
-    if (lookup !== null) feed.lookedUp(play.target, lookup);
-    const [md5, names] = await Promise.all([replay?.beatmapMd5 ?? lookup, skinNames()]);
-    const asked = {
-      md5: md5 ?? '',
-      playerName: replay === null ? 'Auto' : (replay.playerName ?? ''),
-    };
-    const input: WidgetPlayInput = {
-      bridge: window.ord!,
-      beatmapKey: { setId: play.target.setId, md5: asked.md5 },
-      parsed: data.parsed,
-      beatmap: data.beatmap,
-      client: rules.client,
-      mods: rules.mods,
-      clockRate: clockRate(rules.mods),
-      introStart: play.startTime,
-      events,
-      playerName: asked.playerName,
-      playedAt: play.playedAt,
-      utcOffset: null,
-      skinName: names.get(play.target.skinId) ?? '',
-      skinNames: names,
-    };
-    const local = isMd5Hex(md5) ? { md5, playedId: play.replayId ?? null, ask } : null;
-    const judgeCards = play.cardPlaces === undefined ? undefined : orUnjudged(play.cardPlaces);
-    const website = new PlayWebsite(window.ord!);
-    feed.askOf(website);
-    const values = loadPlayValues(input);
-    values.then(
-      (known) => feed.hasOwn({ asked, input, values: known, local, judgeCards }),
-      // Its failure is thrown where the sources are made of it.
-      () => feed.hasOwn(null),
-    );
-    const parts = await askOnlineParts(website, asked);
-    const pool = new BoardPool(
-      parts.beatmap,
-      rules.mods.map((mod) => mod.acronym),
-      rules.client,
-      website,
-      local,
-    );
-    const made = async () => widgetSources({ ...input, online: parts, boards: pool }, await values);
-    // The boards of the clips that need one whatever the cards draw; the cards add more only when
-    // there is something to judge them by.
-    const boardsFor: BoardsFor =
-      typeof play.boards === 'function' ? play.boards : () => play.boards as ProjectBoards;
-    const all = boardsFor();
-    const fixed = boardsFor(NO_CARD_PLACES);
-    let sources: WidgetSources;
-    let queries = all;
-    let cardPlaces: CardPlaceJudge | undefined;
-    if (judgeCards === undefined || sameBoards(all, fixed)) {
-      // The boards the layout asks for are in before the widgets show.
-      await pool.ensure(everyBoard(all));
-      sources = await made();
-    } else {
-      // A card that draws no place has no use for its board: the boards the other clips need are
-      // asked for while the play's data is made, and the cards' only when they draw their place.
-      [, sources] = await Promise.all([pool.ensure(everyBoard(fixed)), made()]);
-      cardPlaces = judgeCards({ sources, online: parts });
-      if (cardPlaces !== undefined) queries = boardsFor(cardPlaces);
-      // The boards the layout asks for are in before the widgets show.
-      await pool.ensure(everyBoard(queries));
-    }
-    feed.show(sources, parts, ask, {
-      pool,
-      asked,
-      input,
-      queries: everyBoard(queries),
-      matched: queries.clips,
-      wanted: play.boards,
-      judgeCards,
-      cardPlaces,
-    });
-    // The pictures after: the widgets draw the players' initials until then.
-    await feed.loadPictures();
-  })()
-    .catch((error: unknown) => {
-      console.error('The widgets cannot be loaded:', error);
-    })
-    .finally(() => feed.settle());
-}
-
-/** The MD5 of the difficulty `target` plays, from the library; null when it is not listed. */
-export async function difficultyMd5(target: PlayTarget): Promise<string | null> {
-  try {
-    const sets = await call('library.listBeatmapSets', {});
-    const set = sets.find((candidate) => candidate.id === target.setId);
-    const name = target.filename.toLowerCase();
-    return set?.difficulties.find((d) => d.filename.toLowerCase() === name)?.md5 ?? null;
-  } catch {
-    return null;
-  }
 }

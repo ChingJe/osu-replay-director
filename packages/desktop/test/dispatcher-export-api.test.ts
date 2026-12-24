@@ -18,6 +18,13 @@ import { createDispatcher, isValidRequest } from '../src/ipc/dispatcher.ts';
 import { createHandlers } from '../src/handlers/handlers.ts';
 import type { HandlerContext, PerformanceRequests } from '../src/handlers/handlers.ts';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
+import { sampleOnline } from '../../../test-support/scene-data.ts';
+
+const KEPT_PLAYER = {
+  user: sampleOnline().player,
+  fetchedAt: 1,
+  pictures: [],
+};
 
 const absolute = process.platform === 'win32' ? 'C:\\Videos' : '/home/me/Videos';
 const bytes = new ArrayBuffer(16);
@@ -124,7 +131,10 @@ const VALID: Record<string, unknown[]> = {
   'osuApi.userBest': [
     { userId: 2, limit: 100 },
     { userId: 2, limit: 100, allowExpired: true },
+    { userId: 2, limit: 100, refresh: true },
+    { userId: 2, limit: 100, refresh: true, group: 'update-1' },
   ],
+  'osuApi.dropReads': [{ group: 'update-1' }],
   'osuApi.pictures': [
     { urls: [] },
     { urls: ['https://a.ppy.sh/2?1700000000.png'] },
@@ -135,8 +145,9 @@ const VALID: Record<string, unknown[]> = {
     { score: { kind: 'score', id: 123 } },
     { score: { kind: 'legacy', id: 456 } },
   ],
-  'osuApi.knownPlayers': [{}],
+  'osuApi.knownPlayers': [{}, { kept: KEPT_PLAYER }],
   'osuApi.copyPlayer': [
+    { userId: 2, pictures: [], kept: KEPT_PLAYER },
     { userId: 2, pictures: [] },
     { userId: 2, pictures: ['avatar', 'cover', 'badges'] },
   ],
@@ -292,6 +303,7 @@ const INVALID: Record<string, unknown[]> = {
     { beatmapId: 1, mods: ['HD', 'HD'], limit: 50 },
     { beatmapId: -1, mods: [], limit: 50 },
     { beatmapId: 1, mods: [], limit: 50, allowExpired: 1 },
+    { beatmapId: 1, mods: [], limit: 50, refresh: 1 },
   ],
   'osuApi.cachedLeaderboard': [
     { beatmapId: 1, mods: [], limit: 0 },
@@ -300,8 +312,14 @@ const INVALID: Record<string, unknown[]> = {
     { beatmapId: 1, mods: [], limit: 50, withinMs: 1000 },
     { beatmapId: -1, mods: [], limit: 50 },
   ],
-  'osuApi.knownPlayers': [{ query: 'a' }],
+  'osuApi.knownPlayers': [
+    { query: 'a' },
+    { kept: null },
+    { kept: { ...KEPT_PLAYER, user: { userId: 2 } } },
+    { kept: { ...KEPT_PLAYER, pictures: [{ url: 'https://example.com/a', sha256: 'a' }] } },
+  ],
   'osuApi.copyPlayer': [
+    { userId: 2, pictures: [], kept: { ...KEPT_PLAYER, fetchedAt: -1 } },
     { userId: 0, pictures: [] },
     { userId: '2', pictures: [] },
     { userId: 2 },
@@ -322,6 +340,7 @@ const INVALID: Record<string, unknown[]> = {
     { userId: 2, limit: 0 },
     { userId: 2, limit: 100, allowExpired: null },
   ],
+  'osuApi.dropReads': [{}, { group: '' }, { group: 'x'.repeat(65) }, { group: 1 }],
   'osuApi.pictures': [
     {},
     { urls: 'https://a.ppy.sh/2' },
@@ -411,6 +430,7 @@ function setup() {
     emit: <E extends IpcEventName>(_event: E, _payload: IpcEvents[E]) => {},
     osuApi: notConfiguredApi,
     pictures: { download: notConfiguredApi.status } as unknown as HandlerContext['pictures'],
+    websitePictures: {} as never,
     knownPlayers: {
       list: notConfiguredApi.status,
       copy: notConfiguredApi.status,

@@ -5,6 +5,8 @@
  */
 import {
   MAX_PICTURES_PER_REQUEST,
+  MAX_READ_GROUP_LENGTH,
+  isKeptPlayer,
   MAX_READ_WITHIN_MS,
   PLAYER_COPY_PICTURES,
   isMd5Hex,
@@ -24,18 +26,29 @@ const MAX_FILTER_MODS = 16;
 /** Longest picture address taken (the store refuses any not on the image host). */
 const MAX_PICTURE_URL_LENGTH = 2048;
 
+/** The addresses of one request for website pictures. */
+export function isPictureUrls(urls: unknown): boolean {
+  return (
+    Array.isArray(urls) &&
+    urls.length <= MAX_PICTURES_PER_REQUEST &&
+    urls.every((url) => isText(url, MAX_PICTURE_URL_LENGTH))
+  );
+}
+
 /** Whether `value` has exactly the keys `keys` and, where its caller says so, those of `terms`. */
 function hasReadKeys(
   value: unknown,
   keys: readonly string[],
-  terms: readonly (keyof ReadTerms)[] = ['allowExpired', 'withinMs'],
+  terms: readonly (keyof ReadTerms)[] = ['allowExpired', 'withinMs', 'refresh', 'group'],
 ): value is Record<string, unknown> {
   if (!isPlainObject(value)) return false;
   const said = terms.filter((term) => Object.hasOwn(value, term));
   return (
     hasExactKeys(value, [...keys, ...said]) &&
     (!said.includes('allowExpired') || typeof value.allowExpired === 'boolean') &&
-    (!said.includes('withinMs') || isIntegerIn(value.withinMs, 0, MAX_READ_WITHIN_MS))
+    (!said.includes('withinMs') || isIntegerIn(value.withinMs, 0, MAX_READ_WITHIN_MS)) &&
+    (!said.includes('refresh') || typeof value.refresh === 'boolean') &&
+    (!said.includes('group') || isText(value.group, MAX_READ_GROUP_LENGTH))
   );
 }
 
@@ -108,17 +121,18 @@ export const OSU_API_VALIDATORS: {
     hasReadKeys(value, ['userId', 'limit']) &&
     isIntegerIn(value.userId, 1, MAX_ID) &&
     isIntegerIn(value.limit, 1, 100),
+  'osuApi.dropReads': (value) =>
+    hasExactKeys(value, ['group']) && isText(value.group, MAX_READ_GROUP_LENGTH),
   'osuApi.pictures': (value) =>
-    hasReadKeys(value, ['urls'], ['withinMs']) &&
-    Array.isArray(value.urls) &&
-    value.urls.length <= MAX_PICTURES_PER_REQUEST &&
-    value.urls.every((url) => isText(url, MAX_PICTURE_URL_LENGTH)),
+    hasReadKeys(value, ['urls'], ['withinMs']) && isPictureUrls(value.urls),
   'osuApi.scoreLink': (value) =>
     hasExactKeys(value, ['link']) && isText(value.link, MAX_LINK_LENGTH),
   'osuApi.downloadReplay': (value) => hasExactKeys(value, ['score']) && isScoreLink(value.score),
-  'osuApi.knownPlayers': isEmptyRequest,
+  'osuApi.knownPlayers': (value) =>
+    isEmptyRequest(value) || (hasExactKeys(value, ['kept']) && isKeptPlayer(value.kept)),
   'osuApi.copyPlayer': (value) =>
-    hasExactKeys(value, ['userId', 'pictures']) &&
+    (hasExactKeys(value, ['userId', 'pictures']) ||
+      (hasExactKeys(value, ['userId', 'pictures', 'kept']) && isKeptPlayer(value.kept))) &&
     isIntegerIn(value.userId, 1, MAX_ID) &&
     isPictureKinds(value.pictures),
 };

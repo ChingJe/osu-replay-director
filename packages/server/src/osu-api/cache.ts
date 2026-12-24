@@ -6,29 +6,14 @@
 import { createHash } from 'node:crypto';
 import { mkdir, open, readdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { DEFAULT_API_REFRESH_MS } from '@ord/core';
+import { DEFAULT_API_REFRESH_MS, isAnswerCurrent } from '@ord/core';
+import type { ApiAnswerKind } from '@ord/core';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
 import { folderSize } from '../storage-usage.ts';
 
 /** The kinds of cached answers. */
-export type CacheKind = 'beatmap' | 'leaderboard' | 'user' | 'userBest' | 'picture' | 'score';
-
-/** The kinds whose lifetime is the user's setting: what changes as people play. */
-type SettingKind = 'leaderboard' | 'user' | 'userBest';
-
-/**
- * How long each other kind stays fresh, ms (the {@link SettingKind}s have no entry: the setting
- * decides them). A beatmap that is ranked, loved or approved is kept 30
- * days. A picture's address changes whenever the player changes their picture (the website adds
- * its date), so what was downloaded from one address stays right; it is kept 30 days too (an address with no picture, a day).
- */
-export const CACHE_LIFETIMES: Readonly<Record<Exclude<CacheKind, SettingKind>, number>> =
-  Object.freeze({
-    beatmap: 7 * 24 * 3600_000,
-    picture: 30 * 24 * 3600_000,
-    score: 24 * 3600_000,
-  });
+export type CacheKind = ApiAnswerKind;
 
 export interface CacheEntry<T> {
   value: T;
@@ -70,30 +55,7 @@ const CACHE_VERSIONS: Readonly<Record<CacheKind, number>> = Object.freeze({
   score: 1,
 });
 
-/** Beatmap states whose difficulties no longer change. */
-const SETTLED_STATES: ReadonlySet<unknown> = new Set(['ranked', 'loved', 'approved']);
-const SETTLED_BEATMAP_LIFETIME = 30 * 24 * 3600_000;
-/**
- * An address the image host had no picture at: asked again a day later, since a player's new
- * picture may not be there yet when the website first names it.
- */
-const MISSING_PICTURE_LIFETIME = 24 * 3600_000;
-
-const SETTING_KINDS: ReadonlySet<CacheKind> = new Set<SettingKind>([
-  'leaderboard',
-  'user',
-  'userBest',
-]);
-
-/** How long `value` of `kind` stays fresh; `refreshMs` is the user's choice for the rankings. */
-function lifetimeOf(kind: CacheKind, value: unknown, refreshMs: number): number {
-  if (SETTING_KINDS.has(kind)) return refreshMs;
-  if (kind === 'beatmap' && isRecord(value) && SETTLED_STATES.has(value.status)) {
-    return SETTLED_BEATMAP_LIFETIME;
-  }
-  if (kind === 'picture' && value === null) return MISSING_PICTURE_LIFETIME;
-  return CACHE_LIFETIMES[kind as Exclude<CacheKind, SettingKind>];
-}
+const SETTING_KINDS: ReadonlySet<CacheKind> = new Set(['leaderboard', 'user', 'userBest']);
 
 export class ApiCache {
   private readonly folder: string;
@@ -130,12 +92,11 @@ export class ApiCache {
     if (!isEntry(entry) || entry.version !== CACHE_VERSIONS[kind] || entry.key !== fullKey) {
       return null;
     }
-    const age = this.now() - entry.storedAt;
     // A setting that cannot be read leaves the default, never a failed look-up.
     const refreshMs = SETTING_KINDS.has(kind)
       ? await Promise.resolve(this.refreshMs()).catch(() => DEFAULT_API_REFRESH_MS)
       : DEFAULT_API_REFRESH_MS;
-    const expired = age < 0 || age >= lifetimeOf(kind, entry.value, refreshMs);
+    const expired = !isAnswerCurrent(kind, entry.value, entry.storedAt, this.now(), refreshMs);
     return { value: entry.value as T, storedAt: entry.storedAt, expired };
   }
 

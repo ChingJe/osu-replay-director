@@ -23,6 +23,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] });
   vi.spyOn(console, 'warn').mockImplementation(() => {});
   app = quickClient();
+  vi.spyOn(Date, 'now').mockImplementation(app.clock.now);
   serve(app);
   vi.stubGlobal('window', { ord: bridgeTo(app) });
 });

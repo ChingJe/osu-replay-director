@@ -35,6 +35,7 @@ import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import { showToast } from '../../ui/toast.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { fillPlayerIn } from '../../project/player-fill.ts';
+import { keptPlayerOf } from '../../playback/kept-website.ts';
 import { playerNeeds } from '../../project/website-needs.ts';
 import type { PanelContext } from './context.ts';
 import { allSame, ownValueRow, valueTextControl } from './own-value-rows.ts';
@@ -231,6 +232,7 @@ function fillFor(
     key: `clips:${state.selected.clips.join(',')}`,
     marker: ['data-studio', 'player-fill'],
     toast: showToast,
+    kept: () => keptPlayerOf(state.committed.website),
     choose: (player) =>
       void fillPlayerIn({
         state,

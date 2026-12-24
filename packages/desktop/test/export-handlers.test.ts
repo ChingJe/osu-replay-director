@@ -66,6 +66,7 @@ async function setup(
     ffmpeg: {} as FfmpegService,
     osuApi: {} as OsuApiService,
     pictures: { download: async () => [] },
+    websitePictures: { keep: async () => [] },
     knownPlayers: {
       list: async () => [],
       copy: async () => {

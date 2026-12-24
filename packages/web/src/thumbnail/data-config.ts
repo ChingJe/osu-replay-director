@@ -4,6 +4,7 @@ import { libraryFileChooser } from '../ui/asset-chooser.ts';
 import type { ToastKind } from '../messages.ts';
 import type { WebsiteLineOf } from '../ui/website-line.ts';
 import { fillPlayerIn } from '../project/player-fill.ts';
+import { keptPlayerOf } from '../playback/kept-website.ts';
 import { boardNeeds } from '../project/website-needs.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { boardQueryOf } from '@ord/core';
@@ -65,6 +66,7 @@ export function dataTabConfig(parts: DataTabParts): DataPanelConfig {
       }),
     playerLine: () =>
       parts.websiteLine('player', () => thumbnailPlayerNeeds(state.project.thumbnail)),
+    keptPlayer: () => keptPlayerOf(state.committed.website),
     fillPlayer: (player) =>
       void fillPlayerIn({
         state,

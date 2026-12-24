@@ -29,12 +29,14 @@ export function createOsuApiHandlers(
       osuApi.leaderboard(beatmapId, mods, limit, terms),
     'osuApi.cachedLeaderboard': ({ beatmapId, mods, limit }) =>
       osuApi.cachedLeaderboard(beatmapId, mods, limit),
-    'osuApi.user': ({ allowExpired, withinMs, ...who }) =>
-      osuApi.user(who, { allowExpired, withinMs }),
+    'osuApi.user': ({ allowExpired, withinMs, refresh, group, ...who }) =>
+      osuApi.user(who, { allowExpired, withinMs, refresh, group }),
     'osuApi.userBest': ({ userId, limit, ...terms }) => osuApi.userBest(userId, limit, terms),
+    'osuApi.dropReads': ({ group }) => osuApi.dropReads(group),
     'osuApi.pictures': ({ urls, withinMs }) => pictures.download(urls, withinMs),
-    'osuApi.knownPlayers': () => knownPlayers.list(),
-    'osuApi.copyPlayer': ({ userId, pictures: wanted }) => knownPlayers.copy(userId, wanted),
+    'osuApi.knownPlayers': ({ kept }) => knownPlayers.list(kept),
+    'osuApi.copyPlayer': ({ userId, pictures: wanted, kept }) =>
+      knownPlayers.copy(userId, wanted, kept),
     'osuApi.scoreLink': async ({ link: text }) => {
       const link = parseScoreLink(text);
       if (link === null) throw new OrdError('BAD_REQUEST', 'This is not a link to an osu! score.');

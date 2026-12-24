@@ -62,11 +62,15 @@ function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null
   const parts = partsOf(needs, play);
   if (parts.length === 0) return null;
   if (!isApiUsable(state)) {
-    const had = parts.every((part) => part?.state === 'fresh' || part?.state === 'none');
+    // Expired data in hand is drawn all the same.
+    const had = parts.every((part) => part !== null && part.state !== 'missing');
     return had ? null : { why: state as MissingReason, since: null };
   }
-  // A part not asked for because the API was not set up then is being asked for again.
-  const short = parts.filter(isWanting);
+  // A part not asked for because the API was not set up then is being asked for again; one that
+  // has only aged, which nobody refused, lacks nothing.
+  const short = parts.filter(
+    (part) => isWanting(part) && part !== null && 'reason' in part && part.reason !== null,
+  );
   const why = REASONS.find((reason) =>
     short.some((part) => part !== null && 'reason' in part && part.reason === reason),
   );
@@ -80,7 +84,18 @@ function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** `20 Dec 2026`, in this computer's zone. */
+/** `20 Dec 2026, 14:05`, in this computer's zone. */
+export function websiteTime(ms: number): string {
+  const date = new Date(ms);
+  const two = (part: number) => String(part).padStart(2, '0');
+  return `${websiteDay(ms)}, ${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
+/** The sentence for why the website gave no answer. */
+export function whyUnanswered(reason: MissingReason): string {
+  return unanswered(reason === 'unreachable' || reason === 'refused' ? reason : 'other').text;
+}
+
 export function websiteDay(ms: number): string {
   const date = new Date(ms);
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;

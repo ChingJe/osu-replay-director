@@ -70,9 +70,11 @@ export { UPDATE_CHECK_SETTING } from './api-updates.ts';
 export {
   API_REFRESH_CHOICES_MS,
   API_REFRESH_SETTING,
+  isAnswerCurrent,
   DEFAULT_API_REFRESH_MS,
   parseApiRefreshMs,
 } from './api-refresh.ts';
+export type { ApiAnswerKind } from './api-refresh.ts';
 export {
   DEFAULT_EXPORT_NOTICES,
   EXPORT_NOTICES_SETTING,
@@ -123,6 +125,7 @@ export {
   LEADERBOARD_SIZE,
   MAX_BADGE_LIST,
   MAX_PICTURES_PER_REQUEST,
+  MAX_READ_GROUP_LENGTH,
   MAX_READ_WITHIN_MS,
   PLAYER_COPY_PICTURES,
   TOP_PLAYS_SIZE,
@@ -162,6 +165,14 @@ export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';
 export type { ExportBoard, ExportOnline } from './export/online.ts';
 export { checkUser as checkOsuUser } from './export/online.ts';
+export {
+  MAX_KEPT_BOARDS,
+  MAX_KEPT_PICTURES,
+  isKeptPlayer,
+  keptBoardKey,
+  readKeptWebsite,
+} from './export/kept-website.ts';
+export type { KeptBoard, KeptPart, KeptPlayer, KeptWebsite } from './export/kept-website.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export {
   MAX_YOUTUBE_TEXT,

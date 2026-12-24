@@ -86,7 +86,7 @@ const MAX_DOWNLOAD_WAIT_MS = 120_000;
 /** Bytes downloaded in one session (until the application restarts), all pictures together. */
 const MAX_DOWNLOADED_BYTES = 512 * 1024 * 1024;
 
-/** How long a picture no play has asked for is kept. */
+/** How long a picture nothing has asked for is kept. */
 const UNUSED_PICTURE_DAYS = 60;
 
 /** A kept picture's file name: its SHA-256 and its kind's extension. */
@@ -110,8 +110,44 @@ interface KeptPicture {
 /** What the cache remembers of an address: its picture, or null when the host has none. */
 type Remembered = KeptPicture | null;
 
+/**
+ * Deletes the picture files of `folder` unused for {@link UNUSED_PICTURE_DAYS} days, but those
+ * `inUse` names by hash; how many were deleted. `inUse` is asked only when there is a folder.
+ * With `renew`, a file it names counts as used at `now`.
+ */
+export async function removeUnusedPictures(
+  folder: string,
+  inUse: () => Promise<Iterable<string>>,
+  now: number,
+  { renew = false } = {},
+): Promise<number> {
+  let names: string[];
+  try {
+    names = await readdir(folder);
+  } catch {
+    return 0;
+  }
+  const kept = new Set(await inUse());
+  const before = now - UNUSED_PICTURE_DAYS * 24 * 3600_000;
+  let removed = 0;
+  for (const name of names) {
+    const sha256 = PICTURE_FILE.exec(name)?.[1];
+    if (sha256 === undefined) continue;
+    const file = path.join(folder, name);
+    if (kept.has(sha256)) {
+      if (renew) await utimes(file, new Date(now), new Date(now)).catch(() => {});
+      continue;
+    }
+    const info = await stat(file).catch(() => null);
+    if (info === null || !info.isFile() || info.mtimeMs >= before) continue;
+    await rm(file, { force: true });
+    removed++;
+  }
+  return removed;
+}
+
 /** The name of the file a picture is kept in, in the store's folder. */
-function pictureFileName(picture: KeptPicture): string {
+export function pictureFileName(picture: KeptPicture): string {
   return path.basename(assetEntryName(picture));
 }
 
@@ -243,26 +279,8 @@ export class PictureStore {
     return done;
   }
 
-  private async removeUnused(inUse: () => Promise<Iterable<string>>, now: number): Promise<number> {
-    let names: string[];
-    try {
-      names = await readdir(this.folder);
-    } catch {
-      return 0;
-    }
-    const kept = new Set(await inUse());
-    const before = now - UNUSED_PICTURE_DAYS * 24 * 3600_000;
-    let removed = 0;
-    for (const name of names) {
-      const sha256 = PICTURE_FILE.exec(name)?.[1];
-      if (sha256 === undefined || kept.has(sha256)) continue;
-      const file = path.join(this.folder, name);
-      const info = await stat(file).catch(() => null);
-      if (info === null || !info.isFile() || info.mtimeMs >= before) continue;
-      await rm(file, { force: true });
-      removed++;
-    }
-    return removed;
+  private removeUnused(inUse: () => Promise<Iterable<string>>, now: number): Promise<number> {
+    return removeUnusedPictures(this.folder, inUse, now);
   }
 
   private picture(url: string, batch: Batch): Promise<PictureAnswer> {
