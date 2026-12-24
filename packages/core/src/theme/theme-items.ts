@@ -448,7 +448,7 @@ export function themeItemSamples(
             : ['#12ab34', '#ab3412'];
       break;
     case 'percent':
-      // A value equal to what a theme has without the item is not stored: a style's own width,
+      // A value that draws what a theme draws without the item is not stored: a style's own width,
       // which no built-in style has at 0.02, or for a group the row above.
       candidates =
         item.group !== undefined

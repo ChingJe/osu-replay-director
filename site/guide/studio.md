@@ -267,14 +267,16 @@ instead of wider. Whether the section is open is remembered on this computer, no
 style's own, so that they read over a busy picture. It is a share of the letter height (up to 12%),
 grows with the element and takes no room. The field shows the width that is drawn: 0 for a style
 that has no outline of its own, and the style's own width where it has one; setting 0 takes every
-outline away. **Outline colour** starts as the theme's surface colour. Letters too close to it take
-black or white, which the row's tip names.
+outline away. **Outline colour** shows the colour of the style's own outline until you set a width,
+and the theme's surface colour for a style without one. With a width set, the outline takes the
+surface colour, and letters too close to it take black or white, which the row's tip names.
 
 The arrow beside **Text outline** unfolds four groups by the colour the letters are drawn in:
 **Text**, **Accent** and **Muted** for the theme's colours of those names, and **Others** for
 judgements, mods, grades and the style's own colours, gradients included. A group follows the two
-rows above until it has a width or a colour of its own. Typing the value it would have anyway, or
-clearing the field, makes it follow again, and the reset of a row above puts its groups back with it.
+rows above until it has a width or a colour of its own. Clearing the field makes it follow again,
+and so does typing the value it would have anyway where that draws the same picture. The reset of a
+row above puts its groups back with it.
 
 Letters that stand on a coloured plate or key (in Block, Riso, Facet and Arcade's leaderboard, for
 example) take no outline. The words of the freeze failure effect follow these rows (**FAILED** as

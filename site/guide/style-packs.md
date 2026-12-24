@@ -213,7 +213,9 @@ The user can set the outline apart by the colour of the letters. A text in `them
 muted in that of muted, with any opacity, and so is an option that holds `text`, `accent` or `muted`.
 White letters (`#ffffff`) under a tint of one of these colours are in the tint's group. Every other
 text is in one group of its own: a fixed colour, even one that is the same as a theme colour, another
-name of the theme, a mix of other colours, a gradient or another tint.
+name of the theme, a mix of other colours, a gradient or another tint. An animation of the colour
+does not move a text to another group; a colour expression that picks another colour of the theme in
+another state of the play does.
 
 A pack of version 5 needs a release of osu-replay-director after 0.3.0, like one of version 4.
 
