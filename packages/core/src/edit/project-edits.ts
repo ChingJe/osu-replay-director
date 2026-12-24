@@ -17,13 +17,15 @@ export type ProjectSurface =
   | 'layout presets';
 
 /**
- * Why an edit may stay on the project: the replay's source, the output's canvas, the master bus, a
+ * Why an edit may stay on the project: the replay's source, the website's data of the play (clips
+ * share where it comes from, not what they show of it), the output's canvas, the master bus, a
  * switch of a track (it holds clips, it draws nothing), the project's text and lists, the
  * transition on its own cut, the thumbnail's own layers, or a setting that only gives a new clip
  * its first value (the clip keeps a copy and follows the setting no more).
  */
 export type ProjectEditCategory =
   | 'replay source'
+  | 'website data'
   | 'canvas and output'
   | 'master bus'
   | 'track container'
@@ -51,6 +53,12 @@ export const PROJECT_EDITS: readonly ProjectEdit[] = [
     surface: 'project panel',
     category: 'replay source',
     what: 'where the replay starts',
+  },
+  {
+    id: 'project:keepWebsite',
+    surface: 'project panel',
+    category: 'website data',
+    what: "whether the project keeps the website's data of its play",
   },
   {
     id: 'link:fadesLinked',

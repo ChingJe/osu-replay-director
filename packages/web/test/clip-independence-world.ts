@@ -83,6 +83,13 @@ export const PROJECT_APPLIERS: Readonly<Record<string, Applier | string>> = {
     state: { ...state, project: { ...state.project, skipIntro: !state.project.skipIntro } },
     mayChange: [],
   }),
+  'project:keepWebsite': (state) => ({
+    state: {
+      ...state,
+      project: { ...state.project, website: { boards: [], avatars: [], pictures: [] } },
+    },
+    mayChange: [],
+  }),
   'link:fadesLinked': (state, ctx) => ({
     state: {
       ...state,
