@@ -489,6 +489,9 @@
   overflow: visible;
   text-overflow: clip;
 }
+.studio-row--theme-under .studio-row__label {
+  padding-left: 8px;
+}
 .studio-row--edited .studio-row__label,
 .studio-player-field--edited .studio-row__label {
   color: var(--color-accent-hover);

@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import {
   CUT_COLOURS,
@@ -11,6 +12,7 @@ import {
 } from '../../cut-draw.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalCut } from '../variant-token-types.ts';
+import { WHILE_FLASHING } from '../counters.ts';
 import { counterNumber, counterSecond } from './counters.ts';
 import type { VerticalCounter, VerticalDrawing } from './drawing.ts';
 import { fittedRow } from './geometry.ts';
@@ -154,6 +156,7 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const top = BOXES.mapInfo.y - BOXES.playerInfo.y;
   const rank = 'var(--ranks) and player.globalRank != null';
   const mods = playerMods(tokens, {
+    filled: true,
     ...MOD,
     speed: PLAYER_SPEED,
     size: 28,
@@ -268,6 +271,9 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
     unitSize: 36,
     digits: 'end',
   });
+  // The combo's plate flashes in the colour of a break.
+  const flashing = (node: StyleNode): StyleNode =>
+    spec.side === 'left' ? onChip(node, WHILE_FLASHING) : node;
   const second = counterSecond(tokens, spec, { y: height - 15, size: 34, labelSize: 28 });
   const footTop = height - FOOT;
   const foot = cutPoints(width, height, cut, corners, CUT_INSET).filter(
@@ -304,7 +310,7 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
           gap: 4,
           align: 'center',
           keeps: '40%',
-          children: [value, unit],
+          children: [flashing(value), flashing(unit)],
         }),
       ],
     },
@@ -318,7 +324,7 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
         gap: 10,
         align: 'center',
         keeps: '85%',
-        children: [second.label, { ...second.value, colour: CUT_COLOURS.light }],
+        children: [onChip(second.label), onChip({ ...second.value, colour: CUT_COLOURS.light })],
       }),
       visible: spec.second,
     },
@@ -394,15 +400,17 @@ function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
           ],
           fill: 'theme.accent',
         },
-        ownPlace(tokens, {
-          x: 62,
-          y: 54,
-          align: 'center',
-          size: 46,
-          weight: 700,
-          colour: CUT_ON_ACCENT,
-          room: 104,
-        }),
+        onChip(
+          ownPlace(tokens, {
+            x: 62,
+            y: 54,
+            align: 'center',
+            size: 46,
+            weight: 700,
+            colour: CUT_ON_ACCENT,
+            room: 104,
+          }),
+        ),
       ],
     },
     ...rankProgress(
@@ -497,7 +505,7 @@ function keys(tokens: SetTokens): StyleNode[] {
           }),
         ],
       },
-      ...keyName(tokens, { colour: 'theme.text' }),
+      ...keyName(tokens, { colour: 'theme.text' }).map((node) => onChip(node)),
     ]),
   ];
 }

@@ -136,6 +136,8 @@ export interface PackProgram {
   readonly keyframes: ReadonlyMap<string, readonly PropertyStops[]>;
   /** Every value of the play the pack reads, by name. */
   readonly values: readonly string[];
+  /** Whether the theme's text outline is drawn on the pack's texts. */
+  readonly outlined: boolean;
   /** Whether it reads the play's history (events, `since`, `transition`, `failed`, `follow`). */
   readonly needsPlay: boolean;
   /** The window of a leaderboard that follows the play; null for a pack without `follow`. */
@@ -173,6 +175,7 @@ const KIND: Readonly<Record<string, Kind>> = Object.freeze(
     centerX: 'boolean',
     centerY: 'boolean',
     uppercase: 'boolean',
+    onChip: 'boolean',
     tabular: 'boolean',
     wrap: 'boolean',
     strokePoints: 'boolean',
@@ -611,6 +614,8 @@ export function compilePack(manifest: StylePackManifest): PackProgram {
   const root = manifest.root.map((node) => builder.node(node));
   return {
     manifest,
+    // The thumbnail is a still of its own, which the theme's outline is not for.
+    outlined: manifest.type !== 'thumbnail',
     root,
     vars,
     keyframes: builder.keyframes(manifest.keyframes),

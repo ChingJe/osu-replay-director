@@ -17,6 +17,9 @@ import type { BuiltinThemeId, ComponentTheme } from './theme.ts';
 /** The value of an item: a colour, a number, a font id, a plate or a switch. */
 export type ThemeItemValue = string | number | boolean;
 
+/** What an optional item reads where the theme does not have it: the style draws its own. */
+export const AUTO_ITEM = 'auto';
+
 /** Where in the Inspector an item is listed. */
 export type ThemeItemSection = 'colours' | 'type' | 'plates';
 
@@ -28,6 +31,10 @@ interface ItemBase {
   /** What the Inspector calls it and what a step of the history is named after (English). */
   readonly label: string;
   readonly section: ThemeItemSection;
+  /** The theme may lack it, and then it reads {@link AUTO_ITEM}, which also takes it away. */
+  readonly optional?: true;
+  /** The id of the item whose row this one is a detail of. */
+  readonly under?: ThemeItemId;
 }
 
 /**
@@ -42,7 +49,7 @@ interface ItemBase {
 export type ThemeItem = ItemBase &
   (
     | { readonly kind: 'colour' }
-    | { readonly kind: 'percent'; readonly min: 0; readonly max: 1; readonly step: 0.01 }
+    | { readonly kind: 'percent'; readonly min: 0; readonly max: number; readonly step: 0.01 }
     | { readonly kind: 'spacing'; readonly min: -0.1; readonly max: 0.5; readonly step: 0.01 }
     | { readonly kind: 'radius'; readonly min: 0; readonly max: 64; readonly step: 1 }
     | { readonly kind: 'font' }
@@ -67,7 +74,7 @@ const percent = (
   path: string[],
   label: string,
   section: ThemeItemSection,
-): ThemeItem => ({
+): Extract<ThemeItem, { kind: 'percent' }> => ({
   id,
   path,
   label,
@@ -106,6 +113,17 @@ export const THEME_ITEMS: readonly ThemeItem[] = Object.freeze([
   font('body'),
   font('numbers'),
   {
+    ...percent('textOutline', ['text', 'outline'], 'Text outline', 'type'),
+    max: 0.12,
+    optional: true,
+  },
+  {
+    ...colour('textOutlineColour', ['text', 'outlineColour'], 'Outline colour', 'type'),
+    optional: true,
+    under: 'textOutline',
+  },
+  percent('textShadow', ['text', 'shadow'], 'Text shadow', 'type'),
+  {
     id: 'letterSpacing',
     path: ['text', 'letterSpacing'],
     label: 'Letter spacing',
@@ -122,7 +140,6 @@ export const THEME_ITEMS: readonly ThemeItem[] = Object.freeze([
     section: 'type',
     kind: 'toggle',
   },
-  percent('textShadow', ['text', 'shadow'], 'Text shadow', 'type'),
   { id: 'plate', path: ['plate'], label: 'Widget plate', section: 'plates', kind: 'plate' },
   {
     id: 'card.plate',
@@ -159,6 +176,8 @@ export type ThemeItemId =
   | 'fonts.display'
   | 'fonts.body'
   | 'fonts.numbers'
+  | 'textOutline'
+  | 'textOutlineColour'
   | 'letterSpacing'
   | 'uppercaseLabels'
   | 'textShadow'
@@ -180,7 +199,7 @@ export function themeItemValue(
 ): ThemeItemValue {
   let at: unknown = theme;
   for (const key of item.path) at = (at as Record<string, unknown>)[key];
-  return at as ThemeItemValue;
+  return (at ?? AUTO_ITEM) as ThemeItemValue;
 }
 
 /** `value` rounded to a multiple of `step` (steps that are hundredths come out as `n / 100`). */
@@ -193,6 +212,7 @@ function onStep(value: number, step: number): number {
  * item takes.
  */
 export function themeItemProblem(item: Readonly<ThemeItem>, value: unknown): string | null {
+  if (item.optional === true && value === AUTO_ITEM) return null;
   switch (item.kind) {
     case 'colour':
       return typeof value === 'string' && HEX_COLOUR.test(value)
@@ -238,13 +258,16 @@ export function withThemeItem(
   const problem = themeItemProblem(item, value);
   if (problem !== null) throw new ThemeItemError(problem);
   const stored =
-    item.kind === 'percent' || item.kind === 'spacing' || item.kind === 'radius'
+    value !== AUTO_ITEM &&
+    (item.kind === 'percent' || item.kind === 'spacing' || item.kind === 'radius')
       ? onStep(value as number, item.step)
       : value;
   const copy = copyData(theme) as ComponentTheme;
   let at = copy as unknown as Record<string, unknown>;
   for (const key of item.path.slice(0, -1)) at = at[key] as Record<string, unknown>;
-  at[item.path[item.path.length - 1]!] = stored;
+  const last = item.path[item.path.length - 1]!;
+  if (stored === AUTO_ITEM) delete at[last];
+  else at[last] = stored;
   return copy;
 }
 
@@ -332,7 +355,7 @@ export function themeItemSamples(
       candidates = ['#12ab34', '#ab3412'];
       break;
     case 'percent':
-      candidates = [0, 0.07, 1];
+      candidates = [0, 0.07, item.max];
       break;
     case 'spacing':
       candidates = [-0.1, 0.13, 0.5];

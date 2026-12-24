@@ -384,6 +384,11 @@ export function noteStylePack(style: StyleDefinition, manifest: Readonly<StylePa
   MANIFESTS.set(style, manifest);
 }
 
+/** Whether `style` is drawn from a style pack (the skin's own looks and the like are not). */
+export function isPackStyle(style: StyleDefinition): boolean {
+  return MANIFESTS.has(style);
+}
+
 function planOf(style: StyleDefinition): ThemeReadPlan | null {
   let plan = PLANS.get(style);
   if (plan === undefined) {

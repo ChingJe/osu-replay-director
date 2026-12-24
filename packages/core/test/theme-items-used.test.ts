@@ -414,15 +414,17 @@ describe('a pack of a third party', () => {
     );
     const styles = registryWithPacks(BUILTIN_STYLES, [style]);
     const clip = element('s', 'score', 0, 3000, { styleId: style.id, options: { flag: true } });
-    expect([...themeItemsUsedBy(clip, styles)]).toEqual(['muted']);
-    expect([...themeItemsUsedBy({ ...clip, options: {} }, styles)]).toEqual([]);
+    // Every text of a pack can be outlined, whatever the pack reads.
+    const outline = ['textOutline', 'textOutlineColour'];
+    expect([...themeItemsUsedBy(clip, styles)]).toEqual(['muted', ...outline]);
+    expect([...themeItemsUsedBy({ ...clip, options: {} }, styles)]).toEqual(outline);
     // A style the registry does not have is drawn in the type's default style, with its own options.
     const gone = element('s', 'score', 0, 3000, {
       styleId: 'gone:score.x',
       options: { flag: true },
     });
     const fallback = [...themeItemsUsedBy(gone, BUILTIN_STYLES)].sort();
-    expect(fallback).toEqual(used('builtin:score.classic'));
+    expect(fallback).toEqual([...used('builtin:score.classic'), ...outline].sort());
   });
 });
 
@@ -430,7 +432,15 @@ describe('the items of a clip’s theme that its style draws', () => {
   it('are the stamp’s for a Freeze failure effect, and none for the Classic one', () => {
     const freeze = fail('f', 0);
     expect([...themeItemsUsedBy(freeze, BUILTIN_STYLES)].sort()).toEqual(
-      ['fonts.body', 'fonts.display', 'judgement.miss', 'text', 'textShadow'].sort(),
+      [
+        'fonts.body',
+        'fonts.display',
+        'judgement.miss',
+        'text',
+        'textOutline',
+        'textOutlineColour',
+        'textShadow',
+      ].sort(),
     );
     expect(themeItemsUsedBy({ ...freeze, style: 'classic' }, BUILTIN_STYLES).size).toBe(0);
     // The accent is not among them: the stamp is not drawn in it.

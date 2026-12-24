@@ -5,6 +5,7 @@
  * colour with a bar at its left.
  */
 
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { brackets } from '../../bracket-draw.ts';
 import { CUT_COLOURS, cutEdge, cutPlate } from '../../cut-draw.ts';
@@ -303,7 +304,7 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
     : style.kind === 'paper'
       ? text(style.row.grade)
       : text('item.grade.colour');
-  return {
+  const row: StyleNode = {
     type: 'group',
     id,
     width,
@@ -425,4 +426,6 @@ export function topPlayRow(context: PartContext, spec: TopPlayRowSpec): StyleNod
       }),
     ],
   };
+  // The row of this play stands on a plate of its own in these looks.
+  return spec.live === true && (onPlate || style.kind === 'cut') ? onChip(row) : row;
 }

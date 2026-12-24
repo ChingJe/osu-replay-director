@@ -34,6 +34,11 @@ export interface ColourControlConfig {
   readonly disabled?: boolean;
   /** The colour may carry an opacity (`#rrggbbaa`); off: the colour is `#rrggbb`. */
   readonly opacity?: boolean;
+  /**
+   * With a null value: the value is not set rather than differing. The field says `label`, and the
+   * swatch shows `swatch` (null: there is no one colour to show).
+   */
+  readonly unset?: { readonly label: string; readonly swatch: string | null };
   onChange(colour: string): void;
 }
 
@@ -52,7 +57,8 @@ export interface ColourSwatch {
  * written when the picker is closed with a choice (`change`), which is one step.
  */
 export function colourSwatch(config: ColourControlConfig, extraClass = ''): ColourSwatch {
-  const shown = config.value ?? '#808080';
+  const colour = config.value ?? config.unset?.swatch ?? null;
+  const shown = colour ?? '#808080';
   // The picker has the colour alone; the opacity is kept beside it.
   let opacity = config.opacity === true && shown.length === 9 ? shown.slice(7) : '';
   const picker = el('input', {
@@ -65,8 +71,8 @@ export function colourSwatch(config: ColourControlConfig, extraClass = ''): Colo
     swatch.style.background = colour;
     picker.value = colour.slice(0, 7);
   };
-  if (config.value === null) swatch.classList.add('studio-swatch--mixed');
-  else swatch.style.background = config.value;
+  if (colour === null) swatch.classList.add('studio-swatch--mixed');
+  else swatch.style.background = colour;
   // The swatch follows the picker while it is open; nothing is written until a colour is chosen.
   picker.addEventListener('input', () => {
     swatch.classList.remove('studio-swatch--mixed');
@@ -98,7 +104,7 @@ export function colourControls(
       type: 'text',
       value: config.value ?? '',
       maxlength: opacity ? '9' : '7',
-      placeholder: config.value === null ? 'Mixed' : '',
+      placeholder: config.value === null ? (config.unset?.label ?? 'Mixed') : '',
       'aria-label': `${config.name} colour as text`,
       'data-field': fieldName,
       spellcheck: 'false',

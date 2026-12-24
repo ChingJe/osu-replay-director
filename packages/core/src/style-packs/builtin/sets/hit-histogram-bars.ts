@@ -1,3 +1,4 @@
+import { onChip } from '../shared.ts';
 import type { StyleNode } from '../../types.ts';
 import { hexagon } from './hexagon.ts';
 import { labelColour } from './hit-error.ts';
@@ -78,23 +79,26 @@ export function blocksHistogram(tokens: SetTokens, shape: HistogramBlocks): Draw
       filledBars(shape, { fill: barColour(ON_SURFACE), light: barColour(LIT) }),
       ...windowBands(bars, ON_SURFACE, windowRect(shape.windows)),
       ...edgedMean(bars, shape.mean),
-      countRow(
-        tokens,
-        shape,
-        { names: inks((id) => own[id]), numbers: inks(() => 'theme.text') },
-        {
-          behind: ({ id, index, x, width, value }) => {
-            const inset = index === 0 ? 0 : seam;
-            return {
-              type: 'rect',
-              id: `${id}-block`,
-              ...band,
-              x: x + inset,
-              width: width - inset,
-              fill: `${counted(value)} ? ${ON_SURFACE[id]} : ${rest}`,
-            };
+      // Each count stands on a block of its own colour.
+      onChip(
+        countRow(
+          tokens,
+          shape,
+          { names: inks((id) => own[id]), numbers: inks(() => 'theme.text') },
+          {
+            behind: ({ id, index, x, width, value }) => {
+              const inset = index === 0 ? 0 : seam;
+              return {
+                type: 'rect',
+                id: `${id}-block`,
+                ...band,
+                x: x + inset,
+                width: width - inset,
+                fill: `${counted(value)} ? ${ON_SURFACE[id]} : ${rest}`,
+              };
+            },
           },
-        },
+        ),
       ),
     ],
   };

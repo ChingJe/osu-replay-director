@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { avatar, modChips, placed } from '../parts/index.ts';
@@ -100,20 +101,22 @@ function ppSlab(context: PartContext): StyleNode {
       { ...slab('pp-shadow', size, SHADOW), x: 10, y: 10 },
       { ...slab('pp-fill', size, ACCENT), visible: `not (${FAILED})` },
       { ...slab('failed-fill', size, DANGER), visible: FAILED },
-      ppLine(context, {
-        close: true,
-        width: size.width,
-        height: size.height,
-        align: 'center',
-        y: 130,
-        size: 144,
-        unitSize: 72,
-        gap: 8,
-        room: 560,
-        numberRoom: 450,
-        weight: 900,
-        colour: inkOn(ACCENT),
-      }),
+      onChip(
+        ppLine(context, {
+          close: true,
+          width: size.width,
+          height: size.height,
+          align: 'center',
+          y: 130,
+          size: 144,
+          unitSize: 72,
+          gap: 8,
+          room: 560,
+          numberRoom: 450,
+          weight: 900,
+          colour: inkOn(ACCENT),
+        }),
+      ),
       ...failedTexts(context, {
         x: size.width / 2,
         align: 'center',
@@ -124,7 +127,7 @@ function ppSlab(context: PartContext): StyleNode {
         timeSize: 38,
         room: 560,
         colour: inkOn(DANGER),
-      }),
+      }).map((node) => onChip(node)),
     ],
     { motion: context.motions.from(-160, 0, { delay: 600, duration: 380 }) },
   );

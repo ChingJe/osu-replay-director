@@ -15,6 +15,7 @@ import type {
 } from './frame-types.ts';
 import type { CompiledNode, Em, Raw } from './program.ts';
 import { plateOf } from './frame-plate.ts';
+import { outlineByTheme } from './theme-outline.ts';
 import {
   colourOrNull,
   glowOf,
@@ -29,7 +30,7 @@ import { cutText } from './text-functions.ts';
 import type { TextMeasurer, TextMetrics, TextRun } from './text-measure.ts';
 import { capEdgeOf, lineBlock, lineUnion, wrappedLines } from './text-lines.ts';
 import { endWithEllipsis, graphemes, largestFit } from './text-cut.ts';
-import type { Colour, Gradient } from './values.ts';
+import type { Colour, Gradient, Value } from './values.ts';
 
 const ALIGNS: readonly string[] = ['left', 'center', 'right'];
 const VALIGNS: readonly string[] = ['top', 'middle', 'baseline', 'bottom'];
@@ -111,6 +112,7 @@ export function textNode(
   inherited: Inherited,
   scope: EvalScope,
   measurer: TextMeasurer,
+  theme: ReadonlyMap<string, Value> | null,
 ): FrameNode | null {
   let text = '';
   for (const part of node.template ?? []) {
@@ -299,5 +301,6 @@ export function textNode(
       }
     }
   }
+  if (theme !== null) outlineByTheme(frame, theme, values.get('onChip') === true);
   return frame;
 }

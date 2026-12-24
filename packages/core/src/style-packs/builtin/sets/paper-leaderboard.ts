@@ -21,7 +21,7 @@ import { modIconsGroup } from './mod-icons.ts';
 import type { ModBadgeLook } from './mod-icons.ts';
 import { paperLabel, paperNumber } from './paper.ts';
 import { inkRect, rect } from '../paper-draw.ts';
-import { CLEAR } from '../shared.ts';
+import { CLEAR, onChip } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { setManifest } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -335,7 +335,8 @@ export function leaderboardPaper(tokens: SetTokens, shape: LeaderboardPaper): St
       nameX: `var(--avatars) ? ${shape.nameX.withAvatar} : ${shape.nameX.without}`,
     },
     root: setBoardRoot([
-      ...boardRows([content(tokens, shape)], {
+      // Every text of a row stands on its paper.
+      ...boardRows([onChip(content(tokens, shape))], {
         left: row.left,
         height: row.height,
         x: `var(--avatars) ? ${shape.avatar.x + shape.avatar.side / 2} : ${shape.nameX.without}`,

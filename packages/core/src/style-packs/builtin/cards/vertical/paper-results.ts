@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { inkCopy, inkRect, plate, rect } from '../../paper-draw.ts';
 import { RISO_INKS } from '../../riso-inks.ts';
@@ -97,19 +98,21 @@ function ppBlock(context: PartContext): StyleNode {
     [
       inkRect('pp-ink', HALF, secondInk, off),
       rect('pp-fill', { width, height, fill: `${FAILED} ? ${DANGER} : ${ACCENT}` }),
-      ppLine(context, {
-        width,
-        height,
-        align: 'center',
-        y: 108,
-        size: 102,
-        unitSize: 48,
-        gap: 4,
-        room: width - 32,
-        numberRoom: 220,
-        weight: 900,
-        colour: INK,
-      }),
+      onChip(
+        ppLine(context, {
+          width,
+          height,
+          align: 'center',
+          y: 108,
+          size: 102,
+          unitSize: 48,
+          gap: 4,
+          room: width - 32,
+          numberRoom: 220,
+          weight: 900,
+          colour: INK,
+        }),
+      ),
       ...failedTexts(context, {
         x: width / 2,
         align: 'center',
@@ -120,7 +123,7 @@ function ppBlock(context: PartContext): StyleNode {
         timeSize: 34,
         room: width - 36,
         colour: inkOn(DANGER),
-      }),
+      }).map((node) => onChip(node)),
     ],
     { motion: rise(context, 650) },
   );
@@ -133,16 +136,18 @@ function accuracyBlock(context: PartContext): StyleNode {
     { x: WIDTH - MARGIN - width, y: 152 },
     [
       rect('accuracy-fill', { width, height, fill: RISO_INKS.flat }),
-      accuracyText(context, {
-        x: width / 2,
-        y: 102,
-        align: 'center',
-        size: 82,
-        weight: 900,
-        colour: INK,
-        flat: true,
-        room: width - 36,
-      }),
+      onChip(
+        accuracyText(context, {
+          x: width / 2,
+          y: 102,
+          align: 'center',
+          size: 82,
+          weight: 900,
+          colour: INK,
+          flat: true,
+          room: width - 36,
+        }),
+      ),
     ],
     { motion: rise(context, 650) },
   );
@@ -174,25 +179,29 @@ function judgements(context: PartContext): StyleNode {
     [
       rect('counts-plate', { ...cell, fill: RISO_INKS.flat }),
       rect('counts-band', { width: cell.width, height: band, fill: KIND_COLOUR }),
-      judgementText(context, 'name', {
-        x: 12,
-        y: 33,
-        size: 31,
-        weight: 800,
-        colour: INK,
-        flat: true,
-      }),
-      judgementText(context, 'count', {
-        x: cell.width - 12,
-        y: 108,
-        align: 'right',
-        size: 58,
-        weight: 900,
-        colour: INK,
-        font: 'numbers',
-        flat: true,
-        room: cell.width - 24,
-      }),
+      onChip(
+        judgementText(context, 'name', {
+          x: 12,
+          y: 33,
+          size: 31,
+          weight: 800,
+          colour: INK,
+          flat: true,
+        }),
+      ),
+      onChip(
+        judgementText(context, 'count', {
+          x: cell.width - 12,
+          y: 108,
+          align: 'right',
+          size: 58,
+          weight: 900,
+          colour: INK,
+          font: 'numbers',
+          flat: true,
+          room: cell.width - 24,
+        }),
+      ),
     ],
   );
 }

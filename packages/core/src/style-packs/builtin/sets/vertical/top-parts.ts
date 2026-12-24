@@ -1,6 +1,13 @@
 import { STYLE_PACK_LIMITS } from '../../../../styles/style-pack-limits.ts';
 import type { StyleNode } from '../../../types.ts';
-import { SETS_SPEED, SPEED_TEXT, oneLine, standInPicture, starPoints } from '../../shared.ts';
+import {
+  SETS_SPEED,
+  SPEED_TEXT,
+  oneLine,
+  standInPicture,
+  starPoints,
+  onChip,
+} from '../../shared.ts';
 import { displayFace, inkText, platePalette, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { onBaseline } from './geometry.ts';
@@ -206,6 +213,8 @@ export function playerMods(
     readonly overhang?: number;
     /** What is under the acronym of a mod without an icon; the ids and when it shows are given here. */
     readonly plate: StyleNode;
+    /** Whether the plates are filled, in a colour of their own: not lines, nor the surface's. */
+    readonly filled?: boolean;
     /** The speed written `lead` px after the mod that sets it, `width` px wide. */
     readonly speed: { readonly lead: number; readonly width: number; readonly plate?: StyleNode };
   },
@@ -214,6 +223,8 @@ export function playerMods(
   const mark = `(item.icon != null ? ${height} * item.icon.aspect : ${width})`;
   // An icon does not lock into a leaning plate: the cell of a speed holds all of its plate.
   const clear = overhang === 0 ? '' : ` + (play.hasModIcons ? ${overhang} : 0)`;
+  const written = (node: StyleNode, on: boolean): StyleNode =>
+    on && spec.filled === true ? onChip(node) : node;
   return {
     type: 'group',
     id: 'mods',
@@ -248,20 +259,23 @@ export function playerMods(
             },
             { ...spec.plate, id: 'mod-plate', visible: 'item.icon == null' },
             {
-              ...setText(tokens, {
-                id: 'mod-acronym',
-                visible: 'item.icon == null',
-                text: '{item.acronym}',
-                x: (width + overhang) / 2,
-                y: height / 2,
-                align: 'center',
-                size: spec.size,
-                weight: spec.weight,
-                colour: spec.ink ?? platePalette(tokens).smallInk,
-                maxWidth: width - 4,
-                shrink: 'both',
-                shadow: false,
-              }),
+              ...written(
+                setText(tokens, {
+                  id: 'mod-acronym',
+                  visible: 'item.icon == null',
+                  text: '{item.acronym}',
+                  x: (width + overhang) / 2,
+                  y: height / 2,
+                  align: 'center',
+                  size: spec.size,
+                  weight: spec.weight,
+                  colour: spec.ink ?? platePalette(tokens).smallInk,
+                  maxWidth: width - 4,
+                  shrink: 'both',
+                  shadow: false,
+                }),
+                true,
+              ),
               textEdge: 'cap',
             },
             {
@@ -272,18 +286,21 @@ export function playerMods(
               children: [
                 ...(speed.plate === undefined ? [] : [speed.plate]),
                 {
-                  ...setText(tokens, {
-                    id: 'mod-speed-text',
-                    text: SPEED_TEXT,
-                    x: (speed.width + overhang) / 2,
-                    y: height / 2,
-                    align: 'center',
-                    size: spec.size,
-                    weight: spec.weight,
-                    colour: spec.ink ?? inkText(tokens),
-                    maxWidth: speed.width,
-                    shrink: 'both',
-                  }),
+                  ...written(
+                    setText(tokens, {
+                      id: 'mod-speed-text',
+                      text: SPEED_TEXT,
+                      x: (speed.width + overhang) / 2,
+                      y: height / 2,
+                      align: 'center',
+                      size: spec.size,
+                      weight: spec.weight,
+                      colour: spec.ink ?? inkText(tokens),
+                      maxWidth: speed.width,
+                      shrink: 'both',
+                    }),
+                    speed.plate !== undefined,
+                  ),
                   textEdge: 'cap',
                 },
               ],

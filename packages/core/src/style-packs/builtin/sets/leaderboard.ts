@@ -1,6 +1,6 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { MODS_TEXT_FLOOR, NAME_TEXT, rankRoom } from '../leaderboard-shared.ts';
-import { PLACEHOLDER_TONES, standInPicture } from '../shared.ts';
+import { PLACEHOLDER_TONES, onChip, standInPicture } from '../shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
@@ -206,47 +206,58 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
               fill: 'item.live ? theme.text : theme.surface',
             },
           ];
+  // Blocks have a block of their own colour where the rank stands.
+  const onRankBlock = (node: StyleNode): StyleNode =>
+    shape.kind === 'plain' || shape.kind === 'cut' ? node : onChip(node);
   const modBadge: ModBadgeLook = {
     fill: platePalette(tokens).raised,
     text: (spec) =>
-      setText(tokens, {
-        ...spec,
-        align: 'center',
-        size: 10,
-        weight: 800,
-        shrink: 'both',
-        colour: tokens.palette.neutral,
-      }),
+      onChip(
+        setText(tokens, {
+          ...spec,
+          align: 'center',
+          size: 10,
+          weight: 800,
+          shrink: 'both',
+          colour: tokens.palette.neutral,
+        }),
+      ),
   };
   return rowContent(tokens, [
     ...plates,
     dimmedPart([
-      cell(tokens, {
-        id: 'rank',
-        text: '{item.rank.text}',
-        x: rank.x,
-        y: 'var(--rankY)',
-        align: 'center',
-        size: rank.size,
-        weight: 800,
-        colour: plain ? 'theme.muted' : plateInkOf('rank'),
-        maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
-      }),
+      onRankBlock(
+        cell(tokens, {
+          id: 'rank',
+          text: '{item.rank.text}',
+          x: rank.x,
+          y: 'var(--rankY)',
+          align: 'center',
+          size: rank.size,
+          weight: 800,
+          colour: plain ? 'theme.muted' : plateInkOf('rank'),
+          maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
+        }),
+      ),
       pictureNodes(tokens, shape),
       // On the picture's corner the grade ends at its right edge and is squeezed to the picture's
       // width, so that the widest one stays on the picture; without pictures it sits under the
       // rank, squeezed to the rank's room.
-      gradeCell(tokens, {
-        id: 'grade',
-        visible: 'var(--avatars)',
-        x: shape.grade.withAvatar.x,
-        y:
-          shape.kind === 'plain'
-            ? shape.grade.withAvatar.y
-            : `${shape.grade.withAvatar.y} - ${GRADE_LIFT}`,
-        align: 'right',
-        maxWidth: shape.avatar.side - 8,
-      }),
+      // Without a profile picture the grade stands on the stand-in's tone.
+      onChip(
+        gradeCell(tokens, {
+          id: 'grade',
+          visible: 'var(--avatars)',
+          x: shape.grade.withAvatar.x,
+          y:
+            shape.kind === 'plain'
+              ? shape.grade.withAvatar.y
+              : `${shape.grade.withAvatar.y} - ${GRADE_LIFT}`,
+          align: 'right',
+          maxWidth: shape.avatar.side - 8,
+        }),
+        'item.avatar == null',
+      ),
       gradeCell(tokens, {
         id: 'grade-bare',
         visible: 'not var(--avatars)',
@@ -334,7 +345,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         max: MODS_ON_ONE_LINE,
         badge: modBadge,
       }),
-      {
+      onChip({
         type: 'group',
         id: 'mods',
         visible: `item.mods != '' and item.hasModIcons != true and ${ONE_LINE_OF_MODS}`,
@@ -366,7 +377,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
             colour: tokens.palette.neutral,
           }),
         ],
-      },
+      }),
       ...modLines({
         x: `var(--contentWidth) - ${fromRight.mods}`,
         width: mods.width,
@@ -439,7 +450,10 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
                 } satisfies StyleNode,
               ]
             : []),
-          content(tokens, shape),
+          // On blocks and cut plates the play's row is filled with another colour.
+          shape.kind === 'plain'
+            ? content(tokens, shape)
+            : onChip(content(tokens, shape), 'item.live'),
         ],
         {
           left: row.left,

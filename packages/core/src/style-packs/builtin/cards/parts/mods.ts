@@ -3,6 +3,7 @@
  * kinds have (the top plays' rows write a mod in its colour too).
  */
 
+import { onChip } from '../../shared.ts';
 import { STYLE_PACK_LIMITS } from '../../../../styles/style-pack-limits.ts';
 import type { StyleNode } from '../../../types.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
@@ -161,7 +162,7 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
             fill: colour,
           },
           strut(`${id}-strut`, 0, chipHeight),
-          text(CHIP_INK),
+          onChip(text(CHIP_INK)),
         ]);
         break;
       case 'outline':
@@ -211,13 +212,15 @@ export function modChips(context: PartContext, spec: ModChipsSpec): StyleNode[] 
         const lean = `${size} * 0.35`;
         item = chip(lean, [
           strut(`${id}-strut`, 0, chipHeight),
-          text(CHIP_INK, {
-            fill: colour,
-            radius: 0,
-            padding: [lean, 0],
-            height: chipHeight,
-            slant: lean,
-          }),
+          onChip(
+            text(CHIP_INK, {
+              fill: colour,
+              radius: 0,
+              padding: [lean, 0],
+              height: chipHeight,
+              slant: lean,
+            }),
+          ),
         ]);
         break;
       }

@@ -4,6 +4,7 @@
  * for at the left of the bar and the figure at its right.
  */
 
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { inkRect } from '../../paper-draw.ts';
 import type { BlockBarInks } from '../card-paper-tokens.ts';
@@ -77,7 +78,8 @@ export function attributeBar(context: PartContext, spec: BarSpec): StyleNode[] {
     case 'fill':
       return fillBar(parts);
     case 'block':
-      return blockBar(parts, style.inks);
+      // Every text of this row stands on a block or on the track.
+      return blockBar(parts, style.inks).map((node) => onChip(node));
     case 'thin':
       return thinBar(parts, style.line);
     case 'chips':
@@ -147,19 +149,22 @@ function fillBar({
         ...(spec.detail === undefined
           ? []
           : [
-              cardText(context, {
-                id: `${spec.id}-detail`,
-                text: `{${spec.detail}}`,
-                x: 14,
-                y: num(height / 2),
-                valign: 'middle',
-                size: 22,
-                weight: 800,
-                // Dark on the fill, light where the fill is too short to reach under it.
-                colour: `${fillWidth} > ${DETAIL_REACH} ? (${inkOn(spec.colour)}) : theme.text`,
-                flat: true,
-                extra: { opacity: progress },
-              }),
+              // Inside the bar, over its fill or its remainder.
+              onChip(
+                cardText(context, {
+                  id: `${spec.id}-detail`,
+                  text: `{${spec.detail}}`,
+                  x: 14,
+                  y: num(height / 2),
+                  valign: 'middle',
+                  size: 22,
+                  weight: 800,
+                  // Dark on the fill, light where the fill is too short to reach under it.
+                  colour: `${fillWidth} > ${DETAIL_REACH} ? (${inkOn(spec.colour)}) : theme.text`,
+                  flat: true,
+                  extra: { opacity: progress },
+                }),
+              ),
             ]),
         {
           type: 'rect',

@@ -21,7 +21,7 @@ import {
   valueLimit,
 } from './leaderboard-shared.ts';
 import type { StyleNode } from '../types.ts';
-import { SHOW_MODS_PARAM, builtinManifest, cornerMarks, themeLabel } from './shared.ts';
+import { SHOW_MODS_PARAM, builtinManifest, cornerMarks, onChip, themeLabel } from './shared.ts';
 import { modIconsGroup } from './sets/mod-icons.ts';
 
 /** The sizes of a card's texts that is not the play's, px, and the gap between a value and its unit. */
@@ -130,7 +130,7 @@ function detailWithIcons(): StyleNode {
     x: TEXT_X,
     layout: { direction: 'row', gap: DETAIL_ICONS.gap },
     children: [
-      { ...detailText('detail-line', DETAIL), x: 0 },
+      { ...detailText('detail-line', DETAIL), x: 0, onChip: ON_LIVE_CARD },
       modIconsGroup({
         x: 0,
         y: `${MIDDLE} + 13 - ${DETAIL_ICONS.height / 2}`,
@@ -154,6 +154,8 @@ function detailWithIcons(): StyleNode {
             maxWidth: spec.maxWidth,
             shrink: 'both',
             colour: 'theme.text',
+            // The icons' list cannot tell the play's card: a badge counts as a plate on every one.
+            onChip: true,
           }),
         },
       }),
@@ -179,6 +181,9 @@ function numbers(
     ...props,
   };
 }
+
+/** The play's card is in the style's own `fill`; the others are in the theme's surface. */
+const ON_LIVE_CARD = 'item.live';
 
 /** What a card holds, for cards that step in by `step`: the plate, the grade, the texts and the value. */
 function cardChildren(step: string): StyleNode[] {
@@ -246,6 +251,7 @@ function cardChildren(step: string): StyleNode[] {
       x: TEXT_X,
       y: `${MIDDLE} - 9`,
       colour: 'theme.text',
+      onChip: ON_LIVE_CARD,
       // Ends before the value, never cut.
       ...endsBefore('value'),
     }),
@@ -255,22 +261,26 @@ function cardChildren(step: string): StyleNode[] {
         'detail',
         `${DETAIL}{${ROW_MODS_SHOWN} and item.hasModIcons != true ? ' · ' + item.mods : ''}`,
       ),
+      onChip: ON_LIVE_CARD,
       visible: `not (${ROW_MODS_SHOWN} and item.hasModIcons == true)`,
       // Many mods are cut at the end once the line is as small as it is drawn.
       maxWidth: 'box.width',
       overflow: 'ellipsis',
     },
     detailWithIcons(),
-    valueColumn({
-      right: `${width} - ${CARD.padding}`,
-      gap: TEXT_SIZE.unitGap,
-      maxWidth: valueLimit(textRoom(step), VALUE_RESERVE),
-      value: numbers('value', '', `item.live ? 28 : ${TEXT_SIZE.value}`, {
-        y: MIDDLE,
-        colour: 'theme.text',
+    onChip(
+      valueColumn({
+        right: `${width} - ${CARD.padding}`,
+        gap: TEXT_SIZE.unitGap,
+        maxWidth: valueLimit(textRoom(step), VALUE_RESERVE),
+        value: numbers('value', '', `item.live ? 28 : ${TEXT_SIZE.value}`, {
+          y: MIDDLE,
+          colour: 'theme.text',
+        }),
+        unit: themeLabel({ id: 'unit', text: 'PP', y: `${MIDDLE} + 3`, size: TEXT_SIZE.unit }),
       }),
-      unit: themeLabel({ id: 'unit', text: 'PP', y: `${MIDDLE} + 3`, size: TEXT_SIZE.unit }),
-    }),
+      ON_LIVE_CARD,
+    ),
   ];
 }
 

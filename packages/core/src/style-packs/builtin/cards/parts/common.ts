@@ -8,7 +8,7 @@ import type { StyleNode } from '../../../types.ts';
 import { bracketTag } from '../../bracket-draw.ts';
 import { cutChip } from '../../cut-draw.ts';
 import { textInk } from '../../paper-draw.ts';
-import { FONT_BOX, fitSpacingIn, oneLine } from '../../shared.ts';
+import { FONT_BOX, fitSpacingIn, onChip, oneLine } from '../../shared.ts';
 import { num } from '../expr.ts';
 import { lookAscent, lookWeight } from '../look-faces.ts';
 import type { Motions } from '../motion.ts';
@@ -220,24 +220,26 @@ export function captionTag(context: PartContext, spec: CardTextSpec): StyleNode[
       const height = Math.round(size * CAPTION_PLATE_HEIGHT);
       const { x, y, visible, ...text } = spec;
       return [
-        cutChip(`${spec.id}-plate`, {
-          height,
-          cut: captionPlate.cut,
-          pad: captionPlate.side,
-          fill: captionPlate.fill,
-          ...(visible === undefined ? {} : { visible }),
-          ...(x === undefined ? {} : { x }),
-          ...(y === undefined ? {} : { y }),
-          children: [
-            cardText(context, {
-              ...text,
-              y: height / 2,
-              valign: 'middle',
-              colour: captionPlate.ink,
-              extra: { ...text.extra, textEdge: 'cap' },
-            }),
-          ],
-        }),
+        onChip(
+          cutChip(`${spec.id}-plate`, {
+            height,
+            cut: captionPlate.cut,
+            pad: captionPlate.side,
+            fill: captionPlate.fill,
+            ...(visible === undefined ? {} : { visible }),
+            ...(x === undefined ? {} : { x }),
+            ...(y === undefined ? {} : { y }),
+            children: [
+              cardText(context, {
+                ...text,
+                y: height / 2,
+                valign: 'middle',
+                colour: captionPlate.ink,
+                extra: { ...text.extra, textEdge: 'cap' },
+              }),
+            ],
+          }),
+        ),
       ];
     }
     case 'paper': {

@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { READY } from '../shared.ts';
+import { READY, onChip } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { brackets } from '../bracket-draw.ts';
 import { cutEdge, cutPlate } from '../cut-draw.ts';
@@ -194,8 +194,17 @@ function ppRest(tokens: SetTokens): string {
   return `{var(--fc) and var(--fcNow) != null ? ' / ' + thousands(var(--fcNow)) + '${unit}' : '${unit}'}`;
 }
 
+const BREAK_MS = 600;
+
 /** When a combo break's flash starts and how long it takes to settle back. */
-export const BREAK_FLASH = { on: 'combo.break', duration: '600ms', easing: 'ease-out' } as const;
+export const BREAK_FLASH = {
+  on: 'combo.break',
+  duration: `${BREAK_MS}ms`,
+  easing: 'ease-out',
+} as const;
+
+/** While a plate that flashes is in another colour than the surface. */
+export const WHILE_FLASHING = `(since(${BREAK_FLASH.on}) ?? ${BREAK_MS}) < ${BREAK_MS}`;
 
 /** How a combo break flashes (`break`): the number goes red, or the plate does; both settle back. */
 export function breakKeyframes(tokens: SetTokens): NonNullable<StylePackManifest['keyframes']> {
@@ -312,77 +321,85 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
       ...breakKeyframes(tokens),
       ...(burst === null ? {} : burstKeyframes(burst)),
     },
-    root: counterRoot(tokens, {
-      side: 'left',
-      width,
-      height,
-      primary: {
-        ...setText(tokens, {
-          id: 'value',
-          text: '{thousands(combo)}',
-          y: 0,
-          size: tokens.ramp.primary,
-          weight: tokens.primaryWeight,
-          tabular: true,
-        }),
-        origin: ['50%', '50%'],
-        animations: [
-          {
-            keyframes: 'pop',
-            on: 'combo.increase',
-            duration: `${pop.duration}ms`,
-            easing: pop.easing,
-          },
-          ...(breakFlash !== 'plate' ? [flash] : []),
-        ],
-      },
-      secondary: setText(tokens, {
-        id: 'rest',
-        text: comboRest(tokens),
-        y: 0,
-        size: tokens.ramp.secondary,
-        weight: tokens.numberWeight,
-        colour: inkMuted(tokens),
-        tabular: true,
-        ...(markPlace === 'accent-number' ? { maxWidth: REST_BESIDE_MARK, shrink: 'both' } : {}),
-      }),
-      ...(markPlace === 'accent-end'
-        ? {
-            after: [
-              setText(tokens, {
-                id: 'mark',
-                text: comboMark,
-                y: 0,
-                size: tokens.ramp.secondary,
-                weight: tokens.numberWeight,
-                colour: 'theme.accent',
-              }),
-            ],
-          }
-        : {}),
-      ...(markPlace === 'accent-number'
-        ? {
-            afterPrimary: [
-              setText(tokens, {
-                id: 'mark',
-                text: comboMark,
-                y: 0,
-                size: tokens.ramp.primary,
-                weight: tokens.primaryWeight,
-                colour: 'theme.accent',
-              }),
-            ],
-          }
-        : {}),
-      ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
-      ...(burst === null
-        ? {}
-        : {
-            numbers: { animations: [shakeAnimation(burst)] },
-            over: [burstFrame(burst, { width, height }, tokens.counters.breakColour)],
+    root: onFlashingPlate(
+      breakFlash,
+      counterRoot(tokens, {
+        side: 'left',
+        width,
+        height,
+        primary: {
+          ...setText(tokens, {
+            id: 'value',
+            text: '{thousands(combo)}',
+            y: 0,
+            size: tokens.ramp.primary,
+            weight: tokens.primaryWeight,
+            tabular: true,
           }),
-    }),
+          origin: ['50%', '50%'],
+          animations: [
+            {
+              keyframes: 'pop',
+              on: 'combo.increase',
+              duration: `${pop.duration}ms`,
+              easing: pop.easing,
+            },
+            ...(breakFlash !== 'plate' ? [flash] : []),
+          ],
+        },
+        secondary: setText(tokens, {
+          id: 'rest',
+          text: comboRest(tokens),
+          y: 0,
+          size: tokens.ramp.secondary,
+          weight: tokens.numberWeight,
+          colour: inkMuted(tokens),
+          tabular: true,
+          ...(markPlace === 'accent-number' ? { maxWidth: REST_BESIDE_MARK, shrink: 'both' } : {}),
+        }),
+        ...(markPlace === 'accent-end'
+          ? {
+              after: [
+                setText(tokens, {
+                  id: 'mark',
+                  text: comboMark,
+                  y: 0,
+                  size: tokens.ramp.secondary,
+                  weight: tokens.numberWeight,
+                  colour: 'theme.accent',
+                }),
+              ],
+            }
+          : {}),
+        ...(markPlace === 'accent-number'
+          ? {
+              afterPrimary: [
+                setText(tokens, {
+                  id: 'mark',
+                  text: comboMark,
+                  y: 0,
+                  size: tokens.ramp.primary,
+                  weight: tokens.primaryWeight,
+                  colour: 'theme.accent',
+                }),
+              ],
+            }
+          : {}),
+        ...(breakFlash === 'plate' ? { plate: { animations: [flash] } } : {}),
+        ...(burst === null
+          ? {}
+          : {
+              numbers: { animations: [shakeAnimation(burst)] },
+              over: [burstFrame(burst, { width, height }, tokens.counters.breakColour)],
+            }),
+      }),
+    ),
   });
+}
+
+/** `nodes` marked while the combo's plate flashes, where the plate is what flashes. */
+export function onFlashingPlate(breakFlash: unknown, nodes: StyleNode[]): StyleNode[] {
+  return breakFlash === 'plate' ? nodes.map((node) => onChip(node, WHILE_FLASHING)) : nodes;
 }
 
 /** The pp so far and the pp the play would have as a full combo from here, both gliding. */

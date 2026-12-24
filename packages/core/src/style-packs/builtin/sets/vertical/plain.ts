@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { platePalette, slantedPlate } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
@@ -124,6 +125,7 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
     room: beside,
   });
   const mods = playerMods(tokens, {
+    filled: true,
     ...MOD,
     speed: SPEED,
     size: 28,
@@ -374,7 +376,7 @@ function keys(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
         height: 'var(--keyHeight)',
         fill: `${HELD} ? ${QUIET_PLATE} : ${tokens.palette.rest}`,
       },
-      ...keyName(tokens, { colour: 'theme.text' }),
+      ...keyName(tokens, { colour: 'theme.text' }).map((node) => onChip(node)),
     ]),
   ];
 }

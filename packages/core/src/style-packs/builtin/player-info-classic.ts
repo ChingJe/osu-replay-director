@@ -1,5 +1,13 @@
 import type { StyleNode } from '../types.ts';
-import { OWN_SPEED, READY, SPEED_TEXT, builtinManifest, widgetText, withSpeed } from './shared.ts';
+import {
+  OWN_SPEED,
+  READY,
+  SPEED_TEXT,
+  builtinManifest,
+  onChip,
+  widgetText,
+  withSpeed,
+} from './shared.ts';
 
 /** The badge with the profile picture, its ring, and where the text starts. */
 const AVATAR = { size: 64, ring: 3 } as const;
@@ -39,7 +47,7 @@ function tag(
   look: { fill: string; border: string; text: string },
   extra: Partial<StyleNode> = {},
 ): StyleNode {
-  return {
+  return onChip({
     type: 'group',
     id,
     x,
@@ -83,7 +91,7 @@ function tag(
         colour: look.text,
       },
     ],
-  };
+  });
 }
 
 /**
@@ -233,6 +241,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
         },
         {
           type: 'text',
+          onChip: true,
           id: 'initial',
           visible: 'player.avatar == null',
           text: "{initial(player.name) ?? '?'}",

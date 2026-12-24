@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { READY, starPoints } from '../shared.ts';
+import { READY, onChip, starPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import {
   bracketBadge,
@@ -50,6 +50,13 @@ function plainBadge(tokens: SetTokens, shape: BadgePlain): StyleNode[] {
 }
 
 function badgeNodes(tokens: SetTokens, shape: BadgeShape): StyleNode[] {
+  const drawn = drawnBadge(tokens, shape);
+  // These badges write on a plate of the stars' colour; on blocks and paper it is the surface's.
+  if (shape.kind === 'blocks' || shape.kind === 'paper') return drawn;
+  return drawn.map((node) => onChip(node));
+}
+
+function drawnBadge(tokens: SetTokens, shape: BadgeShape): StyleNode[] {
   switch (shape.kind) {
     case 'plain':
       return plainBadge(tokens, shape);

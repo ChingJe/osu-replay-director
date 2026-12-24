@@ -471,6 +471,7 @@ export const MAP_INFO_BROADCAST = builtinManifest({
             },
             {
               type: 'text',
+              onChip: true,
               id: 'initial',
               visible: 'player.avatar == null',
               text: "{initial(player.name) ?? '?'}",

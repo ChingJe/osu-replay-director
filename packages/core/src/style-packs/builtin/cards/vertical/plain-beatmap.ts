@@ -1,5 +1,5 @@
 import type { StyleNode } from '../../../types.ts';
-import { SECONDARY_TEXT } from '../../shared.ts';
+import { SECONDARY_TEXT, onChip } from '../../shared.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
@@ -19,26 +19,28 @@ const HEADING = { x: MARGIN, y: RULE, width: ROOM, height: FOOT.y - RULE } as co
 
 function stars(context: PartContext): StyleNode {
   const { stars: width, height, lean } = FOOT;
-  return cardStars(context, {
-    width,
-    height,
-    plate: [
-      {
-        type: 'polygon',
-        id: 'stars-plate',
-        points: [
-          [lean, 0],
-          [width, 0],
-          [width - lean, height],
-          [0, height],
-        ],
-        fill: ACCENT,
-      },
-    ],
-    ink: inkOn(ACCENT),
-    star: { x: 34, y: 28, radius: 16 },
-    number: { x: 58, y: 43, size: 42, room: 88 },
-  });
+  return onChip(
+    cardStars(context, {
+      width,
+      height,
+      plate: [
+        {
+          type: 'polygon',
+          id: 'stars-plate',
+          points: [
+            [lean, 0],
+            [width, 0],
+            [width - lean, height],
+            [0, height],
+          ],
+          fill: ACCENT,
+        },
+      ],
+      ink: inkOn(ACCENT),
+      star: { x: 34, y: 28, radius: 16 },
+      number: { x: 58, y: 43, size: 42, room: 88 },
+    }),
+  );
 }
 
 export const PLAIN_BEATMAP: VerticalCardDrawing = {

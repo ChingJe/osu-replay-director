@@ -1,13 +1,5 @@
 /**
- * Draws the text node of a style pack's frame: the glyphs with their shadow, and the effects a
- * text can have round them. A text without a glow or an outline is one Pixi `Text`, which draws
- * its own shadow. With either, the text is drawn in layers from the back, as a CSS text would
- * paint them: the shadow, then the glow (a layer per strength), then the outline, then the glyphs
- * over all of them. Every layer is a `Text` with the same font and place, differing in what makes
- * it look as it does, so that no effect changes where the text is or how wide it is.
- *
- * A gradient colour is the glyphs' fill, laid over the box of the text's lines (`colourBox`) in
- * the coordinates of the text's own picture.
+ * Draws a text node of a style pack's frame, in layers where its glow or outline asks for them.
  */
 
 import { CanvasTextMetrics, Container, FillGradient, Text } from 'pixi.js';
@@ -37,7 +29,8 @@ type Layer =
 
 /** The layers of `node` from the back, none when the text is drawn as one `Text`. */
 function layersOf(node: TextFrame): Layer[] {
-  const { glow, outline } = node;
+  const { glow } = node;
+  const outline = node.outline?.joined === true ? undefined : node.outline;
   if (glow === undefined && outline === undefined) return [];
   const layers: Layer[] = [];
   if (node.shadow !== null) layers.push({ kind: 'shadow', shadow: node.shadow });
@@ -84,6 +77,28 @@ function setBase(style: TextStyle, node: TextFrame, context: ViewContext, paddin
 function shadowKey(shadow: FrameShadow): string {
   const { colour } = shadow;
   return `${shadow.x}|${shadow.y}|${shadow.blur}|${colour.r}|${colour.g}|${colour.b}|${colour.a}`;
+}
+
+/** The height of the font's box in the text's own units, before a shrink. */
+function fontHeight(node: TextFrame): number {
+  return (
+    (node.ascent + node.descent) /
+    ((node.shrinkBoth === true ? node.shrink : 1) * (node.fitScale ?? 1))
+  );
+}
+
+/**
+ * The room a stroke needs below the last line. PixiJS centres the glyphs in a line higher than the
+ * font, but makes its picture no higher for the stroke there.
+ */
+function strokeRoom(node: TextFrame, strokeWidth: number): number {
+  if (node.lineHeight === undefined) return 0;
+  const line = node.lineHeight * node.size;
+  const font = fontHeight(node);
+  return Math.max(
+    0,
+    Math.ceil((line + font) / 2 + strokeWidth - Math.max(line, font + strokeWidth)),
+  );
 }
 
 /** The text's PixiJS style for `shadow`. */
@@ -176,7 +191,7 @@ function placeText(text: Text, node: TextFrame, grow: number, strokeWidth: numbe
   const lineHeight = node.lineHeight === undefined ? 0 : node.lineHeight * node.size * shrinkY;
   // The stroke adds its width to the picture's width, and to its height as far as the lines
   // are not already higher than the font plus the stroke.
-  const font = (node.ascent + node.descent) / shrinkY;
+  const font = fontHeight(node);
   const line = node.lineHeight === undefined ? font : node.lineHeight * node.size;
   const taller = Math.max(line, font + strokeWidth) - Math.max(line, font);
   const half = strokeWidth / 2;
@@ -224,14 +239,18 @@ export class TextView extends NodeView {
     const bleed = node.bleed ?? 0;
     // A text in layers keeps its shadow in a layer of its own; one text draws its own.
     const shadow = layers.length === 0 ? node.shadow : null;
+    const joined = node.outline?.joined === true ? node.outline : null;
+    // A stroke is centred on the glyphs' edge: twice as wide as the outline outside them.
+    const stroke = joined === null ? 0 : joined.width * 2;
     this.#draw(
       this.main,
       node,
       context,
       bleed,
       shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
-      0,
+      stroke,
     );
+    this.main.stroke(stroke, joined === null ? 0 : colourNumber(joined.colour));
     this.main.shadow(shadow);
     this.#glyphs(node);
     for (const [at, layer] of layers.entries()) {
@@ -249,7 +268,7 @@ export class TextView extends NodeView {
     stroke: number,
   ): void {
     const { text } = pass;
-    setBase(text.style, node, context, padding);
+    setBase(text.style, node, context, padding + strokeRoom(node, stroke));
     if (text.text !== node.text) text.text = node.text;
     const resolution = Math.max(1, context.resolution);
     if (text.resolution !== resolution) text.resolution = resolution;

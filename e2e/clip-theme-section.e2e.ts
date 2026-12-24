@@ -343,7 +343,7 @@ describe('the heading of the Theme section', () => {
       nodes.map((node) => node.getAttribute('data-prop')),
     );
     expect(props.slice(0, 3)).toEqual(['theme:base', 'theme:accent', 'theme:text']);
-    expect(props).toHaveLength(21);
+    expect(props).toHaveLength(23);
     expect(await page.locator(`${INSPECTOR} .studio-sec--group`).allTextContents()).toEqual([
       'Colours',
       'Type',

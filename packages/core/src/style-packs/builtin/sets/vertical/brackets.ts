@@ -1,3 +1,4 @@
+import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { brackets } from '../../bracket-draw.ts';
 import { edged, insetBrackets } from '../../edge-draw.ts';
@@ -450,7 +451,9 @@ function keys(tokens: SetTokens, { edge }: VerticalBracket): StyleNode[] {
           }),
         ],
       },
-      ...keyName(tokens, { colour: 'theme.text', size: 26 }).flatMap((node) => edged(node, edge)),
+      ...keyName(tokens, { colour: 'theme.text', size: 26 })
+        .map((node) => onChip(node, HELD))
+        .flatMap((node) => edged(node, edge)),
     ]),
   ];
 }

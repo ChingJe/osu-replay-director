@@ -1,6 +1,6 @@
 import type { StyleNode } from '../../../types.ts';
 import { edgeAgainst } from '../../edge-draw.ts';
-import { SECONDARY_TEXT } from '../../shared.ts';
+import { SECONDARY_TEXT, onChip } from '../../shared.ts';
 import { EDGE_PARAM, withEdgeOption } from '../../switched-edge.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { avatar, modChips, placed } from '../parts/index.ts';
@@ -180,19 +180,21 @@ function ppPlate(context: PartContext): StyleNode {
     [
       { ...leaningPlate('pp-fill', 'left', ACCENT), visible: `not (${FAILED})` },
       { ...leaningPlate('failed-fill', 'left', DANGER), visible: FAILED },
-      ppLine(context, {
-        width: HALF.width,
-        height: HALF.height,
-        align: 'center',
-        y: 114,
-        size: 104,
-        unitSize: 50,
-        gap: 4,
-        room: 284,
-        numberRoom: 222,
-        weight: 800,
-        colour: inkOn(ACCENT),
-      }),
+      onChip(
+        ppLine(context, {
+          width: HALF.width,
+          height: HALF.height,
+          align: 'center',
+          y: 114,
+          size: 104,
+          unitSize: 50,
+          gap: 4,
+          room: 284,
+          numberRoom: 222,
+          weight: 800,
+          colour: inkOn(ACCENT),
+        }),
+      ),
       ...failedTexts(context, {
         x: HALF.width / 2,
         align: 'center',
@@ -203,7 +205,7 @@ function ppPlate(context: PartContext): StyleNode {
         timeSize: 34,
         room: 290,
         colour: inkOn(DANGER),
-      }),
+      }).map((node) => onChip(node)),
     ],
     { motion: rise(context, 650) },
   );

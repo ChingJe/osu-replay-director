@@ -8,7 +8,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { inkRect } from '../../paper-draw.ts';
-import { CLEAR } from '../../shared.ts';
+import { CLEAR, onChip } from '../../shared.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
 import { CUT_COLOURS, cutChip, cutEdge } from '../../cut-draw.ts';
 import { RULE_COLOUR, num } from '../expr.ts';
@@ -150,6 +150,15 @@ export function labelSide(
 
 /** A label as a group that hugs its plate, so that a row of them follows the widths they got. */
 export function label(context: PartContext, spec: LabelSpec): StyleNode {
+  const node = drawnLabel(context, spec);
+  // Three of the looks fill a plate under the text. The tag of the surface colour is no chip.
+  const { kind } = context.tokens.label;
+  const plated = kind === 'slanted' || kind === 'square' || kind === 'cut';
+  const ofSurface = spec.scoreTag !== true && /^(?:alpha\()?theme\.surfaceSolid\b/u.test(spec.fill);
+  return plated && !ofSurface ? onChip(node) : node;
+}
+
+function drawnLabel(context: PartContext, spec: LabelSpec): StyleNode {
   const style = context.tokens.label;
   const { size } = spec;
   const height = Math.round(size * (spec.height ?? 1.4));

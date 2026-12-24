@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../types.ts';
-import { READABLE_SHRINK } from '../shared.ts';
+import { READABLE_SHRINK, onChip } from '../shared.ts';
 import { FIT_SHIFT, FIT_WIDTH } from './fit.ts';
 import { boxAndPlace } from './geometry.ts';
 import { bracketRow } from './bracket-keys.ts';
@@ -127,17 +127,20 @@ function keyButton(tokens: SetTokens, shape: KeysChips, index: number): StyleNod
         fill: `${held} ? theme.accent : theme.surface`,
         stroke: { width: ring, colour: 'theme.text' },
       },
-      setText(tokens, {
-        id: `button-label-${index}`,
-        text: `{k${index}.label}`,
-        x: side / 2,
-        y: side / 2,
-        align: 'center',
-        size,
-        weight: 900,
-        colour: `${held} ? ${plateInk('theme.accent', heldInk)} : theme.text`,
-        shadow: false,
-      }),
+      onChip(
+        setText(tokens, {
+          id: `button-label-${index}`,
+          text: `{k${index}.label}`,
+          x: side / 2,
+          y: side / 2,
+          align: 'center',
+          size,
+          weight: 900,
+          colour: `${held} ? ${plateInk('theme.accent', heldInk)} : theme.text`,
+          shadow: false,
+        }),
+        held,
+      ),
     ],
   };
 }

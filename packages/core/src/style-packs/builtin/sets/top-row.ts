@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
-import { READY, starPoints } from '../shared.ts';
+import { READY, starPoints, onChip } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { cutAccuracy, cutBpm, cutScore, cutStars } from './cut-top-row.ts';
 import { bracketAccuracy, bracketBpm, bracketScore, bracketStars } from './bracket-top-row.ts';
@@ -89,10 +89,17 @@ function starsChildren(tokens: SetTokens, shape: TopRowShape): StyleNode[] {
   if (shape.kind === 'stacked') {
     return stacked(tokens, shape, 'Stars', { id: 'value', text: '{stars.text}' });
   }
-  if (shape.kind === 'paper') return paperStars(tokens, shape);
+  // The paper of the stars is in the accent.
+  if (shape.kind === 'paper') return paperStars(tokens, shape).map((node) => onChip(node));
   if (shape.kind === 'bracket') return bracketStars(tokens, shape);
   if (shape.kind === 'cut') return cutStars(tokens, shape);
   const plain = shape.kind === 'plain';
+  const rating = number(tokens, {
+    id: 'value',
+    text: '{stars.text}',
+    x: shape.star.numberX,
+    ...(plain ? {} : { colour: platePalette(tokens).onLight }),
+  });
   return [
     ...(plain ? [] : [block('block', 'theme.accent')]),
     {
@@ -103,12 +110,7 @@ function starsChildren(tokens: SetTokens, shape: TopRowShape): StyleNode[] {
       fill: plain ? 'theme.accent' : platePalette(tokens).onLight,
       points: starPoints(shape.star.radius),
     },
-    number(tokens, {
-      id: 'value',
-      text: '{stars.text}',
-      x: shape.star.numberX,
-      ...(plain ? {} : { colour: platePalette(tokens).onLight }),
-    }),
+    plain ? rating : onChip(rating),
   ];
 }
 
@@ -329,14 +331,16 @@ function accuracyBlocks(tokens: SetTokens, shape: TopRowBlocks): StyleNode[] {
   const gradeWidth = `box.width - ${gradeX}`;
   return [
     block('block', 'theme.text', accuracyWidth),
-    number(tokens, {
-      id: 'value',
-      text: '{accuracy.text}%',
-      x: accuracyWidth / 2,
-      align: 'center',
-      tabular: true,
-      colour: platePalette(tokens).onLight,
-    }),
+    onChip(
+      number(tokens, {
+        id: 'value',
+        text: '{accuracy.text}%',
+        x: accuracyWidth / 2,
+        align: 'center',
+        tabular: true,
+        colour: platePalette(tokens).onLight,
+      }),
+    ),
     {
       type: 'group',
       id: 'grade-block',

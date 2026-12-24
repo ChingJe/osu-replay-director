@@ -56,6 +56,10 @@ describe('the Theme section of the thumbnail', () => {
   it('greys out the rows the built-in style does not draw from, and keeps their values', async () => {
     const off = page.locator(`${PANEL} .studio-row--theme-off`).first();
     expect(await off.count()).toBe(1);
+    // The thumbnail's texts take no outline.
+    for (const item of ['textOutline', 'textOutlineColour']) {
+      expect(await page.getAttribute(row(item), 'class'), item).toContain('studio-row--theme-off');
+    }
     expect(await off.getAttribute('data-tip')).toBe('This thumbnail’s style does not use it.');
     expect(await page.getAttribute(row('accent'), 'class')).not.toContain('studio-row--theme-off');
     await off.hover();

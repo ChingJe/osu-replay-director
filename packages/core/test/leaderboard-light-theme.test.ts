@@ -120,7 +120,7 @@ describe('a colour a person picked', () => {
 
   it('is every colour the Inspector lists, in every leaderboard', () => {
     expect(STYLES.length).toBeGreaterThan(15);
-    expect(THEME_ITEMS.filter(({ kind }) => kind === 'colour')).toHaveLength(9);
+    expect(THEME_ITEMS.filter(({ kind }) => kind === 'colour')).toHaveLength(10);
   });
 
   describe.each(STYLES.map((manifest) => [manifest.id, manifest] as const))(

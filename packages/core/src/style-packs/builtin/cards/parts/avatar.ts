@@ -8,7 +8,7 @@ import type { StyleNode } from '../../../types.ts';
 import { brackets } from '../../bracket-draw.ts';
 import { CUT_COLOURS, CUT_INSET, CUT_STROKE, cutPoints } from '../../cut-draw.ts';
 import { inkRect } from '../../paper-draw.ts';
-import { PLACEHOLDER_TONES } from '../../shared.ts';
+import { PLACEHOLDER_TONES, onChip } from '../../shared.ts';
 import { ACCENT, cornerRadius, num } from '../expr.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -46,22 +46,25 @@ export function avatar(
   const radius = cornerRadius(tokens, style.radiusCap);
   const standIn = 'player.avatar == null';
   const tone = `pick(mod(hash(player.name), ${PLACEHOLDER_TONES.length}), ${PLACEHOLDER_TONES.join(', ')})`;
+  // The letter stands on the tone of the player's name.
   const initial = (): StyleNode =>
-    cardText(context, {
-      id: `${id}-initial`,
-      visible: standIn,
-      text: "{initial(player.name) ?? '?'}",
-      x: num(size / 2),
-      y: num(size / 2),
-      align: 'center',
-      valign: 'middle',
-      size: Math.round(size * 0.5),
-      weight: 900,
-      colour: '#ffffff',
-      font: 'display',
-      flat: true,
-      ...(tokens.displayItalic ? { italic: true } : {}),
-    });
+    onChip(
+      cardText(context, {
+        id: `${id}-initial`,
+        visible: standIn,
+        text: "{initial(player.name) ?? '?'}",
+        x: num(size / 2),
+        y: num(size / 2),
+        align: 'center',
+        valign: 'middle',
+        size: Math.round(size * 0.5),
+        weight: 900,
+        colour: '#ffffff',
+        font: 'display',
+        flat: true,
+        ...(tokens.displayItalic ? { italic: true } : {}),
+      }),
+    );
   switch (style.kind) {
     case 'rounded':
     case 'bracket': {

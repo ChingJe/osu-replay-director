@@ -59,6 +59,7 @@ function key(index: 1 | 2): StyleNode {
       ...plate(`lit-${index}`, held, 'theme.accent', 1, 1),
       {
         type: 'text',
+        onChip: held,
         id: `label-${index}`,
         text: `{k${index}.label}`,
         x: centre,
@@ -73,6 +74,7 @@ function key(index: 1 | 2): StyleNode {
       },
       {
         type: 'text',
+        onChip: held,
         id: `count-${index}`,
         visible: 'var(--counts)',
         text: `{k${index}.count}`,

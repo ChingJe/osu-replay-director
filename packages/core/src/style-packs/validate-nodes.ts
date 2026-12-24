@@ -114,6 +114,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'outline',
     'glow',
     'tint',
+    'onChip',
   ],
   repeat: ['each', 'count', 'max', 'item', 'key', 'move', 'layout'],
 }) as Readonly<Record<NodeType, readonly string[]>>;

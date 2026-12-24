@@ -462,7 +462,7 @@ export function standInPicture(spec: {
       radius: spec.radius,
       fill: spec.fill,
     },
-    spec.initial,
+    onChip(spec.initial),
     {
       type: 'image',
       id: spec.pictureId ?? 'avatar',
@@ -473,6 +473,20 @@ export function standInPicture(spec: {
       radius: spec.radius,
     },
   ];
+}
+
+/**
+ * `node` with every text in it said to stand on a colour of the style's own (`onChip`), at the
+ * times `where` says; a text that says so itself keeps what it says.
+ */
+export function onChip(node: StyleNode, where: string | boolean = true): StyleNode {
+  if (node.type === 'text') return node.onChip === undefined ? { ...node, onChip: where } : node;
+  const { children, item } = node as { children?: readonly StyleNode[]; item?: StyleNode };
+  return {
+    ...node,
+    ...(children === undefined ? {} : { children: children.map((child) => onChip(child, where)) }),
+    ...(item === undefined ? {} : { item: onChip(item, where) }),
+  };
 }
 
 /** The part of a manifest every built-in style shares. */

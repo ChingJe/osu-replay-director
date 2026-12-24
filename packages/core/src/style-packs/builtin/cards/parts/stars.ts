@@ -7,7 +7,7 @@
  */
 
 import type { StyleNode } from '../../../types.ts';
-import { CLEAR } from '../../shared.ts';
+import { CLEAR, onChip } from '../../shared.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
 import { cutChip } from '../../cut-draw.ts';
 import { cardText, strut } from './common.ts';
@@ -49,7 +49,7 @@ export function plainStars(context: PartContext, spec: PlainStarsSpec): StyleNod
   if (chip !== undefined) {
     const [top, right, bottom, left] = chip.pad;
     const inside = (node: StyleNode): StyleNode => ({ ...node, x: left, y: top, size: chip.size });
-    return {
+    return onChip({
       type: 'group',
       id: `${spec.id}-row`,
       x: spec.right - width,
@@ -85,7 +85,7 @@ export function plainStars(context: PartContext, spec: PlainStarsSpec): StyleNod
           ],
         },
       ],
-    };
+    });
   }
   return {
     type: 'group',
@@ -164,7 +164,7 @@ export function cutStars(context: PartContext, spec: CutStarsSpec): StyleNode {
       flat: true,
     });
   const width = ROW_WIDTH;
-  return {
+  return onChip({
     type: 'group',
     id: `${spec.id}-row`,
     x: spec.right - width,
@@ -200,5 +200,5 @@ export function cutStars(context: PartContext, spec: CutStarsSpec): StyleNode {
         ],
       }),
     ],
-  };
+  });
 }

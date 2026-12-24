@@ -5,7 +5,7 @@
 
 import type { StyleNode } from '../../types.ts';
 import { MODS_TEXT_FLOOR } from '../leaderboard-shared.ts';
-import { ROW_SPEED_TEXT } from '../shared.ts';
+import { ROW_SPEED_TEXT, onChip } from '../shared.ts';
 import { MOD_ICON_HEIGHT, modIconsGroup } from './mod-icons.ts';
 import type { ModBadgeLook } from './mod-icons.ts';
 
@@ -186,52 +186,54 @@ export function modLines(look: RowModsLook): StyleNode[] {
       }),
     ],
   });
+  const words: StyleNode = {
+    type: 'group',
+    id: 'mod-lines',
+    visible: `${ON_LINES} and item.hasModIcons != true`,
+    x: look.x,
+    width: look.width,
+    children: [
+      ...(look.plate === undefined
+        ? []
+        : [
+            look.plate({
+              y: byLines((count) => middleOf(count) - plateOf(count) / 2),
+              height: byLines(plateOf),
+            }),
+          ]),
+      ...before.map((line) =>
+        wordLine(look, {
+          id: `mod-line-${line}`,
+          visible: `${line} < ${lines} - 1`,
+          text: `{slice(item.mods, ${2 * line} * ${each}, ${2 * (line + 1)} * ${each})}`,
+          x: pad,
+          y: wordY(() => line),
+          size,
+          align,
+        }),
+      ),
+      wordLine(look, {
+        id: 'mod-line-last',
+        text: `{slice(item.mods, 2 * ${each} * (${lines} - 1), length(item.mods))}`,
+        x: pad,
+        y: lastY(wordY),
+        size,
+        align,
+      }),
+      wordLine(look, {
+        id: 'mod-line-speed',
+        visible: rate,
+        text: ROW_SPEED_TEXT,
+        x: pad,
+        y: wordY(foot),
+        size,
+        align,
+      }),
+    ],
+  };
   return [
-    {
-      type: 'group',
-      id: 'mod-lines',
-      visible: `${ON_LINES} and item.hasModIcons != true`,
-      x: look.x,
-      width: look.width,
-      children: [
-        ...(look.plate === undefined
-          ? []
-          : [
-              look.plate({
-                y: byLines((count) => middleOf(count) - plateOf(count) / 2),
-                height: byLines(plateOf),
-              }),
-            ]),
-        ...before.map((line) =>
-          wordLine(look, {
-            id: `mod-line-${line}`,
-            visible: `${line} < ${lines} - 1`,
-            text: `{slice(item.mods, ${2 * line} * ${each}, ${2 * (line + 1)} * ${each})}`,
-            x: pad,
-            y: wordY(() => line),
-            size,
-            align,
-          }),
-        ),
-        wordLine(look, {
-          id: 'mod-line-last',
-          text: `{slice(item.mods, 2 * ${each} * (${lines} - 1), length(item.mods))}`,
-          x: pad,
-          y: lastY(wordY),
-          size,
-          align,
-        }),
-        wordLine(look, {
-          id: 'mod-line-speed',
-          visible: rate,
-          text: ROW_SPEED_TEXT,
-          x: pad,
-          y: wordY(foot),
-          size,
-          align,
-        }),
-      ],
-    },
+    // The words stand on the plate of a look that has one.
+    look.plate === undefined ? words : onChip(words),
     {
       type: 'group',
       id: 'mod-icon-lines',

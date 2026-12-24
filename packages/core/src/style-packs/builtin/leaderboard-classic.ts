@@ -90,6 +90,7 @@ function modsIcons(): StyleNode {
       fill: 'alpha(#ffffff, 0.16)',
       text: (spec) => ({
         type: 'text',
+        onChip: true,
         id: spec.id,
         text: spec.text,
         x: spec.x,
@@ -111,6 +112,8 @@ function modsIcons(): StyleNode {
 function rowText(id: string, text: string, props: Record<string, unknown>): StyleNode {
   return {
     type: 'text',
+    // The play's row is filled with a colour of its own.
+    onChip: 'item.live',
     id,
     text,
     y: ROW.height / 2,

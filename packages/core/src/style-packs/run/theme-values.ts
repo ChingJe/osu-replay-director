@@ -44,7 +44,7 @@ export function themeTones(theme: Readonly<ComponentTheme>): { soft: number; fai
 export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value> {
   const { colours } = theme;
   const tones = themeTones(theme);
-  return new Map<string, Value>([
+  const values = new Map<string, Value>([
     ['theme.accent', themeColour(theme.accent)],
     ['theme.text', themeColour(colours.text)],
     ['theme.muted', themeColour(colours.muted)],
@@ -74,4 +74,9 @@ export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value>
     ['theme.bodyFont', theme.fonts.body],
     ['theme.numbersFont', theme.fonts.numbers],
   ]);
+  // Read by the program alone, and only where the theme has them: see `theme-outline.ts`.
+  const { outline, outlineColour } = theme.text;
+  if (outline !== undefined) values.set('theme.outline', outline);
+  if (outlineColour !== undefined) values.set('theme.outlineColour', themeColour(outlineColour));
+  return values;
 }

@@ -8,7 +8,7 @@
  * (which history step) is the caller's: the section tells it through `ThemeEdits`.
  */
 
-import { FONT_IDS, PLATES, themeItemOf } from '@ord/core';
+import { AUTO_ITEM, FONT_IDS, PLATES, themeItemOf } from '@ord/core';
 import type { BuiltinThemeId, ThemeItem } from '@ord/core';
 import { el } from '../../dom.ts';
 import { colourPair, colourSwatch } from '../../ui/colour-pair.ts';
@@ -24,6 +24,7 @@ import {
   baseModel,
   backTip,
   headModel,
+  sharedValue,
   themeRows,
   unusedTip,
 } from './theme-model.ts';
@@ -83,6 +84,11 @@ const SHAPES: Readonly<Record<string, NumberShape>> = {
   radius: { scale: 1, unit: 'px', decimals: 0 },
 };
 
+/** Where a step or a drag starts from where the theme has no number, and how far a drag goes. */
+const FROM_AUTO: Readonly<Record<string, { readonly start: number; readonly perPixel: number }>> = {
+  textOutline: { start: 8, perPixel: 1 / 8 },
+};
+
 /** The control of a number item: a field to type in or drag (a percentage shows 0–100). */
 function numberControl(model: ThemeRowModel, edits: ThemeEdits): HTMLElement {
   const item = model.item as Extract<ThemeItem, { kind: 'percent' | 'spacing' | 'radius' }>;
@@ -94,19 +100,21 @@ function numberControl(model: ThemeRowModel, edits: ThemeEdits): HTMLElement {
   // What the field shows is a whole number of percent (or hundredths, whole pixels); what is stored is it divided back.
   const stored = (shown: number): number =>
     Math.round(Math.min(high, Math.max(low, shown)) * factor) / factor / scale;
+  const auto = model.value === AUTO_ITEM ? FROM_AUTO[item.id] : undefined;
   const shownValue =
-    model.value === null ? null : Math.round((model.value as number) * scale * factor) / factor;
+    typeof model.value === 'number' ? Math.round(model.value * scale * factor) / factor : null;
   const field = numberField({
     value: shownValue,
     name: `theme-${item.id}`,
     unit: shape.unit,
     step: 1 / factor,
     // A value that differs between the clips has no place to start a drag from.
-    ...(shownValue === null
+    ...(model.value === null
       ? {}
       : {
           scrub: {
-            perPixel: (high - low) / 240,
+            perPixel: auto?.perPixel ?? (high - low) / 240,
+            ...(auto === undefined ? {} : { read: () => auto.start }),
             min: low,
             max: high,
             decimals,
@@ -117,9 +125,15 @@ function numberControl(model: ThemeRowModel, edits: ThemeEdits): HTMLElement {
         }),
     onCommit: (value) => edits.set(item, stored(value)),
   });
-  if (shownValue === null) {
-    const input = field.querySelector('input');
-    if (input !== null) input.placeholder = 'Mixed';
+  const input = field.querySelector('input')!;
+  if (shownValue === null) input.setAttribute('placeholder', auto === undefined ? 'Mixed' : 'Auto');
+  if (auto !== undefined) {
+    // The browser would step an empty field from 0.
+    input.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+      event.preventDefault();
+      edits.set(item, stored(auto.start + (event.key === 'ArrowUp' ? 1 : -1) / factor));
+    });
   }
   return field;
 }
@@ -185,14 +199,15 @@ function judgementControl(
   );
 }
 
-/** The control of an item of any other kind. */
-function controlOf(model: ThemeRowModel, edits: ThemeEdits): HTMLElement {
+/** The control of an item of any other kind; `surface` is what an unset colour is shown as. */
+function controlOf(model: ThemeRowModel, surface: string | null, edits: ThemeEdits): HTMLElement {
   const { item } = model;
   switch (item.kind) {
     case 'colour':
       return colourPair(
         {
-          value: model.value as string | null,
+          value: model.value === AUTO_ITEM ? null : (model.value as string | null),
+          ...(model.value === AUTO_ITEM ? { unset: { label: 'Auto', swatch: surface } } : {}),
           name: item.label,
           disabled: !model.used,
           onChange: (colour) => edits.set(item, colour),
@@ -249,6 +264,7 @@ function themeRow(
   control: HTMLElement,
   options: {
     readonly tip?: string | undefined;
+    readonly under?: boolean;
     readonly off?: boolean;
     readonly edited?: boolean;
     readonly mixed?: boolean;
@@ -265,6 +281,7 @@ function themeRow(
       class: [
         'studio-row',
         'studio-row--theme',
+        options.under === true ? 'studio-row--theme-under' : '',
         options.off === true ? 'studio-row--theme-off' : '',
         options.edited === true ? 'studio-row--edited' : '',
       ]
@@ -288,14 +305,22 @@ function itemRow(model: ThemeRowModel, view: ThemeView, edits: ThemeEdits): HTML
       resetButton(`Reset ${item.label}`, `theme-reset-${item.id}`, () => edits.reset(target)),
       backText,
     );
-  const control = controlOf(model, edits);
+  const surface = sharedValue(view.themes, themeItemOf('surface')!) as string | null;
+  const control = controlOf(model, surface, edits);
   if (!model.used) switchOff(control);
-  const tip = !model.used ? unusedTip(view) : model.value === null ? MIXED_TIP : ITEM_TIPS[item.id];
+  const off = model.waitsFor === undefined ? unusedTip(view) : `Set ${model.waitsFor} above first.`;
+  const tip = !model.used ? off : model.value === null ? MIXED_TIP : ITEM_TIPS[item.id];
   return themeRow(
     item.label,
     `theme:${item.id}`,
     control,
-    { tip, off: !model.used, edited: model.edited, mixed: model.value === null },
+    {
+      tip,
+      under: item.under !== undefined,
+      off: !model.used,
+      edited: model.edited,
+      mixed: model.value === null,
+    },
     model.edited ? back(item) : undefined,
   );
 }

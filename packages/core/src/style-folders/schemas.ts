@@ -24,11 +24,14 @@ const unit = { type: 'number', minimum: 0, maximum: 1 };
 
 /** The shape of a theme; `partial` leaves every field optional, as an override of the shared one is. */
 function themeSchema(partial: boolean): Record<string, unknown> {
-  const object = (properties: Record<string, unknown>): Record<string, unknown> => ({
+  const object = (
+    properties: Record<string, unknown>,
+    optional: Record<string, unknown> = {},
+  ): Record<string, unknown> => ({
     type: 'object',
     additionalProperties: false,
     ...(partial ? {} : { required: Object.keys(properties) }),
-    properties,
+    properties: { ...properties, ...optional },
   });
   return object({
     baseId: { type: 'string', pattern: '^[a-z0-9][a-z0-9-]{0,63}$' },
@@ -49,11 +52,14 @@ function themeSchema(partial: boolean): Record<string, unknown> {
       plate: { enum: [...PLATES] },
       shadow: unit,
     }),
-    text: object({
-      shadow: unit,
-      letterSpacing: { type: 'number', minimum: -0.1, maximum: 0.5 },
-      uppercaseLabels: { type: 'boolean' },
-    }),
+    text: object(
+      {
+        shadow: unit,
+        letterSpacing: { type: 'number', minimum: -0.1, maximum: 0.5 },
+        uppercaseLabels: { type: 'boolean' },
+      },
+      { outline: { type: 'number', minimum: 0, maximum: 0.12 }, outlineColour: colour },
+    ),
     motion: object({
       enterMs: { type: 'number', minimum: 0, maximum: 3000 },
       stagger: { type: 'number', minimum: 0, maximum: 2 },
