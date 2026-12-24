@@ -1,4 +1,4 @@
-import type { StyleNode, StylePackManifest } from '../../../types.ts';
+import type { StyleNode, StylePackManifest, StyleParam } from '../../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, SIZE_PARAM, boardRoot } from '../../leaderboard-shared.ts';
 import { ACCENT_PARAM, READY, SHOW_MODS_PARAM } from '../../shared.ts';
 import { BREAK_FLASH, breakKeyframes } from '../counters.ts';
@@ -7,6 +7,7 @@ import { PP_GLIDE, setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalTokens } from '../variant-token-types.ts';
 import { bracketDrawing } from './brackets.ts';
+import { aloneSize } from './counters.ts';
 import { cutDrawing } from './cut.ts';
 import type { VerticalDrawing } from './drawing.ts';
 import { blocksDrawing } from './blocks.ts';
@@ -78,17 +79,36 @@ function playerStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackMani
   );
 }
 
+/** What tells the second number from the first where its name is not written. */
+const SLASH = "{var(--labels) ? '' : '/ '}";
+
+const labelsParam = (help: string, enabledIf: string): StyleParam => ({
+  key: 'labels',
+  kind: 'boolean',
+  label: 'Labels',
+  default: false,
+  help,
+  enabledIf,
+});
+
 function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
   const { pop, comboMark } = tokens.counters;
+  const second = 'var(--max) and (combo.max ?? 0) > combo';
+  // A number alone is larger: popping as far as ever, four digits of it would leave the plate.
+  const held = (pop.scale * drawing.comboFigures.size) / aloneSize(drawing.comboFigures);
+  const popped = `combo >= 1000 and not (${second}) ? ${held} : ${pop.scale}`;
   return setManifest(
     tokens,
     'combo',
     {
       description: drawing.describes.combo,
       ...verticalPlace(drawing.boxes.combo),
-      params: [{ key: 'max', kind: 'boolean', label: 'Highest combo', default: true }],
+      params: [
+        { key: 'max', kind: 'boolean', label: 'Highest combo', default: true },
+        labelsParam('Writes BEST before the highest combo.', 'var(--max)'),
+      ],
       keyframes: {
-        pop: { '0%': { scale: pop.scale }, '100%': { scale: 1 } },
+        pop: { '0%': { scale: popped }, '100%': { scale: 1 } },
         ...breakKeyframes(tokens),
         ...drawing.comboKeyframes,
       },
@@ -104,9 +124,9 @@ function comboStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManif
             easing: pop.easing,
           },
           unit: comboMark,
-          second: 'var(--max)',
+          second,
           label: 'best',
-          secondValue: `{thousands(combo.max ?? 0)}${comboMark}`,
+          secondValue: `${SLASH}{thousands(combo.max ?? 0)}${comboMark}`,
         }),
       ),
     },
@@ -121,7 +141,10 @@ function ppStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest
     {
       description: drawing.describes.pp,
       ...verticalPlace(drawing.boxes.pp),
-      params: [{ key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true }],
+      params: [
+        { key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true },
+        labelsParam('Writes IF FC before the full combo pp.', 'var(--fc)'),
+      ],
       vars: { now: PP_GLIDE, fcNow: 'transition(pp.fcNow, 400ms, out-quint)' },
       root: known(
         drawing.counter(tokens, {
@@ -130,13 +153,21 @@ function ppStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest
           unit: tokens.units.pp,
           second: 'var(--fc) and var(--fcNow) != null',
           label: 'if FC',
-          secondValue: `{thousands(var(--fcNow) ?? 0)}${tokens.units.pp}`,
+          secondValue: `${SLASH}{thousands(var(--fcNow) ?? 0)}${tokens.units.pp}`,
         }),
       ),
     },
     VERTICAL,
   );
 }
+
+const PROGRESS_PARAM: StyleParam = {
+  key: 'progress',
+  kind: 'boolean',
+  label: 'Progress bar',
+  default: true,
+  help: 'The bar under the place: how near the next one is.',
+};
 
 function rankStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
   return setManifest(
@@ -145,7 +176,7 @@ function rankStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManife
     {
       description: drawing.describes.leaderboard,
       ...verticalPlace(drawing.boxes.leaderboard),
-      params: [ORDER_PARAM, SIZE_PARAM],
+      params: [ORDER_PARAM, SIZE_PARAM, PROGRESS_PARAM],
       follow: { rows: 3, anchor: 'bottom', duration: 400 },
       vars: {
         byPp: BOARD_VARS.byPp,

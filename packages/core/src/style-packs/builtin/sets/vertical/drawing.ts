@@ -17,6 +17,14 @@ export interface VerticalCounter {
   readonly flash?: Record<string, unknown>;
 }
 
+/** The sizes a look draws a counter's number at. */
+export interface Figures {
+  /** Beside a second number. */
+  readonly size: number;
+  /** The largest at which no number of four digits is made smaller, in the look's fonts. */
+  readonly fits: number;
+}
+
 export interface VerticalDrawing {
   readonly boxes: VerticalBoxes;
   readonly describes: Readonly<Record<keyof VerticalBoxes, string>>;
@@ -24,6 +32,7 @@ export interface VerticalDrawing {
   /** `playerFitVars` of the look's player. */
   readonly playerVars: Readonly<Record<string, string>>;
   readonly comboKeyframes?: NonNullable<StylePackManifest['keyframes']>;
+  readonly comboFigures: Figures;
   song(tokens: SetTokens): StyleNode[];
   player(tokens: SetTokens): StyleNode[];
   counter(tokens: SetTokens, counter: VerticalCounter): StyleNode[];

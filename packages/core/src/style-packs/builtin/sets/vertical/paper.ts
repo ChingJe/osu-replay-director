@@ -272,12 +272,19 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
 const STUB = 52;
 const HOLES = { count: 22, width: 7, height: 4 } as const;
 
+const COMBO_FIGURES = { size: 96, fits: 106 } as const;
+const PP_FIGURES = { size: 96, fits: 97 } as const;
+
 function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter): StyleNode[] {
   const { off } = shape;
   const width = BOXES.combo.width - off;
   const height = BOXES.combo.height - off;
   const main = height - STUB;
-  const { value, unit } = counterNumber(tokens, spec, { y: 98, size: 96, unitSize: 36 });
+  const { value, unit } = counterNumber(tokens, spec, {
+    y: [98, 98],
+    ...(spec.side === 'left' ? COMBO_FIGURES : PP_FIGURES),
+    unitSize: 36,
+  });
   const second = counterSecond(tokens, spec, { y: height - 15, size: 34, labelSize: 28 });
   return [
     paperPlate(shape, 'plate', { width, height, off }),
@@ -295,7 +302,7 @@ function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter)
           fitId: 'main-fit',
           width,
           height: main,
-          room: width - 28,
+          room: width - 22,
           gap: 3,
           align: 'center',
           keeps: '50%',
@@ -362,38 +369,42 @@ function rank(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
       height,
       clip: true,
       children: [
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(tokens, { x: place + 14, y: 10, width: 20, height: 17 }, shape.secondInk),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: place + 42,
-                height,
-                hug: true,
-                fitWidth: width - place - 56,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          {
-            ...rivalName(tokens, {
-              x: place + 14,
-              y: 59,
-              align: 'left',
-              size: 28,
-              weight: 700,
-              room: width - place - 28,
-            }),
-            colour: 'theme.text',
-          },
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(tokens, { x: place + 14, y: 10, width: 20, height: 17 }, shape.secondInk),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: place + 42,
+                  height,
+                  hug: true,
+                  fitWidth: width - place - 56,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            {
+              ...rivalName(tokens, {
+                x: place + 14,
+                y: 59,
+                align: 'left',
+                size: 28,
+                weight: 700,
+                room: width - place - 28,
+              }),
+              colour: 'theme.text',
+            },
+          ],
+          3,
+        ),
         rect('place-block', { width: place, height, fill: 'theme.accent' }),
         ownPlace(tokens, {
           x: place / 2,
@@ -486,13 +497,14 @@ export function paperDrawing(shape: VerticalPaper): VerticalDrawing {
         'The title of the song on a paper plate, over its star rating and the name of the difficulty.',
       playerInfo:
         'A profile picture in a paper frame with the name, the mods and the global rank on chips beside it.',
-      combo: 'The combo on a paper ticket, the highest combo so far on its stub.',
+      combo: 'The combo on a paper ticket, the highest so far on its stub while that is higher.',
       pp: 'The pp so far on a paper ticket, the pp as a full combo from here on on its stub.',
       leaderboard:
         'The place of the play on the leaderboard, how far the next place is and who holds it, on a paper plate.',
     },
     song: (tokens) => song(tokens, shape),
     player: (tokens) => player(tokens, shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
     accuracy: {

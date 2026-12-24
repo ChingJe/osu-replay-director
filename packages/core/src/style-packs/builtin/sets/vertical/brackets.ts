@@ -15,6 +15,8 @@ import {
   rankArrow,
   rankFlash,
   rankProgress,
+  overBar,
+  withBar,
   rivalName,
 } from './rank-parts.ts';
 import {
@@ -203,9 +205,12 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   ];
 }
 
+const COMBO_FIGURES = { size: 86, fits: 93 } as const;
+const PP_FIGURES = { size: 86, fits: 86 } as const;
+
 function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounter): StyleNode[] {
   const { width, height } = BOXES.combo;
-  const margin = 18;
+  const margin = 16;
   const room = width - 2 * margin;
   const at = {
     x: margin,
@@ -215,8 +220,8 @@ function counter(tokens: SetTokens, shape: VerticalBracket, spec: VerticalCounte
     ...(spec.side === 'left' ? {} : { align: 'end' as const }),
   } as const;
   const { value, unit } = counterNumber(tokens, spec, {
-    y: `${spec.second} ? 104 : 122`,
-    size: 86,
+    y: [104, 122],
+    ...(spec.side === 'left' ? COMBO_FIGURES : PP_FIGURES),
     unitSize: 32,
   });
   const second = counterSecond(tokens, spec, { y: 157, size: 34, labelSize: 28 });
@@ -290,57 +295,61 @@ function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
       type: 'group',
       id: 'strip',
       width,
-      height: SCALE.base - SCALE.long,
+      height: overBar(SCALE.base - SCALE.long, 6),
       clip: true,
       children: [
         ownPlace(tokens, {
           x: SCALE.x,
-          y: 45,
+          y: overBar(45, 6),
           size: 42,
           weight: 700,
           colour: 'theme.accent',
           room: 112,
         }),
-        nextRow(height, [
-          {
-            type: 'group',
-            id: 'gap-part',
-            visible: GAP_KNOWN,
-            children: [
-              rankArrow(
-                tokens,
-                { x: 142, y: baseline - 19, width: 20, height: 17 },
-                'theme.accent',
-              ),
-              {
-                type: 'group',
-                id: 'gap-fit',
-                x: 172,
-                height,
-                hug: true,
-                fitWidth: 222,
-                origin: [0, '30%'],
-                layout: { direction: 'row', gap: 2 },
-                children: [gap.value, gap.unit],
-              },
-            ],
-          },
-          {
-            ...rivalName(tokens, {
-              x: 142,
-              y: 56,
-              align: 'left',
-              size: 28,
-              weight: 600,
-              room: width - 142 - SCALE.x,
-            }),
-            colour: 'theme.text',
-          },
-        ]),
+        nextRow(
+          height,
+          [
+            {
+              type: 'group',
+              id: 'gap-part',
+              visible: GAP_KNOWN,
+              children: [
+                rankArrow(
+                  tokens,
+                  { x: 142, y: baseline - 19, width: 20, height: 17 },
+                  'theme.accent',
+                ),
+                {
+                  type: 'group',
+                  id: 'gap-fit',
+                  x: 172,
+                  height,
+                  hug: true,
+                  fitWidth: 222,
+                  origin: [0, '30%'],
+                  layout: { direction: 'row', gap: 2 },
+                  children: [gap.value, gap.unit],
+                },
+              ],
+            },
+            {
+              ...rivalName(tokens, {
+                x: 142,
+                y: 56,
+                align: 'left',
+                size: 28,
+                weight: 600,
+                room: width - 142 - SCALE.x,
+              }),
+              colour: 'theme.text',
+            },
+          ],
+          6,
+        ),
       ].flatMap((node) => edged(node, edge)),
     },
-    ticks('ticks-edge', 1, edge),
-    ticks('ticks', 0, 'theme.muted'),
+    withBar(ticks('ticks-edge', 1, edge)),
+    withBar(ticks('ticks', 0, 'theme.muted')),
     ...rankProgress(
       { x: SCALE.x, y: SCALE.base, width: long, height: SCALE.band },
       `alpha(${edge}, 0.75)`,
@@ -455,13 +464,14 @@ export function bracketDrawing(shape: VerticalBracket): VerticalDrawing {
         'The title of the song in brackets, over its star rating and the name of the difficulty.',
       playerInfo:
         'A profile picture in brackets with the name, the mods and the global rank beside it.',
-      combo: 'The combo in brackets, the highest combo so far under it.',
+      combo: 'The combo in brackets, the highest so far under it while that is higher.',
       pp: 'The pp so far in brackets, the pp as a full combo from here on under it.',
       leaderboard:
         'The place of the play on the leaderboard, how far the next place is and who holds it, over a scale.',
     },
     song: (tokens) => song(tokens, shape),
     player: (tokens) => player(tokens, shape),
+    comboFigures: COMBO_FIGURES,
     counter: (tokens, spec) => counter(tokens, shape, spec),
     rank: (tokens) => rank(tokens, shape),
     counts: (tokens) => counts(tokens, shape),

@@ -8,9 +8,8 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #0b0b0c
     group#second-line 0,0 338x178
-      group#second-fit 52.6,137.8 232.8x34
-        text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
-        text#second-value 232.8,27.2 0x0 "1,477 PP" numbers 34 w800 right/baseline #c9ced4
+      group#second-fit 84,137.8 170x34
+        text#second-value 170,27.2 0x0 "/ 1,477 PP" numbers 34 w800 right/baseline #c9ced4
 
 ## low-health
 group#known 0,0 338x178
@@ -22,9 +21,8 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #0b0b0c
     group#second-line 0,0 338x178
-      group#second-fit 52.6,137.8 232.8x34
-        text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
-        text#second-value 232.8,27.2 0x0 "1,477 PP" numbers 34 w800 right/baseline #c9ced4
+      group#second-fit 84,137.8 170x34
+        text#second-value 170,27.2 0x0 "/ 1,477 PP" numbers 34 w800 right/baseline #c9ced4
 
 ## after-break
 group#known 0,0 338x178
@@ -36,9 +34,8 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #0b0b0c
     group#second-line 0,0 338x178
-      group#second-fit 52.6,137.8 232.8x34
-        text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
-        text#second-value 232.8,27.2 0x0 "1,477 PP" numbers 34 w800 right/baseline #c9ced4
+      group#second-fit 84,137.8 170x34
+        text#second-value 170,27.2 0x0 "/ 1,477 PP" numbers 34 w800 right/baseline #c9ced4
 
 ## kiai-beat
 group#known 0,0 338x178
@@ -50,9 +47,8 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #0b0b0c
     group#second-line 0,0 338x178
-      group#second-fit 52.6,137.8 232.8x34
-        text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
-        text#second-value 232.8,27.2 0x0 "1,477 PP" numbers 34 w800 right/baseline #c9ced4
+      group#second-fit 84,137.8 170x34
+        text#second-value 170,27.2 0x0 "/ 1,477 PP" numbers 34 w800 right/baseline #c9ced4
 
 ## no-api
 group#known 0,0 338x178
@@ -64,14 +60,13 @@ group#known 0,0 338x178
   group#second 0,0 338x178
     rect#second-block 0,130 338x48 fill #0b0b0c
     group#second-line 0,0 338x178
-      group#second-fit 52.6,137.8 232.8x34
-        text#second-label 0,27.2 0x0 "IF FC" body 28 w800 left/baseline #8d8d93
-        text#second-value 232.8,27.2 0x0 "1,477 PP" numbers 34 w800 right/baseline #c9ced4
+      group#second-fit 84,137.8 170x34
+        text#second-value 170,27.2 0x0 "/ 1,477 PP" numbers 34 w800 right/baseline #c9ced4
 
 ## no-performance
 group#known 0,0 338x178
   rect#plate 0,0 338x178 fill #ffd200
   group#main-line 0,0 338x178
-    group#main-fit 114.5,44.4 109x102
-      text#value 51,81.6 0x0 "—" numbers 102 w800 right/baseline #000000
-      text#unit 55,81.6 0x0 " PP" numbers 36 w800 left/baseline #000000
+    group#main-fit 114.25,43.6 109.5x103
+      text#value 51.5,82.4 0x0 "—" numbers 103 w800 right/baseline #000000
+      text#unit 55.5,82.4 0x0 " PP" numbers 36 w800 left/baseline #000000

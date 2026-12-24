@@ -34,9 +34,8 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 89.66,133.8 149.68x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w700 left/baseline #1d1b18
-        text#second-value 81.68,27.2 0x0 "520x" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 113.5,133.8 102x34
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
 
 ## low-health
 group#known 0,0 335x182
@@ -74,9 +73,8 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 89.66,133.8 149.68x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w700 left/baseline #1d1b18
-        text#second-value 81.68,27.2 0x0 "520x" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 113.5,133.8 102x34
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
 
 ## after-break
 group#known 0,0 335x182
@@ -114,9 +112,8 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 89.66,133.8 149.68x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w700 left/baseline #1d1b18
-        text#second-value 81.68,27.2 0x0 "520x" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 113.5,133.8 102x34
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
 
 ## kiai-beat
 group#known 0,0 335x182
@@ -154,9 +151,8 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 89.66,133.8 149.68x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w700 left/baseline #1d1b18
-        text#second-value 81.68,27.2 0x0 "520x" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 113.5,133.8 102x34
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
 
 ## no-api
 group#known 0,0 335x182
@@ -194,9 +190,8 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 89.66,133.8 149.68x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w700 left/baseline #1d1b18
-        text#second-value 81.68,27.2 0x0 "520x" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 113.5,133.8 102x34
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
 
 ## no-performance
 group#known 0,0 335x182
@@ -234,6 +229,5 @@ group#known 0,0 335x182
       rect#stub-hole 303.07,122 7x4 fill #2f5bea
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
-      group#second-fit 89.66,133.8 149.68x34
-        text#second-label 0,27.2 0x0 "BEST" body 28 w700 left/baseline #1d1b18
-        text#second-value 81.68,27.2 0x0 "520x" numbers 34 w900 left/baseline #1d1b18
+      group#second-fit 113.5,133.8 102x34
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18

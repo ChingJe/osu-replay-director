@@ -1,7 +1,7 @@
 import type { StyleNode } from '../../../types.ts';
 import { inkMuted, setLabel, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
-import type { VerticalCounter } from './drawing.ts';
+import type { Figures, VerticalCounter } from './drawing.ts';
 import { onBaseline } from './geometry.ts';
 
 /**
@@ -15,12 +15,20 @@ const digitsOf = (digits: Digits = 'start'): Partial<StyleNode> => ({
   ...(digits === 'close' ? {} : { tabular: true }),
 });
 
+/** How much larger a number is drawn when no second number goes with it. */
+const ALONE_GROWTH = 1.2;
+/** Half the height of a figure, of its size: what a larger number is set lower by to stay centred. */
+const HALF_FIGURE = 0.35;
+
+export const aloneSize = ({ size, fits }: Figures): number =>
+  Math.min(Math.round(size * ALONE_GROWTH), fits);
+
 export function counterNumber(
   tokens: SetTokens,
   counter: VerticalCounter,
-  at: {
-    readonly y: number | string;
-    readonly size: number;
+  at: Figures & {
+    /** The baseline over a second number, and that of a number of the same size alone. */
+    readonly y: readonly [withSecond: number, alone: number];
     readonly unitSize: number;
     readonly ink?: string;
     readonly unitInk?: string;
@@ -28,13 +36,16 @@ export function counterNumber(
   },
 ): { readonly value: StyleNode; readonly unit: StyleNode } {
   const { flash } = counter;
+  const alone = aloneSize(at);
+  const [over, under] = at.y;
+  const y = `${counter.second} ? ${over} : ${under + Math.round((alone - at.size) * HALF_FIGURE)}`;
   return {
     value: onBaseline({
       ...setText(tokens, {
         id: 'value',
         text: counter.value,
-        y: at.y,
-        size: at.size,
+        y,
+        size: `${counter.second} ? ${at.size} : ${alone}`,
         weight: tokens.primaryWeight,
         ...(at.ink === undefined ? {} : { colour: at.ink, shadow: false }),
         ...digitsOf(at.digits),
@@ -47,7 +58,7 @@ export function counterNumber(
       setText(tokens, {
         id: 'unit',
         text: counter.unit,
-        y: at.y,
+        y,
         size: at.unitSize,
         weight: tokens.numberWeight,
         colour: at.unitInk ?? inkMuted(tokens),
@@ -77,6 +88,7 @@ export function counterSecond(
         y: at.y,
         size: at.labelSize,
         ...(at.labelInk === undefined ? {} : { colour: at.labelInk }),
+        visible: 'var(--labels)',
       }),
     ),
     value: onBaseline(

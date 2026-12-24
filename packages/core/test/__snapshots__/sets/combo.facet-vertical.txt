@@ -9,9 +9,8 @@ group#known 0,0 335x182
         text#value 144,76.8 0x0 "412" numbers 96 w600 right/baseline #f3efff
         text#unit 148,76.8 0x0 "x" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 94.9,139.8 145.2x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #a49dbb
-      text#second-value 77.2,27.2 0x0 "520x" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 116.5,139.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #d9cbff
 
 ## low-health
 group#known 0,0 335x182
@@ -24,9 +23,8 @@ group#known 0,0 335x182
         text#value 144,76.8 0x0 "412" numbers 96 w600 right/baseline #f3efff
         text#unit 148,76.8 0x0 "x" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 94.9,139.8 145.2x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #a49dbb
-      text#second-value 77.2,27.2 0x0 "520x" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 116.5,139.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #d9cbff
 
 ## after-break
 group#known 0,0 335x182
@@ -39,9 +37,8 @@ group#known 0,0 335x182
         text#value 48,76.8 0x0 "0" numbers 96 w600 right/baseline #f3efff
         text#unit 52,76.8 0x0 "x" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 94.9,139.8 145.2x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #a49dbb
-      text#second-value 77.2,27.2 0x0 "520x" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 116.5,139.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #d9cbff
 
 ## kiai-beat
 group#known 0,0 335x182
@@ -54,9 +51,8 @@ group#known 0,0 335x182
         text#value 144,76.8 0x0 "412" numbers 96 w600 right/baseline #f3efff
         text#unit 148,76.8 0x0 "x" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 94.9,139.8 145.2x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #a49dbb
-      text#second-value 77.2,27.2 0x0 "520x" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 116.5,139.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #d9cbff
 
 ## no-api
 group#known 0,0 335x182
@@ -69,9 +65,8 @@ group#known 0,0 335x182
         text#value 144,76.8 0x0 "412" numbers 96 w600 right/baseline #f3efff
         text#unit 148,76.8 0x0 "x" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 94.9,139.8 145.2x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #a49dbb
-      text#second-value 77.2,27.2 0x0 "520x" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 116.5,139.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #d9cbff
 
 ## no-performance
 group#known 0,0 335x182
@@ -84,6 +79,5 @@ group#known 0,0 335x182
         text#value 144,76.8 0x0 "412" numbers 96 w600 right/baseline #f3efff
         text#unit 148,76.8 0x0 "x" numbers 36 w600 left/baseline #a49dbb
   group#second-line 0,0 335x182
-    group#second-fit 94.9,139.8 145.2x34
-      text#second-label 0,27.2 0x0 "BEST" body 28 w800 left/baseline #a49dbb
-      text#second-value 77.2,27.2 0x0 "520x" numbers 34 w600 left/baseline #d9cbff
+    group#second-fit 116.5,139.8 102x34
+      text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w600 left/baseline #d9cbff
