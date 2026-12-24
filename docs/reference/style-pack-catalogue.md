@@ -441,7 +441,7 @@ keyframes they start.
 | `theme.edited.muted` | `boolean` | - | True when `theme.muted` was picked for the clip (see `theme.edited.text`). Needs `formatVersion` 5. |
 | `theme.edited.judgement.miss` | `boolean` | - | True when `theme.judgement.miss` was picked for the clip (see `theme.edited.text`). Needs `formatVersion` 5. |
 | `theme.plate` | `text` | - | How the theme draws plates: `solid`, `outline` or `none`. |
-| `theme.shadow` | `number` | - | Strength of the shadow under free text, 0 to 1. |
+| `theme.shadow` | `number` | - | Strength, 0 to 1, for a shadow a style draws itself, as the built-in plain styles do. No row of the Theme section sets it, and a shadow set in `Text shadow` replaces what a style draws from it. |
 | `theme.letterSpacing` | `number` | em | Extra space between the letters of labels. |
 | `theme.uppercase` | `boolean` | - | True when labels are in capitals. |
 | `theme.card.plate` | `text` | - | How the theme draws the plates of cards: `solid`, `outline` or `none`. |

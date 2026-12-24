@@ -1320,7 +1320,7 @@
         },
         "onChip": {
           "$ref": "#/$defs/bool",
-          "description": "The text stands on something the style colours itself (a chip, a badge, a plate drawn as a shape), so the text outline a user sets is not put round it; its own outline is kept. A text with a plate of its own that can be seen needs no onChip. Needs formatVersion 5."
+          "description": "The text stands on something the style colours itself (a chip, a badge, a plate drawn as a shape), so the text outline a user sets is not put round it (its own outline is kept), and a Text shadow the user sets leaves it without one. A text with a plate of its own that can be seen needs no onChip. Needs formatVersion 5."
         },
         "shadowIsPrint": {
           "$ref": "#/$defs/bool",
