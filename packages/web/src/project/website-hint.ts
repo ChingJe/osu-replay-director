@@ -80,7 +80,7 @@ function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** `20 Dec 2026`, in this computer's zone. */
+/** `20 Dec 2026, 14:05`, in this computer's zone. */
 export function websiteTime(ms: number): string {
   const date = new Date(ms);
   const two = (part: number) => String(part).padStart(2, '0');
