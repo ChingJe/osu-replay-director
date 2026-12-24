@@ -944,7 +944,7 @@ describe('the settings screen', () => {
     ]);
     expect(await page.textContent('.settings__page')).not.toContain('localhost');
 
-    // The card, the leaderboard and the circles beside it are drawn.
+    // The card and the leaderboard are drawn, and the dialog of a score link is laid out.
     await page.waitForFunction(() => {
       const drawn = (selector: string, points: [number, number][]): boolean => {
         const canvas = document.querySelector<HTMLCanvasElement>(selector);
@@ -960,13 +960,14 @@ describe('the settings screen', () => {
       };
       return (
         drawn('[data-api-adds="cards"] canvas', [
-          [0.13, 0.31],
-          [0.5, 0.7],
+          [0.2, 0.3],
+          [0.5, 0.6],
         ]) &&
         drawn('[data-api-adds="leaderboard"] canvas', [
           [0.4, 0.1],
-          [0.83, 0.27],
-        ])
+          [0.6, 0.6],
+        ]) &&
+        document.querySelector('[data-api-adds="score-link"] .score-link__card') !== null
       );
     });
 
@@ -1003,7 +1004,7 @@ describe('the settings screen', () => {
       if (size === 'wide') expect(animation.x).toBeGreaterThanOrEqual(text.x + text.width);
       else expect(animation.y).toBeGreaterThanOrEqual(text.y + text.height);
       const cut = await page.$$eval(
-        '.settings__content, .setting-wizard, .setting-wizard *, .api-adds, .api-adds__link',
+        '.settings__content, .setting-wizard, .setting-wizard *, .api-adds, .api-adds__window',
         (elements) =>
           elements
             .filter((element) => element instanceof HTMLElement)

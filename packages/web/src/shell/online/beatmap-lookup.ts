@@ -12,7 +12,8 @@ import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { icon } from '../../ui/icons.ts';
 import type { ApiAccess } from './api-access.ts';
-import { statusText, websiteLink } from '../detail/leaderboard-tab.ts';
+import { statusText } from '../../ui/score-parts.ts';
+import { websiteLink } from '../detail/leaderboard-tab.ts';
 import { describeError } from '../../messages.ts';
 
 type LookupState =

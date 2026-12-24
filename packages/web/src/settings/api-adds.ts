@@ -1,20 +1,29 @@
-import { CLASSIC_THEME, SAMPLE_SCENE_DATA, defaultOptions } from '@ord/core';
-import type { FrameScope, ImageRef, LeaderboardRow, OptionValues, Value } from '@ord/core';
+import { CLASSIC_THEME, defaultOptions } from '@ord/core';
+import type { FrameScope, LeaderboardRow, Value } from '@ord/core';
 import { el } from '../dom.ts';
-import { samplePictures } from '../ui/sample-avatar.ts';
+import { API_SAMPLE, sampleScoreLink } from '../ui/api-sample.ts';
+import { sampleCard } from '../ui/api-sample-card.ts';
+import {
+  SCORE_LINK_PLACEHOLDER,
+  downloadLabel,
+  lookUpButton,
+  scoreLinkCard,
+  scoreLinkField,
+} from '../ui/score-link-parts.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { currentStyles, packSourceOf } from '../render/pack/installed-packs.ts';
 import { leaderboardRowItems, leaderboardRowMods } from '../render/pack/leaderboard-items.ts';
 import { stillPack } from '../render/pack/still-pack.ts';
-import type { StillPictures, StillRequest } from '../render/pack/still-pack.ts';
+import type { StillRequest } from '../render/pack/still-pack.ts';
 
-const PLAYER_STYLE = 'builtin:playerInfo.classic';
 const BOARD_STYLE = 'builtin:leaderboard.classic';
 
-/** The pixels of a picture, more than twice what it is shown at, and the styles in it. */
+/** The pixels of the leaderboard's picture, more than twice what it is shown at. */
 const PICTURE = { width: 640, height: 360 } as const;
-const PLAYER = { x: 32, y: 16, width: 800, height: 192 } as const;
-const BOARD = { x: 14, y: 5, width: 454, height: 350 } as const;
+const BOARD = { width: 454, height: 350 } as const;
+/** The part of the dialog that is shown, px of the dialog. */
+const WINDOW = { width: 520, height: 292.5 } as const;
+const SVG = 'http://www.w3.org/2000/svg';
 
 const OTHERS: readonly (readonly [name: string, pp: number, accuracy: number, mods: string])[] = [
   ['Maya R.', 642.1, 0.9962, 'HDDT'],
@@ -24,7 +33,7 @@ const OTHERS: readonly (readonly [name: string, pp: number, accuracy: number, mo
 ];
 
 function sampleBoardRows(): LeaderboardRow[] {
-  const { play, player } = SAMPLE_SCENE_DATA;
+  const { play, player } = API_SAMPLE;
   const own = {
     username: player.name,
     pp: play.pp,
@@ -53,133 +62,85 @@ function sampleBoardRows(): LeaderboardRow[] {
     }));
 }
 
-type Values = Readonly<Record<string, Value>>;
-
-function requestOf(
-  styleId: string,
-  size: StillRequest['size'],
-  values: Values,
-  options: OptionValues = {},
-  pictures: StillPictures = { identity: 'none', of: () => null },
-): StillRequest | null {
-  const style = currentStyles().get(styleId);
-  const pack = packSourceOf(styleId);
+export function boardRequest(): StillRequest | null {
+  const style = currentStyles().get(BOARD_STYLE);
+  const pack = packSourceOf(BOARD_STYLE);
   if (style === undefined || pack === undefined) return null;
+  const rows = sampleBoardRows();
+  const values: Readonly<Record<string, Value>> = {
+    'leaderboard.rows': leaderboardRowItems(rows, null, API_SAMPLE.play.client),
+    'leaderboard.rowMods': leaderboardRowMods(rows, null),
+    'leaderboard.liveRank': rows.find((row) => row.live)?.rank ?? null,
+    'leaderboard.order': 'pp',
+    'leaderboard.filter': '',
+  };
   return {
     pack,
-    options: { ...defaultOptions(style.options), ...options },
+    options: { ...defaultOptions(style.options), listMode: 'top', rows: rows.length },
     theme: CLASSIC_THEME,
-    pictures,
+    pictures: { identity: 'none', of: () => null },
     fill: (scope: FrameScope) => {
       scope.values = new Map(Object.entries(values));
       scope.time = 0;
       scope.play = null;
     },
     inputs: values,
-    size: { width: size.width, height: size.height },
+    size: BOARD,
   };
 }
 
-export function boardRequest(): StillRequest | null {
-  const rows = sampleBoardRows();
-  return requestOf(
-    BOARD_STYLE,
-    BOARD,
-    {
-      'leaderboard.rows': leaderboardRowItems(rows, null, SAMPLE_SCENE_DATA.play.client),
-      'leaderboard.rowMods': leaderboardRowMods(rows, null),
-      'leaderboard.liveRank': rows.find((row) => row.live)?.rank ?? null,
-      'leaderboard.order': 'pp',
-      'leaderboard.filter': '',
-    },
-    { listMode: 'top', rows: rows.length },
-  );
-}
-
-export function playerRequest(): StillRequest | null {
-  const { name, online } = SAMPLE_SCENE_DATA.player;
-  const avatar: ImageRef = { kind: 'image', source: 'avatar', id: 'sample' };
-  return requestOf(
-    PLAYER_STYLE,
-    PLAYER,
-    {
-      // The style draws nothing until the length of the play is known.
-      'progress.total': SAMPLE_SCENE_DATA.beatmap.lengthMs,
-      'player.name': name,
-      'player.avatar': avatar,
-      'player.country': online?.countryCode ?? null,
-      'player.globalRank': online?.globalRank ?? null,
-    },
-    {},
-    samplePictures(),
-  );
-}
-
-function drawBestScores(context: CanvasRenderingContext2D): void {
-  context.textBaseline = 'middle';
-  for (const [i, score] of (SAMPLE_SCENE_DATA.online?.topPlays ?? []).slice(0, 2).entries()) {
-    const y = 224 + i * 62;
-    context.fillStyle = '#1b2029';
-    context.fillRect(32, y, 576, 54);
-    context.font = '600 30px Inter, sans-serif';
-    context.fillStyle = '#f3f5f9';
-    context.textAlign = 'left';
-    context.fillText(score.beatmap?.title ?? '', 48, y + 28);
-    context.fillStyle = '#7cc4ff';
-    context.textAlign = 'right';
-    context.fillText(`${Math.round(score.pp ?? 0)}pp`, 592, y + 28);
-  }
-}
-
-function drawCircles(context: CanvasRenderingContext2D): void {
-  context.lineWidth = 5;
-  context.strokeStyle = '#f0f0f0';
-  for (const [x, y, colour] of [
-    [532, 96, '#4aa3df'],
-    [588, 176, '#4aa3df'],
-    [530, 262, '#c9611e'],
-  ] as const) {
-    context.fillStyle = colour;
-    context.beginPath();
-    context.arc(x, y, 32, 0, Math.PI * 2);
-    context.fill();
-    context.stroke();
-  }
-}
-
-function stylePicture(
-  request: StillRequest | null,
-  at: { readonly x: number; readonly y: number },
-  drawRest: (context: CanvasRenderingContext2D) => void,
-): HTMLElement {
+function boardPicture(): HTMLElement {
   const canvas = el('canvas', {
     attrs: { width: String(PICTURE.width), height: String(PICTURE.height) },
   });
   const context = canvas.getContext('2d');
+  const request = boardRequest();
   if (context === null || request === null) return canvas;
   stillPack()
     .picture(request, () => canvas.isConnected)
     .then((picture) => {
       if (picture === null) return;
-      drawRest(context);
-      context.drawImage(picture, at.x, at.y);
+      const { width, height } = BOARD;
+      context.drawImage(picture, (PICTURE.width - width) / 2, (PICTURE.height - height) / 2);
     })
     .catch((error: unknown) => console.warn('A picture of the settings was not drawn.', error));
   return canvas;
 }
 
-function linkPicture(): HTMLElement {
-  const { player, beatmap } = SAMPLE_SCENE_DATA;
-  return el('div', { class: 'api-adds__link' }, [
-    el('span', { class: 'api-adds__field mono', text: 'osu.ppy.sh/scores/…' }),
-    el('span', { class: 'api-adds__score', text: `${player.name} · ${beatmap.title}` }),
-    el('span', { class: 'api-adds__button', text: 'Download replay' }),
+/** The `Paste score link…` dialog with a score looked up, without its title and its explanation. */
+export function scoreLinkWindow(): HTMLElement {
+  const link = el('input', { attrs: { type: 'text', value: SCORE_LINK_PLACEHOLDER } });
+  return el('div', { class: 'api-adds__window' }, [
+    el('div', { class: 'dialog__body' }, [
+      scoreLinkField(link, lookUpButton()),
+      scoreLinkCard(sampleScoreLink()),
+    ]),
+    el('div', { class: 'dialog__foot' }, [
+      el('button', { class: 'btn', text: 'Close', attrs: { type: 'button' } }),
+      el('button', { class: 'btn btn--primary', attrs: { type: 'button' } }, downloadLabel()),
+    ]),
   ]);
 }
 
+/** `content`, laid out in a box of `WINDOW` and drawn as large as the frame it is in. */
+function scaled(content: HTMLElement): Element {
+  const { width, height } = WINDOW;
+  const drawing = document.createElementNS(SVG, 'svg');
+  drawing.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  const box = document.createElementNS(SVG, 'foreignObject');
+  box.setAttribute('width', String(width));
+  box.setAttribute('height', String(height));
+  box.append(content);
+  drawing.append(box);
+  return drawing;
+}
+
 // Text drawn before the fonts are loaded would be kept in a fallback font.
-function figure(name: string, caption: string, picture: () => HTMLElement): HTMLElement {
-  const frame = el('div', { class: 'api-adds__picture', attrs: { 'aria-hidden': 'true' } });
+function figure(name: string, caption: string, picture: () => Element): HTMLElement {
+  const frame = el('div', {
+    class: 'api-adds__picture',
+    attrs: { 'aria-hidden': 'true', inert: '' },
+  });
   void loadHudFont()
     .catch((error: unknown) => console.warn('The fonts of the pictures did not load.', error))
     .then(() => frame.append(picture()));
@@ -191,12 +152,8 @@ function figure(name: string, caption: string, picture: () => HTMLElement): HTML
 
 export function apiAdds(): HTMLElement {
   return el('div', { class: 'api-adds' }, [
-    figure('cards', 'Avatars, country, ranks and best scores on the cards', () =>
-      stylePicture(playerRequest(), PLAYER, drawBestScores),
-    ),
-    figure('leaderboard', 'Leaderboards beside the gameplay', () =>
-      stylePicture(boardRequest(), BOARD, drawCircles),
-    ),
-    figure('score-link', 'Replays from a score link', linkPicture),
+    figure('cards', 'Avatars, ranks and play history on the cards', () => sampleCard(true)),
+    figure('leaderboard', 'The osu! website’s leaderboard', boardPicture),
+    figure('score-link', 'Replays from a score link', () => scaled(scoreLinkWindow())),
   ]);
 }

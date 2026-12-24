@@ -1,18 +1,14 @@
 /**
  * Small pieces the library screen draws in several places: star rating badges, the coloured
- * dots of a set's difficulties, grades, mods, accuracy and dates. Values that are not known yet
+ * dots of a set's difficulties and the tag of a failed play. Values that are not known yet
  * (a star rating still being computed, a pp value) show as "—".
  */
 
-import { formatAccuracy, formatStars, gradeLetter, starColor, starTextColor } from '@ord/core';
-import type { AppliedMod, ReplayGrade, RulesClient } from '@ord/core';
+import { formatStars, starColor, starTextColor } from '@ord/core';
 import { el } from '../../dom.ts';
 import type { IndexedDifficulty, IndexedReplay } from '../../library/library-index.ts';
 import { icon } from '../../ui/icons.ts';
-import { shownMods } from '../../library/replay-model.ts';
-
-/** Shown for a value that is not known. */
-export const UNKNOWN = '—';
+import { UNKNOWN } from '../../ui/score-parts.ts';
 
 /** At and above this rating the badge's colour is dark enough to need a light outline. */
 const DARK_STARS = 6.7;
@@ -67,15 +63,6 @@ export function difficultyDots(
   return dots;
 }
 
-/** A grade badge (`SS`, silver for XH/SH with HD or FL; `F` for a failed play). */
-export function gradeBadge(grade: ReplayGrade, large = false): HTMLElement {
-  return el('span', {
-    class: `grade g-${grade}${large ? ' grade--lg' : ''}`,
-    text: gradeLetter(grade),
-    attrs: { 'data-grade': grade },
-  });
-}
-
 /**
  * What the tag of a failed play says: "FAILED 63%" for a play that ended early (the share of the
  * objects it got to, when known), "FAILED (went on)" for one that failed and played to the end, as
@@ -107,25 +94,6 @@ export function failedTag(replay: IndexedReplay): HTMLElement | null {
     text: content.text,
     attrs: { 'data-tip': content.tip },
   });
-}
-
-/** The mods of a play as badges (`NM` for none; Classic left out). */
-export function modBadges(mods: readonly AppliedMod[]): HTMLElement {
-  return el(
-    'span',
-    { class: 'mods' },
-    shownMods(mods).map((acronym) => el('span', { class: `mod mod--${acronym}`, text: acronym })),
-  );
-}
-
-/** `98.76%`: two decimals, written as the game of `client` shows it (see `formatAccuracy` in core). */
-export function formatAccuracyPercent(accuracy: number, client: RulesClient): string {
-  return `${formatAccuracy(accuracy, client)}%`;
-}
-
-/** `312.4` pp, or "—". */
-export function formatPp(pp: number | null): string {
-  return pp === null ? UNKNOWN : (Math.round(pp * 10) / 10).toFixed(1);
 }
 
 /** The replay count of a set or difficulty: `▶ 4`; nothing for none. */

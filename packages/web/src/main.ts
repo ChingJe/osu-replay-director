@@ -13,6 +13,7 @@ import './ui/backdrop.css';
 import './ui/volume-overlay.css';
 import './ui/auto-mods-picker.css';
 import './ui/hint-line.css';
+import './ui/api-sample-card.css';
 // The screens' styles, in this order: later rules win over earlier ones of the same weight.
 import './shell/app.css';
 import './shell/screen/library.css';
