@@ -142,6 +142,8 @@ export interface LibraryLocationOptions extends EntryOptions {
   onProgress(progress: MoveProgress): void;
   /** Stops the background work that reads the library's files; resolves to what resumes it. */
   pauseBackground?(): Promise<() => void>;
+  /** Resolves once what writes into the library apart from `library` has ended. */
+  writesEnded?(): Promise<unknown>;
   /** Whether files are being imported into the library: it neither moves nor switches meanwhile (IMPORT_RUNNING). */
   importRunning?: () => boolean;
   exportsUnfinished?: () => boolean;
@@ -519,6 +521,7 @@ export class LibraryLocationService {
     try {
       return await this.#options.library.exclusively(async () => {
         await this.#cleaning;
+        await this.#options.writesEnded?.();
         // The star ratings and pp computed in the background read the library's files, which
         // come and go during a move: that waits until the move has ended.
         const resume = await this.#options.pauseBackground?.();

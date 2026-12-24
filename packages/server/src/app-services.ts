@@ -368,6 +368,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     },
     onProgress: (progress) => emit('library.moveProgress', progress),
     pauseBackground: () => performance.pause(),
+    writesEnded: () => websitePictures.idle(),
   });
 
   // One cache: what "Clear the API cache" deletes is what the client reads.
@@ -402,7 +403,13 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
   const websitePictures = new WebsitePictures({
     folder: () => dataPaths(libraryLocation.path).websitePictures,
     pictures,
-    refuseWrites: () => libraryLocation.refuseWrites(['websitePictures']),
+    refuseWrites: async () => {
+      // A move copies what is there when it begins: what came later would be left behind.
+      if (libraryLocation.moving) {
+        throw new OrdError('LIBRARY_MOVING', 'The library is being moved; try again afterwards.');
+      }
+      await libraryLocation.refuseWrites(['websitePictures']);
+    },
   });
   // The user's own ffmpeg (never shipped with the app), for exports with hardware encoders.
   const ffmpeg = createFfmpegService({ settingsFile: settingsFile('ffmpeg') });

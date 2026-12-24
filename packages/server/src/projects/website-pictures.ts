@@ -44,6 +44,11 @@ export class WebsitePictures {
     });
   }
 
+  /** Resolves once the copying and cleaning asked for until now have ended. */
+  idle(): Promise<unknown> {
+    return this.#last;
+  }
+
   #inTurn<T>(work: () => Promise<T>): Promise<T> {
     const done = this.#last.then(work);
     this.#last = done.catch(() => {});
@@ -51,6 +56,8 @@ export class WebsitePictures {
   }
 
   async #copy(url: string): Promise<string | null> {
+    // Again for each picture: a move of the library may have begun since the last one.
+    await this.#options.refuseWrites?.();
     const picture = await this.#options.pictures.keptBytes(url);
     if (picture === null) return null;
     // Asked for each picture: the library may be moved while others are copied.

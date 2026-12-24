@@ -216,7 +216,11 @@ describe('the kept pictures when the app starts', () => {
   const UNUSED = '3'.repeat(64);
   const RECENT = '4'.repeat(64);
 
-  async function app() {
+  async function app(
+    fetch: FakeWebsite['fetch'] = async () => {
+      throw new Error('No network in tests.');
+    },
+  ) {
     const builtinSkins = path.join(root, 'builtin');
     await mkdir(builtinSkins, { recursive: true });
     const warnings: string[] = [];
@@ -233,9 +237,7 @@ describe('the kept pictures when the app starts', () => {
       // A link of the library is taken as for this app alone.
       askLinks: async () => true,
       defaultVideoFolder: path.join(root, 'Videos'),
-      fetch: async () => {
-        throw new Error('No network in tests.');
-      },
+      fetch,
       emit: () => {},
       log: { info: () => {}, note: () => {}, warn: (m) => warnings.push(m), error: () => {} },
     });
@@ -302,6 +304,41 @@ describe('the kept pictures when the app starts', () => {
     const moved = path.join(root, 'moved');
     await services.libraryLocation.move(moved);
     expect(await served()).toMatchObject({ ok: true });
+    await services.close();
+  });
+
+  it('are waited for by a move while they are copied, and no other is copied then', async () => {
+    const website = new FakeWebsite();
+    const second = solidPng(4, 4, [40, 200, 40, 255]);
+    const address = 'https://a.ppy.sh/14?1700000000.png';
+    website.on(`GET ${ADDRESS}`, { bytes: PICTURE, headers: {} });
+    website.on(`GET ${address}`, { bytes: second, headers: {} });
+    const { services } = await app(website.fetch);
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const { keptBytes } = PictureStore.prototype;
+    const reading = vi
+      .spyOn(PictureStore.prototype, 'keptBytes')
+      .mockImplementationOnce(async function (this: PictureStore, url: string) {
+        await held;
+        return keptBytes.call(this, url);
+      });
+    const keeping = services.websitePictures.keep([ADDRESS, address]);
+    const refused = expect(keeping).rejects.toMatchObject({ code: 'LIBRARY_MOVING' });
+    await until(() => reading.mock.calls.length === 1);
+
+    const moved = path.join(root, 'moved');
+    const moving = services.libraryLocation.move(moved);
+    expect(await settlesWithin(moving, 300)).toBe(false);
+    await expect(services.websitePictures.keep([ADDRESS])).rejects.toMatchObject({
+      code: 'LIBRARY_MOVING',
+      message: 'The library is being moved; try again afterwards.',
+    });
+    release();
+    await refused;
+    await moving;
+    expect(await readdir(dataPaths(moved).websitePictures)).toEqual([`${SHA256}.png`]);
+    reading.mockRestore();
     await services.close();
   });
 
