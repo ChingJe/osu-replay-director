@@ -367,8 +367,11 @@ describe('a style made for vertical videos', () => {
   it('has tiles of vertical cards that show the whole card', async () => {
     await reopenAs('vertical');
     await applyRow('builtin:arc-vertical');
-    const cards = cardClipsOf((await savedProject(page)).project.timeline);
-    expect(cards.length).toBeGreaterThan(1);
+    // The player card has no vertical style.
+    const cards = cardClipsOf((await savedProject(page)).project.timeline).filter(
+      (card) => card.scene !== 'playerCard',
+    );
+    expect(cards.map((card) => card.scene).sort()).toEqual(['beatmapCard', 'results']);
     for (const card of cards) {
       await selectClip(page, card.id);
       await setStylesOpen(page, true);
