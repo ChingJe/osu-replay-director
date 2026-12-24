@@ -58,7 +58,7 @@ import { layoutPresetAssets, refreshAssets } from '../../assets/asset-catalogue.
 import { deleteLayoutPreset } from './layout-delete.ts';
 import { onStartLayoutPresetChanged } from '../../prefs/prefs-store.ts';
 import { layoutPresetFallbacks } from '../../project/project.ts';
-import { LaterEdit } from '../../project/later-edit.ts';
+import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import { misfitOf } from '../../project/look-fit.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { absentSkin, skinsToName } from '../../skin/absent-skins.ts';
@@ -286,18 +286,15 @@ export class LayoutsTab {
   private applyBuiltin(id: string, name: string, chosen = true): void {
     const preset = builtinLayoutPresetById(id);
     if (preset === undefined) return;
-    const put = (): void => {
-      // The tracks, the scenes and the theme, as a saved layout preset's parts are applied (the
-      // background clips under the cards start as the preset's card templates say).
-      const applied = this.applying.put(preset, id, `Apply ${name}`);
-      if (applied === null) return;
-      if (chosen) this.applying.remember(id, name, preset);
-      // Clips in styles this version does not draw yet are said so, not hidden.
-      const fallbacks = layoutPresetFallbacks(id);
-      const later = ` · ${fallbacks} element${fallbacks === 1 ? '' : 's'} in a style that comes later, shown in the default style for now`;
-      this.applying.tellWhole(name, applied, fallbacks === 0 ? '' : later);
-    };
-    put();
+    // The tracks, the scenes and the theme, as a saved layout preset's parts are applied (the
+    // background clips under the cards start as the preset's card templates say).
+    const applied = this.applying.put(preset, id, `Apply ${name}`);
+    if (applied === null) return;
+    if (chosen) this.applying.remember(id, name, preset);
+    // Clips in styles this version does not draw yet are said so, not hidden.
+    const fallbacks = layoutPresetFallbacks(id);
+    const later = ` · ${fallbacks} element${fallbacks === 1 ? '' : 's'} in a style that comes later, shown in the default style for now`;
+    this.applying.tellWhole(name, applied, fallbacks === 0 ? '' : later);
   }
 
   /** The dialog that applies some of the parts of `stored` to the project. */
@@ -308,7 +305,7 @@ export class LayoutsTab {
       const chosen = layoutPresetWithParts(layoutPreset, parts);
       const work = new LaterEdit(this.config.state);
       void this.readSkins().then(async () => {
-        if (!(await this.applying.whenReady(work, name))) return;
+        if (!(await mayApply(work, name, this.config.toast))) return;
         // Every part: the project is then made with it; some: it keeps the one it had.
         // The theme of a version 1 file is no part to choose: the parts the user can tick are these.
         const whole =
@@ -337,7 +334,7 @@ export class LayoutsTab {
     const { layoutPreset } = stored;
     const { name } = layoutPreset.manifest;
     const done = imported === null ? undefined : 'imported';
-    if (!(await this.applying.whenReady(work, name, done))) return;
+    if (!(await mayApply(work, name, this.config.toast, done))) return;
     const id = layoutPresetKey(stored.id);
     const applied = this.applying.put(layoutPreset, id, `Apply ${name}`);
     if (applied === null) return;
@@ -583,7 +580,7 @@ export class LayoutsTab {
       await this.config.layoutPresets.refresh();
       if (stored === null) {
         const { name } = layoutPreset.manifest;
-        if (!(await this.applying.whenReady(work, name))) return;
+        if (!(await mayApply(work, name, this.config.toast))) return;
         const applied = this.applying.put(layoutPreset, null, `Apply parts of ${name}`);
         if (applied !== null) this.applying.tellParts(name, choice.parts.length, applied);
         return;

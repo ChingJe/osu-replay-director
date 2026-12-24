@@ -55,19 +55,8 @@ export interface ResolvedTrackEntry {
   theme: Readonly<ComponentTheme>;
 }
 
-/** Where a look's tracks have what `ResolvedTrackEntry` does not say. */
-interface TracksPlacing {
-  readonly anchor: LayoutPresetElementClip['anchor'];
-  readonly playfield: Readonly<ClipTransform>;
-}
-
-const RESTING: TracksPlacing = { anchor: 'auto', playfield: restingTransform() };
-
 /** The clip an entry makes: over the whole play, reading the replay in step with the playfield. */
-function resolvedClip(
-  entry: Readonly<ResolvedTrackEntry>,
-  anchor: TracksPlacing['anchor'] = 'auto',
-): LayoutPresetElementClip {
+function resolvedClip(entry: Readonly<ResolvedTrackEntry>): LayoutPresetElementClip {
   const transform = restingTransform(entry.rect);
   if (entry.scale !== undefined) transform.scale.value = entry.scale;
   return {
@@ -78,7 +67,7 @@ function resolvedClip(
     styleId: entry.styleId,
     options: copyData(entry.options),
     theme: copyData(entry.theme),
-    anchor,
+    anchor: 'auto',
     replay: REPLAY_ELEMENT_TYPES.includes(entry.type) ? { offset: 0 } : null,
     media: { inPoint: 0, speed: 1 },
     transform,
@@ -129,21 +118,17 @@ export function builtinTracks(
  */
 export function lookTracks(
   resolved: readonly ResolvedTrackEntry[],
-  { anchor, playfield }: TracksPlacing = RESTING,
+  playfield: Readonly<ClipTransform>,
 ): LayoutPresetTracks {
   return tracksOfClips(
-    resolved.map((entry) => ({
-      type: entry.type,
-      id: entry.id,
-      clip: resolvedClip(entry, anchor),
-    })),
+    resolved.map((entry) => ({ type: entry.type, id: entry.id, clip: resolvedClip(entry) })),
     playfield,
   );
 }
 
 function tracksOfClips(
   entries: readonly { type: ElementClipType; id: string; clip: LayoutPresetElementClip }[],
-  playfield: Readonly<ClipTransform> = RESTING.playfield,
+  playfield: Readonly<ClipTransform>,
 ): LayoutPresetTracks {
   const tracks: { track: LayoutPresetVideoTrack; category: ElementCategory }[] = entries.map(
     ({ id, type, clip }) => {

@@ -7,10 +7,9 @@ import { lookKey } from './clip-look.ts';
 import { clipDuration, MEDIA_ELEMENT_TYPES } from './clips.ts';
 import { freeArea, reachesCovered } from './covered-sides.ts';
 import type { CoveredArea } from './covered-sides.ts';
-import type { Crop, EditTimeline, PlayfieldClip, Vec2 } from './edit-timeline.ts';
+import type { Crop, EditTimeline, PlayfieldClip, Vec2, VideoClip } from './edit-timeline.ts';
 import { cropAt, fixed } from './keyframes.ts';
 import { drawnPlayfieldBox } from './playfield-box.ts';
-import type { VideoClip } from './edit-timeline.ts';
 import { MIDDLE_PICTURE } from './vertical-frame.ts';
 
 /** What moving the elements to the edges comes to; clips are named by their ids. */

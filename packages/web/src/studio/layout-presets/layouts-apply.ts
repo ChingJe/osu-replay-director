@@ -10,8 +10,6 @@ import {
 import type { ToastKind } from '../../messages.ts';
 import { rememberAppliedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
-import { mayApply } from '../../project/later-edit.ts';
-import type { LaterEdit } from '../../project/later-edit.ts';
 import { misfitOf } from '../../project/look-fit.ts';
 import type { ShapedParts } from '../../project/look-fit.ts';
 import type { StudioProject } from '../../project/project.ts';
@@ -37,11 +35,6 @@ export class LayoutsApply {
 
   constructor(source: LayoutsApplySource) {
     this.source = source;
-  }
-
-  /** False when the project of `work` is not open any more; the user is told then. */
-  whenReady(work: LaterEdit, name: string, done?: 'imported'): Promise<boolean> {
-    return mayApply(work, name, this.source.toast, done);
   }
 
   /**

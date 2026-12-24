@@ -108,10 +108,7 @@ function tracksOfLayout(
   { playfield }: Pick<LayoutFile, 'playfield'>,
   entries: readonly ResolvedTrackEntry[],
 ): LayoutPresetTracks {
-  return lookTracks(entries, {
-    anchor: 'auto',
-    playfield: restingTransform(playfield === undefined ? null : { ...playfield }),
-  });
+  return lookTracks(entries, restingTransform(playfield === undefined ? null : { ...playfield }));
 }
 
 /** The layout preset a look folder describes (an ordinary one, with the parts the form holds). */
