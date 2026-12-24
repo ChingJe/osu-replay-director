@@ -65,7 +65,8 @@ function keepRow(ctx: PanelContext): HTMLElement {
       stateText: { on: '', off: '' },
       name: 'project-keepWebsite',
       checked: keeper.on || keeping,
-      disabled: keeping || (!keeper.on && (keeper.loading || nothing)),
+      // While it is at work it takes no new keeping, so the switch must not look as if it had.
+      disabled: keeping || (!keeper.on && (keeper.busy !== null || keeper.loading || nothing)),
       onChange: (on) => keeper.setKeep(on),
     }),
     'project:keepWebsite',

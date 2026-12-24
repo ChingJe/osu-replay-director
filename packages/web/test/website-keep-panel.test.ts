@@ -88,6 +88,8 @@ describe('Website data of the project panel', () => {
     const updating = panel({ on: true, busy: 'updating' });
     expect(updating.disabled(updating.update!)).toBe(true);
     expect(updating.disabled(updating.keep)).toBe(false);
+    const givenUp = panel({ busy: 'updating' });
+    expect(givenUp.disabled(givenUp.keep)).toBe(true);
     const keeping = panel({ busy: 'keeping' });
     expect(keeping.keep.getAttribute('aria-checked')).toBe('true');
     expect(keeping.disabled(keeping.keep)).toBe(true);
