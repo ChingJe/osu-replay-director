@@ -364,6 +364,42 @@ describe('a style made for vertical videos', () => {
     await page.waitForSelector(inUse(await comboStyle()));
   }, 300_000);
 
+  // The top of a beatmap card is clear, for the play under it.
+  const thirdsDrawn: Partial<Record<string, readonly number[]>> = {
+    beatmapCard: [1, 2],
+    results: [0, 1, 2],
+  };
+  /**
+   * What is wrong with the picture of each tile, '' for nothing: a third of its height that should
+   * be drawn and has no detail, or detail on its left or right edge, where a cut card would be.
+   */
+  const tileFaults = (found: Element[], thirds: readonly number[]): string[] =>
+    found.map((tile) => {
+      const canvas = tile.querySelector('canvas')!;
+      const { width, height } = canvas;
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
+      const stepsIn = (left: number, right: number, top: number, bottom: number) => {
+        let steps = 0;
+        for (let y = top; y < bottom; y++) {
+          for (let x = left; x < right; x++) {
+            const at = (y * width + x) * 4;
+            if ([0, 1, 2, 3].some((i) => Math.abs(data[at + i]! - data[at + 4 + i]!) > 24)) steps++;
+          }
+        }
+        return steps;
+      };
+      const faults = thirds
+        .filter((third) => {
+          const top = Math.floor((third * height) / 3);
+          return stepsIn(0, width - 1, top, Math.floor(((third + 1) * height) / 3)) < 20;
+        })
+        .map((third) => `nothing in third ${third + 1}`);
+      if (stepsIn(0, 2, 0, height) + stepsIn(width - 3, width - 1, 0, height) > 0) {
+        faults.push('cut at a side');
+      }
+      return faults.join(', ');
+    });
+
   it('has tiles of vertical cards that show the whole card', async () => {
     await reopenAs('vertical');
     await applyRow('builtin:arc-vertical');
@@ -388,6 +424,12 @@ describe('a style made for vertical videos', () => {
         expect(box, card.scene).toBeCloseTo(9 / 16, 1);
         expect(drawn, card.scene).toBeCloseTo(9 / 16, 1);
       }
+      await expect
+        .poll(() => tiles.evaluateAll(tileFaults, thirdsDrawn[card.scene]!), {
+          timeout: 30_000,
+          interval: 250,
+        })
+        .toEqual(Array(await tiles.count()).fill(''));
       await saveShot(page, `vertical-card-tiles-${card.scene}`);
     }
   }, 300_000);
