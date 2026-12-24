@@ -219,8 +219,8 @@ export class Inspector {
       state.committed.skipIntro,
       // What new projects start with, which the reset of Skin & gameplay goes back to.
       JSON.stringify(this.config.seed()),
-      // The website's data, which the lines of the sections are about.
-      this.config.website.version,
+      // The button of a line about the website's data is off while it is asked again.
+      this.config.website.retrying,
     ];
   }
 
@@ -250,8 +250,10 @@ export class Inspector {
       active.type !== 'range'
         ? active
         : null;
-    // A line held while a field was typed in is drawn once the field is left.
-    if (same(this.shown, shown) && !(this.lines.holding && typing === null)) {
+    // Not at every answer of the website: a panel drawn again loses the tip the pointer rests for.
+    // A line that changes while a field is typed in is drawn once the field is left.
+    const outdated = this.lines.outdated(this.config.website.version);
+    if (same(this.shown, shown) && !(outdated && typing === null)) {
       this.drawRowsAgain(typing);
       return;
     }
@@ -310,7 +312,7 @@ export class Inspector {
       websiteLine: (section, needs) => {
         const { website } = this.config;
         const slot = `${section} ${state.selected.clips.join()}`;
-        const hint = this.lines.take(slot, website.hint(section, needs), typing);
+        const hint = this.lines.take(slot, () => website.hint(section, needs()), typing);
         return hint === null ? null : websiteLine(section, hint, website);
       },
       videoNeeds: () => this.config.website.videoNeeds(state.timeline),
@@ -378,7 +380,7 @@ export class Inspector {
   private drawnFor: unknown = null;
 
   private draw(typing: boolean): void {
-    this.lines.holding = false;
+    this.lines.start(this.config.website.version);
     const { state } = this.config;
     const selected = state.selected;
     // Picks made for one selection are not given back when it is selected again later (a clip

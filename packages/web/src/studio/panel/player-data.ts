@@ -184,8 +184,7 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
   );
   const tip = ownValuesTip(clips.length > 1);
   const rows: HTMLElement[] = [heading(state, ctx, ids(shown), resets, anyTyped, tip)];
-  const line = ctx.websiteLine(
-    'player',
+  const line = ctx.websiteLine('player', () =>
     playerNeeds(
       styles,
       shown.map((entry) => entry.clip),

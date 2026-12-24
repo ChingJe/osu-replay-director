@@ -159,9 +159,6 @@
   background: transparent;
   outline: none;
 }
-.studio-border[hidden] {
-  display: none;
-}
 .studio-border--v {
   cursor: col-resize;
 }

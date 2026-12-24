@@ -261,10 +261,6 @@
   padding: 0 var(--space-4) var(--space-2);
 }
 
-.filter-chips[hidden] {
-  display: none;
-}
-
 .filter-chips .label {
   margin-right: 2px;
   font-size: var(--text-sm);
@@ -407,10 +403,6 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
-}
-
-.library-welcome[hidden] {
-  display: none;
 }
 
 /* With no osu! found and nothing imported, the welcome fills the beatmaps tab. */
@@ -591,10 +583,6 @@
   text-align: center;
 }
 
-.list-empty[hidden] {
-  display: none;
-}
-
 .list-empty b,
 .fempty b {
   color: var(--color-text);
@@ -711,10 +699,6 @@
   flex-direction: column;
   gap: var(--space-1-5);
   margin: var(--space-3) 0;
-}
-
-.move-progress[hidden] {
-  display: none;
 }
 
 /* A labelled folder path with its button (the library location dialog). */

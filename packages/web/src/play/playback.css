@@ -107,10 +107,6 @@ body[data-manual='open'] .playback {
   color: var(--color-text-2);
 }
 
-.playback-status[hidden] {
-  display: none;
-}
-
 .player-ctl {
   padding: var(--space-2) var(--space-4) var(--space-3);
   background: var(--color-bg);
@@ -221,9 +217,6 @@ body[data-manual='open'] .playback {
   color: var(--color-warning);
   font-size: var(--text-xs);
   white-space: nowrap;
-}
-.beatmap-skin-mark[hidden] {
-  display: none;
 }
 .beatmap-skin-mark .icon {
   flex: none;
@@ -339,10 +332,6 @@ body[data-manual='open'] .playback {
   height: 18px;
 }
 
-.timeline__marker[hidden] {
-  display: none;
-}
-
 /* The stem down to the track, and the head. */
 .timeline__marker::before {
   content: '';
@@ -444,15 +433,6 @@ body[data-manual='open'] .playback {
   color: var(--color-text);
   white-space: nowrap;
   pointer-events: none;
-}
-
-.timeline__tip[hidden] {
-  display: none;
-}
-
-/* The picker of Auto's mods the studio's Mods button opens. */
-.auto-mods [hidden] {
-  display: none;
 }
 
 /* The Mods button gives way like the Skin menu: its value is cut (the tip has it whole) and, on

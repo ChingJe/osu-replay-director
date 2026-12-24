@@ -124,6 +124,72 @@ describe('what a video draws of the website', () => {
     }
   });
 
+  const playerInfoSets = profileStyles.filter(
+    ({ type, options }) => type === 'playerInfo' && options.some(({ key }) => key === 'ranks'),
+  );
+
+  it.each([
+    ['ranks', ['globalRank', 'countryRank', 'country']],
+    ['country', ['country']],
+  ] as const)('leaves out what Player info’s option %s switches off', (option, fields) => {
+    expect(playerInfoSets.length).toBeGreaterThan(1);
+    for (const style of playerInfoSets) {
+      const clip = typedClip(style);
+      const shown = playerFieldsOf(currentStyles(), ownerOf(clip));
+      const hidden = fields.filter((field) => shown.includes(field));
+      // A vertical style has neither a country nor the option for one.
+      if (hidden.length === 0) continue;
+      for (const field of hidden) delete clip.player![field];
+      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+      clip.options = { [option]: false };
+      expect(playerNeeds(currentStyles(), [clip]).player).toBe(false);
+    }
+  });
+
+  it('takes an option for switched off only where the clip did it and its style has the option', () => {
+    const { root } = BUILTIN_PACKS.find((pack) => pack.manifest.type === 'playerInfo')!.manifest;
+    const params = [{ key: 'ranks', kind: 'boolean', label: 'Bold', default: false }];
+    const id = 'own:playerInfo.mine';
+    const own = { formatVersion: 5, name: 'Own', version: '1.0.0', author: 'Me', params, root };
+    const manifest = { ...own, id, type: 'playerInfo' } as unknown as StylePackManifest;
+    setInstalledPacks([{ sha256: 'c'.repeat(64), manifest, needs: [] }]);
+    const style = currentStyles().get(id)!;
+    expect(style.options).toMatchObject([{ key: 'ranks', default: false }]);
+    const clip = typedClip(style);
+    for (const [field, left] of [
+      ['globalRank', {}],
+      ['country', { country: false }],
+    ] as const) {
+      const { [field]: _, ...player } = clip.player!;
+      const one = { ...clip, player, options: left } as StyledClip;
+      expect(playerNeeds(currentStyles(), [one]).player).toBe(true);
+    }
+    setInstalledPacks([]);
+  });
+
+  it('counts what the fallback of a style that is gone draws, whatever its options were', () => {
+    for (const [type, off, field] of [
+      ['playerInfo', { ranks: false, country: false }, 'globalRank'],
+      ['playerCard', { facts: false }, 'accuracy'],
+    ] as const) {
+      const style = profileStyles.find((one) => one.type === type)!;
+      const clip = { ...typedClip(style), styleId: `gone:${type}.old`, options: off } as StyledClip;
+      delete clip.player![field];
+      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+    }
+  });
+
+  it('needs nothing of a Player info with its ranks, country and picture off', () => {
+    for (const style of playerInfoSets) {
+      const clip = typedClip(style);
+      delete clip.player;
+      clip.options = { ranks: false, country: false, avatar: false };
+      expect(playerNeeds(currentStyles(), [clip])).toMatchObject({ player: false, untyped: false });
+      clip.options = { ranks: false, country: false };
+      expect(playerNeeds(currentStyles(), [clip]).player).toBe(true);
+    }
+  });
+
   it('asks for no best scores of a results card that lists none', () => {
     const off = only('results', (clip) => {
       typeOver(clip);

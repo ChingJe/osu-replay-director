@@ -70,9 +70,6 @@
   background: var(--color-accent-soft);
   pointer-events: none;
 }
-.studio-dropbox[hidden] {
-  display: none;
-}
 
 /* A place held on a track for a file that is still being copied or converted. */
 .tl-pending {

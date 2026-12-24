@@ -644,7 +644,7 @@ export function clipBoardDataRows(
     off,
     line:
       off === null
-        ? line('board', boardNeeds(ranked.map((clip) => boardQueryOf(styles, owner(clip)))))
+        ? line('board', () => boardNeeds(ranked.map((clip) => boardQueryOf(styles, owner(clip)))))
         : null,
   });
 }

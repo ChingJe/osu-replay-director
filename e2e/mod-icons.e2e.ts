@@ -268,6 +268,7 @@ describe('mod icons of the clips and the cards', () => {
         'Draw each mod with the icon of this skin. A mod the skin has no icon for keeps its text badge. This is the clip’s own choice: changing the gameplay clip’s skin does not change it.',
       );
       expect(await page.textContent(`${SELECT} .select__btn`)).toContain('Text badges');
+      expect(await page.isVisible(NOTE)).toBe(false);
       // The Rows list of the Inspector reads none of a skin's mod icons either.
       await page.waitForSelector(ROWS_LIST);
       // The application's own screens read none of a skin's mod icons.
@@ -334,7 +335,8 @@ describe('mod icons of the clips and the cards', () => {
       await chooseModIcons(await skinIdOf(PLAIN_SKIN));
       // The skin's files are read: it has no icon, and the badges stay the text ones.
       await waitForModIcons(page, 'none');
-      await page.waitForSelector(`${NOTE}:not([hidden])`, { timeout: 30_000 });
+      await page.waitForSelector(NOTE, { state: 'visible', timeout: 30_000 });
+      expect(await page.isVisible(NOTE)).toBe(true);
       expect(await page.textContent(NOTE)).toBe('This skin has no mod icons');
       await clearSelection();
       await settle();
