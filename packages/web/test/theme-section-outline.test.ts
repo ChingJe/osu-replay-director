@@ -317,3 +317,24 @@ describe('emptying a field of the outline', () => {
     expect(emptied({ ...edited, baseId: 'hand-made' })).toEqual([]);
   });
 });
+
+describe('the outline of clips that differ', () => {
+  const MIXED = 'The selected clips differ: setting a value sets it for all of them';
+  const differ = [
+    set(ARC, ['textOutline.accent', 0.02], ['textOutline', 0.05]),
+    set(ARC, ['textOutline', 0.08], ['textOutlineColour', '#336699']),
+  ];
+
+  it('is said by both rows, with the groups that were changed', () => {
+    const { at } = build(differ);
+    expect(at('textOutline').getAttribute('data-tip')).toBe(`${MIXED}. Accent Mixed`);
+    expect(at('textOutlineColour').getAttribute('data-tip')).toBe(MIXED);
+  });
+
+  it('is said by the rows of the groups', () => {
+    const { group } = build(differ, { open: true });
+    expect(group('text').getAttribute('data-tip')).toBe(MIXED);
+    const same = build([ARC, ARC], { open: true });
+    expect(same.group('text').getAttribute('data-tip')).toBe('Letters in Theme text');
+  });
+});

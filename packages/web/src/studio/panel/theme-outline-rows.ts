@@ -115,13 +115,12 @@ function colourRow({ view, rows, edits, outline }: Parts): HTMLElement {
   );
   if (!model.used) switchOff(control);
   const off = model.waitsFor === undefined ? unusedTip(view) : `Set ${model.waitsFor} above first.`;
-  const said = outline.colourTip || (model.value === null ? MIXED_TIP : '');
   return themeRow(
     COLOUR.label,
     `theme:${COLOUR.id}`,
     control,
     {
-      tip: model.used ? said || undefined : off,
+      tip: model.used ? outline.colourTip || undefined : off,
       off: !model.used,
       edited: model.edited,
       mixed: model.value === null,
@@ -158,12 +157,13 @@ function groupRow(parts: Parts, group: OutlineGroup): HTMLElement {
   swatch.dataset.tip = `${label} · ${colour.value ?? 'Mixed'}`;
   if (off) swatch.classList.add('studio-swatch--off');
   const edited = width.edited || colour.edited;
+  const differs = width.value === null || colour.value === null;
   const row = themeRow(
     name,
     null,
     el('div', { class: 'studio-outline-pair' }, [field, swatch]),
     {
-      tip: width.used ? GROUP_TIPS[group] : unusedTip(view),
+      tip: width.used ? (differs ? MIXED_TIP : GROUP_TIPS[group]) : unusedTip(view),
       under: true,
       off: !width.used,
       edited,

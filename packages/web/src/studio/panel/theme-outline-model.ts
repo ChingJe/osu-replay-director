@@ -12,7 +12,7 @@ import {
   AUTO_ITEM,
 } from '@ord/core';
 import type { ComponentTheme, OutlineGroup, ThemeItem, ThemeItemValue } from '@ord/core';
-import { rowValue } from './theme-model.ts';
+import { MIXED_TIP, rowValue } from './theme-model.ts';
 import type { ThemeView } from './theme-model.ts';
 
 export const WIDTH = themeItemOf('textOutline')!;
@@ -92,12 +92,16 @@ export function outlineModel(view: ThemeView): OutlineModel {
   const surface = surfaces.size === 1 ? [...surfaces][0]! : 'each clip’s own';
   const above = rowValue(view, WIDTH);
   const note = contrasted(view);
+  const differs = (item: Readonly<ThemeItem>): string =>
+    rowValue(view, item) === null ? MIXED_TIP : '';
   const blank = 'with every colour of letters';
   return {
     inside: widths !== '' || colours !== '',
-    widthTip: [widths, colours].filter(Boolean).join(', ') || WIDTH_TIP,
+    widthTip:
+      [differs(WIDTH), [widths, colours].filter(Boolean).join(', ')].filter(Boolean).join('. ') ||
+      WIDTH_TIP,
     widthBack: `Back to ${own}, ${blank}`,
-    colourTip: [colours, note].filter(Boolean).join('. '),
+    colourTip: [differs(COLOUR), colours, note].filter(Boolean).join('. '),
     colourBack: `Back to ${surface}, ${blank}`,
     groupBack:
       above === null ? 'Back to each clip’s own' : `Back to ${percent(above)} and the colour above`,
