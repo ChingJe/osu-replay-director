@@ -59,7 +59,6 @@ function modifiedLines(lines: readonly string[]): string[] {
 
 /**
  * `Save to layout preset`: writes the studio's values into the folder's `layout.json`, a new version.
- * A folder of the other shape than the project keeps its shape: a new layout preset is saved then.
  * @internal
  */
 export async function saveLayout(input: LookRowInput, folder: StyleFolderState): Promise<void> {
