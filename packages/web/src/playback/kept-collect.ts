@@ -14,9 +14,20 @@ export interface BoardQuestion {
   limit: number;
 }
 
-/** Undefined for a question that was not answered. */
-function partOf<T>(read: WebsiteRead<T> | null, now: number): KeptPart<T> | undefined {
+/**
+ * Which answers are taken: all there are, or only those the website gave now (none that has
+ * expired).
+ */
+export type Taken = 'any' | 'fresh';
+
+/** Undefined for a question that has no answer to take. */
+function partOf<T>(
+  read: WebsiteRead<T> | null,
+  now: number,
+  taken: Taken,
+): KeptPart<T> | undefined {
   if (read === null || read.state === 'missing') return undefined;
+  if (read.state === 'expired' && taken === 'fresh') return undefined;
   return read.state === 'none'
     ? { value: null, fetchedAt: now }
     : { value: read.value, fetchedAt: read.fetchedAt };
@@ -27,10 +38,11 @@ function answeredBoards(
   website: PlayWebsite,
   boards: readonly BoardQuestion[],
   now: number,
+  taken: Taken,
 ): KeptBoard[] {
   const found = new Map<string, KeptBoard>();
   for (const question of boards) {
-    const part = partOf(website.known('osuApi.leaderboard', question), now);
+    const part = partOf(website.known('osuApi.leaderboard', question), now, taken);
     if (part === undefined || found.size === MAX_KEPT_BOARDS) continue;
     const { value, fetchedAt } = part;
     const mods = [...question.mods];
@@ -41,25 +53,27 @@ function answeredBoards(
 
 /**
  * What `website` has been told of the play and of the requests `boards`, without the pictures;
- * what it was not told is left out. `now` dates the answers that there is no such thing.
+ * what it was not told, or what `taken` leaves, is left out. `now` dates the answers that there
+ * is no such thing.
  */
 export function collectKept(
   website: PlayWebsite,
   play: OnlinePlay,
   boards: readonly BoardQuestion[],
   now: number,
+  taken: Taken,
 ): KeptWebsite {
   const reads = onlineReads(website, play);
-  const beatmap = partOf(reads.beatmap, now);
-  const player = partOf(reads.player, now);
-  const topPlays = partOf(reads.topPlays, now);
+  const beatmap = partOf(reads.beatmap, now, taken);
+  const player = partOf(reads.player, now, taken);
+  const topPlays = partOf(reads.topPlays, now, taken);
   return {
     ...(beatmap === undefined ? {} : { beatmap }),
     ...(player === undefined ? {} : { player }),
     ...(topPlays === undefined
       ? {}
       : { topPlays: topPlays as NonNullable<KeptWebsite['topPlays']> }),
-    boards: answeredBoards(website, boards, now),
+    boards: answeredBoards(website, boards, now, taken),
     avatars: [],
     pictures: [],
   };

@@ -19,12 +19,12 @@ import { previewJobOnline, replayOnline } from '../src/export/play-online.ts';
 import { currentParts, projectFromParts } from '../src/layout-presets/layout-preset-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { boardNeeds } from '../src/project/website-needs.ts';
-import { WebsiteStatus } from '../src/project/website-status.ts';
-import { WebsiteKeep } from '../src/studio/control/website-keep.ts';
 import { contextFor } from './clip-independence-pairs.ts';
 import { clipBoards } from './clip-boards.ts';
-import { FACTS, loadProject, newState } from './project-fixtures.ts';
-import { MD5, ROUTES, TARGET, exportPlay, openPlay, serve } from './website-play.ts';
+import { FACTS, loadProject } from './project-fixtures.ts';
+import { MD5, ROUTES, TARGET, exportPlay, serve } from './website-play.ts';
+import { idle, openStudio } from './website-studio.ts';
+import type { Studio } from './website-studio.ts';
 
 vi.mock('../src/page-log.ts', () => ({ logToApp: () => {} }));
 
@@ -60,27 +60,7 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
-/** A studio on the player's replay: the project, the playback's feed and the keeper. */
-async function studio(website?: KeptWebsite) {
-  const project = loadProject('k', builtinSceneLooks());
-  const state = newState(website === undefined ? project : { ...project, website });
-  const { feed } = openPlay({ kept: () => state.committed.website });
-  const status = new WebsiteStatus({
-    feed: () => feed,
-    playerName: () => 'someone',
-    drawsPlace: () => undefined,
-    openApiSettings: () => {},
-  });
-  status.follow();
-  const keeper = new WebsiteKeep({ state, feed: () => feed, status, toast });
-  await feed.settled;
-  await until(() => status.play().state !== null);
-  return { state, feed, status, keeper };
-}
-
-type Studio = Awaited<ReturnType<typeof studio>>;
-
-const idle = ({ keeper }: Studio) => until(() => keeper.busy === null);
+const studio = (website?: KeptWebsite) => openStudio(toast, website);
 
 async function kept() {
   const opened = await studio();

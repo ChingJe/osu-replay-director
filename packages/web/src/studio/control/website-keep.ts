@@ -10,6 +10,7 @@ import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
 import { isApiUsable } from '../../playback/api-usable.ts';
 import { collectKept, mergeKept, withPictures } from '../../playback/kept-collect.ts';
+import type { Taken } from '../../playback/kept-collect.ts';
 import { isGrownFrom } from '../../playback/kept-website.ts';
 import { askOnlineParts, loadTopPlays, onlineReads } from '../../playback/online-play.ts';
 import { PlayWebsite } from '../../playback/play-website.ts';
@@ -144,9 +145,13 @@ export class WebsiteKeep {
     }
   }
 
-  private collect(website: PlayWebsite, { play, pool, queries }: Questions): KeptWebsite {
+  private collect(
+    website: PlayWebsite,
+    { play, pool, queries }: Questions,
+    taken: Taken,
+  ): KeptWebsite {
     const boards = queries.flatMap((query) => pool.questionsOf(query));
-    return collectKept(website, play, boards, Date.now());
+    return collectKept(website, play, boards, Date.now(), taken);
   }
 
   private pictured(kept: KeptWebsite, before?: KeptWebsite): Promise<KeptWebsite> {
@@ -162,7 +167,7 @@ export class WebsiteKeep {
     if (status.videoNeeds(state.committed.timeline).topPlays) await feed.topPlays();
     const { website, questions } = feed;
     if (website === null || questions === null) return;
-    const kept = await this.pictured(this.collect(website, questions));
+    const kept = await this.pictured(this.collect(website, questions, 'any'));
     if (!(await mayApply(work, WHAT, toast)) || this.on) return;
     state.commit({ website: kept }, 'Keep website data');
   }
@@ -193,7 +198,7 @@ export class WebsiteKeep {
       }
       return;
     }
-    const collected = this.collect(asked, { play, pool: boards, queries });
+    const collected = this.collect(asked, { play, pool: boards, queries }, 'fresh');
     const updated = await this.pictured(collected, before);
     if (!(await mayApply(work, WHAT, toast))) return;
     // Given up, or another one than was asked about: these answers are not put into it.
@@ -212,7 +217,8 @@ export class WebsiteKeep {
     const kept = state.committed.website;
     if (this.work !== null || this.growing || state.closed || kept === undefined) return;
     if (feed === null || feed.website === null || feed.questions === null) return;
-    const more = mergeKept(kept, this.collect(feed.website, feed.questions));
+    // An expired answer is shown with its line and asked again, and is kept by `Keep` alone.
+    const more = mergeKept(kept, this.collect(feed.website, feed.questions, 'fresh'));
     if (more === kept) return;
     this.growing = true;
     const work = new LaterEdit(state);
