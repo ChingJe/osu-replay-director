@@ -161,6 +161,22 @@ describe('a leaderboard nobody chose a source for, in a playback', () => {
     expect(status.unsetScoresFrom).toBe('osuWebsite');
   });
 
+  it.each([
+    ['the player’s profile', ['osuApi.user']],
+    ['the website’s difficulty', ['osuApi.beatmap']],
+    ['the website’s scores', ['osuApi.leaderboard']],
+  ])('ends on the library’s when credentials are taken away before %s come', async (_, held) => {
+    const app = application('connected', held);
+    const { feed, status } = open();
+    await untilTurns(() => feed.website?.unsetScoresFrom === 'osuWebsite');
+    app.becomes('notConfigured');
+    app.release();
+    await until(() => names(feed)?.includes('Local player') === true);
+    expect(names(feed)).toEqual(['Local player']);
+    expect(status.unsetScoresFrom).toBe('local');
+    expect(feed.leaderboardAsked({ clips: [UNSET], thumbnail: [] })).toBe(true);
+  });
+
   it('gives a job under way the source of the moment it was asked, whole', async () => {
     const app = application('notConfigured');
     const { feed } = open();

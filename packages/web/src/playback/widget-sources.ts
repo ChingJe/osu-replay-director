@@ -565,9 +565,12 @@ export class WidgetFeed {
     const before = website.unsetScoresFrom;
     const opened = website.setState(state);
     if (website.unsetScoresFrom !== before) {
-      this.ensure(this.wanted).catch((error: unknown) => {
-        console.warn('The leaderboards could not be loaded:', error);
-      });
+      // A play that is loading says which boards it wants once it is in.
+      this.settled
+        .then(() => this.ensure(this.wanted))
+        .catch((error: unknown) => {
+          console.warn('The leaderboards could not be loaded:', error);
+        });
     }
     return opened;
   }
