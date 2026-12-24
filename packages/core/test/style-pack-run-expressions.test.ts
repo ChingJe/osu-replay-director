@@ -154,6 +154,13 @@ describe('style pack expressions at run time', () => {
     expect(luma('mix(#000000, #ffffff, 0.5)')).toBeCloseTo(0.214, 4);
   });
 
+  it('gives the opacity of a colour with opacity()', () => {
+    const opacity = (colour: string): number => Number(textOf(`{opacity(${colour})}`, {}));
+    expect(opacity('#000000')).toBe(1);
+    expect(opacity('#ffffff80')).toBeCloseTo(128 / 255, 5);
+    expect(opacity('alpha(#ffffff, 0.25)')).toBe(0.25);
+  });
+
   it('reads units: ms and s become milliseconds, a percentage a fraction', () => {
     expect(text('1.5s + 200ms')).toBe('1700');
     expect(text('50% * 10')).toBe('5');

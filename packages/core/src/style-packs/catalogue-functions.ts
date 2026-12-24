@@ -127,6 +127,12 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
     args: ['colour', 'number'],
     result: 'colour',
   },
+  opacity: {
+    description:
+      '`opacity(colour)`: the opacity of the colour, 0 (clear) to 1; what `alpha` multiplies.',
+    args: ['colour'],
+    result: 'number',
+  },
   mix: {
     description: '`mix(a, b, t)`: the colour a at t = 0, b at t = 1.',
     args: ['colour', 'colour', 'number'],

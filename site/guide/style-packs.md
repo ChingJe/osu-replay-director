@@ -220,7 +220,9 @@ the edge as a rectangle, ellipse or polygon under the line, a little wider, and 
 0, and with `"auto": true` also while no width is set. It is written in the colour you give it; a
 chosen **Outline colour** replaces that, and with only a width set it takes the theme's surface
 colour, or black or white where `ink`, the colour of the line (`theme.text` when left out), is too
-close to it. An edge takes no room, cannot stand directly in a row or column layout, and does not
+close to it. An edge is as solid as you write it: under a faint line, write it as faint, with
+`opacity(colour)`, the opacity of a colour, as in `"fill": "alpha(#000000, opacity(theme.faint))"`.
+The horizontal styles of the built-in looks do so. An edge takes no room, cannot stand directly in a row or column layout, and does not
 count among the shapes of a frame: edges have a limit of their own.
 
 **Text shadow** in the Theme section takes the place of every text's own `shadow`, and a text with

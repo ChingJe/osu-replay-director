@@ -39,6 +39,19 @@ const CLEAR_AT_REST = /^(.*?) \? .* : #00000000$/;
 
 const ownPx = (edge: LineEdge, px: number): number => Number((px / edge.scale).toFixed(3));
 
+/** The paints that show the line `node` draws. */
+function paintsOf(node: StyleNode): string[] {
+  const stroke = (node.stroke as { colour: string } | undefined)?.colour;
+  return [node.fill as string | undefined, stroke].filter((paint) => paint !== undefined);
+}
+
+/** The colour of the edge under `node`, as faint as the most solid paint of the line. */
+function faintAs(node: StyleNode, colour: string): string {
+  const shares = paintsOf(node).map((paint) => `opacity(${paint})`);
+  if (shares.length === 0) return colour;
+  return `alpha(${colour}, ${shares.reduce((most, share) => `max(${most}, ${share})`)})`;
+}
+
 /** The room a style that draws `edge` itself keeps for it round its shapes, px of its own. */
 export function edgeRoom(edge: LineEdge | LinePlate | undefined): number {
   return edge === undefined || 'plate' in edge ? 0 : ownPx(edge, edge.shape);
@@ -82,6 +95,8 @@ function under(
   use: EdgeUse,
 ): StyleNode | null {
   const by = ownPx(edge, edge.shape);
+  // A style for vertical videos keeps its edges solid: they are all that parts it from the picture.
+  const colour = use.own ? edge.colour : faintAs(node, edge.colour);
   const named = node.id === undefined ? {} : { id: edgeId(node, siblings) };
   switch (node.type) {
     case 'rect': {
@@ -94,14 +109,14 @@ function under(
         y: less((node.y as number | string | undefined) ?? 0, by),
         width: less(node.width as number | string, -2 * by),
         height: less(node.height as number | string, -2 * by),
-        fill: edge.colour,
+        fill: colour,
       };
       return marked(larger, node, use);
     }
     case 'ellipse':
     case 'polygon':
       return isLine(node, siblings)
-        ? marked({ ...edgeUnder(node, edge.colour, by), ...named }, node, use)
+        ? marked({ ...edgeUnder(node, colour, by), ...named }, node, use)
         : null;
     case 'repeat': {
       const inner = node.item as StyleNode;

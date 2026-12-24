@@ -8,9 +8,10 @@ import { checkTextBoxes } from '../src/style-folders/frame-text-boxes.ts';
 import { strays } from '../src/style-folders/shape-bounds.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, PolygonFrame } from '../src/style-packs/run/frame-types.ts';
 import { isEdge } from '../src/style-packs/run/theme-outline.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Colour } from '../src/style-packs/run/values.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
@@ -234,6 +235,19 @@ describe('the edges under the thin lines of the horizontal styles', () => {
       expect(drawn(wide!), state.name).toEqual(drawn(auto!));
       expect(drawn(none!), state.name).toEqual(drawn(auto!));
     }
+  });
+
+  it('are as faint as the line they are under', () => {
+    const nodes = nodesOf(frameOf('leaderboard.visor', { outline: 0.06 }));
+    const opacityOf = (id: string) => {
+      // A bar is filled, a bracket is stroked.
+      const node = nodes.find((each) => each.id === id && each.type !== 'group') as PolygonFrame;
+      return ((node.fill ?? node.stroke?.colour) as Colour).a * node.opacity;
+    };
+    expect(opacityOf('rule')).toBeLessThan(0.2);
+    expect(opacityOf('rule-edge')).toBeCloseTo(opacityOf('rule'));
+    expect(opacityOf('live-frame-tl')).toBe(1);
+    expect(opacityOf('live-frame-tl-edge')).toBe(1);
   });
 
   it('are of the width the style wrote at any width', () => {
