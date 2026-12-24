@@ -76,11 +76,18 @@ export function editTimelineOf(
   facts: PlayFacts = SYNTHETIC_FACTS,
   tracks?: Readonly<LayoutPresetTracks>,
 ): EditTimeline {
-  return timelineOfPlan(program, {
-    ...(tracks === undefined ? {} : { tracks }),
-    facts,
-    frameMs: 1000 / job.video.fps,
-  });
+  return jobTimeline(
+    timelineOfPlan(program, {
+      ...(tracks === undefined ? {} : { tracks }),
+      facts,
+      frameMs: 1000 / job.video.fps,
+    }),
+  );
+}
+
+/** `timeline` as a job has it: the source of every leaderboard is named. */
+export function jobTimeline(timeline: Readonly<EditTimeline>): EditTimeline {
+  return withScoresFrom(timeline, WEBSITE_SCORES);
 }
 
 /**
@@ -316,8 +323,7 @@ export function withElementClips(
     };
     copy.timeline.video.push(videoTrack(element.id, element.id, [clip]));
   }
-  // A job names the source of every leaderboard.
-  copy.timeline = withScoresFrom(copy.timeline, WEBSITE_SCORES);
+  copy.timeline = jobTimeline(copy.timeline);
   return copy;
 }
 

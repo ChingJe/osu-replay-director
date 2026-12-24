@@ -130,9 +130,12 @@ async function install(name: string, manifest: Manifest): Promise<void> {
 
 /** Puts the score element in the style of `manifest`, in the box the pack places it in. */
 function usePack(project: Awaited<ReturnType<typeof savedProject>>['project'], manifest: Manifest) {
-  const clip = (project.timeline as EditTimeline).video
+  const elements = (project.timeline as EditTimeline).video
     .flatMap((track) => track.clips)
-    .find((entry) => entry.kind === 'element' && entry.type === 'score') as ElementClip;
+    .filter((entry): entry is ElementClip => entry.kind === 'element');
+  const clip = elements.find((entry) => entry.type === 'score')!;
+  // Its row of the play lies over the bars.
+  for (const entry of elements) if (entry.type === 'leaderboard') entry.disabled = true;
   const box = manifest.box as { width: number; height: number };
   clip.styleId = manifest.id;
   clip.options = {};
