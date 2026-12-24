@@ -165,6 +165,9 @@ export const SECONDARY_TEXT = 'mix(theme.text, theme.muted, 0.5)';
 /** The speed of the play, after its mods. */
 export const SPEED_TEXT = '{fixed(rate, 2)}×';
 
+/** The speed of a leaderboard row's mods. */
+export const ROW_SPEED_TEXT = '{fixed(item.speed, 2)}×';
+
 /** Whether the play runs at a rate other than the one its speed mod is known by. */
 export const OWN_SPEED = '(rate ?? 1) != (rate.normal ?? rate ?? 1)';
 
