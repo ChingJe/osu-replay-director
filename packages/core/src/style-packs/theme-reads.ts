@@ -144,17 +144,19 @@ function reduce(expr: Expr): ThemeRead | null {
 function reduceCall(expr: Extract<Expr, { kind: 'call' }>): ThemeRead | null {
   const args = expr.args;
   if (expr.name === 'match' && args.length >= 2) {
-    const keys: Expr[] = [];
-    const results: (ThemeRead | null)[] = [];
-    for (let at = 1; at + 1 < args.length; at += 2) {
-      keys.push(args[at]!);
-      results.push(reduce(args[at + 1]!));
-    }
-    const otherwise = reduce(args[args.length - 1]!);
+    const parts = matchParts(args);
+    const results = parts.results.map(reduce);
+    const otherwise = reduce(parts.otherwise);
     const chosen =
       results.every((result) => result === null) && otherwise === null
         ? null
-        : { kind: 'match' as const, subject: args[0]!, keys, results, otherwise };
+        : {
+            kind: 'match' as const,
+            subject: parts.subject,
+            keys: parts.keys,
+            results,
+            otherwise,
+          };
     return reduceAll([reduce(args[0]!), chosen]);
   }
   if (expr.name === 'pick' && args.length >= 2) {
@@ -296,24 +298,76 @@ interface Reached {
 /** A variable whose value needs the play, met while following an expression. */
 class UnknownValue extends ExpressionError {}
 
-function reach(plan: ThemeReadPlan, params: Readonly<Record<string, ParamValue>>): Reached {
-  const reached: Reached = { names: new Set(), params: new Set() };
-  const seen = new Set<string>();
+/**
+ * What an expression comes to from the parameter values `params` and the variables `varOf` alone;
+ * undefined where it needs the play.
+ */
+export function paramEvaluator(
+  params: Readonly<Record<string, ParamValue>>,
+  varOf: (name: string) => Expr | undefined,
+): (expr: Expr) => ParamValue | undefined {
   const known = new Map<string, ParamValue | undefined>();
   // The value of a name inside an expression: a parameter's, or a variable's worked out from them.
   const lookup: Lookup = (name) => {
     if (Object.hasOwn(params, name)) return params[name] ?? null;
-    const variable = Object.hasOwn(plan.vars, name) ? plan.vars[name] : undefined;
+    const variable = varOf(name);
     if (variable === undefined) return null;
     if (!known.has(name)) {
       known.set(name, undefined);
-      known.set(name, evaluateWith(variable.expr, lookup));
+      known.set(name, evaluateWith(variable, lookup));
     }
     const value = known.get(name);
     if (value === undefined) throw new UnknownValue();
     return value;
   };
-  const value = (expr: Expr): ParamValue | undefined => evaluateWith(expr, lookup);
+  return (expr) => evaluateWith(expr, lookup);
+}
+
+/** The arguments of a `match`: its subject, the keys, what each gives and what the rest give. */
+export function matchParts(args: readonly Expr[]) {
+  const keys: Expr[] = [];
+  const results: Expr[] = [];
+  for (let at = 1; at + 1 < args.length; at += 2) {
+    keys.push(args[at]!);
+    results.push(args[at + 1]!);
+  }
+  return { subject: args[0]!, keys, results, otherwise: args[args.length - 1]! };
+}
+
+/** The results a `match` may give, as far as `value` tells which. */
+export function matched<T>(
+  value: (expr: Expr) => ParamValue | undefined,
+  subject: Expr,
+  keys: readonly Expr[],
+  results: readonly T[],
+  otherwise: T,
+): readonly T[] {
+  const chosen = value(subject);
+  if (chosen === undefined) return [...results, otherwise];
+  if (chosen === null) return [];
+  const at = keys.findIndex((key) => value(key) === chosen);
+  return [at >= 0 ? results[at]! : otherwise];
+}
+
+/** The results a `pick` may give, as far as `value` tells which. */
+export function picked<T>(
+  value: (expr: Expr) => ParamValue | undefined,
+  index: Expr,
+  of: readonly T[],
+): readonly T[] {
+  const chosen = value(index);
+  if (chosen === undefined) return of;
+  if (typeof chosen !== 'number' || !Number.isInteger(chosen)) return [];
+  const result = of[chosen];
+  return result === undefined ? [] : [result];
+}
+
+function reach(plan: ThemeReadPlan, params: Readonly<Record<string, ParamValue>>): Reached {
+  const reached: Reached = { names: new Set(), params: new Set() };
+  const seen = new Set<string>();
+  const value = paramEvaluator(params, (name) =>
+    Object.hasOwn(plan.vars, name) ? plan.vars[name]!.expr : undefined,
+  );
   const visit = (read: ThemeRead | null): void => {
     if (read === null) return;
     switch (read.kind) {
@@ -339,24 +393,13 @@ function reach(plan: ThemeReadPlan, params: Readonly<Record<string, ParamValue>>
         return;
       }
       case 'match': {
-        const subject = value(read.subject);
-        if (subject === undefined) {
-          for (const result of read.results) visit(result);
-          visit(read.otherwise);
-        } else if (subject === null) return;
-        else {
-          const at = read.keys.findIndex((key) => value(key) === subject);
-          visit(at >= 0 ? read.results[at]! : read.otherwise);
-        }
+        const { subject, keys, results, otherwise } = read;
+        for (const result of matched(value, subject, keys, results, otherwise)) visit(result);
         return;
       }
-      case 'pick': {
-        const index = value(read.index);
-        if (index === undefined) for (const part of read.of) visit(part);
-        else if (typeof index === 'number' && Number.isInteger(index))
-          visit(read.of[index] ?? null);
+      case 'pick':
+        for (const part of picked(value, read.index, read.of)) visit(part);
         return;
-      }
     }
   };
   for (const read of plan.reads) visit(read);
@@ -382,6 +425,11 @@ const ANSWERS = new WeakMap<StyleDefinition, Map<string, ReadonlySet<ThemeItemId
  */
 export function noteStylePack(style: StyleDefinition, manifest: Readonly<StylePackManifest>): void {
   MANIFESTS.set(style, manifest);
+}
+
+/** The pack of `style`; none for a style that is not drawn from one. */
+export function manifestOf(style: StyleDefinition): Readonly<StylePackManifest> | undefined {
+  return MANIFESTS.get(style);
 }
 
 /** Whether `style` is drawn from a style pack (the skin's own looks and the like are not). */

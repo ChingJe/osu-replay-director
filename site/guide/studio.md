@@ -265,11 +265,22 @@ instead of wider. Whether the section is open is remembered on this computer, no
 
 **Text outline** draws a line round the letters of the clip's style, in place of any outline of the
 style's own, so that they read over a busy picture. It is a share of the letter height (up to 12%),
-grows with the element and takes no room. Left at **Auto**, the style is as it was made; 0 takes
-every outline away. **Outline colour**, on **Auto**, is the theme's surface colour, or black or white
-where that is too close to the letters. Letters that stand on a coloured plate or key (in Block,
-Riso, Facet and Arcade's leaderboard, for example) take no outline. The words of the freeze failure
-effect follow it; the classic one writes none.
+grows with the element and takes no room. The field shows the width that is drawn: 0 for a style
+that has no outline of its own, and the style's own width where it has one; setting 0 takes every
+outline away. **Outline colour** shows the colour of the style's own outline until you set a width,
+and the theme's surface colour for a style without one. With a width set, the outline takes the
+surface colour, and letters too close to it take black or white, which the row's tip names.
+
+The arrow beside **Text outline** unfolds four groups by the colour the letters are drawn in:
+**Text**, **Accent** and **Muted** for the theme's colours of those names, and **Others** for
+judgements, mods, grades and the style's own colours, gradients included. A group follows the two
+rows above until it has a width or a colour of its own. Clearing the field makes it follow again,
+and so does typing the value it would have anyway where that draws the same picture. The reset of a
+row above puts its groups back with it.
+
+Letters that stand on a coloured plate or key (in Block, Riso, Facet and Arcade's leaderboard, for
+example) take no outline. The words of the freeze failure effect follow these rows (**FAILED** as
+Others, the line under it as Text); the classic one writes none.
 
 A colour option of a style (an **Accent**, say) is a role of the theme or **Custom**, a colour of your
 own; for a custom colour the field beside the swatch takes `#rgb`, `#rrggbb` or `#rrggbbaa`, the last

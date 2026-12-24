@@ -201,6 +201,8 @@ describe('a failure effect', () => {
     await page.press(outline, 'Enter');
     await undoNames(page, 'Text outline of');
     await open('textOutlineColour');
+    // The edge takes its colour from the surface, which the stamp does not read otherwise.
+    await open('surface');
     expect(await previewHash(page, failMiddle), 'the stamp is ringed').not.toBe(afterMiss);
     // The text colour is read by the line under the stamp, which only a play that failed has: the
     // synthetic play does not, so the picture stays, and the value is kept all the same.

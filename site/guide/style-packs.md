@@ -208,6 +208,15 @@ colour, so say `"onChip": true` on a text that stands on a chip, a badge or a pl
 it keeps what the style wrote. A text with a `plate` that can be seen is left alone without saying so.
 A pack that does not say it works as before.
 
+The user can set the outline apart by the colour of the letters. A text in `theme.text`,
+`theme.accent` or `theme.muted` is in that group, `theme.soft`, `theme.faint` and a `mix` of text and
+muted in that of muted, with any opacity, and so is an option that holds `text`, `accent` or `muted`.
+White letters (`#ffffff`) under a tint of one of these colours are in the tint's group. Every other
+text is in one group of its own: a fixed colour, even one that is the same as a theme colour, another
+name of the theme, a mix of other colours, a gradient or another tint. An animation of the colour
+does not move a text to another group; a colour expression that picks another colour of the theme in
+another state of the play does.
+
 A pack of version 5 needs a release of osu-replay-director after 0.3.0, like one of version 4.
 
 ### A style for vertical videos

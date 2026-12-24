@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES, THEME_ITEMS, withThemeItem } from '@ord/core';
 import type { ComponentTheme, ThemeItemId } from '@ord/core';
+import { NO_OUTLINE_FACTS } from '@ord/core/edit';
 import { THEME_FOLD_KEY } from '../src/studio/style/style-fold.ts';
 import type { ThemeEdits } from '../src/ui/theme-edits.ts';
 import { allOf, installFakeDom } from './fake-dom.ts';
@@ -70,8 +71,7 @@ function edits(): ThemeEdits & { calls: unknown[][] } {
     finish: (item) => void calls.push(['finish', item.id]),
     cancel: () => void calls.push(['cancel']),
     setBase: (id) => void calls.push(['base', id]),
-    reset: (target) =>
-      void calls.push(['reset', target === null || target === 'judgements' ? target : target.id]),
+    reset: (target) => void calls.push(['reset', target]),
   };
 }
 
@@ -85,6 +85,7 @@ function build(
     themes,
     used: options.used ?? ALL,
     owner: options.owner ?? 'clips',
+    outlines: themes.map(() => NO_OUTLINE_FACTS),
     folds: keep,
     edits: handlers,
   }) as unknown as FakeElement;

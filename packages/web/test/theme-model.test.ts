@@ -15,6 +15,7 @@ import {
 } from '../src/studio/panel/theme-model.ts';
 import { BUILTIN_THEMES, THEME_ITEMS, themeItemOf, withThemeItem } from '@ord/core';
 import type { ComponentTheme, ThemeItemId } from '@ord/core';
+import { NO_OUTLINE_FACTS } from '@ord/core/edit';
 
 const ARC: ComponentTheme = BUILTIN_THEMES.arc;
 const BLOCK: ComponentTheme = BUILTIN_THEMES.block;
@@ -26,6 +27,7 @@ const view = (themes: Parameters<typeof themeRows>[0]['themes'], used = ALL) => 
   themes,
   used,
   owner: 'clips' as const,
+  outlines: themes.map(() => NO_OUTLINE_FACTS),
 });
 
 describe('the rows of the Theme section', () => {

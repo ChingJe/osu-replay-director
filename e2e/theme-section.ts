@@ -11,19 +11,26 @@ export const INSPECTOR = '[data-studio="inspector"]';
 export const FOLD = `${INSPECTOR} [data-studio="fold-theme"]`;
 export const HEADING_SWATCH = `${INSPECTOR} [data-studio="theme-swatch"] input`;
 export const HEADING_RESET = `${INSPECTOR} [data-studio="theme-reset"]`;
+export const OUTLINE_FOLD = `${INSPECTOR} [data-studio="fold-textOutline"]`;
 
 /** The row of the item `item` (`text`, `fonts.numbers`…) of the open section. */
 export const row = (item: string): string => `${INSPECTOR} [data-prop="theme:${item}"]`;
 
-/** Makes the section open (or folded) with a click on its arrow when it is not so already. */
-export async function setThemeOpen(page: Page, open: boolean): Promise<void> {
+/** Makes what the arrow `arrow` folds open (or folded) when it is not so already. */
+async function setOpen(page: Page, arrow: string, open: boolean): Promise<void> {
   await waitForInspector(page);
-  await page.waitForSelector(FOLD);
-  const now = (await page.getAttribute(FOLD, 'aria-expanded')) === 'true';
-  if (now !== open) await page.click(FOLD);
-  await page.waitForSelector(`${FOLD}[aria-expanded="${open}"]`);
+  await page.waitForSelector(arrow);
+  const now = (await page.getAttribute(arrow, 'aria-expanded')) === 'true';
+  if (now !== open) await page.click(arrow);
+  await page.waitForSelector(`${arrow}[aria-expanded="${open}"]`);
   await waitForInspector(page);
 }
+
+export const setThemeOpen = (page: Page, open: boolean): Promise<void> => setOpen(page, FOLD, open);
+
+/** The groups of letters under `Text outline` of the open section. */
+export const setOutlineOpen = (page: Page, open: boolean): Promise<void> =>
+  setOpen(page, OUTLINE_FOLD, open);
 
 /** Types `colour` into the text field of the colour row `item` and commits it. */
 export async function typeColour(page: Page, item: string, colour: string): Promise<void> {

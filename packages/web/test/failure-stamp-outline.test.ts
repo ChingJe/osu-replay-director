@@ -76,3 +76,26 @@ describe('the outline of the freeze failure effect', () => {
     }
   });
 });
+
+describe('the outline of the freeze failure effect by the colour of the letters', () => {
+  const widths = (theme: typeof CLASSIC_THEME) => {
+    const palette = stampPalette(theme);
+    const word = parts(drawStamp(200, SIZE, palette)).word;
+    const note = drawStampNote('Failed at 1:00', { width: 600, y: 0 }, palette);
+    return [word, note].map((text) => (text.style.stroke as { width: number } | null)?.width);
+  };
+
+  it('takes the stamp’s word as other letters and the line under it as text', () => {
+    const others = withThemeItem(OUTLINED, 'textOutline.others', 0.02);
+    expect(widths(others)).toEqual([2 * 0.02 * 200, 2 * 0.08 * 38]);
+    const text = withThemeItem(OUTLINED, 'textOutline.text', 0.03);
+    expect(widths(text)).toEqual([2 * 0.08 * 200, 2 * 0.03 * 38]);
+    // The accent and the muted colour are in neither.
+    const unused = withThemeItem(
+      withThemeItem(OUTLINED, 'textOutline.accent', 0),
+      'textOutline.muted',
+      0,
+    );
+    expect(widths(unused)).toEqual(widths(OUTLINED));
+  });
+});

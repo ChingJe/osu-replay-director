@@ -12,7 +12,7 @@ import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { followPack, minimalPack } from './style-pack-fixtures.ts';
 import { frameOf } from './style-pack-run-fixtures.ts';
-import { sampleBins } from '../src/style-folders/hit-bins-sample.ts';
+import { sampleBins } from '../src/style-packs/hit-bins-sample.ts';
 import { HIT_ERROR_BINS } from '../src/hud/hit-bins.ts';
 
 type Json = Record<string, unknown>;
