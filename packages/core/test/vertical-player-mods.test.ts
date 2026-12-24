@@ -169,6 +169,37 @@ describe('the icons of Arcade beside the slanted plate of the rank', () => {
   });
 });
 
+describe('what reads in the vertical player with many mods', () => {
+  it.each([
+    ['arc', { mods: 3, rank: 123_456, speed: true, icons: 1 }],
+    ['facet', { mods: 2, rank: 1_234_567, speed: true, icons: 1 }],
+    ['arc', { mods: 2, rank: 1_234_567, speed: true }],
+  ] as const)('is left as it is in %s: %o', (look, play) => {
+    const drawn = playerOf(look, play);
+    expect(drawn.rank.text).toBe(`#${play.rank.toLocaleString('en-US')}`);
+    expect(drawn.rank.size).toBeGreaterThanOrEqual(LEAST);
+    for (const mod of drawn.mods) expect(mod.size, mod.id).toBeGreaterThanOrEqual(LEAST);
+  });
+});
+
+describe.each(LOOKS)('the rank of %s beside a skin’s icons', (look) => {
+  it('is written short rather than drawn under 26 px beside square icons', () => {
+    for (let mods = 1; mods <= MODS.length; mods++) {
+      const { rank } = playerOf(look, { mods, rank: 1_234_567, icons: 1 });
+      if (rank.text === '#1,234,567')
+        expect(rank.size, `${mods} mods`).toBeGreaterThanOrEqual(LEAST);
+    }
+  });
+});
+
+describe('the rank beside four wide icons', () => {
+  it('is written short in Arcade, whose slab squeezes it already', () => {
+    const { rank } = playerOf('arcade', { mods: 4, rank: 1_234_567, icons: true });
+    expect(rank.text).toBe('#1.24M');
+    expect(rank.size).toBeGreaterThanOrEqual(LEAST);
+  });
+});
+
 describe('a speed beside Arcade’s icons', () => {
   it.each([1, 22 / 17])('is clear of the icon after it (%d wide)', (icons) => {
     const { frame } = playerOf('arcade', { mods: 3, rank: 1234, speed: true, icons });

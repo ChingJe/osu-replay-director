@@ -137,11 +137,13 @@ const PLAYER_SPEED = { lead: 6, width: 79 } as const;
 const NAME = { y: 38, size: 37 } as const;
 const LINE_GAP = 16;
 const GLOBE = { radius: 11.5, line: 4, gap: 8 } as const;
+const RANK_SIZE = 31;
 const PLAYER_ROOM = ROWS.width - 2 * ROWS.margin;
 const PLAYER_VARS = playerFitVars({
   mods: { ...MOD, speed: PLAYER_SPEED.lead + PLAYER_SPEED.width, size: 28 },
   fits: (rank) =>
-    `(var(--modsWidth) + ${LINE_GAP + 2 * GLOBE.radius + GLOBE.gap} + ${rank.width(31)}) * var(--fit) <= ${PLAYER_ROOM}`,
+    `(var(--modsWidth) + ${LINE_GAP + 2 * GLOBE.radius + GLOBE.gap} + ${rank.width(RANK_SIZE)}) * var(--fit) <= ${PLAYER_ROOM}`,
+  rankSize: RANK_SIZE,
   name: { room: `${PLAYER_ROOM}`, gap: LINE_GAP, size: NAME.size },
 });
 
@@ -239,7 +241,7 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
                 globalRank(tokens, {
                   height: MOD.height,
                   y: 29,
-                  size: 31,
+                  size: RANK_SIZE,
                   globe: GLOBE,
                 }),
               ],

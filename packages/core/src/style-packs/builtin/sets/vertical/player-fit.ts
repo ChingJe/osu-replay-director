@@ -11,11 +11,12 @@ import { fittedRow } from './geometry.ts';
 /** The smallest letter and icon, px of the 1080 × 1920 frame, that reads on a phone. */
 const LEAST = 26;
 
-/** A skin's icon is about this many times as wide as it is high. */
-const ICON_ASPECT = 1.35;
+/** Most skins' mod icons are about square: this wide against their height. */
+const ICON_ASPECT = 1.05;
 
-/** The width of a character as a share of its size, for the ranks and for the names. */
-const RANK_ADVANCE = `match(theme.numbersFont, 'jetbrains-mono', 0.6, 'saira-semi-condensed', 0.5, 'nunito', 0.58, 0.55)`;
+/** The width of a character as a share of its size: of a rank's digits, of its commas, of a name. */
+const RANK_ADVANCE = `match(theme.numbersFont, 'saira-semi-condensed', 0.54, 'outfit', 0.565, 'newsreader', 0.68, 0.6)`;
+const COMMA_ADVANCE = `match(theme.numbersFont, 'jetbrains-mono', 0.6, 0.27)`;
 const NAME_ADVANCE = `match(theme.displayFont, 'saira-semi-condensed', 0.55, 0.62)`;
 
 const NAMED = 'var(--name) and player.name != null';
@@ -32,10 +33,11 @@ const DECIMALS =
 const SHORT_RANK =
   "player.globalRank < 10000 ? var(--fullRank) : '#' + fixed(var(--rankUp) / var(--rankUnit), var(--rankDecimals)) + (var(--rankUnit) == 1000000 ? 'M' : 'K')";
 
-/** How a rank is written: the expressions of its count of characters and of its width. */
+/** How a rank is written: the width of its text. */
 export interface RankText {
-  readonly chars: string;
   readonly width: (size: number) => string;
+  /** The count of its characters. */
+  readonly chars: string;
 }
 
 /** Left free beside a name whose width is only estimated, px. */
@@ -45,10 +47,27 @@ const NAME_SPARE = 8;
 export const nameWidth = (size: number): string =>
   `(${NAMED}) ? ${NAME_LENGTH} * ${NAME_ADVANCE} * ${size} : 0`;
 
-export const rankText = (chars: string): RankText => ({
-  chars,
-  width: (size) => `${chars} * ${RANK_ADVANCE} * ${size}`,
-});
+/** The variable that counts the commas of a rank, by the variable that holds it. */
+const COMMAS = {
+  fullRank: 'fullCommas',
+  shortRank: 'shortCommas',
+  rankText: 'textCommas',
+} as const;
+
+/** The rank written as the variable `name` holds it. */
+export const rankText = (name: keyof typeof COMMAS): RankText => {
+  const chars = `length(var(--${name}))`;
+  const commas = `var(--${COMMAS[name]})`;
+  return {
+    chars,
+    width: (size) =>
+      `((${chars} - ${commas}) * var(--rankAdvance) + ${commas} * var(--commaAdvance)) * ${size}`,
+  };
+};
+
+/** The commas of a rank written as the variable `name` holds it: all of them, or none when short. */
+const commasOf = (name: 'shortRank' | 'rankText'): string =>
+  `var(--${name}) == var(--fullRank) ? var(--fullCommas) : 0`;
 
 export interface PlayerFit {
   /** A mod's mark, the gap between two, the room a speed takes, and the size of their letters. */
@@ -61,6 +80,8 @@ export interface PlayerFit {
     /** How far the last plate reaches past its mark. */
     readonly overhang?: number;
   };
+  /** The size of the rank's letters, where the rank is drawn smaller together with the mods. */
+  readonly rankSize?: number;
   /** Whether the mods (`var(--modsWidth)` wide) fit their row at `var(--fit)` of their size. */
   readonly fits: (rank: RankText) => string;
   /** The row of the name, when the mods can stand in it: its room and the size of the name. */
@@ -71,27 +92,34 @@ export interface PlayerFit {
  * The variables of a player style: `rankText`, the global rank as written, and `modsUp`, whether
  * the mods stand in the row of the name.
  */
-export function playerFitVars({ mods, fits, name }: PlayerFit): Record<string, string> {
+export function playerFitVars({ mods, fits, rankSize, name }: PlayerFit): Record<string, string> {
   const each = `(play.hasModIcons ? ${mods.height * ICON_ASPECT} : ${mods.width})`;
   // Beside icons, the cell of a speed also holds what a plate would lean over.
   const speed =
     mods.overhang === undefined
       ? `${mods.speed}`
       : `${mods.speed} + (play.hasModIcons ? ${mods.overhang} : 0)`;
-  const crowded = (rank: string): string =>
-    `${RANKED} and (${MODS_SHOWN}) and not (${fits(rankText(`length(var(--${rank}))`))})`;
+  const iconBound = Math.max(LEAST / mods.height, rankSize === undefined ? 0 : LEAST / rankSize);
+  const crowded = (rank: 'fullRank' | 'shortRank'): string =>
+    `${RANKED} and (${MODS_SHOWN}) and not (${fits(rankText(rank))})`;
   const named =
     name === undefined
       ? 'false'
       : `var(--modsWidth) + ((${NAMED}) ? ${name.gap + NAME_SPARE} : 0) + (${nameWidth(LEAST)}) <= ${name.room}`;
   return {
-    // Beside a speed, which is letters, a row of icons is held to the letters' bound.
-    fit: `play.hasModIcons and not (${OWN_SPEED}) ? ${LEAST / mods.height} : ${LEAST / mods.size}`,
+    // A row of icons is held to the bounds of the icons and of a rank that shrinks with them;
+    // beside a speed, which is letters, to the letters' bound.
+    fit: `play.hasModIcons and not (${OWN_SPEED}) ? ${iconBound} : ${LEAST / mods.size}`,
     modsWidth: `(length(play.modList) ?? 0) * (${each} + ${mods.gap}) - ${mods.gap} + ${mods.overhang ?? 0} + (${OWN_SPEED} ? ${speed} : 0)`,
     rankUp: `player.globalRank == null ? 0 : ceil(player.globalRank / (${STEP})) * (${STEP})`,
     rankUnit: UNIT,
     rankDecimals: DECIMALS,
     fullRank: FULL_RANK,
+    fullCommas: 'player.globalRank >= 1000000 ? 2 : player.globalRank >= 1000 ? 1 : 0',
+    shortCommas: commasOf('shortRank'),
+    textCommas: commasOf('rankText'),
+    rankAdvance: RANK_ADVANCE,
+    commaAdvance: COMMA_ADVANCE,
     shortRank: SHORT_RANK,
     fullCrowded: crowded('fullRank'),
     shortCrowded: crowded('shortRank'),

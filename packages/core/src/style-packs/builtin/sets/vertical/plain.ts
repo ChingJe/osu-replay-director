@@ -102,10 +102,12 @@ const NAME = { y: PICTURE.y + 46, size: 44 } as const;
 const LINE_GAP = 18;
 const GLOBE = { radius: 11.5, line: 4, gap: 8.5 } as const;
 const SPEED = { lead: 6, width: 80 } as const;
+const RANK_SIZE = 32;
 const PLAYER_VARS = playerFitVars({
   mods: { ...MOD, speed: SPEED.lead + SPEED.width, size: 28 },
   fits: (rank) =>
-    `(var(--modsWidth) + ${LINE_GAP + 2 * GLOBE.radius + GLOBE.gap} + ${rank.width(32)}) * var(--fit) <= ${BESIDE}`,
+    `(var(--modsWidth) + ${LINE_GAP + 2 * GLOBE.radius + GLOBE.gap} + ${rank.width(RANK_SIZE)}) * var(--fit) <= ${BESIDE}`,
+  rankSize: RANK_SIZE,
   name: { room: BESIDE, gap: LINE_GAP, size: NAME.size },
 });
 
@@ -168,7 +170,7 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
         globalRank(tokens, {
           height: MOD.height,
           y: 28,
-          size: 32,
+          size: RANK_SIZE,
           globe: GLOBE,
         }),
       ],

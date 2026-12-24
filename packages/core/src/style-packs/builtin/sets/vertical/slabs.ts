@@ -143,8 +143,12 @@ const NAME_ROOM = TEXTS.width - 2 * UPPER.lean - 16;
 /** The width of the slab of a rank of `chars` characters. */
 const rankSlab = (chars: string): string => `max(164, ${chars} * 13 + 76)`;
 
+const RANK_SIZE = 32;
+/** The size a rank of seven digits comes to: its slab is narrower than its text. */
+const LONG_RANK_SIZE = 28;
 const PLAYER_VARS = playerFitVars({
   mods: { ...MOD, speed: SPEED_WIDTH, size: 28 },
+  rankSize: LONG_RANK_SIZE,
   fits: (rank) =>
     `(var(--modsWidth) + ${rankSlab(rank.chars)} - ${UNDER_SLAB}) * var(--fit) <= ${TEXTS.width - UPPER.lean - 6}`,
   name: { room: `${NAME_ROOM}`, gap: LINE_GAP, size: NAME.size },
@@ -245,7 +249,7 @@ function player(tokens: SetTokens, shape: VerticalSlabs): StyleNode[] {
                 globalRank(tokens, {
                   height,
                   y: 34,
-                  size: 32,
+                  size: RANK_SIZE,
                   ink: plateInk(LIGHT, shape.ink),
                   globe: { radius: 11, line: 4, gap: 6 },
                 }),

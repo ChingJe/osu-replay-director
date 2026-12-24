@@ -144,6 +144,7 @@ const PLAYER_SPEED = { lead: 6, width: 76 } as const;
 const NAME = { y: 44, size: 40 } as const;
 const LINE_GAP = 9;
 const GLOBE = { radius: 10.5, line: 4, gap: 5 } as const;
+const RANK_SIZE = 29;
 
 /** The room of a chip of the player: right of the picture, or the whole box without one. */
 function chipRoomOf({ off }: VerticalPaper): string {
@@ -155,7 +156,8 @@ function playerVars(shape: VerticalPaper): Record<string, string> {
   return playerFitVars({
     mods: { ...MOD, speed: PLAYER_SPEED.lead + PLAYER_SPEED.width, size: 28 },
     fits: (rank) =>
-      `(var(--modsWidth) + ${LINE_GAP + 2 * GLOBE.radius + GLOBE.gap} + ${rank.width(29)}) * var(--fit) <= ${chipRoom} - 16`,
+      `(var(--modsWidth) + ${LINE_GAP + 2 * GLOBE.radius + GLOBE.gap} + ${rank.width(RANK_SIZE)}) * var(--fit) <= ${chipRoom} - 16`,
+    rankSize: RANK_SIZE,
     name: { room: `(${chipRoom} - ${2 * CHIP.pad})`, gap: LINE_GAP, size: NAME.size },
   });
 }
@@ -253,7 +255,7 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
                     globalRank(tokens, {
                       height: MOD.height,
                       y: 28,
-                      size: 29,
+                      size: RANK_SIZE,
                       globe: GLOBE,
                     }),
                   ],
