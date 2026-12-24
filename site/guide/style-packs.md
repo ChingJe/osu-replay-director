@@ -11,8 +11,8 @@ packs** add more. A pack is one `.ordstyle` file.
    tiles at the left.
 2. In the inspector, find the **Style** section. It lists the styles of that kind of element
    by name (a card or a thumbnail shows a picture of each).
-3. Click a style to use it. Where there are styles made for vertical videos too, the list has two
-   groups, **Vertical** and **Horizontal**, the one of your project's shape first. You can use both.
+3. Click a style to use it. The list has the styles for the shape of your project's video,
+   horizontal (16:9) or [vertical](#a-style-for-vertical-videos) (9:16), and the one in use.
 
 Each element or card has its own style: choosing one changes the clips you selected and no other.
 Select several cards of one kind to change them together.
@@ -35,6 +35,8 @@ once. You can mix styles from different sets: each element has its own style.
    licence, the licences of its fonts, the number of images, fonts and options, and what it needs.
 4. Confirm to install it. The pack then appears in the **Installed packs** group of the tiles, and
    the element uses it.
+   A pack made for the other shape of video than your project's is installed too, but the element
+   keeps its style and the pack is not listed here.
 
 A pack styles one kind of element or card. If you choose a pack made for another kind, the app says
 what it does style.
@@ -186,9 +188,11 @@ Version 5 adds `orientation`, for a style made for vertical (9:16) videos:
   project lists a horizontal one only when the application has no vertical drawing of its kind
   (health and text, for example) and no vertical style stands for it; a style drawn with the skin is
   listed in both. A clip that has a style of the other shape keeps it.
-- A vertical style whose id is another style's followed by `-vertical` (`mine:results.simple` and
-  `mine:results.simple-vertical`) stands for it: it takes its place when a
-  [vertical version](/guide/studio#horizontal-and-vertical-versions) is made.
+- A vertical style whose id is another style's followed by `-vertical` (`mine:text.simple` and
+  `mine:text.simple-vertical`) stands for it: a vertical project lists it instead of that one. When
+  a [vertical version](/guide/studio#horizontal-and-vertical-versions) is made, the texts and
+  pictures you added change to it, unless its `place` is over the picture in the middle of the frame
+  (y 656 to 1264). The cards and the other elements are those of the vertical layout preset.
 
 It also adds `scene.finalTag`, a yes or no a results card can read: yes when the card is to say that
 it shows the final result while the play still goes on. A card that reads it gets the “Final result”
@@ -236,10 +240,9 @@ Vertical** are there in the same way (`--from block-vertical`).
   **Safe areas**, above the monitor, shows it when it is set to **All platforms**.
 - Write larger than for a horizontal video. The smallest text of the built-in vertical styles is 26
   pixels high, but for the names of the keys when a play uses three or four, which are 24.
-- To have your style take over when a horizontal layout is put in a vertical project, give it the id
-  of your horizontal one followed by `-vertical`. A style whose `place` is over the picture in the
-  middle of the frame (y 656 to 1264) does not take over. The options with the same `key` in both
-  keep the values the user chose, so give the same option the same `key` and `kind`.
+- For the vertical form of a horizontal style of yours, give it that style's id followed by
+  `-vertical`, and give an option the same `key` and `kind` in both: a clip that changes from one to
+  the other then keeps the value the user chose.
 
 ### A leaderboard that follows the play
 
