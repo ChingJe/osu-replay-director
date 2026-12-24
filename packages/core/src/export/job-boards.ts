@@ -9,8 +9,14 @@ import { cardClipsOf } from '../edit/card-look.ts';
 import type { EditTimeline, SceneClip } from '../edit/edit-timeline.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 
-import { usesLocal, usesWebsite } from '../widgets/board-query.ts';
-import type { BoardQuery } from '../widgets/board-query.ts';
+import {
+  BOARD_SCORES_FROM_KEY,
+  chosenScoresFrom,
+  sourcedQuery,
+  usesLocal,
+  usesWebsite,
+} from '../widgets/board-query.ts';
+import type { BoardQuery, SourcedQuery, UnsetScoresFrom } from '../widgets/board-query.ts';
 import { effectiveModsFilter } from '../widgets/leaderboard-filter.ts';
 
 /**
@@ -67,13 +73,44 @@ export function timelineBoardQueries(
   return boardQueriesOf(styles, drawnBoardOwners(timeline, drawsPlace));
 }
 
+/** {@link timelineBoardQueries} of a job, whose leaderboards all name their source. */
+export function jobBoardQueries(
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
+  styles: StyleRegistry,
+  drawsPlace?: CardPlaceJudge,
+): Readonly<SourcedQuery>[] {
+  return timelineBoardQueries(timeline, styles, drawsPlace).map((query) =>
+    sourcedQuery(query, 'website'),
+  );
+}
+
+/** `timeline` whose leaderboards all name their source: `unset` where nobody chose one. */
+export function withScoresFrom(
+  timeline: Readonly<EditTimeline>,
+  unset: UnsetScoresFrom,
+): EditTimeline {
+  return {
+    ...timeline,
+    video: timeline.video.map((track) => ({
+      ...track,
+      clips: track.clips.map((clip) =>
+        clip.kind === 'element' &&
+        clip.type === 'leaderboard' &&
+        chosenScoresFrom(clip.options) === null
+          ? { ...clip, options: { ...clip.options, [BOARD_SCORES_FROM_KEY]: unset } }
+          : clip,
+      ),
+    })),
+  };
+}
+
 /** The boards among `queries` that list scores of the website (a job keeps those of it). */
-export function websiteQueries(queries: readonly Readonly<BoardQuery>[]): BoardQuery[] {
+export function websiteQueries<Q extends Readonly<SourcedQuery>>(queries: readonly Q[]): Q[] {
   return queries.filter(usesWebsite);
 }
 
 /** Whether a board among `queries` lists the library's replays (a job then keeps them). */
-export function needsLocalRows(queries: readonly Readonly<BoardQuery>[]): boolean {
+export function needsLocalRows(queries: readonly Readonly<SourcedQuery>[]): boolean {
   return queries.some(usesLocal);
 }
 

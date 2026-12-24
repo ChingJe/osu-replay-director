@@ -10,7 +10,7 @@ import {
   exportBoardId,
   keptBoardId,
   needsLocalRows,
-  timelineBoardQueries,
+  jobBoardQueries,
   websiteQueries,
 } from '@ord/core';
 import type { BoardQuery, ExportLocal, ExportOnline, SceneData, StyleRegistry } from '@ord/core';
@@ -29,7 +29,7 @@ export function missingCardBoards(
 ): BoardQuery[] {
   if (online.beatmap === null) return [];
   const kept = new Set(online.boards.map(keptBoardId));
-  return websiteQueries(timelineBoardQueries(timeline, styles, cardPlaceJudge(data))).filter(
+  return websiteQueries(jobBoardQueries(timeline, styles, cardPlaceJudge(data))).filter(
     (query) => !kept.has(exportBoardId(query)),
   );
 }
@@ -46,6 +46,6 @@ export function lacksCardRows(
 ): boolean {
   return (
     (local === undefined || local === null) &&
-    needsLocalRows(timelineBoardQueries(timeline, styles, cardPlaceJudge(data)))
+    needsLocalRows(jobBoardQueries(timeline, styles, cardPlaceJudge(data)))
   );
 }

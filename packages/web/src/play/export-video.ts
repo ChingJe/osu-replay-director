@@ -69,6 +69,7 @@ export function exportVideoOf(ctx: PlayContext): () => Promise<void> {
         source: await exportSourceOf(options, ctx.loaded?.playedAt ?? Date.now(), pressed.auto),
         online: told.online,
         local: told.local,
+        unsetScoresFrom: told.unsetScoresFrom,
         drawsPlace: told.drawsPlace,
         prefs: { ...loadPrefs(), volume: ctx.volume },
         onPrefsChange: options.onPrefsChange,

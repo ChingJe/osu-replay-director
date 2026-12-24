@@ -350,7 +350,9 @@ own Data: it is filled in when the text is made, so writing `{rank}` later does 
 leaderboard.
 
 A leaderboard's Data section also says where its scores come from (**Scores from**): the
-**Website** (the osu! leaderboard, as before), your **Local replays** or **Both**. Local replays
+**Website** (the osu! leaderboard), your **Local replays** or **Both**. Until you choose, it is the
+website while the osu! API is set up or the project keeps its website data, and your local replays
+otherwise; the button beside the row goes back to that. Local replays
 are the replays of the same difficulty in your library, from stable, lazer or imported, anyone's,
 except the one being played. Each is listed with what its file says (the name, the score, the
 accuracy, the combo, the mods) and the pp the library worked out for it; none has a picture, which you can
@@ -380,8 +382,8 @@ name and picture are the clip's Player values, and so are those of the player's 
 you type them in the row. The rows belong to the leaderboard clip: another leaderboard, a layout
 preset and a project that never touched them keep the website's scores, and a split copies them
 into both halves. Where the website has no leaderboard to give (the osu! API is not set up, the website
-cannot be reached, or the beatmap has none), a leaderboard draws the rows you added and the replay's own,
-ranked among themselves; without added rows it draws nothing. With several leaderboards selected the list holds the rows of all of them and a
+cannot be reached, or the beatmap has none), a leaderboard of the website draws the rows you added and the
+replay's own, ranked among themselves; without added rows it draws the replay's row alone, with no place. With several leaderboards selected the list holds the rows of all of them and a
 change is written to the leaderboards that list the row.
 
 A results card has a **Top plays** section that lists the player's best scores the card shows, with this play among them in the place its pp gives it (its own line, **This play**, is always listed). It works like the leaderboard's Rows: untick a score to leave it off, select one (Ctrl or Shift for more) to change its beatmap name, difficulty, cover, grade, mods, accuracy, combo, pp and date (typed as `2024-02-29`), with the same greyed fields and reset buttons (the built-in cards draw no difficulty, accuracy or combo), and add a score of your own with the **+** button: it starts with this play's grade, mods, accuracy, combo and pp, right below this play, with no difficulty, cover or date until you give it one. The pp the play adds to the player's total is worked out from exactly the scores the card lists (the best first, each counting 95% of the one above it, up to the hundredth) and this play's pp, so leaving a score off or typing a pp changes it (the bonus pp, which osu! raises slightly with more scores, is left as it is: the figure is an approximation, by about 2 pp at most); a style that shows the player's total pp with this play also gets a **pp gain** row in the Player section, where you can type the gain yourself. No request is made for any of this: the best scores come from the one request the card already makes, and the covers of the scores in view are pictures downloaded from the website's picture host. The scores belong to the card, like a leaderboard's rows. A player card's Player section can also take a badge off (or add a picture of your own as a badge) and change the number of plays in each of the last twelve months; what you do not change follows the website.

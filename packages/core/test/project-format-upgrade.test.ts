@@ -116,7 +116,9 @@ describe('upgrading a project written by 0.2.2', () => {
             styleId: clip.styleId,
             options: clip.options,
           });
-          expect(query, `${type} ${clip.id}`).toEqual(asked);
+          // 0.2.2 had no source of the scores to choose.
+          const source = type === 'leaderboard' ? { scoresFrom: 'unset', leaderboard: true } : {};
+          expect(query, `${type} ${clip.id}`).toEqual({ ...asked, ...source });
         }
         const thumbnail = boardQueryOf(BUILTIN_STYLES, {
           type: 'thumbnail',

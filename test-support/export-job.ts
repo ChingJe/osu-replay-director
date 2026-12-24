@@ -10,6 +10,7 @@ import {
   NATURAL_TUNING_DEFAULTS,
   CLASSIC_THEME,
   builtinSceneChoices,
+  withScoresFrom,
 } from '../packages/core/src/index.ts';
 import { defaultPresetTracks } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
 import { cardClipsOf } from '../packages/core/src/edit/card-look.ts';
@@ -76,13 +77,16 @@ export function sampleExportJob(): ExportJob {
       stylePacks: [],
       assets: [],
     },
-    timeline: buildEditTimeline({
-      cards: builtinSceneChoices(),
-      rules: LONG_INTRO_RULES,
-      tracks: defaultPresetTracks(CLASSIC_THEME),
-      facts: SAMPLE_FACTS,
-      seed: SAMPLE_SEED,
-    }),
+    timeline: withScoresFrom(
+      buildEditTimeline({
+        cards: builtinSceneChoices(),
+        rules: LONG_INTRO_RULES,
+        tracks: defaultPresetTracks(CLASSIC_THEME),
+        facts: SAMPLE_FACTS,
+        seed: SAMPLE_SEED,
+      }),
+      'website',
+    ),
     video: DEFAULT_VIDEO_SETTINGS,
     output: { folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE, range: null },
     online: EMPTY_ONLINE,

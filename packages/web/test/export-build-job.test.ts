@@ -1,7 +1,7 @@
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_BOARD_QUERY, boardQueryToOptions } from '@ord/core';
+import { DEFAULT_BOARD_QUERY, boardQueryToOptions, withScoresFrom } from '@ord/core';
 import { CLASSIC_THEME, builtinSceneChoices, checkExportJob } from '@ord/core';
 import type { ExportJobSource } from '../src/export/build-job.ts';
 import { cardClipsOf, elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
@@ -324,7 +324,7 @@ describe('buildExportJob', () => {
     const made = project();
     const job = buildExportJob({ source: replay, prefs: DEFAULT_PREFS, project: made });
     expect(checkExportJob(job)).toBeNull();
-    expect(job.timeline).toEqual(made.timeline);
+    expect(job.timeline).toEqual(withScoresFrom(made.timeline, 'website'));
   });
 
   it('lists the files of the pictures on the time line, by their kind and name', () => {

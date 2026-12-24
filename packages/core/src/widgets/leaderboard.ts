@@ -145,14 +145,15 @@ export function livePlace(
  * row is below it, as a tie does not overtake. The one exception is `knownFrom`: the board left a
  * score of the play itself off (see `LeaderboardSource.knownFrom`), and a value from there up
  * is above every score that was not listed. The rows the clip added that tie with the play are
- * taken as not there.
+ * taken as not there. With no board and no row of the clip's there is nothing to be placed among.
  */
 function isKnown(
   sorted: SortedRows,
   place: number,
   value: number,
-  knownFrom: number | undefined,
+  { knownFrom, noBoard }: Pick<LeaderboardSource, 'knownFrom' | 'noBoard'>,
 ): boolean {
+  if (noBoard === true && sorted.listed.length === 0) return false;
   if (!sorted.full || (knownFrom !== undefined && value >= knownFrom)) return true;
   // The rows the clip added that tie with the play lie right below it and say nothing of the
   // scores that are not listed: the place is known where it would be without them, so adding
@@ -174,7 +175,7 @@ export function livePlaceKnown(
   value: number,
 ): boolean {
   const sorted = sortedWebsiteRows(source, sources.client === 'stable');
-  return isKnown(sorted, placeOf(sorted.rows, value, sorted.order), value, source.knownFrom);
+  return isKnown(sorted, placeOf(sorted.rows, value, sorted.order), value, source);
 }
 
 /**
@@ -197,7 +198,7 @@ export function liveLeaderboard(
   const website = sorted.rows;
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;
   const index = placeOf(website, value, sorted.order);
-  const known = isKnown(sorted, index, value, source.knownFrom);
+  const known = isKnown(sorted, index, value, source);
   const rows: LeaderboardRow[] = [];
   const rates = changedRateAcronyms(sources.mods);
   const rate = changedRate(sources.mods);

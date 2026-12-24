@@ -192,7 +192,7 @@ function optionOf(
   if (clip.kind !== 'element' && clip.kind !== 'scene') return null;
   const { style, values } = optionValues(clip, styles);
   const spec = style?.options.find((entry) => entry.key === key);
-  return spec === undefined ? null : { spec, value: values[key]! };
+  return spec === undefined ? null : { spec, value: values[key] ?? spec.default };
 }
 
 const isVideo = (clip: Readonly<AnyClip>): clip is VideoClip =>

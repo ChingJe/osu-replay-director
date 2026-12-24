@@ -12,7 +12,8 @@ import {
   needsLocalRows,
   placeCardIds,
   shapedVideo,
-  timelineBoardQueries,
+  jobBoardQueries,
+  withScoresFrom,
 } from '@ord/core';
 import { resolveClipLooks, shapeOf, styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
@@ -24,6 +25,7 @@ import type {
   ExportLoudness,
   ExportOnline,
   ExportSource,
+  UnsetScoresFrom,
 } from '@ord/core';
 import { layoutAssets } from '../assets/asset-catalogue.ts';
 import type { ProjectVideo } from '../playback/video-look.ts';
@@ -61,6 +63,8 @@ export interface ExportJobInput {
    * null when none does.
    */
   local?: Readonly<ExportLocal> | null;
+  /** What stands in for the source of a leaderboard nobody chose one for; absent: the website. */
+  unsetScoresFrom?: UnsetScoresFrom;
   /**
    * Whether a card draws the play's place, when that is known: the boards and the library's
    * replays the job keeps are those of the cards that do (`online` and `local` were loaded for
@@ -75,7 +79,8 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
   const defaults = prefs.export;
   // The job names the styles the application has and the packs installed now; it carries the
   // packs its clips use, so that the export draws them as the preview does.
-  const { timeline } = resolveClipLooks(project.timeline, currentStyles());
+  const sourced = withScoresFrom(project.timeline, input.unsetScoresFrom ?? 'website');
+  const { timeline } = resolveClipLooks(sourced, currentStyles());
   const styled = styledClipsOf(timeline);
   const online = input.online ?? NO_ONLINE;
   // A copy: the job travels and is kept, and must not share objects with the prefs or the
@@ -95,7 +100,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
     online: { ...online, avatars: drawnAvatars(online, timeline) },
     // Kept exactly when a clip lists the replays (the check of a job requires it); a preview that
     // read none (it had no library to ask) leaves the clips a list of no replays.
-    ...(needsLocalRows(timelineBoardQueries(timeline, currentStyles(), input.drawsPlace))
+    ...(needsLocalRows(jobBoardQueries(timeline, currentStyles(), input.drawsPlace))
       ? { local: input.local ?? { rows: [] } }
       : {}),
     // Which cards draw the play's place, where the maker could tell: a command-line export reads

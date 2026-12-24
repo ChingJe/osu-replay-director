@@ -141,22 +141,11 @@ function elementRows(
   place: Extract<ClipPlace, { kind: 'video' }>,
   media: ClipMedia | null,
 ): HTMLElement[] {
-  const { state } = ctx;
   const clip: ElementClip | VideoClip = place.clip;
   if (clip.kind !== 'element') return [];
   const rows: HTMLElement[] = [
     ...sourceRows(ctx, [clip]),
-    ...styleRows(
-      state,
-      [clip],
-      ctx.files,
-      ctx.styleFolds,
-      ctx.replayMods,
-      ctx.drawnMods,
-      ctx.modsDraft,
-      ctx.websiteLine,
-      clipFileTypes(clip) !== null,
-    ),
+    ...styleRows(ctx, [clip], clipFileTypes(clip) !== null),
     ...clipRowRows(ctx, [clip]),
     ...clipPlayerRows(ctx, [clip]),
   ];

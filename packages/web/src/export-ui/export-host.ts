@@ -4,7 +4,14 @@
  */
 
 import { findOfflineMedia } from '@ord/core';
-import type { AssetRef, CardPlaceJudge, ExportJob, ExportLocal, ExportOnline } from '@ord/core';
+import type {
+  AssetRef,
+  CardPlaceJudge,
+  ExportJob,
+  ExportLocal,
+  ExportOnline,
+  UnsetScoresFrom,
+} from '@ord/core';
 import type { ExportJobSource } from '../export/build-job.ts';
 import { timelineEnd } from '@ord/core/edit';
 import { hasAsset, knownAssets, refreshAssets } from '../assets/asset-catalogue.ts';
@@ -59,6 +66,8 @@ export interface ProjectExport {
    * The library's replays the leaderboards list (`BoardPool.exportedLocal`); null when none does.
    */
   readonly local?: Readonly<ExportLocal> | null;
+  /** What stands in for the source of a leaderboard nobody chose one for (`buildExportJob`). */
+  readonly unsetScoresFrom?: UnsetScoresFrom;
   /** The boards the job keeps are those of the cards that draw a place (`buildExportJob`). */
   readonly drawsPlace?: CardPlaceJudge | undefined;
   readonly prefs: Prefs;
@@ -90,6 +99,7 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
       assets: knownAssets(),
       online: input.online,
       local: input.local ?? null,
+      unsetScoresFrom: input.unsetScoresFrom ?? 'website',
       drawsPlace: input.drawsPlace,
     });
   // The settings are read again when the dialog is queued: they may have changed meanwhile.

@@ -38,6 +38,7 @@ export interface PlaceInputs {
   readonly local: unknown;
   readonly size: unknown;
   readonly knownFrom: unknown;
+  readonly noBoard: unknown;
   readonly order: string;
   readonly performance: unknown;
   readonly failedAt: number | null;
@@ -61,6 +62,7 @@ export function placeInputs(
     local: board.local,
     size: board.size,
     knownFrom: board.knownFrom,
+    noBoard: board.noBoard,
     order: board.order,
     performance: sources.performance,
     failedAt: sources.markedFailTime,

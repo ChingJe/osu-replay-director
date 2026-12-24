@@ -37,6 +37,8 @@ interface OptionBase {
    * row is greyed out while it is false.
    */
   enabledIf?: string;
+  /** Stored only once somebody chooses it; what draws it decides what stands in until then. */
+  unset?: true;
 }
 
 /**
@@ -136,14 +138,23 @@ export function acceptsValue(spec: OptionSpec, value: unknown): boolean {
   }
 }
 
-/** Every option at its default. */
+/** Every option at its default, but those that wait to be chosen (`OptionBase.unset`). */
 export function defaultOptions(schema: OptionSchema): Record<string, OptionValue> {
-  return Object.fromEntries(schema.map((spec) => [spec.key, spec.default]));
+  return Object.fromEntries(
+    schema.filter((spec) => spec.unset !== true).map((spec) => [spec.key, spec.default]),
+  );
+}
+
+/** The defaults of the options that {@link defaultOptions} leaves out. */
+export function unsetOptions(schema: OptionSchema): Record<string, OptionValue> {
+  return Object.fromEntries(
+    schema.filter((spec) => spec.unset === true).map((spec) => [spec.key, spec.default]),
+  );
 }
 
 /**
  * `values` checked against `schema` and completed: an option without a valid value takes its
- * default; values of options the schema does not have are dropped. Each value not used is
+ * default, or none (`OptionBase.unset`); values of options the schema does not have are dropped. Each value not used is
  * reported, so that a stored layout made by another version (or for another style) still
  * loads, and the user is told what changed. `values` that is not an object counts as empty.
  */

@@ -44,9 +44,10 @@ const TWO_ROWS: BoardRows = {
   added: [added('one', 'Player one', 60), added('two', 'Player two', 120)],
 };
 const PLAIN: BoardQuery = { ...DEFAULT_BOARD_QUERY };
-const WITH_ROWS: BoardQuery = { ...PLAIN, rows: TWO_ROWS };
+const LEADERBOARD: BoardQuery = { ...PLAIN, leaderboard: true };
+const WITH_ROWS: BoardQuery = { ...LEADERBOARD, rows: TWO_ROWS };
 const unticked = (...ids: string[]): BoardQuery => ({
-  ...PLAIN,
+  ...LEADERBOARD,
   rows: { ...TWO_ROWS, edits: Object.fromEntries(ids.map((id) => [`a:${id}`, { shown: false }])) },
 });
 const FILTER = modsFilterFromOptions({ modsMode: 'custom', modsCombos: 'HR,EZ' });
@@ -140,7 +141,8 @@ describe('the rows a clip added, where the website has no board', () => {
     vi.spyOn(console, 'warn').mockImplementation(() => {});
     const pool = await make();
     expect(drawn(pool, WITH_ROWS)).toEqual(RANKING);
-    // Without them the clip draws nothing, and so do a card, a text and the thumbnail.
+    // Without them the clip draws the play alone; a card, a text and the thumbnail nothing.
+    expect(drawn(pool, LEADERBOARD)).toEqual(['null Player']);
     expect(drawn(pool, PLAIN)).toBeNull();
     const record = { scores: [] } as unknown as Parameters<typeof playEndPlace>[1];
     expect(playEndPlace(sourcesOf(pool), record, PLAIN)).toBeNull();
@@ -159,13 +161,13 @@ describe('the rows a clip added, where the website has no board', () => {
     const pool = poolOf(null);
     expect(drawn(pool, unticked('two'))).toEqual(['1 Player', '2 Player one']);
     const none = unticked('one', 'two');
-    expect(drawn(pool, none)).toBeNull();
-    const listed = boardRows(pool.listedFor(none)!, { client: 'lazer' });
+    expect(drawn(pool, none)).toEqual(['null Player']);
+    const listed = boardRows(pool.boardFor(none)!, { client: 'lazer' });
     expect(listed.map((entry) => [entry.id, entry.shown])).toEqual([
       ['a:two', false],
       ['a:one', false],
     ]);
-    expect(pool.listedFor(PLAIN)).toBeNull();
+    expect(pool.boardFor(PLAIN)).toBeNull();
   });
 
   it.each(['local', 'both'] as const)(
@@ -205,14 +207,14 @@ describe('the rows a clip added, where the website has no board', () => {
     expect(drawn(pool, { ...none, rows: { ...TWO_ROWS, edits } })).toEqual(['1 Player']);
   });
 
-  it('draw nothing for a clip that only changed rows of the website', () => {
+  it('leave the play alone in a clip that only changed rows of the website', () => {
     const pool = poolOf(null);
     const edited: BoardQuery = {
-      ...PLAIN,
+      ...LEADERBOARD,
       rows: { edits: { 's:1': { name: 'Player one' } }, added: [] },
     };
-    expect(drawn(pool, edited)).toBeNull();
-    expect(pool.listedFor(edited)).toBeNull();
+    expect(drawn(pool, edited)).toEqual(['null Player']);
+    expect(boardRows(pool.boardFor(edited)!, { client: 'lazer' })).toEqual([]);
   });
 
   it('wait for the website while its answer is on its way, and stand among its scores then', async () => {

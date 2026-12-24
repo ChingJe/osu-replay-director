@@ -185,7 +185,7 @@ function clipNode(
             ? `Missing: ${file.name}`
             : name,
     }),
-    boardBadge(clip, model.drawsPlace),
+    boardBadge(clip, model.drawsPlace, model.unsetScoresFrom),
     speedBadge(clip),
   ]);
   if (clip.kind === 'element') node.dataset.element = clip.type;

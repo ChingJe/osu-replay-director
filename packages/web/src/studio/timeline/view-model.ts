@@ -4,7 +4,7 @@
  * timeline once per drawing.
  */
 
-import type { CardPlaceJudge } from '@ord/core';
+import type { CardPlaceJudge, UnsetScoresFrom } from '@ord/core';
 import type { PlayFacts, SceneClip } from '@ord/core/edit';
 import type { MediaSource } from '../media/media-status.ts';
 import type { TimelineSelection } from '../../project/studio-state.ts';
@@ -52,6 +52,8 @@ export interface ViewModel extends KeyViewModel {
   readonly sceneTiming: (clip: SceneClip) => { natural: number; settle: number } | null;
   /** Whether a card draws the play's place (false only when known): a card that draws none has no board mark. */
   readonly drawsPlace: CardPlaceJudge | undefined;
+  /** What a leaderboard nobody chose a source for lists. */
+  readonly unsetScoresFrom: UnsetScoresFrom;
   /** The library's files: which are missing and how long they play. */
   readonly media: MediaSource;
   readonly selection: TimelineSelection;

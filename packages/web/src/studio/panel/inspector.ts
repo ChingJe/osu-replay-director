@@ -223,6 +223,7 @@ export class Inspector {
       JSON.stringify(this.config.seed()),
       // The button of a line about the website's data is off while it is asked again.
       this.config.website.retrying,
+      this.config.website.unsetScoresFrom,
       // The project panel's Website data.
       state.selected.clips.length === 0 ? this.config.keeper.face : null,
     ];
@@ -320,6 +321,7 @@ export class Inspector {
         return hint === null ? null : websiteLine(section, hint, website);
       },
       videoNeeds: () => this.config.website.videoNeeds(state.timeline),
+      unsetScoresFrom: this.config.website.unsetScoresFrom,
       keeper: this.config.keeper,
     };
   }

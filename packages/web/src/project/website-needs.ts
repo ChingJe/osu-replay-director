@@ -12,6 +12,7 @@ import {
   readsPassRate,
   resolveStyle,
   shownPictureReads,
+  sourcedQuery,
   usesWebsite,
   writesToken,
 } from '@ord/core';
@@ -23,6 +24,7 @@ import type {
   PlayerOverrides,
   StyledType,
   StyleRegistry,
+  UnsetScoresFrom,
 } from '@ord/core';
 import { styledClipsOf } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
@@ -168,8 +170,11 @@ export function drawsBoard(styles: StyleRegistry, clip: StyledClip): boolean {
   return style?.reads?.items['leaderboard.rows'] !== undefined;
 }
 
-function websiteBoards(queries: readonly Readonly<BoardQuery>[]): Readonly<BoardQuery>[] {
-  const found = queries.filter(usesWebsite);
+function websiteBoards(
+  queries: readonly Readonly<BoardQuery>[],
+  unset: UnsetScoresFrom,
+): Readonly<BoardQuery>[] {
+  const found = queries.map((query) => sourcedQuery(query, unset)).filter(usesWebsite);
   return [...new Map(found.map((query) => [boardQueryKey(query), query])).values()];
 }
 
@@ -191,8 +196,11 @@ export function beatmapNeeds(styles: StyleRegistry, cards: readonly SceneClip[])
   return { ...NO_NEEDS, beatmap: cards.some((card) => lacksBeatmapField(styles, card)) };
 }
 
-export function boardNeeds(queries: readonly Readonly<BoardQuery>[]): WebsiteNeeds {
-  return { ...NO_NEEDS, boards: websiteBoards(queries) };
+export function boardNeeds(
+  queries: readonly Readonly<BoardQuery>[],
+  unset: UnsetScoresFrom = 'website',
+): WebsiteNeeds {
+  return { ...NO_NEEDS, boards: websiteBoards(queries, unset) };
 }
 
 export interface VideoPlay {
@@ -200,12 +208,14 @@ export interface VideoPlay {
   readonly page: string | null;
   /** Whether a card draws the play's place; absent while that cannot be told. */
   readonly drawsPlace?: CardPlaceJudge | undefined;
+  /** What a leaderboard nobody chose a source for lists; absent: the website's scores. */
+  readonly unsetScoresFrom?: UnsetScoresFrom;
 }
 
 export function videoNeeds(
   styles: StyleRegistry,
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
-  { page, drawsPlace }: VideoPlay,
+  { page, drawsPlace, unsetScoresFrom = 'website' }: VideoPlay,
 ): WebsiteNeeds {
   const clips = drawnClips(timeline);
   const ranked = clips.filter(
@@ -216,6 +226,9 @@ export function videoNeeds(
     player: playerNeeds(styles, clips).player || clips.some((clip) => picturesOf(clip).rows),
     topPlays: clips.some((clip) => drawsTopPlays(styles, clip)),
     beatmap: clips.some((clip) => drawsBeatmap(styles, clip, page ?? 'not known')),
-    boards: websiteBoards(ranked.map((clip) => boardQueryOf(styles, ownerOf(clip)))),
+    boards: websiteBoards(
+      ranked.map((clip) => boardQueryOf(styles, ownerOf(clip))),
+      unsetScoresFrom,
+    ),
   };
 }

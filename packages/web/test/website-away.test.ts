@@ -19,6 +19,7 @@ import { previewJobOnline, replayOnline } from '../src/export/play-online.ts';
 import { askThrough } from '../src/playback/online-play.ts';
 import type { PlaybackSetup } from '../src/playback/playback-setup.ts';
 import type { BoardsFor, WidgetPlay } from '../src/playback/widget-sources.ts';
+import { projectBoards } from '../src/playback/project-boards.ts';
 import { loadPlayScenes } from '../src/studio/preview/play-scenes.ts';
 import { newTimeline } from './project-fixtures.ts';
 import { clipBoards } from './clip-boards.ts';
@@ -444,7 +445,7 @@ describe('a play the website knows nothing of', () => {
     app = setupClient(root, { stored: null });
     vi.spyOn(Date, 'now').mockImplementation(app.clock.now);
     vi.stubGlobal('window', { ord: bridgeTo(app) });
-    const played = await playView();
+    const played = await playView({ boards: () => projectBoards(TIMELINE) });
     const missing = { state: 'missing', reason: 'notConfigured' };
     expect(played.feed.reads).toMatchObject({ beatmap: missing, player: missing });
     const waiting = vi.fn();

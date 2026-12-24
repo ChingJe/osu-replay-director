@@ -14,6 +14,7 @@ import {
   BOARD_DATA_KEYS,
   BOARD_SCORES_FROM_KEY,
   COMBINATION_MODS,
+  DEFAULT_SCORES_FROM,
   LEADERBOARD_SIZES,
   LEADERBOARD_SIZE_KEY,
   MAX_COMBINATIONS,
@@ -22,6 +23,7 @@ import {
   MODS_OPTION_KEYS,
   acronymsInWrittenOrder,
   boardQueryFromOptions,
+  chosenScoresFrom,
   combinationLabel,
   combinationOf,
   combinationRefusal,
@@ -33,6 +35,7 @@ import {
   readsBoard,
   requestCount,
   scoresFromOf,
+  sourcedQuery,
   usesWebsite,
   boardQueryOf,
 } from '@ord/core';
@@ -44,6 +47,7 @@ import type {
   OptionValue,
   SceneData,
   ScoresFrom,
+  UnsetScoresFrom,
 } from '@ord/core';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -109,6 +113,8 @@ export interface BoardDataTarget {
   readonly id: string;
   /** Its stored options as the panel was drawn with. */
   readonly options: Readonly<Record<string, unknown>>;
+  /** What it takes its scores from, chosen or not; absent: the website. */
+  readonly scoresFrom?: ScoresFrom;
 }
 
 /** What the "Data" section is made from. */
@@ -119,6 +125,8 @@ export interface BoardDataInput {
   readonly current: (id: string) => Readonly<Record<string, unknown>> | null;
   /** Writes one option to the targets named, in one step of the history. */
   readonly write: (changes: readonly { id: string; key: string; value: OptionValue }[]) => void;
+  /** Makes `Scores from` of the targets named one nobody chose; absent: they have no such row. */
+  readonly unsetSource?: (ids: readonly string[]) => void;
   /** The acronyms of the replay's mods ("Same as replay" lists those). */
   readonly replayMods: readonly string[];
   /** Whether the style of every target has the option (`order` and the size are not every style's). */
@@ -186,20 +194,60 @@ function requestsText(n: number): string {
   return `${n} request${n === 1 ? '' : 's'}`;
 }
 
-/** Where the clip `target` takes its scores from. */
-function targetFrom(target: BoardDataTarget): ScoresFrom {
-  return scoresFromOf(boardQueryFromOptions(target.options));
-}
-
-/** The values of the data options of `options`, by key (a missing one is the default). */
-function valuesOf(options: Readonly<Record<string, unknown>>): Record<string, OptionValue> {
+/** The values of the data options of `target`, by key (a missing one is the default). */
+function valuesOf({ options, scoresFrom }: BoardDataTarget): Record<string, OptionValue> {
   const query = boardQueryFromOptions(options);
   return {
     order: query.order,
     [LEADERBOARD_SIZE_KEY]: String(query.size),
-    [BOARD_SCORES_FROM_KEY]: scoresFromOf(query),
+    [BOARD_SCORES_FROM_KEY]: scoresFrom ?? DEFAULT_SCORES_FROM,
     ...modsFilterToOptions(query.mods),
   };
+}
+
+/** The row of where the scores come from, with the reset that leaves it to the osu! API again. */
+function scoresFromRow(
+  input: BoardDataInput,
+  value: ScoresFrom | null,
+  choose: (value: ScoresFrom) => void,
+): HTMLElement {
+  const chosen = input.targets.filter(({ options }) => chosenScoresFrom(options) !== null);
+  const from = new Segmented<ScoresFrom>({
+    label: 'Scores from',
+    name: 'leaderboard-scores-from',
+    options: SCORES_FROM_CHOICES.map(({ value: choice, label }) => ({ value: choice, label })),
+    value,
+    again: chosen.length < input.targets.length,
+    onChange: choose,
+  });
+  for (const { value: choice, tip } of SCORES_FROM_CHOICES) {
+    from.element.querySelector<HTMLElement>(`[data-value="${choice}"]`)!.dataset.tip = tip;
+  }
+  const reset = el(
+    'button',
+    {
+      class: 'icon-btn icon-btn--sm',
+      attrs: {
+        type: 'button',
+        'aria-label': 'Reset Scores from',
+        'data-tip':
+          'Back to nothing chosen: the website’s scores while the osu! API is set up, else your local replays',
+        'data-studio': 'leaderboard-scores-from-reset',
+      },
+    },
+    [icon('rotate-ccw', 'sm')],
+  );
+  reset.style.visibility = chosen.length > 0 ? 'visible' : 'hidden';
+  reset.addEventListener('click', () => input.unsetSource?.(chosen.map(({ id }) => id)));
+  const row = stackRow(
+    'Scores from',
+    from.element,
+    `option:${BOARD_SCORES_FROM_KEY}`,
+    undefined,
+    value === null,
+  );
+  row.querySelector('.studio-row__label')!.append(reset);
+  return row;
 }
 
 /**
@@ -208,7 +256,7 @@ function valuesOf(options: Readonly<Record<string, unknown>>): Record<string, Op
  */
 export function boardDataRows(input: BoardDataInput): HTMLElement[] {
   const { targets, replayMods } = input;
-  const all = targets.map((target) => valuesOf(target.options));
+  const all = targets.map(valuesOf);
   const mixed = (key: string): boolean => all.some((values) => values[key] !== all[0]![key]);
   const same = (key: string): OptionValue | null => (mixed(key) ? null : all[0]![key]!);
   const filters = targets.map((target) => modsFilterFromOptions(target.options));
@@ -242,25 +290,8 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
   if (input.line != null) rows.push(input.line);
 
   if (input.hasOption(BOARD_SCORES_FROM_KEY)) {
-    const from = new Segmented<ScoresFrom>({
-      label: 'Scores from',
-      name: 'leaderboard-scores-from',
-      options: SCORES_FROM_CHOICES.map(({ value, label }) => ({ value, label })),
-      value: same(BOARD_SCORES_FROM_KEY) as ScoresFrom | null,
-      onChange: (value) => setAll(BOARD_SCORES_FROM_KEY, value),
-    });
-    for (const { value, tip: choiceTip } of SCORES_FROM_CHOICES) {
-      from.element.querySelector<HTMLElement>(`[data-value="${value}"]`)!.dataset.tip = choiceTip;
-    }
-    rows.push(
-      stackRow(
-        'Scores from',
-        from.element,
-        `option:${BOARD_SCORES_FROM_KEY}`,
-        undefined,
-        mixed(BOARD_SCORES_FROM_KEY),
-      ),
-    );
+    const value = same(BOARD_SCORES_FROM_KEY) as ScoresFrom | null;
+    rows.push(scoresFromRow(input, value, (chosen) => setAll(BOARD_SCORES_FROM_KEY, chosen)));
   }
 
   if (input.hasOption('order')) {
@@ -343,7 +374,7 @@ export function boardDataRows(input: BoardDataInput): HTMLElement[] {
   }
   rows.push(
     requestsRow(
-      filters.filter((_, index) => usesWebsite({ scoresFrom: targetFrom(targets[index]!) })),
+      filters.filter((_, index) => usesWebsite(targets[index]!)),
       replayMods,
     ),
   );
@@ -606,7 +637,7 @@ function lookClipOf(state: StudioState, id: string): ElementClip | SceneClip | n
  * offered for what draws no place. `replayMods`: what "Same as replay" lists; `draft`: the
  * panel's `ModsDraft`; `data`: the play's scene data, null when it is not there (and for elements,
  * which always draw their place): the section is greyed out when none of the clips draws a place
- * (`dataOffTip`).
+ * (`dataOffTip`). `unset` is what a leaderboard nobody chose a source for lists.
  */
 export function clipBoardDataRows(
   state: StudioState,
@@ -615,6 +646,7 @@ export function clipBoardDataRows(
   draft: ModsDraft,
   data: SceneData | null,
   line: WebsiteLineOf,
+  unset: UnsetScoresFrom,
 ): HTMLElement[] {
   const styles = currentStyles();
   const styleOf = (clip: ElementClip | SceneClip) => styles.get(clip.styleId);
@@ -626,8 +658,13 @@ export function clipBoardDataRows(
   if (targets.length === 0) return [];
   const off = dataOffTip(targets, data);
   const ranked = targets.filter((clip) => drawsBoard(styles, clip));
+  const queryOf = (clip: ElementClip | SceneClip) => boardQueryOf(styles, owner(clip));
   return boardDataRows({
-    targets: targets.map((clip) => ({ id: clip.id, options: clip.options })),
+    targets: targets.map((clip) => ({
+      id: clip.id,
+      options: clip.options,
+      scoresFrom: scoresFromOf(sourcedQuery(queryOf(clip), unset)),
+    })),
     current: (id) => lookClipOf(state, id)?.options ?? null,
     write: (changes) =>
       void state.edit(
@@ -637,14 +674,13 @@ export function clipBoardDataRows(
           option: { key, value },
         })),
       ),
+    unsetSource: (ids) =>
+      void state.edit({ op: 'setLook', clips: [...ids], unset: BOARD_SCORES_FROM_KEY }),
     replayMods,
     hasOption: (key) => targets.every((clip) => styleOf(clip)?.options.some((s) => s.key === key)),
     leaderboards: targets.every((clip) => clip.kind === 'element' && clip.type === 'leaderboard'),
     draft,
     off,
-    line:
-      off === null
-        ? line('board', () => boardNeeds(ranked.map((clip) => boardQueryOf(styles, owner(clip)))))
-        : null,
+    line: off === null ? line('board', () => boardNeeds(ranked.map(queryOf), unset)) : null,
   });
 }

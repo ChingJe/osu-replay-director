@@ -351,7 +351,8 @@ describe('the look of a clip', () => {
     expect(boardViewKey(withRows)).toBe(
       boardViewKey(boardQueryOf(BUILTIN_STYLES, { ...owner, rows })),
     );
-    expect(boardViewKey(without)).toBe(boardQueryKey(without));
+    // Without rows it adds only that a leaderboard draws it.
+    expect(boardViewKey(without)).toBe(`${boardQueryKey(without)}+`);
     // Empty rows are no rows.
     expect(
       boardQueryOf(BUILTIN_STYLES, { ...owner, rows: { edits: {}, added: [] } }).rows,

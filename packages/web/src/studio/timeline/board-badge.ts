@@ -5,20 +5,21 @@
  * can be told apart on the time line.
  */
 
-import { boardQueryOf, modsFilterLabel, readsBoard, scoresFromOf } from '@ord/core';
-import type { BoardOwner, CardPlaceJudge } from '@ord/core';
+import { boardQueryOf, modsFilterLabel, readsBoard, scoresFromOf, sourcedQuery } from '@ord/core';
+import type { BoardOwner, CardPlaceJudge, UnsetScoresFrom } from '@ord/core';
 import type { AudioClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 
 /**
  * The text of the mark of `clip`; null for a clip that shows no place, a card `drawsPlace` says
- * draws none included.
+ * draws none included. `unset` is what a leaderboard nobody chose a source for lists.
  */
 export function boardBadgeText(
   clip: Readonly<VideoClip | AudioClip>,
   replayMods: readonly string[] = [],
   drawsPlace?: CardPlaceJudge,
+  unset: UnsetScoresFrom = 'website',
 ): string | null {
   if (clip.kind !== 'element' && clip.kind !== 'scene') return null;
   if (clip.kind === 'scene' && drawsPlace?.(clip) === false) return null;
@@ -29,7 +30,7 @@ export function boardBadgeText(
   };
   const styles = currentStyles();
   if (!readsBoard(styles, owner)) return null;
-  const query = boardQueryOf(styles, owner);
+  const query = sourcedQuery(boardQueryOf(styles, owner), unset);
   const { mode } = query.mods;
   const scores =
     mode === 'global'
@@ -55,7 +56,8 @@ export function boardBadgeText(
 export function boardBadge(
   clip: Readonly<VideoClip | AudioClip>,
   drawsPlace?: CardPlaceJudge,
+  unset?: UnsetScoresFrom,
 ): HTMLElement | null {
-  const text = boardBadgeText(clip, [], drawsPlace);
+  const text = boardBadgeText(clip, [], drawsPlace, unset);
   return text === null ? null : el('span', { class: 'tl-clip__board', text });
 }

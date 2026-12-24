@@ -30,6 +30,8 @@ function playOf() {
     onAskingChange: listen,
     onBoardsChange: listen,
     onPicturesHad: listen,
+    website: null,
+    apiIs: () => false,
     askAgain: () => {
       site.asked++;
       return new Promise<void>((resolve) => {
@@ -61,6 +63,7 @@ async function studio(first: OsuApiState) {
   const status = new WebsiteStatus({
     feed: () => current.feed,
     playerName: () => 'Made Up Player',
+    keeps: () => false,
     drawsPlace: () => undefined,
     openApiSettings: () => {},
   });

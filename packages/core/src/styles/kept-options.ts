@@ -49,6 +49,15 @@ export function withOption(
   return made;
 }
 
+/** `values` without the option `key`, nor what was kept for it. */
+export function withoutOption(values: OptionValues, key: string): Record<string, OptionValue> {
+  const made = { ...values };
+  delete made[key];
+  const at = keptKeyOf(key);
+  if (at !== null) delete made[at];
+  return made;
+}
+
 /** Only what `values` keeps under reserved keys. */
 export function keptOf(values: OptionValues): Record<string, OptionValue> {
   return Object.fromEntries(Object.entries(values).filter(([key]) => isKeptKey(key)));

@@ -407,6 +407,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
       const { replay } = config.parts();
       return replay === null ? null : (replay.playerName ?? '');
     },
+    keeps: () => state.committed.website !== undefined,
     drawsPlace: () => preview.cardPlaces(),
     openApiSettings: () => config.openSettings('api'),
   });
@@ -605,6 +606,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
     facts: () => config.facts,
     cardPlaces: () => preview.cardPlaces(),
+    unsetScoresFrom: () => website.unsetScoresFrom,
     frameMs: () => config.frameMs(),
     markers: config.markers,
     breaks: config.breaks,
@@ -732,9 +734,13 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     if (hooks.isOpen() && !workspaces.thumbnail) inspector.update();
   });
 
+  let unset = website.unsetScoresFrom;
   website.subscribe(() => {
     if (!hooks.isOpen()) return;
     hooks.updateMarks();
+    // The leaderboards' marks say where their scores come from.
+    if (website.unsetScoresFrom !== unset) timeline.update();
+    unset = website.unsetScoresFrom;
     if (workspaces.thumbnail) workspaces.update();
     else inspector.update();
   });

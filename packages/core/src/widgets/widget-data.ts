@@ -99,6 +99,11 @@ export interface LeaderboardSource {
    */
   local?: readonly LocalRow[];
   /**
+   * The website has no board: its rows are the clip's own, and without one of them the play has no
+   * rank. Absent: there is a board.
+   */
+  noBoard?: true;
+  /**
    * The website players the play already knows, by {@link playerNameKey} of their name: the
    * play's own player and the players of the scores loaded for it. A library replay named like one
    * of them shows their picture. Absent: none is known.

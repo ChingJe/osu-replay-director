@@ -3,7 +3,13 @@
  * playback's play was told, and asking it again.
  */
 
-import type { BoardQuery, CardPlaceJudge, OsuApiState, OsuApiStatus } from '@ord/core';
+import type {
+  BoardQuery,
+  CardPlaceJudge,
+  OsuApiState,
+  OsuApiStatus,
+  UnsetScoresFrom,
+} from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 import { call, onEvent } from '../ipc.ts';
 import { isApiUsable } from '../playback/api-usable.ts';
@@ -25,6 +31,8 @@ export interface WebsiteStatusConfig {
   feed(): Readonly<WidgetFeed> | null;
   /** The replay's player name; null for Auto. */
   playerName(): string | null;
+  /** Whether the project keeps its website data. */
+  keeps(): boolean;
   /** Whether a card draws the play's place; undefined while that cannot be told. */
   drawsPlace(): CardPlaceJudge | undefined;
   openApiSettings(): void;
@@ -45,7 +53,13 @@ export class WebsiteStatus implements WebsiteLineActions {
     const take = (status: OsuApiStatus): void => this.take(status.state);
     this.stop = onEvent(window.ord, 'osuApi.changed', take);
     if (window.ord) {
-      call('osuApi.status', {}).then(take, (error: unknown) => console.error(error));
+      call('osuApi.status', {}).then(
+        // A state told meanwhile is newer than this answer.
+        (status) => {
+          if (this.state === null) take(status);
+        },
+        (error: unknown) => console.error(error),
+      );
     }
   }
 
@@ -55,8 +69,17 @@ export class WebsiteStatus implements WebsiteLineActions {
     this.state = state;
     // Credentials that are new, or that work again: what could not be had is asked for.
     const again = before !== null && (!isApiUsable(before) || state === 'connected');
-    if (again && isApiUsable(state)) this.retry();
+    const opened = this.config.feed()?.apiIs(state) ?? false;
+    if ((again || opened) && isApiUsable(state)) this.retry();
     this.changed();
+  }
+
+  /** What a leaderboard nobody chose a source for lists. */
+  get unsetScoresFrom(): UnsetScoresFrom {
+    const { state } = this;
+    const website = this.config.feed()?.website ?? null;
+    if (website !== null) return website.unsetScoresFrom;
+    return state === null || isApiUsable(state) || this.config.keeps() ? 'website' : 'local';
   }
 
   private changed(): void {
@@ -87,7 +110,10 @@ export class WebsiteStatus implements WebsiteLineActions {
       for (const stop of stops) stop();
     };
     // Not from within the drawing that noticed the new feed.
-    queueMicrotask(told);
+    queueMicrotask(() => {
+      if (this.state !== null && this.followed === feed && feed.apiIs(this.state)) this.retry();
+      told();
+    });
   }
 
   setUp(): void {
@@ -131,6 +157,7 @@ export class WebsiteStatus implements WebsiteLineActions {
     return videoNeeds(currentStyles(), timeline, {
       page: this.config.feed()?.sources?.playText?.beatmap_url ?? null,
       drawsPlace: this.config.drawsPlace(),
+      unsetScoresFrom: this.unsetScoresFrom,
     });
   }
 

@@ -13,6 +13,7 @@ import type {
   OrdBridge,
   OsuApiState,
   ReadTerms,
+  UnsetScoresFrom,
 } from '@ord/core';
 import { isAnswerCurrent, sameData } from '@ord/core';
 import { loadPrefs } from '../prefs/prefs-store.ts';
@@ -128,6 +129,10 @@ export class PlayWebsite {
   /** When its answers are waited for no longer, on `now`'s clock; null: until the website has answered. */
   private until: number | null = null;
   private barred: Promise<MissingReason | null> | null = null;
+  /** Whether credentials are stored; null while that is not known. */
+  private usable: boolean | null = null;
+  /** How often {@link setState} was told a state, which an answer asked for before is older than. */
+  private statesTold = 0;
   private source: () => KeptWebsite | undefined = () => undefined;
   private terms: ReadTerms = { allowExpired: true };
 
@@ -160,6 +165,35 @@ export class PlayWebsite {
     return this.source();
   }
 
+  /**
+   * What a leaderboard nobody chose a source for lists: the library's replays where nothing of the
+   * website can be had.
+   */
+  get unsetScoresFrom(): UnsetScoresFrom {
+    return this.usable === false && this.kept === undefined ? 'local' : 'website';
+  }
+
+  /** Makes known whether credentials are stored, which {@link unsetScoresFrom} follows. */
+  async learnState(): Promise<void> {
+    if (this.usable === null) await this.barredNow();
+  }
+
+  /** The API is at `state` now. Returns whether it can be asked and could not before. */
+  setState(state: OsuApiState): boolean {
+    this.statesTold++;
+    const before = this.usable;
+    const reason = reasonOfState(state);
+    this.barred = reason === null ? Promise.resolve(null) : null;
+    this.setUsable(reason === null);
+    return before === false && reason === null;
+  }
+
+  private setUsable(usable: boolean): void {
+    const before = this.unsetScoresFrom;
+    this.usable = usable;
+    if (this.unsetScoresFrom !== before) this.tellBoards();
+  }
+
   private fromKept(channel: ReadChannel, question: object): WebsiteRead<unknown> | null {
     const kept = this.source();
     return kept === undefined ? null : keptAnswer(kept, channel, question);
@@ -167,6 +201,10 @@ export class PlayWebsite {
 
   /** The kept data changed: what is made of the answers is made again. */
   keptChanged(): void {
+    this.tellBoards();
+  }
+
+  private tellBoards(): void {
     for (const listener of [...this.listeners]) listener('osuApi.leaderboard');
   }
 
@@ -238,6 +276,16 @@ export class PlayWebsite {
   isPending<C extends ReadChannel>(channel: C, question: Question<C>): boolean {
     if (this.fromKept(channel, question) !== null) return false;
     return (this.questions.get(keyOf(channel, question))?.pending ?? null) !== null;
+  }
+
+  /**
+   * Whether the website has yet to say anything of `question`: it was not asked, or could not be
+   * before there were credentials.
+   */
+  isUnheard<C extends ReadChannel>(channel: C, question: Question<C>): boolean {
+    const read = this.known(channel, question);
+    if (read === null) return true;
+    return this.usable === true && read.state === 'missing' && BARRING.has(read.reason);
   }
 
   /** Whether an answer in hand is to be asked for again and is not yet. */
@@ -329,6 +377,7 @@ export class PlayWebsite {
   forJob(withinMs: number): PlayWebsite {
     const job = new PlayWebsite(this.bridge, this.now, this.date);
     job.until = this.now() + withinMs;
+    job.usable = this.usable;
     // As it is now: a later change of the project is not the job's.
     const kept = this.source();
     job.keeping(() => kept);
@@ -385,15 +434,21 @@ export class PlayWebsite {
 
   /** Why nothing can be asked; null when it can, which is then not looked at again. */
   private barredNow(): Promise<MissingReason | null> {
-    this.barred ??= this.bridge
+    if (this.barred !== null) return this.barred;
+    const told = this.statesTold;
+    const asked: Promise<MissingReason | null> = this.bridge
       .invoke('osuApi.status', {})
       .then((result) => (result.ok ? reasonOfState(result.value.state) : 'other'))
       .catch(() => 'other' as const)
       .then((reason) => {
+        // A state told meanwhile is newer than this answer.
+        if (told !== this.statesTold) return this.usable === true ? null : (reason ?? 'other');
         if (reason !== null) this.barred = null;
+        if (reason !== 'other') this.setUsable(reason === null);
         return reason;
       });
-    return this.barred;
+    this.barred = asked;
+    return asked;
   }
 }
 

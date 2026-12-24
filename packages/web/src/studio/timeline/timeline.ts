@@ -6,7 +6,7 @@
  * the tool, the snapping switch and the row being renamed.
  */
 
-import type { CardPlaceJudge } from '@ord/core';
+import type { CardPlaceJudge, UnsetScoresFrom } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
@@ -71,6 +71,7 @@ export interface StudioTimelineConfig {
   facts(): PlayFacts;
   /** Whether a card draws the play's place, from the play's data as the preview has it now (its board mark follows). */
   cardPlaces(): CardPlaceJudge | undefined;
+  unsetScoresFrom(): UnsetScoresFrom;
   /** The project's frame length, ms. */
   frameMs(): number;
   readonly markers: MarkersContent;
@@ -550,6 +551,7 @@ export class StudioTimeline {
       visible: this.rulerSpan,
       sceneTiming: (clip) => drawnSceneTiming(clip),
       drawsPlace: this.config.cardPlaces(),
+      unsetScoresFrom: this.config.unsetScoresFrom(),
       media: {
         has: hasAsset,
         changed: (sha256) => linkStatus(sha256)?.state === 'changed',

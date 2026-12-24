@@ -12,7 +12,7 @@
 import type { Texture } from 'pixi.js';
 import {
   boardQueryFromOptions,
-  noRows,
+  leaderboardQueryFromOptions,
   referenceScale,
   shownPictureReads,
   writesSpeedBeside,
@@ -142,10 +142,10 @@ export class PackElement implements HudElement {
     this.media = init.media;
     this.background = init.background;
     this.hitWindows = init.hitWindows;
-    this.board = {
-      ...boardQueryFromOptions(init.options),
-      ...(init.rows === undefined || noRows(init.rows) ? {} : { rows: init.rows as BoardRows }),
-    };
+    this.board =
+      init.pack.manifest.type === 'leaderboard'
+        ? leaderboardQueryFromOptions(init.options, init.rows)
+        : boardQueryFromOptions(init.options);
     this.player = init.player;
     if (init.siteKey !== undefined) {
       const framed = registerFramedSites(init.siteKey, () =>

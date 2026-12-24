@@ -321,6 +321,8 @@ export {
   needsLocalRows,
   placeCardIds,
   timelineBoardQueries,
+  jobBoardQueries,
+  withScoresFrom,
   websiteQueries,
 } from './export/job-boards.ts';
 export { NO_CARD_PLACES } from './export/job-boards.ts';

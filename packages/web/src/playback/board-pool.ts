@@ -16,7 +16,6 @@ import {
   DEFAULT_LEADERBOARD_SIZE,
   LEADERBOARD_SIZE,
   boardQueryKey,
-  boardRows,
   boardViewKey,
   exportBoardKey,
   fullBoardLimits,
@@ -29,6 +28,7 @@ import {
   noRows,
   playersByName,
   rankingOrder,
+  sourcedQuery,
   uploadedValueFloor,
   usesLocal,
   usesWebsite,
@@ -50,6 +50,8 @@ import type {
   OsuScore,
   PlayIdentity,
   RulesClient,
+  SourcedQuery,
+  UnsetScoresFrom,
 } from '@ord/core';
 import type { BoardQuestion } from './kept-collect.ts';
 import { libraryReplaysGeneration } from './library-replays.ts';
@@ -159,12 +161,6 @@ export interface LocalReplays {
   ask: Ask;
 }
 
-interface QueryBoard {
-  readonly listed: LeaderboardSource | null;
-  /** Null also where the only rows are the clip's own and all are unticked. */
-  readonly drawn: LeaderboardSource | null;
-}
-
 /** The most reads of the library's replays one wait makes, when changes keep coming meanwhile. */
 const MAX_LOCAL_READS = 4;
 
@@ -179,7 +175,7 @@ export class BoardPool {
   private readonly client: RulesClient;
   private readonly website: PlayWebsite | null;
   /** The boards made of the answers, by what their query decides; emptied when an answer comes. */
-  private readonly boards = new Map<string, QueryBoard>();
+  private readonly boards = new Map<string, LeaderboardSource | null>();
   /** The merged scores of boards seeded from a job, by `exportBoardKey`. */
   private readonly seeded = new Map<string, LoadedBoard>();
   /** Where the library's replays are read from; null: there is nothing to read them from. */
@@ -210,6 +206,9 @@ export class BoardPool {
   /** {@link knownPlayers}, until the next change. */
   private players: ReadonlyMap<string, number> | null = null;
   private readonly listeners = new Set<() => void>();
+  /** The queries asked for with their source named; made again when what stands in for one changes. */
+  private sourced = new WeakMap<Readonly<BoardQuery>, Readonly<SourcedQuery>>();
+  private sourcedFor: UnsetScoresFrom = 'website';
 
   /**
    * `beatmap` is the difficulty on the website (null: it has no leaderboard to ask), `replayMods`
@@ -230,7 +229,9 @@ export class BoardPool {
     this.website = website;
     this.localReplays = local;
     website?.onAnswer((channel) => {
-      if (channel === 'osuApi.leaderboard') this.changed();
+      // A difficulty the website does not know has no board: what waited for it is drawn.
+      const waited = channel === 'osuApi.beatmap' && this.beatmap === null;
+      if (channel === 'osuApi.leaderboard' || waited) this.changed();
     });
   }
 
@@ -250,6 +251,27 @@ export class BoardPool {
   /** Changes whenever what a board is made of changes (an answer came, the play was set). */
   get version(): number {
     return this.changes;
+  }
+
+  /** What a leaderboard nobody chose a source for lists. */
+  get unsetScoresFrom(): UnsetScoresFrom {
+    return this.website?.unsetScoresFrom ?? 'website';
+  }
+
+  private withSource(query: Readonly<BoardQuery>): Readonly<SourcedQuery> {
+    const unset = this.unsetScoresFrom;
+    if (unset !== this.sourcedFor) this.sourced = new WeakMap();
+    this.sourcedFor = unset;
+    let made = this.sourced.get(query);
+    if (made === undefined) {
+      made = sourcedQuery(query, unset);
+      this.sourced.set(query, made);
+    }
+    return made;
+  }
+
+  private listsLocal(query: Readonly<BoardQuery>): boolean {
+    return usesLocal(this.withSource(query));
   }
 
   setBeatmap(beatmap: OsuBeatmap | null): void {
@@ -282,7 +304,7 @@ export class BoardPool {
   /** The requests (lists of mods) the website is asked for to make the board `query` names. */
   requestsOf(query: Readonly<BoardQuery>, beatmap = this.beatmap): string[][] {
     // The library's replays are not asked of the website.
-    if (!usesWebsite(query)) return [];
+    if (!usesWebsite(this.withSource(query))) return [];
     if (beatmap === null || !hasLeaderboard(beatmap.status)) return [];
     return query.mods.mode === 'global' ? [[]] : leaderboardRequests(query.mods, this.replayMods);
   }
@@ -297,7 +319,7 @@ export class BoardPool {
    * asked, and the library's replays it lists are read or being read.
    */
   isAsked(query: Readonly<BoardQuery>): boolean {
-    if (usesLocal(query) && !this.localCurrent() && this.localPending === null) return false;
+    if (this.listsLocal(query) && !this.localCurrent() && this.localPending === null) return false;
     return this.requestsOf(query).every(
       (mods) =>
         this.isSettled(mods) ||
@@ -312,7 +334,7 @@ export class BoardPool {
   isLoaded(queries: readonly Readonly<BoardQuery>[]): boolean {
     return queries.every(
       (query) =>
-        (!usesLocal(query) || this.localCurrent()) &&
+        (!this.listsLocal(query) || this.localCurrent()) &&
         this.requestsOf(query).every((mods) => this.isSettled(mods)),
     );
   }
@@ -426,7 +448,9 @@ export class BoardPool {
 
   /** The library's replays as a job keeps them; null when none of `queries` lists them. */
   exportedLocal(queries: readonly Readonly<BoardQuery>[]): ExportLocal | null {
-    return queries.some(usesLocal) ? { rows: [...this.localRowsNow()] } : null;
+    return queries.some((query) => this.listsLocal(query))
+      ? { rows: [...this.localRowsNow()] }
+      : null;
   }
 
   /**
@@ -436,7 +460,7 @@ export class BoardPool {
    */
   ensure(queries: readonly Readonly<BoardQuery>[]): Promise<void> {
     const waits: Promise<unknown>[] = [];
-    if (queries.some(usesLocal)) waits.push(this.loadLocal());
+    if (queries.some((query) => this.listsLocal(query))) waits.push(this.loadLocal());
     if (this.website !== null) {
       for (const mods of queries.flatMap((query) => this.requestsOf(query))) {
         waits.push(this.website.have('osuApi.leaderboard', this.question(mods)));
@@ -448,7 +472,7 @@ export class BoardPool {
   /** The boards of `queries` that list less than they should are told on the console, once each. */
   private warnOfFailures(queries: readonly Readonly<BoardQuery>[]): void {
     for (const query of queries) {
-      const key = boardQueryKey(query);
+      const key = boardQueryKey(this.withSource(query));
       if (this.warned.has(key) || !this.incomplete(query)) continue;
       this.warned.add(key);
       const reads = this.readsOf(query);
@@ -460,7 +484,7 @@ export class BoardPool {
   /** The scores the board `query` names is made of: merged from its requests; null when none answered. */
   merged(query: Readonly<BoardQuery>): LoadedBoard | null {
     // A board of the library's replays alone has none of the website's.
-    if (!usesWebsite(query)) return { scores: [], incomplete: false, limits: [] };
+    if (!usesWebsite(this.withSource(query))) return { scores: [], incomplete: false, limits: [] };
     const stored = this.seeded.get(boardId(query));
     if (stored !== undefined) return stored;
     const reads = this.readsOf(query);
@@ -496,42 +520,41 @@ export class BoardPool {
    * settings while the answers are the same; null without a leaderboard.
    */
   boardFor(query: Readonly<BoardQuery>): LeaderboardSource | null {
-    return this.queryBoard(query).drawn;
+    return this.sourcedBoard(this.withSource(query));
   }
 
-  /**
-   * The board whose rows an inspector lists for `query`: {@link boardFor}'s, and the rows the clip
-   * added also where all of them are unticked and nothing is drawn.
-   */
-  listedFor(query: Readonly<BoardQuery>): LeaderboardSource | null {
-    return this.queryBoard(query).listed;
-  }
-
-  private websiteHasNone(query: Readonly<BoardQuery>, loaded: LoadedBoard | null): boolean {
+  private websiteHasNone(query: Readonly<SourcedQuery>, loaded: LoadedBoard | null): boolean {
     if (loaded !== null && loaded.scores !== null) return false;
-    if (this.seededFromJob) return true;
-    return this.readsOf(query).every((read) => read !== null);
+    if (this.seededFromJob || this.website === null) return true;
+    const { website, localReplays } = this;
+    // The website may still name the difficulty, whose board is then asked for.
+    if (this.beatmap === null && localReplays !== null) {
+      const difficulty = { md5: localReplays.md5 };
+      if (website.isUnheard('osuApi.beatmap', difficulty)) return false;
+      if (valueIn(website.known('osuApi.beatmap', difficulty)) !== null) return false;
+    }
+    return this.requestsOf(query).every(
+      (mods) => !website.isUnheard('osuApi.leaderboard', this.question(mods)),
+    );
   }
 
-  private queryBoard(query: Readonly<BoardQuery>): QueryBoard {
+  private sourcedBoard(query: Readonly<SourcedQuery>): LeaderboardSource | null {
     // Boards of the same scores with other rows are other boards.
     const key = boardViewKey(query);
     const known = this.boards.get(key);
     if (known !== undefined) return known;
     let loaded = this.play === null ? null : this.merged(query);
-    const ownRowsAlone =
-      !usesLocal(query) &&
-      (query.rows?.added.length ?? 0) > 0 &&
-      this.websiteHasNone(query, loaded);
+    const noBoard =
+      query.leaderboard === true && !usesLocal(query) && this.websiteHasNone(query, loaded);
     // A board that lists the library's replays too lists them where the website has no scores.
-    if ((usesLocal(query) || ownRowsAlone) && this.play !== null) {
+    if ((usesLocal(query) || noBoard) && this.play !== null) {
       loaded = {
         scores: loaded?.scores ?? [],
         incomplete: loaded?.incomplete ?? false,
         limits: loaded?.limits ?? [],
       };
     }
-    const listed =
+    const made =
       loaded === null || loaded.scores === null || this.play === null
         ? null
         : leaderboardSource(
@@ -549,11 +572,7 @@ export class BoardPool {
           );
     // Every edit of a clip's rows makes another board of the same scores: the oldest are let go.
     if (this.boards.size >= MAX_BOARDS) this.boards.clear();
-    const empty =
-      ownRowsAlone &&
-      listed !== null &&
-      !boardRows(listed, { client: this.client }).some((entry) => entry.shown);
-    const board = { listed, drawn: empty ? null : listed };
+    const board = made !== null && noBoard ? { ...made, noBoard } : made;
     this.boards.set(key, board);
     return board;
   }
@@ -613,7 +632,7 @@ export class BoardPool {
     beatmap: WebsiteRead<unknown> | null = null,
   ): ExportBoard[] {
     const boards = new Map<string, ExportBoard>();
-    for (const query of websiteQueries(queries)) {
+    for (const query of websiteQueries(queries.map((asked) => this.withSource(asked)))) {
       const { filter, order } = exportBoardKey(query);
       const key = `${filter}|${String(order)}`;
       if (boards.has(key)) continue;

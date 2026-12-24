@@ -1,6 +1,6 @@
 /**
- * Changing the look of element and card clips (`setLook`): the style, one option, or all options
- * back to the defaults. A style of a look (`LOOK_IDS`) brings the look's theme when the clip's own
+ * Changing the look of element and card clips (`setLook`): the style, one option, one option back to
+ * not chosen, or all options back to the defaults. A style of a look (`LOOK_IDS`) brings the look's theme when the clip's own
  * is unedited (see `themeAfterStyleChange`). Every clip owns its look, so the change is made to the clips named and to
  * no other, whatever their type or style share. A card is the whole picture, so a new style leaves
  * its transform alone, and the background clip under it is a clip of its own. A video's Loop is
@@ -9,9 +9,9 @@
 
 import { themeAfterStyleChange } from '../../theme/style-themes.ts';
 import { resizedInPlace } from '../../styles/reference-frame.ts';
-import { withOption } from '../../styles/kept-options.ts';
+import { withOption, withoutOption } from '../../styles/kept-options.ts';
 import { acceptsValue, defaultOptions } from '../../styles/option-schema.ts';
-import type { OptionValue } from '../../styles/option-schema.ts';
+import type { OptionSpec, OptionValue } from '../../styles/option-schema.ts';
 import { clipDrawsSkin, styleDrawsSkin } from '../../styles/skin-reads.ts';
 import { newElementSkin } from '../clip-skins.ts';
 import { keptBoxOf, withKeptBox } from '../kept-box.ts';
@@ -101,6 +101,10 @@ function setStyle(draft: Draft, clip: LookClip, styleId: string): void {
   }
 }
 
+function optionSpecOf(draft: Draft, clip: Readonly<LookClip>, key: string): OptionSpec | undefined {
+  return draft.ctx.styles.get(clip.styleId)?.options.find((entry) => entry.key === key);
+}
+
 export function setLook(draft: Draft, edit: SetLook): Outcome {
   const clips = listed(draft, edit.clips).map((id) => lookClipOf(draft, id));
   for (const clip of clips) touch(draft, clip.id);
@@ -113,10 +117,18 @@ export function setLook(draft: Draft, edit: SetLook): Outcome {
     for (const clip of clips) clip.options = freshOptions(draft, clip, clip.styleId);
     return { label: `Reset options of ${name}` };
   }
+  if ('unset' in edit) {
+    for (const clip of clips) {
+      const spec = optionSpecOf(draft, clip, edit.unset);
+      if (spec?.unset !== true) refuse(`${clipName(clip)} has no option ${edit.unset} to unset`);
+      clip.options = withoutOption(clip.options, edit.unset);
+    }
+    return { label: `Option of ${name}` };
+  }
   const { key, value } = edit.option;
   let changed = 0;
   for (const clip of clips) {
-    const spec = draft.ctx.styles.get(clip.styleId)?.options.find((entry) => entry.key === key);
+    const spec = optionSpecOf(draft, clip, key);
     if (spec === undefined) continue;
     if (!acceptsValue(spec, value)) refuse(`${String(value)} is not a value of option ${key}`);
     clip.options = withOption(clip.options, key, value);
