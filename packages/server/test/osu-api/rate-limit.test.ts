@@ -95,6 +95,21 @@ describe('RateLimiter', () => {
     await Promise.all(first);
   });
 
+  it('lets a patient request wait however long, through a long pause too', async () => {
+    const { clock, limiter, send, sentAt } = setup();
+    const first = Array.from({ length: 60 }, () => send());
+    await flush();
+    const patient = limiter.acquire(undefined, undefined, true).then(() => clock.time);
+    const start = clock.time;
+    limiter.pauseFor(90_000);
+    // The 30 that waited a turn would now wait too long; the patient one stays.
+    const dropped = await Promise.allSettled(first);
+    expect(dropped.filter(({ status }) => status === 'rejected')).toHaveLength(30);
+    await clock.runAll();
+    expect((await patient) - start).toBe(90_000);
+    expect(sentAt).toHaveLength(30);
+  });
+
   it('does not count a request whose signal aborts while it waits', async () => {
     const { clock, limiter, send, sentAt } = setup();
     await Promise.all(Array.from({ length: 30 }, () => send()));

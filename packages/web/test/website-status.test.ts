@@ -28,6 +28,7 @@ function playOf() {
     pool: { readsOf: () => [read] },
     onReadsChange: listen,
     onBoardsChange: listen,
+    onPicturesHad: listen,
     askAgain: () => {
       site.asked++;
       return new Promise<void>((resolve) => {

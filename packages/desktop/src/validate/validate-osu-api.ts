@@ -5,6 +5,7 @@
  */
 import {
   MAX_PICTURES_PER_REQUEST,
+  MAX_READ_GROUP_LENGTH,
   isKeptPlayer,
   MAX_READ_WITHIN_MS,
   PLAYER_COPY_PICTURES,
@@ -38,7 +39,7 @@ export function isPictureUrls(urls: unknown): boolean {
 function hasReadKeys(
   value: unknown,
   keys: readonly string[],
-  terms: readonly (keyof ReadTerms)[] = ['allowExpired', 'withinMs', 'refresh'],
+  terms: readonly (keyof ReadTerms)[] = ['allowExpired', 'withinMs', 'refresh', 'group'],
 ): value is Record<string, unknown> {
   if (!isPlainObject(value)) return false;
   const said = terms.filter((term) => Object.hasOwn(value, term));
@@ -46,7 +47,8 @@ function hasReadKeys(
     hasExactKeys(value, [...keys, ...said]) &&
     (!said.includes('allowExpired') || typeof value.allowExpired === 'boolean') &&
     (!said.includes('withinMs') || isIntegerIn(value.withinMs, 0, MAX_READ_WITHIN_MS)) &&
-    (!said.includes('refresh') || typeof value.refresh === 'boolean')
+    (!said.includes('refresh') || typeof value.refresh === 'boolean') &&
+    (!said.includes('group') || isText(value.group, MAX_READ_GROUP_LENGTH))
   );
 }
 
@@ -119,6 +121,8 @@ export const OSU_API_VALIDATORS: {
     hasReadKeys(value, ['userId', 'limit']) &&
     isIntegerIn(value.userId, 1, MAX_ID) &&
     isIntegerIn(value.limit, 1, 100),
+  'osuApi.dropReads': (value) =>
+    hasExactKeys(value, ['group']) && isText(value.group, MAX_READ_GROUP_LENGTH),
   'osuApi.pictures': (value) =>
     hasReadKeys(value, ['urls'], ['withinMs']) && isPictureUrls(value.urls),
   'osuApi.scoreLink': (value) =>

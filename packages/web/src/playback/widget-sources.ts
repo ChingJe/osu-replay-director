@@ -164,6 +164,7 @@ export class WidgetFeed {
   private noticed = '';
   private readonly boardListeners = new Set<() => void>();
   private readonly readListeners = new Set<() => void>();
+  private readonly pictureListeners = new Set<() => void>();
   private stopWatchingPool = () => {};
 
   /** `notice` is told what the user should know of the leaderboards (one lists less than it should). */
@@ -239,6 +240,12 @@ export class WidgetFeed {
   onReadsChange(listener: () => void): () => void {
     this.readListeners.add(listener);
     return () => this.readListeners.delete(listener);
+  }
+
+  /** Calls `listener` whenever the play has had a picture it had not before. */
+  onPicturesHad(listener: () => void): () => void {
+    this.pictureListeners.add(listener);
+    return () => this.pictureListeners.delete(listener);
   }
 
   private tellReads(): void {
@@ -370,8 +377,8 @@ export class WidgetFeed {
     urls.forEach((url, index) => {
       if (typeof hashes?.[index] === 'string') this.hadPictures.add(url);
     });
-    // A project that keeps its data copies what is new.
-    if (this.hadPictures.size !== before) this.tellReads();
+    if (this.hadPictures.size === before) return;
+    for (const listener of [...this.pictureListeners]) listener();
   }
 
   private giveTopPlays(topPlays: readonly OsuScore[] | null): void {

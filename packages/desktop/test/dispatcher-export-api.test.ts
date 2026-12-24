@@ -132,7 +132,9 @@ const VALID: Record<string, unknown[]> = {
     { userId: 2, limit: 100 },
     { userId: 2, limit: 100, allowExpired: true },
     { userId: 2, limit: 100, refresh: true },
+    { userId: 2, limit: 100, refresh: true, group: 'update-1' },
   ],
+  'osuApi.dropReads': [{ group: 'update-1' }],
   'osuApi.pictures': [
     { urls: [] },
     { urls: ['https://a.ppy.sh/2?1700000000.png'] },
@@ -338,6 +340,7 @@ const INVALID: Record<string, unknown[]> = {
     { userId: 2, limit: 0 },
     { userId: 2, limit: 100, allowExpired: null },
   ],
+  'osuApi.dropReads': [{}, { group: '' }, { group: 'x'.repeat(65) }, { group: 1 }],
   'osuApi.pictures': [
     {},
     { urls: 'https://a.ppy.sh/2' },

@@ -92,6 +92,8 @@ export interface OsuApiService {
     terms?: ReadTerms,
   ): Promise<OsuApiAnswer<OsuUser>>;
   userBest(userId: number, limit: number, terms?: ReadTerms): Promise<OsuApiAnswer<OsuScore[]>>;
+  /** See `osuApi.dropReads`. */
+  dropReads(group: string): Promise<null>;
   /** The score a link names, with its beatmap. */
   score(link: ScoreLink): Promise<{ score: OsuScore; beatmap: OsuBeatmap }>;
   /**
@@ -210,6 +212,8 @@ export class OsuApiClient implements OsuApiService {
   private readonly tokens: TokenKeeper;
   /** Answers being fetched, by cache key: the same question asked twice is sent once. */
   private readonly pending = new Map<string, Promise<unknown>>();
+  /** What takes back the reads of each group not sent yet. */
+  private readonly groups = new Map<string, AbortController>();
   /** Replay downloads under way, by score id. */
   private readonly downloads = new Map<number, Promise<{ score: OsuScore; data: Uint8Array }>>();
   private readonly listeners = new Set<(status: OsuApiStatus) => void>();
@@ -292,10 +296,22 @@ export class OsuApiClient implements OsuApiService {
     return this.snapshot();
   }
 
+  dropReads(group: string): Promise<null> {
+    this.groups.get(group)?.abort(new OrdError('API_ERROR', 'The request was taken back.'));
+    this.groups.delete(group);
+    return Promise.resolve(null);
+  }
+
+  private takenBack(group: string): AbortSignal {
+    const controller = this.groups.get(group) ?? new AbortController();
+    this.groups.set(group, controller);
+    return controller.signal;
+  }
+
   beatmap(md5: string, terms?: ReadTerms): Promise<OsuApiAnswer<OsuBeatmap | null>> {
     const checksum = md5.toLowerCase();
-    const load = async () => {
-      const response = await this.get('/beatmaps/lookup', { checksum });
+    const load = async (group?: AbortSignal) => {
+      const response = await this.get('/beatmaps/lookup', { checksum }, { group });
       return response === null ? null : mapBeatmap(readJson(response, 'beatmap lookup'));
     };
     return this.orExpired('beatmap', `md5:${checksum}`, load, terms);
@@ -315,9 +331,9 @@ export class OsuApiClient implements OsuApiService {
   ): Promise<OsuApiAnswer<OsuLeaderboard>> {
     const filter = [...mods];
     const key = leaderboardKey(beatmapId, filter, limit);
-    const load = async (): Promise<OsuLeaderboard> => {
+    const load = async (group?: AbortSignal): Promise<OsuLeaderboard> => {
       const path = `/beatmaps/${beatmapId}/scores`;
-      const response = await this.get(path, { mode: 'osu', limit, 'mods[]': filter });
+      const response = await this.get(path, { mode: 'osu', limit, 'mods[]': filter }, { group });
       if (response === null) {
         throw new OrdError('NOT_FOUND', 'The osu! website has no such beatmap.');
       }
@@ -355,10 +371,10 @@ export class OsuApiClient implements OsuApiService {
   ): Promise<OsuApiAnswer<OsuUser>> {
     const byId = 'userId' in who;
     const key = byId ? `id:${who.userId}` : `name:${who.username.toLowerCase()}`;
-    const load = async () => {
+    const load = async (group?: AbortSignal) => {
       const name = byId ? String(who.userId) : who.username;
       const path = `/users/${encodeURIComponent(name)}/osu`;
-      const response = await this.get(path, { key: byId ? 'id' : 'username' });
+      const response = await this.get(path, { key: byId ? 'id' : 'username' }, { group });
       if (response === null)
         throw new OrdError('NOT_FOUND', 'The osu! website has no such player.');
       const user = mapUser(readJson(response, 'user'), this.now());
@@ -369,9 +385,9 @@ export class OsuApiClient implements OsuApiService {
   }
 
   userBest(userId: number, limit: number, terms?: ReadTerms): Promise<OsuApiAnswer<OsuScore[]>> {
-    const load = async () => {
+    const load = async (group?: AbortSignal) => {
       const path = `/users/${userId}/scores/best`;
-      const response = await this.get(path, { mode: 'osu', limit });
+      const response = await this.get(path, { mode: 'osu', limit }, { group });
       if (response === null)
         throw new OrdError('NOT_FOUND', 'The osu! website has no such player.');
       const json = readJson(response, path);
@@ -532,19 +548,25 @@ export class OsuApiClient implements OsuApiService {
   private async get(
     path: string,
     query: Query,
-    options: { kind?: ThrottledKind; accept?: string; limits?: AnswerLimits } = {},
+    options: {
+      kind?: ThrottledKind;
+      accept?: string;
+      limits?: AnswerLimits;
+      /** A read of a group: it waits for its turn however long, until this takes it back. */
+      group?: AbortSignal | undefined;
+    } = {},
   ): Promise<Answer | null> {
     const label = `GET ${path}`;
     const url = this.apiUrl(path, query);
     for (let attempt = 0; ; attempt++) {
       const token = await this.tokens.current();
-      await this.limiter.acquire(options.kind);
+      await this.limiter.acquire(options.kind, options.group, options.group !== undefined);
       const headers = {
         Accept: options.accept ?? 'application/json',
         Authorization: `Bearer ${token}`,
         'x-api-version': API_VERSION,
       };
-      const response = await this.sendWithToken(url, headers, label, options.limits);
+      const response = await this.sendWithToken(url, headers, label, options);
       if (response.status === 401) {
         this.tokens.drop(token);
         if (attempt === 0) continue;
@@ -571,7 +593,7 @@ export class OsuApiClient implements OsuApiService {
     url: string,
     headers: Record<string, string>,
     label: string,
-    limits: AnswerLimits = JSON_LIMITS,
+    { limits = JSON_LIMITS, group }: { limits?: AnswerLimits; group?: AbortSignal | undefined },
   ): Promise<Answer> {
     let target = url;
     for (let hops = 0; ; hops++) {
@@ -589,7 +611,7 @@ export class OsuApiClient implements OsuApiService {
       }
       target = next;
       // Each hop is a request of its own.
-      await this.limiter.acquire();
+      await this.limiter.acquire(undefined, group, group !== undefined);
     }
   }
 
@@ -652,10 +674,13 @@ export class OsuApiClient implements OsuApiService {
     key: string,
     load: (dontStore: () => void) => Promise<T>,
     refresh = false,
+    group?: string,
   ): Promise<OsuApiAnswer<T>> {
     await this.requireCredentials();
     // A question asked anew does not wait for one that may be answered from the cache.
-    const id = refresh ? `anew ${kind}:${key}` : `${kind}:${key}`;
+    // Nor for one of a group, which may be taken back.
+    const asked = refresh ? `anew ${kind}:${key}` : `${kind}:${key}`;
+    const id = group === undefined ? asked : `${asked} of ${group}`;
     const running = this.pending.get(id);
     if (running !== undefined) return running as Promise<OsuApiAnswer<T>>;
     const promise = (async (): Promise<OsuApiAnswer<T>> => {
@@ -690,10 +715,12 @@ export class OsuApiClient implements OsuApiService {
   private async orExpired<T>(
     kind: CacheKind,
     key: string,
-    load: () => Promise<T>,
-    { allowExpired = false, withinMs, refresh = false }: ReadTerms = {},
+    load: (group?: AbortSignal) => Promise<T>,
+    { allowExpired = false, withinMs, refresh = false, group }: ReadTerms = {},
   ): Promise<OsuApiAnswer<T>> {
-    const asked = this.cached(kind, key, load, refresh);
+    // Before anything is waited for: a drop that follows the read takes it back.
+    const taken = group === undefined ? undefined : this.takenBack(group);
+    const asked = this.cached(kind, key, () => load(taken), refresh, group);
     try {
       if (withinMs !== undefined && (await isOpenAfter(asked, withinMs, this.sleep))) {
         throw new OrdError('API_UNREACHABLE', 'The osu! website has not answered in time.');

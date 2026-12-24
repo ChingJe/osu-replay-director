@@ -94,7 +94,15 @@ export interface ReadTerms {
   withinMs?: number | undefined;
   /** Whether the website is asked even where a fresh answer is kept; false when absent. */
   refresh?: boolean | undefined;
+  /**
+   * The reads of one group wait for the request limit as long as it takes, and
+   * `osuApi.dropReads` takes back those not sent yet.
+   */
+  group?: string | undefined;
 }
+
+/** The longest name of a group of reads. */
+export const MAX_READ_GROUP_LENGTH = 64;
 
 export const MAX_READ_WITHIN_MS = 120_000;
 
@@ -302,6 +310,8 @@ export interface OsuApiChannels {
     request: { beatmapId: number; mods: string[]; limit: number };
     response: OsuLeaderboard | null;
   };
+  /** The reads of `group` that have not been sent yet fail, and are not sent. */
+  'osuApi.dropReads': { request: { group: string }; response: null };
   /**
    * A player's profile, by id, or by name (a replay only names its player; 1–32 characters,
    * matched as the website does, ignoring case). NOT_FOUND for an unknown or restricted player.
@@ -399,6 +409,7 @@ export const OSU_API_IPC_CHANNELS = [
   'osuApi.cachedLeaderboard',
   'osuApi.user',
   'osuApi.userBest',
+  'osuApi.dropReads',
   'osuApi.pictures',
   'osuApi.scoreLink',
   'osuApi.downloadReplay',

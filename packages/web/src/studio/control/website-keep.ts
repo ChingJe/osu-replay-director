@@ -16,7 +16,7 @@ import {
   unkeptUrls,
   withPictures,
 } from '../../playback/kept-collect.ts';
-import type { Taken } from '../../playback/kept-collect.ts';
+import type { BoardQuestion, Taken } from '../../playback/kept-collect.ts';
 import { isGrownFrom, keptPictures } from '../../playback/kept-website.ts';
 import { askOnlineParts, loadTopPlays, onlineReads } from '../../playback/online-play.ts';
 import { PlayWebsite } from '../../playback/play-website.ts';
@@ -29,6 +29,42 @@ import type { WebsiteStatus } from '../../project/website-status.ts';
 
 /** What a warning names when another version was opened before the data could be put in. */
 const WHAT = 'The website data';
+
+/**
+ * How many boards `Update now` asks for at once: the preview's and the library's own requests
+ * wait behind no more than these.
+ */
+const BOARDS_AT_ONCE = 4;
+
+type Missing = Extract<WebsiteRead<unknown>, { state: 'missing' }>;
+
+const missingIn = (reads: readonly (WebsiteRead<unknown> | null)[]): Missing | undefined =>
+  reads.find((read): read is Missing => read?.state === 'missing');
+
+/**
+ * Asks for each of `questions`, a few at a time, until one is not answered (which `failing` is
+ * told, once) or `over`.
+ */
+async function askBoards(
+  website: PlayWebsite,
+  questions: readonly BoardQuestion[],
+  over: () => boolean,
+  failing: () => void,
+): Promise<Missing | undefined> {
+  let next = 0;
+  let failed: Missing | undefined;
+  const reader = async (): Promise<void> => {
+    while (next < questions.length && failed === undefined && !over()) {
+      const read = await website.have('osuApi.leaderboard', questions[next++]!);
+      const missing = missingIn([read]);
+      if (missing === undefined || failed !== undefined) continue;
+      failed = missing;
+      failing();
+    }
+  };
+  await Promise.all(Array.from({ length: BOARDS_AT_ONCE }, reader));
+  return failed;
+}
 
 export interface WebsiteKeepConfig {
   readonly state: StudioState;
@@ -47,6 +83,8 @@ export class WebsiteKeep {
   /** Pictures the play had that could not be copied: they are not asked for again. */
   private readonly uncopied = new Set<string>();
   private seen: KeptWebsite | undefined;
+  /** Takes back the reads of the update under way. */
+  private giveUp: (() => void) | null = null;
   private readonly stops: (() => void)[];
   private readonly listeners = new Set<() => void>();
 
@@ -193,21 +231,52 @@ export class WebsiteKeep {
     if (before === undefined || questions == null) return;
     const work = new LaterEdit(state);
     const { play, pool, queries } = questions;
+    const group = `update-${crypto.randomUUID()}`;
     const asked = new PlayWebsite(window.ord!);
-    asked.refreshing();
-    const parts = await askOnlineParts(asked, play);
-    const needsTopPlays = status.videoNeeds(state.committed.timeline).topPlays;
-    if (before.topPlays !== undefined || needsTopPlays) await loadTopPlays(asked, parts.player);
-    const boards = pool.anew(parts.beatmap, asked);
-    await boards.ensure(queries);
-    const answers = [
-      ...Object.values(onlineReads(asked, play)),
-      ...queries.flatMap((query) => boards.readsOf(query)),
-    ] as (WebsiteRead<unknown> | null)[];
-    const failed = answers.find((read) => read?.state === 'missing');
-    if (failed?.state === 'missing') {
+    asked.refreshing(group);
+    const drop = (): void => {
+      call('osuApi.dropReads', { group }).catch((error: unknown) => console.warn(error));
+    };
+    // Nothing waits for the answers: another version, the data given up or changed, no studio.
+    let givenUp = false;
+    const over = (): boolean => givenUp;
+    const giveUp = (): void => {
+      givenUp = true;
+      drop();
+    };
+    this.giveUp = giveUp;
+    const stop = state.subscribe(() => {
+      if (givenUp) return;
+      if (work.status !== 'here' || !isGrownFrom(before, state.committed.website)) giveUp();
+    });
+    let failed: Missing | undefined;
+    let boards = pool;
+    try {
+      const parts = await askOnlineParts(asked, play);
+      const needsTopPlays = status.videoNeeds(state.committed.timeline).topPlays;
+      if (!over() && (before.topPlays !== undefined || needsTopPlays)) {
+        await loadTopPlays(asked, parts.player);
+      }
+      boards = pool.anew(parts.beatmap, asked);
+      const wanted = queries.flatMap((query) => boards.questionsOf(query));
+      failed = missingIn(Object.values(onlineReads(asked, play)));
+      // Those still waiting in the queue are taken back at once, however long they would wait.
+      failed ??= await askBoards(asked, wanted, over, drop);
+    } finally {
+      stop();
+      this.giveUp = null;
+      // The reads still waiting are of no use after a failure.
+      drop();
+    }
+    if (givenUp) {
+      // Another version is told of; data given up or a studio left needs no word.
+      await mayApply(work, WHAT, toast);
+      return;
+    }
+    if (failed !== undefined) {
       if (!state.closed) {
-        toast(`The website data was not updated: ${whyUnanswered(failed.reason)}`, 'warning');
+        const why = failed.said ?? whyUnanswered(failed.reason);
+        toast(`The website data was not updated: ${why}`, 'warning');
       }
       return;
     }
@@ -286,6 +355,7 @@ export class WebsiteKeep {
   }
 
   dispose(): void {
+    this.giveUp?.();
     for (const stop of this.stops) stop();
     this.listeners.clear();
   }

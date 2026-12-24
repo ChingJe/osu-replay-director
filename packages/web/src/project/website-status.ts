@@ -77,7 +77,7 @@ export class WebsiteStatus implements WebsiteLineActions {
     this.followed = feed;
     if (feed === null) return;
     const told = (): void => this.changed();
-    const stops = [feed.onReadsChange(told), feed.onBoardsChange(told)];
+    const stops = [feed.onReadsChange(told), feed.onBoardsChange(told), feed.onPicturesHad(told)];
     this.unfollow = () => {
       for (const stop of stops) stop();
     };

@@ -77,7 +77,8 @@ function keepRow(ctx: PanelContext): HTMLElement {
 
 function updateRow(ctx: PanelContext): HTMLElement {
   const { keeper } = ctx;
-  const update = button('Update now', 'website-update', () => keeper.update());
+  const label = keeper.busy === 'updating' ? 'Updating…' : 'Update now';
+  const update = button(label, 'website-update', () => keeper.update());
   update.disabled = keeper.busy !== null || !keeper.connected;
   update.dataset.focusKey = 'project:updateWebsite';
   // The tip is the row's: a button that is off has no hover of its own.

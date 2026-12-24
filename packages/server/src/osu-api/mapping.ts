@@ -298,8 +298,7 @@ export function mapScore(value: unknown): OsuScore {
   const accuracy = finite(score.accuracy, 'score.accuracy');
   const rank = score.rank;
   const beatmapId = isRecord(score.beatmap) ? score.beatmap.id : score.beatmap_id;
-  const pp =
-    score.pp === undefined || score.pp === null ? null : finite(score.pp, 'score.pp');
+  const pp = score.pp === undefined || score.pp === null ? null : finite(score.pp, 'score.pp');
   const scoreBeatmap = mapScoreBeatmap(score.beatmap, score.beatmapset);
   return {
     scoreId: id(score.id, 'score.id'),

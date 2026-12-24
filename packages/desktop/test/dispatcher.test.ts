@@ -161,6 +161,7 @@ function rejectingServiceHandlers() {
     'osuApi.cachedLeaderboard': reject,
     'osuApi.user': reject,
     'osuApi.userBest': reject,
+    'osuApi.dropReads': reject,
     'osuApi.pictures': reject,
     'osuApi.scoreLink': reject,
     'osuApi.downloadReplay': reject,

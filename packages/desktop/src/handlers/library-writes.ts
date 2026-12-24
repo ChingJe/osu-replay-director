@@ -120,6 +120,7 @@ export const LIBRARY_WRITES = {
   'osuApi.cachedLeaderboard': NOTHING,
   'osuApi.user': NOTHING,
   'osuApi.userBest': NOTHING,
+  'osuApi.dropReads': NOTHING,
   'osuApi.pictures': NOTHING,
   'osuApi.scoreLink': NOTHING,
   'osuApi.downloadReplay': OWN_CHECK,

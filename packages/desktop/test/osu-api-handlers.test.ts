@@ -269,6 +269,7 @@ describe('the other osuApi channels', () => {
         'cachedLeaderboard',
         'user',
         'userBest',
+        'dropReads',
       ].map((name) => [name, record(name)]),
     );
     const pictures: unknown[] = [];
@@ -294,6 +295,8 @@ describe('the other osuApi channels', () => {
     await handlers['osuApi.user']({ userId: 3, refresh: true });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10 });
     await handlers['osuApi.userBest']({ userId: 3, limit: 10, allowExpired: true });
+    await handlers['osuApi.user']({ userId: 3, group: 'update' });
+    await handlers['osuApi.dropReads']({ group: 'update' });
     expect(await handlers['osuApi.pictures']({ urls: ['https://a.ppy.sh/3'] })).toEqual([
       'f'.repeat(64),
     ]);
@@ -314,6 +317,8 @@ describe('the other osuApi channels', () => {
       ['user', { userId: 3 }, { refresh: true }],
       ['userBest', 3, 10, {}],
       ['userBest', 3, 10, { allowExpired: true }],
+      ['user', { userId: 3 }, { group: 'update' }],
+      ['dropReads', 'update'],
     ]);
     // The pictures are the store's, not the API's.
     expect(pictures).toEqual([

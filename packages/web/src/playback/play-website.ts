@@ -37,7 +37,12 @@ export type WebsiteRead<T> =
       readonly reason: MissingReason;
     }
   | { readonly state: 'none' }
-  | { readonly state: 'missing'; readonly reason: MissingReason };
+  | {
+      readonly state: 'missing';
+      readonly reason: MissingReason;
+      /** What was said of a request limit, in words to show. */
+      readonly said?: string;
+    };
 
 export type ReadChannel =
   'osuApi.beatmap' | 'osuApi.leaderboard' | 'osuApi.user' | 'osuApi.userBest';
@@ -125,9 +130,12 @@ export class PlayWebsite {
     this.source = source;
   }
 
-  /** Every question is asked of the website itself from now on, not answered by what is cached. */
-  refreshing(): void {
-    this.terms = { refresh: true };
+  /**
+   * Every question is asked of the website itself from now on, not answered by what is cached; as
+   * a read of `group` (`ReadTerms.group`).
+   */
+  refreshing(group: string): void {
+    this.terms = { refresh: true, group };
   }
 
   /** The project's kept data; undefined where it follows the website. */
@@ -268,10 +276,12 @@ export class PlayWebsite {
     const request = { ...question, ...terms } as IpcRequest<C>;
     const result: IpcResult<IpcResponse<C>> = await this.bridge.invoke(channel, request);
     if (!result.ok) {
-      const { code } = result.error;
-      return code === 'NOT_FOUND'
-        ? { state: 'none' }
-        : { state: 'missing', reason: reasonOfCode(code) };
+      const { code, message } = result.error;
+      if (code === 'NOT_FOUND') return { state: 'none' };
+      // For a read that says it to the user (`Update now`).
+      const limited = code === 'API_RATE_LIMITED' && this.terms.group !== undefined;
+      const said = limited ? { said: message } : {};
+      return { state: 'missing', reason: reasonOfCode(code), ...said };
     }
     const { value, fetchedAt, expired } = result.value;
     if (value === null) return { state: 'none' };

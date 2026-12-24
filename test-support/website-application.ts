@@ -44,8 +44,10 @@ export function bridgeTo(
       allowExpired: read.allowExpired,
       refresh: read.refresh,
       ...(read.withinMs === undefined ? {} : { withinMs: read.withinMs }),
+      ...(read.group === undefined ? {} : { group: read.group }),
     };
     if (channel === 'osuApi.status') return client.status();
+    if (channel === 'osuApi.dropReads') return client.dropReads(read.group!);
     if (channel === 'osuApi.beatmap') return client.beatmap(read.md5, allow);
     if (channel === 'osuApi.leaderboard') {
       return client.leaderboard(read.beatmapId, read.mods, read.limit, allow);

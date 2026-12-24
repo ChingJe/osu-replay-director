@@ -162,9 +162,7 @@ export function newSince(kept: KeptWebsite, grown: KeptWebsite): KeptWebsite {
   const hadPictures = new Set(kept.pictures.map((picture) => picture.url));
   return {
     ...added,
-    avatars: grown.avatars.filter(
-      ({ userId }) => players.has(userId) || !hadFaces.has(userId),
-    ),
+    avatars: grown.avatars.filter(({ userId }) => players.has(userId) || !hadFaces.has(userId)),
     pictures: grown.pictures.filter(({ url }) => named.has(url) || !hadPictures.has(url)),
   };
 }

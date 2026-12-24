@@ -87,6 +87,8 @@ describe('Website data of the project panel', () => {
     expect(offline.disabled(offline.update!)).toBe(true);
     const updating = panel({ on: true, busy: 'updating' });
     expect(updating.disabled(updating.update!)).toBe(true);
+    expect(updating.update!.textContent).toBe('Updating…');
+    expect(kept.update!.textContent).toBe('Update now');
     expect(updating.disabled(updating.keep)).toBe(false);
     const givenUp = panel({ busy: 'updating' });
     expect(givenUp.disabled(givenUp.keep)).toBe(true);
