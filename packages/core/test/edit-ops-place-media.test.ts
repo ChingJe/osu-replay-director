@@ -305,8 +305,9 @@ describe('placeMedia: the tracks', () => {
     const find = (id: string) => ({
       ...strip(all.find((clip) => clip.id === id)!),
       ...(id === 'gameplay-audio-1' ? { fadeInMs: 0 } : {}),
-      // Only a card placed by hand tells a result shown before the play is over.
-      ...(id === 'results' ? { finalTag: true } : {}),
+      // Only a card placed by hand tells a result shown before the play is over; each reads the
+      // replay where it is put, here before the play.
+      ...(id === 'results' ? { finalTag: true, replay: { inPoint: play.play.start } } : {}),
     });
     const cases: [ProjectMedia, string, string][] = [
       ['playerCard', 'player-card', 'video'],

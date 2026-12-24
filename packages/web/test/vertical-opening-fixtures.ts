@@ -6,8 +6,8 @@ import {
   clipEnd,
   editTimelineProblem,
   playfieldClipsOf,
+  needsPlayback,
   replayClipOrigin,
-  readsReplay,
 } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts, SceneClip, TimelineEdit, VideoClip } from '@ord/core/edit';
 import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
@@ -124,7 +124,8 @@ export function edited(
 function expectInStep(timeline: EditTimeline): void {
   const [play] = playfieldClipsOf(timeline);
   const origin = replayClipOrigin(play!, timeline.clockRate);
-  const readers = clipsOf(timeline).filter(readsReplay);
+  // A card put after a failed play shows the final result and reads nothing.
+  const readers = clipsOf(timeline).filter((clip) => needsPlayback(clip, timeline.playExtent.end));
   expect(readers.length).toBeGreaterThan(1);
   for (const clip of readers) {
     expect(replayClipOrigin(clip, timeline.clockRate), clip.id).toBeCloseTo(origin, 2);

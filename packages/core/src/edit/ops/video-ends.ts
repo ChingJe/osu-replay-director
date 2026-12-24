@@ -24,7 +24,7 @@ import type { AnyClip, AnyTrack, Draft } from './draft.ts';
 import { trimClip } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import { takeOut } from './ripple.ts';
-import { stepWithPlay } from './set-replay.ts';
+import { stepWithPlay } from '../replay.ts';
 
 export type VideoEnd = 'start' | 'end';
 

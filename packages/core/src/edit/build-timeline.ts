@@ -29,6 +29,7 @@ import {
 } from './media-clips.ts';
 import { layBehind } from './card-backgrounds.ts';
 import { setPlaySide } from './play-side.ts';
+import { followPlayOnResults } from './replay.ts';
 import { DEFAULT_PLAYFIELD_SEED } from './playfield-look.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
 import { cardSongFades, setRuleTransitions } from './rule-transitions.ts';
@@ -351,6 +352,7 @@ export function buildEditTimeline(
   // The play's picture and sound follow the cards' transitions: after the tracks are laid, which
   // are the ones the play's picture is on.
   setPlaySide(laid.timeline, rules.transitions);
+  followPlayOnResults(laid.timeline);
   if (report !== undefined) {
     report.unplaced = laid.unplaced;
     report.dropped = laid.dropped;

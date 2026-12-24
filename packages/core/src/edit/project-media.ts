@@ -45,6 +45,7 @@ import { clipAt } from './plan/presence.ts';
 import type { NewClip } from './ops/timeline-edit.ts';
 import type { PlayFacts } from './play-facts.ts';
 import { playfieldClipsOf } from './playfield-look.ts';
+import { stepWithPlay } from './replay.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
 import type { TimelineRules } from './rules.ts';
 
@@ -329,10 +330,12 @@ export function projectMediaClips(
           ? rules.intro.playerCard
           : rules.intro.beatmapCard;
     const card = sceneClip(scene, params.cards[scene], at, rule.duration);
-    return {
-      video: [scene === 'results' ? { ...card, finalTag: true as const } : card],
-      audio: [],
+    const results = {
+      ...card,
+      finalTag: true as const,
+      replay: { inPoint: stepWithPlay(timeline, card) },
     };
+    return { video: [scene === 'results' ? results : card], audio: [] };
   }
   switch (item) {
     case 'songPreview':

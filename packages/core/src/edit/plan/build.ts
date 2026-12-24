@@ -23,6 +23,8 @@ import type {
   ReplayData,
 } from '../frame-plan.ts';
 import {
+  finalFromOf,
+  needsPlayback,
   readsReplay,
   replayClipOrigin,
   replayInPoint,
@@ -53,6 +55,7 @@ export function planOfSelection(
   const rate = timeline.clockRate;
   // The replay's extent: one source for what a clip reads and what a transition holds at.
   const range = timeline.playExtent;
+  const finalFrom = finalFromOf(input.facts, range);
 
   // The failure effects a storyboard's clock follows, worked out for the first storyboard layer.
   let spans: FailSpan[] | null = null;
@@ -152,7 +155,7 @@ export function planOfSelection(
           sceneTime: clampMaxWins(clip.inPoint + (time - clip.start), 0, sceneDuration),
           sceneDuration,
           placement: place(clip),
-          ...(readsReplay(clip) ? { data: readAt(clip) } : {}),
+          ...(needsPlayback(clip, finalFrom) ? { data: readAt(clip) } : {}),
           ...(showsFinalTag(timeline, clip, input.facts) ? { finalTag: true as const } : {}),
         };
       }
