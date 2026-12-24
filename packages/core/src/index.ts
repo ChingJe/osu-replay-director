@@ -162,6 +162,13 @@ export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';
 export type { ExportBoard, ExportOnline } from './export/online.ts';
 export { checkUser as checkOsuUser } from './export/online.ts';
+export {
+  MAX_KEPT_BOARDS,
+  MAX_KEPT_PICTURES,
+  keptBoardKey,
+  readKeptWebsite,
+} from './export/kept-website.ts';
+export type { KeptBoard, KeptPart, KeptWebsite } from './export/kept-website.ts';
 export { parseExportJob } from './export/parse-job.ts';
 export {
   MAX_YOUTUBE_TEXT,

@@ -168,7 +168,7 @@ function requirePictureUrl(
   return value;
 }
 
-function checkBeatmap(value: unknown, path: string): void {
+export function checkBeatmap(value: unknown, path: string): void {
   const fields = object(value, path, [
     'beatmapId',
     'beatmapsetId',
@@ -301,7 +301,7 @@ export function checkUser(value: unknown, path: string): number {
 }
 
 /** Checks a list of scores; returns their players' ids. */
-function checkScores(value: unknown, path: string): number[] {
+export function checkScores(value: unknown, path: string): number[] {
   return list(value, path, MAX_SCORES).map((score, index) =>
     checkScore(score, `${path}[${index}]`),
   );
