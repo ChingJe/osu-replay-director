@@ -164,6 +164,32 @@ describe('the year of the months', () => {
     expect(button('later').disabled).toBe(false);
   });
 
+  it('names each way to turn, and leaves the focus on a button that works in the last year', () => {
+    const { draw } = studio();
+    const old = website({ monthlyPlayCounts: [{ month: '2009-02', count: 1 }] });
+    draw(1, old);
+    expect(button('earlier').dataset.tip).toBe('Earlier year');
+    expect(button('later').dataset.tip).toBe('Later year');
+    button('earlier').focus();
+    button('earlier').click();
+    expect(document.activeElement).toBe(button('earlier'));
+    draw(1, old);
+    button('earlier').focus();
+    button('earlier').click();
+    expect(document.activeElement).toBe(button('later'));
+  });
+
+  it('stays when the only month typed in it is taken away again', () => {
+    const { draw, player } = studio({ monthly: { '2025-03': 7 } });
+    const data = website({ monthlyPlayCounts: [{ month: '2024-02', count: 1 }] });
+    draw(1, data);
+    expect(year().textContent).toBe('2025');
+    type(month('2025-03'), '');
+    expect(player(0)).toBeUndefined();
+    draw(1, data);
+    expect(year().textContent).toBe('2025');
+  });
+
   it('stays where a month is typed for a player with none, and starts on that of the play', () => {
     const { draw, player } = studio();
     const none = website({ monthlyPlayCounts: [] });
@@ -377,6 +403,7 @@ describe('website data that comes after the list was opened', () => {
             avatar: null,
             cover: null,
             badges: [],
+            unread: [],
           },
     );
     const { draw, player } = studio();

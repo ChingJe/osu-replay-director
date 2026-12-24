@@ -199,28 +199,42 @@ function yearStepper(
 ): HTMLElement {
   const step = (by: -1 | 1): HTMLButtonElement => {
     const name = by < 0 ? 'earlier' : 'later';
+    const label = by < 0 ? 'Earlier year' : 'Later year';
     const button = el('button', {
       class: 'icon-btn icon-btn--sm',
       attrs: {
         type: 'button',
-        'aria-label': by < 0 ? 'Earlier year' : 'Later year',
+        'aria-label': label,
+        'data-tip': label,
         'data-studio': `player-months-${name}`,
         'data-focus-key': `months:${name}`,
       },
     });
     button.append(icon(by < 0 ? 'chevron-left' : 'chevron-right', 'sm'));
     button.disabled = by < 0 ? year <= first : year >= last;
-    button.addEventListener('click', () => shown.show(year + by));
     return button;
   };
+  const [earlier, later] = [step(-1), step(1)];
+  const turns = (button: HTMLButtonElement, to: number, end: number, back: HTMLButtonElement) =>
+    button.addEventListener('click', () => {
+      // The redraw gives the focus back to the button that had it, and this one is off in the last
+      // year of its way.
+      if (to === end) {
+        back.disabled = false;
+        back.focus();
+      }
+      shown.show(to);
+    });
+  turns(earlier, year - 1, first, later);
+  turns(later, year + 1, last, earlier);
   return el('span', { class: 'player-year' }, [
-    step(-1),
+    earlier,
     el('span', {
       class: `player-year__name${edited ? ' is-edited' : ''}`,
       text: String(year),
       attrs: { 'data-studio': 'player-months-year', 'aria-live': 'polite' },
     }),
-    step(1),
+    later,
   ]);
 }
 
