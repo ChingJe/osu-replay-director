@@ -1,13 +1,13 @@
 /**
- * The website data a project keeps, in its `.ordproject` file: what an import takes of the
- * pictures, and what it refuses.
+ * The website data a project keeps, in its `.ordproject` file: what an export packs or leaves
+ * out, what an import takes of the pictures, and what it refuses.
  */
 import { existsSync } from 'node:fs';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { PROJECT_ARCHIVE_LIMITS, websiteEntryName } from '@ord/core';
-import type { ArchivedPicture, KeptWebsite } from '@ord/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PROJECT_ARCHIVE_LIMITS, newProjectId, websiteEntryName } from '@ord/core';
+import type { ArchivedPicture, KeptWebsite, ProjectMeta, ProjectPack } from '@ord/core';
 import type { ZipEntry } from '../../../test-support/archives.ts';
 import { sha256Hex } from '../../../test-support/hashes.ts';
 import { solidPng } from '../../../test-support/images.ts';
@@ -20,6 +20,7 @@ import {
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices } from '../src/app-services.ts';
 import { dataPaths } from '../src/data-dir.ts';
+import { openZip, readDirectory, readEntryBytes } from '../src/fs/zip.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
 import { makeTempRoot, noKeychain, removeTempRoot } from './helpers.ts';
 
@@ -316,5 +317,203 @@ describe('the pictures of the website data a project file brings', () => {
     expect(await b.library.listReplays()).toEqual([]);
     expect(await b.assets.list()).toEqual([]);
     expect(await namesIn(dataPaths(library).assets)).toEqual([]);
+  });
+});
+
+const META: ProjectMeta = {
+  name: 'Made Up Song [Easy]',
+  plays: [{ kind: 'auto', md5: 'a'.repeat(32) }],
+  title: 'Made Up Song [Easy]',
+  subtitle: 'Auto',
+  beatmapMd5: null,
+  durationMs: 60_000,
+  mediaCount: 0,
+  createdAt: 1_700_000_000_000,
+};
+
+const LOGO = solidPng(4, 4, [9, 9, 9, 255]);
+const LOGO_SHA = sha256Hex(LOGO);
+/** What the user typed and added: it goes with the project whatever is ticked. */
+const OWN = { layout: { typed: 'Typed By Hand', picture: LOGO_SHA } };
+const ROWS = { ...KEPT, topPlays: { value: null, fetchedAt: 1_600_000_000_000 } };
+
+/** A computer with a project that keeps `website`, and the files its pictures are. */
+async function keeping(website: unknown = ROWS) {
+  const computer = await start('a');
+  await mkdir(picturesOf('a'), { recursive: true });
+  await writeFile(path.join(picturesOf('a'), `${FACE_SHA}.png`), FACE);
+  await writeFile(path.join(picturesOf('a'), `${BADGE_SHA}.png`), BADGE);
+  const logo = path.join(root, 'logo.png');
+  await writeFile(logo, LOGO);
+  await computer.assets.addFile(logo, ['png']);
+  // The same bytes as a picture of the website, in the user's folder for another project.
+  const face = path.join(root, 'face.png');
+  await writeFile(face, FACE);
+  await computer.assets.addFile(face, ['png']);
+  const id = newProjectId();
+  const project = website === null ? OWN : { ...OWN, website };
+  await computer.projects.save(id, META, project, true);
+  return { computer, id };
+}
+
+const pack = (website: boolean): ProjectPack => ({
+  assets: [LOGO_SHA],
+  replay: false,
+  beatmapSet: false,
+  website,
+});
+
+/** Every entry of the archive `file`, unpacked. */
+async function unpacked(file: string): Promise<Map<string, Buffer>> {
+  const zip = await openZip(file);
+  const refused = (problem: string) => {
+    throw new Error(problem);
+  };
+  try {
+    const { byName } = await readDirectory(zip, 100, refused);
+    const found = new Map<string, Buffer>();
+    for (const [name, entry] of byName) {
+      found.set(name, await readEntryBytes(zip, entry, 1024 * 1024, refused));
+    }
+    return found;
+  } finally {
+    zip.close();
+  }
+}
+
+const projectJson = async (file: string) =>
+  JSON.parse((await unpacked(file)).get('project.json')!.toString()) as Record<string, unknown>;
+
+const out = (name = 'out') => path.join(root, `${name}.ordproject`);
+
+describe('what an export tells of the website data a project keeps', () => {
+  it('is when its oldest part was had, and its size with the pictures there are', async () => {
+    const { computer, id } = await keeping();
+    const pictureBytes = FACE.length + BADGE.length;
+    expect((await computer.projects.exportPlan(id)).website).toEqual({
+      fetchedAt: 1_600_000_000_000,
+      bytes: Buffer.byteLength(JSON.stringify(ROWS)) + pictureBytes,
+      pictureBytes,
+    });
+  });
+
+  it('is nothing for a project that keeps none, or one that cannot be read', async () => {
+    const { computer, id } = await keeping({ boards: 'gone' });
+    expect((await computer.projects.exportPlan(id)).website).toBeNull();
+    await computer.projects.save(id, META, OWN, false);
+    expect((await computer.projects.exportPlan(id)).website).toBeNull();
+  });
+
+  it('lists no file of the user for a picture only that data names', async () => {
+    const { computer, id } = await keeping();
+    const plan = await computer.projects.exportPlan(id);
+    expect(plan.assets.map((asset) => asset.sha256)).toEqual([LOGO_SHA]);
+  });
+});
+
+describe('the website data in an exported project', () => {
+  it('arrives in an empty library with its pictures', async () => {
+    const { computer, id } = await keeping();
+    const result = await computer.projects.exportFile(id, pack(true), out());
+    expect(result.notices).toEqual([]);
+    const json = await projectJson(out());
+    expect(json.website).toEqual([listed(FACE), listed(BADGE)]);
+    expect([...(await unpacked(out())).keys()]).toContain(websiteEntryName(listed(FACE)));
+
+    const b = await start('b');
+    const { project } = await imported(b, out());
+    expect(project).toEqual({ ...OWN, website: ROWS });
+    for (const [sha256, bytes] of [
+      [FACE_SHA, FACE],
+      [BADGE_SHA, BADGE],
+    ] as const) {
+      expect(await readFile(path.join(picturesOf('b'), `${sha256}.png`))).toEqual(
+        Buffer.from(bytes),
+      );
+    }
+    expect((await b.assets.list()).map((asset) => asset.sha256)).toEqual([LOGO_SHA]);
+  });
+
+  it('is left out whole when not ticked: no player of a board anywhere in the file', async () => {
+    const { computer, id } = await keeping();
+    await computer.projects.exportFile(id, pack(false), out());
+    const entries = await unpacked(out());
+    expect([...entries.keys()].sort()).toEqual([`assets/${LOGO_SHA}.png`, 'project.json']);
+    const everything = Buffer.concat([...entries.values()]);
+    for (const trace of [
+      'Invented Rival',
+      '771001',
+      FACE_ADDRESS,
+      FACE_SHA,
+      BADGE_ADDRESS,
+      BADGE_SHA,
+    ]) {
+      expect(everything.includes(trace), trace).toBe(false);
+    }
+    expect(everything.includes(Buffer.from(FACE))).toBe(false);
+    expect(everything.includes('Typed By Hand')).toBe(true);
+    expect((await projectJson(out())).project).toEqual(OWN);
+  });
+
+  it('makes no difference to a file made without it, byte for byte', async () => {
+    const { computer, id } = await keeping(null);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      await computer.projects.exportFile(id, pack(false), out('never'));
+      await computer.projects.exportFile(id, pack(true), out('asked'));
+      await computer.projects.save(id, META, { ...OWN, website: ROWS }, false);
+      await computer.projects.exportFile(id, pack(false), out('unticked'));
+    } finally {
+      vi.useRealTimers();
+    }
+    const never = await readFile(out('never'));
+    expect(await readFile(out('asked'))).toEqual(never);
+    expect(await readFile(out('unticked'))).toEqual(never);
+    expect(Object.keys(await projectJson(out('never')))).toEqual([
+      'format',
+      'version',
+      'createdAt',
+      'appVersion',
+      'meta',
+      'project',
+      'assets',
+      'replay',
+      'beatmapSet',
+    ]);
+  });
+
+  it('says a picture could not be read, and takes the others', async () => {
+    const { computer, id } = await keeping();
+    await writeFile(path.join(picturesOf('a'), `${BADGE_SHA}.png`), 'cut short');
+    const result = await computer.projects.exportFile(id, pack(true), out());
+    expect(result.notices).toEqual([
+      'Some website pictures could not be read, so they are not in the file.',
+    ]);
+    expect((await projectJson(out())).website).toEqual([listed(FACE)]);
+    await rm(path.join(picturesOf('a'), `${FACE_SHA}.png`));
+    await computer.projects.exportFile(id, pack(true), out('none'));
+    const none = await projectJson(out('none'));
+    expect(Object.keys(none)).not.toContain('website');
+    expect(none.project).toEqual({ ...OWN, website: ROWS });
+  });
+
+  it('is refused with more than 300 MB of pictures, and nothing is written', async () => {
+    const avatars = Array.from({ length: 76 }, (_, index) => ({
+      userId: index + 1,
+      sha256: sha256Hex(String(index)),
+    }));
+    const { computer, id } = await keeping({ ...KEPT, avatars, pictures: [] });
+    vi.spyOn(computer.websitePictures, 'bytes').mockResolvedValue({
+      type: 'png',
+      bytes: { length: 4 * 1024 * 1024 } as Uint8Array,
+      file: path.join(picturesOf('a'), `${FACE_SHA}.png`),
+    });
+    expect((await computer.projects.exportPlan(id)).website!.pictureBytes).toBe(304 * 1024 * 1024);
+    await expect(computer.projects.exportFile(id, pack(true), out())).rejects.toMatchObject({
+      code: 'BAD_REQUEST',
+      message:
+        'The website pictures are larger than a project file may hold; export without the website data.',
+    });
+    expect(existsSync(out())).toBe(false);
   });
 });

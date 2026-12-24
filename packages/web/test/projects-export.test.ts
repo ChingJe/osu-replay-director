@@ -30,7 +30,7 @@ describe('exporting the selected projects', () => {
     expect(tab.called('projects.exportInto')).toEqual(['a1', 'a2', 'a3', 'b1']);
     expect(tab.calls.at(-1)!.request).toEqual({
       id: 'b1',
-      pack: { assets: [], replay: true, beatmapSet: false },
+      pack: { assets: [], replay: true, beatmapSet: false, website: false },
       folder: 'folder',
     });
     expect(tab.open(DIALOG)).toBe(false);

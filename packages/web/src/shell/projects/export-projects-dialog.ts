@@ -2,7 +2,14 @@
 
 import { planPacking } from '@ord/core';
 import type { ProjectExportPlan, ProjectPack, ProjectSummary } from '@ord/core';
-import { beatmapSetBlock, notPackedText, replayBlock } from '../../assets/pack-model.ts';
+import {
+  WEBSITE_NOTE,
+  beatmapSetBlock,
+  notPackedText,
+  replayBlock,
+  websiteBlock,
+  websiteLeftText,
+} from '../../assets/pack-model.ts';
 import { el } from '../../dom.ts';
 import { call } from '../../ipc.ts';
 import { describeError } from '../../messages.ts';
@@ -18,6 +25,7 @@ interface Taken {
   readonly media: boolean;
   readonly replays: boolean;
   readonly beatmapSets: boolean;
+  readonly website: boolean;
 }
 
 function packOf(plan: ProjectExportPlan, taken: Taken): ProjectPack {
@@ -28,6 +36,8 @@ function packOf(plan: ProjectExportPlan, taken: Taken): ProjectPack {
       taken.beatmapSets &&
       plan.beatmapSet !== null &&
       beatmapSetBlock(plan.beatmapSet.bytes) === null,
+    website:
+      taken.website && plan.website !== null && websiteBlock(plan.website.pictureBytes) === null,
   };
 }
 
@@ -37,7 +47,8 @@ function bytesOf(plan: ProjectExportPlan, taken: Taken): number {
   return (
     plan.assets.reduce((sum, asset) => sum + (packed.has(asset.sha256) ? asset.bytes : 0), 0) +
     (pack.replay ? plan.replay!.bytes : 0) +
-    (pack.beatmapSet ? plan.beatmapSet!.bytes : 0)
+    (pack.beatmapSet ? plan.beatmapSet!.bytes : 0) +
+    (pack.website ? plan.website!.bytes : 0)
   );
 }
 
@@ -60,7 +71,7 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
   const leftOut = new Map<string, string>();
   for (const project of projects)
     if (project.damaged || project.meta === null) leftOut.set(project.id, 'Unreadable');
-  const taken = { media: true, replays: true, beatmapSets: false };
+  const taken = { media: true, replays: true, beatmapSets: false, website: true };
   let state: 'reading' | 'ready' | 'writing' | 'closed' = 'reading';
   let stopping = false;
 
@@ -92,7 +103,7 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
   const takeRow = (
     key: keyof Taken,
     label: string,
-    noun: string,
+    say: (count: number) => string,
     countOf: (plan: ProjectExportPlan) => number,
   ): HTMLElement => {
     const box = el('input', { attrs: { type: 'checkbox', 'data-take': key } });
@@ -102,13 +113,19 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
       taken[key] = box.checked;
       draw();
     });
-    const alone: Taken = { media: false, replays: false, beatmapSets: false, [key]: true };
+    const alone: Taken = {
+      media: false,
+      replays: false,
+      beatmapSets: false,
+      website: false,
+      [key]: true,
+    };
     boxes.push({
       box,
       draw() {
         const all = [...plans.values()];
         const count = all.reduce((sum, plan) => sum + countOf(plan), 0);
-        what.textContent = plural(count, noun);
+        what.textContent = say(count);
         size.textContent = formatBytes(all.reduce((sum, plan) => sum + bytesOf(plan, alone), 0));
         box.disabled = state === 'writing' || (state === 'ready' && count === 0);
         box.checked = taken[key] && !(state === 'ready' && count === 0);
@@ -120,17 +137,24 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
       size,
     ]);
   };
-  body.append(
-    names,
-    el('div', { class: 'pack-section' }, [
-      el('b', { text: 'Take along, in each file' }),
-      takeRow('media', 'Media files', 'file', (plan) => plan.assets.length),
-      takeRow('replays', 'Replays', 'replay', (plan) => (plan.replay === null ? 0 : 1)),
-      takeRow('beatmapSets', 'Beatmap sets', 'set', (plan) => (plan.beatmapSet === null ? 0 : 1)),
-    ]),
-    notPacked,
-    progress,
+  const counted = (noun: string) => (count: number) => plural(count, noun);
+  const takeAlong = el('div', { class: 'pack-section' }, [
+    el('b', { text: 'Take along, in each file' }),
+    takeRow('media', 'Media files', counted('file'), (plan) => plan.assets.length),
+    takeRow('replays', 'Replays', counted('replay'), (plan) => (plan.replay === null ? 0 : 1)),
+    takeRow('beatmapSets', 'Beatmap sets', counted('set'), (plan) =>
+      plan.beatmapSet === null ? 0 : 1,
+    ),
+  ]);
+  /** In the list once a chosen project turns out to keep website data. */
+  const websiteRow = takeRow(
+    'website',
+    'Website data',
+    () => WEBSITE_NOTE,
+    (plan) => (plan.website === null ? 0 : 1),
   );
+  const websiteLeft = el('p', { class: 'faint', attrs: { 'data-pack-website-left': '' } });
+  body.append(names, takeAlong, notPacked, websiteLeft, progress);
   const cancel = el('button', {
     class: 'btn',
     text: 'Cancel',
@@ -157,7 +181,19 @@ function openExportProjectsDialog(projects: readonly ProjectSummary[]): void {
       if (why !== undefined) size.dataset.tip = why;
       size.parentElement!.classList.toggle('is-out', why !== undefined);
     }
+    if ([...plans.values()].some((plan) => plan.website !== null)) {
+      if (websiteRow.parentElement === null) takeAlong.append(websiteRow);
+    }
     for (const box of boxes) box.draw();
+    const tooMany = taken.website
+      ? projects.filter((project) => {
+          const website = plans.get(project.id)?.website;
+          return website != null && websiteBlock(website.pictureBytes) !== null;
+        })
+      : [];
+    const left = websiteLeftText(tooMany.map(nameOfProject));
+    websiteLeft.textContent = left ?? '';
+    websiteLeft.hidden = left === null;
     const bytes = [...plans.values()].reduce((sum, plan) => sum + bytesOf(plan, taken), 0);
     const out = leftOut.size === 0 ? '' : ` · ${leftOut.size} left out`;
     total.textContent =

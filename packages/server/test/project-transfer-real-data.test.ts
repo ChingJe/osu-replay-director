@@ -105,7 +105,7 @@ describeWithLocalData(
           const file = path.join(root, `${origin}.ordproject`);
           const result = await source.projects.exportFile(
             id,
-            { assets: [], replay: true, beatmapSet: true },
+            { assets: [], replay: true, beatmapSet: true, website: false },
             file,
           );
           expect(result).toMatchObject({ replay: true, beatmapSet: true, notices: [] });

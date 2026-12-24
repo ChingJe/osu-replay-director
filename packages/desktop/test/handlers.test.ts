@@ -876,11 +876,11 @@ describe('library files', () => {
       'projects.exportPlan': { id: 'a'.repeat(12) },
       'projects.exportFile': {
         id: 'a'.repeat(12),
-        pack: { assets: [], replay: true, beatmapSet: false },
+        pack: { assets: [], replay: true, beatmapSet: false, website: false },
       },
       'projects.exportInto': {
         id: 'a'.repeat(12),
-        pack: { assets: [], replay: true, beatmapSet: false },
+        pack: { assets: [], replay: true, beatmapSet: false, website: false },
         folder: UNKNOWN_TOKEN,
       },
       'projects.previewImport': { token: 'a'.repeat(32) },

@@ -92,7 +92,7 @@ describe('project files', () => {
     expect(
       await handlers['projects.exportFile']({
         id: ID,
-        pack: { assets: [], replay: false, beatmapSet: false },
+        pack: { assets: [], replay: false, beatmapSet: false, website: false },
       }),
     ).toBeNull();
     expect(showSaveDialog).toHaveBeenCalledWith(expect.anything(), 'export-project');
@@ -311,7 +311,7 @@ describe('project files', () => {
     for (const n of [1, 2])
       await handlers['projects.save']({ id: idOf(n), meta: metaOf(n), project: {}, create: true });
     const id = idOf(1);
-    const pack = { assets: [], replay: false, beatmapSet: false };
+    const pack = { assets: [], replay: false, beatmapSet: false, website: false };
     const away = `${root}-away`;
     const asked: [string, () => Promise<unknown>][] = [
       ['delete', () => handlers['projects.delete']({ id })],
@@ -737,7 +737,7 @@ describe('project files', () => {
       expect.objectContaining({ properties: ['openDirectory'] }),
       'export-projects-folder',
     );
-    const pack = { assets: [], replay: false, beatmapSet: false };
+    const pack = { assets: [], replay: false, beatmapSet: false, website: false };
     for (const [n, name] of ['Same', 'CON', 'a/b: c?'].entries()) {
       const meta = { ...metaOf(n), name };
       await handlers['projects.save']({ id: idOf(n), meta, project: {}, create: true });
@@ -774,7 +774,7 @@ describe('project files', () => {
     const code = async (assets: unknown, replay: unknown = true) => {
       const result = await dispatch('projects.exportFile', {
         id,
-        pack: { assets, replay, beatmapSet: false },
+        pack: { assets, replay, beatmapSet: false, website: false },
       });
       return result.ok ? 'ok' : result.error.code;
     };

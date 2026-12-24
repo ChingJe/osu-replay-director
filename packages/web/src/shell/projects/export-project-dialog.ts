@@ -1,8 +1,9 @@
 /**
  * Exporting a project as a `.ordproject` file: the dialog lists everything the file can take
  * along, each with a tick and its size (the project's pictures, videos and sounds, with where
- * each is used; the replay; the beatmap set) and the total of what is ticked. What is not ticked
- * is only named in the file and shows as missing where the project is opened. A file over the
+ * each is used; the replay; the beatmap set; the website data it keeps) and the total of what is
+ * ticked. A picture, video or sound not ticked is only named in the file and shows as missing
+ * where the project is opened; website data not ticked is not in it at all. A file over the
  * limit of one file, or one that would take the files past the total, cannot be ticked, and the
  * dialog says why.
  */
@@ -15,14 +16,17 @@ import { describeError } from '../../messages.ts';
 import { formatBytes } from '../../text-format.ts';
 import { settleSaves } from '../../project/save-guard.ts';
 import { whyNotSaved } from '../../save-problems.ts';
+import { websiteDay } from '../../project/website-hint.ts';
 import { openDialog } from '../../ui/dialog.ts';
 import { icon } from '../../ui/icons.ts';
 import { showToast } from '../../ui/toast.ts';
 import {
+  WEBSITE_NOTE,
   beatmapSetBlock,
   notPackedText,
   packBlocks,
   replayBlock,
+  websiteBlock,
 } from '../../assets/pack-model.ts';
 
 /**
@@ -111,6 +115,12 @@ function openExportProjectDialog(
     setOn = setBox.checked;
     changed();
   });
+  let websiteOn = plan.website !== null && websiteBlock(plan.website.pictureBytes) === null;
+  const websiteBox = el('input', { attrs: { type: 'checkbox', 'data-pack-website': '' } });
+  websiteBox.addEventListener('change', () => {
+    websiteOn = websiteBox.checked;
+    changed();
+  });
   const total = el('b', { attrs: { 'data-pack-total': '' } });
   const sections: HTMLElement[] = [];
   if (assetRows.length > 0) {
@@ -122,7 +132,7 @@ function openExportProjectDialog(
     );
   }
   const others: HTMLElement[] = [];
-  if (plan.replay !== null || plan.beatmapSet !== null) {
+  if (plan.replay !== null || plan.beatmapSet !== null || plan.website !== null) {
     if (plan.replay !== null) {
       const node = row(
         replayBox,
@@ -155,6 +165,20 @@ function openExportProjectDialog(
       });
       others.push(node);
     }
+    if (plan.website !== null) {
+      const { fetchedAt, bytes, pictureBytes } = plan.website;
+      const name = fetchedAt === null ? 'Website data' : `Website data of ${websiteDay(fetchedAt)}`;
+      const node = row(websiteBox, name, bytes, WEBSITE_NOTE);
+      const note = node.querySelector<HTMLElement>('[data-pack-note]')!;
+      redraw.push(() => {
+        const block = websiteBlock(pictureBytes);
+        websiteBox.checked = websiteOn;
+        websiteBox.disabled = block !== null;
+        node.classList.toggle('is-blocked', block !== null);
+        if (block !== null) note.textContent = block;
+      });
+      others.push(node);
+    }
   }
   if (others.length > 0) sections.push(el('div', { class: 'pack-section' }, others));
   const notPacked = el('p', { class: 'faint', attrs: { 'data-pack-not-packed': '' } });
@@ -169,7 +193,8 @@ function openExportProjectDialog(
     const bytes =
       plan.assets.reduce((sum, a) => sum + (packedAssets.has(a.sha256) ? a.bytes : 0), 0) +
       (replayOn && plan.replay !== null ? plan.replay.bytes : 0) +
-      (setOn && plan.beatmapSet !== null ? plan.beatmapSet.bytes : 0);
+      (setOn && plan.beatmapSet !== null ? plan.beatmapSet.bytes : 0) +
+      (websiteOn && plan.website !== null ? plan.website.bytes : 0);
     total.textContent = `Total: ${formatBytes(bytes)} (and the project)`;
   });
   body.append(
@@ -200,6 +225,7 @@ function openExportProjectDialog(
         assets: [...packedAssets],
         replay: replayOn && plan.replay !== null,
         beatmapSet: setOn && plan.beatmapSet !== null,
+        website: websiteOn,
       },
     }).then(
       (result) => {

@@ -222,6 +222,8 @@ export interface ProjectPack {
   assets: string[];
   replay: boolean;
   beatmapSet: boolean;
+  /** The website data the project keeps, with its pictures. */
+  website: boolean;
 }
 
 /** A file the project could take along. */
@@ -239,6 +241,14 @@ export interface ProjectExportPlan {
   replay: { bytes: number } | null;
   /** The whole beatmap set; null when the library has none for the project. */
   beatmapSet: { bytes: number } | null;
+  /** The website data the project keeps; null when it keeps none. */
+  website: {
+    /** When the oldest of it was had, ms since 1970; null when it holds no answer. */
+    fetchedAt: number | null;
+    /** Its size with its pictures, and that of the pictures alone. */
+    bytes: number;
+    pictureBytes: number;
+  } | null;
 }
 
 /** What an export wrote. */
