@@ -3,20 +3,63 @@
  * changes afterwards is told: a digest of each item's content, by item; an order as its ids.
  */
 
+import type { GameplayLook } from '../export/job.ts';
 import { sameData } from '../same-data.ts';
+import type { SceneKind } from '../scene-kinds.ts';
 import { hashOf } from '../style-packs/run/text-functions.ts';
 
 export type MadeChanges = Readonly<Record<string, string | readonly string[]>>;
 
+type CardItem = 'style' | 'options' | 'theme' | 'icons' | 'hidden' | 'behind';
+type RuleItem =
+  | 'playerCard'
+  | 'beatmapCard'
+  | 'results'
+  | 'introMusic'
+  | 'outroMusic'
+  | 'failureScreen'
+  | 'failureTiming'
+  | 'cardTransitions'
+  | 'gameplayVolume'
+  | 'cardMusicVolume'
+  | 'musicVolume'
+  | 'hitSoundsVolume'
+  | 'effectsVolume'
+  | 'masterVolume'
+  | 'normalizeLoudness'
+  | 'targetLoudness';
+type ExportItem =
+  | 'resolution'
+  | 'frameRate'
+  | 'quality'
+  | 'encoder'
+  | 'encoderOptions'
+  | 'motionBlur'
+  | 'motionBlurOptions'
+  | 'fileName';
+type ThumbnailItem =
+  'style' | 'styleOptions' | 'theme' | 'modIcons' | 'styleHidden' | 'order' | `layer:${string}`;
+
+// Stored in project files: a key that is renamed or reused makes stored projects say "Modified".
+export type MadeKey =
+  | `scenes:${SceneKind}:${number}:${CardItem}`
+  | `timeline:${RuleItem}`
+  | `tracks:${'playfield' | 'order' | `track:${string}`}`
+  | `skin:${'name' | keyof GameplayLook}`
+  | `cursor:${'style' | 'options'}`
+  | `export:${ExportItem}`
+  | `thumb:${ThumbnailItem}`
+  | `youtube:${'title' | 'description'}`;
+
 /** Asked only of an item that differs from the layout preset's; the content is made only if needed. */
 export interface MadeMemory {
   /** Whether `content` is what item `key` had when the project was made. */
-  has(key: string, content: () => unknown): boolean;
+  has(key: MadeKey, content: () => unknown): boolean;
   /**
    * The order of `key` when the project was made, null when not remembered. A recording keeps
    * `ids`, the order now.
    */
-  order(key: string, ids: readonly string[]): readonly string[] | null;
+  order(key: MadeKey, ids: readonly string[]): readonly string[] | null;
 }
 
 /**

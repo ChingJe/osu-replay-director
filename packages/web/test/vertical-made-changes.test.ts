@@ -227,7 +227,7 @@ describe('what is changed after a vertical version is made', () => {
 
   it('lists nothing for what is changed back to the layout preset’s', async () => {
     const project = await make();
-    expect(project.madeChanges).toHaveProperty(['thumb:Thumbnail theme']);
+    expect(project.madeChanges).toHaveProperty(['thumb:theme']);
     const preset = builtinLayoutPresetById(project.layoutPresetId)!;
     const back = structuredClone(project);
     back.thumbnail.theme = structuredClone(preset.parts.thumb!.theme);
@@ -258,7 +258,7 @@ describe('what is changed after a vertical version is made', () => {
     const [arc, visor] = ['builtin:arc', 'builtin:visor-vertical'];
     const was = ownProject(builtinLayoutPresetById(arc)!);
     const { project } = await made(was, visor, 0);
-    expect(project.madeChanges).toHaveProperty(['thumb:Thumbnail style']);
+    expect(project.madeChanges).toHaveProperty(['thumb:style']);
     const changed = structuredClone(project);
     const options = changed.thumbnail.options as { modsHd?: boolean };
     options.modsHd = !options.modsHd;
