@@ -9,8 +9,11 @@ import type { WebsiteHint, WebsiteLineActions, WebsiteSection } from '../project
 import type { WebsiteNeeds } from '../project/website-needs.ts';
 import { icon } from './icons.ts';
 
-/** Draws the line of a section that draws `needs`; null when it has none. */
-export type WebsiteLineOf = (section: WebsiteSection, needs: WebsiteNeeds) => HTMLElement | null;
+/** Draws the line of a section that draws what `needs` gives; null when it has none. */
+export type WebsiteLineOf = (
+  section: WebsiteSection,
+  needs: () => WebsiteNeeds,
+) => HTMLElement | null;
 
 function button(
   section: WebsiteSection,
@@ -61,9 +64,15 @@ export function websiteLines(
   },
 ): WebsiteLineOf {
   return (section, needs) => {
-    const hint = source.hint(section, needs);
+    const hint = source.hint(section, needs());
     return hint === null ? null : websiteLine(section, hint, source);
   };
+}
+
+interface DrawnLine {
+  readonly hint: WebsiteHint | null;
+  /** What it would say now. */
+  readonly now: () => WebsiteHint | null;
 }
 
 /**
@@ -71,18 +80,35 @@ export function websiteLines(
  * line comes, goes or changes, so that the field stays where it is.
  */
 export class HeldLines {
-  private readonly drawn = new Map<string, WebsiteHint | null>();
-  /** Whether a line of the last drawing is not what it would be once the field is left. */
-  holding = false;
+  private drawn = new Map<string, DrawnLine>();
+  private before: ReadonlyMap<string, DrawnLine> = this.drawn;
+  private seen = 0;
+  private stale = false;
 
-  /** The line to draw at `slot` (a section for one selection) that would now say `hint`. */
-  take(slot: string, hint: WebsiteHint | null, typing: boolean): WebsiteHint | null {
-    const kept = this.drawn.get(slot);
-    if (typing && kept !== undefined) {
-      this.holding ||= !sameData(kept, hint);
-      return kept;
+  /** A drawing starts, with the website's data as `version` counts it. */
+  start(version: number): void {
+    this.before = this.drawn;
+    this.drawn = new Map();
+    this.seen = version;
+    this.stale = false;
+  }
+
+  /** The line to draw at `slot` (a section for one selection), which says what `now` gives. */
+  take(slot: string, now: () => WebsiteHint | null, typing: boolean): WebsiteHint | null {
+    const hint = now();
+    const kept = typing ? this.before.get(slot) : undefined;
+    const shown = kept === undefined ? hint : kept.hint;
+    this.stale ||= !sameData(shown, hint);
+    this.drawn.set(slot, { hint: shown, now });
+    return shown;
+  }
+
+  /** Whether a line of the last drawing would say something else now. */
+  outdated(version: number): boolean {
+    if (version !== this.seen) {
+      this.seen = version;
+      this.stale = [...this.drawn.values()].some(({ hint, now }) => !sameData(hint, now()));
     }
-    this.drawn.set(slot, hint);
-    return hint;
+    return this.stale;
   }
 }

@@ -4,6 +4,10 @@
 *::after {
   box-sizing: border-box;
 }
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: a class that sets `display` would draw it. */
+  display: none !important;
+}
 html {
   background: var(--color-bg);
 }

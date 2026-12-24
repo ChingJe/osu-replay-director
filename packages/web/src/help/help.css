@@ -42,9 +42,6 @@
   box-shadow: var(--shadow-3);
   animation: manual-in var(--duration-base) var(--ease-out);
 }
-.manual[hidden] {
-  display: none;
-}
 @keyframes manual-in {
   from {
     transform: translateX(24px);

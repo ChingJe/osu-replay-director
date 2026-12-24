@@ -141,9 +141,6 @@
 }
 
 /* Above the boxes of the rows: the margin and border of a play and the padding of its rows. */
-.project-pick[hidden] {
-  display: none;
-}
 
 .projects-col .list-head .project-pick {
   height: 16px;
@@ -158,10 +155,6 @@
   display: flex;
   align-items: center;
   gap: var(--space-1-5);
-}
-
-.picked-bar[hidden] {
-  display: none;
 }
 
 .library-users.project-names {

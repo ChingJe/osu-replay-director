@@ -23,9 +23,6 @@
 .mx input {
   user-select: text;
 }
-.mx[hidden] {
-  display: none;
-}
 .mx-strips {
   flex: 1;
   min-width: 0;

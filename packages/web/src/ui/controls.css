@@ -20,9 +20,6 @@
     color var(--duration-fast);
   user-select: none;
 }
-.btn[hidden] {
-  display: none;
-}
 .btn:hover {
   background: var(--color-surface-3);
   border-color: var(--color-border-strong);

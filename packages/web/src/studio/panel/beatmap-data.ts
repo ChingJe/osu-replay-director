@@ -65,7 +65,7 @@ export function clipBeatmapRows(ctx: PanelContext, cards: readonly SceneClip[]):
       : [fieldRow(ctx, field, those, textOf(field, data[field]), cards.length)];
   });
   if (rows.length === 0) return [];
-  const line = ctx.websiteLine('beatmap', beatmapNeeds(styles, cards));
+  const line = ctx.websiteLine('beatmap', () => beatmapNeeds(styles, cards));
   const heading = withTip(section('Beatmap'), ownValuesTip(cards.length > 1));
   return [heading, ...(line === null ? [] : [line]), ...rows];
 }

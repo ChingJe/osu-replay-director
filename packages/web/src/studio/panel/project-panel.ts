@@ -49,7 +49,7 @@ function skipIntroRow(ctx: PanelContext): HTMLElement {
 }
 
 function websiteRows(ctx: PanelContext): HTMLElement[] {
-  const line = ctx.websiteLine('project', ctx.videoNeeds());
+  const line = ctx.websiteLine('project', () => ctx.videoNeeds());
   return line === null ? [] : [section('Website data'), line];
 }
 

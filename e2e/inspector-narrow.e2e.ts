@@ -140,6 +140,15 @@ async function selectTogether(ids: readonly string[]): Promise<void> {
   await waitForInspector(page);
 }
 
+/** The options of the inspector's segmented controls whose label does not fit in them. */
+async function cutOptions(): Promise<string[]> {
+  return page.$$eval('[data-studio="inspector"] .segmented button', (buttons) =>
+    buttons
+      .filter((button) => button.scrollWidth > button.clientWidth)
+      .map((button) => button.textContent ?? ''),
+  );
+}
+
 /** Drags the inspector to its narrowest and waits until it is marked narrow. */
 async function narrowest(): Promise<void> {
   await setInspectorWidth(page, NARROWEST);
@@ -178,6 +187,35 @@ describe('the inspector at its narrowest width', () => {
       }
       const found = await overflowOf('[data-studio="inspector"]');
       if (found.scroll > 0 || found.over.length > 0) wide[id] = found;
+    }
+    expect(wide).toEqual({});
+  });
+
+  it('has none for the leaderboard in any built-in style, at the default width and at 248 px', async () => {
+    const board = (await savedTimeline(page)).video
+      .flatMap((track) => track.clips)
+      .find((clip) => clip.kind === 'element' && clip.type === 'leaderboard')!;
+    const styles = BUILTIN_STYLES.styles.filter((style) => style.type === 'leaderboard');
+    expect(styles.length).toBeGreaterThan(1);
+    const wide: Record<string, unknown> = {};
+    for (const width of [300, NARROWEST]) {
+      await setInspectorWidth(page, width);
+      await page.waitForSelector(
+        width < 300 ? '.studio-insp[data-narrow]' : '.studio-insp:not([data-narrow])',
+      );
+      await clickClip(page, board.id);
+      for (const style of styles) {
+        const change = { op: 'setLook' as const, clips: [board.id], styleId: style.id };
+        expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), change)).toBeNull();
+        await waitForInspector(page, [board.id]);
+        const found = {
+          ...(await overflowOf('[data-studio="inspector"]')),
+          cut: await cutOptions(),
+        };
+        if (found.scroll > 0 || found.over.length > 0 || found.cut.length > 0) {
+          wide[`${style.id} at ${width}`] = found;
+        }
+      }
     }
     expect(wide).toEqual({});
   });

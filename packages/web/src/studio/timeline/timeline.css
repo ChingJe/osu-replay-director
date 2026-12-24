@@ -17,9 +17,6 @@
 .studio-tl__tools > * {
   flex: none;
 }
-.studio-tl__tools > [hidden] {
-  display: none;
-}
 .studio-tl__tools .tl-status {
   flex: 1;
   min-width: 200px;

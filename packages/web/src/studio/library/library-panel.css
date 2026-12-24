@@ -66,9 +66,6 @@
 .studio-bin__body {
   border-bottom: 1px solid var(--color-border);
 }
-.studio-bin__body[hidden] {
-  display: none;
-}
 .studio-bin__body > * {
   border-radius: 0;
   border-bottom: 1px solid var(--color-border-subtle);

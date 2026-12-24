@@ -223,10 +223,6 @@
   min-width: 0;
 }
 
-.setting-stack[hidden] {
-  display: none;
-}
-
 .setting-stack--end {
   align-items: flex-end;
 }
@@ -352,10 +348,6 @@
   background: var(--color-surface-2);
   font-size: var(--text-sm);
   color: var(--color-text-2);
-}
-
-.setting-note[hidden] {
-  display: none;
 }
 
 .setting-note > .icon {
