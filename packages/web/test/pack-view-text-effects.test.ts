@@ -242,7 +242,10 @@ describe('the layers of a text with a glow and an outline', () => {
     const bare = glyphsOf(lines);
     for (const joined of [true, false]) {
       const passes = layersOf(
-        textFrame({ ...lines, outline: { width: 3.2, colour: RED, joined } }),
+        textFrame({
+          ...lines,
+          outline: { width: 3.2, colour: RED, ...(joined ? { joined } : {}) },
+        }),
       );
       const ringed = passes.at(joined ? -1 : 0)!;
       // Below the last baseline's line: half the line's spare height, then the whole stroke.

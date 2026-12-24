@@ -143,7 +143,9 @@ function unringed(
     }
     if (node.text === '' || painted.opacity === 0 || isOutlined(node)) continue;
     // A card's label may stand on the plate of the unseen text that sizes it.
-    if (ids.has(node.id?.replace(/-text$/, '-sizer'))) continue;
+    if (node.id?.endsWith('-text') === true && ids.has(node.id.replace(/-text$/, '-sizer'))) {
+      continue;
+    }
     // The big grade letters are marked whatever they stand on, and the upper of two prints is.
     if (node.plate !== undefined || node.colour.a === 0 || node.blend === 'multiply') continue;
     if (node.id?.startsWith('grade-letter')) continue;
@@ -208,7 +210,11 @@ it('leaves alone just the texts of a built-in style that stand on a colour of th
     const onSome = new Map<string, boolean>();
     for (const themeFor of [(base: Readonly<ComponentTheme>) => base, lightened]) {
       for (const { frame, theme, state } of framesOf(manifest, themeFor, themes.get(manifest.id))) {
-        for (const text of ringed(frame, theme)) found.add(`${manifest.id}: ${text}`);
+        for (const text of ringed(frame, theme)) {
+          // Riso's speed stands on the paper; the trail's blocks only pass under it.
+          if (manifest.id === 'builtin:keys.riso' && text.startsWith('speed-')) continue;
+          found.add(`${manifest.id}: ${text}`);
+        }
         if (MOVING.test(state)) continue;
         for (const [at, [id, chip]] of unringed(frame, theme).entries()) {
           // The card marks a badge on every card: its list cannot tell the play's one.
