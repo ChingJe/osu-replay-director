@@ -3,14 +3,14 @@
  * one (see core's `project/archive.ts` for what the file holds).
  *
  * Exporting packs the project, the asset files it names, the replay it was made for and, when
- * asked, the beatmap set and the website data it keeps, which is otherwise left out. Everything is read from the library and the osu! folders; nothing is
- * written but the file.
+ * asked, the beatmap set and the website data it keeps, which is otherwise left out. Everything is
+ * read from the library and the osu! folders; nothing is written but the file.
  *
  * Importing is two steps, as for a layout preset file: a preview that reads and checks the whole
- * file and writes nothing, and the import itself, which reads and checks it again, refuses it
- * if it is no longer the file previewed (by its SHA-256), and only then writes: the website
- * pictures, the asset files (in one turn of the asset folder, so that no removal of unused files
- * comes between), the replay and the beatmap set (through the importer's own checks), and the project. The beatmap
+ * file and writes nothing, and the import, which reads and checks it again, refuses it if it is no
+ * longer the file previewed (by its SHA-256), and only then writes: the website pictures, the
+ * asset files (in one turn of the asset folder, so that no removal of unused files comes between),
+ * the replay and the beatmap set (through the importer's own checks), and the project. The beatmap
  * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
  */
 
