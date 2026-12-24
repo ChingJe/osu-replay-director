@@ -222,7 +222,8 @@ chosen **Outline colour** replaces that, and with only a width set it takes the 
 colour, or black or white where `ink`, the colour of the line (`theme.text` when left out), is too
 close to it. An edge is as solid as you write it: under a faint line, write it as faint, with
 `opacity(colour)`, the opacity of a colour, as in `"fill": "alpha(#000000, opacity(theme.faint))"`.
-The horizontal styles of the built-in looks do so. An edge takes no room, cannot stand directly in a row or column layout, and does not
+The horizontal styles of the built-in looks do so, and give a graph no edges: a graph is many shapes
+side by side, which edges would turn into a dark block. An edge takes no room, cannot stand directly in a row or column layout, and does not
 count among the shapes of a frame: edges have a limit of their own.
 
 **Text shadow** in the Theme section takes the place of every text's own `shadow`, and a text with

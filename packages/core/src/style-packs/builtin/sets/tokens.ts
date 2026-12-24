@@ -153,8 +153,8 @@ export function setPackIdentity(
 /**
  * A manifest of the set: the pack's id and name come from the set (and the optional style
  * `variant`, if it is one), the rest from `spec`. A set with an ink gives each of its packs the
- * `ink` option, before the pack's own. The set's edges for the element go under its lines; a style
- * for vertical videos has those of `variant` instead. A pack that fills its box is drawn at the scale of the box's height (see `fit.ts`).
+ * `ink` option, before the pack's own. The set's edges for the element go under its lines, except
+ * in a graph; a style for vertical videos has those of `variant` instead. A pack that fills its box is drawn at the scale of the box's height (see `fit.ts`).
  */
 export function setManifest(
   tokens: SetTokens,
@@ -163,7 +163,9 @@ export function setManifest(
   variant?: SetVariant,
 ): StylePackManifest {
   const own = variant?.id === 'vertical';
-  const edge = own ? variant.edge : tokens.edges?.[type as SetElementType];
+  // A graph is many shapes side by side, which edges would turn into a dark block.
+  const edged = type === 'strainGraph' ? undefined : tokens.edges?.[type as SetElementType];
+  const edge = own ? variant.edge : edged;
   const params = [...(tokens.ink === null ? [] : [INK_PARAM]), ...(spec.params ?? [])];
   const use = { ink: inkText(tokens), own };
   const root = edge === undefined ? spec.root : withEdges(spec.root, edge, use);

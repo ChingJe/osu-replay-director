@@ -13,7 +13,7 @@ import { isEdge } from '../src/style-packs/run/theme-outline.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 import type { LookId } from '../src/theme/looks.ts';
-import { BUILTIN_THEMES } from '../src/theme/theme.ts';
+import { BUILTIN_THEMES, CLASSIC_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { placed } from './card-fixtures.ts';
 import { element, timeline, videoTrack } from './edit-fixtures.ts';
@@ -71,7 +71,6 @@ const BORROWED = [
 const LINED = {
   hairline: [
     'health',
-    'strainGraph',
     'leaderboard',
     'keys',
     'combo',
@@ -89,7 +88,6 @@ const LINED = {
     'bpm',
     'score',
     'accuracy',
-    'strainGraph',
     'leaderboard',
     'keys',
     'combo',
@@ -248,6 +246,28 @@ describe('the edges under the thin lines of the horizontal styles', () => {
     expect(opacityOf('rule-edge')).toBeCloseTo(opacityOf('rule'));
     expect(opacityOf('live-frame-tl')).toBe(1);
     expect(opacityOf('live-frame-tl-edge')).toBe(1);
+  });
+
+  it('are none in a graph, which only its letters follow', () => {
+    const graphs = MANIFESTS.filter(
+      ({ orientation, type }) => orientation === undefined && type === 'strainGraph',
+    );
+    expect(graphs.length).toBeGreaterThan(5);
+    for (const manifest of graphs) {
+      const name = manifest.id.replace('builtin:', '');
+      const look = lookOf(name) in BUILTIN_THEMES ? BUILTIN_THEMES[lookOf(name)] : CLASSIC_THEME;
+      for (const state of STATES.filter((each) => appliesTo(manifest, each))) {
+        const at = (outline: number | undefined) =>
+          frameIn(manifest, state, {
+            ...look,
+            text: { ...look.text, ...(outline === undefined ? {} : { outline }) },
+          });
+        for (const outline of [0, 0.06]) {
+          expect(drawn(at(outline)), `${name} ${state.name}`).toEqual(drawn(at(undefined)));
+          expect(edgesIn(at(outline)), `${name} ${state.name}`).toEqual([]);
+        }
+      }
+    }
   });
 
   it('are of the width the style wrote at any width', () => {
