@@ -5,7 +5,8 @@
  * waits for its turn, in the order requests came; one that would wait longer than `maxWaitMs`
  * fails at once with API_RATE_LIMITED instead of waiting. After a 429 answer the caller calls
  * `pauseFor` with the wait the website asked for, and every request waits until it is over; the
- * requests already waiting that would now wait longer than `maxWaitMs` fail at once too.
+ * requests already waiting that would now wait longer than `maxWaitMs` fail at once too. A
+ * patient request waits for our own limit however long, but not for a longer pause than that.
  *
  * Time comes from the `now` and `sleep` given, so tests run without real waiting. `now` is a
  * monotonic clock: with the system's, setting it back an hour would hold every request for an hour.
@@ -64,14 +65,15 @@ export class RateLimiter {
 
   /**
    * Resolves when a request may be sent now (and counts it as sent). Rejects with an `OrdError`
-   * API_RATE_LIMITED when the wait would be longer than `maxWaitMs` and the request is not
-   * `patient`, and with the signal's reason when aborted (the request is then not counted).
+   * API_RATE_LIMITED when the wait would be longer than `maxWaitMs` (for a `patient` request:
+   * when the website's pause would), and with the signal's reason when aborted (the request is
+   * then not counted).
    */
   acquire(kind?: ThrottledKind, signal?: AbortSignal, patient = false): Promise<void> {
     if (signal?.aborted) return Promise.reject(signal.reason);
     const now = this.now();
-    const wait = this.predictedStart(kind, now) - now;
-    if (!patient && wait > this.maxWaitMs) return Promise.reject(tooLong(wait));
+    const start = this.predictedStart(kind, now);
+    if (this.isRefused(start, patient, now)) return Promise.reject(tooLong(start - now));
     return new Promise<void>((resolve, reject) => {
       const waiter: Waiter = { kind, patient, resolve, reject };
       const onAbort = (): void => {
@@ -121,7 +123,7 @@ export class RateLimiter {
     let previous = now;
     for (const waiter of [...this.queue]) {
       const start = this.earliest(waiter.kind, previous, sent, last);
-      if (!waiter.patient && start - now > this.maxWaitMs) {
+      if (this.isRefused(start, waiter.patient, now)) {
         this.queue.splice(this.queue.indexOf(waiter), 1);
         waiter.reject(tooLong(start - now));
         continue;
@@ -130,6 +132,11 @@ export class RateLimiter {
       sent.push(start);
       if (waiter.kind) last.set(waiter.kind.name, start);
     }
+  }
+
+  /** Whether a request that could be sent at `start` fails at once instead of waiting. */
+  private isRefused(start: number, patient: boolean, now: number): boolean {
+    return (patient ? this.pausedUntil : start) - now > this.maxWaitMs;
   }
 
   /**

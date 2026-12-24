@@ -131,6 +131,22 @@ describe('Update now with many boards', () => {
     expect(toast).not.toHaveBeenCalledWith('Website data updated.', 'success');
   });
 
+  it('is refused at once during a longer pause the website asked for', async () => {
+    const opened = await kept();
+    const before = opened.state.committed.website;
+    app.limiter.pauseFor(90_000);
+    opened.keeper.update();
+    const { seconds } = await timed(idle(opened));
+    expect(seconds).toBeLessThan(5);
+    await later();
+    expect(sent).toEqual([]);
+    expect(toast).toHaveBeenCalledWith(
+      'The website data was not updated: Too many osu! API requests; the next one could be sent in 90 s. Try again later.',
+      'warning',
+    );
+    expect(opened.state.committed.website).toBe(before);
+  });
+
   it('says so when the website refuses with a limit, and stops asking', async () => {
     const opened = await kept();
     const before = opened.state.committed.website;

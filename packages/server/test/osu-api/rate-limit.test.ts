@@ -95,19 +95,38 @@ describe('RateLimiter', () => {
     await Promise.all(first);
   });
 
-  it('lets a patient request wait however long, through a long pause too', async () => {
-    const { clock, limiter, send, sentAt } = setup();
+  it('lets a patient request wait for our own limit however long', async () => {
+    const { clock, limiter, send } = setup();
     const first = Array.from({ length: 60 }, () => send());
     await flush();
-    const patient = limiter.acquire(undefined, undefined, true).then(() => clock.time);
     const start = clock.time;
-    limiter.pauseFor(90_000);
-    // The 30 that waited a turn would now wait too long; the patient one stays.
-    const dropped = await Promise.allSettled(first);
-    expect(dropped.filter(({ status }) => status === 'rejected')).toHaveLength(30);
+    const patient = limiter.acquire(undefined, undefined, true).then(() => clock.time);
     await clock.runAll();
-    expect((await patient) - start).toBe(90_000);
-    expect(sentAt).toHaveLength(30);
+    await Promise.all(first);
+    expect((await patient) - start).toBe(120_000);
+  });
+
+  it('refuses a patient request at once for a long pause, waiting or new', async () => {
+    const { limiter, send } = setup();
+    void Array.from({ length: 30 }, () => send());
+    await flush();
+    const waiting = limiter.acquire(undefined, undefined, true);
+    limiter.pauseFor(90_000);
+    const refused = {
+      code: 'API_RATE_LIMITED',
+      message: 'Too many osu! API requests; the next one could be sent in 90 s. Try again later.',
+    };
+    await expect(waiting).rejects.toMatchObject(refused);
+    await expect(limiter.acquire(undefined, undefined, true)).rejects.toMatchObject(refused);
+  });
+
+  it('lets a patient request sit through a pause no longer than the usual wait', async () => {
+    const { clock, limiter } = setup();
+    const start = clock.time;
+    limiter.pauseFor(60_000);
+    const patient = limiter.acquire(undefined, undefined, true).then(() => clock.time);
+    await clock.runAll();
+    expect((await patient) - start).toBe(60_000);
   });
 
   it('does not count a request whose signal aborts while it waits', async () => {

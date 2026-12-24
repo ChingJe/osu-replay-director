@@ -552,7 +552,7 @@ export class OsuApiClient implements OsuApiService {
       kind?: ThrottledKind;
       accept?: string;
       limits?: AnswerLimits;
-      /** A read of a group: it waits for its turn however long, until this takes it back. */
+      /** A read of a group: it waits for our own limit however long, until this takes it back. */
       group?: AbortSignal | undefined;
     } = {},
   ): Promise<Answer | null> {
