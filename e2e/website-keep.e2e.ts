@@ -97,11 +97,11 @@ async function boardFrames(job: ExportJob, name: string): Promise<string[]> {
 
 /** The place on the board that the thumbnail and the texts for YouTube are filled with. */
 async function thumbnailRank(): Promise<string> {
-  const row = '[data-thumb-from-source="rank"] ~ .thumb-field__value';
+  const row = page.locator('[data-thumb-manual="rank"]');
   await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
   await page.click('.thumb-insp [data-tab="data"]');
-  await expect.poll(() => page.textContent(row)).toMatch(/\d/);
-  const rank = (await page.textContent(row))!;
+  await expect.poll(() => row.getAttribute('placeholder')).toMatch(/\d/);
+  const rank = (await row.getAttribute('placeholder'))!;
   await page.click('[data-segmented="studio-workspace"] [data-value="video"]');
   return rank;
 }
