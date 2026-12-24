@@ -258,16 +258,14 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         }),
         'item.avatar == null',
       ),
-      onRankBlock(
-        gradeCell(tokens, {
-          id: 'grade-bare',
-          visible: 'not var(--avatars)',
-          x: shape.grade.without.x,
-          y: shape.grade.without.y,
-          align: 'center',
-          maxWidth: shape.grade.without.maxWidth,
-        }),
-      ),
+      gradeCell(tokens, {
+        id: 'grade-bare',
+        visible: 'not var(--avatars)',
+        x: shape.grade.without.x,
+        y: shape.grade.without.y,
+        align: 'center',
+        maxWidth: shape.grade.without.maxWidth,
+      }),
       endingPair('name-line', [
         cell(tokens, {
           id: 'name',
