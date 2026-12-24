@@ -77,7 +77,7 @@ export function numberControl(model: ThemeRowModel, edits: ThemeEdits): HTMLElem
           // What is shown stays where there is nothing of the theme's own to take away.
           onClear: () => {
             input.value = String(shownValue ?? '');
-            if (model.edited) edits.set(item, AUTO_ITEM);
+            if (model.edited && model.own) edits.set(item, AUTO_ITEM);
           },
         }
       : {}),
@@ -144,7 +144,7 @@ export function optionalColour(
     disabled: off,
     onChange: (colour) => edits.set(model.item, colour),
     onClear: () => {
-      if (model.edited) edits.set(model.item, AUTO_ITEM);
+      if (model.edited && model.own) edits.set(model.item, AUTO_ITEM);
     },
   };
 }

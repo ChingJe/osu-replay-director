@@ -7,6 +7,7 @@
  */
 
 import {
+  AUTO_ITEM,
   BUILTIN_THEME_IDS,
   BUILTIN_THEME_NAMES,
   THEME_ITEMS,
@@ -50,6 +51,8 @@ export interface ThemeRowModel {
   readonly value: ThemeItemValue | null;
   /** The value differs from the built-in theme it started from in at least one theme. */
   readonly edited: boolean;
+  /** Some theme has a value of the item's own, which emptying the field takes away. */
+  readonly own: boolean;
   /** Something the style draws is read from it: the row can be changed. */
   readonly used: boolean;
   /** The label of the row that has to be set first, for a row that is greyed only for that. */
@@ -135,6 +138,7 @@ export function themeRows(view: ThemeView): Map<string, ThemeRowModel> {
           item,
           value: rowValue(view, item),
           edited: edited.has(item.id),
+          own: view.themes.some((theme) => themeItemValue(theme, item) !== AUTO_ITEM),
           used: used && waitsFor === undefined,
           ...(waitsFor === undefined ? {} : { waitsFor }),
         },

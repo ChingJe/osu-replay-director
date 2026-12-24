@@ -109,6 +109,21 @@ describe('the Text shadow row', () => {
     expect(back('textShadow')).not.toBeNull();
   });
 
+  it('takes nothing away when emptied while no strength is set', () => {
+    // The old strength, or a part of the shadow alone, marks the row but is nothing it stores.
+    for (const theme of [
+      { ...ARC, text: { ...ARC.text, shadow: 0.5 } },
+      set(ARC, ['shadowDistance', 0.2]),
+    ]) {
+      const { root, field, calls } = build([theme]);
+      FakeElement.body.append(root);
+      const input = field('textShadow') as unknown as FakeElement & { value: string };
+      input.value = '';
+      input.dispatch('change');
+      expect(calls).toEqual([]);
+    }
+  });
+
   it('says Mixed where the clips differ', () => {
     const { value, field, tip } = build([ARC, shaded(0.5)]);
     expect(value('textShadow')).toBe('');
