@@ -82,7 +82,6 @@ export function outlineByTheme(
   const { width, colour } = themeOutline(theme, letters, frame.size, scale)!;
   const alpha = Math.max(...letters.map((letter) => letter.a));
   frame.outline = { width, colour: { ...colour, a: alpha } };
-  const layered =
-    frame.glow !== undefined || frame.gradient !== undefined || frame.tint !== null;
+  const layered = frame.glow !== undefined || frame.gradient !== undefined || frame.tint !== null;
   if (!layered) frame.outline.joined = true;
 }

@@ -308,8 +308,7 @@ function itemRow(model: ThemeRowModel, view: ThemeView, edits: ThemeEdits): HTML
   const surface = sharedValue(view.themes, themeItemOf('surface')!) as string | null;
   const control = controlOf(model, surface, edits);
   if (!model.used) switchOff(control);
-  const off =
-    model.waitsFor === undefined ? unusedTip(view) : `Set ${model.waitsFor} above first.`;
+  const off = model.waitsFor === undefined ? unusedTip(view) : `Set ${model.waitsFor} above first.`;
   const tip = !model.used ? off : model.value === null ? MIXED_TIP : ITEM_TIPS[item.id];
   return themeRow(
     item.label,

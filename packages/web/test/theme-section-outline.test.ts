@@ -41,7 +41,8 @@ function build(themes: ComponentTheme[], used: ReadonlySet<ThemeItemId> = ALL) {
     edits,
   }) as unknown as FakeElement;
   const row = (id: ThemeItemId): FakeElement => root.querySelector(`[data-prop="theme:${id}"]`)!;
-  const field = (id: ThemeItemId): FakeElement => row(id).querySelector(`[data-field="theme-${id}"]`)!;
+  const field = (id: ThemeItemId): FakeElement =>
+    row(id).querySelector(`[data-field="theme-${id}"]`)!;
   return { calls, row, field };
 }
 
@@ -73,7 +74,11 @@ describe('the Text outline row', () => {
     expect(row('textOutline').className).toContain('studio-row--edited');
     row('textOutline').querySelector('.studio-theme__back')!.click();
     expect(calls).toEqual([['reset', 'textOutline']]);
-    expect(build([wide(0.05)]).field('textOutline').getAttribute('value')).toBe('5');
+    expect(
+      build([wide(0.05)])
+        .field('textOutline')
+        .getAttribute('value'),
+    ).toBe('5');
   });
 
   it('says Mixed where the clips differ, one of them having none', () => {

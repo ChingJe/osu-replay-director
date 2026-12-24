@@ -1,6 +1,6 @@
 // The words of the freeze failure effect carry the outline of the video's theme.
-import { DOMAdapter, Graphics } from 'pixi.js';
-import type { Container, Text } from 'pixi.js';
+import { DOMAdapter } from 'pixi.js';
+import type { Container, Graphics, Text } from 'pixi.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { CLASSIC_THEME, withThemeItem } from '@ord/core';
 import { drawStamp, drawStampNote, stampPalette } from '../src/scenes/failure-stamp.ts';
