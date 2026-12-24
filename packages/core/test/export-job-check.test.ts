@@ -287,6 +287,13 @@ describe("the website's data of a job", () => {
     expect(checkExportJob({ ...job, online: EMPTY_ONLINE })).toBeNull();
   });
 
+  it('takes a score whose player has no name, as the website gives some', () => {
+    const online = sampleOnline();
+    online.boards[0]!.scores![0]!.user.username = '';
+    online.topPlays![0]!.user.username = '';
+    expect(checkExportJob({ ...sampleReplayJob(), online })).toBeNull();
+  });
+
   it('takes a profile with no pp or accuracy, and one with numbers, as jobs kept before have', () => {
     const job = (change: object) => {
       const online = sampleOnline();

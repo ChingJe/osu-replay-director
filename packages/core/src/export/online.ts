@@ -143,7 +143,8 @@ const SUMMARY_FIELDS = ['userId', 'username', 'countryCode', 'avatarUrl'] as con
 /** The fields of a player as a score names them (the caller has checked the object). */
 function checkSummary(fields: Record<string, unknown>, path: string): number {
   const userId = id(fields.userId, `${path}.userId`);
-  text(fields.username, `${path}.username`, MAX_NAME);
+  // Empty for a score whose answer names no player.
+  text(fields.username, `${path}.username`, MAX_NAME, 0);
   nullable(fields.countryCode, (code) =>
     pattern(code, `${path}.countryCode`, /^[A-Z]{2}$/, 'a country code'),
   );

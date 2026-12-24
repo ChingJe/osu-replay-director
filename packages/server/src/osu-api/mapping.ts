@@ -48,11 +48,42 @@ function integer(value: unknown, what: string): number {
   return value as number;
 }
 
+function id(value: unknown, what: string): number {
+  const result = integer(value, what);
+  if (result < 1) throw unexpectedAnswer(`${what} is not an id`);
+  return result;
+}
+
+// What is mapped is stored, and read back through the job's and the project's check: nothing
+// may pass here that the check refuses.
+const MAX_COUNT = 1e12;
+/** Times: ms since 1970. */
+const MAX_TIME = 1e14;
+const MAX_SCORE_PP = 1e6;
+const MAX_PLAYER_PP = 1e7;
+const MAX_LEVEL = 1000;
+const MAX_MONTHS = 1200;
+const MAX_MODS = 32;
+const MAX_MOD_SETTINGS = 16;
+const MOD_ACRONYM = /^[A-Z0-9]{1,4}$/;
+
+/** The longest text of a mod's setting, its name or its value. */
+const MAX_MOD_SETTING_TEXT = 64;
+
 function count(value: unknown, what: string): number {
   if (value === undefined || value === null) return 0;
   const result = integer(value, what);
-  if (result < 0) throw unexpectedAnswer(`${what} is negative`);
+  if (result < 0 || result > MAX_COUNT) throw unexpectedAnswer(`${what} is out of range`);
   return result;
+}
+
+/** `value` when it is a number of 0 to `max`; else null. */
+function within(value: unknown, max: number): number | null {
+  return isFiniteNumber(value) && value >= 0 && value <= max ? value : null;
+}
+
+function clamp(value: number, max: number): number {
+  return Math.min(max, Math.max(0, value));
 }
 
 function text(value: unknown, what: string): string {
@@ -72,12 +103,12 @@ function optionalId(value: unknown, what: string): number | null {
   return id > 0 ? id : null;
 }
 
-/** An ISO 8601 date as ms since 1970; null when missing or null. */
+/** An ISO 8601 date as ms since 1970; null when missing, null or before 1970. */
 function optionalDate(value: unknown, what: string): number | null {
   if (value === undefined || value === null) return null;
   const time = Date.parse(text(value, what));
   if (Number.isNaN(time)) throw unexpectedAnswer(`${what} is not a date`);
-  return time;
+  return within(time, MAX_TIME);
 }
 
 const RANK_STATUSES: readonly OsuRankStatus[] = [
@@ -104,14 +135,15 @@ const GUEST_AVATAR = /\/avatar-guest(?:@2x)?\.png(?:[?#]|$)/;
  */
 const MAX_KEPT_TEXT = 256;
 
-/** The longest country name kept (the website's are far shorter; a job checks names to 64). */
-const MAX_COUNTRY_NAME = 64;
+/** The longest name of a player or a country kept (the website's are far shorter). */
+const MAX_NAME = 64;
 
 /**
- * `value` cut to at most `max` UTF-16 units (what the job check counts), without leaving half of
- * a character that takes two (an emoji) at the end.
+ * `value` without NUL characters, cut to at most `max` UTF-16 units (what the job check counts),
+ * without leaving half of a character that takes two (an emoji) at the end.
  */
-function cut(value: string, max: number): string {
+function cut(raw: string, max: number): string {
+  const value = raw.replaceAll('\0', '');
   if (value.length <= max) return value;
   const end = /[\ud800-\udbff]/.test(value[max - 1] ?? '') ? max - 1 : max;
   return value.slice(0, end);
@@ -183,16 +215,16 @@ export function mapBeatmap(value: unknown, beatmapset?: unknown): OsuBeatmap {
   const checksum = beatmap.checksum;
   const status = beatmap.status ?? set.status;
   return {
-    beatmapId: integer(beatmap.id, 'beatmap.id'),
-    beatmapsetId: integer(beatmap.beatmapset_id ?? set.id, 'beatmap.beatmapset_id'),
+    beatmapId: id(beatmap.id, 'beatmap.id'),
+    beatmapsetId: id(beatmap.beatmapset_id ?? set.id, 'beatmap.beatmapset_id'),
     md5:
       typeof checksum === 'string' && /^[0-9a-fA-F]{32}$/.test(checksum)
         ? checksum.toLowerCase()
         : null,
-    version: text(beatmap.version, 'beatmap.version'),
-    title: text(set.title, 'beatmapset.title'),
-    artist: text(set.artist, 'beatmapset.artist'),
-    creator: text(set.creator, 'beatmapset.creator'),
+    version: cut(text(beatmap.version, 'beatmap.version'), MAX_KEPT_TEXT),
+    title: cut(text(set.title, 'beatmapset.title'), MAX_KEPT_TEXT),
+    artist: cut(text(set.artist, 'beatmapset.artist'), MAX_KEPT_TEXT),
+    creator: cut(text(set.creator, 'beatmapset.creator'), MAX_KEPT_TEXT),
     status: RANK_STATUSES.includes(status as OsuRankStatus) ? (status as OsuRankStatus) : 'pending',
     maxCombo:
       beatmap.max_combo === undefined || beatmap.max_combo === null
@@ -205,18 +237,29 @@ export function mapBeatmap(value: unknown, beatmapset?: unknown): OsuBeatmap {
   };
 }
 
+function mapSettings(value: Json, what: string): Record<string, ModSettingValue> {
+  const entries = Object.entries(value);
+  if (entries.length > MAX_MOD_SETTINGS) throw unexpectedAnswer(`${what} are too many`);
+  const settings: Record<string, ModSettingValue> = {};
+  for (const [key, setting] of entries) {
+    const long =
+      key.length > MAX_MOD_SETTING_TEXT ||
+      (typeof setting === 'string' && setting.length > MAX_MOD_SETTING_TEXT);
+    if (!isSettingValue(setting) || long) throw unexpectedAnswer(`${what}.${key}`);
+    settings[key] = setting;
+  }
+  return settings;
+}
+
 function mapMods(value: unknown, stable: boolean): AppliedMod[] {
   if (!Array.isArray(value)) throw unexpectedAnswer('score.mods is not a list');
+  if (value.length > MAX_MODS) throw unexpectedAnswer('score.mods are too many');
   const mods: AppliedMod[] = value.map((item, index) => {
     const mod = record(item, `score.mods[${index}]`);
     const acronym = text(mod.acronym, `score.mods[${index}].acronym`).toUpperCase();
+    if (!MOD_ACRONYM.test(acronym)) throw unexpectedAnswer(`score.mods[${index}].acronym`);
     if (!isRecord(mod.settings) || Object.keys(mod.settings).length === 0) return { acronym };
-    const settings: Record<string, ModSettingValue> = {};
-    for (const [key, setting] of Object.entries(mod.settings)) {
-      if (!isSettingValue(setting)) throw unexpectedAnswer(`score.mods[${index}].settings.${key}`);
-      settings[key] = setting;
-    }
-    return { acronym, settings };
+    return { acronym, settings: mapSettings(mod.settings, `score.mods[${index}].settings`) };
   });
   // A replay of a stable score carries Classic, as osu!lazer's import of one does.
   if (stable && !mods.some((mod) => mod.acronym === 'CL')) mods.push({ acronym: 'CL' });
@@ -255,25 +298,26 @@ export function mapScore(value: unknown): OsuScore {
   const accuracy = finite(score.accuracy, 'score.accuracy');
   const rank = score.rank;
   const beatmapId = isRecord(score.beatmap) ? score.beatmap.id : score.beatmap_id;
-  const pp = score.pp;
+  const pp =
+    score.pp === undefined || score.pp === null ? null : finite(score.pp, 'score.pp');
   const scoreBeatmap = mapScoreBeatmap(score.beatmap, score.beatmapset);
   return {
-    scoreId: integer(score.id, 'score.id'),
+    scoreId: id(score.id, 'score.id'),
     legacyScoreId,
     user: {
-      userId: integer(score.user_id ?? user.id, 'score.user_id'),
-      username: text(user.username ?? '', 'score.user.username'),
+      userId: id(score.user_id ?? user.id, 'score.user_id'),
+      username: cut(text(user.username ?? '', 'score.user.username'), MAX_NAME),
       countryCode: countryCode(user.country_code),
       avatarUrl: avatarUrl(user.avatar_url),
     },
-    beatmapId: integer(beatmapId, 'score.beatmap_id'),
+    beatmapId: id(beatmapId, 'score.beatmap_id'),
     ...(scoreBeatmap === undefined ? {} : { beatmap: scoreBeatmap }),
     mods: mapMods(score.mods ?? [], stable),
     statistics: mapStatistics(score.statistics),
     maxCombo: count(score.max_combo, 'score.max_combo'),
-    accuracy: Math.min(1, Math.max(0, accuracy)),
+    accuracy: clamp(accuracy, 1),
     rank: isReplayGrade(rank) ? rank : 'F',
-    pp: pp === undefined || pp === null ? null : finite(pp, 'score.pp'),
+    pp: within(pp, MAX_SCORE_PP),
     totalScore: count(score.total_score, 'score.total_score'),
     legacyTotalScore: stable ? count(score.legacy_total_score, 'score.legacy_total_score') : null,
     endedAt: optionalDate(score.ended_at, 'score.ended_at') ?? 0,
@@ -290,25 +334,29 @@ export function mapUser(value: unknown, fetchedAt: number): OsuUser {
   const monthly = Array.isArray(json.monthly_playcounts) ? json.monthly_playcounts : [];
   const rank = (name: string): number | null => optionalId(statistics[name], `statistics.${name}`);
   return {
-    userId: integer(json.id, 'user.id'),
-    username: text(json.username, 'user.username'),
+    userId: id(json.id, 'user.id'),
+    username: cut(text(json.username, 'user.username'), MAX_NAME),
     countryCode: countryCode(json.country_code),
     avatarUrl: avatarUrl(json.avatar_url),
     globalRank: rank('global_rank'),
     countryRank: rank('country_rank'),
-    pp: isFiniteNumber(statistics.pp) ? statistics.pp : null,
-    accuracy: isFiniteNumber(statistics.hit_accuracy) ? statistics.hit_accuracy / 100 : null,
+    pp: within(statistics.pp, MAX_PLAYER_PP),
+    accuracy: isFiniteNumber(statistics.hit_accuracy)
+      ? clamp(statistics.hit_accuracy / 100, 1)
+      : null,
     playCount: count(statistics.play_count, 'statistics.play_count'),
     playTimeSeconds: count(statistics.play_time, 'statistics.play_time'),
-    level:
+    level: clamp(
       count(level.current, 'statistics.level.current') +
-      (isFiniteNumber(level.progress) ? level.progress / 100 : 0),
+        (isFiniteNumber(level.progress) ? level.progress / 100 : 0),
+      MAX_LEVEL,
+    ),
     badges: Array.isArray(json.badges) ? json.badges.length : 0,
     badgeList: mapBadges(json.badges),
     coverUrl: coverUrl(json.cover),
     countryName:
-      isRecord(json.country) && typeof json.country.name === 'string' && json.country.name !== ''
-        ? cut(json.country.name, MAX_COUNTRY_NAME)
+      isRecord(json.country) && typeof json.country.name === 'string'
+        ? cut(json.country.name, MAX_NAME) || null
         : null,
     monthlyPlayCounts: monthly
       .map((item, index) => {
@@ -317,7 +365,8 @@ export function mapUser(value: unknown, fetchedAt: number): OsuUser {
         if (!/^\d{4}-\d{2}/.test(month)) throw unexpectedAnswer('monthly_playcounts start_date');
         return { month: month.slice(0, 7), count: count(entry.count, 'monthly_playcounts.count') };
       })
-      .sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0)),
+      .sort((a, b) => (a.month < b.month ? -1 : a.month > b.month ? 1 : 0))
+      .slice(-MAX_MONTHS),
     fetchedAt,
   };
 }
