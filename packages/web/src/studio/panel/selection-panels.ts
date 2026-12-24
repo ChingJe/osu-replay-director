@@ -36,7 +36,7 @@ import { sourceRows } from './clip-replay.ts';
 import { cardBehindRows } from './card-behind-rows.ts';
 import { hiddenModsRows } from './hidden-mods-rows.ts';
 import { modIconRows } from './mod-icon-rows.ts';
-import { actions, button, head, infoRow, section, withTip } from './parts.ts';
+import { actions, button, head, infoRow, namedInfoRow, section, withTip } from './parts.ts';
 
 /** Several clips selected (Ctrl+click): who they are, and what can be done to all of them. */
 export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLElement[] {
@@ -172,7 +172,7 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   }
   for (const place of found) {
     rows.push(
-      infoRow(
+      namedInfoRow(
         place.track.name === '' ? trackLabel(place.kind, place.trackIndex) : place.track.name,
         clipName(place.clip),
       ),

@@ -320,6 +320,18 @@ describe('the inspector at its narrowest width', () => {
     await narrowest();
     await selectTogether(['player-card', 'beatmap-card']);
     expect(await overflowOf('[data-studio="inspector"]')).toEqual({ scroll: 0, over: [] });
+    // A track's name is the user's text: its row stays one line, and the tip has it whole.
+    const track = (await savedTimeline(page)).video.find((one) =>
+      one.clips.some((clip) => clip.id === 'player-card'),
+    )!;
+    const name = 'My very own long track name here';
+    const rename = { op: 'setTrack' as const, track: track.id, patch: { name } };
+    expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), rename)).toBeNull();
+    await waitForInspector(page);
+    const label = page.locator('[data-studio="inspector"] .studio-row__label', { hasText: name });
+    await label.first().hover();
+    expect(await label.first().getAttribute('data-tip')).toBe(name);
+    expect((await label.first().boundingBox())!.height).toBeLessThan(20);
   });
 
   it('has none for the project panel', async () => {
