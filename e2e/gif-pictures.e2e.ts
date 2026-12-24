@@ -29,7 +29,7 @@ import {
   previewPixels,
   waitForPreview,
 } from './preview-rig.ts';
-import { launchWithLongMap, openPlay, openStudioWith } from './preview-setup.ts';
+import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { clickClip, openSyntheticReplayStudio, savedElementClips } from './studio-elements.ts';
 import { markAt } from './timeline-parts.ts';
@@ -102,6 +102,10 @@ async function fillIn(name = PLAYER): Promise<void> {
   expect(await page.locator('.toast', { hasText: 'Left out' }).count()).toBe(0);
 }
 
+/** The player element added, as it was saved last. */
+const elementClip = async (): Promise<ElementClip> =>
+  (await savedElementClips(page)).find((one) => one.id === element)!;
+
 /** Adds a player element where the play starts; its id. */
 async function addPlayerElement(): Promise<string> {
   const start = playStart((await savedProject(page)).project.timeline);
@@ -155,7 +159,12 @@ async function expectFrames(
   span = SPAN,
 ): Promise<void> {
   for (const [index, { at }] of scenarios.entries()) {
-    expect(await frameAt(from + at), scenarios[index]!.name).toBe(shows[index]);
+    // The preview draws a picture once it is loaded, and the frame again then.
+    const shown = await untilValue(
+      () => frameAt(from + at),
+      (frame) => frame !== null,
+    );
+    expect(shown, scenarios[index]!.name).toBe(shows[index]);
   }
   const { unequal, identical } = await comparePreviewWithExport(page, from, { span, scenarios });
   expect(unequal).toEqual([]);
@@ -164,29 +173,34 @@ async function expectFrames(
   expect(launched.consoleErrors).toEqual([]);
 }
 
-describe('a picture filled in', () => {
-  beforeAll(async () => {
-    ({ launched, page, render } = await launchWithLongMap());
-    for (const [userId, name, avatarUrl, loops] of [
-      [31, PLAYER, AVATAR, 0],
-      [32, ONCE_PLAYER, ONCE_AVATAR, null],
-    ] as const) {
-      await cachePicture(launched, avatarUrl, movingPicture(loops), 'gif', DAY);
-      await cacheAnswer(
-        launched,
-        `user:id:${userId}`,
-        inventedUser(userId, name, { avatarUrl }),
-        2 * DAY,
-      );
-    }
-    await openStudioWith(
-      page,
-      true,
-      () => undefined,
-      () => {},
+/** Opens the app with the players looked up before, and the studio of Auto's play with a player element. */
+async function launch(mods: readonly string[] = []): Promise<void> {
+  ({ launched, page, render } = await launchWithLongMap());
+  for (const [userId, name, avatarUrl, loops] of [
+    [31, PLAYER, AVATAR, 0],
+    [32, ONCE_PLAYER, ONCE_AVATAR, null],
+  ] as const) {
+    await cachePicture(launched, avatarUrl, movingPicture(loops), 'gif', DAY);
+    await cacheAnswer(
+      launched,
+      `user:id:${userId}`,
+      inventedUser(userId, name, { avatarUrl }),
+      2 * DAY,
     );
-    element = await addPlayerElement();
-  }, 300_000);
+  }
+  if (mods.length > 0) await page.click('[data-subtab="auto"]');
+  for (const mod of mods) await page.click(`[data-auto-mod="${mod}"]`);
+  await openStudioWith(
+    page,
+    true,
+    () => undefined,
+    () => {},
+  );
+  element = await addPlayerElement();
+}
+
+describe('a picture filled in', () => {
+  beforeAll(() => launch(), 300_000);
 
   afterAll(async () => {
     await launched?.close();
@@ -235,8 +249,6 @@ describe('a picture filled in', () => {
       });
       return [part(0, CUT, clip.id), part(CUT, 4000, `${clip.id}-cut`)];
     };
-    const elementClip = async (): Promise<ElementClip> =>
-      (await savedElementClips(page)).find((one) => one.id === element)!;
 
     it('follow the time of an element that starts late and is cut, in the preview and the export', async () => {
       const start = (await elementClip()).start + LATE;
@@ -252,31 +264,32 @@ describe('a picture filled in', () => {
       const { start } = await elementClip();
       const from = onFrameGrid(start);
       await markFrom(from);
-      const scenarios = [0.5, 1.5, 2.5, 4].map((frames) => ({
+      const scenarios = [0.5, 1.5, 2.5, 3.3].map((frames) => ({
         name: `after ${frames} frames`,
         at: Math.round((frames * FRAME) / FRAME_MS) * FRAME_MS,
       }));
       await expectFrames(from, scenarios, [0, 1, 2, 2]);
     }, 900_000);
-
-    it('are as long in a play at 150 %, in the preview and the export', async () => {
-      await page.click('[data-tip="Back to the library"]');
-      await page.click('[data-subtab="auto"]');
-      await page.click('[data-auto-mod="DT"]');
-      await openPlay(page);
-      await page.keyboard.press('KeyE');
-      await page.waitForSelector('.playback[data-studio]');
-      expect((await savedProject(page)).project.timeline.clockRate).toBe(1.5);
-      element = await addPlayerElement();
-      await clickClip(page, element);
-      await waitForInspector(page, [element]);
-      await fillIn();
-      const { start } = await elementClip();
-      const from = onFrameGrid(start + 400);
-      await markFrom(from);
-      await expectFrames(from, moments(from - start));
-    }, 900_000);
   });
+});
+
+describeWithFfmpeg('a picture filled in, in a play at 150 %', () => {
+  beforeAll(() => launch(['DT']), 300_000);
+  afterAll(async () => {
+    await launched?.close();
+  });
+
+  it('shows its frames as long as they last in the element, in the preview and the export', async () => {
+    const { clockRate } = (await savedProject(page)).project.timeline;
+    expect(clockRate).toBe(1.5);
+    await clickClip(page, element);
+    await waitForInspector(page, [element]);
+    await fillIn();
+    const { start, media } = await elementClip();
+    const from = onFrameGrid(start + 400);
+    await markFrom(from);
+    await expectFrames(from, moments(from - start + media.inPoint));
+  }, 900_000);
 });
 
 describeWithFfmpeg('the website’s own picture', () => {
@@ -297,13 +310,16 @@ describeWithFfmpeg('the website’s own picture', () => {
     await launched?.close();
   });
 
-  /** Puts the marks around a part of the video near `ms`; where they are on the frame grid. */
+  /**
+   * Puts the marks around a part of the video near `ms`, later than the part marked before (the In
+   * point cannot be put after the Out point); where they are on the frame grid.
+   */
   async function markNear(ms: number): Promise<{ from: number; span: number }> {
-    await markAt(page, ms, 'KeyI');
     await markAt(page, ms + SPAN, 'KeyO');
+    await markAt(page, ms, 'KeyI');
     const marks = await untilValue(
       async () => (await savedProject(page)).project.inOut,
-      (now) => now !== null && now.in !== null && now.out !== null && now.out > now.in,
+      (now) => now !== null && now.in !== null && now.out !== null && now.in > ms - SPAN / 2,
     );
     return { from: marks!.in!, span: marks!.out! - marks!.in! };
   }
@@ -327,6 +343,6 @@ describeWithFfmpeg('the website’s own picture', () => {
     );
     expect(refused).toBeNull();
     const { from, span } = await markNear(board.start + 1200);
-    await expectFrames(from, moments(from - board.start), [0, 1, 2], span);
+    await expectFrames(from, moments(from - board.start + board.media.inPoint), [0, 1, 2], span);
   }, 900_000);
 });

@@ -26,6 +26,8 @@ const ROW = `${INSPECTOR} [data-prop="player:monthly"]`;
 const YEAR = `${ROW} [data-studio="player-months-year"]`;
 const EARLIER = `${ROW} [data-studio="player-months-earlier"]`;
 const LATER = `${ROW} [data-studio="player-months-later"]`;
+/** The first year the grid can show: osu!'s own first. */
+const FIRST_YEAR = 2007;
 const cell = (month: string): string => `${ROW} [data-field="player-monthly-${month}"]`;
 
 async function open(monthly: readonly (readonly [string, number])[]): Promise<void> {
@@ -62,13 +64,16 @@ async function picture(): Promise<string> {
 const pictureOtherThan = (before: string): Promise<string> =>
   untilValue(picture, (hash) => hash !== before, { timeoutMs: 30_000 });
 
-/** Turns the grid a year earlier or later, and waits for the year it is then. */
-async function turn(button: string, year: number): Promise<void> {
-  await page.click(button);
-  await page.waitForFunction(
+const showsYear = (year: number) =>
+  page.waitForFunction(
     ([selector, wanted]) => document.querySelector(selector!)?.textContent === wanted,
     [YEAR, String(year)],
   );
+
+/** Turns the grid a year earlier or later, and waits for the year it is then. */
+async function turn(button: string, year: number): Promise<void> {
+  await page.click(button);
+  await showsYear(year);
 }
 
 async function type(month: string, count: string): Promise<void> {
@@ -114,17 +119,7 @@ describe('the months of a player with 64 of them', () => {
     expect(await page.textContent(YEAR)).toBe('2025');
     expect(await page.locator(`${ROW} [data-studio="player-months"] input`).count()).toBe(12);
     const before = await picture();
-    for (const year of [2024, 2023, 2022, 2021]) await turn(EARLIER, year);
-    // By the keyboard: in the first year there is nothing earlier, and the focus is on the other one.
-    await page.focus(EARLIER);
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(
-      ([year, earlier, later]) =>
-        document.querySelector(year!)?.textContent === '2020' &&
-        document.querySelector<HTMLButtonElement>(earlier!)!.disabled &&
-        document.activeElement === document.querySelector(later!),
-      [YEAR, EARLIER, LATER],
-    );
+    for (const year of [2024, 2023, 2022, 2021, 2020]) await turn(EARLIER, year);
     expect(await page.getAttribute(cell('2020-09'), 'placeholder')).toBe('900');
     expect(await page.getAttribute(cell('2020-08'), 'placeholder')).toBe('—');
     // Turning the grid drew nothing else and wrote nothing.
@@ -198,6 +193,18 @@ describe('the months of a player with 64 of them', () => {
     expect(await page.inputValue(cell('2025-12'))).toBe('');
     await untilValue(picture, (hash) => hash === other, { timeoutMs: 30_000 });
     expect(launched.consoleErrors).toEqual([]);
+  });
+
+  it('leave the focus on the way back when the keyboard turns them to the first year', async () => {
+    await showCard((await playerCards())[0]!.id);
+    await page.focus(EARLIER);
+    for (let year = Number(await page.textContent(YEAR)) - 1; year >= FIRST_YEAR; year--) {
+      await page.keyboard.press('Enter');
+      await showsYear(year);
+    }
+    expect(await page.isDisabled(EARLIER)).toBe(true);
+    await page.keyboard.press('Enter');
+    await showsYear(FIRST_YEAR + 1);
   });
 });
 
