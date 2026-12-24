@@ -156,6 +156,25 @@ describe('a picture to keep while the library is not there', () => {
     expect(existsSync(folder)).toBe(false);
   });
 
+  it('goes into the library as it is when that picture is written', async () => {
+    const { website, pictures, folder } = stores();
+    const second = solidPng(4, 4, [40, 200, 40, 255]);
+    const address = 'https://a.ppy.sh/14?1700000000.png';
+    website.on(`GET ${address}`, { bytes: second, headers: {} });
+    const moved = path.join(root, 'moved', 'website-pictures');
+    await mkdir(path.dirname(moved));
+    // Moved once the first picture is in.
+    const kept = new WebsitePictures({
+      folder: () => (existsSync(path.join(folder, `${SHA256}.png`)) ? moved : folder),
+      pictures,
+    });
+    await kept.keep([ADDRESS, address]);
+    expect(await readdir(folder)).toEqual([`${SHA256}.png`]);
+    expect(await readdir(moved)).toEqual([
+      `${createHash('sha256').update(second).digest('hex')}.png`,
+    ]);
+  });
+
   it('does not stop the copies asked for after one that failed', async () => {
     const { pictures, folder } = stores();
     let at = path.join(root, 'drive', 'library', 'website-pictures');

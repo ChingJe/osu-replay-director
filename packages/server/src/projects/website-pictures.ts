@@ -35,13 +35,10 @@ export class WebsitePictures {
     await this.#options.refuseWrites?.();
     const had = await this.#options.pictures.download(urls);
     return this.#inTurn(async () => {
-      const folder = this.#options.folder();
-      // Nothing is made where a library on a drive that was taken out was.
-      await requireReachable(folder, 'The library folder', 'the website data was not kept');
       const answers: PictureAnswer[] = [];
       for (const [index, url] of urls.entries()) {
         const told = had[index] ?? null;
-        answers.push(typeof told === 'string' ? await this.#copy(folder, url) : told);
+        answers.push(typeof told === 'string' ? await this.#copy(url) : told);
       }
       return answers;
     });
@@ -53,9 +50,13 @@ export class WebsitePictures {
     return done;
   }
 
-  async #copy(folder: string, url: string): Promise<string | null> {
+  async #copy(url: string): Promise<string | null> {
     const picture = await this.#options.pictures.keptBytes(url);
     if (picture === null) return null;
+    // Asked for each picture: the library may be moved while others are copied.
+    const folder = this.#options.folder();
+    // Nothing is made where a library on a drive that was taken out was.
+    await requireReachable(folder, 'The library folder', 'the website data was not kept');
     const file = path.join(folder, pictureFileName(picture));
     const now = new Date();
     // One already there counts as used now, and is not written again.
