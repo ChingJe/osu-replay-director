@@ -74,6 +74,7 @@ const META = {
 const service = (): ProjectService =>
   new ProjectService({
     assets: {} as never,
+    websitePictures: {} as never,
     library: {} as never,
     resolveFile: async () => null,
     appVersion: '0.0.0-test',

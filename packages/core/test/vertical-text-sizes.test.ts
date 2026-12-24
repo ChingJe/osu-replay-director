@@ -65,6 +65,7 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
     const { manifest } = BUILTIN_PACKS.find((pack) => pack.manifest.id === id)!;
     const values = {
       'player.globalRank': 1_234_567,
+      'player.name': 'Made Up Name',
       'play.modList': mods.map((acronym) => ({
         acronym,
         ...(icons ? { icon: modIconRef('skin:a', acronym), 'icon.aspect': 22 / 17 } : {}),
@@ -84,13 +85,12 @@ describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
       const { texts, found } = speeds(icons, mods, 1.15);
       expect(found.violations).toEqual([]);
       const sizes = new Map(texts);
-      expect(sizes.get('global-number')!.text).toBe('#1,234,567');
+      expect(sizes.get('global-number')!.text).toMatch(/^#(1,234,567|1\.24M)$/u);
       expect(sizes.get('mod-speed-text')!.text).toBe('1.15×');
-      const least = mods.length === 2 ? 26 : 23;
+      // Arcade's rank plate leaves three icons and a speed a little less room.
+      const least = look === 'arcade' && icons && mods.length === 3 ? 24 : 26 - TOLERANCE;
       for (const id of ['global-number', 'mod-speed-text', ...(icons ? [] : ['mod-acronym'])])
-        expect(sizes.get(id)!.size, `${id} beside ${mods}`).toBeGreaterThanOrEqual(
-          least - TOLERANCE,
-        );
+        expect(sizes.get(id)!.size, `${id} beside ${mods}`).toBeGreaterThanOrEqual(least);
     }
   });
 

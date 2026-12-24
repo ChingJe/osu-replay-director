@@ -33,6 +33,7 @@ import { studioStarts } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
 import { WebsiteStatus } from '../project/website-status.ts';
 import { openWebsiteDialog } from './monitor/website-dialog.ts';
+import { WebsiteKeep } from './control/website-keep.ts';
 import { StudioPlayhead } from './control/playhead.ts';
 import { PlanSource } from './preview/plan-source.ts';
 import type { LibraryItem } from './library/library-add.ts';
@@ -409,6 +410,13 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     openApiSettings: () => config.openSettings('api'),
   });
   lifetime.signal.addEventListener('abort', () => website.dispose());
+  const keeper = new WebsiteKeep({
+    state,
+    feed: () => config.controller.current?.session.widgetFeed ?? null,
+    status: website,
+    toast: (message, kind) => config.toast(message, kind),
+  });
+  lifetime.signal.addEventListener('abort', () => keeper.dispose());
   const button = studioButton(() => hooks.toggle());
   const status = el('span', { class: 'studio-status', attrs: { 'data-studio': 'status' } });
   const io = new IoControls({ run: (action) => hooks.runTimeline(action, false) });
@@ -540,6 +548,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     refreshFiles: () => void hooks.refreshFiles(),
     openMixer: () => timeline.setView('mixer'),
     website,
+    keeper,
   });
   watchLibraryFiles(config, hooks, lifetime);
   const library = new LibraryPanel({
@@ -716,6 +725,10 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     sceneDataMade: () => {
       if (hooks.isOpen()) timeline.update();
     },
+  });
+
+  keeper.subscribe(() => {
+    if (hooks.isOpen() && !workspaces.thumbnail) inspector.update();
   });
 
   website.subscribe(() => {

@@ -42,16 +42,19 @@ export function bridgeTo(
       OsuApiChannels['osuApi.beatmap']['request'] & { username: string };
     const allow = {
       allowExpired: read.allowExpired,
+      refresh: read.refresh,
       ...(read.withinMs === undefined ? {} : { withinMs: read.withinMs }),
+      ...(read.group === undefined ? {} : { group: read.group }),
     };
     if (channel === 'osuApi.status') return client.status();
+    if (channel === 'osuApi.dropReads') return client.dropReads(read.group!);
     if (channel === 'osuApi.beatmap') return client.beatmap(read.md5, allow);
     if (channel === 'osuApi.leaderboard') {
       return client.leaderboard(read.beatmapId, read.mods, read.limit, allow);
     }
     if (channel === 'osuApi.user') return client.user({ username: read.username }, allow);
     if (channel === 'osuApi.userBest') return client.userBest(read.userId, read.limit, allow);
-    if (channel === 'osuApi.pictures') {
+    if (channel === 'osuApi.pictures' || channel === 'projects.keepPictures') {
       const { urls, withinMs } = request as OsuApiChannels['osuApi.pictures']['request'];
       return Promise.all(urls.map((url) => pictures(url, withinMs)));
     }

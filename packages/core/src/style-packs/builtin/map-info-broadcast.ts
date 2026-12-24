@@ -94,6 +94,12 @@ const PLACE_TEXT = rankText('leaderboard.liveRank');
  */
 const MODS = { x: BAR.second + 78, size: 20, gap: 6, before: 16, icon: 22 } as const;
 
+/**
+ * Two lines: the middle of the mods and of the speed under them, the speed's letter size, and the
+ * height of the icons, which leaves 2 px both to the label over them and to the speed.
+ */
+const TWO_LINES = { mods: 35.5, speed: 54, speedSize: 15, icon: 20 } as const;
+
 /** Whether the bar draws the mods: `Show mods` on and the play has any. */
 const MODS_SHOWN = 'var(--showMods) and (length(play.modList) ?? 0) > 0';
 
@@ -133,6 +139,34 @@ const RANK_WANT = `length(${rankText('player.globalRank')}) * ${WANTS.rankLetter
  */
 const MODS_ROOM = `max(1, min((${SHARED_ROOM}) * (${MODS_WANT}) / (${MODS_WANT} + ${RANK_WANT}), ${SHARED_ROOM} - ${RANK_WANT} * ${WANTS.rankLeast}))`;
 
+/** A square icon of the bar and the gap after it, px: most skins' mod icons are about square. */
+const ICON_AND_GAP = MODS.icon + 2;
+
+/** The width of an acronym of two capitals and of a speed, at `MODS.size` in each numbers font. */
+const ACRONYM_WIDTH = `match(theme.numbersFont, 'saira-semi-condensed', 22, 'jetbrains-mono', 24, 27)`;
+const SPEED_WIDTH = `match(theme.numbersFont, 'saira-semi-condensed', 39, 'outfit', 43, 'jetbrains-mono', 60, 53)`;
+
+/** How wide the mods and the speed are in one line; the speed stands `MODS.gap` from its mod. */
+const ONE_LINE_WIDTH = `(play.hasModIcons ? (length(play.modList) ?? 0) * ${ICON_AND_GAP} + ${MODS.gap} : (length(play.modList) ?? 0) * (${ACRONYM_WIDTH} + ${MODS.gap})) + ${SPEED_WIDTH}`;
+
+/**
+ * Whether the speed goes on a line of its own under the mods: in one line with them it would be
+ * drawn under 0.95 of its size. Held in the variable `twoLines`.
+ */
+const TWO_LINES_SHOWN = `${MODS_SHOWN} and ${OWN_SPEED} and (${ONE_LINE_WIDTH}) * 0.95 > var(--oneLine)`;
+
+/** What the mods want on their own line: at least what two want, so that two keep their size. */
+const LINE_WANT = `max(length(play.modList) ?? 0, 2) * ${WANTS.acronym}`;
+
+/** The width of the speed on its own line. */
+const SPEED_LINE_WIDTH = `${SPEED_WIDTH} * ${TWO_LINES.speedSize / MODS.size}`;
+
+/** The column of two lines: the mods' share, more for the speed while the rank keeps its least. */
+const TWO_LINES_ROOM = `max(1, min(max((${SHARED_ROOM}) * ${LINE_WANT} / (${LINE_WANT} + ${RANK_WANT}), ${SPEED_LINE_WIDTH}), ${SHARED_ROOM} - ${RANK_WANT} * ${WANTS.rankLeast}))`;
+
+/** Where the speed is written in the mods' own line: it has one. */
+const SPEED_IN_LINE = `${OWN_SPEED} and not var(--twoLines)`;
+
 /** The mods' column, as the nodes read it. */
 const MODS_COLUMN = 'var(--modsColumn)';
 
@@ -158,10 +192,53 @@ function speedText(id: string, height: number): StyleNode {
   };
 }
 
+/** The skin's icons of the mods, and the badges of those it has none for, `height` high. */
+function iconsOfBar(spec: {
+  readonly suffix: string;
+  readonly height: number;
+  readonly y: number;
+  readonly visible: string;
+  readonly speed?: Parameters<typeof modIconsGroup>[0]['speed'];
+}): StyleNode {
+  return modIconsGroup({
+    x: 0,
+    y: spec.y,
+    column: MODS_COLUMN,
+    height: spec.height,
+    iconHeight: spec.height,
+    gap: ICON_AND_GAP - MODS.icon,
+    visible: spec.visible,
+    each: 'play.modList',
+    max: STYLE_PACK_LIMITS.mods,
+    suffix: spec.suffix,
+    badgeLetter: 9,
+    badgeRoom: 8,
+    badge: {
+      fill: 'alpha(theme.text, 0.18)',
+      text: (text) => ({
+        type: 'text',
+        id: text.id,
+        text: text.text,
+        x: text.x,
+        y: text.y,
+        align: 'center',
+        valign: 'middle',
+        font: 'theme.numbers',
+        size: 13,
+        weight: 700,
+        maxWidth: text.maxWidth,
+        shrink: 'both',
+        colour: 'theme.text',
+      }),
+    },
+    ...(spec.speed === undefined ? {} : { speed: spec.speed }),
+  });
+}
+
 /**
  * The mods of the play right of the BPM: a label, then the acronyms (or the skin's icons), with the
- * speed after the mod that sets it when it is the play's own, in a row drawn smaller as a whole when it is wider than its
- * column. Not drawn at all when the play has no mods, so there is no empty column.
+ * speed after the mod that sets it when it is the play's own, in a row drawn smaller as a whole when
+ * it is wider than its column, or with the speed on a line under them (`TWO_LINES_SHOWN`). Not drawn at all when the play has no mods, so there is no empty column.
  */
 function modsColumn(): StyleNode {
   const high = MODS.size;
@@ -176,7 +253,7 @@ function modsColumn(): StyleNode {
         type: 'group',
         id: 'mods-text',
         visible: 'play.hasModIcons != true',
-        y: BAR.valueY - high / 2,
+        y: `var(--twoLines) ? ${TWO_LINES.mods - high / 2} : ${BAR.valueY - high / 2}`,
         hug: true,
         height: high,
         fitWidth: MODS_COLUMN,
@@ -212,7 +289,7 @@ function modsColumn(): StyleNode {
                 },
               },
               {
-                shown: OWN_SPEED,
+                shown: SPEED_IN_LINE,
                 gap: MODS.gap,
                 height: high,
                 speed: speedText('mods-speed', high),
@@ -221,43 +298,31 @@ function modsColumn(): StyleNode {
           },
         ],
       },
-      modIconsGroup({
-        x: 0,
-        y: BAR.valueY - MODS.icon / 2,
-        column: MODS_COLUMN,
-        height: MODS.icon,
-        iconHeight: MODS.icon,
-        gap: 2,
-        visible: 'play.hasModIcons',
-        each: 'play.modList',
-        max: STYLE_PACK_LIMITS.mods,
+      iconsOfBar({
         suffix: '-bar',
-        badgeLetter: 9,
-        badgeRoom: 8,
-        badge: {
-          fill: 'alpha(theme.text, 0.18)',
-          text: (spec) => ({
-            type: 'text',
-            id: spec.id,
-            text: spec.text,
-            x: spec.x,
-            y: spec.y,
-            align: 'center',
-            valign: 'middle',
-            font: 'theme.numbers',
-            size: 13,
-            weight: 700,
-            maxWidth: spec.maxWidth,
-            shrink: 'both',
-            colour: 'theme.text',
-          }),
-        },
+        height: MODS.icon,
+        y: BAR.valueY - MODS.icon / 2,
+        visible: 'play.hasModIcons and not var(--twoLines)',
         speed: {
-          shown: OWN_SPEED,
+          shown: SPEED_IN_LINE,
           gap: MODS.gap,
           node: speedText('mods-speed-icons', MODS.icon),
         },
       }),
+      iconsOfBar({
+        suffix: '-bar-two',
+        height: TWO_LINES.icon,
+        y: TWO_LINES.mods - TWO_LINES.icon / 2,
+        visible: 'play.hasModIcons and var(--twoLines)',
+      }),
+      {
+        ...speedText('mods-speed-line', high),
+        visible: 'var(--twoLines)',
+        y: TWO_LINES.speed,
+        size: TWO_LINES.speedSize,
+        maxWidth: MODS_COLUMN,
+        shrink: 'both',
+      },
     ],
   };
 }
@@ -288,7 +353,9 @@ export const MAP_INFO_BROADCAST = builtinManifest({
   vars: {
     ...FREE_TEXT_VARS,
     tone: `mod(hash(player.name ?? ''), ${PLACEHOLDER_TONES.length})`,
-    modsColumn: MODS_ROOM,
+    oneLine: MODS_ROOM,
+    twoLines: TWO_LINES_SHOWN,
+    modsColumn: `var(--twoLines) ? ${TWO_LINES_ROOM} : var(--oneLine)`,
   },
   root: [
     {

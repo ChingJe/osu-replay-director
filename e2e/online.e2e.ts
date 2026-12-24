@@ -11,6 +11,7 @@ import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { makeZip } from '../test-support/archives.ts';
 import { osrFile } from '../test-support/osr.ts';
+import { hadJustNow } from '../test-support/website-answer.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
@@ -191,7 +192,7 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
       });
       const answered = (value: unknown): Result => ({
         ok: true,
-        value: { value, fetchedAt: 0, expired: null },
+        value: { value, fetchedAt: data.answeredAt, expired: null },
       });
       const ask = (event: unknown, channel: string, request: unknown) =>
         original(event, channel, request) as Promise<Result>;
@@ -314,7 +315,14 @@ async function fakeOsuApi(files: Record<number, string>): Promise<void> {
         return value ?? original(event, channel, request);
       });
     },
-    { status: STATUS('notConfigured'), beatmaps: BEATMAPS, board, previews, files },
+    {
+      status: STATUS('notConfigured'),
+      beatmaps: BEATMAPS,
+      board,
+      previews,
+      files,
+      answeredAt: hadJustNow(),
+    },
   );
 }
 

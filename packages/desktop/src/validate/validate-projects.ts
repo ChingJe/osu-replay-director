@@ -7,6 +7,7 @@ import { MAX_ASSETS, MAX_PROJECT_BYTES, checkProjectMeta, isProjectId } from '@o
 import type { ProjectChannels } from '@ord/core';
 import { isLocalPath, isOfferToken } from './offered-paths.ts';
 import { hasExactKeys, isEmptyRequest, isJsonObject, isSha256 } from './request-shapes.ts';
+import { isPictureUrls } from './validate-osu-api.ts';
 
 /** A name as asked for: a text of a sane length (the main process checks it as a name). */
 function isName(value: unknown): boolean {
@@ -17,9 +18,9 @@ function isMeta(value: unknown): boolean {
   return !('problem' in checkProjectMeta(value));
 }
 
-/** What to pack: distinct SHA-256s of asset files (at most `MAX_ASSETS`), and two flags. */
+/** What to pack: distinct SHA-256s of asset files (at most `MAX_ASSETS`), and three flags. */
 function isPack(value: unknown): boolean {
-  if (!hasExactKeys(value, ['assets', 'replay', 'beatmapSet'])) return false;
+  if (!hasExactKeys(value, ['assets', 'replay', 'beatmapSet', 'website'])) return false;
   const { assets } = value;
   return (
     Array.isArray(assets) &&
@@ -27,7 +28,8 @@ function isPack(value: unknown): boolean {
     assets.every(isSha256) &&
     new Set(assets).size === assets.length &&
     typeof value.replay === 'boolean' &&
-    typeof value.beatmapSet === 'boolean'
+    typeof value.beatmapSet === 'boolean' &&
+    typeof value.website === 'boolean'
   );
 }
 
@@ -53,6 +55,7 @@ export const PROJECT_VALIDATORS: {
   'projects.duplicate': (value) =>
     hasExactKeys(value, ['id', 'name']) && isProjectId(value.id) && isName(value.name),
   'projects.delete': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),
+  'projects.keepPictures': (value) => hasExactKeys(value, ['urls']) && isPictureUrls(value.urls),
   'projects.exportPlan': (value) => hasExactKeys(value, ['id']) && isProjectId(value.id),
   'projects.exportFile': (value) =>
     hasExactKeys(value, ['id', 'pack']) && isProjectId(value.id) && isPack(value.pack),

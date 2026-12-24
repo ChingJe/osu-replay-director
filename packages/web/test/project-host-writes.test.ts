@@ -197,3 +197,21 @@ describe('a loudness measured for a draft that is saved as a version', () => {
     expect(fake.files.get(projects.id!)).toMatchObject({ loudness: LOUDNESS });
   });
 });
+
+describe('the website data of a project saved as another version', () => {
+  it('is in both files, and changed in one alone afterwards', async () => {
+    const { fake, projects, state } = await opened('a file');
+    const website = { boards: [], avatars: [], pictures: [] };
+    state.commit({ website }, 'Keep website data');
+    await flushProjects();
+    await projects.file.saveAs('Second');
+    const second = projects.id!;
+    expect(second).not.toBe(ID_A);
+    const newer = { ...website, avatars: [{ userId: 1, sha256: 'a'.repeat(64) }] };
+    projects.state!.commit({ website: newer }, 'Update website data');
+    await flushProjects();
+    expect(fake.files.get(second)).toMatchObject({ website: newer });
+    expect((fake.files.get(ID_A) as StudioProject).website).toEqual(website);
+    expect(projects.website).toEqual(newer);
+  });
+});

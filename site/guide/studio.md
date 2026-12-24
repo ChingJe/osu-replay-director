@@ -17,7 +17,7 @@ export draws it.
 - The **monitor** in the middle is the picture. Elements on it can be picked, moved and resized.
 - The panel at the left has four tabs: **Layouts**, **Elements**, **Media** and **Transitions**.
 - The **inspector** at the right edits whatever is selected. With nothing selected it shows the
-  **Project** panel: **Skip intro** and the master level. A playfield clip has the **Skin & gameplay**
+  **Project** panel: **Skip intro**, **Website data** and the master level. A playfield clip has the **Skin & gameplay**
   section, and a game sound clip **Ignore beatmap hitsounds**.
 - The **timeline** below has two tabs, **Timeline** and **Mixer**.
 - The switch at the top, **Video** and **Thumbnail**, changes the workspace. The thumbnail workspace
@@ -32,14 +32,20 @@ is: the monitor shows exactly that, whatever **Hide UI** (`H`) is set to on the 
 A clip that draws its mods one by one (a leaderboard, the Broadcast bar, the Classic player info,
 and the results and player cards) can draw them as the icons of a skin instead of text. Select the clip and choose a skin in the **Mod icons** row
 under its style's options: the first choice, **Text badges**, is what the clip draws until you choose
-a skin. A mod the skin has no icon for, a mod you gave another rate (`DT(1.3x)`) and `NM` keep their
-text badge, and the icons are the ones of the stable skin elements (`selection-mod-hidden` and the
-like). The built-in skins have none, so choose one of your own; a skin with no mod icons says **This
-skin has no mod icons** under the row and the clip stays as it was.
+a skin. A mod the skin has no icon for and `NM` keep their text badge, and the icons are the ones of
+the stable skin elements (`selection-mod-hidden` and the like). The built-in skins have none, so choose
+one of your own; a skin with no mod icons says **This skin has no mod icons** under the row and the clip
+stays as it was.
+
+A mod at another speed than its usual one keeps its icon where the speed is written beside the mods
+(`1.30×`: the Mods element, the leaderboards of the seven looks, the Broadcast bar, the Classic player
+info and the player of the vertical layouts). Where the speed is part of the mod (`DT(1.3x)`, on the
+cards and thumbnails) or is not written at all, such a mod is a text badge.
 
 The Classic, Compact rows and Showcase cards leaderboards and the Broadcast bar have a **Show
 mods** switch among their options. It is on in a new clip, and off in the projects and layout presets made before
-these looks could show mods.
+these looks could show mods. When the
+Broadcast bar has no room for the mods and their speed on one line, the speed goes on a line under them.
 
 Like everything else in a clip, **Mod icons** is the clip's own: changing the skin of the playfield
 clip, or the Mod icons of another clip, never changes it. With several clips selected (a leaderboard
@@ -105,6 +111,13 @@ It does what changing **Skin** in this panel does with all those clips selected,
 clip, whose **Dim** you set in the inspector. A layout preset that has a skin part gives its skin and
 gameplay look to every playfield clip and game sound clip once; the clips keep their own copies
 afterwards.
+
+**Keep as it is**, under **Website data** in the same panel, puts the leaderboards, player and beatmap
+data of the video into the project. The preview and every export then show it as it was, also
+offline, and each version of the project keeps its own. **Data of** is when the oldest of it was
+had. **Update now** asks the osu! website again. Undo takes back either of them. It has other players'
+names and scores in it, and a project file takes it along unless you say otherwise
+([Privacy](/guide/privacy#website-data-kept-in-a-project)).
 
 A skin can be out of reach for a while: its osu! folder is off in **Settings → osu! folders**, on a
 drive that is not plugged in, or not the one that is read now (you chose another one there). The
@@ -522,7 +535,9 @@ far as a new version and carries on in it, **Rename…** (F2) renames the versio
 own, so a new one is a safe place to try something.
 
 The project menu in the top bar offers
-**Export project…**, which writes a `.ordproject` file you can open on another computer.
+**Export project…**, which writes a `.ordproject` file you can open on another computer. Its dialog
+says what the file can take along: the files the project uses, the replay, the beatmap set and, for a
+project that keeps it, the **Website data**, ticked to start with.
 
 ### Horizontal and vertical versions
 

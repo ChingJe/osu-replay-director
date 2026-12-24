@@ -12,7 +12,7 @@ import type { BoardQuery, PictureRef, SceneData } from '@ord/core';
 import { playSceneInput } from '../../export/scene-play.ts';
 import type { PlayTarget } from '../../playback/load.ts';
 import type { PlaybackSession } from '../../playback/session.ts';
-import { difficultyMd5 } from '../../playback/widget-sources.ts';
+import { difficultyMd5 } from '../../playback/feed-widgets.ts';
 import { buildSceneData, sceneDataFor } from '../../scenes/build-scene-data.ts';
 import {
   loadCoverRefs,
@@ -106,7 +106,8 @@ export async function loadPlayScenes(parts: {
   );
   if (signal.aborted) return null;
   const dataFor = sceneDataFor({ ...input, pictures });
-  return { data: dataFor(DEFAULT_BOARD_QUERY), dataFor, avatarUrl, covers: loadCoverRefs };
+  const covers = (urls: readonly string[]) => loadCoverRefs(urls, feed ?? null);
+  return { data: dataFor(DEFAULT_BOARD_QUERY), dataFor, avatarUrl, covers };
 }
 
 export interface PlayScenesCacheConfig {

@@ -3,14 +3,14 @@
  * one (see core's `project/archive.ts` for what the file holds).
  *
  * Exporting packs the project, the asset files it names, the replay it was made for and, when
- * asked, the beatmap set. Everything is read from the library and the osu! folders; nothing is
- * written but the file.
+ * asked, the beatmap set and the website data it keeps, which is otherwise left out. Everything is
+ * read from the library and the osu! folders; nothing is written but the file.
  *
  * Importing is two steps, as for a layout preset file: a preview that reads and checks the whole
- * file and writes nothing, and the import itself, which reads and checks it again, refuses it
- * if it is no longer the file previewed (by its SHA-256), and only then writes: the asset files
- * (in one turn of the asset folder, so that no removal of unused files comes between), the
- * replay and the beatmap set (through the importer's own checks), and the project. The beatmap
+ * file and writes nothing, and the import, which reads and checks it again, refuses it if it is no
+ * longer the file previewed (by its SHA-256), and only then writes: the website pictures, the
+ * asset files (in one turn of the asset folder, so that no removal of unused files comes between),
+ * the replay and the beatmap set (through the importer's own checks), and the project. The beatmap
  * is otherwise looked for by its MD5 among everything the library lists, osu! folders included.
  */
 
@@ -34,6 +34,7 @@ import {
 } from '@ord/core';
 import type {
   BeatmapSetInfo,
+  KeptWebsite,
   LibraryKind,
   LayoutPresetAsset,
   ProjectArchive,
@@ -57,11 +58,23 @@ import { ZipStream, createArchiveFile, removeFailedWrite } from '../fs/zip.ts';
 import { readProjectArchive, writeProjectArchive } from './archive.ts';
 import { checkedId } from './checks.ts';
 import { usesOf } from './uses.ts';
+import {
+  hasUnreadableWebsiteData,
+  keptPictureFiles,
+  namedPictures,
+  picturesSize,
+  websiteDataOf,
+  websitePlan,
+  withoutWebsiteData,
+} from './website-archive.ts';
+import type { PictureFile } from './website-archive.ts';
+import type { WebsitePictures } from './website-pictures.ts';
 import type { ProjectStore } from './store.ts';
 
 export interface ProjectTransferOptions {
   store: ProjectStore;
   assets: AssetLibrary;
+  websitePictures: Pick<WebsitePictures, 'add' | 'bytes'>;
   library: Pick<
     LibraryService,
     'listBeatmapSets' | 'listReplays' | 'beatmapSetManifest' | 'importPaths'
@@ -172,7 +185,11 @@ export class ProjectTransfer {
     }
   }
 
-  /** The stored project `id`, its play, and the asset files it names that the library has. */
+  /**
+   * The stored project `id` without its website data, its play, the asset files it names that
+   * the library has, and that data (`website`, with the project that keeps it) when it can be
+   * read; `notices` says so when it cannot.
+   */
   async #forExport(id: string) {
     const { store, assets } = this.#options;
     const stored = await store.get(checkedId(id), true);
@@ -189,15 +206,51 @@ export class ProjectTransfer {
       );
     }
     const play = stored.meta.plays[0]!;
+    const shared = { ...stored, project: withoutWebsiteData(stored.project) };
     // The files of the asset folder the project names (the hashes written anywhere in it).
-    const named = new Set(assetKeysIn(JSON.stringify(stored.project)));
+    const named = new Set(assetKeysIn(JSON.stringify(shared.project)));
     const present = (await assets.list()).filter((asset) => named.has(asset.sha256));
-    return { play, stored, present };
+    const kept = websiteDataOf(stored.project);
+    const website = kept === null ? null : { kept, project: stored.project };
+    const notices = hasUnreadableWebsiteData(stored.project)
+      ? ['The website data the project keeps could not be read, so it is not in the file.']
+      : [];
+    return { play, stored: shared, present, website, notices };
+  }
+
+  /**
+   * The project and pictures a file takes when the data is chosen; refused when the pictures
+   * are more than it may hold. What the library no longer has is told in `notices`.
+   */
+  async #websiteToPack(
+    website: { kept: KeptWebsite; project: unknown },
+    notices: string[],
+  ): Promise<{ project: unknown; pictures: PictureFile[] }> {
+    const { found, pixels, lost } = await keptPictureFiles(
+      website.kept,
+      this.#options.websitePictures,
+    );
+    if (picturesSize(found) > PROJECT_ARCHIVE_LIMITS.websiteBytes) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'The website pictures are larger than a project file may hold; export without the website data.',
+      );
+    }
+    if (pixels > PROJECT_ARCHIVE_LIMITS.websitePixels) {
+      throw new OrdError(
+        'BAD_REQUEST',
+        'The website pictures have more pixels than a project file may hold; export without the website data.',
+      );
+    }
+    if (lost > 0) {
+      notices.push('Some website pictures could not be read, so they are not in the file.');
+    }
+    return { project: website.project, pictures: found };
   }
 
   /** What project `id` can take along, with sizes and where each file is used. */
   async exportPlan(id: string): Promise<ProjectExportPlan> {
-    const { play, stored, present } = await this.#forExport(id);
+    const { play, stored, present, website } = await this.#forExport(id);
     let replay: { bytes: number } | null = null;
     if (play.kind === 'replay') {
       const found = await this.#replayFile(play.hash);
@@ -222,6 +275,8 @@ export class ProjectTransfer {
       })),
       replay,
       beatmapSet,
+      website:
+        website === null ? null : await websitePlan(website.kept, this.#options.websitePictures),
     };
   }
 
@@ -233,8 +288,7 @@ export class ProjectTransfer {
    */
   async exportFile(id: string, pack: ProjectPack, file: string): Promise<ProjectExportResult> {
     const { assets } = this.#options;
-    const { play, stored, present } = await this.#forExport(id);
-    const notices: string[] = [];
+    const { play, stored, present, website, notices } = await this.#forExport(id);
     const chosen = new Set(pack.assets);
     const known = new Set(present.map((asset) => asset.sha256));
     for (const sha256 of chosen) {
@@ -267,6 +321,11 @@ export class ProjectTransfer {
         notices.push('The replay could not be read, so it is not in the file.');
       }
     }
+    const taken =
+      pack.website && website !== null
+        ? await this.#websiteToPack(website, notices)
+        : { project: stored.project, pictures: [] };
+    const files = new Map(taken.pictures.map((picture) => [picture.sha256, picture.file]));
     const scratch = await mkdtemp(path.join(tmpdir(), 'ord-project-export-'));
     try {
       let beatmapSet: string | null = null;
@@ -290,15 +349,21 @@ export class ProjectTransfer {
         createdAt: new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
         appVersion: this.#options.appVersion,
         meta: stored.meta,
-        project: stored.project,
+        project: taken.project,
         assets: archived,
         replay: replay === null ? null : { bytes: replay.bytes, sha256: replay.sha256 },
         beatmapSet: beatmapSetFile,
+        ...(taken.pictures.length === 0
+          ? {}
+          : {
+              website: taken.pictures.map(({ sha256, type, bytes }) => ({ sha256, type, bytes })),
+            }),
       };
       await writeProjectArchive(file, archive, {
         asset: (asset) => assets.files.file(asset),
         replay: replay?.file ?? null,
         beatmapSet,
+        website: (picture) => files.get(picture.sha256)!,
         warn: this.#options.warn,
       });
       return {
@@ -422,6 +487,7 @@ export class ProjectTransfer {
       return await assets.exclusive(async () => {
         const adding = await assets.begin();
         let archive: ProjectArchive;
+        const pictures: PictureFile[] = [];
         try {
           archive = await readProjectArchive(
             file,
@@ -429,6 +495,11 @@ export class ProjectTransfer {
               asset: (asset) => adding.target(asset),
               replay: replayFile,
               beatmapSet: beatmapSetFile,
+              website: (picture) => {
+                const place = path.join(scratch, picture.sha256);
+                pictures.push({ ...picture, file: place });
+                return place;
+              },
             },
             assets.media,
           );
@@ -438,7 +509,10 @@ export class ProjectTransfer {
               'That project file changed after it was previewed; import it again.',
             );
           }
-          await adding.keep();
+          // The asset folder's turn is held here: nothing may take it while holding the pictures'.
+          await this.#options.websitePictures.add(namedPictures(archive.project, pictures), () =>
+            adding.keep(),
+          );
         } catch (error) {
           await adding.drop();
           throw error;

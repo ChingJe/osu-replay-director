@@ -212,6 +212,8 @@ export function playerMods(
 ): StyleNode {
   const { width, height, gap, overhang = 0, speed } = spec;
   const mark = `(item.icon != null ? ${height} * item.icon.aspect : ${width})`;
+  // An icon does not lock into a leaning plate: the cell of a speed holds all of its plate.
+  const clear = overhang === 0 ? '' : ` + (play.hasModIcons ? ${overhang} : 0)`;
   return {
     type: 'group',
     id: 'mods',
@@ -232,7 +234,7 @@ export function playerMods(
         item: {
           type: 'group',
           id: 'mod',
-          width: `${mark} + (${SETS_SPEED} ? ${speed.lead + speed.width} : 0)`,
+          width: `${mark} + (${SETS_SPEED} ? ${speed.lead + speed.width}${clear} : 0)`,
           height,
           children: [
             {
@@ -293,9 +295,7 @@ export function playerMods(
   };
 }
 
-const GLOBAL_RANK = "'#' + thousands(player.globalRank)";
-
-export const RANK_LENGTH = `length(${GLOBAL_RANK})`;
+export const RANK_LENGTH = 'length(var(--rankText))';
 
 export function globalRank(
   tokens: SetTokens,
@@ -352,7 +352,7 @@ export function globalRank(
       onBaseline(
         setText(tokens, {
           id: 'global-number',
-          text: `{${GLOBAL_RANK}}`,
+          text: '{var(--rankText)}',
           x: 2 * globe.radius + globe.gap,
           y: spec.y,
           size: spec.size,

@@ -258,6 +258,9 @@ Inside it:
   missing or damaged.
 - `assets/` holds the pictures, videos and sounds added to a project, one file
   per content hash.
+- `website-pictures/` holds the pictures of the osu! website that a project
+  keeps with its data, one file per content hash. One no project or waiting
+  export has named for 60 days is removed at a start.
 - `projects/` holds the saved projects, one `<id>.json` file per version. A
   project moves to another computer as a `.ordproject` file: a zip of the
   version and the files it uses.

@@ -19,6 +19,7 @@ import type {
   CardPlaceJudge,
   Game,
   GameFrame,
+  KeptWebsite,
   KeyFrame,
   NormalizedAutoCursor,
   ProcessedBeatmap,
@@ -48,7 +49,8 @@ import type { ReplayNotice } from './replay-source.ts';
 import { PlaybackSession } from './session.ts';
 import type { SessionOptions } from './session.ts';
 import { playStartTime } from './start-time.ts';
-import { WidgetFeed, feedWidgets } from './widget-sources.ts';
+import { feedWidgets } from './feed-widgets.ts';
+import { WidgetFeed } from './widget-sources.ts';
 import type { ProjectBoards } from './project-boards.ts';
 import type { CardPlacesData } from './widget-sources.ts';
 
@@ -84,6 +86,8 @@ export interface RendererSettings {
    * it every card's is.
    */
   cardPlaces?(play: CardPlacesInput): CardPlaceJudge | undefined;
+  /** The website's data the project keeps; undefined where it follows the website. */
+  kept?(): KeptWebsite | undefined;
   /** Whether the "hide UI" toggle is on right now. */
   hudHidden(): boolean;
 }
@@ -358,6 +362,7 @@ export async function setUpPlayback(options: PlaybackSetupOptions): Promise<Play
         playedAt,
         replayId: options.replay?.id ?? null,
         boards: (drawsPlace) => options.renderer.boards(drawsPlace),
+        kept: () => options.renderer.kept?.(),
         cardPlaces:
           options.renderer.cardPlaces === undefined
             ? undefined

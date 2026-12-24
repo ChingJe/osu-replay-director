@@ -71,6 +71,7 @@ import { sweepDrafts } from './style-folders/draft-sweep.ts';
 import { DraftStore } from './style-packs/drafts.ts';
 import { StylePackService } from './style-packs/service.ts';
 import { ProjectService } from './projects/service.ts';
+import { WebsitePictures } from './projects/website-pictures.ts';
 import { tidySettingsFolder } from './settings/folder-tidy.ts';
 import { PORTABLE_SETTINGS_FILE, SettingsStore } from './settings/store.ts';
 import { createUpdateService, updateCheckEnabled } from './settings/update-check.ts';
@@ -152,6 +153,8 @@ export interface AppServices {
   osuApi: OsuApiService;
   /** The website's pictures (profile pictures, covers, badges), downloaded from its image hosts (`osuApi.pictures`). */
   pictures: PictureStore;
+  /** The website pictures projects keep, in the library (`projects.keepPictures`). */
+  websitePictures: WebsitePictures;
   /** The players the API cache holds, to fill a clip from one (`osuApi.knownPlayers`). */
   knownPlayers: KnownPlayers;
   ffmpeg: FfmpegService;
@@ -306,6 +309,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     replays: paths.replays,
     assets: paths.assets,
     pictures: picturesDir(cacheDir),
+    websitePictures: paths.websitePictures,
     styles: stylesDir(settingsDir),
     styleDrafts: paths.styleDrafts,
     builtinSkins: options.builtinSkins,
@@ -355,6 +359,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         skins: moved.skins,
         replays: moved.replays,
         assets: moved.assets,
+        websitePictures: moved.websitePictures,
         styleDrafts: moved.styleDrafts,
       });
       listings.clear();
@@ -363,6 +368,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     },
     onProgress: (progress) => emit('library.moveProgress', progress),
     pauseBackground: () => performance.pause(),
+    writesEnded: () => websitePictures.idle(),
   });
 
   // One cache: what "Clear the API cache" deletes is what the client reads.
@@ -393,6 +399,17 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     cache: apiCache,
     fetch: options.fetch,
     log: (message) => log.warn(`[osu! API] ${message}`),
+  });
+  const websitePictures = new WebsitePictures({
+    folder: () => dataPaths(libraryLocation.path).websitePictures,
+    pictures,
+    refuseWrites: async () => {
+      // A move copies what is there when it begins: what came later would be left behind.
+      if (libraryLocation.moving) {
+        throw new OrdError('LIBRARY_MOVING', 'The library is being moved; try again afterwards.');
+      }
+      await libraryLocation.refuseWrites(['websitePictures']);
+    },
   });
   // The user's own ffmpeg (never shipped with the app), for exports with hardware encoders.
   const ffmpeg = createFfmpegService({ settingsFile: settingsFile('ffmpeg') });
@@ -442,18 +459,20 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       : { profile: { folder: options.exportProfileFolder, info: (message) => log.info(message) } }),
   });
   const storage = createStorageService({ paths: roots, apiCache, exports });
-  // Pictures long unused, but those a job in the queue (waiting or running) draws.
+  /** The hashes of the pictures the export queue names, waiting and running jobs included. */
+  const queuedPictures = async (): Promise<string[]> => [
+    ...(await keysInQueueFiles(settingsFile('exportQueue'))),
+    ...exports
+      .state()
+      .items.filter(isUnfinishedItem)
+      .flatMap((item) => [
+        ...(item.job.online?.avatars ?? []).map((avatar) => avatar.sha256),
+        ...(item.job.online?.pictures ?? []).map((picture) => picture.sha256),
+      ]),
+  ];
+  // Pictures long unused, but those a job in the queue draws.
   void pictures
-    .prune(async () => [
-      ...(await keysInQueueFiles(settingsFile('exportQueue'))),
-      ...exports
-        .state()
-        .items.filter(isUnfinishedItem)
-        .flatMap((item) => [
-          ...(item.job.online?.avatars ?? []).map((avatar) => avatar.sha256),
-          ...(item.job.online?.pictures ?? []).map((picture) => picture.sha256),
-        ]),
-    ])
+    .prune(queuedPictures)
     .catch((error: unknown) => log.warn('The pictures could not be tidied.', error));
   const settings = new SettingsStore({
     portableFile: () => path.join(libraryLocation.path, PORTABLE_SETTINGS_FILE),
@@ -548,6 +567,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     libraryDir: () => libraryLocation.path,
     refuseWrites: (places) => libraryLocation.refuseWrites(places),
     assets,
+    websitePictures,
     library,
     resolveFile: async (url) => {
       const resolution = await resolveOrdUrl(url, roots, listings);
@@ -608,7 +628,13 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     performance,
     osuApi,
     pictures,
-    knownPlayers: new KnownPlayers({ cache: apiCache, pictures, assets }),
+    websitePictures,
+    knownPlayers: new KnownPlayers({
+      cache: apiCache,
+      pictures,
+      keptPictures: websitePictures,
+      assets,
+    }),
     ffmpeg,
     media,
     mediaIndexer,
@@ -693,6 +719,20 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
         now: Date.now(),
         warn: (message, error) => log.warn(message, error),
       });
+      // Kept pictures long unused; none is deleted while a project cannot be read.
+      void libraryLocation
+        .writable('websitePictures')
+        .then((writable) =>
+          writable
+            ? websitePictures.prune(async () => {
+                if ((await projects.list()).some((entry) => entry.meta === null)) {
+                  throw new Error('a project cannot be read');
+                }
+                return [...(await projects.assetHashes()), ...(await queuedPictures())];
+              })
+            : 0,
+        )
+        .catch((error: unknown) => log.warn('The kept pictures could not be tidied.', error));
       // Temporary files of writes a crash cut short.
       void projects
         .removeStaleTemporaries()

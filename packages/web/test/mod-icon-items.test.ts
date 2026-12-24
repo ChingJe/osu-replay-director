@@ -249,4 +249,21 @@ describe('a mod set to a rate of its own', () => {
     const items = leaderboardRowItems(rows, null, 'lazer', undefined, null, BOTH);
     expect(items.map((item) => item.hasModIcons)).toEqual([true, false, true]);
   });
+
+  it('keeps it where the speed is written beside the mods', () => {
+    const sources = {
+      client: 'lazer',
+      mods: [{ acronym: 'DT', settings: { speed_change: 1.3 } }],
+    } as unknown as WidgetSources;
+    const listed = modItems(sources, BOTH, true) as readonly Item[];
+    expect(listed.map((mod) => 'icon' in mod)).toEqual([true]);
+    // A row whose speed is not known has no speed to write beside its icon.
+    const rows = [
+      { ...row('A', ['DT']), rateMods: ['DT'], rate: 1.3 },
+      { ...row('B', ['DT']), rateMods: ['DT'] },
+    ];
+    expect(leaderboardRowMods(rows, BOTH, true).map((mod) => 'icon' in mod)).toEqual([true, false]);
+    const items = leaderboardRowItems(rows, null, 'lazer', undefined, null, BOTH, true);
+    expect(items.map((item) => item.hasModIcons)).toEqual([true, false]);
+  });
 });

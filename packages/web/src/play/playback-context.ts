@@ -91,6 +91,7 @@ export function createPlayContext(parts: PlayContextParts): PlayContext {
         video: () => projectVideoLook(project.video, ctx.timing, ctx.skinOf),
         boards: (drawsPlace) => project.boardsFor(drawsPlace),
         cardPlaces: cardPlacesOfPlay,
+        kept: () => project.website,
         hudHidden: () => controller.hudHidden,
       };
     },

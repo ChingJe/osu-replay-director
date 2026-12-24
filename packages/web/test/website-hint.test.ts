@@ -16,9 +16,9 @@ const EARLIER = day(2026, 12, 20);
 const NOW = day(2026, 12, 24);
 
 const fresh: WebsiteRead<unknown> = { state: 'fresh', value: {}, fetchedAt: NOW };
-const none: WebsiteRead<unknown> = { state: 'none' };
+const none: WebsiteRead<unknown> = { state: 'none', fetchedAt: NOW };
 const missing = (reason: MissingReason): WebsiteRead<unknown> => ({ state: 'missing', reason });
-const expired = (reason: MissingReason, fetchedAt = EARLIER): WebsiteRead<unknown> => ({
+const expired = (reason: MissingReason | null, fetchedAt = EARLIER): WebsiteRead<unknown> => ({
   state: 'expired',
   value: {},
   fetchedAt,
@@ -112,6 +112,15 @@ describe.each(SECTIONS)('the line of the %s section', (section) => {
     // Had before the credentials were removed: the picture draws it.
     expect(hint(playOf('notConfigured', fresh))).toBeNull();
   });
+
+  it.each([null, 'notConfigured', 'unreachable'] as const)(
+    'is not there, nor the mark, where expired data had before the credentials went is drawn (%s)',
+    (reason) => {
+      const play = playOf('notConfigured', expired(reason));
+      expect(hint(play)).toBeNull();
+      expect(websiteBadge(NEEDS[section], play, NOW)).toBeNull();
+    },
+  );
 });
 
 describe('a section that draws nothing of the website', () => {
@@ -233,6 +242,23 @@ describe('the date', () => {
       boardReads: () => [],
     });
     expect(websiteHint('board', NEEDS.board, play)).toBeNull();
+  });
+});
+
+describe('an answer that has aged, which nobody refused', () => {
+  const aged = expired(null);
+
+  it.each(SECTIONS)('gives the %s section no line', (section) => {
+    expect(websiteHint(section, NEEDS[section], playOf('connected', aged))).toBeNull();
+  });
+
+  it('gives no mark, and dates no line of a part that is missing', () => {
+    expect(websiteBadge(NEEDS.project, playOf('connected', aged), NOW)).toBeNull();
+    const reads = { beatmap: missing('unreachable'), player: aged, topPlays: null } as OnlineReads;
+    const play = playOf('connected', aged, { reads });
+    expect(websiteHint('project', NEEDS.project, play)?.text).toBe(
+      'The osu! website cannot be reached.',
+    );
   });
 });
 

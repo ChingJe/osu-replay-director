@@ -1,11 +1,12 @@
 /** What the osu! website tells of a play for a job of it, waited for as long as the job waits in all. */
 
 import { EXPORT_WEBSITE_WAIT_MS, clockRate, isMd5Hex } from '@ord/core';
-import type { CardPlaceJudge, ExportLocal, ExportOnline } from '@ord/core';
+import type { CardPlaceJudge, ExportLocal, ExportOnline, KeptWebsite } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { bridge } from '../ipc.ts';
 import { BoardPool } from '../playback/board-pool.ts';
+import { askingKept } from '../playback/kept-website.ts';
 import {
   NO_ONLINE,
   askOnlineParts,
@@ -20,7 +21,7 @@ import { PlayWebsite } from '../playback/play-website.ts';
 import { projectBoardQueries } from '../playback/project-boards.ts';
 import { loadPlayValues, widgetSources } from '../playback/widget-load.ts';
 import type { WidgetPlayInput } from '../playback/widget-load.ts';
-import { orUnjudged } from '../playback/widget-sources.ts';
+import { orUnjudged } from '../playback/feed-widgets.ts';
 import type { CardPlacesData, OwnPlay, WidgetFeed } from '../playback/widget-sources.ts';
 import { scenePlayOf } from '../scenes/build-scene-data.ts';
 import type { ExportPlay } from './export-play.ts';
@@ -74,7 +75,11 @@ async function loadJobOnline(
   const reads = onlineReads(website, asked);
   const boards = pool.exported(queries, reads.beatmap);
   const lostPictures = new Set<string>();
-  const ask = notingLost(inTimeOf(website, askThrough(input.bridge)), lostPictures);
+  const timed = inTimeOf(website, askThrough(input.bridge));
+  const ask = notingLost(
+    askingKept(() => website.kept, timed),
+    lostPictures,
+  );
   const faces = drawnFaces(timeline);
   const [avatars, told] = await Promise.all([
     loadAvatars(ask, {
@@ -136,18 +141,24 @@ export async function previewJobOnline(
   return told;
 }
 
-/** What a job of the replay on the difficulty `beatmap` keeps that is made without a playback, as on the command line. */
+/**
+ * What a job of the replay on the difficulty `beatmap` keeps that is made without a playback, as
+ * on the command line; `kept` is the website's data the project keeps.
+ */
 export async function replayOnline(
   replayId: string,
   beatmap: { setId: string; md5: string },
   timeline: Readonly<EditTimeline>,
   played: ExportPlay,
+  kept?: KeptWebsite,
 ): Promise<JobOnline> {
   const { data, rules, replay, startTime } = played.play;
   const { md5 } = beatmap;
   const playerName = played.replayInfo?.playerName ?? '';
   const asked = { md5, playerName };
-  const website = new PlayWebsite(bridge()).forJob(EXPORT_WEBSITE_WAIT_MS);
+  const asker = new PlayWebsite(bridge());
+  asker.keeping(() => kept);
+  const website = asker.forJob(EXPORT_WEBSITE_WAIT_MS);
   // Asked while the values are worked out: whoever asks again gets the same answer.
   void askOnlineParts(website, asked);
   const cards = cardClipsOf(timeline);

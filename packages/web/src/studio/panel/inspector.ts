@@ -27,6 +27,7 @@ import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { isScrubbing } from '../../ui/number-scrub.ts';
 import type { WebsiteStatus } from '../../project/website-status.ts';
+import type { WebsiteKeep } from '../control/website-keep.ts';
 import { HeldLines, websiteLine } from '../../ui/website-line.ts';
 import { holdWhilePressed } from '../../ui/press-hold.ts';
 import { keepingFocus } from '../../ui/keep-focus.ts';
@@ -93,6 +94,7 @@ export interface InspectorConfig {
   /** Shows the Mixer tab of the timeline panel. */
   openMixer(): void;
   readonly website: WebsiteStatus;
+  readonly keeper: WebsiteKeep;
 }
 
 /** Whether the lists `a` and `b` hold the same things (compared with `===`). */
@@ -221,6 +223,8 @@ export class Inspector {
       JSON.stringify(this.config.seed()),
       // The button of a line about the website's data is off while it is asked again.
       this.config.website.retrying,
+      // The project panel's Website data.
+      state.selected.clips.length === 0 ? this.config.keeper.face : null,
     ];
   }
 
@@ -316,6 +320,7 @@ export class Inspector {
         return hint === null ? null : websiteLine(section, hint, website);
       },
       videoNeeds: () => this.config.website.videoNeeds(state.timeline),
+      keeper: this.config.keeper,
     };
   }
 

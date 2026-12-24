@@ -50,6 +50,7 @@ import {
   songTitle,
   starsRoom,
 } from './top-parts.ts';
+import { MODS_IN_LINE, aloneName, nameRow, playerFitVars } from './player-fit.ts';
 
 const BOXES = {
   mapInfo: { x: 72, y: 236, width: 394, height: 132 },
@@ -132,6 +133,19 @@ function song(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
 
 const FRAME = { x: 6, y: 6, side: 132, pad: 6, cut: 18 } as const;
 const MOD = { width: 52, height: 36, gap: 4 } as const;
+const PLAYER_SPEED = { lead: 6, width: 79 } as const;
+const NAME = { y: 38, size: 37 } as const;
+const LINE_GAP = 16;
+const GLOBE = { radius: 11.5, line: 4, gap: 8 } as const;
+const RANK_SIZE = 31;
+const PLAYER_ROOM = ROWS.width - 2 * ROWS.margin;
+const PLAYER_VARS = playerFitVars({
+  mods: { ...MOD, speed: PLAYER_SPEED.lead + PLAYER_SPEED.width, size: 28 },
+  fits: (rank) =>
+    `(var(--modsWidth) + ${LINE_GAP + 2 * GLOBE.radius + GLOBE.gap} + ${rank.width(RANK_SIZE)}) * var(--fit) <= ${PLAYER_ROOM}`,
+  rankSize: RANK_SIZE,
+  name: { room: `${PLAYER_ROOM}`, gap: LINE_GAP, size: NAME.size },
+});
 
 function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const { x, y, side, pad, cut } = FRAME;
@@ -139,6 +153,27 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const room = width - 2 * margin;
   const top = BOXES.mapInfo.y - BOXES.playerInfo.y;
   const rank = 'var(--ranks) and player.globalRank != null';
+  const mods = playerMods(tokens, {
+    ...MOD,
+    speed: PLAYER_SPEED,
+    size: 28,
+    weight: 700,
+    ink: CUT_COLOURS.light,
+    plate: cutPlate('mod-plate', {
+      width: MOD.width,
+      height: MOD.height,
+      cut: 9,
+      fill: CUT_COLOURS.raised,
+    }),
+  });
+  const name = playerName(tokens, {
+    x: width - margin,
+    y: NAME.y,
+    align: 'right',
+    size: NAME.size,
+    weight: 700,
+    room,
+  });
   return [
     {
       type: 'group',
@@ -166,16 +201,21 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
         {
           type: 'group',
           id: 'name-part',
-          visible: 'var(--name) and player.name != null',
+          visible: '(var(--name) and player.name != null) or var(--modsUp)',
           children: [
             ...rowPlate('name-plate', shape, 'right', 0),
-            playerName(tokens, {
-              x: width - margin,
-              y: 38,
-              align: 'right',
-              size: 37,
-              weight: 700,
-              room,
+            aloneName(name),
+            nameRow({
+              mods,
+              name,
+              gap: LINE_GAP,
+              baseline: NAME.y,
+              size: NAME.size,
+              modsHeight: MOD.height,
+              x: margin,
+              width: room,
+              room: `${room}`,
+              align: 'end',
             }),
           ],
         },
@@ -193,28 +233,16 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
               width: room,
               height: MOD.height,
               room,
-              gap: 16,
+              gap: LINE_GAP,
               align: 'end',
               keeps: '50%',
               children: [
-                playerMods(tokens, {
-                  ...MOD,
-                  speed: { lead: 6, width: 79 },
-                  size: 28,
-                  weight: 700,
-                  ink: CUT_COLOURS.light,
-                  plate: cutPlate('mod-plate', {
-                    width: MOD.width,
-                    height: MOD.height,
-                    cut: 9,
-                    fill: CUT_COLOURS.raised,
-                  }),
-                }),
+                { ...mods, visible: MODS_IN_LINE },
                 globalRank(tokens, {
                   height: MOD.height,
                   y: 29,
-                  size: 31,
-                  globe: { radius: 11.5, line: 4, gap: 8 },
+                  size: RANK_SIZE,
+                  globe: GLOBE,
                 }),
               ],
             }),
@@ -470,6 +498,7 @@ function keys(tokens: SetTokens): StyleNode[] {
 export function cutDrawing(shape: VerticalCut): VerticalDrawing {
   return {
     boxes: BOXES,
+    playerVars: PLAYER_VARS,
     describes: {
       mapInfo:
         'The title of the song on a cut plate, its star rating and the name of the difficulty on another under it.',

@@ -210,6 +210,7 @@ async function exportProject(
       .map((asset) => asset.sha256),
     replay: true,
     beatmapSet: includeBeatmapSet,
+    website: true,
   };
   const result = await computer.projects.exportFile(id!, pack, file);
   return { file, result, plan };
@@ -264,6 +265,31 @@ describe('a project taken to another computer', () => {
     expect(replay!.id.endsWith(hashOf(play.replayId))).toBe(true);
     const [set] = await b.library.listBeatmapSets();
     expect(set!.difficulties[0]!.md5).toBe(play.md5);
+  });
+
+  it('leaves the website data it keeps behind when that is not ticked, silently', async () => {
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `replay:${hashOf(play.replayId)}`;
+    const website = { boards: [], avatars: [], pictures: [] };
+    await create(a, key, META(play.md5), { ...PROJECT, website });
+    const { file, result } = await exportProject(a, key, false, 'out.ordproject', () => ({
+      assets: [],
+      replay: true,
+      beatmapSet: false,
+      website: false,
+    }));
+    expect(result.notices).toEqual([]);
+
+    const b = await start('b');
+    const imported = await b.projects.import(file, (await b.projects.previewImport(file)).sha256);
+    expect(imported.notices).toEqual([]);
+    const stored = await b.projects.get(imported.id);
+    expect(stored.status === 'ok' && stored.project).toEqual(PROJECT);
+    // The project exported from keeps its own.
+    expect(await a.projects.get((await a.projects.list())[0]!.id)).toMatchObject({
+      project: { website },
+    });
   });
 
   it('arrives without the beatmap set unless it was included; the beatmap is looked for by MD5', async () => {
@@ -570,6 +596,7 @@ describe('what an export packs', () => {
       assets: [],
       replay: null,
       beatmapSet: null,
+      website: null,
     });
   });
 
@@ -581,6 +608,7 @@ describe('what an export packs', () => {
       assets: [],
       replay: false,
       beatmapSet: false,
+      website: false,
     }));
     expect(result.assets).toEqual({ packed: 0, named: 1 });
     const b = await start('b');
@@ -601,7 +629,11 @@ describe('what an export packs', () => {
     const out = path.join(root, 'files', 'x.ordproject');
     await mkdir(path.dirname(out), { recursive: true });
     await expect(
-      a.projects.exportFile(id, { assets: [OTHER], replay: false, beatmapSet: false }, out),
+      a.projects.exportFile(
+        id,
+        { assets: [OTHER], replay: false, beatmapSet: false, website: false },
+        out,
+      ),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' });
     // A file over the limit of one file, and files that together pass the total.
     const mb = 1024 * 1024;
@@ -619,7 +651,7 @@ describe('what an export packs', () => {
     await expect(
       a.projects.exportFile(
         id,
-        { assets: [TINY_PNG_SHA256], replay: false, beatmapSet: false },
+        { assets: [TINY_PNG_SHA256], replay: false, beatmapSet: false, website: false },
         out,
       ),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: expect.stringMatching(/300 MB/) });
@@ -641,7 +673,12 @@ describe('what an export packs', () => {
     await expect(
       a.projects.exportFile(
         id,
-        { assets: ['1', '2', '3', '4'].map((c) => c.repeat(64)), replay: false, beatmapSet: false },
+        {
+          assets: ['1', '2', '3', '4'].map((c) => c.repeat(64)),
+          replay: false,
+          beatmapSet: false,
+          website: false,
+        },
         out,
       ),
     ).rejects.toMatchObject({ code: 'BAD_REQUEST', message: expect.stringMatching(/1 GB/) });
@@ -656,6 +693,7 @@ describe('what an export packs', () => {
       assets: [],
       replay: false,
       beatmapSet: true,
+      website: false,
     }));
     expect(result).toMatchObject({ replay: false, beatmapSet: true });
     const without = await start('without');
@@ -673,7 +711,7 @@ describe('what an export packs', () => {
 });
 
 describe('several projects written into one folder', () => {
-  const PACK: ProjectPack = { assets: [], replay: false, beatmapSet: false };
+  const PACK: ProjectPack = { assets: [], replay: false, beatmapSet: false, website: false };
 
   async function folderOfTwo() {
     const a = await start('a');
@@ -1074,7 +1112,11 @@ describe('a project that an earlier version saved, taken to another computer', (
     const copy = await b.projects.duplicate(id, 'Copy');
     expect(await b.projects.get(copy.id)).toMatchObject({ status: 'ok', version: 1 });
     const out = path.join(root, 'files', 'again.ordproject');
-    await b.projects.exportFile(id, { assets: [], replay: false, beatmapSet: false }, out);
+    await b.projects.exportFile(
+      id,
+      { assets: [], replay: false, beatmapSet: false, website: false },
+      out,
+    );
     const again = await readProjectArchive(out);
     expect(again.version).toBe(1);
     expect(again.project).toEqual(OLD_PROJECT);

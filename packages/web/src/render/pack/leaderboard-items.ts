@@ -54,14 +54,22 @@ export function gradeColourOf(grade: ReplayGrade): Value {
   return colourOfHex(`#${gradeColour(grade).toString(16).padStart(6, '0')}`);
 }
 
-/** The icons of the skin as `row` has them: not for a mod set to a rate of its own, which the row writes as its acronym. */
-function iconsOf(row: Readonly<LeaderboardRow>, icons: ModIconLookup | null): ModIconLookup | null {
-  return withoutIconsFor(icons, row.rateMods ?? []);
+/** The icons of the skin as `row` has them: for a mod set to a rate of its own only when the row's speed is written beside it. */
+function iconsOf(
+  row: Readonly<LeaderboardRow>,
+  icons: ModIconLookup | null,
+  speedBeside: boolean,
+): ModIconLookup | null {
+  return speedBeside && row.rate !== undefined ? icons : withoutIconsFor(icons, row.rateMods ?? []);
 }
 
 /** Whether the skin has an icon for at least one of the row's mods. */
-function hasIconFor(row: Readonly<LeaderboardRow>, icons: ModIconLookup | null): boolean {
-  const own = iconsOf(row, icons);
+function hasIconFor(
+  row: Readonly<LeaderboardRow>,
+  icons: ModIconLookup | null,
+  speedBeside: boolean,
+): boolean {
+  const own = iconsOf(row, icons, speedBeside);
   return own !== null && shownRowMods(row).some((acronym) => own(acronym) !== null);
 }
 
@@ -83,11 +91,12 @@ function shownRowMods(row: Readonly<LeaderboardRow>): string[] {
 export function leaderboardRowMods(
   rows: readonly LeaderboardRow[],
   icons: ModIconLookup | null = null,
+  speedBeside = false,
 ): Item[] {
   return rows
     .slice(0, STYLE_PACK_LIMITS.leaderboardRows)
     .flatMap((row) => {
-      const own = iconsOf(row, icons);
+      const own = iconsOf(row, icons, speedBeside);
       return shownRowMods(row).map((acronym) => modItem(acronym, own));
     })
     .slice(0, STYLE_PACK_LIMITS.leaderboardRowMods);
@@ -118,6 +127,7 @@ export function leaderboardRowItems(
   player?: Readonly<PlayerOverrides>,
   playerId: number | null = sources?.player?.userId ?? null,
   icons: ModIconLookup | null = null,
+  speedBeside = false,
 ): Item[] {
   const shown = rows.slice(0, STYLE_PACK_LIMITS.leaderboardRows);
   const spans = rowModSpans(shown);
@@ -151,7 +161,7 @@ export function leaderboardRowItems(
       speed: row.rate ?? null,
       modStart: spans[at]![0],
       modEnd: spans[at]![1],
-      hasModIcons: hasIconFor(row, icons),
+      hasModIcons: hasIconFor(row, icons, speedBeside),
       grade: gradeLetter(row.grade),
       'grade.colour': gradeColourOf(row.grade),
       'accuracy.text': formatAccuracy(row.accuracy, client),

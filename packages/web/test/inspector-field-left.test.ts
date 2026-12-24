@@ -66,6 +66,7 @@ function shownInspector(website: object, playhead: () => number) {
     playhead,
     keys: () => ({ selection: null }),
     website,
+    keeper: { face: '', on: false, available: false, loading: false, busy: null, dataOf: null },
   } as unknown as InspectorConfig);
   const root = inspector.element as unknown as FakeElement;
   FakeElement.body.append(root);

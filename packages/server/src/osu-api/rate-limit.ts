@@ -34,6 +34,7 @@ const WINDOW_MS = 60_000;
 
 interface Waiter {
   kind: ThrottledKind | undefined;
+  patient: boolean;
   resolve(): void;
   reject(reason: unknown): void;
 }
@@ -63,16 +64,17 @@ export class RateLimiter {
 
   /**
    * Resolves when a request may be sent now (and counts it as sent). Rejects with an `OrdError`
-   * API_RATE_LIMITED when the wait would be longer than `maxWaitMs`, and with the signal's
-   * reason when aborted (the request is then not counted).
+   * API_RATE_LIMITED when the wait would be longer than `maxWaitMs` (for a `patient` request:
+   * when the website's pause would), and with the signal's reason when aborted (the request is
+   * then not counted).
    */
-  acquire(kind?: ThrottledKind, signal?: AbortSignal): Promise<void> {
+  acquire(kind?: ThrottledKind, signal?: AbortSignal, patient = false): Promise<void> {
     if (signal?.aborted) return Promise.reject(signal.reason);
     const now = this.now();
-    const wait = this.predictedStart(kind, now) - now;
-    if (wait > this.maxWaitMs) return Promise.reject(tooLong(wait));
+    const start = this.predictedStart(kind, now);
+    if (this.isRefused(start, patient, now)) return Promise.reject(tooLong(start - now));
     return new Promise<void>((resolve, reject) => {
-      const waiter: Waiter = { kind, resolve, reject };
+      const waiter: Waiter = { kind, patient, resolve, reject };
       const onAbort = (): void => {
         const index = this.queue.indexOf(waiter);
         if (index < 0) return;
@@ -120,7 +122,7 @@ export class RateLimiter {
     let previous = now;
     for (const waiter of [...this.queue]) {
       const start = this.earliest(waiter.kind, previous, sent, last);
-      if (start - now > this.maxWaitMs) {
+      if (this.isRefused(start, waiter.patient, now)) {
         this.queue.splice(this.queue.indexOf(waiter), 1);
         waiter.reject(tooLong(start - now));
         continue;
@@ -129,6 +131,11 @@ export class RateLimiter {
       sent.push(start);
       if (waiter.kind) last.set(waiter.kind.name, start);
     }
+  }
+
+  /** Whether a request that could be sent at `start` fails at once instead of waiting. */
+  private isRefused(start: number, patient: boolean, now: number): boolean {
+    return (patient ? this.pausedUntil : start) - now > this.maxWaitMs;
   }
 
   /**

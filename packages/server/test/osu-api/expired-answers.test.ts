@@ -89,6 +89,21 @@ describe.each(READS)('$name', (read) => {
     expect(website.apiRequests()).toHaveLength(1);
   });
 
+  it('is asked for anew, though fresh, by a caller that refreshes', async () => {
+    const { client, website, clock } = setupClient(root);
+    website.on(read.route, () => ({ json: read.json() }));
+    await read.ask(client);
+    clock.time += 1;
+    const newer = await read.ask(client, { refresh: true });
+    expect(newer).toMatchObject({ fetchedAt: clock.time, expired: null });
+    expect(website.apiRequests()).toHaveLength(2);
+    expect(await read.ask(client)).toEqual(newer);
+    website.offline = new TypeError('fetch failed');
+    await expect(read.ask(client, { refresh: true })).rejects.toMatchObject({
+      code: 'API_UNREACHABLE',
+    });
+  });
+
   it('is asked for once more when it has expired, and the newer answer is given', async () => {
     const { client, website, clock } = await expired();
     const newer = await read.ask(client, ALLOWED);

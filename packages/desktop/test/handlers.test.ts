@@ -177,6 +177,7 @@ function setup(results: ImportResult[] = []) {
     },
     osuApi: {} as OsuApiService,
     pictures: { download: vi.fn(async () => []) },
+    websitePictures: { keep: async () => [] },
     knownPlayers: {
       list: async () => [],
       copy: async () => {
@@ -725,6 +726,18 @@ describe('library files', () => {
     expect((await handlers['library.location']({})).path).toBe('/data');
   });
 
+  it('imports no project while the folder of the website pictures takes no writes', async () => {
+    const { handlers, libraryLocation } = setup();
+    libraryLocation.refuseWrites.mockImplementation(async (places) => {
+      if (places.includes('websitePictures')) {
+        throw new OrdError('WRITE_FAILED', 'Not among the files of osu!.');
+      }
+    });
+    await expect(
+      handlers['projects.import']({ token: 'a'.repeat(32), sha256: 'b'.repeat(64) }),
+    ).rejects.toMatchObject({ code: 'WRITE_FAILED' });
+  });
+
   it('moves only to a target library.checkMove answered, never to a picked folder as is', async () => {
     const { handlers, libraryLocation, library } = setup();
     const dispatch = createDispatcher(handlers, () => {});
@@ -871,14 +884,15 @@ describe('library files', () => {
       'projects.rename': { id: 'a'.repeat(12), name: 'New' },
       'projects.duplicate': { id: 'a'.repeat(12), name: 'Copy' },
       'projects.delete': { id: 'a'.repeat(12) },
+      'projects.keepPictures': { urls: [] },
       'projects.exportPlan': { id: 'a'.repeat(12) },
       'projects.exportFile': {
         id: 'a'.repeat(12),
-        pack: { assets: [], replay: true, beatmapSet: false },
+        pack: { assets: [], replay: true, beatmapSet: false, website: false },
       },
       'projects.exportInto': {
         id: 'a'.repeat(12),
-        pack: { assets: [], replay: true, beatmapSet: false },
+        pack: { assets: [], replay: true, beatmapSet: false, website: false },
         folder: UNKNOWN_TOKEN,
       },
       'projects.previewImport': { token: 'a'.repeat(32) },

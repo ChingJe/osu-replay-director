@@ -182,6 +182,7 @@ describe('channelAllowed', () => {
       'projects.rename',
       'projects.duplicate',
       'projects.delete',
+      'projects.keepPictures',
       'projects.pickExportFolder',
       'projects.exportInto',
       'export.enqueue',

@@ -1,5 +1,5 @@
 /** The list of players looked up before: its button, its rows, the search, the keys, and what leaves it open. */
-import type { OsuKnownPlayer } from '@ord/core';
+import type { KeptPlayer, OsuKnownPlayer } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { FakeElement, documentListeners, installFakeDom } from './fake-dom.ts';
@@ -28,6 +28,7 @@ beforeEach(() => {
   listenToWindow.mockReset();
   vi.stubGlobal('window', { addEventListener: listenToWindow });
   installFakeDom();
+  ofProject = undefined;
   choose.mockReset();
   toast.mockReset();
   known = [
@@ -41,11 +42,13 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 let keys = 0;
+let ofProject: KeptPlayer | undefined;
 
 /** A panel with the section's heading in it, as a draw makes it. */
 function panel(key: string, chosen: typeof choose = choose) {
   const parts = playerFill({
     key,
+    kept: () => ofProject,
     marker: ['data-studio', 'player-fill'],
     choose: chosen,
     toast,
@@ -89,6 +92,12 @@ describe('the list of players looked up before', () => {
     expect(body.children.indexOf(list)).toBe(body.children.indexOf(head) + 1);
     expect(FakeElement.focused).toBe(search);
     expect(search.getAttribute('placeholder')).toBe('Find a player');
+  });
+
+  it('is asked with the player the project keeps, when it keeps one', async () => {
+    ofProject = { user: {} as never, fetchedAt: 1, pictures: [] };
+    await opened();
+    expect(call).toHaveBeenCalledExactlyOnceWith('osuApi.knownPlayers', { kept: ofProject });
   });
 
   it('writes each player as given: the name as text, the country and rank known, the date', async () => {

@@ -1,5 +1,5 @@
 /** Filling a player looked up before into clips or the thumbnail: what is copied, what is written, and when nothing is. */
-import type { AssetInfo, OsuPlayerCopy, OsuUser } from '@ord/core';
+import type { AssetInfo, KeptWebsite, OsuPlayerCopy, OsuUser } from '@ord/core';
 import { builtinSceneLooks } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -218,6 +218,26 @@ describe('fillPlayerIn', () => {
     await fill(state, target(a));
     expect(playerOf(state, a)).toBeUndefined();
     expect(toast).toHaveBeenCalledWith(expect.any(String), 'error');
+  });
+
+  it('copies from the player the project keeps too, with the pictures it has of them', async () => {
+    const { state, a } = studio();
+    const face = 'https://a.ppy.sh/7?1.png';
+    const cover = 'https://assets.ppy.sh/user-profile-covers/7/a.png';
+    const user = { ...USER, avatarUrl: face, coverUrl: cover };
+    const website: KeptWebsite = {
+      player: { value: user, fetchedAt: 5 },
+      boards: [],
+      avatars: [{ userId: 7, sha256: 'c'.repeat(64) }],
+      pictures: [],
+    };
+    state.commit({ website }, 'Keep website data');
+    await fill(state, target(a));
+    expect(call).toHaveBeenCalledWith('osuApi.copyPlayer', {
+      userId: 7,
+      pictures: ['avatar'],
+      kept: { user, fetchedAt: 5, pictures: [{ url: face, sha256: 'c'.repeat(64) }] },
+    });
   });
 
   it('writes the thumbnail’s name, picture and country in its own step', async () => {

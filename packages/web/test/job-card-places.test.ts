@@ -33,6 +33,7 @@ let app: ClientSetup;
 
 beforeEach(() => {
   app = quickClient();
+  vi.spyOn(Date, 'now').mockImplementation(app.clock.now);
   serve(app);
   vi.stubGlobal('window', { ord: bridgeTo(app) });
   vi.spyOn(console, 'error').mockImplementation(() => {});

@@ -21,6 +21,7 @@ import type { ModsDraft } from './mods-draft.ts';
 import type { RowsListCache } from './rows-list-cache.ts';
 import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
+import type { WebsiteKeep } from '../control/website-keep.ts';
 import type { WebsiteNeeds } from '../../project/website-needs.ts';
 import type { WebsiteLineOf } from '../../ui/website-line.ts';
 
@@ -88,6 +89,8 @@ export interface PanelContext {
   openMixer(): void;
   readonly websiteLine: WebsiteLineOf;
   videoNeeds(): WebsiteNeeds;
+  /** `Keep as it is` and `Update now` of the project's website data. */
+  readonly keeper: WebsiteKeep;
   /** The library's files were read again or changed: reads them and draws what shows them. */
   refreshFiles(): void;
 }

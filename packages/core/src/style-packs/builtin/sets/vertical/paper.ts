@@ -45,6 +45,7 @@ import {
   songTitle,
   starsRoom,
 } from './top-parts.ts';
+import { MODS_IN_LINE, aloneName, nameRow, playerFitVars } from './player-fit.ts';
 
 const BOXES = {
   mapInfo: { x: 576, y: 242, width: 432, height: 130 },
@@ -139,15 +140,49 @@ const PICTURE_SIDE = FRAME.side - 2 * FRAME.line;
 const BESIDE = FRAME.inset + FRAME.side + 7;
 const CHIP = { pad: 14, name: 60, line: 50 } as const;
 const MOD = { width: 48, height: 34, gap: 2 } as const;
+const PLAYER_SPEED = { lead: 6, width: 76 } as const;
+const NAME = { y: 44, size: 40 } as const;
+const LINE_GAP = 9;
+const GLOBE = { radius: 10.5, line: 4, gap: 5 } as const;
+const RANK_SIZE = 29;
+
+/** The room of a chip of the player: right of the picture, or the whole box without one. */
+function chipRoomOf({ off }: VerticalPaper): string {
+  return `(${BOXES.playerInfo.width - off} - (var(--avatar) ? ${BESIDE} : ${FRAME.inset}))`;
+}
+
+function playerVars(shape: VerticalPaper): Record<string, string> {
+  const chipRoom = chipRoomOf(shape);
+  return playerFitVars({
+    mods: { ...MOD, speed: PLAYER_SPEED.lead + PLAYER_SPEED.width, size: 28 },
+    fits: (rank) =>
+      `(var(--modsWidth) + ${LINE_GAP + 2 * GLOBE.radius + GLOBE.gap} + ${rank.width(RANK_SIZE)}) * var(--fit) <= ${chipRoom} - 16`,
+    rankSize: RANK_SIZE,
+    name: { room: `(${chipRoom} - ${2 * CHIP.pad})`, gap: LINE_GAP, size: NAME.size },
+  });
+}
 
 function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
   const { off } = shape;
   const { width } = BOXES.playerInfo;
   const x = `(var(--avatar) ? ${BESIDE} : ${FRAME.inset})`;
-  const chipRoom = `(${width - off} - ${x})`;
+  const chipRoom = chipRoomOf(shape);
   const room = `(${chipRoom} - ${2 * CHIP.pad})`;
   const frame = { x: -FRAME.line, y: -FRAME.line, width: FRAME.side, height: FRAME.side };
   const rank = 'var(--ranks) and player.globalRank != null';
+  const mods = playerMods(tokens, {
+    ...MOD,
+    speed: PLAYER_SPEED,
+    size: 28,
+    weight: 900,
+    plate: {
+      type: 'rect',
+      width: MOD.width,
+      height: MOD.height,
+      fill: platePalette(tokens).raised,
+    },
+  });
+  const name = playerName(tokens, { x: 0, y: NAME.y, size: NAME.size, weight: 900, room });
   return [
     playerPicture(tokens, {
       x: FRAME.inset + FRAME.line,
@@ -176,8 +211,20 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
               height: CHIP.name,
               padX: CHIP.pad,
               off,
-              visible: 'var(--name) and player.name != null',
-              children: [playerName(tokens, { x: 0, y: 44, size: 40, weight: 900, room })],
+              visible: '(var(--name) and player.name != null) or var(--modsUp)',
+              children: [
+                aloneName(name),
+                nameRow({
+                  mods,
+                  name,
+                  gap: LINE_GAP,
+                  baseline: NAME.y,
+                  size: NAME.size,
+                  modsHeight: MOD.height,
+                  width: room,
+                  room,
+                }),
+              ],
             }),
           ],
         },
@@ -202,25 +249,14 @@ function player(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
                   id: 'line-row',
                   y: (CHIP.line - MOD.height) / 2,
                   hug: true,
-                  layout: { direction: 'row', gap: 9 },
+                  layout: { direction: 'row', gap: LINE_GAP },
                   children: [
-                    playerMods(tokens, {
-                      ...MOD,
-                      speed: { lead: 6, width: 76 },
-                      size: 28,
-                      weight: 900,
-                      plate: {
-                        type: 'rect',
-                        width: MOD.width,
-                        height: MOD.height,
-                        fill: platePalette(tokens).raised,
-                      },
-                    }),
+                    { ...mods, visible: MODS_IN_LINE },
                     globalRank(tokens, {
                       height: MOD.height,
                       y: 28,
-                      size: 29,
-                      globe: { radius: 10.5, line: 4, gap: 5 },
+                      size: RANK_SIZE,
+                      globe: GLOBE,
                     }),
                   ],
                 },
@@ -444,6 +480,7 @@ function keys(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
 export function paperDrawing(shape: VerticalPaper): VerticalDrawing {
   return {
     boxes: BOXES,
+    playerVars: playerVars(shape),
     describes: {
       mapInfo:
         'The title of the song on a paper plate, over its star rating and the name of the difficulty.',

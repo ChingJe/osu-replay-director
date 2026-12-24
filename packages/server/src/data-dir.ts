@@ -109,6 +109,8 @@ export interface DataPaths {
   assets: string;
   /** Saved projects, one `.json` file per version. */
   projects: string;
+  /** The website pictures projects keep, by the SHA-256 of their bytes. */
+  websitePictures: string;
   /** Saved layout presets, one `.json` file each. */
   layoutPresets: string;
   /**
@@ -135,6 +137,7 @@ export function dataPaths(dataDir: string): DataPaths {
     replays: path.join(dataDir, 'replays'),
     assets: path.join(dataDir, 'assets'),
     projects: path.join(dataDir, 'projects'),
+    websitePictures: path.join(dataDir, 'website-pictures'),
     layoutPresets: path.join(dataDir, 'layout-presets'),
     styleDrafts: path.join(dataDir, 'style-drafts'),
     scratch: path.join(dataDir, '.ord-import-tmp'),

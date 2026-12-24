@@ -71,6 +71,7 @@ function playerStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackMani
         },
         hurt: { '0%': { opacity: 'var(--shake) ? 1 : 0' }, '100%': { opacity: 0 } },
       },
+      vars: { ...drawing.playerVars },
       root: known(drawing.player(tokens)),
     },
     { ...VERTICAL, edge: tokens.variants?.vertical?.edges?.playerInfo },

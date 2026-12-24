@@ -17,6 +17,7 @@
 
 import type { EmptyRequest } from './api.ts';
 import type { LibraryKind } from './api-library.ts';
+import type { PictureAnswer } from './api-osu.ts';
 import type { PickedFolder } from './api-operations.ts';
 import type { AssetType } from './asset-refs.ts';
 
@@ -145,6 +146,12 @@ export interface ProjectChannels {
    * project. Resolves to the copy as listed. The errors of `projects.rename`.
    */
   'projects.duplicate': { request: { id: string; name: string }; response: ProjectSummary };
+  /**
+   * Copies the website picture at each of `urls` (at most `MAX_PICTURES_PER_REQUEST`) into the
+   * library, for the projects that keep them; answered as `osuApi.pictures`. WRITE_FAILED (or
+   * NO_SPACE) when one cannot be written.
+   */
+  'projects.keepPictures': { request: { urls: string[] }; response: PictureAnswer[] };
   /** Moves the project file `id` (of `projects.list`) to the system's trash. */
   'projects.delete': { request: { id: string }; response: null };
   /**
@@ -155,9 +162,10 @@ export interface ProjectChannels {
   /**
    * Shows the save dialog and writes the project `id` as a `.ordproject` file with what `pack`
    * says: the asset files whose hashes it lists, the replay it was made for, the whole beatmap set
-   * (read from the library or the osu! folders, never written). What is not packed is only named
-   * and shows as missing where the project is opened (the replay is looked for by its hash, the
-   * beatmap by its MD5). BAD_REQUEST for a file that cannot be packed (over the limit of one file,
+   * (read from the library or the osu! folders, never written), and the website data it keeps.
+   * An asset file not packed is only named and shows as missing where the project is opened; the
+   * replay is then looked for by its hash and the beatmap by its MD5; website data not packed is
+   * not in the file. BAD_REQUEST for a file that cannot be packed (over the limit of one file,
    * or past the total) or that the project does not use. Resolves to what was written, or null when
    * the dialog was cancelled. NOT_FOUND when the project is not there; BAD_REQUEST for a project
    * file that cannot be read, or a beatmap set larger than a file may hold.
@@ -215,6 +223,8 @@ export interface ProjectPack {
   assets: string[];
   replay: boolean;
   beatmapSet: boolean;
+  /** The website data the project keeps, with its pictures. */
+  website: boolean;
 }
 
 /** A file the project could take along. */
@@ -232,6 +242,16 @@ export interface ProjectExportPlan {
   replay: { bytes: number } | null;
   /** The whole beatmap set; null when the library has none for the project. */
   beatmapSet: { bytes: number } | null;
+  /** The website data the project keeps; null when it keeps none. */
+  website: {
+    /** When the oldest of it was had, ms since 1970; null when it holds no answer. */
+    fetchedAt: number | null;
+    /** Its size with its pictures, and that of the pictures alone. */
+    bytes: number;
+    pictureBytes: number;
+    /** The sizes in pixels of its pictures, added up. */
+    picturePixels: number;
+  } | null;
 }
 
 /** What an export wrote. */
@@ -294,6 +314,7 @@ export const PROJECT_IPC_CHANNELS = [
   'projects.rename',
   'projects.duplicate',
   'projects.delete',
+  'projects.keepPictures',
   'projects.exportPlan',
   'projects.exportFile',
   'projects.pickExportFolder',

@@ -2,7 +2,7 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { defaultVersion } from '@ord/core';
+import { MAX_PICTURES_PER_REQUEST, defaultVersion } from '@ord/core';
 import { OrdError, ProjectService } from '@ord/server';
 import { createDispatcher } from '../src/ipc/dispatcher.ts';
 import type { IpcHandlers } from '../src/ipc/dispatcher.ts';
@@ -42,6 +42,7 @@ function setup() {
   const warnings: string[] = [];
   const projects = new ProjectService({
     assets: {} as never,
+    websitePictures: {} as never,
     library: {} as never,
     resolveFile: async () => null,
     appVersion: '0.0.0-test',
@@ -57,8 +58,10 @@ function setup() {
   const showOpenDialog = vi.fn(async (..._args: unknown[]) => [] as string[]);
   const showSaveDialog = vi.fn(async (..._args: unknown[]) => null as string | null);
   const refuseOsuFolder = vi.fn(async (_folder: string) => {});
+  const keep = vi.fn(async (urls: readonly string[]) => urls.map(() => false as const));
   const handlers = createProjectHandlers({
     projects,
+    websitePictures: { keep },
     trashItem,
     showOpenDialog,
     showSaveDialog,
@@ -72,6 +75,7 @@ function setup() {
     refuseOsuFolder,
     trashItem,
     projects,
+    keep,
     changes,
     warnings,
     trashed,
@@ -88,10 +92,31 @@ describe('project files', () => {
     expect(
       await handlers['projects.exportFile']({
         id: ID,
-        pack: { assets: [], replay: false, beatmapSet: false },
+        pack: { assets: [], replay: false, beatmapSet: false, website: false },
       }),
     ).toBeNull();
     expect(showSaveDialog).toHaveBeenCalledWith(expect.anything(), 'export-project');
+  });
+
+  it('have their pictures copied by address, at most as many as one request takes', async () => {
+    const { dispatch, keep } = setup();
+    const url = 'https://a.ppy.sh/1?1.png';
+    expect(await dispatch('projects.keepPictures', { urls: [url] })).toEqual({
+      ok: true,
+      value: [false],
+    });
+    expect(keep).toHaveBeenCalledWith([url]);
+    for (const request of [
+      {},
+      { urls: url },
+      { urls: [1] },
+      { urls: ['x'.repeat(2049)] },
+      { urls: Array.from({ length: MAX_PICTURES_PER_REQUEST + 1 }, () => url) },
+      { urls: [], folder: '/tmp' },
+    ]) {
+      expect(await dispatch('projects.keepPictures', request)).toMatchObject({ ok: false });
+    }
+    expect(keep).toHaveBeenCalledTimes(1);
   });
 
   it('keep a project under its id, whole, in the library’s projects folder', async () => {
@@ -286,7 +311,7 @@ describe('project files', () => {
     for (const n of [1, 2])
       await handlers['projects.save']({ id: idOf(n), meta: metaOf(n), project: {}, create: true });
     const id = idOf(1);
-    const pack = { assets: [], replay: false, beatmapSet: false };
+    const pack = { assets: [], replay: false, beatmapSet: false, website: false };
     const away = `${root}-away`;
     const asked: [string, () => Promise<unknown>][] = [
       ['delete', () => handlers['projects.delete']({ id })],
@@ -712,7 +737,7 @@ describe('project files', () => {
       expect.objectContaining({ properties: ['openDirectory'] }),
       'export-projects-folder',
     );
-    const pack = { assets: [], replay: false, beatmapSet: false };
+    const pack = { assets: [], replay: false, beatmapSet: false, website: false };
     for (const [n, name] of ['Same', 'CON', 'a/b: c?'].entries()) {
       const meta = { ...metaOf(n), name };
       await handlers['projects.save']({ id: idOf(n), meta, project: {}, create: true });
@@ -746,10 +771,10 @@ describe('project files', () => {
   it('are not exported with a file packed twice, one that is not a hash, or too many', async () => {
     const { dispatch } = setup();
     const id = 'a'.repeat(12);
-    const code = async (assets: unknown, replay: unknown = true) => {
+    const code = async (assets: unknown, replay: unknown = true, website: unknown = false) => {
       const result = await dispatch('projects.exportFile', {
         id,
-        pack: { assets, replay, beatmapSet: false },
+        pack: { assets, replay, beatmapSet: false, website },
       });
       return result.ok ? 'ok' : result.error.code;
     };
@@ -764,6 +789,8 @@ describe('project files', () => {
       await code(Array.from({ length: 101 }, (_, i) => i.toString(16).padStart(64, '0'))),
     ).toBe('INVALID_CALL');
     expect(await code([], 'yes')).toBe('INVALID_CALL');
+    expect(await code([], true, 'no')).toBe('INVALID_CALL');
+    expect(await code([], true, null)).toBe('INVALID_CALL');
   });
 
   it('are refused by the dispatcher when the request is not what the channel takes', async () => {
@@ -827,6 +854,7 @@ describe('project files', () => {
     await mkdir(root2);
     const projects = new ProjectService({
       assets: {} as never,
+      websitePictures: {} as never,
       library: {} as never,
       resolveFile: async () => null,
       appVersion: '0.0.0-test',

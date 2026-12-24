@@ -10,7 +10,8 @@ import type { ClientSetup } from '../../../test-support/website-application.ts';
 import type { ExportPlay } from '../src/export/export-play.ts';
 import { cardPlacesOfPlay } from '../src/export/play-card-places.ts';
 import type { PlayData } from '../src/playback/load.ts';
-import { WidgetFeed, feedWidgets } from '../src/playback/widget-sources.ts';
+import { feedWidgets } from '../src/playback/feed-widgets.ts';
+import { WidgetFeed } from '../src/playback/widget-sources.ts';
 import type { WidgetPlay } from '../src/playback/widget-sources.ts';
 import { clipBoards } from './clip-boards.ts';
 
