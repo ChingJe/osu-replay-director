@@ -142,6 +142,21 @@ describe('the outline in a layout folder', () => {
     for (const [type, theme] of themesOf(preset)) expect(again.get(type), type).toEqual(theme);
   });
 
+  it('keeps a group some elements have out of the folder’s shared theme', () => {
+    const preset = withTheme('combo', (theme) => theme);
+    for (const track of preset.parts.tracks!.video) {
+      if (!('clips' in track)) continue;
+      for (const clip of track.clips) {
+        if (clip.type !== 'combo') {
+          clip.theme = withThemeItem(clip.theme!, 'textOutline.accent', 0.02);
+        }
+      }
+    }
+    const { layout, again } = roundTrip(preset);
+    expect(layout.theme).not.toHaveProperty('text.outlineGroups');
+    for (const [type, theme] of themesOf(preset)) expect(again.get(type), type).toEqual(theme);
+  });
+
   it('comes back when every element but one has it', () => {
     let preset = withTheme('combo', (theme) => theme);
     for (const [type] of themesOf(preset)) {

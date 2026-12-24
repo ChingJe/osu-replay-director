@@ -143,6 +143,17 @@ describe('the Text outline row', () => {
     ).not.toContain('is-inside');
   });
 
+  it('keeps the focus on the arrow when the rows are drawn again', () => {
+    const { root } = build([ARC]);
+    FakeElement.body.append(root);
+    const arrow = (): FakeElement => root.querySelector('[data-studio="fold-textOutline"]')!;
+    const before = arrow();
+    before.focus();
+    before.click();
+    expect(arrow()).not.toBe(before);
+    expect(document.activeElement).toBe(arrow());
+  });
+
   it('keeps whether the groups are unfolded', () => {
     const { root, folded } = build([ARC]);
     root.querySelector('[data-studio="fold-textOutline"]')!.click();

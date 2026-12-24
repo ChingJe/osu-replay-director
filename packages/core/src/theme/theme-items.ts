@@ -448,11 +448,11 @@ export function themeItemSamples(
             : ['#12ab34', '#ab3412'];
       break;
     case 'percent':
-      // A value that draws what a theme draws without the item is not stored: a style's own width,
-      // which no built-in style has at 0.02, or for a group the row above.
+      // A value that draws what a theme draws without the item is not stored (a style's own
+      // width, or for a group the row above): the first sample is one no built-in style draws so.
       candidates =
         item.group !== undefined
-          ? [0.02, 0.05]
+          ? [0.07, 0.05]
           : item.optional === true
             ? [0.02, 0.07]
             : [0, 0.07, item.max];

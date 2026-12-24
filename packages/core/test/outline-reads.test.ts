@@ -58,6 +58,12 @@ describe('the groups of the letters of a pack', () => {
     expect(facts(tinted).groups).toEqual(['accent', 'others']);
   });
 
+  it('counts the colour around a text whose own may be none', () => {
+    const child = text({ colour: 'score > 0 ? theme.accent : null' });
+    const root = [{ type: 'group', colour: 'theme.muted', children: [child] }];
+    expect(facts(root).groups).toEqual(['accent', 'muted']);
+  });
+
   it('leaves out a text on a chip or a plate of its own, and one that is never shown', () => {
     const root = [
       text({ onChip: true, colour: 'theme.accent' }),
@@ -80,6 +86,8 @@ describe('the edge a pack draws itself', () => {
     expect(share([text({ size: 400, outline: outline(1) })])).toBe(0.01);
     expect(share([text({ size: 20, outline: outline(10) })])).toBe(0.12);
     expect(share([text({ size: 20 })])).toBe(0);
+    const played = outline('combo * 0 + 2');
+    expect(share([text({ size: 25, outline: played })])).toBe(0.08);
     const off = [{ key: 'edge', kind: 'boolean', label: 'Edge', default: false }];
     expect(share([text({ size: 50, outline: outline('var(--edge) ? 3 : 0') })], off)).toBe(0);
   });
