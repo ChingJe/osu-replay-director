@@ -2,7 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
+import { savedElementClips } from '../src/edit/preset-tracks.ts';
 import type { ElementClip } from '../src/edit/edit-timeline.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
@@ -10,7 +12,7 @@ import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { withBuiltinTheme } from '../src/index.ts';
-import { byId } from './card-fixtures.ts';
+import { byId, placed } from './card-fixtures.ts';
 import { element, timeline, videoTrack } from './edit-fixtures.ts';
 import { clipOf, ok } from './edit-ops-fixtures.ts';
 import { frameIn } from './set-pack-states.ts';
@@ -211,5 +213,23 @@ describe.each(LOOKS)('the sizes of the vertical counters of %s in its own fonts'
       );
       expect(violations.filter(({ rule }) => rule !== 'squashed')).toEqual([]);
     });
+  });
+});
+
+describe.each(LOOKS)('the words of the vertical layout preset of %s', (look) => {
+  it('have no ACCURACY among them', () => {
+    const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === `builtin:${look}-vertical`)!;
+    const words = savedElementClips(preset.parts.tracks).flatMap(({ styleId, options }) => {
+      const pack = BUILTIN_PACKS.find(({ manifest }) => manifest.id === styleId);
+      if (pack === undefined) return [];
+      // The switches alone: a colour is stored as the name of the theme's, which a state is not.
+      const params = Object.fromEntries(
+        Object.entries(options ?? {}).filter(([, value]) => typeof value === 'boolean'),
+      ) as Params;
+      const frame = frameIn(pack.manifest, { name: 'words', params }, BUILTIN_THEMES[look]);
+      return placed(frame).flatMap(({ node }) => (node.type === 'text' ? [node.text] : []));
+    });
+    expect(words.length).toBeGreaterThan(20);
+    expect(words.filter((text) => /accuracy/iu.test(text))).toEqual([]);
   });
 });

@@ -313,6 +313,18 @@ describe('a built-in vertical layout preset', () => {
     for (const styleId of styles) expect(saved).toContain(styleId);
   });
 
+  it('takes Hairline’s accuracy without its name, as the layout preset has it', async () => {
+    const was = newProject();
+    const [start] = starts('builtin:hairline');
+    await start!.prepare(was);
+    const accuracy = elementClipsOf(start!.make(was)!.project.timeline).filter(
+      ({ type }) => type === 'accuracy',
+    );
+    expect(accuracy.map(({ styleId, options }) => [styleId, options.label])).toEqual([
+      ['builtin:accuracy.hairline', false],
+    ]);
+  });
+
   it('blurs the play under a results card, wherever that has no background of its own', async () => {
     const results = (project: StudioProject) =>
       cardClipsOf(project.timeline).find((card) => card.scene === 'results')!;
