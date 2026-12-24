@@ -59,6 +59,8 @@ interface Asked {
   read: WebsiteRead<unknown> | null;
   pending: Promise<void> | null;
   triedAt: number;
+  /** Looked up again at its next need; `read` is known until then. */
+  stale?: boolean;
 }
 
 type Listener = (channel: ReadChannel) => void;
@@ -111,6 +113,7 @@ export class PlayWebsite {
   private until: number | null = null;
   private barred: Promise<MissingReason | null> | null = null;
   private source: () => KeptWebsite | undefined = () => undefined;
+  private terms: ReadTerms = { allowExpired: true };
 
   constructor(bridge: Pick<OrdBridge, 'invoke'>, now: () => number = () => performance.now()) {
     this.bridge = bridge;
@@ -120,6 +123,11 @@ export class PlayWebsite {
   /** What the project keeps comes before the website, which is not asked for any of it. */
   keeping(source: () => KeptWebsite | undefined): void {
     this.source = source;
+  }
+
+  /** Every question is asked of the website itself from now on, not answered by what is cached. */
+  refreshing(): void {
+    this.terms = { refresh: true };
   }
 
   /** The project's kept data; undefined where it follows the website. */
@@ -149,7 +157,7 @@ export class PlayWebsite {
   isSettled<C extends ReadChannel>(channel: C, question: Question<C>): boolean {
     if (this.fromKept(channel, question) !== null) return true;
     const asked = this.questions.get(keyOf(channel, question));
-    if (asked === undefined || asked.read === null) return false;
+    if (asked === undefined || asked.read === null || asked.stale === true) return false;
     if (!hasReason(asked.read)) return true;
     return asked.pending === null && this.now() - asked.triedAt < RETRY_AFTER_MS;
   }
@@ -175,6 +183,7 @@ export class PlayWebsite {
         .catch((): WebsiteRead<never> => ({ state: 'missing', reason: 'other' }))
         .then((told) => {
           asked.pending = null;
+          asked.stale = false;
           asked.triedAt = this.now();
           this.tell(channel, asked, told);
         });
@@ -193,6 +202,14 @@ export class PlayWebsite {
 
   forgetTries(): void {
     for (const asked of this.questions.values()) asked.triedAt = Number.NEGATIVE_INFINITY;
+  }
+
+  /**
+   * Every answer is looked up again at its next need, where the cache may have a newer one; for a
+   * project that follows the website again.
+   */
+  lookAgain(): void {
+    for (const asked of this.questions.values()) asked.stale = true;
   }
 
   onAnswer(listener: Listener): void {
@@ -245,7 +262,7 @@ export class PlayWebsite {
     if (barred !== null) return { state: 'missing', reason: barred };
     const { leftMs } = this;
     const terms: ReadTerms = {
-      allowExpired: true,
+      ...this.terms,
       ...(leftMs === undefined ? {} : { withinMs: leftMs }),
     };
     const request = { ...question, ...terms } as IpcRequest<C>;

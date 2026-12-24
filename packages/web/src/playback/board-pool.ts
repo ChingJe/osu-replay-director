@@ -51,6 +51,7 @@ import type {
   PlayIdentity,
   RulesClient,
 } from '@ord/core';
+import type { BoardQuestion } from './kept-collect.ts';
 import { libraryReplaysGeneration } from './library-replays.ts';
 import type { Ask } from './online-play.ts';
 import { isLost, valueIn } from './play-website.ts';
@@ -233,6 +234,16 @@ export class BoardPool {
     });
   }
 
+  /** A pool of the same play on `beatmap`, which asks `website` and knows nothing yet. */
+  anew(beatmap: OsuBeatmap | null, website: PlayWebsite): BoardPool {
+    return new BoardPool(beatmap, this.replayMods, this.client, website);
+  }
+
+  /** What the board `query` names asks of the website. */
+  questionsOf(query: Readonly<BoardQuery>): BoardQuestion[] {
+    return this.requestsOf(query).map((mods) => this.question(mods));
+  }
+
   /** The boards as the sources use them: asked with a query, answered with the board it names. */
   readonly lookup: BoardLookup = (query) => this.boardFor(query);
 
@@ -310,7 +321,7 @@ export class BoardPool {
     return this.website?.isSettled('osuApi.leaderboard', this.question(mods)) ?? true;
   }
 
-  private question(mods: readonly string[]): { beatmapId: number; mods: string[]; limit: number } {
+  private question(mods: readonly string[]): BoardQuestion {
     return { beatmapId: this.beatmap?.beatmapId ?? 0, mods: [...mods], limit: LEADERBOARD_SIZE };
   }
 

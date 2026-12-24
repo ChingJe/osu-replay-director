@@ -3,22 +3,13 @@
  * up to date with the boards the project asks for; an export draws from what its job kept of it.
  */
 
-import {
-  boardQueryKey,
-  boardRows,
-  clockRate,
-  NO_CARD_PLACES,
-  isMd5Hex,
-  sameData,
-  widgetFrameAt,
-} from '@ord/core';
+import { boardQueryKey, boardRows, NO_CARD_PLACES, sameData, widgetFrameAt } from '@ord/core';
 import type {
   AvatarRef,
   BoardQuery,
   BoardRowEntry,
   CardPlaceJudge,
   ExportBoard,
-  GameEvent,
   KeptWebsite,
   LeaderboardOrder,
   LeaderboardSource,
@@ -30,29 +21,25 @@ import type {
   RuleSet,
   WidgetSources,
 } from '@ord/core';
-import { call } from '../ipc.ts';
 import { apiCacheGeneration } from './api-cache.ts';
 import { askingKept } from './kept-website.ts';
-import { watchLibraryReplays } from './library-replays.ts';
 import {
   askOnlineParts,
-  askThrough,
   loadAvatars,
   loadTopPlays,
   notingLost,
   onlineReads,
 } from './online-play.ts';
 import type { Ask, OnlineParts, OnlinePlay, OnlineReads } from './online-play.ts';
-import { BoardPool } from './board-pool.ts';
+import type { BoardPool } from './board-pool.ts';
 import type { LocalReplays } from './board-pool.ts';
-import { PlayWebsite, isWanting, valueIn } from './play-website.ts';
+import { type PlayWebsite, isWanting, valueIn } from './play-website.ts';
 import type { WebsiteRead } from './play-website.ts';
 import { everyBoard } from './project-boards.ts';
 import type { ProjectBoards } from './project-boards.ts';
-import { skinNames } from '../library/skin-name.ts';
 import type { HudState } from '../render/types.ts';
 import type { PlayData, PlayTarget } from './load.ts';
-import { loadPlayValues, rankedPlay, widgetSources, withWebsite } from './widget-load.ts';
+import { rankedPlay, withWebsite } from './widget-load.ts';
 import type { PlayValues, WidgetPlayInput } from './widget-load.ts';
 
 /** The boards `queries` name as one text, whatever their order. */
@@ -479,6 +466,35 @@ export class WidgetFeed {
     if (this.reads === null) return false;
     const { boards, ...parts } = this.reads;
     return [...Object.values(parts), ...boards].some(isWanting);
+  }
+
+  /**
+   * What the website is asked about: the play, and the boards now in view, of `pool`. Null while
+   * nothing is asked.
+   */
+  get questions(): {
+    play: OnlinePlay;
+    pool: BoardPool;
+    queries: readonly Readonly<BoardQuery>[];
+  } | null {
+    if (this.play === null) return null;
+    const { asked, pool } = this.play;
+    return { play: asked, pool, queries: this.pictured };
+  }
+
+  /** The project keeps or gives up website data: the play is drawn from what answers it now. */
+  async keptChanged(): Promise<void> {
+    await this.settled;
+    await this.showNewer(async (website, { asked, pool }) => {
+      if (website.kept === undefined) website.lookAgain();
+      website.keptChanged();
+      await Promise.all([
+        askOnlineParts(website, asked),
+        pool.ensure(this.pictured),
+        this.givenTopPlays === undefined ? null : this.topPlays(),
+      ]);
+    });
+    this.tellReads();
   }
 
   /**
