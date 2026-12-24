@@ -70,9 +70,11 @@ export { UPDATE_CHECK_SETTING } from './api-updates.ts';
 export {
   API_REFRESH_CHOICES_MS,
   API_REFRESH_SETTING,
+  isAnswerCurrent,
   DEFAULT_API_REFRESH_MS,
   parseApiRefreshMs,
 } from './api-refresh.ts';
+export type { ApiAnswerKind } from './api-refresh.ts';
 export {
   DEFAULT_EXPORT_NOTICES,
   EXPORT_NOTICES_SETTING,
