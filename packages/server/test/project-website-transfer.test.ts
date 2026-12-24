@@ -554,6 +554,28 @@ describe('the website data in an exported project', () => {
     ]);
   });
 
+  it('is left out and said so when it cannot be read, in one export and in several', async () => {
+    const damaged = { ...KEPT, boards: 'gone' };
+    const { computer, id } = await keeping(damaged);
+    const notices = [
+      'The website data the project keeps could not be read, so it is not in the file.',
+    ];
+    for (const website of [true, false]) {
+      const alone = await computer.projects.exportFile(id, pack(website), out('alone'));
+      expect(alone.notices).toEqual(notices);
+      const folder = path.join(root, `several-${String(website)}`);
+      await mkdir(folder);
+      const among = await computer.projects.exportInto(id, pack(website), folder, 'Among');
+      expect(among.notices).toEqual(notices);
+      for (const file of [out('alone'), path.join(folder, among.fileName)]) {
+        const entries = await unpacked(file);
+        const everything = Buffer.concat([...entries.values()]);
+        expect(everything.includes('Invented Rival')).toBe(false);
+        expect((await projectJson(file)).project).toEqual(OWN);
+      }
+    }
+  });
+
   it('says a picture could not be read, and takes the others', async () => {
     const { computer, id } = await keeping();
     await writeFile(path.join(picturesOf('a'), `${BADGE_SHA}.png`), 'cut short');

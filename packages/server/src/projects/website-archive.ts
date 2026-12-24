@@ -27,6 +27,13 @@ export function websiteDataOf(project: unknown): KeptWebsite | null {
   return website === undefined ? null : readKeptWebsite(website);
 }
 
+/** Whether `project` keeps website data that cannot be read. */
+export function hasUnreadableWebsiteData(project: unknown): boolean {
+  if (typeof project !== 'object' || project === null) return false;
+  const { website } = project as Record<string, unknown>;
+  return website !== undefined && readKeptWebsite(website) === null;
+}
+
 /** The hashes of the pictures `kept` names, each once. */
 function pictureHashes(kept: KeptWebsite): Set<string> {
   return new Set([...kept.avatars, ...kept.pictures].map((picture) => picture.sha256));

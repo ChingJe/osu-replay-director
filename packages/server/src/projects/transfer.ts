@@ -59,6 +59,7 @@ import { readProjectArchive, writeProjectArchive } from './archive.ts';
 import { checkedId } from './checks.ts';
 import { usesOf } from './uses.ts';
 import {
+  hasUnreadableWebsiteData,
   keptPictureFiles,
   namedPictures,
   picturesSize,
@@ -187,7 +188,7 @@ export class ProjectTransfer {
   /**
    * The stored project `id` without its website data, its play, the asset files it names that
    * the library has, and that data (`website`, with the project that keeps it) when it can be
-   * read.
+   * read; `notices` says so when it cannot.
    */
   async #forExport(id: string) {
     const { store, assets } = this.#options;
@@ -211,7 +212,10 @@ export class ProjectTransfer {
     const present = (await assets.list()).filter((asset) => named.has(asset.sha256));
     const kept = websiteDataOf(stored.project);
     const website = kept === null ? null : { kept, project: stored.project };
-    return { play, stored: shared, present, website };
+    const notices = hasUnreadableWebsiteData(stored.project)
+      ? ['The website data the project keeps could not be read, so it is not in the file.']
+      : [];
+    return { play, stored: shared, present, website, notices };
   }
 
   /**
@@ -284,8 +288,7 @@ export class ProjectTransfer {
    */
   async exportFile(id: string, pack: ProjectPack, file: string): Promise<ProjectExportResult> {
     const { assets } = this.#options;
-    const { play, stored, present, website } = await this.#forExport(id);
-    const notices: string[] = [];
+    const { play, stored, present, website, notices } = await this.#forExport(id);
     const chosen = new Set(pack.assets);
     const known = new Set(present.map((asset) => asset.sha256));
     for (const sha256 of chosen) {
