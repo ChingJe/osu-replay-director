@@ -33,7 +33,8 @@ export function keepingInvalid(root: HTMLElement, selection: string, draw: () =>
     // A field turned off cannot be typed in, which is what takes a mark off.
     if (field === undefined || field.disabled || field.value !== old.value) continue;
     // An empty field shows what it follows as its placeholder.
-    if (field.getAttribute('placeholder') !== old.getAttribute('placeholder')) continue;
+    const followsAnother = field.getAttribute('placeholder') !== old.getAttribute('placeholder');
+    if (field.value === '' && followsAnother) continue;
     field.setAttribute('aria-invalid', 'true');
   }
 }

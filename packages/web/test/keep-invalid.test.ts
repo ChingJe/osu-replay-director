@@ -170,6 +170,16 @@ describe('a field whose entry was refused', () => {
     expect(marked()).toBe(false);
   });
 
+  it('is still marked with a number of its own when what it would follow is another', () => {
+    typed = '7';
+    const { inspector, field, enter, marked } = shownInspector();
+    enter('abc');
+    hint = '34';
+    inspector.redraw();
+    expect(field().value).toBe('7');
+    expect(marked()).toBe(true);
+  });
+
   it('is not marked once it is turned off', () => {
     const { inspector, enter, marked } = shownInspector();
     enter('abc');
