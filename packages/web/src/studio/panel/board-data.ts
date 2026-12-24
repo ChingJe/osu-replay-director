@@ -164,7 +164,7 @@ function stackRow(
 function labelOf(label: string, mixed: boolean): HTMLElement {
   return el('span', { class: 'studio-row__label' }, [
     label,
-    ...(mixed ? [el('span', { class: 'studio-row__mixed', text: 'Mixed' })] : []),
+    ...(mixed ? [' ', el('span', { class: 'studio-row__mixed', text: 'Mixed' })] : []),
   ]);
 }
 

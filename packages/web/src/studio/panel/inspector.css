@@ -102,6 +102,10 @@
   overflow-wrap: break-word;
   color: var(--color-text-2);
 }
+.studio-row__mixed {
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+}
 /* A label that has help (shown on hover) is underlined with dots, as the hint that it has. */
 .studio-row__label--help {
   text-decoration: underline dotted var(--color-text-3);
