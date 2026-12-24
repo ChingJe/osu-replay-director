@@ -5,7 +5,7 @@
  * used and an edit reaches only it; with both selected, an edit of the section is written to both.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { SAMPLE_SCENE_DATA, builtinSceneLooks } from '@ord/core';
+import { WEBSITE_SCORES, SAMPLE_SCENE_DATA, builtinSceneLooks } from '@ord/core';
 import type { SceneData } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { SceneClip } from '@ord/core/edit';
@@ -66,7 +66,7 @@ function section(state: StudioState, ids: string[], data: SceneData = ONLINE): F
     new ModsDraft(),
     data,
     () => null,
-    'website',
+    WEBSITE_SCORES,
   ) as unknown as FakeElement[];
 }
 
@@ -160,7 +160,7 @@ describe('the Data section of a results card that draws no place', () => {
       new ModsDraft(),
       null,
       () => null,
-      'website',
+      WEBSITE_SCORES,
     ) as unknown as FakeElement[];
     expect(controls(rows).every((control) => !control.disabled)).toBe(true);
   });

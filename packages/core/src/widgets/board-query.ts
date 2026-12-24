@@ -25,12 +25,18 @@ import {
 import type { LeaderboardSize } from './leaderboard-size.ts';
 import type { LeaderboardOrder } from './widget-data.ts';
 
+/**
+ * The website's scores, chosen. Not `website`: 0.3.0 stored that on every leaderboard, chosen or
+ * not (see `stored-looks/added-options.ts`).
+ */
+export const WEBSITE_SCORES = 'osuWebsite';
+
 /** Where a leaderboard takes its scores from: the website's, the library's replays, or both. */
-export const SCORES_FROM = ['website', 'local', 'both'] as const;
+export const SCORES_FROM = [WEBSITE_SCORES, 'local', 'both'] as const;
 export type ScoresFrom = (typeof SCORES_FROM)[number];
 
 /** Where every board that is not a leaderboard's takes its scores from. */
-export const DEFAULT_SCORES_FROM: ScoresFrom = 'website';
+export const DEFAULT_SCORES_FROM: ScoresFrom = WEBSITE_SCORES;
 
 /** What stands in for the source of a leaderboard nobody chose one for. */
 export type UnsetScoresFrom = Exclude<ScoresFrom, 'both'>;
@@ -112,7 +118,7 @@ export function usesWebsite(query: Readonly<Pick<SourcedQuery, 'scoresFrom'>>): 
 
 /** Whether `query` lists the library's replays (they are read from the library). */
 export function usesLocal(query: Readonly<Pick<SourcedQuery, 'scoresFrom'>>): boolean {
-  return scoresFromOf(query) !== 'website';
+  return scoresFromOf(query) !== WEBSITE_SCORES;
 }
 
 /** The source the option values `options` of a leaderboard hold; null: nobody chose one. */

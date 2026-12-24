@@ -182,7 +182,7 @@ describe('a leaderboard that chose no source', () => {
   it('lists the website’s in a project that keeps its data, without credentials', async () => {
     const kept = { version: 1, boards: [] } as unknown as KeptWebsite;
     const { website, pool } = await playOn('notConfigured', kept);
-    expect(website.unsetScoresFrom).toBe('website');
+    expect(website.unsetScoresFrom).toBe('osuWebsite');
     expect(pool.isAsked(board())).toBe(false);
     expect(pool.requestsOf(board())).toEqual([[]]);
   });
@@ -213,7 +213,7 @@ describe('a leaderboard that chose no source', () => {
     website.setState('connected');
     answer();
     await learnt;
-    expect(website.unsetScoresFrom).toBe('website');
+    expect(website.unsetScoresFrom).toBe('osuWebsite');
   });
 
   it('waits for the difficulty of a website that is only now asked', async () => {
@@ -235,7 +235,7 @@ describe('a leaderboard that chose no source', () => {
 describe('a leaderboard of the website that has none', () => {
   it('draws the play alone, without a rank, and ranks it once a row is added', async () => {
     const { pool } = await playOn('notConfigured');
-    const chosen = { scoresFrom: 'website' };
+    const chosen = { scoresFrom: 'osuWebsite' };
     await pool.ensure([board(chosen)]);
     expect(drawn(pool, board(chosen))).toEqual(['- This player']);
     expect(drawn(pool, board(chosen, ONE_ROW))).toEqual(['1 Added player', '2 This player']);
@@ -268,7 +268,7 @@ const boardsOf = (state: StudioState): ElementClip[] =>
 const clipOf = (state: StudioState, id: string): ElementClip =>
   boardsOf(state).find((clip) => clip.id === id)!;
 
-const dataOf = (state: StudioState, ids: string[], unset: 'website' | 'local'): FakeElement[] =>
+const dataOf = (state: StudioState, ids: string[], unset: 'osuWebsite' | 'local'): FakeElement[] =>
   clipBoardDataRows(
     state,
     ids.map((id) => clipOf(state, id)),
@@ -283,7 +283,7 @@ const sourceButton = (rows: FakeElement[], value: string): FakeElement =>
     .flatMap((row) => allOf(row, '[data-segmented="leaderboard-scores-from"] button'))
     .find((button) => button.dataset.value === value)!;
 const shownSource = (rows: FakeElement[]): string | undefined =>
-  ['website', 'local', 'both'].find(
+  ['osuWebsite', 'local', 'both'].find(
     (value) => sourceButton(rows, value).getAttribute('aria-checked') === 'true',
   );
 const resetOf = (rows: FakeElement[]): FakeElement =>
@@ -294,19 +294,19 @@ describe('the Data of a leaderboard', () => {
     const { state, a } = twoBoards();
     expect(clipOf(state, a).options).not.toHaveProperty('scoresFrom');
     expect(shownSource(dataOf(state, [a], 'local'))).toBe('local');
-    expect(shownSource(dataOf(state, [a], 'website'))).toBe('website');
+    expect(shownSource(dataOf(state, [a], 'osuWebsite'))).toBe('osuWebsite');
     expect(boardBadgeText(clipOf(state, a), [], undefined, 'local')).toContain('Local');
-    expect(boardBadgeText(clipOf(state, a), [], undefined, 'website')).toContain('Global');
+    expect(boardBadgeText(clipOf(state, a), [], undefined, 'osuWebsite')).toContain('Global');
     expect(resetOf(dataOf(state, [a], 'local')).style.visibility).toBe('hidden');
   });
 
   it('stores Website when it is chosen, also where it is the one used', () => {
-    for (const unset of ['local', 'website'] as const) {
+    for (const unset of ['local', 'osuWebsite'] as const) {
       const { state, a, b } = twoBoards();
       const before = JSON.stringify(clipOf(state, b));
-      sourceButton(dataOf(state, [a], unset), 'website').click();
-      expect(clipOf(state, a).options.scoresFrom).toBe('website');
-      expect(shownSource(dataOf(state, [a], 'local'))).toBe('website');
+      sourceButton(dataOf(state, [a], unset), 'osuWebsite').click();
+      expect(clipOf(state, a).options.scoresFrom).toBe('osuWebsite');
+      expect(shownSource(dataOf(state, [a], 'local'))).toBe('osuWebsite');
       // The other leaderboard still follows the credentials.
       expect(JSON.stringify(clipOf(state, b))).toBe(before);
       expect(shownSource(dataOf(state, [b], 'local'))).toBe('local');
@@ -338,15 +338,17 @@ describe('the Data of a leaderboard', () => {
       first.edit({ op: 'addElement', type: 'leaderboard', at: 5000 });
     }
     const [clip] = boardsOf(first);
-    const option = { key: 'scoresFrom', value: 'website' };
+    const option = { key: 'scoresFrom', value: 'osuWebsite' };
     expect(first.edit({ op: 'setLook', clips: [clip!.id], option }).ok).toBe(true);
-    expect(clipOf(first, clip!.id).options.scoresFrom).toBe('website');
-    expect(JSON.parse(JSON.stringify(clipOf(first, clip!.id))).options.scoresFrom).toBe('website');
+    expect(clipOf(first, clip!.id).options.scoresFrom).toBe('osuWebsite');
+    expect(JSON.parse(JSON.stringify(clipOf(first, clip!.id))).options.scoresFrom).toBe(
+      'osuWebsite',
+    );
   });
 });
 
 describe('an export job', () => {
-  it.each(['website', 'local'] as const)('carries the source used, %s', (unset) => {
+  it.each(['osuWebsite', 'local'] as const)('carries the source used, %s', (unset) => {
     const { state, a, b } = twoBoards();
     const option = { key: 'scoresFrom', value: 'both' };
     expect(state.edit({ op: 'setLook', clips: [b], option }).ok).toBe(true);
@@ -372,7 +374,7 @@ describe('an export job', () => {
 
   it('draws the rows the preview does', async () => {
     const { pool } = await playOn('notConfigured');
-    for (const options of [{}, { scoresFrom: 'website' }, { scoresFrom: 'both' }]) {
+    for (const options of [{}, { scoresFrom: 'osuWebsite' }, { scoresFrom: 'both' }]) {
       await pool.ensure([board(options)]);
       const used = board({ scoresFrom: 'local', ...options });
       const exported = new BoardPool(null, [], 'lazer');

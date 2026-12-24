@@ -3,7 +3,7 @@
  * them: each store reads its sample as it is (a project of format 2 is not upgraded, a layout
  * preset is not rewritten in another format and keeps no backup), and saving what it read writes
  * the same bytes (a layout preset's beatmap card, which the sample stores without `Show mods`, is
- * written with it off). The samples are never made again after the release that first writes format 2
+ * written with it off, and its leaderboard without the source nobody chose). The samples are never made again after the release that first writes format 2
  * (see the README next to them).
  */
 import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
@@ -99,11 +99,24 @@ describe('the format 2 sample layout preset in the layout preset store', () => {
     await store.save(LAYOUT_PRESET_ID, read.layoutPreset);
     const written = JSON.parse(
       await readFile(path.join(folder, `${LAYOUT_PRESET_ID}.json`), 'utf-8'),
-    ) as { parts: { scenes: { beatmapCard: { options: Record<string, unknown> }[] } } };
+    ) as {
+      parts: {
+        scenes: { beatmapCard: { options: Record<string, unknown> }[] };
+        tracks: { video: { clips?: { type?: string; options: Record<string, unknown> }[] }[] };
+      };
+    };
     // The sample was written before the option existed: its beatmap card is read without chips.
     for (const look of written.parts.scenes.beatmapCard) {
       expect(look.options.showMods).toBe(false);
       delete look.options.showMods;
+    }
+    // The source its leaderboard has, chosen or not, is read as nobody's choice.
+    for (const { clips = [] } of written.parts.tracks.video) {
+      for (const { type, options } of clips) {
+        if (type !== 'leaderboard') continue;
+        expect(options).not.toHaveProperty('scoresFrom');
+        options.scoresFrom = 'website';
+      }
     }
     expect(written).toEqual(JSON.parse(await readFile(fixture('layout-preset.json'), 'utf-8')));
   });

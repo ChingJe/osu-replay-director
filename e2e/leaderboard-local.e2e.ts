@@ -162,7 +162,7 @@ async function playbackNames(): Promise<string[]> {
 }
 
 /** Chooses `from` in the Scores from row of the selected clip and waits for it to be saved. */
-async function chooseScoresFrom(from: 'website' | 'local' | 'both'): Promise<void> {
+async function chooseScoresFrom(from: 'osuWebsite' | 'local' | 'both'): Promise<void> {
   await page.click(
     `${INSPECTOR} [data-segmented="leaderboard-scores-from"] [data-value="${from}"]`,
   );
@@ -323,7 +323,7 @@ afterAll(async () => {
 describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
   it('starts with the website while the osu! API is set up, with nothing chosen', async () => {
     expect(await optionsOf(first)).not.toHaveProperty('scoresFrom');
-    expect(await shownSource()).toBe('website');
+    expect(await shownSource()).toBe('osuWebsite');
     await untilValue(listedNames, (names) => names.length === WEBSITE.length);
     expect(await listedNames()).toEqual(WEBSITE);
     expect(await page.textContent(`${INSPECTOR} [data-studio="leaderboard-requests"] b`)).toBe(
@@ -396,10 +396,10 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
       (options) => options.scoresFrom === undefined,
     );
     await untilValue(listedNames, (names) => names.length === WEBSITE.length);
-    expect(await shownSource()).toBe('website');
+    expect(await shownSource()).toBe('osuWebsite');
     const job = await playerJob(page);
     const clip = elementClipsOf(job.timeline).find((entry) => entry.id === first)!;
-    expect(clip.options.scoresFrom).toBe('website');
+    expect(clip.options.scoresFrom).toBe('osuWebsite');
     await chooseScoresFrom('both');
     await untilValue(listedNames, (names) => names.length === WEBSITE.length + LOCAL.length);
   });
@@ -427,7 +427,7 @@ describeWithFfmpeg('where a leaderboard clip takes its scores from', () => {
     const withLocal = await runExport(page, quickJob(only, out, 'local', range));
     expect(withLocal.error).toBeNull();
     const plain = structuredClone(job) as ExportJob;
-    optionsIn(plain).scoresFrom = 'website';
+    optionsIn(plain).scoresFrom = 'osuWebsite';
     delete plain.local;
     const website = await runExport(page, quickJob(plain, out, 'website', range));
     expect(website.error).toBeNull();

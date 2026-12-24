@@ -11,6 +11,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 
 import {
   BOARD_SCORES_FROM_KEY,
+  WEBSITE_SCORES,
   chosenScoresFrom,
   sourcedQuery,
   usesLocal,
@@ -80,7 +81,7 @@ export function jobBoardQueries(
   drawsPlace?: CardPlaceJudge,
 ): Readonly<SourcedQuery>[] {
   return timelineBoardQueries(timeline, styles, drawsPlace).map((query) =>
-    sourcedQuery(query, 'website'),
+    sourcedQuery(query, WEBSITE_SCORES),
   );
 }
 

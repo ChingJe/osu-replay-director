@@ -18,6 +18,8 @@
 import { acceptsValue } from '../styles/option-schema.ts';
 import type { OptionValue } from '../styles/option-schema.ts';
 import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
+import { keptKeyOf } from '../styles/kept-options.ts';
+import { BOARD_SCORES_FROM_KEY, WEBSITE_SCORES } from '../widgets/board-query.ts';
 import { OTHER_ROWS_KEY } from '../widgets/leaderboard-other-rows.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
@@ -34,6 +36,23 @@ const OTHER_ROWS_UNDIMMED = 100;
 
 /** The key of the option the Arc leaderboard had for the way it dimmed the other rows. */
 const OTHER_ROWS_LOOK_KEY = 'otherRowsLook';
+
+/** The keys of a leaderboard's source, its own and the one kept for another version of its style. */
+const SOURCE_KEYS = [BOARD_SCORES_FROM_KEY, keptKeyOf(BOARD_SCORES_FROM_KEY)!];
+/** What 0.3.0 stored on every leaderboard of the website, chosen or not: read as nobody's choice. */
+const UNCHOSEN_WEBSITE = 'website';
+
+/** The stored `options` of a leaderboard without the source nobody chose; the very value when it has none. */
+export function withoutUnchosenSource<T>(
+  options: Readonly<Record<string, T>>,
+): Readonly<Record<string, T>> {
+  if (!SOURCE_KEYS.some((key) => options[key] === UNCHOSEN_WEBSITE)) return options;
+  return Object.fromEntries(
+    Object.entries(options).filter(
+      ([key, value]) => value !== UNCHOSEN_WEBSITE || !SOURCE_KEYS.includes(key),
+    ),
+  );
+}
 
 /** The value a look of `style` had for each option that did not exist when it was stored. */
 export function addedValues(
@@ -60,7 +79,8 @@ export function addedValues(
  * is.
  */
 export function addedOptionsStep(styles: StyleRegistry): LookStep {
-  return ({ styleId, options }) => {
+  return ({ type, styleId, options: stored }) => {
+    const options = type === 'leaderboard' ? withoutUnchosenSource(stored) : stored;
     const style = styles.get(styleId);
     if (style === undefined) return options;
     let next: Record<string, unknown> | null = null;
@@ -94,6 +114,20 @@ function replaced<T extends Record<string, unknown>>(holder: T, key: string, val
  */
 export function tracksWithAddedOptions(video: unknown, styles: StyleRegistry): unknown {
   return stepTracks(video, addedOptionsStep(styles));
+}
+
+/**
+ * The same for the tracks of an export job, which names the source of every leaderboard: one of
+ * 0.3.0 or before lists the website's scores where it says so and where it says nothing.
+ */
+export function jobTracksWithAddedOptions(video: unknown, styles: StyleRegistry): unknown {
+  const named = stepTracks(video, ({ type, options }) => {
+    const from = options[BOARD_SCORES_FROM_KEY];
+    return type === 'leaderboard' && (from === undefined || from === UNCHOSEN_WEBSITE)
+      ? { ...options, [BOARD_SCORES_FROM_KEY]: WEBSITE_SCORES }
+      : options;
+  });
+  return tracksWithAddedOptions(named, styles);
 }
 
 /**

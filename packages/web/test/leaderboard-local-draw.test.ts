@@ -194,7 +194,7 @@ describe('the rows a leaderboard element reads from the library', () => {
       options: stored,
     });
     const old = boardQueryOf(BUILTIN_STYLES, owner(options));
-    const chosen = boardQueryOf(BUILTIN_STYLES, owner({ ...options, scoresFrom: 'website' }));
+    const chosen = boardQueryOf(BUILTIN_STYLES, owner({ ...options, scoresFrom: 'osuWebsite' }));
     expect(read(state, old)).toEqual(read(state, chosen));
     expect(read(state, old).rows).toEqual(['Bravo:1', 'Alpha:2', 'Player:3', 'Charlie:4']);
   });

@@ -11,6 +11,7 @@
  */
 
 import {
+  WEBSITE_SCORES,
   BOARD_DATA_KEYS,
   BOARD_SCORES_FROM_KEY,
   COMBINATION_MODS,
@@ -80,7 +81,7 @@ const MANY_REQUESTS = 12;
 /** What each choice of Scores from lists, for the tooltips. */
 const SCORES_FROM_CHOICES: readonly { value: ScoresFrom; label: string; tip: string }[] = [
   {
-    value: 'website',
+    value: WEBSITE_SCORES,
     label: 'Website',
     tip: 'The difficulty’s leaderboard on the osu! website.',
   },

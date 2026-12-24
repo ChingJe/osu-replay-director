@@ -200,12 +200,12 @@ describe('which clips read a board, and how many requests the boards take', () =
       {
         type: 'leaderboard' as const,
         styleId: 'builtin:leaderboard.arc',
-        options: { order: 'pp', boardSize: '100', scoresFrom: 'website' },
+        options: { order: 'pp', boardSize: '100', scoresFrom: 'osuWebsite' },
       },
       {
         type: 'leaderboard' as const,
         styleId: 'builtin:leaderboard.block',
-        options: { order: 'score', boardSize: '50', scoresFrom: 'website' },
+        options: { order: 'score', boardSize: '50', scoresFrom: 'osuWebsite' },
       },
       { type: 'results' as const, styleId: 'builtin:results.arc', options: {} },
     ];
@@ -291,10 +291,10 @@ describe('where a leaderboard takes its scores from', () => {
 
   it.each(LEADERBOARDS)('is an option of the %s leaderboard: the website by default', (id) => {
     const spec = BUILTIN_STYLES.get(id)!.options.find((option) => option.key === key);
-    expect(spec).toMatchObject({ kind: 'enum', label: 'Scores from', default: 'website' });
+    expect(spec).toMatchObject({ kind: 'enum', label: 'Scores from', default: 'osuWebsite' });
     expect(
       (spec as unknown as { choices: { value: string }[] }).choices.map((c) => c.value),
-    ).toEqual(['website', 'local', 'both']);
+    ).toEqual(['osuWebsite', 'local', 'both']);
   });
 
   it('is no option of the other owners of a board: only a leaderboard lists replays', () => {
@@ -318,16 +318,16 @@ describe('where a leaderboard takes its scores from', () => {
   it('is what the clip stored; for anything else, what stands in for a choice nobody made', () => {
     const from = (options: Record<string, unknown>, unset: UnsetScoresFrom) =>
       scoresFromOf(sourcedQuery(boardQueryOf(BUILTIN_STYLES, owner(options)), unset));
-    for (const unset of ['website', 'local'] as const) {
+    for (const unset of ['osuWebsite', 'local'] as const) {
       expect(from({}, unset)).toBe(unset);
-      expect(from({ [key]: 'website' }, unset)).toBe('website');
+      expect(from({ [key]: 'osuWebsite' }, unset)).toBe('osuWebsite');
       expect(from({ [key]: 'local' }, unset)).toBe('local');
       expect(from({ [key]: 'both' }, unset)).toBe('both');
       expect(from({ [key]: 'elsewhere' }, unset)).toBe(unset);
     }
     expect(usesWebsite({ scoresFrom: 'local' })).toBe(false);
     expect(usesWebsite({ scoresFrom: 'both' })).toBe(true);
-    expect(usesLocal({ scoresFrom: 'website' })).toBe(false);
+    expect(usesLocal({ scoresFrom: 'osuWebsite' })).toBe(false);
     expect(usesLocal({})).toBe(false);
     expect(usesLocal({ scoresFrom: 'both' })).toBe(true);
   });
@@ -336,28 +336,28 @@ describe('where a leaderboard takes its scores from', () => {
     const { options } = BUILTIN_STYLES.get('builtin:leaderboard.classic')!;
     expect(defaultOptions(options)).not.toHaveProperty(key);
     expect(resolveOptions(options, {}).values).not.toHaveProperty(key);
-    expect(resolveOptions(options, { [key]: 'website' }).values[key]).toBe('website');
+    expect(resolveOptions(options, { [key]: 'osuWebsite' }).values[key]).toBe('osuWebsite');
     // Another version of the style takes over a choice, and does not make one.
     expect(carryOptions(defaultOptions(options), options, options)).not.toHaveProperty(key);
-    const chosen = { ...defaultOptions(options), [key]: 'website' };
+    const chosen = { ...defaultOptions(options), [key]: 'osuWebsite' };
     expect(carryOptions(chosen, options, options)).toMatchObject(chosen);
   });
 
   it('leaves a clip of the website exactly the query and the key every clip had before there was a choice', () => {
-    const options = { order: 'score', boardSize: '50', [key]: 'website' };
+    const options = { order: 'score', boardSize: '50', [key]: 'osuWebsite' };
     const query = boardQueryOf(BUILTIN_STYLES, owner(options));
     expect(query).not.toHaveProperty('scoresFrom');
     expect(boardQueryKey(query)).toBe(
       JSON.stringify(['score', 50, { mode: 'global', combos: [], hd: true, sd: true, pf: true }]),
     );
-    const unset = sourcedQuery(boardQueryOf(BUILTIN_STYLES, owner({})), 'website');
-    const stored = boardQueryOf(BUILTIN_STYLES, owner({ [key]: 'website' }));
+    const unset = sourcedQuery(boardQueryOf(BUILTIN_STYLES, owner({})), 'osuWebsite');
+    const stored = boardQueryOf(BUILTIN_STYLES, owner({ [key]: 'osuWebsite' }));
     expect(boardQueryKey(stored)).toBe(boardQueryKey(unset));
   });
 
   it('is a board of its own: another source is another board, to load and to keep', () => {
     const queries = boardQueriesOf(BUILTIN_STYLES, [
-      owner({ [key]: 'website' }),
+      owner({ [key]: 'osuWebsite' }),
       owner({ [key]: 'local' }),
       owner({ [key]: 'both' }),
       owner({ [key]: 'both' }),

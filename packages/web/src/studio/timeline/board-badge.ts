@@ -5,7 +5,14 @@
  * can be told apart on the time line.
  */
 
-import { boardQueryOf, modsFilterLabel, readsBoard, scoresFromOf, sourcedQuery } from '@ord/core';
+import {
+  WEBSITE_SCORES,
+  boardQueryOf,
+  modsFilterLabel,
+  readsBoard,
+  scoresFromOf,
+  sourcedQuery,
+} from '@ord/core';
 import type { BoardOwner, CardPlaceJudge, UnsetScoresFrom } from '@ord/core';
 import type { AudioClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -19,7 +26,7 @@ export function boardBadgeText(
   clip: Readonly<VideoClip | AudioClip>,
   replayMods: readonly string[] = [],
   drawsPlace?: CardPlaceJudge,
-  unset: UnsetScoresFrom = 'website',
+  unset: UnsetScoresFrom = WEBSITE_SCORES,
 ): string | null {
   if (clip.kind !== 'element' && clip.kind !== 'scene') return null;
   if (clip.kind === 'scene' && drawsPlace?.(clip) === false) return null;
@@ -42,7 +49,7 @@ export function boardBadgeText(
   // The website's scores are the default and need no mark; a board of the library's replays says
   // so.
   const shown =
-    from === 'website'
+    from === WEBSITE_SCORES
       ? scores
       : from === 'local'
         ? scores === 'Global'

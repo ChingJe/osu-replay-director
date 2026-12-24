@@ -5,7 +5,12 @@
  */
 import { DEFAULT_PLAYFIELD_SEED } from '@ord/core/edit';
 import { CLASSIC_THEME, builtinSceneChoices } from '@ord/core';
-import { BUILTIN_STYLES, defaultOptions, withScoresFrom } from '../packages/core/src/index.ts';
+import {
+  BUILTIN_STYLES,
+  defaultOptions,
+  WEBSITE_SCORES,
+  withScoresFrom,
+} from '../packages/core/src/index.ts';
 import type { AssetRef, ExportJob, LayoutRect, OptionValues } from '../packages/core/src/index.ts';
 import { clipEnd, REPLAY_ELEMENT_TYPES } from '../packages/core/src/edit/clips.ts';
 import { elementClipsOf } from '../packages/core/src/edit/element-look.ts';
@@ -312,7 +317,7 @@ export function withElementClips(
     copy.timeline.video.push(videoTrack(element.id, element.id, [clip]));
   }
   // A job names the source of every leaderboard.
-  copy.timeline = withScoresFrom(copy.timeline, 'website');
+  copy.timeline = withScoresFrom(copy.timeline, WEBSITE_SCORES);
   return copy;
 }
 

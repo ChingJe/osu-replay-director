@@ -1,6 +1,7 @@
 /** What the clips of a project draw of the osu! website, by their styles and the values typed over. */
 
 import {
+  WEBSITE_SCORES,
   OWN_ONLY_MARKS,
   beatmapFieldsOf,
   boardQueryKey,
@@ -198,7 +199,7 @@ export function beatmapNeeds(styles: StyleRegistry, cards: readonly SceneClip[])
 
 export function boardNeeds(
   queries: readonly Readonly<BoardQuery>[],
-  unset: UnsetScoresFrom = 'website',
+  unset: UnsetScoresFrom = WEBSITE_SCORES,
 ): WebsiteNeeds {
   return { ...NO_NEEDS, boards: websiteBoards(queries, unset) };
 }
@@ -215,7 +216,7 @@ export interface VideoPlay {
 export function videoNeeds(
   styles: StyleRegistry,
   timeline: Readonly<Pick<EditTimeline, 'video'>>,
-  { page, drawsPlace, unsetScoresFrom = 'website' }: VideoPlay,
+  { page, drawsPlace, unsetScoresFrom = WEBSITE_SCORES }: VideoPlay,
 ): WebsiteNeeds {
   const clips = drawnClips(timeline);
   const ranked = clips.filter(

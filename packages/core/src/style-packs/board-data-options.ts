@@ -14,6 +14,7 @@ import {
   BOARD_ORDER_KEY,
   BOARD_SCORES_FROM_KEY,
   DEFAULT_SCORES_FROM,
+  WEBSITE_SCORES,
 } from '../widgets/board-query.ts';
 import type { OptionSpec } from '../styles/option-schema.ts';
 import type { StyleParam } from './types.ts';
@@ -55,7 +56,7 @@ export const BOARD_SCORES_FROM_OPTION = {
   default: DEFAULT_SCORES_FROM,
   unset: true,
   choices: [
-    { value: 'website', label: 'Website' },
+    { value: WEBSITE_SCORES, label: 'Website' },
     { value: 'local', label: 'Local replays' },
     { value: 'both', label: 'Both' },
   ],

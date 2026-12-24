@@ -8,6 +8,7 @@
  */
 
 import {
+  WEBSITE_SCORES,
   EXPORT_JOB_VERSION,
   needsLocalRows,
   placeCardIds,
@@ -79,7 +80,7 @@ export function buildExportJob(input: ExportJobInput): ExportJob {
   const defaults = prefs.export;
   // The job names the styles the application has and the packs installed now; it carries the
   // packs its clips use, so that the export draws them as the preview does.
-  const sourced = withScoresFrom(project.timeline, input.unsetScoresFrom ?? 'website');
+  const sourced = withScoresFrom(project.timeline, input.unsetScoresFrom ?? WEBSITE_SCORES);
   const { timeline } = resolveClipLooks(sourced, currentStyles());
   const styled = styledClipsOf(timeline);
   const online = input.online ?? NO_ONLINE;

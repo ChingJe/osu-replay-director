@@ -125,10 +125,10 @@ describe('a leaderboard nobody chose a source for, in a playback', () => {
     expect(names(feed)).toEqual(['Local player']);
     expect(status.unsetScoresFrom).toBe('local');
     app.becomes('connected');
-    expect(status.unsetScoresFrom).toBe('website');
+    expect(status.unsetScoresFrom).toBe('osuWebsite');
     await until(() => names(feed)?.includes('Website player') === true);
     expect(names(feed)).toEqual(['Website player']);
-    expect((await jobOf(feed)).unsetScoresFrom).toBe('website');
+    expect((await jobOf(feed)).unsetScoresFrom).toBe('osuWebsite');
   });
 
   it('reads the library’s replays when the credentials are taken away', async () => {
@@ -157,7 +157,7 @@ describe('a leaderboard nobody chose a source for, in a playback', () => {
     app.release();
     await until(() => names(feed)?.includes('Website player') === true);
     expect(names(feed)).toEqual(['Website player']);
-    expect(status.unsetScoresFrom).toBe('website');
+    expect(status.unsetScoresFrom).toBe('osuWebsite');
   });
 
   it('gives a job under way the source of the moment it was asked, whole', async () => {
@@ -167,7 +167,7 @@ describe('a leaderboard nobody chose a source for, in a playback', () => {
     const making = jobOf(feed);
     app.becomes('connected');
     const job = await making;
-    const listed = job.local === null ? 'website' : 'local';
+    const listed = job.local === null ? 'osuWebsite' : 'local';
     expect(job.unsetScoresFrom).toBe(listed);
   });
 });

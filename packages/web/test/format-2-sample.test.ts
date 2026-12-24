@@ -16,10 +16,12 @@ import {
   builtinSceneLooks,
   checkProjectMeta,
   readLayoutPresetJson,
+  savedElementClips,
   upgradeStoredProject,
 } from '@ord/core';
 import type { LayoutPreset, ProjectMeta } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, elementClipsOf, withClipSkins } from '@ord/core/edit';
+import type { LayoutPresetTracks } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { projectFromParts } from '../src/layout-presets/layout-preset-look.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
@@ -146,13 +148,22 @@ describe('the format 2 sample layout preset', () => {
   });
 
   it('is written back as it was read: no key added or dropped', () => {
-    // The one thing read in: the beatmap card the sample stores without `Show mods` is read as off.
+    // Read otherwise than it is stored: the beatmap card without `Show mods` as off, and the source
+    // of the leaderboard, which 0.3.0 stored chosen or not, as nobody's choice.
     const read = structuredClone(preset) as unknown as {
-      parts: { scenes: { beatmapCard: { options: Record<string, unknown> }[] } };
+      parts: {
+        scenes: { beatmapCard: { options: Record<string, unknown> }[] };
+        tracks: LayoutPresetTracks;
+      };
     };
     for (const look of read.parts.scenes.beatmapCard) {
       expect(look.options.showMods).toBe(false);
       delete look.options.showMods;
+    }
+    for (const { type, options } of savedElementClips(read.parts.tracks)) {
+      if (type !== 'leaderboard') continue;
+      expect(options).not.toHaveProperty('scoresFrom');
+      Object.assign(options, { scoresFrom: 'website' });
     }
     expect(read).toEqual(JSON.parse(layoutText));
     expect(`${JSON.stringify(read, null, 2)}\n`).toBe(layoutText);

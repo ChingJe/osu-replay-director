@@ -3,6 +3,7 @@
  * playback's play was told, and asking it again.
  */
 
+import { WEBSITE_SCORES } from '@ord/core';
 import type {
   BoardQuery,
   CardPlaceJudge,
@@ -79,7 +80,7 @@ export class WebsiteStatus implements WebsiteLineActions {
     const { state } = this;
     const website = this.config.feed()?.website ?? null;
     if (website !== null) return website.unsetScoresFrom;
-    return state === null || isApiUsable(state) || this.config.keeps() ? 'website' : 'local';
+    return state === null || isApiUsable(state) || this.config.keeps() ? WEBSITE_SCORES : 'local';
   }
 
   private changed(): void {

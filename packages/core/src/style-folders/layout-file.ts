@@ -31,6 +31,7 @@ import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import { checkComponentTheme } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { STORED_SHAPE } from '../layout-presets/layout-preset.ts';
+import { withoutUnchosenSource } from '../stored-looks/added-options.ts';
 import { LOOK_ELEMENT_TYPES } from './names.ts';
 import type { LookElementType } from './names.ts';
 
@@ -325,7 +326,10 @@ export function readLayoutFile(
   }
   if (json.thumbnail !== undefined) checkChoice(json.thumbnail, THUMBNAIL_TYPE, [], problems);
   if (problems.length > 0) return { layout: null, problems };
-  return { layout: copyData(json) as unknown as LayoutFile, problems: [] };
+  const layout = copyData(json) as unknown as LayoutFile;
+  const board = layout.elements.leaderboard;
+  if (board?.options !== undefined) board.options = withoutUnchosenSource(board.options);
+  return { layout, problems: [] };
 }
 
 /** The frame a look is made for, and whether the play is a horizontal picture in a vertical one. */

@@ -13,6 +13,7 @@
  */
 
 import {
+  WEBSITE_SCORES,
   DEFAULT_LEADERBOARD_SIZE,
   LEADERBOARD_SIZE,
   boardQueryKey,
@@ -208,7 +209,7 @@ export class BoardPool {
   private readonly listeners = new Set<() => void>();
   /** The queries asked for with their source named; made again when what stands in for one changes. */
   private sourced = new WeakMap<Readonly<BoardQuery>, Readonly<SourcedQuery>>();
-  private sourcedFor: UnsetScoresFrom = 'website';
+  private sourcedFor: UnsetScoresFrom = WEBSITE_SCORES;
 
   /**
    * `beatmap` is the difficulty on the website (null: it has no leaderboard to ask), `replayMods`
@@ -255,7 +256,7 @@ export class BoardPool {
 
   /** What a leaderboard nobody chose a source for lists. */
   get unsetScoresFrom(): UnsetScoresFrom {
-    return this.website?.unsetScoresFrom ?? 'website';
+    return this.website?.unsetScoresFrom ?? WEBSITE_SCORES;
   }
 
   private withSource(query: Readonly<BoardQuery>): Readonly<SourcedQuery> {

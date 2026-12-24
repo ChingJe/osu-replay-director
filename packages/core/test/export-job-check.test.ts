@@ -148,7 +148,7 @@ describe('the sample jobs', () => {
       modsHd: true,
       modsSd: true,
       modsPf: true,
-      scoresFrom: 'website',
+      scoresFrom: 'osuWebsite',
       showMods: true,
     });
     expect(options.pp).toEqual({ showFc: true });
@@ -195,7 +195,7 @@ describe("the library's replays of a job", () => {
   }
 
   it('are kept exactly when a clip lists them: Local or Both needs them, the website does not', () => {
-    expect(checkExportJob(jobFrom('website'))).toBeNull();
+    expect(checkExportJob(jobFrom('osuWebsite'))).toBeNull();
     expect(checkExportJob(jobFrom(undefined))).toBeNull();
     expect(checkExportJob(jobFrom('local'))).toBe(
       'local must be present when a clip lists local replays',
@@ -211,10 +211,10 @@ describe("the library's replays of a job", () => {
       });
     }
     // Rows nothing draws are not kept; a null stands for none.
-    expect(checkExportJob(jobFrom('website', { rows: [ROW] }))).toBe(
+    expect(checkExportJob(jobFrom('osuWebsite', { rows: [ROW] }))).toBe(
       'local must be left out when no clip lists local replays',
     );
-    expect(checkExportJob(jobFrom('website', null))).toBeNull();
+    expect(checkExportJob(jobFrom('osuWebsite', null))).toBeNull();
     expect(checkExportJob(jobFrom('local', null))).toBe(
       'local must be present when a clip lists local replays',
     );
@@ -240,7 +240,7 @@ describe("the library's replays of a job", () => {
       });
       return job;
     };
-    expect(checkExportJob(custom('website'))).toBe(
+    expect(checkExportJob(custom('osuWebsite'))).toBe(
       'online.boards must be a board for every mods filter and order the clips ask for',
     );
     expect(checkExportJob(custom('both', { rows: [] }))).toBe(

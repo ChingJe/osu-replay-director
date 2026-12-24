@@ -145,13 +145,6 @@ export function defaultOptions(schema: OptionSchema): Record<string, OptionValue
   );
 }
 
-/** The defaults of the options that {@link defaultOptions} leaves out. */
-export function unsetOptions(schema: OptionSchema): Record<string, OptionValue> {
-  return Object.fromEntries(
-    schema.filter((spec) => spec.unset === true).map((spec) => [spec.key, spec.default]),
-  );
-}
-
 /**
  * `values` checked against `schema` and completed: an option without a valid value takes its
  * default, or none (`OptionBase.unset`); values of options the schema does not have are dropped. Each value not used is

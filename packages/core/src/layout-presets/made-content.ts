@@ -9,8 +9,7 @@ import { isPlainObject } from '../field-checks.ts';
 import { sameData } from '../same-data.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { addedValues } from '../stored-looks/added-options.ts';
-import { unsetOptions } from '../styles/option-schema.ts';
-import type { StyleDefinition, StyleRegistry } from '../styles/registry.ts';
+import type { StyleRegistry } from '../styles/registry.ts';
 import { baseThemeOf } from '../theme/theme-items.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
@@ -56,16 +55,6 @@ function beyondDefaults(value: object, usual: object): Record<string, unknown> {
   );
 }
 
-/** The options of a look at their defaults, those nobody chose included. */
-export function usualOptions(
-  style: Pick<StyleDefinition, 'id' | 'type' | 'options'>,
-): Record<string, unknown> {
-  return {
-    ...unsetOptions(style.options),
-    ...resolveStoredOptions(style, addedValues(style)).values,
-  };
-}
-
 /** An option's default is what reading gives a stored look that lacks it. */
 export function ownOptions(
   options: Readonly<Record<string, unknown>>,
@@ -73,7 +62,8 @@ export function ownOptions(
   styles: StyleRegistry,
 ): Record<string, unknown> {
   const style = styles.get(styleId);
-  return beyondDefaults(options, style === undefined ? {} : usualOptions(style));
+  const usual = style === undefined ? {} : resolveStoredOptions(style, addedValues(style)).values;
+  return beyondDefaults(options, usual);
 }
 
 export const ownCursor = (auto: Readonly<NormalizedAutoCursor>) => beyondDefaults(auto, CURSOR);

@@ -117,11 +117,11 @@ describe('a leaderboard without the osu! API', () => {
     await picture();
     await expect.poll(livePlace).toBe('1');
     await page.click(
-      `${INSPECTOR} [data-segmented="leaderboard-scores-from"] [data-value="website"]`,
+      `${INSPECTOR} [data-segmented="leaderboard-scores-from"] [data-value="osuWebsite"]`,
     );
     await untilValue(
       () => savedElementClip(page, first),
-      ({ options }) => options.scoresFrom === 'website',
+      ({ options }) => options.scoresFrom === 'osuWebsite',
     );
     await picture();
     await expect.poll(livePlace).toBe('–');

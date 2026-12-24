@@ -1,6 +1,12 @@
 /** What the osu! website tells of a play for a job of it, waited for as long as the job waits in all. */
 
-import { EXPORT_WEBSITE_WAIT_MS, clockRate, isMd5Hex, withScoresFrom } from '@ord/core';
+import {
+  WEBSITE_SCORES,
+  EXPORT_WEBSITE_WAIT_MS,
+  clockRate,
+  isMd5Hex,
+  withScoresFrom,
+} from '@ord/core';
 import type {
   CardPlaceJudge,
   ExportLocal,
@@ -138,7 +144,13 @@ export async function previewJobOnline(
   if (own === 'late') return 'loading';
   if (feed === null || own === null || feed.website === null) {
     const online = structuredClone(NO_ONLINE) as ExportOnline;
-    return { online, local: null, unsetScoresFrom: 'website', drawsPlace: cardPlaces(), lacks: [] };
+    return {
+      online,
+      local: null,
+      unsetScoresFrom: WEBSITE_SCORES,
+      drawsPlace: cardPlaces(),
+      lacks: [],
+    };
   }
   const website = feed.website.forJob(DIALOG_WAIT_MS - (performance.now() - began));
   const told = await loadJobOnline(website, own, timeline, (data) => {

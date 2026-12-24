@@ -15,7 +15,7 @@ import type {
   ReadTerms,
   UnsetScoresFrom,
 } from '@ord/core';
-import { isAnswerCurrent, sameData } from '@ord/core';
+import { WEBSITE_SCORES, isAnswerCurrent, sameData } from '@ord/core';
 import { loadPrefs } from '../prefs/prefs-store.ts';
 import { isApiUsable } from './api-usable.ts';
 import { keptAnswer } from './kept-website.ts';
@@ -170,7 +170,7 @@ export class PlayWebsite {
    * website can be had.
    */
   get unsetScoresFrom(): UnsetScoresFrom {
-    return this.usable === false && this.kept === undefined ? 'local' : 'website';
+    return this.usable === false && this.kept === undefined ? 'local' : WEBSITE_SCORES;
   }
 
   /** Makes known whether credentials are stored, which {@link unsetScoresFrom} follows. */

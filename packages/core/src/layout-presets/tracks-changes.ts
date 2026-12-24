@@ -12,7 +12,6 @@ import { SEEN_AT_TIMES } from '../edit/appearance.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { styleKey } from '../edit/clip-look.ts';
 import { withoutKept } from '../styles/kept-options.ts';
-import { unsetOptions } from '../styles/option-schema.ts';
 import { PRESET_LOOK_FIELDS, presetLookValue } from '../edit/preset-clip-look.ts';
 import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type {
@@ -91,8 +90,7 @@ function folderOf(tracks: Readonly<LayoutPresetTracks>, track: SavedTrack): stri
 
 /**
  * A saved clip as its look is compared: with the options its style gained since it was stored, and
- * without what it keeps for other versions of the style. An option nobody chose is the same as its
- * default: a layout stored when every option was written says the default for both.
+ * without what it keeps for other versions of the style.
  */
 function comparedLook(
   clip: LayoutPresetElementClip,
@@ -102,10 +100,7 @@ function comparedLook(
   const own = withoutKept(clip.options);
   return {
     ...clip,
-    options:
-      style === undefined
-        ? own
-        : { ...unsetOptions(style.options), ...resolveStoredOptions(style, own).values },
+    options: style === undefined ? own : resolveStoredOptions(style, own).values,
   };
 }
 

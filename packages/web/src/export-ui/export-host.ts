@@ -3,7 +3,7 @@
  * the files a job reads the library lacks, and replacing one of them.
  */
 
-import { findOfflineMedia } from '@ord/core';
+import { WEBSITE_SCORES, findOfflineMedia } from '@ord/core';
 import type {
   AssetRef,
   CardPlaceJudge,
@@ -99,7 +99,7 @@ export async function openProjectExport(input: ProjectExport): Promise<void> {
       assets: knownAssets(),
       online: input.online,
       local: input.local ?? null,
-      unsetScoresFrom: input.unsetScoresFrom ?? 'website',
+      unsetScoresFrom: input.unsetScoresFrom ?? WEBSITE_SCORES,
       drawsPlace: input.drawsPlace,
     });
   // The settings are read again when the dialog is queued: they may have changed meanwhile.

@@ -10,6 +10,7 @@ import {
   NATURAL_TUNING_DEFAULTS,
   CLASSIC_THEME,
   builtinSceneChoices,
+  WEBSITE_SCORES,
   withScoresFrom,
 } from '../packages/core/src/index.ts';
 import { defaultPresetTracks } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
@@ -85,7 +86,7 @@ export function sampleExportJob(): ExportJob {
         facts: SAMPLE_FACTS,
         seed: SAMPLE_SEED,
       }),
-      'website',
+      WEBSITE_SCORES,
     ),
     video: DEFAULT_VIDEO_SETTINGS,
     output: { folder: null, fileNameTemplate: DEFAULT_FILE_NAME_TEMPLATE, range: null },
