@@ -28,7 +28,10 @@ import type { HudState } from '../src/render/types.ts';
 const WINDOWS: HitWindows = { hit300: 40, hit100: 80, hit50: 120, missAfter: 130 };
 const RECORD = { scores: [] } as unknown as PlayRecord;
 const WEBSITE: BoardQuery = { ...DEFAULT_BOARD_QUERY, leaderboard: true };
-const STYLES = ['classic', 'avatar', 'compact', 'card', 'arc', 'block', 'hairline'];
+const STYLES = BUILTIN_PACKS.flatMap(({ manifest: { id, type } }) =>
+  type === 'leaderboard' ? [id.replace('builtin:leaderboard.', '')] : [],
+);
+const WITH_BREAK = STYLES.filter((style) => !style.endsWith('-vertical'));
 
 const mine = (shown: boolean): BoardQuery => ({
   ...WEBSITE,
@@ -139,6 +142,15 @@ describe.each(STYLES)('the %s leaderboard of a play the website has no board for
     expect(withoutRanks(nodes)).toBe(withoutRanks(drawn(style, first, mode)));
   });
 
+  it('ranks the play as soon as the clip has a row to compare it with', () => {
+    expect(playOf(mine(true), null).items.map((item) => item.rank)).toEqual([1, 2]);
+    const unticked = playOf(mine(false), null);
+    expect(unticked.items.map((item) => item.rank)).toEqual([null]);
+    expect(find<TextFrame>(drawn(style, unticked, 'follow'), 'break')?.opacity ?? 0).toBe(0);
+  });
+});
+
+describe.each(WITH_BREAK)('the %s leaderboard of a play below its board', (style) => {
   it('keeps the break for a play below the rows of a board that came back full', () => {
     const below = playOf(WEBSITE, [sampleScore(900_000, { userId: 1, username: 'Above' })]);
     expect(below.items.map((item) => item.rank)).toEqual([1, null]);
@@ -147,13 +159,6 @@ describe.each(STYLES)('the %s leaderboard of a play the website has no board for
     const heightOf = (play: Play) =>
       find<GroupFrame>(drawn(style, play, 'follow'), 'window')!.height!;
     expect(windowRows(nodes)).toHaveLength(2);
-    expect(heightOf(below)).toBeGreaterThan(2 * heightOf(alone));
-  });
-
-  it('ranks the play as soon as the clip has a row to compare it with', () => {
-    expect(playOf(mine(true), null).items.map((item) => item.rank)).toEqual([1, 2]);
-    const unticked = playOf(mine(false), null);
-    expect(unticked.items.map((item) => item.rank)).toEqual([null]);
-    expect(find<TextFrame>(drawn(style, unticked, 'follow'), 'break')?.opacity ?? 0).toBe(0);
+    expect(heightOf(below)).toBeGreaterThan(2 * heightOf(playOf(WEBSITE, null)));
   });
 });
