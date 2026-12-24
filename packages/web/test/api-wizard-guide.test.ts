@@ -235,7 +235,7 @@ describe('the pictures of what the osu! API adds', () => {
     expect(boardRequest()!.pack).toEqual(packSourceOf('builtin:leaderboard.classic'));
     const texts = textsOf(boardRequest()!);
     expect(texts('rank')).toEqual(['#1', '#2', '#3', '#4', '#5']);
-    expect(texts('name')).toEqual(['Maya R.', 'Oliver K.', 'Hana S.', 'nightwhisk', 'Lucas B.']);
+    expect(texts('name')).toEqual(['Maya R.', 'Oliver K.', 'Hana S.', 'x81u', 'Lucas B.']);
     expect(texts('value')).toEqual(['642pp', '611pp', '599pp', '584pp', '571pp']);
     expect(texts('mods')).toEqual(['HDDT', 'DT', 'HDDT', 'HDDT', 'HR']);
   });
@@ -246,11 +246,14 @@ describe('the pictures of what the osu! API adds', () => {
     const texts = (request: StillRequest) => nodesOf(request).filter(({ type }) => type === 'text');
     const written = (request: StillRequest) =>
       texts(request).map((node) => (node.type === 'text' ? node.text : ''));
-    expect(written(connected)).toContain('nightwhisk');
-    expect(written(connected)).toContain('#1,284');
+    expect(written(connected)).toContain('x81u');
+    expect(written(connected)).toContain('#20,177');
+    // The monthly plays from July 2021 on, the highest in the month after.
+    expect(written(connected).join(' ')).toContain('peak 4,026 · Aug 2021');
+    expect(written(connected)).toContain('Taiwan');
     const without = written(sampleCardRequest(false)!);
-    expect(without).toContain('nightwhisk');
-    expect(without).not.toContain('#1,284');
+    expect(without).toContain('x81u');
+    expect(without).not.toContain('#20,177');
   });
 
   it('show the dialog of a score link with the card it shows of a score', () => {

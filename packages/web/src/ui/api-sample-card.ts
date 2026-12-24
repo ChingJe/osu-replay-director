@@ -13,7 +13,7 @@ import { el } from '../dom.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { stillPack } from '../render/pack/still-pack.ts';
-import type { StillRequest } from '../render/pack/still-pack.ts';
+import type { StillPictures, StillRequest } from '../render/pack/still-pack.ts';
 import { scenePackOf } from '../scenes/create-scene-view.ts';
 import { sceneFill, withoutMissingPictures } from '../scenes/scene-pack-view.ts';
 import { API_SAMPLE } from './api-sample.ts';
@@ -22,6 +22,7 @@ import { samplePictures } from './sample-avatar.ts';
 /** The pixels of a card's picture, twice what it is shown at or more. */
 const SIZE = Object.freeze({ width: 640, height: 360 });
 
+const NO_PICTURES: StillPictures = { identity: 'none', of: () => null };
 const NO_IMAGES = Object.freeze({ avatar: null, background: null });
 
 function offline(): SceneData {
@@ -30,7 +31,10 @@ function offline(): SceneData {
 }
 
 /** Null where the default player card is not a pack that can be drawn. */
-export function sampleCardRequest(connected: boolean): StillRequest | null {
+export function sampleCardRequest(
+  connected: boolean,
+  pictures: StillPictures = NO_PICTURES,
+): StillRequest | null {
   const id = defaultStyleId('playerCard');
   const style = currentStyles().get(id);
   const pack = scenePackOf(id);
@@ -44,7 +48,7 @@ export function sampleCardRequest(connected: boolean): StillRequest | null {
     pack,
     options: defaultOptions(style.options),
     theme: CLASSIC_THEME,
-    pictures: samplePictures(),
+    pictures,
     fill: sceneFill(values, clock),
     inputs: { sample: 'player card', connected },
     size: SIZE,
@@ -57,11 +61,14 @@ export function sampleCard(connected: boolean): HTMLCanvasElement {
     attrs: { width: String(SIZE.width), height: String(SIZE.height) },
   });
   const context = canvas.getContext('2d');
-  const request = sampleCardRequest(connected);
-  if (context === null || request === null) return canvas;
+  if (context === null) return canvas;
   // Text drawn before the fonts are loaded would be kept in a fallback font.
-  void loadHudFont()
-    .then(() => stillPack().paint(request, context, () => canvas.isConnected))
+  void Promise.all([loadHudFont(), connected ? samplePictures() : NO_PICTURES])
+    .then(([, pictures]) => {
+      const request = sampleCardRequest(connected, pictures);
+      if (request === null) return undefined;
+      return stillPack().paint(request, context, () => canvas.isConnected);
+    })
     .catch((error: unknown) => console.warn('A picture of a player card was not drawn.', error));
   return canvas;
 }
