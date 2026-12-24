@@ -242,6 +242,10 @@ describeWithFfmpeg('the player values of a clip', () => {
     const field =
       '[data-studio="inspector"] [data-prop="player:globalRank"] [data-field="player-globalRank"]';
     const before = await playerOf(first);
+    const untouched = field.replaceAll('globalRank', 'countryRank');
+    const borderOf = (selector: string): Promise<string> =>
+      page.$eval(selector, (input) => getComputedStyle(input.parentElement!).borderTopColor);
+    const plain = await borderOf(untouched);
     await page.fill(field, 'abc');
     await page.press(field, 'Enter');
     await untilValue(
@@ -249,6 +253,34 @@ describeWithFfmpeg('the player values of a clip', () => {
       (invalid) => invalid === 'true',
     );
     expect(await page.inputValue(field)).toBe('');
+    await page.mouse.move(0, 0);
+    // The border fades to its colour.
+    await untilValue(
+      () => borderOf(field),
+      (colour) => colour !== plain,
+    );
+    const refused = await borderOf(field);
+    // A step of the playhead draws the panel anew, with another input.
+    const drawn = (await page.$(field))!;
+    await page.keyboard.press('ArrowRight');
+    await untilValue(
+      () => drawn.evaluate((input) => input.isConnected),
+      (connected) => !connected,
+    );
+    await untilValue(
+      () => borderOf(field),
+      (colour) => colour === refused,
+    );
+    await saveShot(page.locator('.studio-insp'), 'refused-field');
+    await page.focus(field);
+    await saveShot(page.locator('.studio-insp'), 'refused-field-focused');
+    await page.locator(field).pressSequentially('a');
+    await page.press(field, 'Backspace');
+    await page.locator(field).blur();
+    await untilValue(
+      () => borderOf(field),
+      (colour) => colour === plain,
+    );
     expect(await playerOf(first)).toEqual(before);
     // A rank typed as none is a value of its own: no rank.
     await page.fill(field, 'none');
