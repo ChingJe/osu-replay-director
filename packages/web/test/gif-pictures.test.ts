@@ -14,14 +14,17 @@ import { input, planAt } from '../../core/test/edit-plan-fixtures.ts';
 import { mediaNeeds, mediaSources } from '../src/export/clip-media.ts';
 import { ElementLayers } from '../src/render/hud/element-layers.ts';
 import type { AssetMedia } from '../src/render/media/asset-media.ts';
+import { pictureKey } from '../src/render/media/pictures.ts';
 import {
   FULL_HD,
   GIF,
   ONCE,
   STATE,
   TEXTURES,
+  WEBSITE,
   WINDOWS,
   cardWithCover,
+  cardWithWebsite,
   fakeMedia,
   frameShown,
   framed,
@@ -33,8 +36,8 @@ useRecordingCanvases();
 fakeTextMeasuring();
 
 /** Decodes the frame of `time`, as an export does before it draws it. */
-const prepare = (media: AssetMedia, time: number): Promise<void> =>
-  media.prepare([{ clip: 'clip', file: GIF, loop: false, time }]);
+const prepare = (media: AssetMedia, time: number, file = GIF): Promise<void> =>
+  media.prepare([{ clip: 'clip', file, loop: false, time }]);
 
 /** Times out of order, and the frame of each: three of 100 ms, for ever. */
 const TIMES = [
@@ -74,18 +77,32 @@ describe('an animated picture of the user’s', () => {
     layers.destroy();
   });
 
-  it('plays on a card, and is there in the first draw', async () => {
+  it.each([
+    ['chosen by hand', GIF, (media: AssetMedia) => cardWithCover(media, framed(0, GIF))],
+    [
+      'the website’s cover',
+      pictureKey(WEBSITE),
+      (media: AssetMedia) => cardWithWebsite(media, 'cover'),
+    ],
+    [
+      'the website’s avatar',
+      pictureKey(WEBSITE),
+      (media: AssetMedia) => cardWithWebsite(media, 'avatar'),
+    ],
+  ])('plays on a card, and is there in the first draw: %s', async (_name, file, card) => {
     const { media } = fakeMedia();
-    const view = await cardWithCover(media, framed(0, GIF));
+    const view = await card(media);
     await view.loadPictures();
     view.update(150, 4000);
     expect(frameShown(view.display)).not.toBeNull();
     for (const [time, frame] of TIMES) {
-      await prepare(media, 1000 + time);
+      await prepare(media, 1000 + time, file);
       view.update(1000 + time, 4000);
       expect(frameShown(view.display), `${time} ms`).toBe((frame + 1) % 3);
     }
     view.destroy();
+    // The view let go of what it held.
+    expect(media.peek(file)).toBeUndefined();
   });
 });
 

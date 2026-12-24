@@ -18,16 +18,19 @@ import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
+import type { Picture } from '../src/render/media/asset-media.ts';
+import { pictureKey } from '../src/render/media/pictures.ts';
 import { preparePacks } from '../src/render/pack/pack-resources.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { ScenePackView } from '../src/scenes/scene-pack-view.ts';
 import type { ScenePackSource } from '../src/scenes/scene-pack-view.ts';
 
-/** A still picture, an animation of three frames of 100 ms, and one that plays them once. */
+/** A still picture, an animation of three frames of 100 ms, and one that plays them once; the website's is an animation too. */
 export const STILL = 'c'.repeat(64);
 export const GIF = 'd'.repeat(64);
 export const ONCE = 'e'.repeat(64);
+export const WEBSITE = 'f'.repeat(64);
 const RED = [255, 0, 0, 255] as const;
 const animation = (loops: number | null): Uint8Array =>
   makeGif(
@@ -41,6 +44,7 @@ const FILES = new Map([
   [STILL, solidPng(4, 2, RED)],
   [GIF, animation(0)],
   [ONCE, animation(null)],
+  [pictureKey(WEBSITE), animation(0)],
 ]);
 
 export const framed = (x: number, file = STILL): FramedPicture => ({
@@ -190,32 +194,56 @@ export const lookOf = (styleId: string, own: OwnValues): StyledLook => {
   } as StyledLook;
 };
 
-/** A results card that draws the player's cover, with the cover `cover`. */
-export async function cardWithCover(
+/** A results card that draws the player's picture `source` out of `data`. */
+async function cardWith(
   media: AssetMedia,
-  cover: FramedPicture,
+  source: 'player.cover' | 'player.avatar',
+  data: SceneData,
+  avatar: Picture | null = null,
 ): Promise<ScenePackView> {
-  const result = validateStylePack(
-    JSON.parse(JSON.stringify(scenePackManifest('results', { cover: true }))),
-    [],
-    { allowBuiltin: false },
-  );
+  const text = JSON.stringify(scenePackManifest('results', { cover: true }));
+  const result = validateStylePack(JSON.parse(text.replace('player.cover', source)), [], {
+    allowBuiltin: false,
+  });
   if (!result.ok) throw new Error('The pack is not valid.');
   const pack = { manifest: result.pack.manifest, sha256: null } as ScenePackSource;
   await preparePacks([pack]);
-  const sample = sampleSceneData({ online: true, failed: false });
-  const data: SceneData = {
-    ...sample,
-    player: { ...sample.player, overrides: { name: 'Someone', cover } },
-  };
   const view = new ScenePackView({
     pack,
     options: { bar: true, colour: '#ff5050', size: 96 },
     theme: CLASSIC_THEME,
     data,
-    images: { avatar: null, background: null },
+    images: { avatar, background: null },
     media,
   });
   view.layout({ width: 1920, height: 1080 });
   return view;
+}
+
+/** A results card that draws the player's cover, with the cover `cover`. */
+export function cardWithCover(media: AssetMedia, cover: FramedPicture): Promise<ScenePackView> {
+  const sample = sampleSceneData({ online: true, failed: false });
+  return cardWith(media, 'player.cover', {
+    ...sample,
+    player: { ...sample.player, overrides: { name: 'Someone', cover } },
+  });
+}
+
+/** A results card that draws the website's picture of the player, their `WEBSITE` animation. */
+export async function cardWithWebsite(
+  media: AssetMedia,
+  field: 'avatar' | 'cover',
+): Promise<ScenePackView> {
+  const coverUrl = 'https://assets.ppy.sh/user-profile-covers/1/moving.gif';
+  const sample = sampleSceneData({ online: true, failed: false });
+  const online = { ...sample.player.online!, coverUrl };
+  const data = {
+    ...sample,
+    player: { ...sample.player, online },
+    pictures: { [coverUrl]: WEBSITE },
+  };
+  if (field === 'cover') return cardWith(media, 'player.cover', data);
+  const avatar = media.use(pictureKey(WEBSITE));
+  await avatar.loaded;
+  return cardWith(media, 'player.avatar', data, avatar);
 }
