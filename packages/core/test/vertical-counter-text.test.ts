@@ -7,6 +7,7 @@ import type { ElementClip } from '../src/edit/edit-timeline.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type { PackEvent } from '../src/style-packs/run/play-data.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { Value } from '../src/style-packs/run/values.ts';
 import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
@@ -252,8 +253,8 @@ describe.each(LOOKS)('the pop of the vertical combo of %s', (look) => {
 
   /** Where the number and its mark are drawn, at rest or at the top of the pop of a hit. */
   function drawn(values: Values, popping: boolean) {
-    const events: Record<string, { time: number }[]> = popping
-      ? { 'combo.increase': [{ time: TIME }] }
+    const events: Record<string, PackEvent[]> = popping
+      ? { 'combo.increase': [{ time: TIME, data: {} }] }
       : {};
     const state = { name: 'pop', values, measurer, events };
     const frame = frameIn(manifest, state, BUILTIN_THEMES[look]);
