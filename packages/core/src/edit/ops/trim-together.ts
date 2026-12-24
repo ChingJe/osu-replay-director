@@ -172,7 +172,8 @@ export function trimTogether(
   const trim: Trim = { edge: edit.edge, direction, motions };
   const asked = Math.abs(to - old);
   let by = roomFor(draft, trim, asked);
-  for (const motion of motions.values()) {
+  // Shortest first: it likely stops soonest, and each clip that lowers `by` costs a search.
+  for (const motion of [...motions.values()].sort((a, b) => a.length - b.length)) {
     if (motion.lengthRate !== 0) by = reach(draft, trim, motion, old, by);
   }
   let stopped: string | null = null;
