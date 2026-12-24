@@ -1,5 +1,6 @@
 /**
- * Draws a text node of a style pack's frame, in layers where its glow or outline asks for them.
+ * Draws a text node of a style pack's frame, in layers where its glow, its outline or the theme's
+ * shadow asks for them.
  */
 
 import { CanvasTextMetrics, Container, FillGradient, Text } from 'pixi.js';
@@ -21,19 +22,59 @@ function glowRoom(blur: number): number {
   return Math.ceil(blur * 2);
 }
 
+/** The room a theme's shadow needs round the glyphs; a style's own has the room it asked for. */
+function shadowRoom(shadow: FrameShadow | null): number {
+  if (shadow?.themed !== true) return 0;
+  return Math.ceil(Math.hypot(shadow.x, shadow.y) + 2 * shadow.blur);
+}
+
 /** One layer of a text under its glyphs. */
 type Layer =
+  /** The theme's shadow of the letters and the edge round them, `edge` wide. */
+  | { readonly kind: 'cast'; readonly shadow: FrameShadow; readonly edge: number }
   | { readonly kind: 'shadow'; readonly shadow: FrameShadow }
   | { readonly kind: 'glow'; readonly blur: number; readonly colour: FrameShadow['colour'] }
   | { readonly kind: 'outline'; readonly width: number; readonly colour: FrameShadow['colour'] };
 
+/** Whether the glow or an outline of `node` is drawn under its glyphs. */
+function isLayered({ glow, outline }: TextFrame): boolean {
+  return glow !== undefined || (outline !== undefined && outline.joined !== true);
+}
+
+/**
+ * The theme's shadow of `node` as a layer of its own, where drawing it with the glyphs would go
+ * wrong. PixiJS casts a shadow from a stroke and from the fill one after the other, which doubles
+ * it where the two overlap; a tint would colour it; a print has the glyphs' one shadow already.
+ */
+function castApart(node: TextFrame): Layer | null {
+  const { shadow, outline, glow, gradient, tint, print } = node;
+  if (shadow?.themed !== true) return null;
+  const plain = [outline, glow, gradient, print].every((part) => part === undefined);
+  if (plain && tint === null) return null;
+  const edge = outline !== undefined && outline.colour.a > 0 ? outline.width : 0;
+  return { kind: 'cast', shadow, edge };
+}
+
+/** The shadow the style writes for `node`, or the second print it writes as one. */
+function styleShadow(node: TextFrame): FrameShadow | null {
+  return node.print ?? (node.shadow?.themed === true ? null : node.shadow);
+}
+
+/** The shadow the glyphs' own picture draws. */
+function glyphShadow(node: TextFrame): FrameShadow | null {
+  if (isLayered(node)) return null;
+  return node.print ?? (castApart(node) === null ? node.shadow : null);
+}
+
 /** The layers of `node` from the back, none when the text is drawn as one `Text`. */
 function layersOf(node: TextFrame): Layer[] {
+  const cast = castApart(node);
+  const layers: Layer[] = cast === null ? [] : [cast];
+  if (!isLayered(node)) return layers;
   const { glow } = node;
   const outline = node.outline?.joined === true ? undefined : node.outline;
-  if (glow === undefined && outline === undefined) return [];
-  const layers: Layer[] = [];
-  if (node.shadow !== null) layers.push({ kind: 'shadow', shadow: node.shadow });
+  const shadow = styleShadow(node);
+  if (shadow !== null) layers.push({ kind: 'shadow', shadow });
   if (glow !== undefined) {
     for (let at = 0; at < glow.strength; at++) {
       layers.push({ kind: 'glow', blur: glow.blur, colour: glow.colour });
@@ -142,12 +183,12 @@ class TextPass {
   }
 
   /** Strokes the glyphs `width` wide in `colour`, joined round, or not at all for 0. */
-  stroke(width: number, colour: number): void {
-    const key = width <= 0 ? '' : `${width}|${colour}`;
+  stroke(width: number, colour: number, alpha = 1): void {
+    const key = width <= 0 ? '' : `${width}|${colour}|${alpha}`;
     if (key === this.strokeAt) return;
     this.strokeAt = key;
     this.text.style.stroke = (
-      width <= 0 ? null : { color: colour, width, join: 'round' }
+      width <= 0 ? null : { color: colour, alpha, width, join: 'round' }
     ) as TextStyle['stroke'];
   }
 
@@ -237,8 +278,7 @@ export class TextView extends NodeView {
     const layers = layersOf(node);
     this.#syncLayers(layers.length);
     const bleed = node.bleed ?? 0;
-    // A text in layers keeps its shadow in a layer of its own; one text draws its own.
-    const shadow = layers.length === 0 ? node.shadow : null;
+    const shadow = glyphShadow(node);
     const joined = node.outline?.joined === true ? node.outline : null;
     // A stroke is centred on the glyphs' edge: twice as wide as the outline outside them.
     const stroke = joined === null ? 0 : joined.width * 2;
@@ -246,7 +286,7 @@ export class TextView extends NodeView {
       this.main,
       node,
       context,
-      bleed,
+      Math.max(bleed, shadowRoom(shadow)),
       shadow === null ? 0 : Math.hypot(shadow.x, shadow.y),
       stroke,
     );
@@ -390,6 +430,20 @@ export class TextView extends NodeView {
     const tint = node.tint === null ? 0xffffff : colourNumber(node.tint);
     const alpha = node.colour.a * (node.tint === null ? 1 : node.tint.a);
     switch (layer.kind) {
+      case 'cast': {
+        const { shadow, edge } = layer;
+        const room = Math.max(bleed, shadowRoom(shadow));
+        this.#draw(pass, node, context, room, Math.hypot(shadow.x, shadow.y), edge * 2);
+        // Cast at full strength from a shape that is not seen: the strength is the picture's, so
+        // that the edge and the fill do not add up.
+        pass.stroke(edge * 2, 0x000000, 0);
+        pass.shadow({ ...shadow, colour: { ...shadow.colour, a: 1 } });
+        pass.hideFill();
+        text.tint = 0xffffff;
+        const glyphs = node.gradient === undefined ? node.colour.a : 1;
+        text.alpha = shadow.colour.a * glyphs * (node.tint === null ? 1 : node.tint.a);
+        return;
+      }
       case 'shadow':
         this.#draw(pass, node, context, bleed, Math.hypot(layer.shadow.x, layer.shadow.y), 0);
         pass.stroke(0, 0);
