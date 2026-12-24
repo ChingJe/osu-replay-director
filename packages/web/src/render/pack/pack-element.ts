@@ -10,7 +10,13 @@
  */
 
 import type { Texture } from 'pixi.js';
-import { boardQueryFromOptions, noRows, referenceScale, shownPictureReads } from '@ord/core';
+import {
+  boardQueryFromOptions,
+  noRows,
+  referenceScale,
+  shownPictureReads,
+  writesSpeedBeside,
+} from '@ord/core';
 import type {
   AvatarRef,
   BoardQuery,
@@ -127,6 +133,7 @@ export class PackElement implements HudElement {
   /** The skin of the mod icons, when the clip chose one and the pack lists mods. */
   private readonly skinId: string | null;
   private readonly modIcons: ModIconStore;
+  private readonly speedBeside: boolean;
   private readonly stopIcons: (() => void) | null;
   /** Lets go of the skin's icons, which the store keeps while this element draws from them. */
   private readonly releaseSkin: (() => void) | null;
@@ -168,6 +175,7 @@ export class PackElement implements HudElement {
     this.display = this.renderer.display;
     this.liveParams = liveTemplates(init.pack.manifest, init.options);
     this.modIcons = init.modIcons ?? windowModIcons();
+    this.speedBeside = writesSpeedBeside(init.pack.manifest.id, init.options);
     this.skinId =
       init.skinId !== undefined && this.renderer.program.values.some((v) => MOD_VALUES.includes(v))
         ? init.skinId
@@ -217,6 +225,7 @@ export class PackElement implements HudElement {
           this.board,
           this.player,
           this.skinId === null ? null : this.modIcons.lookup(this.skinId),
+          this.speedBeside,
         );
         scope.time = time;
         if (this.liveParams.length > 0) {

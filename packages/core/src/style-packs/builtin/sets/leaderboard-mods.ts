@@ -5,6 +5,7 @@
 
 import type { StyleNode } from '../../types.ts';
 import { MODS_TEXT_FLOOR } from '../leaderboard-shared.ts';
+import { ROW_SPEED_TEXT } from '../shared.ts';
 import { MOD_ICON_HEIGHT, modIconsGroup } from './mod-icons.ts';
 import type { ModBadgeLook } from './mod-icons.ts';
 
@@ -25,8 +26,6 @@ const PITCHES = [12, 11.4, 9.7] as const;
 
 /** Px. */
 const ICON_LINE_GAP = 1.2;
-
-const SPEED = '{fixed(item.speed, 2)}×';
 
 /** The most icons drawn on the last line: as many as the shapes a frame may have allow. */
 const MOST_ON_LAST_LINE = 8;
@@ -225,7 +224,7 @@ export function modLines(look: RowModsLook): StyleNode[] {
         wordLine(look, {
           id: 'mod-line-speed',
           visible: rate,
-          text: SPEED,
+          text: ROW_SPEED_TEXT,
           x: pad,
           y: wordY(foot),
           size,
@@ -259,7 +258,7 @@ export function modLines(look: RowModsLook): StyleNode[] {
         wordLine(look, {
           id: 'mod-icons-speed',
           visible: rate,
-          text: SPEED,
+          text: ROW_SPEED_TEXT,
           x: 0,
           y: iconY(foot, LINE / 2),
           size: LEAST_SIZE,
