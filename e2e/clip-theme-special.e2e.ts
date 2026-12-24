@@ -161,7 +161,7 @@ describe('a failure effect', () => {
     await saveShot(page, 'theme-section-fail-classic');
   });
 
-  it('draws the text, the Miss colour, the fonts of display and body and the shadow in Freeze, and changes the stamp', async () => {
+  it('draws the text, the Miss colour, the fonts, the outline and the shadow in Freeze, and changes the stamp', async () => {
     await chooseOption(page, 'clip-fail-style', 'freeze');
     // Freeze draws no accent: the heading's swatch, when folded, is off with the reason.
     await setThemeOpen(page, false);
@@ -176,10 +176,14 @@ describe('a failure effect', () => {
       );
     const closed = async (item: string) =>
       expect(await page.getAttribute(row(item), 'class'), item).toContain('studio-row--theme-off');
-    for (const item of ['text', 'fonts.display', 'fonts.body', 'textShadow']) await open(item);
+    for (const item of ['text', 'fonts.display', 'fonts.body', 'textOutline', 'textShadow']) {
+      await open(item);
+    }
     for (const item of ['accent', 'muted', 'surface', 'fonts.numbers', 'card.radius']) {
       await closed(item);
     }
+    // The colour of the outline waits for a width.
+    await closed('textOutlineColour');
     expect(
       await page.getAttribute(`${row('judgement.miss')} input`, 'disabled'),
       'the Miss colour',
@@ -191,6 +195,12 @@ describe('a failure effect', () => {
     await undoNames(page, 'Miss colour of');
     const afterMiss = await previewHash(page, failMiddle);
     expect(afterMiss).not.toBe(before);
+    const outline = `${row('textOutline')} [data-field="theme-textOutline"]`;
+    await page.fill(outline, '8');
+    await page.press(outline, 'Enter');
+    await undoNames(page, 'Text outline of');
+    await open('textOutlineColour');
+    expect(await previewHash(page, failMiddle), 'the stamp is ringed').not.toBe(afterMiss);
     // The text colour is read by the line under the stamp, which only a play that failed has: the
     // synthetic play does not, so the picture stays, and the value is kept all the same.
     await typeColour(page, 'text', '#ff00aa');
