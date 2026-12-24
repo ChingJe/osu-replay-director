@@ -161,7 +161,8 @@ type Added = Extract<VideoClip, { kind: 'element' }>['type'];
 async function showOption(type: Added, name: string): Promise<void> {
   const style = BUILTIN_STYLES.styles.find(
     (one) => one.type === type && one.options.some((spec) => spec.label === name),
-  )!;
+  );
+  expect(style, `a ${type} style with the option ${name}`).toBeDefined();
   const add = { op: 'addElement' as const, type, at: 0 };
   expect(await page.evaluate((edit) => window.__ordTestEdit!(edit), add)).toBeNull();
   const clip = (
