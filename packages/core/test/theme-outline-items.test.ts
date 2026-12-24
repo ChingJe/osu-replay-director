@@ -294,3 +294,14 @@ describe('the automatic colour of the outline of a group', () => {
     expect(shown(chosen, 'textOutlineColour.accent')).toBe('#102030');
   });
 });
+
+describe('an empty group in a file', () => {
+  it('is read as absent', () => {
+    for (const outlineGroups of [{}, { accent: {} }]) {
+      const theme = { ...ARC, text: { ...ARC.text, outlineGroups } };
+      expect(() => checkComponentTheme(theme, 'theme')).not.toThrow();
+      expect(isThemeUnedited(theme)).toBe(true);
+      expect(editedThemeItems(theme)).toEqual([]);
+    }
+  });
+});

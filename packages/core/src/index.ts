@@ -500,6 +500,8 @@ export {
   BUILTIN_THEME_IDS,
   BUILTIN_THEME_NAMES,
   OUTLINE_GROUPS,
+  OUTLINE_GROUP_NAMES,
+  groupOutline,
   isBuiltinThemeId,
 } from './theme/theme.ts';
 export type { BuiltinThemeId, OutlineGroup } from './theme/theme.ts';

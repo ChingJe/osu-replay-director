@@ -36,15 +36,6 @@ export function automaticOutlineColour(surface: string, inks: readonly string[])
   return chosen === under ? surface : chosen.r === 0 ? '#000000' : '#ffffff';
 }
 
-/** What the theme sets for the letters of `group`: its own, else that of every letter. */
-function setting(
-  theme: ReadonlyMap<string, Value>,
-  name: 'outline' | 'outlineColour',
-  group: OutlineGroup,
-): Value | undefined {
-  return theme.get(`theme.${name}.${group}`) ?? theme.get(`theme.${name}`);
-}
-
 /**
  * The outline of letters of `group`, of the colours `letters`, `size` px high and drawn `scale`
  * times that, with the width in the letters' own px; null when `theme` sets no width or 0.
@@ -56,9 +47,9 @@ export function themeOutline(
   size: number,
   scale = 1,
 ): { width: number; colour: Colour } | null {
-  const share = setting(theme, 'outline', group);
+  const share = theme.get(`theme.outline.${group}`);
   if (typeof share !== 'number' || share <= 0) return null;
-  const chosen = setting(theme, 'outlineColour', group) ?? null;
+  const chosen = theme.get(`theme.outlineColour.${group}`) ?? null;
   const colour = isColour(chosen)
     ? chosen
     : automatic(theme.get('theme.surfaceSolid') as Colour, letters);
@@ -110,8 +101,8 @@ export function outlineByTheme(
   onChip: boolean,
 ): void {
   const group = groupOf(ownColours, frame.gradient !== undefined);
-  const share = setting(theme, 'outline', group);
-  const chosen = setting(theme, 'outlineColour', group) ?? null;
+  const share = theme.get(`theme.outline.${group}`);
+  const chosen = theme.get(`theme.outlineColour.${group}`) ?? null;
   const own = frame.outline;
   if (share === undefined && (own === undefined || !isColour(chosen))) return;
   if (typeof share === 'number' && share <= 0) {

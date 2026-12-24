@@ -6,7 +6,7 @@
 
 import { isThemeItemEdited } from '../../theme/theme-items.ts';
 import type { ComponentTheme } from '../../theme/theme.ts';
-import { CLASSIC_THEME } from '../../theme/theme.ts';
+import { CLASSIC_THEME, OUTLINE_GROUPS, groupOutline } from '../../theme/theme.ts';
 import { colourOfHex, colourOfNumber, mixRgb } from './values.ts';
 import type { Colour, ColourRole, Value } from './values.ts';
 
@@ -85,15 +85,11 @@ export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value>
     ['theme.bodyFont', theme.fonts.body],
     ['theme.numbersFont', theme.fonts.numbers],
   ]);
-  // Read by the program alone, and only where the theme has them: see `theme-outline.ts`.
-  const { outline, outlineColour } = theme.text;
-  if (outline !== undefined) values.set('theme.outline', outline);
-  if (outlineColour !== undefined) values.set('theme.outlineColour', themeColour(outlineColour));
-  for (const [group, own] of Object.entries(theme.text.outlineGroups ?? {})) {
-    if (own.width !== undefined) values.set(`theme.outline.${group}`, own.width);
-    if (own.colour !== undefined) {
-      values.set(`theme.outlineColour.${group}`, themeColour(own.colour));
-    }
+  // Read by the program alone, and only where the theme sets them: see `theme-outline.ts`.
+  for (const group of OUTLINE_GROUPS) {
+    const { width, colour } = groupOutline(theme, group);
+    if (width !== undefined) values.set(`theme.outline.${group}`, width);
+    if (colour !== undefined) values.set(`theme.outlineColour.${group}`, themeColour(colour));
   }
   return values;
 }

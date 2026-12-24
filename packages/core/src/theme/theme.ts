@@ -62,6 +62,13 @@ export type Plate = (typeof PLATES)[number];
 export const OUTLINE_GROUPS = ['text', 'accent', 'muted', 'others'] as const;
 export type OutlineGroup = (typeof OUTLINE_GROUPS)[number];
 
+export const OUTLINE_GROUP_NAMES: Readonly<Record<OutlineGroup, string>> = {
+  text: 'Text',
+  accent: 'Accent',
+  muted: 'Muted',
+  others: 'Others',
+};
+
 /** What one group of letters has of its own; what is absent follows `outline` and `outlineColour`. */
 export interface OutlineGroupStyle {
   width?: number;
@@ -393,6 +400,18 @@ export const BUILTIN_THEME_NAMES: Readonly<Record<BuiltinThemeId, string>> = Obj
   visor: 'Visor',
   facet: 'Facet',
 });
+
+/** What `theme` sets for the letters of `group`: the group's own, else that of every letter. */
+export function groupOutline(
+  theme: Readonly<ComponentTheme>,
+  group: OutlineGroup,
+): { readonly width: number | undefined; readonly colour: string | undefined } {
+  const own = theme.text.outlineGroups?.[group];
+  return {
+    width: own?.width ?? theme.text.outline,
+    colour: own?.colour ?? theme.text.outlineColour,
+  };
+}
 
 /** Whether `id` is the id of a built-in theme. */
 export function isBuiltinThemeId(id: string): id is BuiltinThemeId {

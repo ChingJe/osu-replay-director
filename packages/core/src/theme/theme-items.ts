@@ -11,7 +11,14 @@
  */
 
 import { HEX_COLOUR, copyData } from '../field-checks.ts';
-import { BUILTIN_THEMES, FONT_IDS, OUTLINE_GROUPS, PLATES, isBuiltinThemeId } from './theme.ts';
+import {
+  BUILTIN_THEMES,
+  FONT_IDS,
+  OUTLINE_GROUPS,
+  OUTLINE_GROUP_NAMES,
+  PLATES,
+  isBuiltinThemeId,
+} from './theme.ts';
 import type { BuiltinThemeId, ComponentTheme, OutlineGroup } from './theme.ts';
 
 /** The value of an item: a colour, a number, a font id, a plate or a switch. */
@@ -89,20 +96,13 @@ const percent = (
 /** The widest outline, a share of the letter height. */
 const WIDEST_OUTLINE = 0.12;
 
-const GROUP_LABELS: Readonly<Record<OutlineGroup, string>> = {
-  text: 'Text',
-  accent: 'Accent',
-  muted: 'Muted',
-  others: 'Others',
-};
-
 /** The width and the colour of the outline of one group of letters. */
 const outlineOfGroup = (group: OutlineGroup): ThemeItem[] => [
   {
     ...percent(
       `textOutline.${group}`,
       ['text', 'outlineGroups', group, 'width'],
-      `${GROUP_LABELS[group]} outline`,
+      `${OUTLINE_GROUP_NAMES[group]} outline`,
       'type',
     ),
     max: WIDEST_OUTLINE,
@@ -113,7 +113,7 @@ const outlineOfGroup = (group: OutlineGroup): ThemeItem[] => [
     ...colour(
       `textOutlineColour.${group}`,
       ['text', 'outlineGroups', group, 'colour'],
-      `${GROUP_LABELS[group]} outline colour`,
+      `${OUTLINE_GROUP_NAMES[group]} outline colour`,
       'type',
     ),
     optional: true,
@@ -345,7 +345,7 @@ export function themeResetItems(target: ThemeResetTarget): { items: ThemeItem[];
   }
   const group = OUTLINE_GROUPS.find((name) => target === `outlineGroup.${name}`);
   if (group !== undefined) {
-    return { items: outlineOfGroup(group), label: `${GROUP_LABELS[group]} outline` };
+    return { items: outlineOfGroup(group), label: `${OUTLINE_GROUP_NAMES[group]} outline` };
   }
   const item = themeItemOf(target);
   if (item === undefined) throw new ThemeItemError(`There is no theme item ${target}`);
@@ -383,14 +383,17 @@ export function isThemeItemEdited(theme: Readonly<ComponentTheme>, id: ThemeItem
   return base === undefined || themeItemValue(theme, item) !== themeItemValue(base, item);
 }
 
-/** `value` as JSON with the fields of every object in order of their names. */
-function canonical(value: unknown): string {
-  return JSON.stringify(value, (_key, field: unknown) =>
-    typeof field === 'object' && field !== null && !Array.isArray(field)
-      ? Object.fromEntries(Object.entries(field).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
-      : field,
-  );
+/** `value` with the fields of every object in order of their names; an empty object is left out. */
+function ordered(value: unknown): unknown {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return value;
+  const fields = Object.entries(value)
+    .map(([name, field]) => [name, ordered(field)] as const)
+    .filter(([, field]) => field !== undefined)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return fields.length === 0 ? undefined : Object.fromEntries(fields);
 }
+
+const canonical = (value: unknown): string => JSON.stringify(ordered(value));
 
 /**
  * Whether `theme` is the built-in theme its `baseId` names, with no difference in any field (the
