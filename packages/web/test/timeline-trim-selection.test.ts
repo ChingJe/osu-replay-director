@@ -89,13 +89,20 @@ function setUp(timeline: EditTimeline, selected: string[], snapping = false) {
     razor: () => false,
     setDrag: (next: Drag) => (drag = next),
   } as unknown as RouterHost);
-  /** Presses the edge (or body) of `id` and moves the pointer by `ms`; gives the release. */
+  /**
+   * Presses the edge (or body) of `id` and moves the pointer by `ms`; gives the release, which
+   * can move on first.
+   */
   const dragBy = (id: string, how: Press, ms: number) => {
     const x = 500;
     router.press(event(x, id, how));
-    const to = x + ms * PX_PER_MS;
-    if (ms !== 0) drag?.move(event(to));
-    return () => drag?.finish(event(to));
+    let to = x;
+    const move = (by: number): void => {
+      to = x + by * PX_PER_MS;
+      drag?.move(event(to));
+    };
+    if (ms !== 0) move(ms);
+    return Object.assign(() => drag?.finish(event(to)), { move });
   };
   // Whole ms: frames of a 60 fps grid are not.
   const span = (id: string): [number, number] => {
@@ -174,14 +181,33 @@ describe('dragging an edge of a selection of several', () => {
     expect(state.undoLabel).toBeNull();
   });
 
+  it('takes back what it showed when the pointer comes to where no clip can move', () => {
+    const first = withElement(newTimeline(), 'text', null, 0);
+    const second = withElement(first.timeline, 'text', null, 120_000);
+    const { state, guides, dragBy, span } = setUp(second.timeline, [first.id, second.id]);
+    const before = span(second.id);
+    // Later first, then past the start of the video: the first clip is already at it.
+    const release = dragBy(second.id, { edge: 'start' }, 1000);
+    expect(span(second.id)[0]).toBe(before[0] + 1000);
+    release.move(-1000);
+    expect(span(second.id)).toEqual(before);
+    expect(state.status).toContain('cannot start before the beginning of the video');
+    expect(guides.at(-1)).toBeNull();
+    release();
+    expect(state.undoLabel).toBeNull();
+  });
+
   it('stops where the first can go no further, and says which', () => {
     const { timeline, a, b } = texts();
-    const { state, guides, dragBy, span } = setUp(timeline, [a, b]);
-    dragBy(a, { edge: 'end' }, -9000)();
+    // A clip of no part in it starts where the pointer goes, for the pointer to snap to.
+    const target = withElement(timeline, 'text', null, 97_000);
+    const { state, guides, dragBy, span } = setUp(target.timeline, [a, b], true);
+    const release = dragBy(a, { edge: 'end' }, -9000);
+    expect(guides.slice(-2)).toEqual([97_000, null]);
+    release();
     expect(span(a)).toEqual([100_000, 102_100]);
     expect(span(b)).toEqual([120_000, 120_100]);
     expect(state.status).toBe('‘Text’ would be shorter than 0.10 s');
-    expect(guides.at(-1)).toBeNull();
     expect(state.undoLabel).toBe('Trim 2 clips');
   });
 
