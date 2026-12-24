@@ -128,6 +128,55 @@ describe.each(KINDS)('%s', (channel, question, value) => {
     expect(website.known(channel, question)).toMatchObject({ state: 'fresh', fetchedAt: app.date });
   });
 
+  it('stays the newer one when an older one is given by the cache', async () => {
+    const { app, website } = application();
+    app.reply = fresh;
+    await website.have(channel, question);
+    app.date += 2 * 3600_000 + LONG;
+    app.reply = expired;
+    expect(await website.have(channel, question)).toEqual({
+      state: 'expired',
+      value,
+      fetchedAt: NOW,
+      reason: 'unreachable',
+    });
+  });
+
+  it('gives way to an older one once its own date is yet to come', async () => {
+    const { app, website } = application();
+    app.reply = fresh;
+    await website.have(channel, question);
+    // The clock was put back.
+    app.date = NOW - 3600_000;
+    app.reply = { value: websiteAnswer(value, app.date) };
+    expect(await website.have(channel, question)).toMatchObject({
+      state: 'fresh',
+      fetchedAt: app.date,
+    });
+  });
+
+  it('is not replaced by one a job had from here before it was asked again', async () => {
+    const { app, website } = application();
+    app.reply = fresh;
+    await website.have(channel, question);
+    const again = async (reply: Reply) => {
+      website.lookAgain();
+      website.forgetTries();
+      app.reply = reply;
+      await website.have(channel, question);
+    };
+    // A failure that the job is given along with the answer, which then comes after all.
+    await again({ code: 'API_UNREACHABLE' });
+    const job = website.forJob(30_000);
+    app.date += 600_000;
+    const newest = app.date;
+    await again({ value: websiteAnswer(value, newest) });
+    website.take(job);
+    expect(website.known(channel, question)).toMatchObject({ state: 'fresh', fetchedAt: newest });
+    app.date += LONG;
+    expect(website.known(channel, question)).not.toMatchObject({ reason: 'unreachable' });
+  });
+
   it('is none when the website says so, and not asked for again', async () => {
     const { app, website } = application();
     app.reply = expired;

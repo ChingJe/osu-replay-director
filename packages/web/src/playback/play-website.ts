@@ -78,6 +78,8 @@ interface Asked {
   pending: Promise<void> | null;
   /** When it was last asked without getting a current answer, on `now`'s clock. */
   failedAt: number;
+  /** In a job: what it had from the play at its start. */
+  given?: Told | null;
   /** Looked up again at its next need; `told` is known until then. */
   stale?: boolean;
 }
@@ -108,13 +110,6 @@ function hasReason(
 /** Whether the website, asked `read`'s question again, could give more. */
 export function isWanting(read: WebsiteRead<unknown> | null): boolean {
   return read !== null && hasReason(read) && !BARRING.has(read.reason);
-}
-
-/** What is held after `told`: an answer in hand stays when even the cache has none any more. */
-function newer(held: Told | null, told: Told): Told {
-  return 'state' in told && held !== null && 'value' in held && held.value !== null
-    ? { ...held, why: told.reason }
-    : told;
 }
 
 /** Whether `read` is missing though the osu! API is set up. */
@@ -182,6 +177,19 @@ export class PlayWebsite {
     const kind = channelOf(key).slice('osuApi.'.length) as ApiAnswerKind;
     const { value, fetchedAt } = told;
     return isAnswerCurrent(kind, value, fetchedAt, this.date(), loadPrefs().apiRefreshMs);
+  }
+
+  /**
+   * What is held once `told` has come. Of two answers the one dated later stays, unless that date
+   * is yet to come; an answer in hand also stays when even the cache has none any more. Why there
+   * is no newer one is what the last question said.
+   */
+  private newer(held: Told | null, told: Told): Told {
+    if (held === null || 'state' in held) return told;
+    if ('state' in told) return held.value === null ? told : { ...held, why: told.reason };
+    const [later, earlier] = held.fetchedAt > told.fetchedAt ? [held, told] : [told, held];
+    const stays = later.fetchedAt <= this.date() ? later : earlier;
+    return { ...stays, why: told.why };
   }
 
   private readOf(key: string, told: Told): WebsiteRead<unknown> {
@@ -269,7 +277,7 @@ export class PlayWebsite {
           .then((told) => {
             asked.pending = null;
             asked.stale = false;
-            const current = this.isCurrent(key, newer(asked.told, told));
+            const current = this.isCurrent(key, this.newer(asked.told, told));
             asked.failedAt = current ? Number.NEGATIVE_INFINITY : this.now();
             this.tell(channel, asked, told);
             this.tellAsking();
@@ -282,7 +290,7 @@ export class PlayWebsite {
   }
 
   private tell(channel: ReadChannel, asked: Asked, told: Told): void {
-    const next = newer(asked.told, told);
+    const next = this.newer(asked.told, told);
     // An expired answer given again leaves what was made of it as it is.
     if (sameData(asked.told, next)) return;
     asked.told = next;
@@ -326,7 +334,8 @@ export class PlayWebsite {
     const kept = this.source();
     job.keeping(() => kept);
     for (const [key, { told }] of this.questions) {
-      job.questions.set(key, { told, pending: null, failedAt: Number.NEGATIVE_INFINITY });
+      const failedAt = Number.NEGATIVE_INFINITY;
+      job.questions.set(key, { told, given: told, pending: null, failedAt });
     }
     return job;
   }
@@ -341,7 +350,7 @@ export class PlayWebsite {
    * here meanwhile, keeps its own answer, which is waited for longer.
    */
   take(job: PlayWebsite): void {
-    for (const [key, { told, failedAt }] of job.questions) {
+    for (const [key, { told, given, failedAt }] of job.questions) {
       const asked: Asked = this.questions.get(key) ?? { told: null, pending: null, failedAt };
       if (told === null || asked.pending !== null) continue;
       // The play was answered after the job had gone on without.
@@ -349,7 +358,7 @@ export class PlayWebsite {
       if (has && !this.isCurrent(key, told)) continue;
       this.questions.set(key, asked);
       asked.failedAt = Math.max(asked.failedAt, failedAt);
-      this.tell(channelOf(key), asked, told);
+      if (told !== given) this.tell(channelOf(key), asked, told);
     }
   }
 
