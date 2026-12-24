@@ -7,7 +7,8 @@
 import { cardClipsOf } from '../edit/card-look.ts';
 import type { CardRule } from '../edit/rules.ts';
 import type { SceneKind } from '../scene-kinds.ts';
-import type { GameplayLook } from '../export/job.ts';
+import { builtInEncoder } from '../export/job.ts';
+import type { GameplayLook, VideoSettings } from '../export/job.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { behindField } from '../scenes/card-behind.ts';
@@ -55,9 +56,29 @@ function words(value: unknown): string {
   return String(value);
 }
 
-function slot(value: Readonly<CardRule>): string {
-  return value.enabled ? `${value.duration / 1000} s` : 'off';
-}
+/** A card's length on a new time line, ms; null: it has none. */
+const slot = (card: Readonly<CardRule>): number | null => (card.enabled ? card.duration : null);
+const seconds = (ms: number | null): string => (ms === null ? 'off' : `${ms / 1000} s`);
+const level = (db: number): string => `${db} dB`;
+const shown = (hidden: boolean): string => (hidden ? 'hidden' : 'shown');
+
+const size = ({ width, height }: Readonly<VideoSettings>) => ({ width, height });
+const sizeWords = (of: ReturnType<typeof size>): string => `${of.width}×${of.height}`;
+
+/** The encoder chosen, without the settings it has under it. */
+const encoderChoice = ({ encoder }: Readonly<VideoSettings>) =>
+  encoder.kind === 'webcodecs'
+    ? builtInEncoder(encoder.codec, encoder.hardware)
+    : { kind: encoder.kind, encoder: encoder.encoder };
+const encoderWords = (of: ReturnType<typeof encoderChoice>): string =>
+  of.kind === 'webcodecs'
+    ? `built-in ${of.codec}${of.hardware === 'software' ? ' (software only)' : ''}`
+    : `FFmpeg ${of.encoder}`;
+
+/** The subframes a frame is blurred from; null: no motion blur. */
+const blur = ({ motionBlur }: Readonly<VideoSettings>): number | null =>
+  motionBlur.enabled ? motionBlur.frames : null;
+const blurWords = (frames: number | null): string => (frames === null ? 'off' : `${frames} frames`);
 
 /**
  * The changes of the layers of the thumbnail (`label`): how many were added, taken out and
@@ -135,15 +156,17 @@ function compare(
   const told = (part: LayoutPresetPart, key: MadeKey, label: string, content: unknown): void => {
     if (!memory.has(key, () => content)) changes.push({ part, label, from: '', to: 'changed' });
   };
-  const push = (
+  /** A change told as `show` words the values; what is remembered is the value, never the words. */
+  const push = <T>(
     part: LayoutPresetPart,
     key: MadeKey,
     label: string,
-    from: unknown,
-    to: unknown,
+    from: T,
+    to: T,
+    show: (value: T) => string = words,
   ): void => {
     if (sameData(from, to) || memory.has(key, () => to)) return;
-    changes.push({ part, label, from: words(from), to: words(to) });
+    changes.push({ part, label, from: show(from), to: show(to) });
   };
   const styleName = (id: string): string => registry.get(id)?.name ?? id;
   /**
@@ -151,19 +174,13 @@ function compare(
    * choice that is the layout preset's or still as made. `content` names the choice too, so that
    * options set under another are not taken for the remembered ones.
    */
-  const pick = (
+  const pick = <T>(
     part: LayoutPresetPart,
-    choice: {
-      label: string;
-      key: MadeKey;
-      from: string;
-      to: string;
-      show?: (of: string) => string;
-    },
+    choice: { label: string; key: MadeKey; from: T; to: T; show?: (of: T) => string },
     options: { label: string; key: MadeKey; same: boolean; content: () => unknown },
   ): void => {
     const { label, key, from, to, show = words } = choice;
-    if (from === to) {
+    if (sameData(from, to)) {
       if (!options.same) told(part, options.key, options.label, options.content());
       return;
     }
@@ -240,6 +257,7 @@ function compare(
       'Player card',
       slot(before.intro.playerCard),
       slot(after.intro.playerCard),
+      seconds,
     );
     push(
       'timeline',
@@ -247,6 +265,7 @@ function compare(
       'Beatmap card',
       slot(before.intro.beatmapCard),
       slot(after.intro.beatmapCard),
+      seconds,
     );
     push(
       'timeline',
@@ -254,6 +273,7 @@ function compare(
       'Results',
       slot(before.outro.results),
       slot(after.outro.results),
+      seconds,
     );
     push('timeline', 'timeline:introMusic', 'Intro music', before.intro.music, after.intro.music);
     push('timeline', 'timeline:outroMusic', 'Outro music', before.outro.music, after.outro.music);
@@ -276,50 +296,55 @@ function compare(
     if (!sameData(before.transitions, after.transitions)) {
       told('timeline', 'timeline:cardTransitions', 'Card transitions', after.transitions);
     }
-    const level = (db: number): string => `${db} dB`;
     const { gameplay: playBefore, master: masterBefore } = before.mix;
     const { gameplay: playAfter, master: masterAfter } = after.mix;
     push(
       'timeline',
       'timeline:gameplayVolume',
       'Game sound level',
-      level(playBefore.volumeDb),
-      level(playAfter.volumeDb),
+      playBefore.volumeDb,
+      playAfter.volumeDb,
+      level,
     );
     push(
       'timeline',
       'timeline:cardMusicVolume',
       'Card music level',
-      level(before.mix.cardMusic.volumeDb),
-      level(after.mix.cardMusic.volumeDb),
+      before.mix.cardMusic.volumeDb,
+      after.mix.cardMusic.volumeDb,
+      level,
     );
     push(
       'timeline',
       'timeline:musicVolume',
       'Music level',
-      level(playBefore.stems.musicDb),
-      level(playAfter.stems.musicDb),
+      playBefore.stems.musicDb,
+      playAfter.stems.musicDb,
+      level,
     );
     push(
       'timeline',
       'timeline:hitSoundsVolume',
       'Hit sounds level',
-      level(playBefore.stems.hitsoundsDb),
-      level(playAfter.stems.hitsoundsDb),
+      playBefore.stems.hitsoundsDb,
+      playAfter.stems.hitsoundsDb,
+      level,
     );
     push(
       'timeline',
       'timeline:effectsVolume',
       'Effects level',
-      level(playBefore.stems.effectsDb),
-      level(playAfter.stems.effectsDb),
+      playBefore.stems.effectsDb,
+      playAfter.stems.effectsDb,
+      level,
     );
     push(
       'timeline',
       'timeline:masterVolume',
       'Master volume',
-      level(masterBefore.volumeDb),
-      level(masterAfter.volumeDb),
+      masterBefore.volumeDb,
+      masterAfter.volumeDb,
+      level,
     );
     push(
       'timeline',
@@ -364,21 +389,24 @@ function compare(
   if (saved.export !== undefined && now.export !== undefined) {
     const before = saved.export;
     const after = now.export;
-    const size = (video: typeof before.video) => `${video.width}×${video.height}`;
-    push('export', 'export:resolution', 'Resolution', size(before.video), size(after.video));
+    push(
+      'export',
+      'export:resolution',
+      'Resolution',
+      size(before.video),
+      size(after.video),
+      sizeWords,
+    );
     push('export', 'export:frameRate', 'Frame rate', before.video.fps, after.video.fps);
     push('export', 'export:quality', 'Quality', before.video.quality, after.video.quality);
-    const encoder = (video: typeof before.video) =>
-      video.encoder.kind === 'webcodecs'
-        ? `built-in ${video.encoder.codec}${video.encoder.hardware === 'software' ? ' (software only)' : ''}`
-        : `FFmpeg ${video.encoder.encoder}`;
     pick(
       'export',
       {
         label: 'Encoder',
         key: 'export:encoder',
-        from: encoder(before.video),
-        to: encoder(after.video),
+        from: encoderChoice(before.video),
+        to: encoderChoice(after.video),
+        show: encoderWords,
       },
       {
         label: 'Encoder options',
@@ -387,8 +415,6 @@ function compare(
         content: () => after.video.encoder,
       },
     );
-    const blur = (video: typeof before.video) =>
-      video.motionBlur.enabled ? `${video.motionBlur.frames} frames` : 'off';
     pick(
       'export',
       {
@@ -396,6 +422,7 @@ function compare(
         key: 'export:motionBlur',
         from: blur(before.video),
         to: blur(after.video),
+        show: blurWords,
       },
       {
         label: 'Motion blur shutter',
@@ -436,13 +463,8 @@ function compare(
       told('thumb', 'thumb:modIcons', 'Thumbnail mod icons', after.skinName ?? null);
     }
     if (before.styleHidden !== after.styleHidden) {
-      push(
-        'thumb',
-        'thumb:styleHidden',
-        'Thumbnail style',
-        before.styleHidden ? 'hidden' : 'shown',
-        after.styleHidden ? 'hidden' : 'shown',
-      );
+      const [was, is] = [before.styleHidden, after.styleHidden];
+      push('thumb', 'thumb:styleHidden', 'Thumbnail style', was, is, shown);
     }
     const change = elementsChange('thumb', 'Thumbnail', before.layers, after.layers, memory);
     if (change !== null) changes.push(change);
