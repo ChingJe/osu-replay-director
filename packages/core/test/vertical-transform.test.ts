@@ -6,7 +6,6 @@ import { MAX_KEYS_PER_PROPERTY } from '../src/edit/limits.ts';
 import { verticalTimeline } from '../src/edit/vertical-timeline.ts';
 import { verticalElement, verticalPicture, verticalPlay } from '../src/edit/vertical-transform.ts';
 import type { VerticalContext } from '../src/edit/vertical-transform.ts';
-import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
