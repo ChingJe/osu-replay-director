@@ -43,15 +43,22 @@ The cache can be deleted at any time. **Settings → Library** has two rows for 
 
 ### Website data kept in a project
 
-**Keep as it is**, under **Website data** in the studio's **Project** panel, saves what the video shows
-from the osu! website: the leaderboards, player and beatmap data, with the names, scores and avatars
-of other players. The data is saved in the project and its pictures in the library folder, and
-**Clear API cache** leaves both.
+**Keep as it is**, under **Website data** in the studio's **Project** panel, saves what the osu!
+website has told about the play: the beatmap, the player, their best scores and the leaderboards.
+A leaderboard is saved whole, with the name, score and avatar of every player on it, also of those
+the video does not show. The data is saved in the project and its pictures in the library folder,
+and **Clear API cache** leaves both.
 
 A project file (`.ordproject`) you export can carry them to whoever you give it to. To leave them
-out, untick **Website data** in the export dialog: the file then has none of the data and none of its
-pictures. Names and scores you typed or filled in yourself go with the file either way, and a project
-file with a replay names who played it.
+out, untick **Website data** in the export dialog: the file then has none of the kept data and none
+of its pictures. Some things belong to the project itself and go with the file either way:
+
+- The name of who played the replay, whether or not the replay is ticked.
+- The number of the score of a leaderboard row you hid or changed. With that number its player can
+  be looked up on the osu! website.
+- Names and scores you typed or filled in. A picture you filled in from a player is one of the
+  project's pictures: its file name, which has the player's name, is in the file even when the
+  picture is not ticked.
 
 ### Removing the app and its data
 
@@ -105,8 +112,8 @@ The app can connect to the osu! website (**osu.ppy.sh**, and its image hosts **a
 
 It sends at most 30 requests a minute to the API and keeps the answers. The pictures are plain
 downloads from the image hosts: they need no login, do not count towards that limit, and are kept
-in the cache folder. The client secret is encrypted with your
-system's key store; it is never written in clear text. **Settings → osu! API** shows whether the
+in the cache folder (those a project keeps, also in the library folder). The client secret is
+encrypted with your system's key store; it is never written in clear text. **Settings → osu! API** shows whether the
 connection is set up, and **Settings → Privacy** lists the connections the app can make.
 
 ### GitHub: the update check
