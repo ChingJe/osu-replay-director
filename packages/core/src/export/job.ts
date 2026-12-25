@@ -376,7 +376,6 @@ export interface OutputSettings {
 
 export interface ExportJob {
   version: typeof EXPORT_JOB_VERSION | typeof NEWEST_EXPORT_JOB_VERSION;
-  /** The first play. */
   source: ExportSource;
   /** The plays the time line names besides the first, in its order; there exactly when it has some. */
   others?: OtherJobPlay[];
@@ -412,7 +411,6 @@ export interface ExportJob {
   loudness?: ExportLoudness | null;
 }
 
-/** What a job keeps of one of its plays. */
 export type JobPlay = Pick<ExportJob, 'source' | 'online' | 'local'>;
 
 /** A play of the first one's difficulty, at its speed. */

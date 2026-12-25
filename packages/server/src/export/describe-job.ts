@@ -33,8 +33,8 @@ export class NotInLibraryError extends OrdError {
 }
 
 /**
- * The skins the export of `job` fails without for the clips of `play`: those of the playfields, and of the failure
- * effects, skin elements and game sounds it draws and plays.
+ * The skins the export of `job` fails without for the clips of `play`: those of the playfields,
+ * and of the failure effects, skin elements and game sounds it draws and plays.
  */
 function loadedSkins(job: ExportJob, play: PlayNumber): string[] {
   const clips = clipsOfPlay(job.timeline, play);
@@ -48,7 +48,8 @@ function loadedSkins(job: ExportJob, play: PlayNumber): string[] {
 
 /**
  * The title and file name values of `job`, those of its first play. Rejects with a
- * {@link NotInLibraryError} when its beatmap, a replay or a skin is not in the library. `now` dates Auto's videos.
+ * {@link NotInLibraryError} when its beatmap, a replay or a skin is not in the library. `now` dates
+ * Auto's videos.
  */
 export async function describeExportJob(
   library: LibraryService,

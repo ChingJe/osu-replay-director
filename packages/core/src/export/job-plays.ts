@@ -4,7 +4,6 @@ import type { ExportJob, JobPlay } from './job.ts';
 
 const PLAY_NAMES: Readonly<Record<PlayNumber, string>> = { 1: 'First play', 2: 'Second play' };
 
-/** What `job` keeps of each of its plays. */
 export function jobPlays(job: Readonly<JobPlay & Pick<ExportJob, 'others'>>): PerPlay<JobPlay> {
   return new PerPlay<JobPlay>(
     job,

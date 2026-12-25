@@ -56,12 +56,10 @@ import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
 import { playSceneInput } from './scene-play.ts';
 
-/** One play of an export, and what is drawn and heard of it. */
 export interface LoadedPlay {
   readonly play: ExportPlay;
   /** What the time line is drawn from: the play's extent and speed (the song's length is not known here, and not read). */
   readonly facts: PlayFacts;
-  /** What the information widgets show. */
   readonly widgets: WidgetSources;
   /** A message about this play as the user is told it: with whose it is, where there are two. */
   readonly told: (message: string) => string;

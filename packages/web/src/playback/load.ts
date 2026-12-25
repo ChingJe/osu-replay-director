@@ -62,7 +62,6 @@ export type PlayLoadLook = Pick<PlaybackPrefs, 'ignoreBeatmapSkin'>;
 
 export interface PlayData {
   manifest: BeatmapSetManifest;
-  /** The difficulty's `.osu` file. */
   osuText: string;
   /** As the client whose rules judge the play reads the file. */
   parsed: Beatmap;

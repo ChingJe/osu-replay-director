@@ -76,7 +76,6 @@ import { capturingRenderer } from './shot-capture.ts';
 import { FrameRun } from './frame-run.ts';
 import type { RunOptions } from './frame-run.ts';
 
-/** One play of the video, and the renderers its frames are drawn with. */
 export interface PlanPlay {
   /**
    * The renderers that draw the play, in one skin environment each (the first play's host, a
@@ -97,7 +96,6 @@ export interface PlanPlay {
   readonly makeShot?: (index: number, games: PlayGames) => Shot;
 }
 
-/** What a renderer draws frames of: the plays and the renderers the compositor draws with. */
 export interface PlanRenderSetup {
   readonly plays: PerPlay<PlanPlay>;
   /** The video's size in pixels: the renderer's frame. */

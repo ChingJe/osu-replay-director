@@ -389,7 +389,6 @@ export class Compositor {
 
   // ---- plays ---------------------------------------------------------------------------------
 
-  /** The renderer that draws the play of `part` with `look`. */
   private gameOf(part: PlayPart, look: Readonly<PlayfieldLook>): GameRenderer {
     return this.input.games.of(playOf(part)).of(look);
   }
