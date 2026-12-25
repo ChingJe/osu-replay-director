@@ -4,14 +4,14 @@
  */
 import { describe, expect, it } from 'vitest';
 import { REFERENCE_FRAMES } from '@ord/core';
-import { applyEdit, elementClipsOf } from '@ord/core/edit';
+import { applyEdit, elementClipsOf, onePlay } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { addableTypes, addedBox } from '../src/project/element-clips.ts';
 import { FACTS, STYLE_CONTEXT, newTimeline } from './project-fixtures.ts';
 
 const CONTEXT = {
   ...STYLE_CONTEXT,
-  facts: FACTS,
+  facts: onePlay(FACTS),
   frameMs: 1000 / 60,
   mediaLengths: new Map(),
   resolvedRects: new Map(),

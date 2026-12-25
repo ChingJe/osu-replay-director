@@ -1,3 +1,4 @@
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
@@ -20,7 +21,7 @@ import { audioTrack, facts, media, transform } from './edit-fixtures.ts';
 import { BARE_TRACKS, PROJECT_TRACKS, projectOf, rules } from './project-fixtures.ts';
 
 const CONTEXT: EditContext = {
-  facts: facts({}),
+  facts: onePlay(facts({})),
   frameMs: 20,
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
@@ -35,7 +36,7 @@ function build(
   tracks: Readonly<LayoutPresetTracks> = PROJECT_TRACKS,
   options: { facts?: PlayFacts; rules?: TimelineRules } = {},
 ): EditTimeline {
-  return projectOf(tracks, { facts: options.facts ?? CONTEXT.facts, rules: options.rules });
+  return projectOf(tracks, { facts: options.facts ?? CONTEXT.facts.first, rules: options.rules });
 }
 
 /** A time line of the cards and the play only, as a layout preset is laid on. */

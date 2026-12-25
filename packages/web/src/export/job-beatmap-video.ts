@@ -136,7 +136,7 @@ export async function timelineWithBeatmapVideo(start: JobVideoStart): Promise<Jo
       params: projectMediaParamsOf(
         project,
         start.rulesBase,
-        context.facts.play.failTime !== null,
+        context.facts.first.play.failTime !== null,
         prefs,
       ),
       context,

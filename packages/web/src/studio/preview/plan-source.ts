@@ -4,7 +4,7 @@
  */
 
 import type { LayoutRect } from '@ord/core';
-import { framePlanAt, placementOf } from '@ord/core/edit';
+import { framePlanAt, placementOf, onePlay } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
@@ -98,7 +98,7 @@ export class PlanSource {
       return framePlanAt(
         {
           timeline: state.timeline,
-          facts,
+          facts: onePlay(facts),
           frameMs: this.config.frameMs(),
           offline: new Map<string, string>(),
           styles: currentStyles(),

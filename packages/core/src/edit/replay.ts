@@ -8,8 +8,8 @@
 
 import type { EditTimeline, ElementClip, PlayfieldClip, SceneClip } from './edit-timeline.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
-import type { PlayFacts } from './play-facts.ts';
-import { playOf } from './plays.ts';
+import { extentOf, factsOf, playOf } from './plays.ts';
+import type { PlayExtents, PlayNumber, PlaysFacts } from './plays.ts';
 
 /** A clip that reads the replay. */
 export type ReplayClip =
@@ -40,12 +40,10 @@ export function replayTime(
   return Math.min(range.end, Math.max(range.start, inPoint + (t - start) * clockRate));
 }
 
-/** From which beatmap time the replay shows the final result: the last judgement, the end at latest. */
-export function finalFromOf(
-  facts: Readonly<Pick<PlayFacts, 'decidedAt'>>,
-  range: Readonly<ReplayRange>,
-): number {
-  return Math.min(facts.decidedAt ?? range.end, range.end);
+/** From which beatmap time `play` shows the final result: the last judgement, the end at latest. */
+export function finalFromOf(facts: PlaysFacts, extents: PlayExtents, play: PlayNumber): number {
+  const { end } = extentOf(extents, play);
+  return Math.min(factsOf(facts, play).decidedAt ?? end, end);
 }
 
 /**
@@ -86,16 +84,20 @@ export function replaySession(clip: Readonly<ReplayClip>, clockRate: number): st
 }
 
 /**
- * The beatmap time of the replay at video time `t` on the lowest track that has an enabled
- * playfield clip there; null when no playfield is. What a replay element starts at when it is
+ * The beatmap time of `play` at video time `t` on the lowest track that has an enabled
+ * playfield clip of it there; null when none is. What a replay element starts at when it is
  * put where the playfield is (a new clip, or switched back from the result).
  */
-export function playfieldTimeAt(timeline: Readonly<EditTimeline>, t: number): number | null {
+export function playfieldTimeAt(
+  timeline: Readonly<EditTimeline>,
+  t: number,
+  play: PlayNumber,
+): number | null {
   const rate = timeline.clockRate;
   for (const track of timeline.video) {
     if (track.disabled) continue;
     for (const clip of track.clips) {
-      if (clip.kind !== 'playfield' || clip.disabled) continue;
+      if (clip.kind !== 'playfield' || clip.disabled || playOf(clip) !== play) continue;
       if (t >= clip.start && t < clipEnd(clip, rate)) {
         return clip.inPoint + (t - clip.start) * rate;
       }
@@ -105,19 +107,23 @@ export function playfieldTimeAt(timeline: Readonly<EditTimeline>, t: number): nu
 }
 
 /**
- * The beatmap time the play is at, at video time `t`: where a playfield shows it, else where the
+ * The beatmap time `play` is at, at video time `t`: where a playfield shows it, else where the
  * last one that ended before `t` stopped; null when none has started. What a results card is in
  * step with, and what tells whether the play is over there.
  */
-export function playMomentAt(timeline: Readonly<EditTimeline>, t: number): number | null {
-  const under = playfieldTimeAt(timeline, t);
+export function playMomentAt(
+  timeline: Readonly<EditTimeline>,
+  t: number,
+  play: PlayNumber,
+): number | null {
+  const under = playfieldTimeAt(timeline, t, play);
   if (under !== null) return under;
   const rate = timeline.clockRate;
   let last: { end: number; outPoint: number } | null = null;
   for (const track of timeline.video) {
     if (track.disabled) continue;
     for (const clip of track.clips) {
-      if (clip.kind !== 'playfield' || clip.disabled) continue;
+      if (clip.kind !== 'playfield' || clip.disabled || playOf(clip) !== play) continue;
       const end = clipEnd(clip, rate);
       if (end <= t + TIME_EPSILON && (last === null || end > last.end)) {
         last = { end, outPoint: clip.outPoint };
@@ -127,13 +133,14 @@ export function playMomentAt(timeline: Readonly<EditTimeline>, t: number): numbe
   return last === null ? null : last.outPoint;
 }
 
-/** The beatmap time `clip` would start at in step with the play. */
+/** The beatmap time a clip of `play` at video time `at` would start at in step with it. */
 export function stepWithPlay(
   timeline: Readonly<EditTimeline>,
-  clip: Readonly<{ start: number }>,
+  at: number,
+  play: PlayNumber,
 ): number {
-  const { start } = timeline.playExtent;
-  return Math.max(start, playMomentAt(timeline, clip.start) ?? start);
+  const { start } = extentOf(timeline, play);
+  return Math.max(start, playMomentAt(timeline, at, play) ?? start);
 }
 
 /**
@@ -144,7 +151,7 @@ export function followPlayOnResults(timeline: EditTimeline): void {
   for (const track of timeline.video) {
     for (const clip of track.clips) {
       if (clip.kind !== 'scene' || clip.scene !== 'results' || clip.replay !== undefined) continue;
-      clip.replay = { inPoint: stepWithPlay(timeline, clip) };
+      clip.replay = { inPoint: stepWithPlay(timeline, clip.start, playOf(clip)) };
     }
   }
 }

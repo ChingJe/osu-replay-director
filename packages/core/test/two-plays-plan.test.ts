@@ -1,0 +1,118 @@
+import { describe, expect, it } from 'vitest';
+import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import type { Layer } from '../src/edit/frame-plan.ts';
+import { FramePlanner } from '../src/edit/plan/planner.ts';
+import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
+import { finalFromOf, playfieldTimeAt, playMomentAt } from '../src/edit/replay.ts';
+import { element, facts, gameplay, timeline, videoTrack } from './edit-fixtures.ts';
+import { FRAME, input, layersAt, ofKind, planAt } from './edit-plan-fixtures.ts';
+import {
+  alone,
+  BOTH,
+  factsAlone,
+  ofSecond,
+  second,
+  sideBySide,
+  twoPlays,
+  unnamed,
+} from './two-plays-fixtures.ts';
+
+/** Frames spread over the video, and those around every edge and the transition's ends. */
+const MOMENTS = [
+  ...Array.from({ length: 700 }, (_, index) => index * 97),
+  ...[3000, 32_800, 33_000, 33_200, 42_000, 43_500, 63_000].flatMap((edge) => [
+    edge - FRAME,
+    edge - 1e-3,
+    edge,
+    edge + FRAME,
+  ]),
+];
+
+function playOfLayer(layer: Layer): PlayNumber | null {
+  if (layer.kind === 'dissolve') return playOfLayer(layer.from);
+  if (layer.kind !== 'play' && layer.kind !== 'fail' && layer.kind !== 'element') return null;
+  return layer.play ?? 1;
+}
+
+const planned = (value: EditTimeline, played: PlaysFacts, t: number) =>
+  layersAt(input(value, { facts: played }), t);
+
+function advanceOf(value: EditTimeline, played: PlaysFacts, t: number) {
+  const planner = new FramePlanner(input(value, { facts: played }));
+  return planner.advance(planner.select(t), t);
+}
+
+describe('the frame plan of two plays', () => {
+  it.each([1, 2] as const)('draws play %i as the time line of that play alone does', (play) => {
+    const value = sideBySide();
+    const own = alone(value, play);
+    let drawn = 0;
+    for (const t of MOMENTS) {
+      const layers = planned(value, BOTH, t).filter((layer) => playOfLayer(layer) === play);
+      expect(unnamed(layers), `at ${t}`).toEqual(planned(own, factsAlone(BOTH, play), t));
+      drawn += layers.length;
+    }
+    expect(drawn).toBeGreaterThan(500);
+  });
+
+  it('gives two plays that start at one moment a key each, and nothing else differs', () => {
+    const one = timeline({
+      others: second(1000, 61_000),
+      video: [
+        videoTrack('v', [gameplay('g', 0, 1000, 61_000)]),
+        videoTrack('hud', [element('e', 'score', 0, 60_000, { replay: { inPoint: 1000 } })]),
+      ],
+    });
+    const other = structuredClone(one);
+    for (const track of other.video)
+      track.clips = track.clips.map((clip) => ofSecond(clip as never));
+    const played = twoPlays(facts({}), facts({}));
+    const [mine, theirs] = [one, other].map((value) =>
+      planAt(input(value, { facts: played }), 5000),
+    );
+    expect(ofKind(mine!.layers, 'play')[0]).toMatchObject({ session: 'replay:1000' });
+    expect(ofKind(theirs!.layers, 'play')[0]).toMatchObject({ session: 'replay:2:1000', play: 2 });
+    expect(theirs).not.toEqual(mine);
+    expect(unnamed(theirs)).toEqual(mine);
+    expect(JSON.stringify(mine)).not.toContain('"play":1');
+  });
+
+  it('goes through each play by itself, and holds each at its own end', () => {
+    const { reads } = advanceOf(sideBySide(), BOTH, 20_000);
+    expect(reads).toEqual([
+      { session: 'replay:-2000', time: 18_000 },
+      { session: 'replay:2:-2000', play: 2, time: 18_000 },
+    ]);
+    const value = timeline({
+      others: second(1000, 40_000),
+      video: [
+        videoTrack('one', [element('e1', 'score', 0, 60_000, { replay: { inPoint: 1000 } })]),
+        videoTrack('two', [
+          ofSecond(element('e2', 'score', 0, 60_000, { replay: { inPoint: 1000 } })),
+        ]),
+      ],
+    });
+    // The first play's pp and score go on after the second's last judgement.
+    expect(planned(value, BOTH, 45_000).map((layer) => 'data' in layer && layer.data)).toEqual([
+      { kind: 'replay', session: 'replay:1000', time: 46_000 },
+      { kind: 'replay', session: 'replay:2:1000', time: 40_000 },
+    ]);
+  });
+
+  it('answers where a play is, and when its result is final, for the play it is asked for', () => {
+    const value = sideBySide();
+    value.video[2]!.clips[0]!.start = 12_000;
+    value.video[2]!.clips[1]!.start = 47_000;
+    expect([1, 2].map((play) => playfieldTimeAt(value, 14_000, play as PlayNumber))).toEqual([
+      12_000, 7000,
+    ]);
+    expect([1, 2].map((play) => playMomentAt(value, 70_000, play as PlayNumber))).toEqual([
+      61_000, 40_000,
+    ]);
+    expect([1, 2].map((play) => finalFromOf(BOTH, value, play as PlayNumber))).toEqual([
+      59_000, 40_000,
+    ]);
+    expect(() => finalFromOf(factsAlone(BOTH, 1), value, 2)).toThrow(RangeError);
+    expect(() => playMomentAt(alone(value, 1), 0, 2)).not.toThrow();
+  });
+});

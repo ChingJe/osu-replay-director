@@ -18,6 +18,8 @@ import { elementCategory, newElementLook } from '../element-look.ts';
 import { shapeOf } from '../frame-shape.ts';
 import { CATEGORY_GROUPS, CLIP_DEFAULTS, restingTransform, videoTrack } from '../element-tracks.ts';
 import { EDIT_LIMITS, MIN_CLIP_MS } from '../limits.ts';
+import { factsOf, playField, playOf } from '../plays.ts';
+import type { PlayNumber } from '../plays.ts';
 import { structureTracks } from '../structure-tracks.ts';
 import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { clipDrawsSkin } from '../../styles/skin-reads.ts';
@@ -58,11 +60,15 @@ function replayAt(draft: Draft, play: Readonly<PlayfieldClip>, at: number): { in
   return { inPoint: play.inPoint + (at - play.start) * draft.tl.clockRate };
 }
 
-/** The clips (without ids) the new element has: where, how long and what of the replay. */
-function clipRuns(
-  draft: Draft,
-  edit: AddElement,
-): { start: number; duration: number; replay: { inPoint: number } | null }[] {
+/** One clip (without its id) of the new element. */
+interface Run {
+  start: number;
+  duration: number;
+  replay: { inPoint: number } | null;
+}
+
+/** The clips the new element has, and the play of the playfield clip they are over. */
+function clipRuns(draft: Draft, edit: AddElement): { play: PlayNumber; runs: Run[] } {
   const { type } = edit;
   const rate = draft.tl.clockRate;
   const reads = REPLAY_ELEMENT_TYPES.includes(type);
@@ -71,39 +77,32 @@ function clipRuns(
     const over = structureClipAt(draft, at);
     const end = over === null ? at + TEXT_MS : clipEnd(over, rate);
     const duration = Math.max(MIN_CLIP_MS, end - at);
-    return [
-      {
-        start: at,
-        duration,
-        replay: over?.kind === 'playfield' ? replayAt(draft, over, at) : null,
-      },
-    ];
+    const under = over?.kind === 'playfield' ? over : null;
+    const replay = under === null ? null : replayAt(draft, under, at);
+    return { play: under === null ? 1 : playOf(under), runs: [{ start: at, duration, replay }] };
   }
   const plays = playfieldClips(draft);
   if (plays.length === 0) refuse('Add a playfield first: there is nothing to show this over');
   const over = structureClipAt(draft, edit.at);
   const play =
     over?.kind === 'playfield' ? over : (plays.find((p) => p.start >= edit.at) ?? plays[0]!);
-  const appears = draft.ctx.facts.appears[type];
+  const appears = factsOf(draft.ctx.facts, playOf(play)).appears[type];
   if (appears === undefined) {
-    return [
-      {
-        start: play.start,
-        duration: clipEnd(play, rate) - play.start,
-        replay: reads ? replayAt(draft, play, play.start) : null,
-      },
-    ];
+    const { start } = play;
+    const replay = reads ? replayAt(draft, play, start) : null;
+    return { play: playOf(play), runs: [{ start, duration: clipEnd(play, rate) - start, replay }] };
   }
   const spans = playfieldVideoSpans(play, rate, appears).filter(
     (span) => span.end - span.start >= MIN_CLIP_MS,
   );
   if (spans.length === 0)
     refuse(`This play never shows a ${ELEMENT_TYPE_INFO[type].name.toLowerCase()}`);
-  return spans.map((span) => ({
+  const runs = spans.map((span) => ({
     start: span.start,
     duration: span.end - span.start,
     replay: replayAt(draft, play, span.start),
   }));
+  return { play: playOf(play), runs };
 }
 
 /** Whether `track` is unlocked and free over the `runs`. */
@@ -163,7 +162,7 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
   const look = newElementLook(type, null, draft.ctx.styles, shapeOf(draft.tl));
   if (look === null) refuse(`No style draws a ${ELEMENT_TYPE_INFO[type].name.toLowerCase()}`);
   const theme = newClipTheme(draft.tl, draft.ctx.fallbackTheme);
-  const runs = clipRuns(draft, edit);
+  const { play, runs } = clipRuns(draft, edit);
   // An element drawn in a style of the skin's images takes the skin and the switch of the playfield
   // clip it covers (the same clip its replay is aligned with), once.
   const drawsSkin = clipDrawsSkin(draft.ctx.styles, { type, styleId: look.styleId });
@@ -174,13 +173,14 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
     clips.push({
       id: newId(draft, `${trackId}-${index + 1}`, taken),
       kind: 'element',
+      ...playField(play),
       start: run.start,
       ...CLIP_DEFAULTS,
       type,
       ...look,
       theme,
       // There is always a playfield here (an element but a text one is refused without one).
-      ...(drawsSkin ? newElementSkin(draft.tl, run.start) : {}),
+      ...(drawsSkin ? newElementSkin(draft.tl, run.start, play) : {}),
       anchor: 'auto',
       duration: run.duration,
       replay: run.replay,

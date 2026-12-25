@@ -6,7 +6,7 @@
  */
 
 import type { AppliedMod } from '@ord/core';
-import { fitTimelineToPlay, timelineEnd } from '@ord/core/edit';
+import { fitTimelineToPlay, timelineEnd, onePlay } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { playFactsOf } from '../export/play-facts.ts';
 import { processedFor } from '../playback/auto-mods-edit.ts';
@@ -56,7 +56,7 @@ export class AutoModsVideo {
       null,
     );
     try {
-      return timelineEnd(fitTimelineToPlay(timeline, facts));
+      return timelineEnd(fitTimelineToPlay(timeline, onePlay(facts)));
     } catch (error) {
       if (error instanceof RangeError) return null;
       throw error;

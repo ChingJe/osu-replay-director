@@ -22,7 +22,7 @@ import type {
   ThumbnailDesign,
   TopPlays,
 } from '@ord/core';
-import { clipHasSkin, clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
+import { clipHasSkin, clipLayers, framePlanAt, ownerOf, onePlay } from '@ord/core/edit';
 import type {
   AnyClip,
   ClipLayer,
@@ -85,7 +85,7 @@ export function layersAt(
   const plan = framePlanAt(
     {
       timeline: timeline as EditTimeline,
-      facts: sources.facts,
+      facts: onePlay(sources.facts),
       frameMs: sources.frameMs,
       offline: new Map(),
       styles: sources.styles,

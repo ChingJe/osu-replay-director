@@ -1,5 +1,6 @@
 // The storyboard's sound clip as a clip of the time line: where Media puts it and how it is linked
 // with the pictures, its check, its properties, its skin and how a trim or a split moves its time.
+import { onePlay } from '../src/edit/plays.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
@@ -60,7 +61,7 @@ function place(value: EditTimeline, storyboard: PlayFacts, at = 10_000) {
       track: null,
       params: PARAMS,
     },
-    { ...CTX, facts: storyboard },
+    { ...CTX, facts: onePlay(storyboard) },
   );
 }
 
@@ -195,7 +196,7 @@ describe('placing a storyboard with samples from Media', () => {
         track: null,
         params: PARAMS,
       },
-      { ...CTX, facts: withContents(false, false, [sample()]) },
+      { ...CTX, facts: onePlay(withContents(false, false, [sample()])) },
     );
   });
 
@@ -255,7 +256,7 @@ describe('the storyboard sound clip when the play is fitted again', () => {
   ] as const) {
     it(`keeps the time of the pictures it was placed with after ${name}`, () => {
       const value = place(project(), withContents(true, false, [sample()])).timeline;
-      const fitted = fitTimelineToPlay(value, facts(change));
+      const fitted = fitTimelineToPlay(value, onePlay(facts(change)));
       const [picture] = picturesOf(fitted);
       const [heard] = soundsOf(fitted);
       const [was] = picturesOf(value);

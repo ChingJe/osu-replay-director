@@ -25,6 +25,7 @@ import type {
 } from './edit-timeline.ts';
 import { playSideSlots } from './play-side.ts';
 import { anchorsOf, timelineStructure } from './preset-tracks.ts';
+import { extentOf, playOf } from './plays.ts';
 import { playfieldTimeAt } from './replay.ts';
 import type {
   LayoutPresetAudioTrack,
@@ -162,7 +163,8 @@ export function layoutPresetTracksOf(
               : {
                   offset:
                     clip.replay.inPoint -
-                    (playfieldTimeAt(timeline, clip.start) ?? timeline.playExtent.start),
+                    (playfieldTimeAt(timeline, clip.start, playOf(clip)) ??
+                      extentOf(timeline, playOf(clip)).start),
                 },
           timing:
             seenAtTimes && where.gameplay !== null

@@ -230,7 +230,7 @@ export function lookInput(
     next: plan.next,
     mode,
     context: swapContext(),
-    appears: state.editContext().facts.appears,
+    appears: state.editContext().facts.first.appears,
     backgroundOf: cardBackgroundOf,
   };
 }

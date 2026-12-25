@@ -16,7 +16,7 @@ import { addStoryboardSounds, collectStoryboardStretches } from './audio-storybo
 import { clipPlaces, timelineEnd } from './clips.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
-import type { PlayFacts } from './play-facts.ts';
+import type { PlaysFacts } from './plays.ts';
 
 export interface AudioScheduleOptions {
   /** True for the preview: solo applies (the export always ignores it). */
@@ -155,7 +155,7 @@ export interface AudioSchedule {
  */
 export function audioSchedule(
   timeline: Readonly<EditTimeline>,
-  facts: Readonly<PlayFacts>,
+  facts: PlaysFacts,
   options: Readonly<AudioScheduleOptions>,
 ): AudioSchedule {
   const total = timelineEnd(timeline);
@@ -171,7 +171,7 @@ export function audioSchedule(
   }
   const ctx: Context = {
     timeline,
-    facts,
+    facts: facts.first,
     options,
     places: clipPlaces(timeline),
     soloOn: options.preview && timeline.audio.some((track) => options.solo.has(track.id)),

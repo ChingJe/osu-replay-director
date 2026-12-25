@@ -31,7 +31,8 @@ import { CLOCK_RATE_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from 
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { settleTimelineRounding } from './settle-rounding.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
-import type { PlayFacts } from './play-facts.ts';
+import { extentOf, playOf } from './plays.ts';
+import type { PlaysFacts } from './plays.ts';
 
 type PlayAudio = Extract<AudioClip, { kind: 'gameplayAudio'; part: 'play' }>;
 type Reader = PlayfieldClip | (ElementClip & { replay: { inPoint: number } }) | PlayAudio;
@@ -150,11 +151,12 @@ type ReplayCard = SceneClip & { replay: { inPoint: number } };
 /** A card the one before it pushed on from `start` reads as much later as the play is there. */
 function movePushedCard(timeline: Readonly<EditTimeline>, card: ReplayCard, start: number): void {
   if (card.start === start) return;
-  const from = playMomentAt(timeline, start);
-  const to = playMomentAt(timeline, card.start);
+  const play = playOf(card);
+  const from = playMomentAt(timeline, start, play);
+  const to = playMomentAt(timeline, card.start, play);
   if (from === null || to === null) return;
   const { inPoint } = card.replay;
-  const { end } = timeline.playExtent;
+  const { end } = extentOf(timeline, play);
   card.replay.inPoint = Math.max(inPoint, Math.min(end, inPoint + (to - from)));
 }
 
@@ -172,7 +174,7 @@ export interface PlayFit {
 /** {@link fitTimelineToPlayWithMap} without the map. */
 export function fitTimelineToPlay(
   timeline: Readonly<EditTimeline>,
-  facts: Readonly<PlayFacts>,
+  facts: PlaysFacts,
 ): EditTimeline {
   return fitTimelineToPlayWithMap(timeline, facts).timeline;
 }
@@ -210,7 +212,7 @@ export function fitTimelineToPlay(
  */
 export function fitTimelineToPlayWithMap(
   timeline: Readonly<EditTimeline>,
-  facts: Readonly<PlayFacts>,
+  { first: facts }: PlaysFacts,
 ): PlayFit {
   const rate = facts.play.clockRate;
   if (!(rate >= CLOCK_RATE_LIMITS.min && rate <= CLOCK_RATE_LIMITS.max)) {

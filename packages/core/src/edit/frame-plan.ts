@@ -18,12 +18,12 @@ import type {
   Vec2,
 } from './edit-timeline.ts';
 import type { StoryboardPart } from '../storyboard/parts.ts';
-import type { PlayFacts } from './play-facts.ts';
+import type { PlaysFacts } from './plays.ts';
 import { buildFramePlan } from './plan/build.ts';
 
 export interface PlanInput {
   timeline: EditTimeline;
-  facts: PlayFacts;
+  facts: PlaysFacts;
   /** The project's frame length, ms (`1000 / fps`). */
   frameMs: number;
   /**

@@ -330,7 +330,7 @@ export function projectMediaClips(
     const results = {
       ...card,
       finalTag: true as const,
-      replay: { inPoint: stepWithPlay(timeline, card) },
+      replay: { inPoint: stepWithPlay(timeline, card.start, 1) },
     };
     return { video: [scene === 'results' ? results : card], audio: [] };
   }
@@ -382,7 +382,7 @@ export function projectMediaClips(
       // A storyboard that asks for the skin's pictures draws them with the skin of the playfield
       // clip under it, as a skin element put there does.
       const skin =
-        facts.storyboard?.skinSprites === true ? newElementSkin(timeline, at, seed.look) : null;
+        facts.storyboard?.skinSprites === true ? newElementSkin(timeline, at, 1, seed.look) : null;
       // Each part with something to draw: the front one starts as the one behind does.
       const part = (drawn: StoryboardPart): NewClip =>
         storyboardClip(

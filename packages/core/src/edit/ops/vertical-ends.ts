@@ -16,6 +16,7 @@ import { cardMusicId, sceneBackgroundId } from '../build-timeline.ts';
 import { SCENE_CLIP_LIMITS } from '../limits.ts';
 import { PLAY_TAIL_MS, playEnd } from '../play-facts.ts';
 import { playfieldClipsOf } from '../playfield-look.ts';
+import { factsOf, playOf } from '../plays.ts';
 import { specAt } from '../rule-transitions.ts';
 import type { TransitionSpec } from '../rules.ts';
 import { slotsOf } from '../settle-transitions.ts';
@@ -226,10 +227,11 @@ function lastObjectOver(
   play: Readonly<PlayfieldClip>,
   { facts, frameMs }: Readonly<EditContext>,
 ): number | null {
-  const end = playEnd(facts.play);
+  const own = factsOf(facts, playOf(play));
+  const end = playEnd(own.play);
   if (Math.abs(play.outPoint - end) > frameMs * timeline.clockRate) return null;
-  const objects = facts.play.end - PLAY_TAIL_MS * timeline.clockRate;
-  const over = Math.min(end, Math.max(objects, facts.decidedAt ?? objects, play.inPoint));
+  const objects = own.play.end - PLAY_TAIL_MS * timeline.clockRate;
+  const over = Math.min(end, Math.max(objects, own.decidedAt ?? objects, play.inPoint));
   const at = play.start + (over - play.inPoint) / timeline.clockRate;
   return Math.ceil(at / frameMs - 1e-6) * frameMs;
 }
@@ -355,7 +357,7 @@ export function resultsOverPlay(
     Math.abs(clipEnd(clip, rate) - card.start) <= frameMs + TIME_EPSILON;
   const play = shownPlays(timeline).find(follows);
   const at = play === undefined ? null : lastObjectOver(timeline, play, context);
-  if (context.facts.play.failTime !== null) {
+  if (context.facts.first.play.failTime !== null) {
     const effect = timeline.video
       .flatMap((track) => track.clips.filter((clip) => shown(track, clip)))
       .find((clip) => clip.kind === 'fail' && follows(clip));

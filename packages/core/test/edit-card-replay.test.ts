@@ -1,5 +1,6 @@
 // A results card that shows the replay (`SceneClip.replay`): where its range comes from and what
 // each edit does to it, the `Final result` tag, and what the frame plan says of the two.
+import { onePlay } from '../src/edit/plays.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
@@ -31,7 +32,7 @@ import { clipOf, CTX, ok, problemOf, refused } from './edit-ops-fixtures.ts';
 /** The last judgement of the fixtures' play, beatmap ms; the replay goes on to 61 s. */
 const DECIDED = 59_000;
 const PLAY = facts({}, { decidedAt: DECIDED });
-const CONTEXT = { ...CTX, facts: PLAY };
+const CONTEXT = { ...CTX, facts: onePlay(PLAY) };
 
 const results = (id: string, start: number, extra: Partial<SceneClip> = {}): SceneClip =>
   scene(id, start, 5000, { scene: 'results', ...extra });
@@ -65,7 +66,13 @@ function layerOf(
   play: PlayFacts = PLAY,
 ): ClipLayer | undefined {
   const plan = framePlanAt(
-    { timeline: value, facts: play, frameMs: 20, offline: new Map(), resolvedRects: new Map() },
+    {
+      timeline: value,
+      facts: onePlay(play),
+      frameMs: 20,
+      offline: new Map(),
+      resolvedRects: new Map(),
+    },
     time,
     time,
   );
@@ -93,7 +100,7 @@ describe('where a results card reads the replay from', () => {
     expect(card(after).replay).toEqual({ inPoint: 38_000 });
     const before = project([results('r', 0)]);
     before.video[0]!.clips[0]!.start = 10_000;
-    expect(playMomentAt(before, 0)).toBeNull();
+    expect(playMomentAt(before, 0, 1)).toBeNull();
     expect(card(ok(before, set(replay, 'r'), CONTEXT).timeline).replay).toEqual({ inPoint: 1000 });
   });
 
@@ -207,20 +214,22 @@ describe('the moment a play is at after several of its clips', () => {
       ],
     });
     // a ends at 5 s, c at 10 s and b at 12 s.
-    expect([5500, 10_000, 13_000].map((t) => playMomentAt(value, t))).toEqual([45_000, 3000, 5000]);
+    expect([5500, 10_000, 13_000].map((t) => playMomentAt(value, t, 1))).toEqual([
+      45_000, 3000, 5000,
+    ]);
     const [, high] = value.video;
     high!.clips.push(gameplay('d', 14_000, 30_000, 31_000));
-    expect([13_500, 15_000].map((t) => playMomentAt(value, t))).toEqual([5000, 31_000]);
+    expect([13_500, 15_000].map((t) => playMomentAt(value, t, 1))).toEqual([5000, 31_000]);
   });
 });
 
 describe('a card that reads the replay when the play changes', () => {
   const step = (value: EditTimeline): number =>
-    card(value).replay!.inPoint - playMomentAt(value, card(value).start)!;
+    card(value).replay!.inPoint - playMomentAt(value, card(value).start, 1)!;
 
   it('stays in step at another speed, and as long as it was over the same beatmap time', () => {
     const base = project([results('r', 20_000, { replay: { inPoint: 18_000 } })]);
-    const fast = fitTimelineToPlay(base, facts({ clockRate: 1.5 }));
+    const fast = fitTimelineToPlay(base, onePlay(facts({ clockRate: 1.5 })));
     expect(card(fast).replay!.inPoint).toBe(18_000);
     expect(step(fast)).toBeCloseTo(0, 6);
     expect(problemOf(fast)).toBeNull();
@@ -228,15 +237,17 @@ describe('a card that reads the replay when the play changes', () => {
 
   it('stays in step when the intro is skipped', () => {
     const base = project([results('r', 20_000, { replay: { inPoint: 18_000 } })]);
-    expect(step(fitTimelineToPlay(base, facts({ start: 11_000 })))).toBeCloseTo(0, 6);
+    expect(step(fitTimelineToPlay(base, onePlay(facts({ start: 11_000 }))))).toBeCloseTo(0, 6);
     const opening = project([results('r', 3000, { replay: { inPoint: 1000 } })]);
-    expect(card(fitTimelineToPlay(opening, facts({ start: 11_000 }))).replay!.inPoint).toBe(11_000);
+    expect(
+      card(fitTimelineToPlay(opening, onePlay(facts({ start: 11_000 })))).replay!.inPoint,
+    ).toBe(11_000);
   });
 
   it('is stretched with the play it lies over, like the other clips over it', () => {
     const base = project([results('r', 20_000, { replay: { inPoint: 18_000 } })]);
     base.video.push(videoTrack('texts', [element('t', 'text', 20_000, 5000)]));
-    const fast = fitTimelineToPlay(base, facts({ clockRate: 1.5 }));
+    const fast = fitTimelineToPlay(base, onePlay(facts({ clockRate: 1.5 })));
     expect(card(fast).duration).toBeCloseTo(5000 / 1.5, 6);
     const text = clipOf(fast, 't') as ElementClip;
     expect([card(fast).start, card(fast).duration]).toEqual([text.start, text.duration]);
@@ -250,7 +261,7 @@ describe('a card that reads the replay when the play changes', () => {
       results('s', 62_500, { duration: 1000, replay: { inPoint: 60_500 } }),
       results('t', 63_500, { replay: { inPoint: 61_000 } }),
     ]);
-    const fast = fitTimelineToPlay(base, facts({ clockRate: 2 }));
+    const fast = fitTimelineToPlay(base, onePlay(facts({ clockRate: 2 })));
     const [pushed, last] = [card(fast), card(fast, 't')];
     expect(pushed.start).toBeGreaterThan(3000 + (19_000 - 1000) / 2);
     expect(step(fast)).toBeCloseTo(0, 6);
@@ -260,7 +271,7 @@ describe('a card that reads the replay when the play changes', () => {
 
   it('keeps the length of a card, and stays after the play it follows', () => {
     const base = project([results('r', 63_000, { replay: { inPoint: 61_000 } })]);
-    const fast = fitTimelineToPlay(base, facts({ clockRate: 1.5, end: 65_000 }));
+    const fast = fitTimelineToPlay(base, onePlay(facts({ clockRate: 1.5, end: 65_000 })));
     expect(card(fast).duration).toBe(5000);
     expect(card(fast).replay!.inPoint).toBe(65_000);
   });
@@ -282,7 +293,7 @@ describe('ending the video with a card that reads the replay', () => {
     const base = project([results('r', 20_000, { ...BEHIND, replay: { inPoint: 18_000 } })]);
     const made = ok(base, { op: 'startVideoAt', at: 10_000 }, CONTEXT).timeline;
     expect(card(made).start).toBe(13_000);
-    expect(card(made).replay).toEqual({ inPoint: playMomentAt(made, 13_000)! });
+    expect(card(made).replay).toEqual({ inPoint: playMomentAt(made, 13_000, 1)! });
   });
 });
 

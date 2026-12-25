@@ -7,12 +7,15 @@
 import {
   canReadReplay,
   clipDuration,
+  clipPlaces,
   readsReplay,
   heldInReplay,
   replayClipOrigin,
   replayInPoint,
   startsBeforePlayIsOver,
   stepWithPlay,
+  onePlay,
+  playOf,
 } from '@ord/core/edit';
 import type { ClipPlace, ElementClip, SceneClip, TimelineEdit } from '@ord/core/edit';
 import { readsFinalTag } from '@ord/core';
@@ -58,7 +61,7 @@ function rangeText(ctx: PanelContext, clip: Reader | ClipPlace['clip']): string 
 function offsetOf(ctx: PanelContext, clip: Reader): number {
   if (!readsReplay(clip)) return 0;
   const { timeline } = ctx.state;
-  const offset = replayInPoint(clip) - stepWithPlay(timeline, clip);
+  const offset = replayInPoint(clip) - stepWithPlay(timeline, clip.start, playOf(clip));
   return Math.abs(offset) < (ctx.frameMs * timeline.clockRate) / 2 ? 0 : offset;
 }
 
@@ -66,7 +69,10 @@ function offsetOf(ctx: PanelContext, clip: Reader): number {
 function isInStep(ctx: PanelContext, clip: Reader): boolean {
   if (!readsReplay(clip)) return true;
   const { timeline } = ctx.state;
-  const matched = { ...clip, replay: { inPoint: stepWithPlay(timeline, clip) } };
+  const matched = {
+    ...clip,
+    replay: { inPoint: stepWithPlay(timeline, clip.start, playOf(clip)) },
+  };
   const [now, then] = [clip, matched].map((one) => replayClipOrigin(one, timeline.clockRate));
   return now === then;
 }
@@ -92,12 +98,23 @@ const startEdit = (clips: readonly string[], startsAt: number | 'match'): Timeli
   patch: { startsAt },
 });
 
+/** `ms` within the replay of one of `clips` at least: the edit holds each clip within its own. */
+function heldInReplays(state: StudioState, clips: readonly string[], ms: number): number {
+  const places = clipPlaces(state.timeline);
+  const held = clips.flatMap((id) => {
+    const clip = places.get(id)?.clip;
+    return clip === undefined ? [] : [heldInReplay(state.timeline, ms, playOf(clip))];
+  });
+  if (held.length === 0 || held.includes(ms)) return ms;
+  return ms > held[0]! ? Math.max(...held) : Math.min(...held);
+}
+
 function runOf(state: StudioState): Nudge<StartRun> {
   let run = runs.get(state);
   if (run === undefined) {
     run = new Nudge<StartRun>({
       show: (_id, { clips, from }, moved) =>
-        state.previewEdit(startEdit(clips, heldInReplay(state.timeline, from + moved))),
+        state.previewEdit(startEdit(clips, heldInReplays(state, clips, from + moved))),
       finish: () => state.finish('Replay start'),
       cancel: () => state.cancel(),
     });
@@ -124,7 +141,7 @@ function startField(ctx: PanelContext, clips: readonly string[], start: number |
     const time = typed();
     // A text that is no time leaves the start as it is, and the field says what that is.
     if (time === null) input.value = written;
-    else state.edit(startEdit(clips, heldInReplay(state.timeline, time)));
+    else state.edit(startEdit(clips, heldInReplays(state, clips, time)));
   });
   input.addEventListener('keydown', (event) => {
     const run = runOf(state);
@@ -165,7 +182,7 @@ function startRow(ctx: PanelContext, clips: readonly Reader[]): HTMLElement {
 function tagRow(ctx: PanelContext, cards: readonly SceneClip[]): HTMLElement {
   const { state, facts } = ctx;
   const on = shared(cards.map((card) => card.finalTag === true));
-  const needed = cards.some((card) => startsBeforePlayIsOver(state.timeline, card, facts));
+  const needed = cards.some((card) => startsBeforePlayIsOver(state.timeline, card, onePlay(facts)));
   const control = createSwitch({
     label: 'Final result',
     stateText: { on: 'On', off: 'Off' },

@@ -3,7 +3,7 @@
 // plan makes for it, over time lines with a split of two skins, a gap, a muted track, a disabled
 // clip, a failure, two tracks and a faster clock.
 import { describe, expect, it } from 'vitest';
-import { audioSchedule, gameSoundIndex } from '@ord/core/edit';
+import { audioSchedule, gameSoundIndex, onePlay } from '@ord/core/edit';
 import type { EditTimeline, GameSoundIndex, GameplayAudioClip, PlayFacts } from '@ord/core/edit';
 import type { HitSoundInfo } from '@ord/core';
 import { planMix } from '../src/export/audio/mix-plan.ts';
@@ -51,7 +51,7 @@ const SKINS = ['builtin:clean', 'builtin:flat', 'builtin:neon', 'builtin:arcade'
 
 /** What each moment of `sounds` is heard with in the export: the skin and switch its cues name, or none. */
 function exported(line: EditTimeline, facts: PlayFacts, sounds: readonly TimedSound[]) {
-  const schedule = audioSchedule(line, facts, {
+  const schedule = audioSchedule(line, onePlay(facts), {
     preview: false,
     solo: new Set(),
     range: null,

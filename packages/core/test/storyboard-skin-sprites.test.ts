@@ -1,6 +1,7 @@
 // A storyboard that asks for the skin's pictures (`UseSkinSprites: 1`): its facts say so, its
 // clips keep a skin of their own (seeded from the playfield clip under them) that counts toward
 // the skin limit, and a storyboard that does not ask for them has clips exactly as before.
+import { onePlay } from '../src/edit/plays.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
@@ -66,7 +67,7 @@ function project(): EditTimeline {
 }
 
 function withStoryboard(storyboard: NonNullable<PlayFacts['storyboard']>) {
-  return { ...CTX, facts: facts({}, { storyboard }) };
+  return { ...CTX, facts: onePlay(facts({}, { storyboard })) };
 }
 
 function placed(value: EditTimeline, storyboard: NonNullable<PlayFacts['storyboard']>) {

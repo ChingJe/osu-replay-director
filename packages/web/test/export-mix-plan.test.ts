@@ -1,7 +1,7 @@
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TIMELINE_RULES, audioSchedule, buildEditTimeline } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, audioSchedule, buildEditTimeline, onePlay } from '@ord/core/edit';
 import type { AudioSchedule, EditTimeline, PlayFacts } from '@ord/core/edit';
 import { HitSoundFlags, gainAt } from '@ord/core';
 import type { AssetRef, GainCurve, HitSoundInfo } from '@ord/core';
@@ -69,7 +69,7 @@ function scheduleOf(
   facts: PlayFacts = FACTS,
   range = null as null | { start: number; end: number },
 ) {
-  return audioSchedule(value, facts, {
+  return audioSchedule(value, onePlay(facts), {
     preview: false,
     solo: new Set(),
     range: range === null ? null : { ...range },

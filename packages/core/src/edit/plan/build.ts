@@ -59,7 +59,6 @@ export function planOfSelection(
 ): FramePlan {
   const { timeline } = input;
   const rate = timeline.clockRate;
-  const finalFrom = finalFromOf(input.facts, timeline.playExtent);
 
   // The failure effects a storyboard's clock follows, worked out for the first storyboard layer.
   let spans: FailSpan[] | null = null;
@@ -172,7 +171,9 @@ export function planOfSelection(
           sceneTime: clampMaxWins(clip.inPoint + (time - clip.start), 0, sceneDuration),
           sceneDuration,
           placement: place(clip),
-          ...(needsPlayback(clip, finalFrom) ? { data: readAt(clip) } : {}),
+          ...(needsPlayback(clip, finalFromOf(input.facts, timeline, playOf(clip)))
+            ? { data: readAt(clip) }
+            : {}),
           ...(showsFinalTag(timeline, clip, input.facts) ? { finalTag: true as const } : {}),
         };
       }

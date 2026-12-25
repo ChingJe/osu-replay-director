@@ -1,3 +1,4 @@
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
@@ -54,7 +55,7 @@ describe('fitTimelineToPlay', () => {
 
   it('changes nothing when the facts are those the time line was cut for', () => {
     const value = built();
-    const fitted = fitTimelineToPlay(value, FACTS);
+    const fitted = fitTimelineToPlay(value, onePlay(FACTS));
     expect(fitted).toStrictEqual(value);
     expect(fitted).not.toBe(value);
   });
@@ -90,7 +91,7 @@ describe('fitTimelineToPlay', () => {
           }),
         ]),
       );
-      expect(fitTimelineToPlay(value, facts(play))).toStrictEqual(value);
+      expect(fitTimelineToPlay(value, onePlay(facts(play)))).toStrictEqual(value);
     }
   });
 
@@ -101,7 +102,7 @@ describe('fitTimelineToPlay', () => {
       for (let end = 90_000; end < 90_120; end += 1) {
         const play = { start, end, clockRate: 1.5 };
         const value = built(play);
-        expect(fitTimelineToPlay(value, facts(play))).toStrictEqual(value);
+        expect(fitTimelineToPlay(value, onePlay(facts(play)))).toStrictEqual(value);
       }
     }
   });
@@ -116,7 +117,7 @@ describe('fitTimelineToPlay', () => {
     });
     value.links.sort((a, b) => (a.id < b.id ? -1 : 1));
     const before = structuredClone(value);
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 1.5 })));
     expect(value).toStrictEqual(before);
     expect(fitted.clockRate).toBe(1.5);
     expect(clip(fitted, 'playfield-1').start).toBe(10_000);
@@ -148,7 +149,7 @@ describe('fitTimelineToPlay', () => {
     }
     expect(valid(value)).toBe(null);
     // DT 1.5: the play lasts 40 s.
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 1.5 })));
     for (const id of ['playfield-1', 'gameplay-audio-1', 'skin-score-1']) {
       const faded = clip(fitted, id) as unknown as { fadeInMs: number; fadeOutMs: number };
       expect(faded.fadeInMs, id).toBe(30_000);
@@ -159,12 +160,12 @@ describe('fitTimelineToPlay', () => {
 
   it('keeps the links of the clips it fits', () => {
     const value = built();
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 0.75 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 0.75 })));
     expect(fitted.links).toStrictEqual(value.links);
   });
 
   it('moves the edges that follow the play with it, and keeps the others within it', () => {
-    const fitted = fitTimelineToPlay(built(), facts({ start: 5000 }));
+    const fitted = fitTimelineToPlay(built(), onePlay(facts({ start: 5000 })));
     expect(clip(fitted, 'playfield-1')).toMatchObject({
       start: 10_000,
       inPoint: 5000,
@@ -181,7 +182,7 @@ describe('fitTimelineToPlay', () => {
     play.start = 10_000;
     const sound = clip(trimmed, 'gameplay-audio-1');
     sound.inPoint = 3000;
-    const kept = fitTimelineToPlay(trimmed, facts({ start: 2000, end: 71_000 }));
+    const kept = fitTimelineToPlay(trimmed, onePlay(facts({ start: 2000, end: 71_000 })));
     expect(clip(kept, 'playfield-1')).toMatchObject({ inPoint: 3000, outPoint: 71_000 });
     expect(clip(kept, 'gameplay-audio-1')).toMatchObject({ inPoint: 3000, outPoint: 71_000 });
   });
@@ -190,7 +191,7 @@ describe('fitTimelineToPlay', () => {
     // From 5 s into the play (beatmap 6,000) for 3 s.
     const moving = element('custom-clip', 'video', 15_000, 3000);
     const value = built({}, [moving]);
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 2 })));
     const moved = clip(fitted, moving.id);
     expect(moved.start).toBe(12_500);
     expect(moved.duration).toBe(1500);
@@ -213,7 +214,7 @@ describe('fitTimelineToPlay', () => {
         { id: 'lb', clips: ['b', 'sb'], fadesLinked: true },
       ],
     });
-    const fitted = fitTimelineToPlay(value, facts({ end: 30_000 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ end: 30_000 })));
     expect(clip(fitted, 'b')).toMatchObject({ disabled: true, inPoint: 29_500, outPoint: 30_000 });
     expect(clip(fitted, 'sb')).toMatchObject({ disabled: true, inPoint: 29_500, outPoint: 30_000 });
     expect(clip(fitted, 'a').disabled).toBe(false);
@@ -225,7 +226,7 @@ describe('fitTimelineToPlay', () => {
   it('keeps the background under the play and the overlays over it with the play, and stores the extent', () => {
     const title = element('custom-title', 'text', 10_000, 60_000, { replay: { inPoint: 1000 } });
     const value = built({}, [title]);
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2, start: 5000 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 2, start: 5000 })));
     expect(fitted.clockRate).toBe(2);
     expect(fitted.playExtent).toEqual({ start: 5000, end: 61_000 });
     // 56 s of the replay at twice the speed: 28 s from 10 s.
@@ -247,7 +248,7 @@ describe('fitTimelineToPlay', () => {
         videoTrack('cards', [gameplay('after', 10_000, 11_000, 16_000)]),
       ],
     });
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2, end: 61_000 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 2, end: 61_000 })));
     // `low` is 10 s of replay, 5 s now: what comes after it starts at 5 s, not 7.5 s as the
     // shorter clip above it would put it.
     expect(clip(fitted, 'lo')).toMatchObject({ start: 0 });
@@ -267,7 +268,7 @@ describe('fitTimelineToPlay', () => {
       ],
     });
     expect(valid(value)).toBe(null);
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 2 })));
     // 20 s of replay at twice the speed is 10 s: the card comes after it, and the pieces keep
     // their beatmap times inside it.
     expect(clip(fitted, 'g')).toMatchObject({ start: 0 });
@@ -286,7 +287,7 @@ describe('fitTimelineToPlay', () => {
       ],
     });
     expect(valid(value)).toBe(null);
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 2 })));
     expect(clip(fitted, 'card').duration).toBe(600_000);
     expect(valid(fitted)).toBe(null);
   });
@@ -299,7 +300,7 @@ describe('fitTimelineToPlay', () => {
       ],
     });
     // The play ends sooner at twice the speed, and the card moves with it: still inside the limit.
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 2 })));
     expect(clip(fitted, 'card').duration).toBeLessThanOrEqual(SCENE_CLIP_LIMITS.max);
     expect(valid(fitted)).toBe(null);
   });
@@ -310,17 +311,19 @@ describe('fitTimelineToPlay', () => {
     const inside = element('custom-clip', 'video', 15_000, 3000);
     const value = built({}, [inside, end]);
     const find = (id: string) => (id === 'custom-end' ? end : inside);
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 2 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 2 })));
     // The play is 30 s now, not 60: what was after it is 30 s earlier.
     expect(clip(fitted, find('custom-end').id)).toMatchObject({ start: 43_000, duration: 2000 });
     expect(clip(fitted, find('custom-clip').id)).toMatchObject({ start: 12_500, duration: 1500 });
   });
 
   it('refuses facts without a play to show', () => {
-    expect(() => fitTimelineToPlay(built(), facts({ end: 1100 }))).toThrow(RangeError);
-    expect(() => fitTimelineToPlay(built(), facts({ clockRate: 0 }))).toThrow(RangeError);
+    expect(() => fitTimelineToPlay(built(), onePlay(facts({ end: 1100 })))).toThrow(RangeError);
+    expect(() => fitTimelineToPlay(built(), onePlay(facts({ clockRate: 0 })))).toThrow(RangeError);
     // Outside the bounds a time line may have (0.1–10).
-    expect(() => fitTimelineToPlay(built(), facts({ clockRate: 0.05 }))).toThrow(RangeError);
-    expect(() => fitTimelineToPlay(built(), facts({ clockRate: 11 }))).toThrow(RangeError);
+    expect(() => fitTimelineToPlay(built(), onePlay(facts({ clockRate: 0.05 })))).toThrow(
+      RangeError,
+    );
+    expect(() => fitTimelineToPlay(built(), onePlay(facts({ clockRate: 11 })))).toThrow(RangeError);
   });
 });

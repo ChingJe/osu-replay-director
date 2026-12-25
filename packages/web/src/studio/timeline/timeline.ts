@@ -531,9 +531,9 @@ export class StudioTimeline {
     const { markers, breaks } = this.config;
     return {
       ...this.markerLane.marks(),
-      breaks: breaks.flatMap((span) => videoSpansOf(timeline, span.start, span.end)),
+      breaks: breaks.flatMap((span) => videoSpansOf(timeline, 1, span.start, span.end)),
       fail:
-        markers.failTime === null ? null : (videoTimesOf(timeline, markers.failTime)[0] ?? null),
+        markers.failTime === null ? null : (videoTimesOf(timeline, 1, markers.failTime)[0] ?? null),
       black: blackRegions(timeline, this.end()),
       multi: multiPlayRegions(timeline),
     };

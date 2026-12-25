@@ -19,6 +19,7 @@ import {
   MAX_EXPORT_WARNINGS,
   classicThemeWithAccent,
 } from '@ord/core';
+import { onePlay } from '@ord/core/edit';
 import type { ExportPageApi, ExportWork, PeakLimitedLoudness } from '@ord/core';
 import { describeError } from '../messages.ts';
 import { logToApp } from '../page-log.ts';
@@ -364,7 +365,7 @@ export async function startExportPage(): Promise<void> {
       }
       // What the edits of a layout preset and the storyboard of a new project are made with.
       const context = {
-        facts,
+        facts: onePlay(facts),
         frameMs: 1000 / prefs.export.video.fps,
         styles: currentStyles(),
         boxOnStyleChange,

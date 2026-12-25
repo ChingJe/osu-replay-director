@@ -50,6 +50,7 @@ import {
   VOLUME_LIMITS,
 } from './limits.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
+import { readsAPlay } from './plays.ts';
 
 /** What the checks of one time line count across its parts. */
 export interface CheckCounts {
@@ -248,12 +249,9 @@ function checkReplayStart(value: unknown, path: string): void {
   number(replay.inPoint, `${path}.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
 }
 
-/** The kinds of clips that read a play, and so can name one. */
-const PLAY_KINDS: readonly string[] = ['playfield', 'fail', 'element', 'gameplayAudio'];
-
 /** The field `play` where a clip of `kind` can have it: with no plays besides the first it is unknown. */
 function playKeys(kind: string, plays: ReadonlySet<OtherPlay>): string[] {
-  return plays.size > 0 && PLAY_KINDS.includes(kind) ? ['play'] : [];
+  return plays.size > 0 && readsAPlay({ kind }) ? ['play'] : [];
 }
 
 function checkPlay(fields: Fields, path: string, plays: ReadonlySet<OtherPlay>): void {

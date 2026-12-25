@@ -314,12 +314,13 @@ function checkSimultaneousPlays(
   path: string,
   timeline: Readonly<EditTimeline>,
 ): void {
-  const { clockRate, playExtent } = timeline;
+  const { clockRate } = timeline;
   const events: { at: number; change: number; session: string }[] = [];
   /** `clip` is drawn from `from` to `to` (video ms): its own span, or a handle of a transition. */
   const draws = (clip: VideoClip, from: number, to: number): void => {
     // The play's end stands for the last judgement, which the time line does not know.
-    if (clip.disabled || !needsPlayback(clip, playExtent.end) || !(to > from)) return;
+    const { end } = extentOf(timeline, playOf(clip));
+    if (clip.disabled || !needsPlayback(clip, end) || !(to > from)) return;
     const session = replaySession(clip, clockRate);
     events.push({ at: from, change: 1, session });
     // Touching clips (within the tolerance) are not drawn together.

@@ -3,7 +3,12 @@
 // from where the play starts; the studio and an export job without a saved project make them with
 // the same function.
 import { builtinSceneLooks, parseBeatmap, processBeatmap } from '@ord/core';
-import { buildEditTimeline, DEFAULT_TIMELINE_RULES, playfieldClipsOf } from '@ord/core/edit';
+import {
+  buildEditTimeline,
+  DEFAULT_TIMELINE_RULES,
+  playfieldClipsOf,
+  onePlay,
+} from '@ord/core/edit';
 import type { EditTimeline, StoryboardAudioClip, StoryboardClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
@@ -39,7 +44,7 @@ function start(extra: Partial<StoryboardStart> = {}): StoryboardStart {
     project: { timeline: newTimeline(), scenes: builtinSceneLooks() },
     prefs: DEFAULT_PREFS as Prefs,
     rulesBase: DEFAULT_TIMELINE_RULES,
-    context: { ...CTX, facts: FACTS },
+    context: { ...CTX, facts: onePlay(FACTS) },
     ...extra,
   };
 }
@@ -72,7 +77,9 @@ describe('the storyboard of a new project', () => {
       playback: { ...DEFAULT_PREFS.playback, beatmapStoryboard: false },
     } as Prefs;
     expect(timelineWithStoryboard(start({ prefs: off }))).toBeNull();
-    expect(timelineWithStoryboard(start({ context: { ...CTX, facts: facts({}) } }))).toBeNull();
+    expect(
+      timelineWithStoryboard(start({ context: { ...CTX, facts: onePlay(facts({})) } })),
+    ).toBeNull();
   });
 
   it('is put in a command line job’s new project, whose facts come from the loaded play', () => {
@@ -89,7 +96,7 @@ describe('the storyboard of a new project', () => {
     } as unknown as Parameters<typeof exportPlayFacts>[0];
     const facts = exportPlayFacts(played);
     expect(facts.storyboard).toEqual({ back: true, front: true, samples: [] });
-    const placed = timelineWithStoryboard(start({ context: { ...CTX, facts } }));
+    const placed = timelineWithStoryboard(start({ context: { ...CTX, facts: onePlay(facts) } }));
     expect(storyboardsOf(placed!.timeline).map((clip) => clip.part ?? 'back')).toEqual([
       'back',
       'front',
@@ -98,7 +105,9 @@ describe('the storyboard of a new project', () => {
 
   it('puts the front part in with the back one, right above the play and linked to it', () => {
     const base = newTimeline();
-    const placed = timelineWithStoryboard(start({ context: { ...CTX, facts: WITH_FRONT } }));
+    const placed = timelineWithStoryboard(
+      start({ context: { ...CTX, facts: onePlay(WITH_FRONT) } }),
+    );
     const value = placed!.timeline;
     const [back, front] = storyboardsOf(value);
     expect(back!.part).toBeUndefined();
@@ -142,7 +151,9 @@ describe('the storyboard of a new project', () => {
       jobFacts,
       facts({}, { storyboard: { back: true, front: false, samples } }),
     ]) {
-      const value = timelineWithStoryboard(start({ context: { ...CTX, facts: given } }))!.timeline;
+      const value = timelineWithStoryboard(
+        start({ context: { ...CTX, facts: onePlay(given) } }),
+      )!.timeline;
       const [picture] = storyboardsOf(value);
       const sounds = value.audio.flatMap((track) =>
         track.clips.filter((clip): clip is StoryboardAudioClip => clip.kind === 'storyboardAudio'),

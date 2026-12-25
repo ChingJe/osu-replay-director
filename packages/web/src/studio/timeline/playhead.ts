@@ -1,9 +1,12 @@
 /** The beatmap time of the player in the video: where the studio's playhead is, and what the player shows. */
 
-import { clipEnd, elementClipsOf, failureClip, playfieldClipsOf } from '@ord/core/edit';
+import { clipEnd, elementClipsOf, failureClip, playfieldClipsOf, playOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
 import type { Moment, PlayMoment } from '../../render/types.ts';
 import { enabledPlays } from './regions.ts';
+
+/** The play the player plays. */
+const PLAYER_PLAY = 1;
 
 /** How long before the end of a clip its last picture is taken, ms: at the end the next clip shows. */
 const LAST_PICTURE_MS = 1;
@@ -20,7 +23,7 @@ function playAt(plays: readonly PlayfieldClip[], time: number): PlayfieldClip | 
 }
 
 export function videoTimeOfBeatmap(timeline: Readonly<EditTimeline>, time: number): number | null {
-  const clip = playAt(enabledPlays(timeline), time);
+  const clip = playAt(enabledPlays(timeline, PLAYER_PLAY), time);
   return clip === undefined ? null : shownAt(timeline, clip, time);
 }
 
@@ -42,8 +45,8 @@ export function momentShown(
   time: number,
   failing: number | null,
 ): PlayMoment | null {
-  const failure = failing === null ? null : failureClip(timeline);
-  const clip = failure ?? playAt(enabledPlays(timeline), time);
+  const failure = failing === null ? null : failureClip(timeline, PLAYER_PLAY);
+  const clip = failure ?? playAt(enabledPlays(timeline, PLAYER_PLAY), time);
   if (clip === undefined) return null;
   const at =
     failure === null
@@ -58,14 +61,16 @@ export function momentShown(
  * clip, or else its elements, read the replay. Null: the video does not have it.
  */
 export function momentWithoutPlay(timeline: Readonly<EditTimeline>, time: number): Moment | null {
-  const plays = playfieldClipsOf(timeline);
+  const plays = playfieldClipsOf(timeline).filter((clip) => playOf(clip) === PLAYER_PLAY);
   const clip = playAt(plays, time);
   if (clip !== undefined) {
     const end = clipEnd(clip, timeline.clockRate) - LAST_PICTURE_MS;
     return { at: Math.min(shownAt(timeline, clip, time), end), clip: null };
   }
-  if (enabledPlays(timeline).length > 0) return null;
-  const reader = elementClipsOf(timeline).find((each) => each.replay !== null);
+  if (enabledPlays(timeline, PLAYER_PLAY).length > 0) return null;
+  const reader = elementClipsOf(timeline).find(
+    (each) => each.replay !== null && playOf(each) === PLAYER_PLAY,
+  );
   const start = reader?.start ?? 0;
   const inPoint = reader?.replay?.inPoint ?? timeline.playExtent.start;
   const at = shownAt(timeline, plays[0] ?? { start, inPoint }, time);

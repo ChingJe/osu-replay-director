@@ -85,7 +85,10 @@ export function timelineWithStoryboard(
   start: StoryboardStart,
 ): { timeline: EditTimeline; label: string } | null {
   const { project, prefs, context } = start;
-  if (!prefs.playback.beatmapStoryboard || !projectMediaAvailable('storyboard', context.facts)) {
+  if (
+    !prefs.playback.beatmapStoryboard ||
+    !projectMediaAvailable('storyboard', context.facts.first)
+  ) {
     return null;
   }
   const at = playfieldClipsOf(project.timeline)[0]?.start ?? 0;
@@ -99,7 +102,7 @@ export function timelineWithStoryboard(
       params: projectMediaParamsOf(
         project,
         start.rulesBase,
-        context.facts.play.failTime !== null,
+        context.facts.first.play.failTime !== null,
         prefs,
       ),
     },

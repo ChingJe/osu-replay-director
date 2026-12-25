@@ -7,10 +7,10 @@
 
 import type { VideoClip } from '../edit-timeline.ts';
 import type { LayoutRect } from '../../styles/reference-frame.ts';
-import { needsPlayback, replayInPoint, replaySession, replayTime } from '../replay.ts';
+import { finalFromOf, needsPlayback, replayInPoint, replaySession, replayTime } from '../replay.ts';
 import type { ReplayRange } from '../replay.ts';
 import { extentOf, playField, playOf } from '../plays.ts';
-import type { PlayNumber } from '../plays.ts';
+import type { PlayNumber, PlaysFacts } from '../plays.ts';
 import type { EditTimeline, OtherPlay, PlayfieldLook } from '../edit-timeline.ts';
 import { clipsOf } from './select.ts';
 import type { FrameSelection } from './select.ts';
@@ -75,10 +75,10 @@ export interface AdvanceTemplate {
 function readOf(
   timeline: Readonly<EditTimeline>,
   clip: VideoClip,
-  finalFrom: number,
+  facts: PlaysFacts,
 ): SessionRead | null {
   const { clockRate } = timeline;
-  if (!needsPlayback(clip, finalFrom)) return null;
+  if (!needsPlayback(clip, finalFromOf(facts, timeline, playOf(clip)))) return null;
   return {
     session: replaySession(clip, clockRate),
     play: playOf(clip),
@@ -96,7 +96,7 @@ function readOf(
 export function advanceTemplate(
   timeline: Readonly<EditTimeline>,
   picks: FrameSelection,
-  finalFrom: number,
+  facts: PlaysFacts,
 ): AdvanceTemplate {
   const clockRate = timeline.clockRate;
   const source = new Map<string, SessionRead>();
@@ -104,7 +104,7 @@ export function advanceTemplate(
     for (const pick of picks) {
       if (pick === null || pick.pass !== pass) continue;
       for (const clip of clipsOf(pick)) {
-        const read = readOf(timeline, clip, finalFrom);
+        const read = readOf(timeline, clip, facts);
         if (read !== null && !source.has(read.session)) source.set(read.session, read);
       }
     }
@@ -116,7 +116,7 @@ export function advanceTemplate(
   for (const pick of picks) {
     if (pick === undefined || pick === null) continue;
     for (const clip of clipsOf(pick)) {
-      const read = readOf(timeline, clip, finalFrom);
+      const read = readOf(timeline, clip, facts);
       if (read !== null) {
         keys.add(`session:${read.session}`);
         if (clip.kind === 'playfield') {

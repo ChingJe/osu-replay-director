@@ -30,6 +30,7 @@ import {
   storedPlayfieldSeed,
   storedShapeOf,
   timelineEnd,
+  onePlay,
 } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import type { EditContext, PlayFacts, TimelineEdit, TimelineRules } from '@ord/core/edit';
@@ -517,7 +518,7 @@ export class ProjectHost {
       styles: currentStyles(),
       boxOnStyleChange,
       keepsAspect: sizeKeepsAspect,
-      facts,
+      facts: onePlay(facts),
       frameMs: this.frameLength(),
       // A clip put in on a time line with none that has a theme starts in the classic theme as
       // the export settings' accent has it now.
@@ -643,7 +644,7 @@ export class ProjectHost {
     if (was === null || was.clockRate === facts.play.clockRate) return null;
     if (state.committed.timeline.clockRate !== facts.play.clockRate) return null;
     try {
-      const { map } = fitTimelineToPlayWithMap(was, facts);
+      const { map } = fitTimelineToPlayWithMap(was, onePlay(facts));
       const marks = state.committed.inOut;
       state.setInOut(marksThrough(marks, map, timelineEnd(state.committed.timeline)));
       return map;
