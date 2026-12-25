@@ -318,6 +318,20 @@ interface Written {
 }
 
 /** Writes a zip archive to `handle`, entry by entry (no Zip64: a layout preset is at most ~1 GB). */
+/**
+ * What {@link ZipStream.addDeflated} writes of `data`: deflated, or with `storeOverRatio` stored
+ * when it would deflate to less than the share of its size that the readers of style packs accept.
+ */
+export function packedData(
+  data: Uint8Array,
+  storeOverRatio: boolean,
+): { packed: Uint8Array; stored: boolean } {
+  const deflated = zlib.deflateRawSync(data);
+  const stored =
+    storeOverRatio && data.length > MAX_COMPRESSION_RATIO * Math.max(1, deflated.length);
+  return { packed: stored ? data : deflated, stored };
+}
+
 export class ZipStream {
   readonly #handle: FileHandle;
   readonly #written: Written[] = [];
@@ -347,19 +361,15 @@ export class ZipStream {
   }
 
   /**
-   * Adds `data` deflated (small data, in memory). With `storeOverRatio`, it is stored instead when
-   * it would deflate to less than the share of its size that the readers of style packs accept.
+   * Adds `data` deflated (small data, in memory), or stored with `storeOverRatio` (see
+   * {@link packedData}).
    */
   async addDeflated(
     name: string,
     data: Uint8Array,
     options: { storeOverRatio?: boolean } = {},
   ): Promise<void> {
-    const deflated = zlib.deflateRawSync(data);
-    const stored =
-      options.storeOverRatio === true &&
-      data.length > MAX_COMPRESSION_RATIO * Math.max(1, deflated.length);
-    const packed = stored ? data : deflated;
+    const { packed, stored } = packedData(data, options.storeOverRatio === true);
     const entry = {
       name: Buffer.from(name, 'utf-8'),
       flags: UTF8_FLAG,
