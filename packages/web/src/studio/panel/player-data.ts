@@ -12,6 +12,7 @@ import {
   PLAYER_FIELDS,
   PLAYER_LIMITS,
   NULLABLE_NUMBER_FIELDS,
+  boardQueryOf,
   hasPlayerValue,
   isChosenPicture,
   isPictureField,
@@ -35,6 +36,7 @@ import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import { showToast } from '../../ui/toast.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { fillPlayerIn } from '../../project/player-fill.ts';
+import { ownerOf } from '../../project/website-needs.ts';
 import { keptPlayerOf } from '../../playback/kept-website.ts';
 import type { PanelContext } from './context.ts';
 import { allSame, ownValueRow, valueTextControl } from './own-value-rows.ts';
@@ -82,6 +84,9 @@ const TIPS: Readonly<Partial<Record<PlayerField, string>>> = {
 
 /** Added to the months' tip while an emptied cell goes back to the website's count. */
 const MONTHS_FOLLOW = 'Empty follows the website.';
+
+const NOT_LOADED = 'The play is still loading: its values are not known yet.';
+const LOAD_FAILED = 'The play’s values could not be loaded.';
 
 /** Where the data's value of a field comes from, for the tip of a row. */
 const SOURCES: Partial<Record<PlayerField, string>> = {
@@ -169,6 +174,7 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
     return fields.length === 0 ? [] : [{ clip, fields }];
   });
   if (shown.length === 0) return [];
+  if (ctx.sceneData === null) ctx.wantScenes();
   const data =
     ctx.sceneData === null
       ? null
@@ -176,11 +182,6 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
           name: ctx.sceneData.player.name,
           online: ctx.sceneData.player.online,
         });
-  // The place the data works out for the play (the board of the card on show), as a hint.
-  const place =
-    ctx.sceneData?.online?.leaderboardFilter == null
-      ? (ctx.sceneData?.online?.leaderboardRank ?? null)
-      : null;
   const ids = (list: readonly { clip: StyledClip }[]): string[] =>
     list.map((entry) => entry.clip.id);
   // The reset leaves a place that is greyed alone: it cannot be changed.
@@ -206,7 +207,7 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
             ctx.sceneData,
           )
         : null;
-    rows.push(fieldRow(ctx, field, those, data, place, clips.length, off));
+    rows.push(fieldRow(ctx, field, those, data, clips.length, off));
   }
   return rows;
 }
@@ -284,6 +285,41 @@ function heading(
   );
 }
 
+export type PlaceSources = Pick<PanelContext, 'sceneDataFor' | 'playEndPlace'>;
+
+/**
+ * The place the clip's own board gives the play, whatever place was typed; null when it is not
+ * known. An element also draws one for a failed play or a player the website does not know; a card
+ * does not.
+ */
+function placeOf(sources: PlaceSources, clip: StyledClip): number | null {
+  const query = boardQueryOf(currentStyles(), {
+    ...ownerOf(clip),
+    rows: clip.kind === 'element' ? clip.rows : undefined,
+  });
+  return clip.kind === 'element'
+    ? sources.playEndPlace(query)
+    : (sources.sceneDataFor(query)?.online?.leaderboardRank ?? null);
+}
+
+export function clipsShowingPlace(clips: readonly StyledClip[]): StyledClip[] {
+  const styles = currentStyles();
+  return clips.filter((clip) => playerFieldsOf(styles, ownerOf(clip)).includes('place'));
+}
+
+export function placeHints(clips: readonly StyledClip[], sources: PlaceSources): (number | null)[] {
+  return clips.map((clip) => placeOf(sources, clip));
+}
+
+/** What `hintOf` gives for every clip of `those`; null when they differ. */
+function sharedHint(
+  those: readonly { clip: StyledClip }[],
+  hintOf: (clip: StyledClip) => number | null,
+): number | null {
+  const values = those.map((entry) => hintOf(entry.clip));
+  return allSame(values) ? (values[0] ?? null) : null;
+}
+
 /**
  * The pp gain the card `clip` works out for itself (from the best scores it lists and the pp of
  * this play), whatever pp gain was typed; null when it is not known.
@@ -300,7 +336,6 @@ function fieldRow(
   field: PlayerField,
   those: readonly { clip: StyledClip }[],
   data: ReturnType<typeof playerValues> | null,
-  place: number | null,
   selected: number,
   off: string | null,
 ): HTMLElement {
@@ -321,21 +356,30 @@ function fieldRow(
   const dataValue = dataText(
     field,
     data,
-    place,
-    field === 'ppGain' ? gainOf(ctx, those[0]!.clip) : null,
+    field === 'place' ? sharedHint(those, (clip) => placeOf(ctx, clip)) : null,
+    field === 'ppGain' ? sharedHint(those, (clip) => gainOf(ctx, clip)) : null,
   );
   const from = SOURCES[field] ?? 'website';
+  const missing =
+    ctx.sceneData !== null ? null : ctx.scenesLoad() === 'failed' ? 'failed' : 'loading';
   let tip = TIPS[field] === undefined ? '' : `${TIPS[field]} `;
   if (follows) tip += `${MONTHS_FOLLOW} `;
   if (selected > 1) {
     tip += `Shown by ${those.length} of the ${selected} selected clips.`;
   } else if (anyTyped) {
-    tip += `Typed in. The ${from}: ${dataValue === '' ? 'none' : dataValue}.`;
-  } else {
+    const given = { loading: 'not known yet', failed: 'not loaded', none: 'none' }[
+      missing ?? 'none'
+    ];
+    tip += `Typed in. The ${from}: ${dataValue === '' ? given : dataValue}.`;
+  } else if (dataValue === '' && !isPictureField(field) && field !== 'country' && !list) {
     tip +=
-      dataValue === '' && !isPictureField(field) && field !== 'country' && !list
+      missing === null
         ? `${noneFrom(field)}: the look leaves it out until one is typed.`
-        : `From the ${from}.`;
+        : missing === 'failed'
+          ? LOAD_FAILED
+          : NOT_LOADED;
+  } else {
+    tip += `From the ${from}.`;
   }
 
   let control: HTMLElement;

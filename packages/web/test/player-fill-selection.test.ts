@@ -49,6 +49,8 @@ function studio() {
       {
         state,
         sceneData: null,
+        wantScenes: () => undefined,
+        scenesLoad: () => null,
         files: {},
         monthYear,
         websiteLine: () => null,

@@ -1,10 +1,12 @@
 /**
- * When the studio's preview asks for the play's scene data: once a card first needs it, and again
- * whenever the boards the cards rank the play among change (a board answered, a replay of the
- * library was added). What the preview does with an answer is its own (`took`).
+ * When the preview asks for the play's scene data: once a card or a panel first needs it, and
+ * again whenever the boards the cards rank the play among change.
  */
 
 import type { PlayScenes } from './play-scenes.ts';
+
+/** Where the first scene data is: null before it is asked for, and once it is taken. */
+export type ScenesLoad = 'loading' | 'failed' | null;
 
 export interface SceneAsksConfig {
   /** Asks for the scene data: the same answer until the boards change, then made again. */
@@ -25,6 +27,8 @@ export class SceneAsks {
   private again = false;
   /** The boards changed while the preview was not shown: it is asked again when it is. */
   private missed = false;
+  /** Kept while a card's frames ask again: the panel that tells of it is not drawn at each. */
+  private failed = false;
 
   constructor(config: SceneAsksConfig) {
     this.config = config;
@@ -34,7 +38,12 @@ export class SceneAsks {
     return this.running;
   }
 
-  /** Asks for the scene data the first time a card needs it (nothing once it was asked or taken). */
+  get load(): ScenesLoad {
+    if (this.taken !== null) return null;
+    if (this.failed) return 'failed';
+    return this.running ? 'loading' : null;
+  }
+
   first(): void {
     if (this.running || this.taken !== null) return;
     this.start();
@@ -61,8 +70,10 @@ export class SceneAsks {
     const answered = (made: PlayScenes | null): void => {
       this.running = false;
       if (this.config.disposed()) return;
+      if (made === null && this.taken === null) this.failed = true;
       if (made !== null && made !== this.taken) {
         this.taken = made;
+        this.failed = false;
         this.config.took(made);
       }
       if (this.again) {

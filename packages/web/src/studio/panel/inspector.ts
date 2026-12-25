@@ -15,13 +15,13 @@ import type {
   LeaderboardOrder,
   SceneData,
 } from '@ord/core';
-import { lookKey, isWholeLink } from '@ord/core/edit';
-import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
+import { clipPlaces, lookKey, isWholeLink } from '@ord/core/edit';
+import type { ElementClip, PlayFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { keepingOpenMenu } from '../../ui/dropdown.ts';
 import { linksOf } from '../../project/style-links.ts';
-import { installedPacks } from '../../render/pack/installed-packs.ts';
+import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -36,7 +36,9 @@ import type { PressHold } from '../../ui/press-hold.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
+import { clipsShowingPlace, placeHints } from './player-data.ts';
 import type { PanelContext, RowPictures } from './context.ts';
+import type { ScenesLoad } from '../preview/scene-asks.ts';
 import { ROWS_HOST, drawRows, listedBoardKey } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
 import { drawnRows } from '../../render/pack/board-row-sites.ts';
@@ -81,6 +83,10 @@ export interface InspectorConfig {
   boxes(): ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it. */
   sceneData(): SceneData | null;
+  /** The play's scene data ranked among the board `query` names. */
+  sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
+  wantScenes(): void;
+  scenesLoad(): ScenesLoad;
   /** The playhead, video ms. */
   playhead(): number;
   /** Moves the playhead to video time `ms`. */
@@ -218,6 +224,9 @@ export class Inspector {
       this.monthYear.yearFor(state.selected.clips),
       // The play's scene data, which the best scores of a results card are listed from.
       this.config.sceneData(),
+      // `sceneData()` stays the same object when only a card's own board changes: without this
+      // the Place hint goes stale.
+      placeHints(this.placeClips(), this.config).join(),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
       framedSitesVersion(),
       // The project panel's Skip intro.
@@ -229,7 +238,28 @@ export class Inspector {
       this.config.website.unsetScoresFrom,
       // The project panel's Website data.
       state.selected.clips.length === 0 ? this.config.keeper.face : null,
+      // A Player section's tips say whether the data is on its way. Last: see `refresh`.
+      this.config.scenesLoad(),
     ];
+  }
+
+  private placed: {
+    readonly of: readonly unknown[];
+    readonly clips: readonly (ElementClip | SceneClip)[];
+  } | null = null;
+
+  private placeClips(): readonly (ElementClip | SceneClip)[] {
+    const { timeline, selected } = this.config.state;
+    const of = [timeline, selected, currentStyles()];
+    if (this.placed === null || !same(this.placed.of, of)) {
+      const places = clipPlaces(timeline);
+      const clips = selected.clips.flatMap((id) => {
+        const clip = places.get(id)?.clip;
+        return clip?.kind === 'element' || clip?.kind === 'scene' ? [clip] : [];
+      });
+      this.placed = { of, clips: clipsShowingPlace(clips) };
+    }
+    return this.placed.clips;
   }
 
   /** Draws it again for the state as it is (not while one of its fields is being typed in). */
@@ -275,6 +305,8 @@ export class Inspector {
     // it is taken out of the page is no commit.
     if (typing !== null) typing.dataset.replaced = '';
     keepingFocus(this.body, () => this.draw(typing !== null));
+    // A Player section drawn without the play's data asks for it: the panel shows that ask.
+    this.shown = [...shown.slice(0, -1), this.config.scenesLoad()];
     if (typing !== null) keepTyping(typing, this.body);
   }
 
@@ -315,6 +347,9 @@ export class Inspector {
       rowPictures: this.config.rowPictures(),
       boxes: this.config.boxes(),
       sceneData: this.config.sceneData(),
+      sceneDataFor: (query) => this.config.sceneDataFor(query),
+      wantScenes: () => this.config.wantScenes(),
+      scenesLoad: () => this.config.scenesLoad(),
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),

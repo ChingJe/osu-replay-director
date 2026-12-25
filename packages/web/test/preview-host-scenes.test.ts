@@ -4,6 +4,7 @@
  * then there when the playhead gets to a card. The picture, the sound and the project are fakes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BUILTIN_STYLES } from '@ord/core';
 import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 
 /** The picture the host draws with: it counts what it is asked to draw, and says whether a card waits for data. */
@@ -52,10 +53,17 @@ vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
 const { needsSceneData } = await import('../src/studio/preview/scene-need.ts');
 
-/** A time line with the clips of the given kinds on its main track. */
-function timelineOf(...kinds: string[]): unknown {
-  return { video: [{ clips: kinds.map((kind) => ({ kind })) }] };
+/** A time line with the clips of the given kinds, or the clips given, on its main track. */
+function timelineOf(...kinds: (string | object)[]): unknown {
+  return { video: [{ clips: kinds.map((kind) => (typeof kind === 'string' ? { kind } : kind)) }] };
 }
+
+const PLAYER_INFO = {
+  kind: 'element',
+  type: 'playerInfo',
+  styleId: BUILTIN_STYLES.defaultOf('playerInfo')!.id,
+  options: {},
+};
 
 /** A feed that lets a test say the boards changed: `change()` calls the listener the host gave. */
 function boardFeed() {
@@ -76,7 +84,7 @@ function boardFeed() {
 }
 
 async function started(
-  kinds: string[],
+  kinds: (string | object)[],
   answer: unknown = null,
   feed: ReturnType<typeof boardFeed> | null = null,
   ask: () => Promise<unknown> = async () => answer,
@@ -160,6 +168,102 @@ describe('the scene data of the preview', () => {
     expect(scenes).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(5000);
     expect(scenes).toHaveBeenCalledTimes(1);
+  });
+
+  it('is asked for by a project with no card only when a panel wants it, and once', async () => {
+    const made = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
+    const { host, scenes } = await started(['gameplay', PLAYER_INFO], made);
+    vi.useFakeTimers();
+    host.tick();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(scenes).not.toHaveBeenCalled();
+    host.wantScenes();
+    host.wantScenes();
+    await vi.advanceTimersByTimeAsync(0);
+    host.wantScenes();
+    expect(scenes).toHaveBeenCalledTimes(1);
+  });
+
+  it('says it is on its way while a panel’s ask runs, and is not asked for again once it failed', async () => {
+    let answer: (made: unknown) => void = () => {};
+    const ask = () => new Promise<unknown>((resolve) => (answer = resolve));
+    const { host, scenes } = await started(['gameplay', PLAYER_INFO], null, null, ask);
+    expect(host.scenesLoad).toBeNull();
+    host.wantScenes();
+    expect(host.scenesLoad).toBe('loading');
+    answer(null);
+    await vi.waitFor(() => expect(host.scenesLoad).toBe('failed'));
+    host.wantScenes();
+    expect(scenes).toHaveBeenCalledTimes(1);
+    expect(host.scenesLoad).toBe('failed');
+  });
+
+  it('fails when the ask throws', async () => {
+    const { host } = await started(['gameplay', PLAYER_INFO], null, null, async () => {
+      throw new Error('offline');
+    });
+    host.wantScenes();
+    await vi.waitFor(() => expect(host.scenesLoad).toBe('failed'));
+  });
+
+  it('is on its way no more once it came', async () => {
+    const made = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
+    const { host } = await started(['gameplay', PLAYER_INFO], made);
+    host.wantScenes();
+    expect(host.scenesLoad).toBe('loading');
+    await vi.waitFor(() => expect(host.sceneData()).not.toBeNull());
+    expect(host.scenesLoad).toBeNull();
+  });
+
+  it('is asked for by a panel again once the preview is made again after it failed', async () => {
+    const made = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
+    const answers = [null, made];
+    const ask = async () => answers.shift();
+    const before = await started(['gameplay', PLAYER_INFO], null, null, ask);
+    before.host.wantScenes();
+    await vi.waitFor(() => expect(before.host.scenesLoad).toBe('failed'));
+    before.host.dispose();
+    const { host, scenes } = await started(['gameplay', PLAYER_INFO], null, null, ask);
+    host.wantScenes();
+    expect(scenes).toHaveBeenCalledTimes(1);
+    await vi.waitFor(() => expect(host.sceneData()).not.toBeNull());
+    expect(host.scenesLoad).toBeNull();
+  });
+
+  it('is not prepared while a panel’s ask runs in a project with no card', async () => {
+    let answer: (made: unknown) => void = () => {};
+    const ask = () => new Promise<unknown>((resolve) => (answer = resolve));
+    const { host } = await started(['gameplay', PLAYER_INFO], null, null, ask);
+    host.tick();
+    expect(host.scenesPrepared).toBe(true);
+    host.wantScenes();
+    expect(host.scenesPrepared).toBe(false);
+    answer({ data: { beatmap: { backgroundUrl: null } }, avatarUrl: null });
+    await vi.waitFor(() => expect(host.sceneData()).not.toBeNull());
+    expect(host.scenesPrepared).toBe(false);
+    host.tick();
+    expect(host.scenesPrepared).toBe(true);
+  });
+
+  it('is not asked for by a panel while the preview is not shown, and is once it is', async () => {
+    const { host, scenes } = await started(['gameplay', PLAYER_INFO]);
+    host.setVisible(false);
+    host.wantScenes();
+    expect(scenes).not.toHaveBeenCalled();
+    // The studio draws its panels before it shows the preview.
+    host.setVisible(true);
+    expect(scenes).toHaveBeenCalledTimes(1);
+    expect(host.scenesLoad).toBe('loading');
+  });
+
+  it('is not asked for by a panel before there is a play: it could only fail', async () => {
+    const { host, scenes } = await started(['gameplay', PLAYER_INFO]);
+    (host as unknown as { config: PreviewHostConfig }).config.playback = () => null;
+    host.setVisible(false);
+    host.wantScenes();
+    host.setVisible(true);
+    expect(scenes).not.toHaveBeenCalled();
+    expect(host.scenesLoad).toBeNull();
   });
 
   it('is not asked for by a project with no card, which asks the website for nothing', async () => {
