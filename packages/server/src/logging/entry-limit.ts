@@ -1,17 +1,10 @@
-/**
- * A limit on how many entries a source may write to the log in a second. A page that fails in a
- * loop can send thousands of entries a second; each one is a synchronous write in the main
- * process, so the number that reach the log is capped and the rest are only counted, with one
- * line saying how many were dropped.
- */
+// A per-second cap on the log entries of one source: each entry is a synchronous write in the
+// main process and a page failing in a loop can send thousands, so the rest are only counted.
 
-/** The most entries one source may write in one second. */
 export const MAX_ENTRIES_PER_SECOND = 20;
-/** The length of the window the limit counts in, ms. */
 const ENTRY_WINDOW_MS = 1000;
 
 export interface EntryLimit {
-  /** Whether the entry now arriving is written; false when the second's allowance is used up. */
   allow(): boolean;
 }
 

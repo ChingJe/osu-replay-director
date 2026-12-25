@@ -1,8 +1,5 @@
-/**
- * Takes what must never reach the log out of a line before it is written: credentials of the
- * osu! API and anything else that looks like a secret. The log is a file on this computer that a
- * user may attach to a report, so a line is cleaned even when nothing should have put a secret in it.
- */
+// Takes osu! API credentials and anything else that looks like a secret out of a log line: a user
+// may attach the log to a report, so every line is cleaned, even one that should hold no secret.
 
 const HIDDEN = '<hidden>';
 
@@ -28,7 +25,6 @@ const SECRETS: readonly (readonly [RegExp, string])[] = [
   ],
 ];
 
-/** `text` without the secrets it holds. */
 export function redact(text: string): string {
   let clean = text;
   for (const [pattern, replacement] of SECRETS) clean = clean.replace(pattern, replacement);
@@ -40,11 +36,9 @@ function escapeForPattern(text: string): string {
 }
 
 /**
- * A function that writes the user's home folder as `~` in a text, so that a log sent with a report
- * does not carry the account name that is part of every path under it. The folder is found as the
- * system spells it, with `/` for `\`, and as a JSON string holds it (`\\` for `\`); on Windows in
- * any letter case. Only a whole folder name matches (`/home/ann` is not `/home/anna`). The
- * pattern is made once, for the folder given.
+ * Writes the home folder as `~`, so that a log sent with a report does not carry the account name.
+ * The folder matches as the system spells it, with `/` for `\`, and as a JSON string holds it
+ * (`\\` for `\`); on Windows in any letter case; only whole (`/home/ann` is not `/home/anna`).
  */
 export function homeFolderHider(home: string, ignoreCase: boolean): (text: string) => string {
   const folder = home.replace(/[\\/]+$/, '');
