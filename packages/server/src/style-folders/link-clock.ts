@@ -5,7 +5,6 @@ export interface LinkClock {
   delay(ms: number): { done: Promise<void>; cancel(): void };
 }
 
-/** The system's clock. */
 export const systemClock: LinkClock = {
   now: () => Date.now(),
   delay(ms) {
