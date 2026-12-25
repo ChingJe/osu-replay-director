@@ -16,12 +16,6 @@ export function table(points: readonly (readonly [number, number])[], x: number)
   return points[points.length - 1]![1];
 }
 
-/** 0 up to `x` = 0, 1 from `x` = 1, smooth in between (zero slope at both ends). */
-export function smoothstep(x: number): number {
-  const v = Math.min(1, Math.max(0, x));
-  return v * v * (3 - 2 * v);
-}
-
 /** The minimum-jerk layout preset: 0 to 1 over `x` from 0 to 1, with zero speed and acceleration at both ends. */
 export function minimumJerk(x: number): number {
   const v = Math.min(1, Math.max(0, x));

@@ -3,8 +3,7 @@
  * that an export started anywhere and the subframes of a motion blur agree.
  */
 
-import { smoothstep } from '../../auto/natural/interpolate.ts';
-import { clamp, partitionPoint } from '../../math.ts';
+import { clamp, partitionPoint, smoothstep } from '../../math.ts';
 import type { Vec2 } from '../../types.ts';
 import { clipEnd, TIME_EPSILON } from '../clips.ts';
 import { cursorAt, type CursorPath } from '../cursor-path.ts';

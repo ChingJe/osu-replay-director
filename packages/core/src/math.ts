@@ -15,6 +15,11 @@ export const clamp = (v: number, lo: number, hi: number): number => Math.max(lo,
 /** `v` held between 0 and 1. */
 export const clampUnit = (v: number): number => clamp(v, 0, 1);
 export const lerp = (a: number, b: number, u: number): number => a + (b - a) * u;
+/** 0 up to `x` = 0, 1 from `x` = 1, smooth in between (zero slope at both ends). */
+export function smoothstep(x: number): number {
+  const v = clampUnit(x);
+  return v * v * (3 - 2 * v);
+}
 
 export const point = (x: number, y: number): Vec2 => ({ x, y });
 export const sub = (a: Point, b: Point): Vec2 => point(a.x - b.x, a.y - b.y);
