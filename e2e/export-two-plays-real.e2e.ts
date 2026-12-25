@@ -1,10 +1,12 @@
 // The checks of `export-two-plays.e2e.ts` on real replays (local data: the replay set r1 and the
 // beatmaps of the stable Songs folder): a stable play beside a lazer one, and one with HR beside
-// one without, each half of the video as that play alone has it, to the pixel and the sample.
+// one without, each half of the video as that play alone has it, to the pixel and the sample; and
+// a background that follows the cursor of one of them.
 import { existsSync, readFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { clockRate, parseOsr } from '@ord/core';
+import { playOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { LOCAL_FILES, describeWithLocalData, localPath } from '../test-support/local-data.ts';
@@ -15,7 +17,7 @@ import { exportFramesDir, importRealPlays, watchRenderWindow } from './export-ru
 import type { RealPlay } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { expectEachAsAlone, pairJobs } from './two-plays-rig.ts';
+import { compareSide, expectEachAsAlone, exportKept, pairJobs } from './two-plays-rig.ts';
 import type { PairedPlay } from './two-plays-rig.ts';
 
 const TIMEOUT = 900_000;
@@ -119,6 +121,38 @@ describeWithLocalData(
           folder: framesDir,
           frame: 45,
         });
+        expect(render.errors).toEqual([]);
+      },
+      TIMEOUT,
+    );
+
+    it(
+      'moves the background with the cursor of the play on the lowest track',
+      async () => {
+        const jobs = pairJobs(path.join(launched.tempDir, 'out'), 'follow', ...pairs.hardRock);
+        for (const { timeline } of [jobs.both, jobs.left, jobs.right]) {
+          for (const clip of timeline.video.flatMap((track) => track.clips)) {
+            if (clip.kind === 'background') clip.follow = 0.1;
+          }
+        }
+        const swapped = structuredClone(jobs.both);
+        swapped.output.fileNameTemplate = 'follow-swapped';
+        const { video } = swapped.timeline;
+        const lowest = video.findIndex(({ clips }) =>
+          clips.some(({ kind }) => kind === 'playfield'),
+        );
+        const second = video.findIndex(({ clips }) =>
+          clips.some((clip) => clip.kind === 'playfield' && playOf(clip) === 2),
+        );
+        video.splice(lowest, 0, ...video.splice(second, 1));
+        const both = await exportKept(page, jobs.both);
+        const left = await exportKept(page, jobs.left);
+        const below = await exportKept(page, swapped);
+        const right = await exportKept(page, jobs.right);
+        const same = { where: null, different: 0, most: 0 };
+        expect(await compareSide(page, both, left, 'left')).toMatchObject(same);
+        expect(await compareSide(page, below, right, 'right')).toMatchObject(same);
+        expect((await compareSide(page, both, below, 'left')).different).toBeGreaterThan(60);
         expect(render.errors).toEqual([]);
       },
       TIMEOUT,
