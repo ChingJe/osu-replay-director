@@ -6,12 +6,8 @@
  * pass the byte comparison of `format-2-sample.test.ts`; it fails here. The sample is never made
  * again after the release that first writes format 2 (see the README next to it).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
 import {
-  DEFAULT_TIMELINE_RULES,
   audioSchedule,
   elementClipsOf,
   numberAt,
@@ -19,19 +15,14 @@ import {
   vec2At,
 } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
-import { loadLookOf, openProject, projectOf } from '../src/project/project.ts';
-import { PLAYER_DIM } from './project-fixtures.ts';
+import { loadLookOf } from '../src/project/project.ts';
 import { SAMPLE_FACTS } from './format-sample.ts';
+import { openSample, sampleJson } from './format-sample-read.ts';
 
-const file = JSON.parse(
-  readFileSync(
-    fileURLToPath(new URL('../../core/test/fixtures/format-2/project.json', import.meta.url)),
-    'utf-8',
-  ),
-) as { project: unknown };
-
-const opened = openProject(builtinSceneLooks(), file.project);
-const { project } = projectOf(opened, DEFAULT_TIMELINE_RULES, SAMPLE_FACTS, PLAYER_DIM);
+const { opened, project } = openSample(
+  sampleJson('format-2', 'project.json').project,
+  SAMPLE_FACTS,
+);
 const timeline: EditTimeline = project.timeline;
 
 /** The gain of `db` decibels. */
