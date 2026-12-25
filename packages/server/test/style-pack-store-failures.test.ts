@@ -1,5 +1,5 @@
 /** A kept pack is never lost to a repair: a failed step puts it back, and a lost folder is unpacked again. */
-import { readdir, rename, stat, writeFile } from 'node:fs/promises';
+import { readFile, readdir, rename, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exampleManifest, stylePackZip } from '../../../test-support/style-packs.ts';
@@ -119,5 +119,36 @@ describe('repairing a kept pack', () => {
     await writeFile(path.join(styles(), `${sha256}.ordstyle`), 'not a style pack');
     expect(await listed()).toEqual([]);
     expect(await isFolder(folder)).toBe(false);
+  });
+});
+
+describe('installing a kept pack again', () => {
+  it('leaves a sound kept pack alone while one of its files cannot be read', async () => {
+    const file = await put('a.ordstyle');
+    const packs = service();
+    const installed = await install(packs, file);
+    const folder = path.join(styles(), installed.sha256);
+    const preview = await packs.preview(file);
+    if (!preview.ok) throw new Error('bad');
+    hooks.fail = (op, target, to) => {
+      if (op === 'readFile' && target.startsWith(folder + path.sep)) return 'EBUSY';
+      if (op === 'rename' && (target === folder || to === folder)) return 'EPERM';
+      return null;
+    };
+    expect((await packs.install(file, preview.sha256, true)).sha256).toBe(installed.sha256);
+    hooks.fail = null;
+    expect(await listed()).toEqual([installed.sha256]);
+  });
+
+  it('repairs a kept file damaged to bytes of the same length', async () => {
+    const file = await put('a.ordstyle');
+    const installed = await install(service(), file);
+    const json = path.join(styles(), installed.sha256, 'style.json');
+    const text = await readFile(json, 'utf-8');
+    await writeFile(json, `[${text.slice(1)}`);
+    expect(await listed()).toEqual([]);
+    await install(service(), file);
+    expect(await readFile(json, 'utf-8')).toBe(text);
+    expect(await listed()).toEqual([installed.sha256]);
   });
 });

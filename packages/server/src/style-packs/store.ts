@@ -35,14 +35,25 @@ export interface PackStoreOptions {
   warn(message: string, error?: unknown): void;
 }
 
-async function sameFiles(a: string, b: string): Promise<boolean> {
-  const [these, those] = await Promise.all([readPackFiles(a), readPackFiles(b).catch(() => null)]);
-  if (those === null || these.size !== those.size) return false;
+/** How the kept folder `kept` compares with the staged one: `unreadable` when it could not be read now. */
+async function compareFiles(
+  staged: string,
+  kept: string,
+): Promise<'same' | 'different' | 'unreadable'> {
+  const these = await readPackFiles(staged);
+  let those: Map<string, Uint8Array>;
+  try {
+    those = await readPackFiles(kept);
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    return code !== undefined && MISSING.has(code) ? 'different' : 'unreadable';
+  }
+  if (these.size !== those.size) return 'different';
   for (const [name, bytes] of these) {
     const other = those.get(name);
-    if (other === undefined || !Buffer.from(bytes).equals(other)) return false;
+    if (other === undefined || !Buffer.from(bytes).equals(other)) return 'different';
   }
-  return true;
+  return 'same';
 }
 
 export class PackStore {
@@ -166,7 +177,9 @@ export class PackStore {
         () => false,
       );
       if (!kept) await renameWithRetry(stage, target);
-      else if (!(await sameFiles(stage, target))) await this.#replace(target, stage);
+      else if ((await compareFiles(stage, target)) === 'different') {
+        await this.#replace(target, stage);
+      }
     } catch (error) {
       await unmake();
       throw error;
