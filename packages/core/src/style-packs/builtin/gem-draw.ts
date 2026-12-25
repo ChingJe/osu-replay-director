@@ -17,7 +17,7 @@ export const GEM_FACETS_PARAM: StyleParam = {
   help: 'Cut faces in the accent colour, like a gem.',
 };
 
-const GEM = `var(--${GEM_FACETS_PARAM.key})`;
+export const GEM = `var(--${GEM_FACETS_PARAM.key})`;
 
 export const gemOr = (gem: Size, flat: Size): string => `${GEM} ? ${gem} : ${flat}`;
 

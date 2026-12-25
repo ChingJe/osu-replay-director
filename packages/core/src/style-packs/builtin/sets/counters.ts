@@ -4,6 +4,7 @@ import { boxAndPlace } from './geometry.ts';
 import { brackets } from '../bracket-draw.ts';
 import { CUT_INSET, cutEdge, cutPlate } from '../cut-draw.ts';
 import {
+  GEM,
   GEM_FACETS_PARAM,
   gemRoom,
   gemSetting,
@@ -154,20 +155,6 @@ function counterRoot(
   const backed = counterBacking(tokens, spec);
   const under =
     spec.stone === undefined ? backed : [...backed.map(whenFlat), ...spec.stone.map(whenGem)];
-  const figures: StyleNode[] = [
-    { ...spec.primary, y: middle },
-    ...(spec.afterPrimary ?? []).map((node) => ({ ...node, y: middle })),
-    { ...spec.secondary, y: middle + secondaryOffset(tokens) },
-    ...(spec.after ?? []).map((node) => ({ ...node, y: middle + secondaryOffset(tokens) })),
-  ];
-  const held: StyleNode = {
-    type: 'group',
-    id: 'figures',
-    hug: true,
-    layout: { direction: 'row', align: 'center' },
-    fitWidth: spec.stoneRoom,
-    children: figures,
-  };
   return [
     {
       type: 'group',
@@ -183,8 +170,14 @@ function counterRoot(
           width,
           layout: { direction: 'row', align: 'center' },
           ...spec.numbers,
-          children:
-            spec.stoneRoom === undefined ? figures : [...figures.map(whenFlat), whenGem(held)],
+          // A group that hugs keeps its children in place and can be drawn smaller as a whole.
+          ...(spec.stoneRoom === undefined ? {} : { hug: GEM, fitWidth: spec.stoneRoom }),
+          children: [
+            { ...spec.primary, y: middle },
+            ...(spec.afterPrimary ?? []).map((node) => ({ ...node, y: middle })),
+            { ...spec.secondary, y: middle + secondaryOffset(tokens) },
+            ...(spec.after ?? []).map((node) => ({ ...node, y: middle + secondaryOffset(tokens) })),
+          ],
         },
         ...(spec.over ?? []),
       ],
