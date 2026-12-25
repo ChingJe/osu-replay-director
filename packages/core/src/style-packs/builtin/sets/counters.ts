@@ -427,8 +427,6 @@ export function onFlashingPlate(breakFlash: unknown, nodes: StyleNode[]): StyleN
   return breakFlash === 'plate' ? nodes.map((node) => onChip(node, WHILE_FLASHING)) : nodes;
 }
 
-/** The pp so far and the pp the play would have as a full combo from here, both gliding. */
-
 const PP_STONE_GAP = 4;
 
 function ppStone(cut: number, width: number, height: number): StyleNode[] {
@@ -454,6 +452,7 @@ function ppStone(cut: number, width: number, height: number): StyleNode[] {
   ];
 }
 
+/** The pp so far and the pp the play would have as a full combo from here, both gliding. */
 export function ppSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('pp').box;
   const { backing } = tokens;
