@@ -59,10 +59,6 @@ export class FittedMedia extends Widget {
    * `dim` (0–1) darkens the picture's own pixels towards black, as a black layer over it alone
    * would: the sprite is tinted, so its opacity, and what shows through it, stay as they are.
    */
-  get video(): FittedSource['video'] | null {
-    return this.source?.video ?? null;
-  }
-
   constructor(colours: WidgetColours, source: FittedSource | null, fit: PictureFit, dim = 0) {
     super(colours);
     this.source = source;
@@ -75,6 +71,10 @@ export class FittedMedia extends Widget {
       this.root.addChild(this.mask);
       this.sprite.mask = this.mask;
     }
+  }
+
+  get video(): FittedSource['video'] | null {
+    return this.source?.video ?? null;
   }
 
   /** Fits the picture into a box of `width`×`height` reference pixels. */

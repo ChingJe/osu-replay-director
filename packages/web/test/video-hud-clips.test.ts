@@ -141,6 +141,17 @@ describe('two clips of one video in the player', () => {
     await close();
   });
 
+  it('play on alone after the other has gone', async () => {
+    const { draw, settle, work, close } = await openPlayer();
+    await settle({ a: 100, b: 600 });
+    for (let n = 1; n <= 60; n++) {
+      const shown = draw({ a: 100 + n });
+      expect(near(shown.a, 100 + n), JSON.stringify({ n, shown })).toBe(true);
+      await work(3);
+    }
+    await close();
+  });
+
   it('share one decoder at the same time of the file, and give back the other when one goes', async () => {
     const { settle, work, media, close } = await openPlayer();
     await settle({ a: 100, b: 100 });
