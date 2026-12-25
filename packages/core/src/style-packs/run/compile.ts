@@ -340,7 +340,8 @@ function compileCall(expr: Extract<Expr, { kind: 'call' }>): Evaluator {
   const numeric = NUMERIC[name];
   if (numeric !== undefined) return numberCall(compiled, (numbers) => finite(numeric(...numbers)));
   const text = TEXT_FUNCTIONS[name];
-  if (text !== undefined) return valueCall(compiled, text, (value) => readCost(name, value));
+  if (text !== undefined)
+    return valueCall(compiled, text, (values, result) => readCost(name, values, result));
   if (name === 'pick') return compilePick(compiled);
   const textual = TEXTUAL[name];
   if (textual !== undefined) return numberCall(compiled, (numbers) => textual(...numbers));
@@ -400,7 +401,7 @@ function numberCall<T extends Value>(
 function valueCall(
   args: readonly Evaluator[],
   call: (values: readonly Value[]) => Value,
-  cost: (value: Value) => number,
+  cost: (values: readonly Value[], result: Value) => number,
 ): Evaluator {
   return (scope) => {
     const values: Value[] = [];
@@ -409,8 +410,9 @@ function valueCall(
       if (value === null) return null;
       values.push(value);
     }
-    scope.work = values.reduce((sum: number, value) => sum + cost(value), scope.work ?? 0);
-    return call(values);
+    const result = call(values);
+    scope.work = (scope.work ?? 0) + cost(values, result);
+    return result;
   };
 }
 
@@ -426,8 +428,18 @@ const CHARS_PER_WORK: Readonly<Record<string, number>> = Object.freeze(
   }),
 );
 
-/** What a call of `name` adds to `work` to read `value`: a list 1 per item, a text by its length. */
-function readCost(name: string, value: Value): number {
+/** What a call of `name` adds to `work`: 1 for each item of a list it reads, a text by its length. */
+function readCost(name: string, values: readonly Value[], result: Value): number {
+  const [first] = values;
+  // `slice`, and `take` with no field, read only the items they give.
+  if (Array.isArray(first) && (name === 'slice' || (name === 'take' && values.length < 3))) {
+    return Array.isArray(result) ? result.length : 0;
+  }
+  return values.reduce((sum: number, value) => sum + valueCost(name, value), 0);
+}
+
+/** What `name` reads of one argument: a list 1 per item, a text by its length. */
+function valueCost(name: string, value: Value): number {
   // `length` of a list reads only how long it is.
   if (Array.isArray(value)) return name === 'length' ? 0 : value.length;
   return textCost(value, CHARS_PER_WORK[name]);

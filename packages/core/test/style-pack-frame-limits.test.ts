@@ -342,6 +342,30 @@ describe('a frame whose properties and variables read too much', () => {
     expect(threeFrames(heavy(1))).toEqual([true, true, true]);
   });
 
+  it('counts only the items a slice of a list gives, so every row may slice the mods', () => {
+    const rows = Array.from({ length: 101 }, (_, k) => ({ modStart: 32 * k, modEnd: 32 * k + 32 }));
+    const slice = {
+      type: 'repeat',
+      each: 'slice(leaderboard.rowMods, item.modStart, item.modEnd)',
+      max: 4,
+      item: rects(1, {})[0],
+    };
+    const manifest = board({
+      root: [
+        {
+          type: 'repeat',
+          each: 'leaderboard.rows',
+          max: 101,
+          item: { type: 'group', children: [slice, slice, slice] },
+        },
+      ],
+    });
+    const drawn = frameOf(manifest, {
+      values: { 'leaderboard.rows': rows, 'leaderboard.rowMods': mods } as never,
+    });
+    expect((drawn[0] as GroupFrame).children).toHaveLength(101);
+  });
+
   it('leaves what the points of a polygon read to the limit of points, in every frame', () => {
     // The points read 132,512 and the rectangles 106,050: each within its own limit.
     const manifest = board({
