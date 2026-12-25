@@ -85,6 +85,14 @@ describe('scan texts', () => {
     ).toBe('Scan finished: no osu! folder was found');
   });
 
+  it('calls no set new when it was not known what there was before the rescan', () => {
+    const counts = { beatmapSets: 8, skins: 0, replays: 0 };
+    const after = [status({ counts })];
+    expect(scanSummary([], after)).toBe('Scan finished: stable 8 sets');
+    const reading = status({ state: 'scanning', counts: { ...counts, beatmapSets: 0 } });
+    expect(scanSummary([reading], after)).toBe('Scan finished: stable 8 sets');
+  });
+
   it('describes states and problems', () => {
     expect(statusText(status())).toEqual({ text: 'Detected', ok: true });
     expect(statusText(status({ mode: 'manual' }))).toEqual({ text: 'Chosen folder', ok: true });

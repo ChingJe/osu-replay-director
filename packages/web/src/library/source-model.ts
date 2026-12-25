@@ -131,7 +131,8 @@ export function newProblemNotices(
 /**
  * The notice when a rescan ends: `Scan finished: stable 8 sets, lazer 6 sets,
  * nothing new`, counting the sets of the sources that are read, and how many
- * sets were added (or removed) since `before`.
+ * sets were added (or removed) since `before`; that is left out when `before`
+ * does not tell what there was.
  */
 export function scanSummary(
   before: readonly LocalSourceStatus[],
@@ -139,14 +140,20 @@ export function scanSummary(
 ): string {
   const parts: string[] = [];
   let added = 0;
+  let comparable = true;
   for (const status of after) {
     if (status.path === null) continue;
     const count = status.counts.beatmapSets;
     parts.push(`${status.source} ${formatCount(count)} set${count === 1 ? '' : 's'}`);
     const old = before.find((entry) => entry.source === status.source);
-    added += count - (old?.counts.beatmapSets ?? 0);
+    if (old === undefined || (old.state === 'scanning' && old.counts.beatmapSets === 0)) {
+      comparable = false;
+    } else {
+      added += count - old.counts.beatmapSets;
+    }
   }
   if (parts.length === 0) return 'Scan finished: no osu! folder was found';
+  if (!comparable) return `Scan finished: ${parts.join(', ')}`;
   const change =
     added > 0
       ? `${formatCount(added)} new set${added === 1 ? '' : 's'}`
