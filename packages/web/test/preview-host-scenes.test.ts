@@ -198,15 +198,34 @@ describe('the scene data of the preview', () => {
     expect(host.scenesLoad).toBe('failed');
   });
 
-  it('fails when the ask throws, and is on its way no more once it came', async () => {
-    const thrown = await started(['gameplay', PLAYER_INFO], null, null, async () => {
+  it('fails when the ask throws', async () => {
+    const { host } = await started(['gameplay', PLAYER_INFO], null, null, async () => {
       throw new Error('offline');
     });
-    thrown.host.wantScenes();
-    await vi.waitFor(() => expect(thrown.host.scenesLoad).toBe('failed'));
+    host.wantScenes();
+    await vi.waitFor(() => expect(host.scenesLoad).toBe('failed'));
+  });
+
+  it('is on its way no more once it came', async () => {
     const made = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
     const { host } = await started(['gameplay', PLAYER_INFO], made);
     host.wantScenes();
+    expect(host.scenesLoad).toBe('loading');
+    await vi.waitFor(() => expect(host.sceneData()).not.toBeNull());
+    expect(host.scenesLoad).toBeNull();
+  });
+
+  it('is asked for by a panel again once the preview is made again after it failed', async () => {
+    const made = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
+    const answers = [null, made];
+    const ask = async () => answers.shift();
+    const before = await started(['gameplay', PLAYER_INFO], null, null, ask);
+    before.host.wantScenes();
+    await vi.waitFor(() => expect(before.host.scenesLoad).toBe('failed'));
+    before.host.dispose();
+    const { host, scenes } = await started(['gameplay', PLAYER_INFO], null, null, ask);
+    host.wantScenes();
+    expect(scenes).toHaveBeenCalledTimes(1);
     await vi.waitFor(() => expect(host.sceneData()).not.toBeNull());
     expect(host.scenesLoad).toBeNull();
   });

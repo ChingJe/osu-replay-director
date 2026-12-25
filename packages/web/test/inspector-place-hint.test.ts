@@ -42,8 +42,8 @@ function inspector(
   state: ReturnType<typeof newState>,
   sceneDataFor: () => SceneData,
   scenesLoad: () => ScenesLoad = () => null,
+  data: SceneData | null = placed(7),
 ) {
-  const data = placed(7);
   const noRows: readonly unknown[] = [];
   const config = {
     state,
@@ -109,11 +109,8 @@ it('is drawn again when the play’s data stops being on its way', () => {
   const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'playerCard')!;
   state.selectClip(card.id);
   const load: { now: ScenesLoad } = { now: 'loading' };
-  const made = inspector(
-    state,
-    () => placed(7),
-    () => load.now,
-  );
+  // The data is on its way or failed only while the preview has none.
+  const made = inspector(state, () => placed(7), () => load.now, null);
   made.update();
   const first = drawn.times;
   made.update();
