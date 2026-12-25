@@ -112,7 +112,12 @@ it('is drawn again when the play’s data stops being on its way', () => {
   state.selectClip(card.id);
   const load: { now: ScenesLoad } = { now: 'loading' };
   // The data is on its way or failed only while the preview has none.
-  const made = inspector(state, () => placed(7), () => load.now, null);
+  const made = inspector(
+    state,
+    () => placed(7),
+    () => load.now,
+    null,
+  );
   made.update();
   const first = drawn.times;
   made.update();
@@ -129,7 +134,12 @@ it('is not drawn again for the ask a drawing of it made', () => {
   const load: { now: ScenesLoad } = { now: null };
   // The Player section asks for the data it has none of while it is drawn.
   drawn.during = () => (load.now = 'loading');
-  const made = inspector(state, () => placed(7), () => load.now, null);
+  const made = inspector(
+    state,
+    () => placed(7),
+    () => load.now,
+    null,
+  );
   made.update();
   const first = drawn.times;
   made.update();
