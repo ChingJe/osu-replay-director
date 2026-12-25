@@ -427,7 +427,8 @@ export class DetailPanel {
       return;
     }
     this.loaded = { key, beatmap: null, stats: null };
-    void this.options.loader.load(match.set.id, difficulty.info.filename).then(
+    const { filename, md5 } = difficulty.info;
+    void this.options.loader.load(match.set.id, filename, md5).then(
       (beatmap) => {
         if (this.loaded?.key !== key) return;
         const stats = beatmap === null ? null : difficultyStats(beatmap);
