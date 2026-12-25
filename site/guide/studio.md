@@ -240,8 +240,8 @@ type, the inspector shows their **Style**, and a change is made to all of them i
   clips is left blank; setting it sets it for all of them.
 - Clips of different types show no Style.
 
-When they are all background clips, the inspector shows **Dim**, **Blur** and **Follow cursor**, and
-storyboard clips share **Dim**, with background clips too. A value that differs reads **Mixed**, and
+When they are all background clips, the inspector shows **Dim**, **Blur** and **Follow cursor**. With
+storyboard clips among them, or storyboard clips alone, it shows **Dim**. A value that differs reads **Mixed**, and
 setting it sets it for all of them in one step. The background under a card is linked to the card: hold
 Alt as you click to select it alone.
 
@@ -518,8 +518,8 @@ A clip that shows the player, such as a player card, a results card or the playe
 **Country** and numbers such as **Global rank**, **Profile pp**, **Accuracy** and **Play count**.
 
 Each value comes from the replay or the osu! website until you give your own. Type a name or a number,
-choose a country, or press **Choose…** for a picture. **No picture** beside it leaves the frame without
-one. A number can be typed with or without its signs (`#1,234`, `98.71%`), and `none` shows no rank.
+choose a country, or press **Choose…** for a picture. With **No picture** beside it, the look draws the
+first letter of the name or leaves the frame empty. A number can be typed with or without its signs (`#1,234`, `98.71%`), and `none` shows no rank.
 
 To give one value back to the replay or the website, press the reset button at the end of its row, or
 empty its field. The reset button in the section's heading does it for every value. These values belong

@@ -33,12 +33,11 @@ function pictureRow(
   shared: number | null,
 ): HTMLElement {
   const { state } = ctx;
-  const edit = (shown: number): TimelineEdit => {
-    const patch: Partial<Record<Row['field'], number>> = { [row.field]: shown / row.scale };
-    return clips.length === 1
-      ? { op: 'setClip', clip: clips[0]!.id, patch, alone: false }
-      : { op: 'setClips', clips: clips.map((clip) => clip.id), patch };
-  };
+  const edit = (shown: number): TimelineEdit => ({
+    op: 'setClips',
+    clips: clips.map((clip) => clip.id),
+    patch: { [row.field]: shown / row.scale },
+  });
   const limits = BACKGROUND_LIMITS[row.field];
   const field = numberField({
     value: shared === null ? null : shared * row.scale,

@@ -4,13 +4,22 @@ import { clipPlaces } from '@ord/core/edit';
 import type { BackgroundClip, VideoClip } from '@ord/core/edit';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { multiPanel } from '../src/studio/panel/selection-panels.ts';
+import { clipPanel } from '../src/studio/panel/clip-panel.ts';
 import type { StudioState } from '../src/project/studio-state.ts';
+import type { ScrubConfig } from '../src/ui/number-scrub.ts';
 import { allOf, installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
 import { newState } from './project-fixtures.ts';
 import { wholeProject } from './skin-project.ts';
 
+const drags = new Map<unknown, ScrubConfig>();
+vi.mock('../src/ui/number-scrub.ts', async (original) => ({
+  ...(await original<typeof import('../src/ui/number-scrub.ts')>()),
+  attachScrub: (input: unknown, config: ScrubConfig) => drags.set(input, config),
+}));
+
 beforeEach(() => {
+  drags.clear();
   installFakeDom();
   const create = document.createElement;
   document.createElement = ((tag: string) => {
@@ -77,7 +86,7 @@ function stateWithStoryboard(): StudioState {
   return newState(project);
 }
 
-function panelOf(state: StudioState, ids: string[]): FakeElement[] {
+function panelOf(state: StudioState, ids: string[], panel = multiPanel): FakeElement[] {
   state.select({ clips: ids });
   const ctx = {
     state,
@@ -92,9 +101,9 @@ function panelOf(state: StudioState, ids: string[]): FakeElement[] {
     refreshFiles: () => {},
     files: {},
     styleFolds: { isOpen: () => false, setOpen: () => {}, isFolded: () => false },
-    keys: { selection: null, curve: { update: () => {}, element: null } },
+    keys: { selection: null, curve: { update: () => {}, element: document.createElement('div') } },
   } as unknown as PanelContext;
-  const rows = multiPanel(ctx, ids) as unknown as FakeElement[];
+  const rows = panel(ctx, ids) as unknown as FakeElement[];
   // A field that is not in the page commits nothing.
   for (const row of rows) document.body.append(row as unknown as Node);
   return rows;
@@ -143,6 +152,60 @@ describe('several background clips selected', () => {
     expect(state.selected.clips).toEqual(['b1', 'b2']);
     state.undo();
     expect(state.timeline).toEqual(before);
+  });
+
+  it('says Mixed for each of the three rows, and only of what differs', () => {
+    const state = stateWithStoryboard();
+    type(panelOf(state, ['b1']), 'background-blur', 8);
+    type(panelOf(state, ['b1']), 'background-follow', 4);
+    const rows = panelOf(state, ['b1', 'b2']);
+    for (const prop of ['dim', 'blur', 'follow']) {
+      expect(rowOf(rows, prop).dataset.mixed, prop).toBe('true');
+    }
+  });
+
+  it.each([
+    ['background-dim', [30, 50], { dim: 0.5 }],
+    ['background-blur', [6, 14], { blur: 14 }],
+    ['background-follow', [2, 7], { follow: 0.07 }],
+  ])('drags %s of the selected ones only, in one step', (name, [through, last], expected) => {
+    const state = stateWithStoryboard();
+    const before = state.timeline;
+    const drag = drags.get(fieldOf(panelOf(state, ['b1', 'b2']), name))!;
+    drag.live!(through!);
+    drag.live!(last!);
+    expect(clipsOf(state, ['b1', 'b2'])).toMatchObject([expected, expected]);
+    drag.end!(last!);
+    // Drops an edit still in progress: what a finished drag set stays.
+    state.cancel();
+    expect(clipsOf(state, ['b1', 'b2'])).toMatchObject([expected, expected]);
+    expect(clipsOf(state, ['b3'])[0]).toEqual(before.video.at(-2)!.clips[2]);
+    state.undo();
+    expect(state.timeline).toEqual(before);
+  });
+
+  it('puts every one back when a drag is taken back', () => {
+    const state = stateWithStoryboard();
+    const before = state.timeline;
+    const drag = drags.get(fieldOf(panelOf(state, ['b1', 'b2']), 'background-dim'))!;
+    drag.live!(90);
+    drag.cancel!(0);
+    expect(state.timeline).toEqual(before);
+  });
+
+  it('keeps the selection when one picture and a sound are selected', () => {
+    const state = stateWithStoryboard();
+    type(panelOf(state, ['s1', 'sound']), 'storyboard-dim', 25);
+    expect(clipsOf(state, ['s1'])[0]!.dim).toBe(0.25);
+    expect(state.selected.clips).toEqual(['s1', 'sound']);
+  });
+
+  it('has Dim for one storyboard clip alone', () => {
+    const state = stateWithStoryboard();
+    const rows = panelOf(state, ['s1'], (ctx, ids) => clipPanel(ctx, ids[0]!));
+    expect(fieldOf(rows, 'storyboard-dim')!.getAttribute('value')).toBe('40');
+    type(rows, 'storyboard-dim', 15);
+    expect(clipsOf(state, ['s1', 's2']).map((clip) => clip.dim)).toEqual([0.15, 0.4]);
   });
 
   it('shares Dim with storyboard clips, and nothing else', () => {
