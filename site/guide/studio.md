@@ -240,6 +240,11 @@ type, the inspector shows their **Style**, and a change is made to all of them i
   clips is left blank; setting it sets it for all of them.
 - Clips of different types show no Style.
 
+When they are all background clips, the inspector shows **Dim**, **Blur** and **Follow cursor**, and
+storyboard clips share **Dim**, with background clips too. A value that differs reads **Mixed**, and
+setting it sets it for all of them in one step. The background under a card is linked to the card: hold
+Alt as you click to select it alone.
+
 The **Transform** heading's Reset applies to every selected clip that has a transform. The values of
 Position, Size and the other rows are edited for one clip at a time.
 
