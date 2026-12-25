@@ -145,7 +145,8 @@ export function scanSummary(
     const count = status.counts.beatmapSets;
     parts.push(`${status.source} ${formatCount(count)} set${count === 1 ? '' : 's'}`);
     const old = before.find((entry) => entry.source === status.source);
-    if (old === undefined || (old.state === 'scanning' && old.counts.beatmapSets === 0)) {
+    // Before the first whole scan, and while the folder cannot be read, the count is not all there is.
+    if (old === undefined || old.state === 'error' || old.scannedAt === null) {
       comparable = false;
     } else {
       added += count - old.counts.beatmapSets;
