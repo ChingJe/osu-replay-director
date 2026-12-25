@@ -3,6 +3,10 @@ import { osuFile } from '../../../test-support/osu-file.ts';
 import { parseBeatmap } from '../src/beatmap/parser.ts';
 import type { Beatmap } from '../src/beatmap/types.ts';
 import { lastObjectEndTime } from '../src/objects/end-time.ts';
+import {
+  bSplineToPiecewiseLinear,
+  catmullToPiecewiseLinear,
+} from '../src/objects/path-approximator.ts';
 import { processBeatmap } from '../src/objects/process.ts';
 import {
   BeatmapTooLargeError,
@@ -10,6 +14,7 @@ import {
   SliderPointCount,
   checkPathSize,
 } from '../src/objects/slider-limit.ts';
+import type { Vec2 } from '../src/types.ts';
 
 interface Curve {
   curve: string;
@@ -58,14 +63,15 @@ describe('the bound on the sliders of a beatmap', () => {
     expect(() => checkPathSize(MAX_SLIDER_POINTS + 1)).toThrow(BeatmapTooLargeError);
   });
 
-  it('stops a single path that is over it', () => {
-    const points = (count: number): string =>
-      Array.from(
-        { length: count },
-        (_, i) => `${i % 2 ? 999_999 : -999_999}:${i % 4 > 1 ? 999_999 : -999_999}`,
-      ).join('|');
-    for (const curve of [`B4|${points(1000)}`, `C|${points(MAX_SLIDER_POINTS / 100 + 1)}`]) {
-      expect(() => processBeatmap(mapOf([{ curve }]))).toThrow(BeatmapTooLargeError);
-    }
+  it('stops a single path that is over it before the path is complete', () => {
+    const points = (count: number): Vec2[] =>
+      Array.from({ length: count }, (_, i) => ({
+        x: i % 2 ? 999_999 : -999_999,
+        y: i % 4 > 1 ? 999_999 : -999_999,
+      }));
+    expect(() => bSplineToPiecewiseLinear(points(1000), 4)).toThrow(BeatmapTooLargeError);
+    expect(() => catmullToPiecewiseLinear(points(MAX_SLIDER_POINTS / 100 + 2))).toThrow(
+      BeatmapTooLargeError,
+    );
   });
 });

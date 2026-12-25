@@ -612,6 +612,19 @@ describe('a line with variables that is long once they are put in', () => {
     ]);
   });
 
+  it('is skipped when it is that long before its variables are put in', () => {
+    const sb = decodeStoryboard(
+      [
+        '[Variables]',
+        `$long${'g'.repeat(100)}=a`,
+        '[Events]',
+        `Sprite,Background,Centre,"${'b'.repeat(4096 - 40)}$long${'g'.repeat(100)}",0,0`,
+        ' F,0,0,10,1',
+      ].join('\n'),
+    );
+    expect(sb.objects).toEqual([]);
+  });
+
   it('is skipped alone when it is a command', () => {
     const [object] = decodeStoryboard(
       [
