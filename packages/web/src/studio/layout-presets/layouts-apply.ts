@@ -94,8 +94,10 @@ export class LayoutsApply {
       const left = this.leftDifferent(preset, { ...state.project, ...change }, next);
       change.madeChanges = entriesOf(left, (part) => part === 'tracks');
     } else if (state.project.madeChanges) {
-      // The look is the layout preset's now: what was there when the project was made is gone.
-      change.madeChanges = null;
+      // A whole layout preset gives every part; some parts leave the others as they were made.
+      const others = (part: string): boolean => !Object.hasOwn(preset.parts, part);
+      change.madeChanges =
+        layoutPresetId === null ? entriesOf(state.project.madeChanges, others) : null;
     }
     const made = state.commit(change, label);
     if (!made.ok) {

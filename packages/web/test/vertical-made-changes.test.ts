@@ -286,7 +286,7 @@ describe('what is changed after a vertical version is made', () => {
 function applied(
   project: StudioProject,
   preset: Parameters<LayoutsApply['put']>[0],
-  id: string,
+  id: string | null,
 ): StudioState {
   const state = new StudioState(project, () => editContext(PASSED));
   const apply = new LayoutsApply({
@@ -347,6 +347,18 @@ describe('a layout preset applied whole to a vertical version', () => {
     expect(told(await changesOf(changed, saved))).toEqual(['Results: 3 s']);
     const { project: now } = applied(changed, saved, SAVED);
     expect(told(await changesOf(now, saved))).toEqual(['Results: 3 s']);
+  });
+
+  it('keeps the record of the parts that are not applied', async () => {
+    const { project } = await made(ownProject(), null);
+    const preset = tall(WIDE[0]!);
+    const thumbOnly = { ...preset, parts: { thumb: preset.parts.thumb! } };
+    const { project: now } = applied(project, thumbOnly, null);
+    expect(told(await changesOf(now))).toEqual([]);
+    // The record of the thumbnail went with it: its own colour again is a change now.
+    const own = structuredClone(now);
+    own.thumbnail.theme = structuredClone(project.thumbnail.theme);
+    expect(told(await changesOf(own))).toEqual(['Thumbnail theme: changed']);
   });
 
   it('records nothing on a project that has no record', () => {
