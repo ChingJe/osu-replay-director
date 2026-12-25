@@ -73,6 +73,10 @@ function headerIn(room: { width: number }) {
   const has = (name: string): boolean => element.classList.contains(name);
   const short = (selector: string): boolean =>
     element.querySelector(selector)?.hasAttribute('data-short') ?? false;
+  // The labels of the header fit their own boxes: only the row runs out of room here.
+  for (const label of element.querySelectorAll('.studio-readout')) {
+    Object.assign(label, { scrollWidth: 0, clientWidth: 0 });
+  }
   Object.defineProperties(element, {
     clientWidth: { get: () => room.width },
     scrollWidth: {
