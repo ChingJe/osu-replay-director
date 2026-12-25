@@ -1,4 +1,4 @@
-import { appendFile, mkdir, open, readFile, readdir, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, open, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { STYLE_PACK_LIMITS } from '@ord/core';
@@ -403,6 +403,21 @@ describe('versions and replacing', () => {
     const first = await installFile(packs, file);
     expect(await installFile(packs, file)).toEqual(first);
     expect(await packs.list()).toHaveLength(1);
+  });
+
+  it.each([
+    ['lost a file', (file: string) => rm(file)],
+    ['has a damaged file', (file: string) => writeFile(file, '{')],
+  ])('installing the same file again repairs a kept pack that %s', async (_name, damage) => {
+    const file = await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop')));
+    const installed = await installFile(service(), file);
+    await damage(path.join(root, 'styles', installed.sha256, 'style.json'));
+    expect(await service().list()).toEqual([]);
+    const packs = service();
+    await installFile(packs, file, true);
+    expect((await packs.list()).map((pack) => pack.sha256)).toEqual([installed.sha256]);
+    const left = (await readdir(path.join(root, 'styles'))).filter((name) => name.startsWith('.'));
+    expect(left).toEqual([]);
   });
 
   it('installs and lists a pack whose style.json starts with a byte order mark', async () => {

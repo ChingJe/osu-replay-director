@@ -18,7 +18,7 @@ import type { InstalledStylePack } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { packJsonValue } from './pack-files.ts';
-import { packFileNames } from './pack-walk.ts';
+import { packFileNames, readPackFiles } from './pack-walk.ts';
 
 /** What a pack's hash looks like: the name of its folder. */
 export const PACK_HASH = /^[0-9a-f]{64}$/;
@@ -29,6 +29,17 @@ export interface PackStoreOptions {
   /** The folder the packs are kept in; it need not exist yet. */
   folder(): string;
   warn(message: string, error?: unknown): void;
+}
+
+/** Whether the pack folders `a` and `b` hold the same files with the same bytes. */
+async function sameFiles(a: string, b: string): Promise<boolean> {
+  const [these, those] = await Promise.all([readPackFiles(a), readPackFiles(b).catch(() => null)]);
+  if (those === null || these.size !== those.size) return false;
+  for (const [name, bytes] of these) {
+    const other = those.get(name);
+    if (other === undefined || !Buffer.from(bytes).equals(other)) return false;
+  }
+  return true;
 }
 
 export class PackStore {
@@ -111,6 +122,7 @@ export class PackStore {
       () => false,
     );
     if (!kept) await rename(stage, target);
+    else if (!(await sameFiles(stage, target))) await this.#replace(target, stage);
     const undo = async (): Promise<void> => {
       if (!kept) await rm(target, { recursive: true, force: true });
     };
@@ -126,11 +138,27 @@ export class PackStore {
     }
   }
 
+  /** Puts the staged files `stage` in the place of the damaged folder `target`. */
+  async #replace(target: string, stage: string): Promise<void> {
+    const aside = path.join(
+      path.dirname(target),
+      `${SCRATCH_PREFIX}${randomBytes(6).toString('hex')}`,
+    );
+    await rename(target, aside);
+    try {
+      await rename(stage, target);
+    } catch (error) {
+      await rename(aside, target).catch(() => {});
+      throw error;
+    }
+    await rm(aside, { recursive: true, force: true }).catch(() => {});
+  }
+
   /** Keeps a copy of the pack's file, which must be the one that was checked; true when it made one. */
   async #keepArchive(file: string, sha256: string): Promise<boolean> {
     const archive = this.archiveFile(sha256);
-    const archived = await stat(archive).then(
-      () => true,
+    const archived = await hashFile(archive).then(
+      (found) => found.sha256 === sha256,
       () => false,
     );
     if (archived) return false;
