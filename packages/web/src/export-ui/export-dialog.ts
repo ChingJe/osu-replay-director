@@ -99,7 +99,7 @@ const RANGE_HELP =
 
 /** The text of the "?" beside the summary's file size. */
 const SIZE_HELP: readonly string[] = [
-  'For a smaller file, most effective first: a lower Quality, a smaller Size, only a part with Range, a lower Frame rate.',
+  'For a smaller file: a lower Quality, a smaller Size, only a part with Range, a lower Frame rate.',
   'The size is an estimate: a picture that moves little comes out smaller.',
 ];
 
