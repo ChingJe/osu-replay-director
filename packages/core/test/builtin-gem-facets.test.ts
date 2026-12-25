@@ -18,8 +18,8 @@ import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { cardFrame } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
-import { GEM_KEY, GEM_STYLE_IDS, packOf } from './gem-facets-cases.ts';
-import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
+import { GEM_KEY, GEM_STYLE_IDS, gemStates, packOf } from './gem-facets-cases.ts';
+import { frameIn } from './set-pack-states.ts';
 
 type Point = readonly [number, number];
 
@@ -162,7 +162,7 @@ function scenes(manifest: StylePackManifest): Scene[] {
     ['fonts', REAL_FONTS],
     ['pessimistic', PESSIMISTIC_MEASURER],
   ] as const;
-  return PACK_STATES.filter((state) => appliesTo(manifest, state)).flatMap((state) =>
+  return gemStates(manifest).flatMap((state) =>
     measurers.map(([measured, measurer]): Scene => ({
       name: `${state.name} | ${measured}`,
       measurer,
@@ -297,6 +297,22 @@ describe.each(GEM_STYLE_IDS)('%s with Gem facets', (id) => {
     const found = accents.flatMap((accent) =>
       troubles(framesOf(scene, { ...THEME, accent })).map((trouble) => `${accent}: ${trouble}`),
     );
+    expect(unique(found)).toEqual([]);
+  });
+
+  it('writes clear of the faces at the two ends of a stone', () => {
+    const found = all.flatMap((scene) => {
+      const { on, faces } = framesOf(scene, THEME);
+      const ends = faces.filter((face) => /-(left|right|face)$/.test(face.id));
+      return on.texts
+        .filter((text) =>
+          samples(text.box).some((point) => {
+            const top = topAt(on.shapes, point, text.order);
+            return top !== undefined && ends.includes(top);
+          }),
+        )
+        .map((text) => `${scene.name}: ${text.key} "${text.node.text}"`);
+    });
     expect(unique(found)).toEqual([]);
   });
 

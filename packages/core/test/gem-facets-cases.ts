@@ -12,6 +12,7 @@ import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { cardFrame } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
 import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
+import type { PackState } from '../src/style-folders/hud-states.ts';
 
 export const GEM_KEY = 'gemFacets';
 
@@ -30,6 +31,27 @@ const REAL_FONTS = fontMeasurer(THEME.fonts);
 
 export const packOf = (id: string): StylePackManifest =>
   BUILTIN_PACKS.find((entry) => entry.manifest.id === id)!.manifest;
+
+/** A place far down the board, #26 and #101. */
+const FAR_PLACES = ['follow-scrolled', 'follow-last'];
+
+/**
+ * The states a HUD pack is looked at in. A leaderboard with no `listMode` follows the play all the
+ * time, and `appliesTo` would leave out every state of a place far down the board.
+ */
+export function gemStates(manifest: StylePackManifest): PackState[] {
+  const follows =
+    manifest.type === 'leaderboard' && !manifest.params?.some((param) => param.key === 'listMode');
+  return [
+    ...PACK_STATES.filter((state) => appliesTo(manifest, state)),
+    ...(follows
+      ? PACK_STATES.filter((state) => FAR_PLACES.includes(state.name)).map((state) => ({
+          ...state,
+          params: {},
+        }))
+      : []),
+  ];
+}
 
 function changes(param: StyleParam): (boolean | number | string)[] {
   switch (param.kind) {
@@ -87,7 +109,7 @@ export function gemCases(manifest: StylePackManifest, gem: boolean): GemCase[] {
         ['fonts', REAL_FONTS],
         ['pessimistic', PESSIMISTIC_MEASURER],
       ];
-      return PACK_STATES.filter((state) => appliesTo(manifest, state)).flatMap((state) =>
+      return gemStates(manifest).flatMap((state) =>
         measurers.map(([measured, measurer]): GemCase => {
           const drawn = {
             ...state,
