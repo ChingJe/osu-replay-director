@@ -1,4 +1,4 @@
-/** The header's 16:9 | 9:16: what each side opens, asks and says. */
+/** The header's 16:9 | 9:16: what each side opens, makes and says. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectSummary } from '@ord/core';
 import type { Asked, VerticalStart, VerticalVersion } from '../src/studio/versions/file-host.ts';
@@ -13,7 +13,9 @@ const settle = async (): Promise<void> => {
 const start = (name: string): VerticalStart => ({
   name,
   prepare: async () => {},
-  make: () => null,
+  make: () => {
+    throw new Error('no version is made here');
+  },
 });
 const version = (id: string, shape?: 'vertical'): ProjectSummary => ({
   id,
@@ -46,6 +48,7 @@ function mounted(
   reading: () => Promise<void> = async () => {},
 ) {
   const toasts: string[] = [];
+  const kinds: (string | undefined)[] = [];
   let listener = (): void => {};
   let listing: Promise<void> = Promise.resolve();
   const now = { id: open };
@@ -86,11 +89,14 @@ function mounted(
   };
   const shape = new ShapeSwitch({
     file,
-    starts: async () => {
+    start: async () => {
       await reading();
-      return { starts: [start('First'), start('Second')], notice: notice() };
+      return { start: start('Sample Vertical'), notice: notice() };
     },
-    toast: (message) => void toasts.push(message),
+    toast: (message, kind) => {
+      toasts.push(message);
+      kinds.push(kind);
+    },
   });
   const element = shape.element as unknown as FakeElement;
   FakeElement.body.append(element);
@@ -98,6 +104,7 @@ function mounted(
   return {
     file,
     toasts,
+    kinds,
     shape,
     now,
     busy: () => element.getAttribute('aria-busy') !== null,
@@ -106,14 +113,15 @@ function mounted(
     hold: (until: Promise<void>) => {
       listing = until;
     },
-    menu: () => allOf(FakeElement.body, '[data-item="vertical-start"]'),
+    menus: () => allOf(FakeElement.body, '.menu'),
   };
 }
 const pressed = (button: FakeElement) => button.getAttribute('aria-pressed');
+const MADE = 'Created “Song (Vertical)” from “Sample Vertical”. The 16:9 version is unchanged.';
 
 describe('the switch between the shapes', () => {
   it('opens the version of the other shape edited last, and shows which is open', async () => {
-    const { file, horizontal, vertical, toasts, menu } = mounted([
+    const { file, horizontal, vertical, toasts } = mounted([
       version(ID_C, 'vertical'),
       version(ID_B, 'vertical'),
       version(ID_A),
@@ -122,81 +130,73 @@ describe('the switch between the shapes', () => {
     vertical.click();
     await settle();
     expect(file.switchTo).toHaveBeenCalledWith(ID_C, expect.any(Function));
-    expect(menu()).toEqual([]);
     expect([pressed(horizontal), pressed(vertical)]).toEqual(['false', 'true']);
     expect(toasts).toEqual(['Opened ‘Song’']);
   });
 
-  it('asks what to start from when there is no vertical version, the first choice ready', async () => {
-    const { file, vertical, toasts, menu } = mounted([version(ID_A)]);
+  it('makes the vertical version without asking, and says what from', async () => {
+    const { file, vertical, toasts, kinds, menus } = mounted([version(ID_A)]);
     vertical.click();
     await settle();
-    expect(file.createVertical).not.toHaveBeenCalled();
-    expect(FakeElement.body.querySelector('.menu__header')!.textContent).toBe(
-      'New vertical version — start from',
-    );
-    expect(menu().map((item) => item.textContent)).toEqual(['First', 'Second']);
-    expect(FakeElement.focused).toBe(menu()[0]);
-    menu()[1]!.click();
-    await settle();
-    expect(file.createVertical.mock.calls.map(([{ name }]) => name)).toEqual(['Second']);
-    expect(toasts).toEqual(['Created “Song (Vertical)”. The 16:9 version is unchanged.']);
+    expect(menus()).toEqual([]);
+    expect(file.createVertical.mock.calls.map(([{ name }]) => name)).toEqual(['Sample Vertical']);
+    expect(toasts).toEqual([MADE]);
+    expect(kinds).toEqual(['success']);
   });
 
   it('goes on making the one asked for when the vertical side is pressed again', async () => {
-    const { file, vertical, menu } = mounted([version(ID_A)]);
+    const { file, vertical } = mounted([version(ID_A)]);
     let release!: () => void;
     const written = new Promise<void>((resolve) => (release = resolve));
     file.createVertical.mockImplementationOnce(() => written.then(() => CREATED));
     vertical.click();
     await settle();
-    menu()[0]!.click();
     const goesOn = file.createVertical.mock.calls[0]![1]!;
     vertical.click();
     await settle();
     expect(goesOn()).toBe(true);
-    expect(menu()).toEqual([]);
+    expect(file.createVertical).toHaveBeenCalledTimes(1);
     release();
     await settle();
     vertical.click();
     await settle();
-    expect(menu()).toHaveLength(2);
+    expect(file.createVertical).toHaveBeenCalledTimes(2);
   });
 
-  it('says what could not be made smaller', async () => {
-    const notes = ['the skin “A” could not be read'];
-    const { vertical, toasts, menu } = mounted([], ID_A, { ...CREATED, notes });
+  it('makes one version when the vertical side is pressed twice while the look is read', async () => {
+    let release!: () => void;
+    const read = new Promise<void>((resolve) => (release = resolve));
+    const { file, vertical } = mounted(
+      [version(ID_A)],
+      ID_A,
+      CREATED,
+      () => null,
+      () => read,
+    );
     vertical.click();
     await settle();
-    menu()[0]!.click();
+    vertical.click();
+    release();
     await settle();
-    expect(toasts[0]).toMatch(/unchanged\. The skin “A” could not be read\.$/);
+    expect(file.createVertical).toHaveBeenCalledTimes(1);
   });
 
-  it('says once why the layout preset chosen is not offered, until it was there again', async () => {
-    let notice: string | null = 'It is not available';
-    const { vertical, toasts, menu } = mounted([version(ID_A)], ID_A, CREATED, () => notice);
-    const ask = async (): Promise<void> => {
-      vertical.click();
-      await settle();
-      expect(
-        menu()
-          .slice(-2)
-          .map((item) => item.textContent),
-      ).toEqual(['First', 'Second']);
-    };
-    await ask();
-    await ask();
-    expect(toasts).toEqual(['It is not available']);
-    notice = null;
-    await ask();
-    notice = 'It is not available';
-    await ask();
-    expect(toasts).toEqual(['It is not available', 'It is not available']);
+  it('says what the version could not take, and why the layout preset chosen is not used', async () => {
+    const notes = ['the skin “A” could not be read'];
+    const { vertical, toasts, kinds } = mounted(
+      [],
+      ID_A,
+      { ...CREATED, notes },
+      () => 'It is not available',
+    );
+    vertical.click();
+    await settle();
+    expect(toasts).toEqual([`${MADE} It is not available. The skin “A” could not be read.`]);
+    expect(kinds).toEqual(['warning']);
   });
 
   it('gives up the vertical side when the horizontal one is pressed right after it', async () => {
-    const { file, horizontal, vertical, hold, menu, busy } = mounted([version(ID_A)]);
+    const { file, horizontal, vertical, hold, busy } = mounted([version(ID_A)]);
     let release!: () => void;
     hold(new Promise((resolve) => (release = resolve)));
     vertical.click();
@@ -205,7 +205,7 @@ describe('the switch between the shapes', () => {
     expect(busy()).toBe(false);
     release();
     await settle();
-    expect(menu()).toEqual([]);
+    expect(file.createVertical).not.toHaveBeenCalled();
     expect(file.switchTo).not.toHaveBeenCalled();
     expect(busy()).toBe(false);
   });
@@ -241,11 +241,11 @@ describe('the switch between the shapes', () => {
   });
 
   it.each(['the horizontal side is pressed', 'the studio is gone'])(
-    'asks and says nothing when %s while the starts are read',
+    'makes and says nothing when %s while the look is read',
     async (what) => {
       let release!: () => void;
       const read = new Promise<void>((resolve) => (release = resolve));
-      const { horizontal, vertical, menu, toasts, shape } = mounted(
+      const { file, horizontal, vertical, toasts, shape } = mounted(
         [version(ID_A)],
         ID_A,
         CREATED,
@@ -258,20 +258,10 @@ describe('the switch between the shapes', () => {
       else shape.element.remove();
       release();
       await settle();
-      expect(menu()).toEqual([]);
+      expect(file.createVertical).not.toHaveBeenCalled();
       expect(toasts).toEqual([]);
     },
   );
-
-  it('makes nothing from a menu left open by a studio that is gone', async () => {
-    const { file, vertical, menu, shape } = mounted([version(ID_A)]);
-    vertical.click();
-    await settle();
-    shape.dispose();
-    shape.element.remove();
-    menu()[0]!.click();
-    expect(file.createVertical).not.toHaveBeenCalled();
-  });
 
   it('starts a new horizontal version when the play has none', async () => {
     const { file, horizontal, toasts, busy } = mounted([version(ID_B, 'vertical')], ID_B);

@@ -10,8 +10,7 @@ import type { InstalledStylePack, StyleFolderState, StyleFolderUseAnswer } from 
 import { IpcCallError, call, onEvent } from '../ipc.ts';
 import { holdDrafts } from '../render/pack/installed-packs.ts';
 import { LaterEdit } from './later-edit.ts';
-import type { LookFit } from './look-fit.ts';
-import { appliedVersion, isReshaped, versionIdOf } from './look-plan.ts';
+import { versionIdOf } from './look-plan.ts';
 import type { LookPlan, ToldVersion, VersionId } from './look-plan.ts';
 import { LookModified } from './look-modified.ts';
 import type { LookDifferences } from './look-modified.ts';
@@ -74,22 +73,13 @@ function afterMs(ms: number, run: () => void): () => void {
   return () => clearTimeout(timer);
 }
 
-/** A step of the history that put a look in another shape than the one the project had. */
-interface ShapeStep {
-  readonly step: object;
-  /** Whether the project is at the step or after it. */
-  done: boolean;
-  /** The version the project has on the other side of the step. */
-  other: ToldVersion;
-}
-
 /** Which project the page had open at a moment (see `StyleLinks.here`). */
 export interface ProjectMark {
   readonly away: number;
   readonly whose: object | null;
 }
 
-const NO_DIFFERENCES: LookDifferences = { items: [], lines: [], reshaped: false };
+const NO_DIFFERENCES: LookDifferences = { items: [], lines: [] };
 
 /** The link that owns the project's styles at the moment; only its page may leave the project. */
 let owner: StyleLinks | null = null;
@@ -104,11 +94,7 @@ export function linksOf(state: StudioState): StyleLinks | null {
 export class StyleLinks {
   private readonly known = new LinkStates();
   private readonly applier: LinkApplier;
-  private fitter: LookFit | null = null;
-  private readonly differences = new LookModified(
-    () => this.fitter,
-    () => this.changed(),
-  );
+  private readonly differences = new LookModified();
   private readonly listeners = new Set<() => void>();
   private state: StudioState | null = null;
   private stopState: (() => void) | null = null;
@@ -126,8 +112,6 @@ export class StyleLinks {
   private failures = 0;
   /** The version the project has of each link, as it was told last, until the project is left. */
   private readonly last = new Map<string, ToldVersion>();
-  /** The steps that put each link in another shape, in the order they were made. */
-  private readonly shapes = new Map<string, ShapeStep[]>();
   /** The number of the latest `markApplied` call of each link. */
   private readonly calls = new Map<string, number>();
   /** What the main process could not be told of what was applied, by link: told again when a state of the link comes. */
@@ -159,26 +143,12 @@ export class StyleLinks {
       bound: () => this.bound,
       disposed: () => this.disposed,
       fetch: (except, want) => this.port.drafts(except, want),
-      fit: () => this.fitter,
       applied: (link, number, given, look) => this.markApplied(link, number, given, look),
       told: (link) => this.last.get(link) ?? null,
-      isIn: (link, step) => this.isIn(link, step),
       tell: (message) => this.tell(message),
       after,
     });
     this.stopEvents = port.onChanged((state) => this.accept(state, false));
-  }
-
-  get fit(): LookFit | null {
-    return this.fitter;
-  }
-
-  /** The studio can make horizontal looks smaller from now on: those that waited for it are put in. */
-  fitWith(fit: LookFit): void {
-    this.fitter = fit;
-    for (const { link } of this.known.all()) {
-      if (!this.applier.isCurrent(link)) void this.applier.apply(link);
-    }
   }
 
   /** The states of the links of the open project, in the order they were made. */
@@ -197,44 +167,7 @@ export class StyleLinks {
    */
   modified(link: string): LookDifferences {
     const held = this.known.get(link);
-    return held === undefined
-      ? NO_DIFFERENCES
-      : this.differences.of(this.state, held, this.last.get(link) ?? null);
-  }
-
-  private isIn(link: string, at: object): boolean {
-    return (this.shapes.get(link) ?? []).every(
-      ({ step, done }) => this.state?.isSince(step, at) === done,
-    );
-  }
-
-  /** An undo or a redo went over a step that put a look in another shape: the project has the version of that side. */
-  private followSteps(state: StudioState): void {
-    for (const [link, all] of this.shapes) {
-      const kept = all.filter(({ step }) => state.isSince(step) !== null);
-      this.shapes.set(link, kept);
-      const crossed = kept.find(({ step, done }) => state.isSince(step) !== done);
-      if (crossed === undefined) continue;
-      const has = crossed.other;
-      crossed.other = this.last.get(link)!;
-      crossed.done = !crossed.done;
-      this.last.set(link, has);
-      this.applier.switched(link);
-      void this.tellApplied(link, has, this.known.get(link)?.applied?.given ?? []);
-    }
-  }
-
-  /** Whether the project takes the version `folder` shows by itself: not one in another shape than it has. */
-  follows(folder: StyleFolderState): boolean {
-    return !isReshaped(folder, this.last.get(folder.link) ?? null);
-  }
-
-  /** The last step put the whole look `folder` in, in another shape than the version the project had (which gave `base`). */
-  startedNow(folder: StyleFolderState, base: LookPlan['base']): void {
-    const other = this.last.get(folder.link) ?? appliedVersion(folder, base);
-    if (this.state === null || other === null) return;
-    const before = this.shapes.get(folder.link) ?? [];
-    this.shapes.set(folder.link, [...before, { step: this.state.step, done: true, other }]);
+    return held === undefined ? NO_DIFFERENCES : this.differences.of(this.state, held);
   }
 
   /** Calls `listener` when a state of a link changed or a link was added or ended; returns what stops it. */
@@ -265,7 +198,6 @@ export class StyleLinks {
     // Anything that puts an older version in the project is put right after it.
     this.stopState = state.subscribe((change) => {
       if (change !== 'project') return;
-      this.followSteps(state);
       this.applier.keepUp();
     });
     for (const held of this.known.all()) void this.applier.apply(held.link);
@@ -383,13 +315,13 @@ export class StyleLinks {
     link: string,
     number: number,
     given: readonly string[],
-    look?: Pick<LookPlan, 'next' | 'frame'>,
+    look?: Pick<LookPlan, 'next'>,
   ): Promise<void> {
     const state = this.known.get(link);
     const version =
       state === undefined ? { number, sha256: undefined, styles: {} } : versionIdOf(state, number);
     if (look !== undefined) {
-      this.last.set(link, { ...version, parts: look.next, frame: look.frame });
+      this.last.set(link, { ...version, parts: look.next });
     }
     await this.tellApplied(link, version, given);
   }
@@ -466,7 +398,6 @@ export class StyleLinks {
     this.owed.clear();
     this.calls.clear();
     this.last.clear();
-    this.shapes.clear();
     this.known.clear();
     this.differences.forget();
     this.applier.forget();
@@ -478,7 +409,6 @@ export class StyleLinks {
     this.owed.delete(link);
     this.calls.delete(link);
     this.last.delete(link);
-    this.shapes.delete(link);
     this.known.drop(link);
     this.differences.forget(link);
     this.applier.forget(link);

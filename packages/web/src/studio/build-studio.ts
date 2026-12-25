@@ -29,7 +29,7 @@ import { ListenControl } from './transport/listen-control.ts';
 import { SaveStatusChip } from './versions/save-status.ts';
 import { ShapeSwitch } from './versions/shape-switch.ts';
 import { VersionMenu } from './versions/version-menu.ts';
-import { studioStarts } from './versions/vertical-start.ts';
+import { studioStart } from './versions/vertical-start.ts';
 import { Inspector } from './panel/inspector.ts';
 import { WebsiteStatus } from '../project/website-status.ts';
 import { openWebsiteDialog } from './monitor/website-dialog.ts';
@@ -56,8 +56,6 @@ import type { StudioChange } from '../project/studio-state.ts';
 import { StudioWorkspaces } from './workspace/workspaces.ts';
 import { playerTiming } from './player-timing.ts';
 import type { PlayerTiming } from '../playback/video-look.ts';
-import { PresetFitter } from '../layout-presets/fit-preset.ts';
-import { SkinBoxes, skinPicturesOf } from '../layout-presets/skin-boxes.ts';
 import type { StudioConfig } from './control/config.ts';
 import { Mixer } from './mixer/mixer-panel.ts';
 import { StudioTimeline } from './timeline/timeline.ts';
@@ -436,13 +434,11 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     showInProjects: () => config.showInProjects(),
   });
   const saved = new SaveStatusChip(config.file, (anchor) => versionMenu.toggle(anchor));
-  const skinPictures = skinPicturesOf(() => config.parts().data.manifest);
   const shape = new ShapeSwitch({
     file: config.file,
-    starts: () =>
-      studioStarts(
+    start: () =>
+      studioStart(
         {
-          fitter: new PresetFitter(new SkinBoxes(skinPictures), () => state.editContext().styles),
           prefs: () => config.prefs(),
           context: () => state.editContext(),
         },
@@ -573,8 +569,6 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     prefs: () => config.prefs(),
     applyPrefs: (next) => config.applyPrefs(next),
     toast: (message, kind) => config.toast(message, kind),
-    statusChanged: () => hooks.updateStatus(),
-    skinPictures,
   });
 
   const toolbar = createStudioTools(state, {

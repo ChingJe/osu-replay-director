@@ -7,11 +7,10 @@ import { lookKey } from './clip-look.ts';
 import { clipDuration, MEDIA_ELEMENT_TYPES } from './clips.ts';
 import { freeArea, reachesCovered } from './covered-sides.ts';
 import type { CoveredArea } from './covered-sides.ts';
-import type { Crop, EditTimeline, PlayfieldClip, Vec2 } from './edit-timeline.ts';
+import type { Crop, EditTimeline, PlayfieldClip, Vec2, VideoClip } from './edit-timeline.ts';
 import { cropAt, fixed } from './keyframes.ts';
 import { drawnPlayfieldBox } from './playfield-box.ts';
-import { SHRUNK_FRAME } from './shrink-frame.ts';
-import { seenClips } from './shrink-tracks.ts';
+import { MIDDLE_PICTURE } from './vertical-frame.ts';
 
 /** What moving the elements to the edges comes to; clips are named by their ids. */
 export interface EdgesPlan {
@@ -48,10 +47,17 @@ interface Placed {
   readonly shown: boolean;
 }
 
+function seenClips<T extends Pick<VideoClip, 'disabled'>>(track: {
+  readonly disabled: boolean;
+  readonly clips: readonly T[];
+}): T[] {
+  return track.disabled ? [] : track.clips.filter(({ disabled }) => !disabled);
+}
+
 /** A horizontal picture made smaller is cut to its frame: what is in that is part of the picture. */
 function isHorizontalPicture(clip: Readonly<PlayfieldClip>): boolean {
   const [, top, , bottom] = cropAt(clip.transform.crop, 0);
-  const least = SHRUNK_FRAME.y / FRAME.height - 1e-6;
+  const least = MIDDLE_PICTURE.y / FRAME.height - 1e-6;
   return top >= least && bottom >= least;
 }
 

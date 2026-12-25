@@ -1,7 +1,6 @@
 /**
  * The header's `16:9 | 9:16`: which of the play's versions is open, by its shape. The other side
- * opens the version of that shape edited last; without one a horizontal one is started, and what a
- * vertical one starts from is asked.
+ * opens the version of that shape edited last; without one it is made.
  */
 
 import { shapeOfVersion } from '@ord/core';
@@ -9,18 +8,11 @@ import type { FrameShape } from '@ord/core';
 import { el } from '../../dom.ts';
 import { describeError } from '../../messages.ts';
 import type { ToastKind } from '../../messages.ts';
-import { openContextMenu } from '../../ui/dropdown.ts';
-import type {
-  Asked,
-  SaveStatusHost,
-  VerticalStart,
-  VerticalStarts,
-  VersionFile,
-} from './file-host.ts';
+import type { AskedVerticalStart, Asked, SaveStatusHost, VersionFile } from './file-host.ts';
 
 export interface ShapeSwitchOptions {
   readonly file: VersionFile & Pick<SaveStatusHost, 'onChange'>;
-  starts(): Promise<VerticalStarts>;
+  start(): Promise<AskedVerticalStart>;
   toast(message: string, kind?: ToastKind): void;
 }
 
@@ -28,9 +20,6 @@ const SIDES = [
   ['horizontal', '16:9'],
   ['vertical', '9:16'],
 ] as const;
-
-// Outlives the studio, which is built again for each version, so that the same notice is told once.
-let told: string | null = null;
 
 export class ShapeSwitch {
   readonly element: HTMLElement;
@@ -67,7 +56,7 @@ export class ShapeSwitch {
     this.refresh();
   }
 
-  /** Goes to the version of `shape`; asks what to start from when a vertical one has to be made. */
+  /** Goes to the version of `shape`, which is made when the play has none. */
   choose(shape: FrameShape): void {
     const { file } = this.o;
     if (shape === 'vertical' && this.making?.() === true) return;
@@ -87,53 +76,30 @@ export class ShapeSwitch {
       );
       if (there !== undefined) {
         if (await file.switchTo(there.id, goesOn)) this.o.toast(`Opened ‘${file.name()}’`);
-      } else if (shape === 'vertical') await this.askStart(goesOn);
+      } else if (shape === 'vertical') await this.makeVertical(goesOn);
       else if (await file.startHorizontal(goesOn)) {
         this.o.toast('Started a new 16:9 version. The 9:16 version is unchanged.', 'success');
       }
     });
   }
 
-  private async askStart(goesOn: Asked): Promise<void> {
-    const { starts, notice } = await this.o.starts();
-    const button = this.buttons.vertical;
-    if (!goesOn() || !button.isConnected) return;
-    if (notice !== null && notice !== told) this.o.toast(notice, 'warning');
-    told = notice;
-    const { left, bottom } = button.getBoundingClientRect();
-    openContextMenu(
-      starts.map((start, at) => ({
-        label: start.name,
-        icon: null,
-        name: 'vertical-start',
-        ...(at === 0 ? { heading: 'New vertical version — start from' } : {}),
-        run: () => this.create(start),
-      })),
-      left,
-      bottom + 4,
-      button,
-    );
-  }
-
-  private create(start: VerticalStart): void {
-    // The menu can outlive the studio it was opened in.
-    if (!this.element.isConnected) return;
-    const { file } = this.o;
-    const goesOn = file.ask();
+  private async makeVertical(goesOn: Asked): Promise<void> {
+    // Set before the first wait, so that a second press of 9:16 changes nothing.
     this.making = goesOn;
-    this.run(goesOn, async () => {
-      const made = await file.createVertical(start, goesOn);
-      if (made === null) return;
-      if (!made.created) {
-        if (made.opened) this.o.toast(`Opened ‘${made.name}’`);
-        return;
-      }
-      const text = [
-        `Created “${made.name}”. The 16:9 version is unchanged.`,
-        ...made.notes.map((note) => `${note.charAt(0).toUpperCase()}${note.slice(1)}.`),
-      ].join(' ');
-      this.o.toast(text, made.notes.length === 0 ? 'success' : 'warning');
-    });
+    const { start, notice } = await this.o.start();
+    if (!goesOn() || !this.element.isConnected) return;
+    const made = await this.o.file.createVertical(start, goesOn);
+    if (made === null) return;
+    if (!made.created) {
+      if (made.opened) this.o.toast(`Opened ‘${made.name}’`);
+      return;
+    }
+    const notes = [...(notice === null ? [] : [notice]), ...made.notes];
+    const text = [
+      `Created “${made.name}” from “${start.name}”. The 16:9 version is unchanged.`,
+      ...notes.map((note) => `${note.charAt(0).toUpperCase()}${note.slice(1).replace(/\.$/, '')}.`),
+    ].join(' ');
+    this.o.toast(text, notes.length === 0 ? 'success' : 'warning');
   }
 
   private run(goesOn: Asked, work: () => Promise<void>): void {

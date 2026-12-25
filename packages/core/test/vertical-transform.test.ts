@@ -1,0 +1,392 @@
+import { describe, expect, it } from 'vitest';
+import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
+import type { ClipTransform, Curve, EditTimeline, Vec2 } from '../src/edit/edit-timeline.ts';
+import { cropAt, numberAt, vec2At } from '../src/edit/keyframes.ts';
+import { MAX_KEYS_PER_PROPERTY } from '../src/edit/limits.ts';
+import { verticalTimeline } from '../src/edit/vertical-timeline.ts';
+import { verticalElement, verticalPicture, verticalPlay } from '../src/edit/vertical-transform.ts';
+import type { VerticalContext } from '../src/edit/vertical-transform.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { defaultOptions } from '../src/styles/option-schema.ts';
+import type { LayoutRect } from '../src/styles/reference-frame.ts';
+import { registryWithPacks } from '../src/styles/registry.ts';
+import {
+  background,
+  element,
+  fail,
+  gameplay,
+  scene,
+  timeline as projectTimeline,
+  transform,
+  videoTrack,
+} from './edit-fixtures.ts';
+import { PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
+
+const PLAYFIELD = { x: 384, y: 126, width: 1152, height: 864 };
+const BAND = { x: 0, y: 656.25, width: 1080, height: 607.5 };
+const SKIN_BOX = { x: 1500, y: 20, width: 400, height: 90 };
+const LINEAR: Curve = [0, 0, 1, 1];
+
+const context: VerticalContext = {
+  styles: BUILTIN_STYLES,
+  placeOf: (id) =>
+    id === 'builtin:text.plain'
+      ? { placement: 'fill', defaultBox: { width: 400, height: 200 } }
+      : { placement: 'box', defaultBox: { width: 100, height: 50 } },
+  boxOf: () => SKIN_BOX,
+  verticalBoxOf: ({ styleId }) => {
+    const pack = BUILTIN_PACKS.find(({ manifest }) => manifest.id === styleId);
+    if (pack === undefined) return null;
+    const { box, place } = pack.manifest;
+    return rect(place.x, place.y, box.width, box.height);
+  },
+  playfield: PLAYFIELD,
+};
+
+const rect = (x: number, y: number, width: number, height: number): LayoutRect => ({
+  x,
+  y,
+  width,
+  height,
+});
+
+/** Where the point `share` of `box` is at `at`, about `centre`. */
+function placed(t: ClipTransform, box: LayoutRect, centre: Vec2, share: Vec2, at: number): Vec2 {
+  const scale = numberAt(t.scale, at);
+  const angle = (numberAt(t.rotation, at) * Math.PI) / 180;
+  const [dx, dy] = vec2At(t.position, at);
+  const x = (box.x + share[0] * box.width - centre[0]) * scale;
+  const y = (box.y + share[1] * box.height - centre[1]) * scale;
+  return [
+    centre[0] + dx + x * Math.cos(angle) - y * Math.sin(angle),
+    centre[1] + dy + x * Math.sin(angle) + y * Math.cos(angle),
+  ];
+}
+
+const middle = (box: LayoutRect): Vec2 => [box.x + box.width / 2, box.y + box.height / 2];
+
+function shows(t: ClipTransform, [u, v]: Vec2, at: number): boolean {
+  const [left, top, right, bottom] = cropAt(t.crop, at);
+  return u >= left && u <= 1 - right && v >= top && v <= 1 - bottom;
+}
+
+const SHARES = Array.from({ length: 21 }, (_, n) => 0.013 + n * 0.0487);
+
+/**
+ * Every point of a clip is where the horizontal picture has it, and is seen exactly when the
+ * horizontal frame shows it. `loose`: it may also be seen where the frame does not show it.
+ */
+function expectSamePicture(
+  before: ClipTransform,
+  after: ClipTransform,
+  boxes: { from: LayoutRect; to: LayoutRect; aboutFrom?: Vec2; aboutTo?: Vec2 },
+  times: readonly number[] = [0],
+  loose = false,
+): void {
+  for (const at of times) {
+    for (const u of SHARES) {
+      for (const v of SHARES) {
+        const was = placed(before, boxes.from, boxes.aboutFrom ?? middle(boxes.from), [u, v], at);
+        const is = placed(after, boxes.to, boxes.aboutTo ?? middle(boxes.to), [u, v], at);
+        expect(is[0]).toBeCloseTo(was[0] * 0.5625, 6);
+        expect(is[1]).toBeCloseTo(was[1] * 0.5625 + 656.25, 6);
+        // Within 2 pixels of an edge a sampled crop may say either.
+        if (Math.min(Math.abs(was[1]), Math.abs(was[1] - 1080)) < 2) continue;
+        const seen = shows(before, [u, v], at) && was[1] > 0 && was[1] < 1080;
+        if (seen || !loose) expect(shows(after, [u, v], at), `${u} ${v} at ${at}`).toBe(seen);
+      }
+    }
+  }
+}
+
+describe('an element of a horizontal layout in a vertical video', () => {
+  it.each(['auto', 'left', 'center', 'right'] as const)(
+    'has a box 0.5625 as large, 656.25 lower, when it was anchored %s',
+    (anchor) => {
+      const clip = element('pp', 'pp', 0, 1000, {
+        anchor,
+        transform: transform(rect(1600, 900, 300, 80)),
+      });
+      const small = verticalElement(clip, context);
+      expect(small.transform.rect).toEqual(rect(900, 1162.5, 168.75, 45));
+      expect(small.anchor).toBe('center');
+      expect(small.transform.crop).toEqual(clip.transform.crop);
+      expect({ ...small, anchor, transform: null }).toEqual({ ...clip, transform: null });
+    },
+  );
+
+  it('has a box also when the horizontal one placed itself', () => {
+    const clip = element('score', 'score', 0, 1000, { transform: transform(null) });
+    expect(verticalElement(clip, context).transform.rect).toEqual(rect(843.75, 667.5, 225, 50.625));
+    const nowhere = verticalElement(clip, { ...context, boxOf: () => null });
+    expect(nowhere.transform.rect).toBeNull();
+  });
+
+  it('moves by as much less, and turns, grows and fades as it did', () => {
+    const t = transform(rect(700, 400, 300, 200));
+    t.position = {
+      value: [80, -40],
+      keys: [
+        { id: 'a', at: 0, value: [0, 160], curve: [0.2, 0, 0.4, 1] },
+        { id: 'b', at: 900, value: [-320, 0], curve: 'hold' },
+      ],
+    };
+    t.scale = { value: 1, keys: [{ id: 's', at: 10, value: 1.2, curve: LINEAR }] };
+    t.rotation = { value: 5, keys: [] };
+    t.opacity = { value: 0.5, keys: [{ id: 'o', at: 20, value: 0.25, curve: LINEAR }] };
+    const small = verticalElement(
+      element('pp', 'pp', 0, 1000, { transform: t }),
+      context,
+    ).transform;
+    expect(small.position).toEqual({
+      value: [45, -22.5],
+      keys: [
+        { id: 'a', at: 0, value: [0, 90], curve: [0.2, 0, 0.4, 1] },
+        { id: 'b', at: 900, value: [-180, 0], curve: 'hold' },
+      ],
+    });
+    expect([small.scale, small.rotation, small.opacity, small.crop]).toEqual([
+      t.scale,
+      t.rotation,
+      t.opacity,
+      t.crop,
+    ]);
+    expectSamePicture(t, small, { from: t.rect!, to: small.rect! }, [0, 300, 640, 900, 2000]);
+  });
+
+  it('keeps the box a text is laid out in and is scaled instead', () => {
+    const t = transform(rect(100, 50, 400, 200));
+    t.scale = { value: 2, keys: [{ id: 's', at: 0, value: 1, curve: LINEAR }] };
+    const text = element('t', 'text', 0, 1000, { styleId: 'builtin:text.plain', transform: t });
+    const small = verticalElement(text, context).transform;
+    expect([small.rect!.width, small.rect!.height]).toEqual([400, 200]);
+    expect([small.scale.value, small.scale.keys[0]!.value]).toEqual([1.125, 0.5625]);
+    expectSamePicture(t, small, { from: t.rect!, to: small.rect! });
+  });
+
+  it.each([
+    ['over the top', rect(300, -60, 400, 200), 1, 0],
+    ['over the bottom', rect(300, 1000, 400, 200), 1, 0],
+    ['over both', rect(300, -200, 400, 1500), 1, 0],
+    ['larger, over the top', rect(300, 40, 400, 200), 3, 0],
+    ['on its side', rect(300, -100, 600, 200), 1, 90],
+    ['upside down', rect(300, 1000, 600, 200), 1.5, 180],
+    ['wholly below', rect(300, 1200, 400, 200), 1, 0],
+    ['wholly above', rect(300, -400, 400, 200), 1, 0],
+  ] as const)('is cut where the frame cut it: %s', (_, box, scale, rotation) => {
+    const t = transform({ ...box });
+    t.scale.value = scale;
+    t.rotation.value = rotation;
+    t.crop.value = [0.1, 0.05, 0, 0.02];
+    const small = verticalElement(
+      element('pp', 'pp', 0, 1000, { transform: t }),
+      context,
+    ).transform;
+    expectSamePicture(t, small, { from: t.rect!, to: small.rect! });
+    expect(small.crop.value[1] + small.crop.value[3]).toBeLessThan(1);
+  });
+
+  it('loses nothing the frame showed when it is turned by another angle', () => {
+    const t = transform(rect(300, -180, 400, 200));
+    t.rotation.value = 30;
+    const small = verticalElement(
+      element('pp', 'pp', 0, 1000, { transform: t }),
+      context,
+    ).transform;
+    expect(small.crop).not.toEqual(t.crop);
+    expectSamePicture(t, small, { from: t.rect!, to: small.rect! }, [0], true);
+  });
+
+  it('is cut as it goes over the edge, through curves and jumps', () => {
+    const t = transform(rect(300, 900, 400, 200));
+    t.position.keys = [
+      { id: 'a', at: 0, value: [0, 400], curve: [0.7, 0, 0.2, 1] },
+      { id: 'b', at: 1000, value: [0, 0], curve: 'hold' },
+      { id: 'c', at: 2000, value: [0, -1000], curve: LINEAR },
+      { id: 'd', at: 3000, value: [0, -300], curve: LINEAR },
+    ];
+    t.scale.keys = [
+      { id: 'a', at: 500, value: 1, curve: LINEAR },
+      { id: 'b', at: 2500, value: 1.6, curve: LINEAR },
+    ];
+    const clip = element('pp', 'pp', 0, 4000, { transform: t });
+    const small = verticalElement(clip, context).transform;
+    const times = Array.from({ length: 161 }, (_, n) => n * 25);
+    expectSamePicture(t, small, { from: t.rect!, to: small.rect! }, [...times, 1999, 2000]);
+    expect(small.crop.keys.length).toBeGreaterThan(4);
+    expect(small.crop.keys.length).toBeLessThan(100);
+  });
+
+  it('never gets more keys than a property has', () => {
+    const t = transform(rect(300, 900, 400, 200));
+    t.position.keys = Array.from({ length: MAX_KEYS_PER_PROPERTY }, (_, n) => ({
+      id: `k${n}`,
+      at: n * 20,
+      value: [0, n % 2 === 0 ? 400 : 0] as Vec2,
+      curve: [0.7, 0, 0.2, 1] as Curve,
+    }));
+    const small = verticalElement(
+      element('pp', 'pp', 0, 4000, { transform: t }),
+      context,
+    ).transform;
+    expect(small.crop.keys.length).toBeLessThanOrEqual(MAX_KEYS_PER_PROPERTY);
+    expect(small.crop.keys.at(-1)!.at).toBe(t.position.keys.at(-1)!.at);
+  });
+});
+
+describe('the play and the pictures of a horizontal video in a vertical one', () => {
+  const frame = rect(0, 0, 1920, 1080);
+
+  /** `t` with its crop as shares of the horizontal frame, from shares of the vertical one. */
+  const ofBand = (t: ClipTransform): ClipTransform => {
+    const [left, top, right, bottom] = t.crop.value;
+    const share = (side: number): number => (side * 1920 - 656.25) / 607.5;
+    const crop = { value: [left, share(top), right, share(bottom)] as never, keys: [] };
+    return { ...t, crop };
+  };
+
+  it.each([
+    ['at rest', [0, 0], 1, null],
+    ['moved up', [30, -200], 1, rect(500, 300, 640, 480)],
+    ['larger', [0, 0], 1.7, null],
+    ['smaller', [100, 50], 0.5, null],
+  ] as const)('a play %s is cut to where the horizontal frame is', (_, offset, scale, box) => {
+    const t = transform(box === null ? null : { ...box });
+    t.position.value = [...offset];
+    t.scale.value = scale;
+    const small = verticalPlay(t, PLAYFIELD);
+    const place = box ?? PLAYFIELD;
+    expect(small.rect).toEqual(
+      rect(
+        place.x * 0.5625,
+        place.y * 0.5625 + 656.25,
+        place.width * 0.5625,
+        place.height * 0.5625,
+      ),
+    );
+    const boxes = {
+      from: frame,
+      to: BAND,
+      aboutFrom: middle(place),
+      aboutTo: middle(small.rect!),
+    };
+    expectSamePicture(t, ofBand(small), boxes);
+  });
+
+  it('a background gets the box of the frame, with its crop of it', () => {
+    const t = transform();
+    t.crop.value = [0.1, 0.2, 0, 0];
+    t.position.value = [0, 100];
+    const small = verticalPicture(t);
+    expect(small.rect).toEqual(BAND);
+    expectSamePicture(t, small, { from: frame, to: BAND });
+  });
+});
+
+const timelineOf = (): EditTimeline => projectOf(PROJECT_TRACKS);
+
+const problem = (timeline: Readonly<EditTimeline>): string | null =>
+  editTimelineProblem(timeline, { looks: 'stored', assets: [] });
+
+describe('a horizontal time line made vertical', () => {
+  it('has the same tracks and clips at the same times, and nothing added', () => {
+    const timeline = timelineOf();
+    const before = structuredClone(timeline);
+    const result = verticalTimeline(timeline, context);
+    expect(timeline).toEqual(before);
+    expect(result.shape).toBe('vertical');
+    expect(problem(result)).toBeNull();
+    expect([result.audio, result.groups, result.links]).toEqual([
+      timeline.audio,
+      timeline.groups,
+      timeline.links,
+    ]);
+    const times = (t: Readonly<EditTimeline>) =>
+      t.video.map((track) => [track.id, track.clips.map((c) => [c.id, c.kind, c.start])]);
+    expect(times(result)).toEqual(times(timeline));
+  });
+
+  it('has each card whole in the frame, moved by as much less', () => {
+    const at = transform(rect(0, 0, 960, 540));
+    at.position.value = [0, 320];
+    const card = scene('a', 0, 1000, { scene: 'results', transform: at });
+    const line = projectTimeline({ video: [videoTrack('cards', [card])] });
+    const [made] = verticalTimeline(line, context).video.find(({ id }) => id === 'cards')!.clips;
+    const position = { ...at.position, value: [0, 180] };
+    expect(made!.transform).toEqual({ ...at, position, rect: null });
+  });
+
+  it('fills the frame with the whole pictures, and rests the failure effect over the play', () => {
+    const own = transform(rect(100, 200, 300, 400));
+    const video = (id: string, start: number, at: ClipTransform) =>
+      element(id, 'video', start, 1000, { styleId: 'builtin:video.plain', transform: at });
+    const line = projectTimeline({
+      video: [
+        videoTrack('background', [
+          background('whole-picture', 0, 1000),
+          { ...background('own-picture', 1000, 1000), transform: own },
+        ]),
+        videoTrack(
+          'v',
+          [video('whole', 0, transform(rect(0, 0, 1920, 1080))), video('own', 1000, own)],
+          { beatmapVideo: true },
+        ),
+        videoTrack('playfield', [gameplay('play', 0, 1000, 5000), fail('failed', 4000)]),
+      ],
+    });
+    const result = verticalTimeline(line, context);
+    const places = Object.fromEntries(
+      result.video.flatMap(({ clips }) => clips).map((c) => [c.id, c.transform]),
+    );
+    expect(places['whole-picture']!.rect).toBeNull();
+    expect(places['own-picture']).toEqual(verticalPicture(own));
+    expect(places.whole!.rect).toEqual(rect(0, 0, 1080, 1920));
+    expect(places.own!.rect).not.toEqual(rect(0, 0, 1080, 1920));
+    expect(places.failed).toEqual(transform());
+  });
+});
+
+describe('an element whose group has a vertical style', () => {
+  const own = BUILTIN_STYLES.get('builtin:combo.block')!;
+  const tall = {
+    ...own,
+    id: 'test:combo.arc-vertical',
+    options: own.options.slice(0, 1),
+    orientation: 'vertical',
+  } as const;
+  const styles = registryWithPacks(BUILTIN_STYLES, [
+    { ...own, id: 'test:combo.arc' },
+    { ...own, id: 'test:combo.plain' },
+    tall,
+  ]);
+  const { key } = tall.options[0]!;
+  const clip = element('e', 'combo', 0, 1000, {
+    styleId: 'test:combo.arc',
+    options: { ...defaultOptions(own.options) },
+    transform: transform(rect(100, 1000, 300, 200)),
+  });
+  clip.transform.position = {
+    value: [0, 0],
+    keys: [{ id: 'a', at: 0, value: [-320, 0], curve: LINEAR }],
+  };
+
+  it('is drawn in it at the place of that style, moving by as much less', () => {
+    const result = verticalElement(clip, { ...context, styles });
+    expect(result.styleId).toBe(tall.id);
+    expect(result.options).toEqual({ [key]: clip.options[key] });
+    expect(result.theme).toEqual(clip.theme);
+    expect(result.transform).toEqual({
+      ...clip.transform,
+      rect: null,
+      position: { value: [0, 0], keys: [{ id: 'a', at: 0, value: [-180, 0], curve: LINEAR }] },
+    });
+  });
+
+  it('keeps its own style and gets the smaller box where the group has none', () => {
+    const plain = verticalElement({ ...clip, styleId: 'test:combo.plain' }, { ...context, styles });
+    expect(plain.styleId).toBe('test:combo.plain');
+    expect(plain.options).toEqual(clip.options);
+    expect(plain.transform.rect).toEqual(rect(56.25, 1218.75, 168.75, 112.5));
+  });
+});

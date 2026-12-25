@@ -1,0 +1,134 @@
+/** Which of the application's styles a project of each shape of video lists. */
+import { describe, expect, it } from 'vitest';
+import { applyEdit } from '../src/edit/ops/apply-edit.ts';
+import { elementClipsOf, newElementLook } from '../src/edit/element-look.ts';
+import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
+import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { ELEMENT_TYPES, THUMBNAIL_TYPE } from '../src/styles/element-types.ts';
+import type { StyledType } from '../src/styles/element-types.ts';
+import type { FrameShape } from '../src/styles/reference-frame.ts';
+import { styleDrawsSkin } from '../src/styles/skin-reads.ts';
+import { isOfferedInShape, shapeOfStyle } from '../src/styles/style-shape.ts';
+import { LOOK_IDS } from '../src/theme/looks.ts';
+import { gameplay, timeline, videoTrack } from './edit-fixtures.ts';
+import { CTX } from './edit-ops-fixtures.ts';
+
+const CARDS = ['playerCard', 'beatmapCard', 'results'] as const;
+const TYPES: readonly StyledType[] = [...ELEMENT_TYPES, ...CARDS, THUMBNAIL_TYPE];
+
+/** The kinds every look draws for vertical videos too. */
+const VERTICAL_ONLY: readonly StyledType[] = [
+  'mapInfo',
+  'playerInfo',
+  'combo',
+  'pp',
+  'leaderboard',
+  'hitError',
+  'judgements',
+  'keys',
+  'beatmapCard',
+  'results',
+];
+
+const offered = (type: StyledType, shape: FrameShape): string[] =>
+  BUILTIN_STYLES.stylesOf(type)
+    .filter((style) => isOfferedInShape(BUILTIN_STYLES, style, shape))
+    .map((style) => style.id);
+
+const all = (type: StyledType, shape: FrameShape): string[] =>
+  BUILTIN_STYLES.stylesOf(type)
+    .filter((style) => shapeOfStyle(style) === shape || styleDrawsSkin(style))
+    .map((style) => style.id);
+
+describe('the styles a project lists', () => {
+  it.each(TYPES)('has some of %s in both shapes', (type) => {
+    for (const shape of ['horizontal', 'vertical'] as const) {
+      expect(offered(type, shape), shape).not.toEqual([]);
+    }
+  });
+
+  it('has no vertical style in a horizontal project', () => {
+    for (const type of TYPES) {
+      expect(offered(type, 'horizontal'), type).toEqual(all(type, 'horizontal'));
+    }
+  });
+
+  it.each(VERTICAL_ONLY)('has the vertical styles of %s alone in a vertical project', (type) => {
+    expect(offered(type, 'vertical')).toEqual(all(type, 'vertical'));
+    for (const look of LOOK_IDS) {
+      expect(offered(type, 'vertical')).toContain(`builtin:${type}.${look}-vertical`);
+    }
+  });
+
+  it('has Riso’s own accuracy for vertical videos, and the others as they are', () => {
+    const list = offered('accuracy', 'vertical');
+    expect(list).toContain('builtin:accuracy.riso-vertical');
+    expect(list).not.toContain('builtin:accuracy.riso');
+    expect(list).toEqual(
+      BUILTIN_STYLES.stylesOf('accuracy')
+        .map((style) => style.id)
+        .filter((id) => id !== 'builtin:accuracy.riso'),
+    );
+  });
+
+  it('has the whole list of a kind without a vertical drawing in a vertical project', () => {
+    const rest = TYPES.filter((type) => !VERTICAL_ONLY.includes(type) && type !== 'accuracy');
+    expect(rest).toContain('playerCard');
+    expect(rest).toContain('health');
+    for (const type of rest) {
+      expect(offered(type, 'vertical'), type).toEqual(
+        BUILTIN_STYLES.stylesOf(type).map((style) => style.id),
+      );
+    }
+  });
+
+  it('lists a style drawn with the skin in both shapes', () => {
+    const skinned = TYPES.flatMap((type) => BUILTIN_STYLES.stylesOf(type)).filter(styleDrawsSkin);
+    expect(skinned.length).toBeGreaterThan(5);
+    for (const style of skinned) {
+      expect(isOfferedInShape(BUILTIN_STYLES, style, 'vertical'), style.id).toBe(true);
+      expect(isOfferedInShape(BUILTIN_STYLES, style, 'horizontal'), style.id).toBe(true);
+    }
+  });
+
+  it.each(BUILTIN_LAYOUT_PRESETS)('lists every style $name uses', ({ shape, parts }) => {
+    const used = [
+      ...parts.tracks.video.flatMap((track) =>
+        'clips' in track ? track.clips.map(({ type, styleId }) => ({ type, styleId })) : [],
+      ),
+      ...Object.entries(parts.scenes).flatMap(([type, looks]) =>
+        looks.map(({ styleId }) => ({ type: type as StyledType, styleId })),
+      ),
+    ];
+    expect(used.length).toBeGreaterThan(2);
+    for (const { type, styleId } of used) {
+      expect(offered(type, shape ?? 'horizontal'), styleId).toContain(styleId);
+    }
+  });
+
+  it('gives an element added to a project a style that the project lists', () => {
+    for (const type of ELEMENT_TYPES) {
+      if (type === 'playfield') continue;
+      for (const shape of ['horizontal', 'vertical'] as const) {
+        const look = newElementLook(type, null, BUILTIN_STYLES, shape);
+        expect(offered(type, shape), `${type} ${shape}`).toContain(look!.styleId);
+      }
+      expect(newElementLook(type, null)!.styleId).toBe(BUILTIN_STYLES.defaultOf(type)!.id);
+    }
+    expect(newElementLook('combo', null, BUILTIN_STYLES, 'vertical')!.styleId).toBe(
+      'builtin:combo.arc-vertical',
+    );
+  });
+
+  it('adds an element to a vertical time line in a vertical style', () => {
+    const was = {
+      shape: 'vertical' as const,
+      ...timeline({ video: [videoTrack('playfield', [gameplay('play', 0, 1000, 9000)])] }),
+    };
+    const result = applyEdit(was, { op: 'addElement', type: 'combo', at: 0 }, CTX);
+    if (!result.ok) throw new Error(result.reason);
+    expect(elementClipsOf(result.timeline).map(({ styleId }) => styleId)).toEqual([
+      'builtin:combo.arc-vertical',
+    ]);
+  });
+});

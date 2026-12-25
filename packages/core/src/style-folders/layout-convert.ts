@@ -29,12 +29,10 @@ import type {
   LayoutPresetStylePack,
 } from '../layout-presets/layout-preset.ts';
 import { lookTracks } from '../layout-presets/builtin-tracks.ts';
-import type { ResolvedTrackEntry, TracksPlacing } from '../layout-presets/builtin-tracks.ts';
+import type { ResolvedTrackEntry } from '../layout-presets/builtin-tracks.ts';
 import { restingTransform } from '../edit/element-tracks.ts';
 import type { LayoutPresetTracks } from '../edit/preset-tracks.ts';
-import { HORIZONTAL_PLAYFIELD } from '../edit/shrink-frame.ts';
 import { drawnPlayfieldBox, withDrawnPlayfield } from '../edit/playfield-box.ts';
-import { shrunkPlay } from '../edit/shrink-transform.ts';
 import type { ElementClipType } from '../edit/edit-timeline.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
@@ -106,22 +104,11 @@ function chosenStyle(
 
 const roleOfElement = (type: LookElementType): FolderRole => ({ kind: 'element', type });
 
-/** Where `shrunkTracks` puts the playfield, and how it anchors the elements. */
-const HORIZONTAL_PICTURE: TracksPlacing = {
-  anchor: 'center',
-  playfield: shrunkPlay(restingTransform(), HORIZONTAL_PLAYFIELD),
-};
-
 function tracksOfLayout(
-  { horizontalPicture, playfield }: Pick<LayoutFile, 'horizontalPicture' | 'playfield'>,
+  { playfield }: Pick<LayoutFile, 'playfield'>,
   entries: readonly ResolvedTrackEntry[],
 ): LayoutPresetTracks {
-  return horizontalPicture === true
-    ? { ...lookTracks(entries, HORIZONTAL_PICTURE), horizontalPicture }
-    : lookTracks(entries, {
-        anchor: 'auto',
-        playfield: restingTransform(playfield === undefined ? null : { ...playfield }),
-      });
+  return lookTracks(entries, restingTransform(playfield === undefined ? null : { ...playfield }));
 }
 
 /** The layout preset a look folder describes (an ordinary one, with the parts the form holds). */
@@ -320,13 +307,8 @@ function choiceOf(
   };
 }
 
-function shapeFields(
-  preset: Readonly<LayoutPreset>,
-): Pick<LayoutFile, 'shape' | 'horizontalPicture' | 'playfield'> {
+function shapeFields(preset: Readonly<LayoutPreset>): Pick<LayoutFile, 'shape' | 'playfield'> {
   if (shapeOfLayoutPreset(preset) === 'horizontal') return {};
-  if (preset.parts.tracks?.horizontalPicture === true) {
-    return { shape: 'vertical', horizontalPicture: true };
-  }
   const place = preset.parts.tracks?.video.find(
     (entry) => 'role' in entry && entry.role === 'playfield',
   );

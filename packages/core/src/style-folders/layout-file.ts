@@ -23,6 +23,7 @@ import { TRANSFORM_LIMITS } from '../edit/limits.ts';
 import { drawnPlayfieldBox } from '../edit/playfield-box.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import type { SceneKind } from '../scene-kinds.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { checkOptionShape } from '../styles/option-schema.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import { LAYOUT_RECT_LIMITS } from '../styles/reference-frame.ts';
@@ -86,9 +87,7 @@ export interface LayoutFile {
   description: string;
   /** Left out for a horizontal video. */
   shape?: 'vertical';
-  /** Only in a vertical layout: the play and its background are a horizontal picture in the middle. */
-  horizontalPicture?: true;
-  /** Only in a vertical layout without a horizontal picture: where the osu! playfield is, 4:3; absent: its usual place. */
+  /** Only in a vertical layout: where the osu! playfield is, 4:3; absent: its usual place. */
   playfield?: LayoutRect;
   /** The theme the styles share (the colours, fonts and plates their `theme.*` values read). */
   theme: ComponentTheme;
@@ -253,19 +252,9 @@ export function readLayoutFile(
     }
   });
   collect(problems, () => {
-    if (!Object.hasOwn(json, 'horizontalPicture')) return;
-    if (json.horizontalPicture !== true || json.shape !== 'vertical') {
-      throw new Invalid(
-        'horizontalPicture must be true in a layout whose shape is "vertical", or left out',
-      );
-    }
-  });
-  collect(problems, () => {
     if (!Object.hasOwn(json, 'playfield')) return;
-    if (json.shape !== 'vertical' || Object.hasOwn(json, 'horizontalPicture')) {
-      throw new Invalid(
-        'playfield must be left out, except in a layout whose shape is "vertical" without horizontalPicture',
-      );
+    if (json.shape !== 'vertical') {
+      throw new Invalid('playfield must be left out, except in a layout whose shape is "vertical"');
     }
     checkBox(json.playfield, 'playfield');
     const { width, height } = json.playfield as LayoutRect;
@@ -285,6 +274,7 @@ export function readLayoutFile(
     'author',
     'description',
     'shape',
+    // In files of earlier builds; read and dropped.
     'horizontalPicture',
     'playfield',
     'theme',
@@ -326,21 +316,18 @@ export function readLayoutFile(
   }
   if (json.thumbnail !== undefined) checkChoice(json.thumbnail, THUMBNAIL_TYPE, [], problems);
   if (problems.length > 0) return { layout: null, problems };
-  const layout = copyData(json) as unknown as LayoutFile;
+  const layout = copyData(json) as unknown as LayoutFile & { horizontalPicture?: unknown };
+  delete layout.horizontalPicture;
   const board = layout.elements.leaderboard;
   if (board?.options !== undefined) board.options = withoutUnchosenSource(board.options);
   return { layout, problems: [] };
 }
 
-/** The frame a look is made for, and whether the play is a horizontal picture in a vertical one. */
-export type LookFrame = 'horizontal' | 'vertical' | 'verticalPicture';
-
-/** The frame of the text of a `layout.json`; horizontal for one that cannot be read (a damaged record). */
-export function frameOfLayout(text: string): LookFrame {
+/** The shape of the text of a `layout.json`; horizontal for one that cannot be read (a damaged record). */
+export function shapeOfLayout(text: string): FrameShape {
   try {
     const layout: unknown = JSON.parse(text);
-    if (!isPlainObject(layout) || layout.shape !== 'vertical') return 'horizontal';
-    return layout.horizontalPicture === true ? 'verticalPicture' : 'vertical';
+    return isPlainObject(layout) && layout.shape === 'vertical' ? 'vertical' : 'horizontal';
   } catch {
     return 'horizontal';
   }

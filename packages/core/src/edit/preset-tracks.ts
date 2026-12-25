@@ -100,11 +100,6 @@ export interface LayoutPresetTracks {
   audio: (LayoutPresetAudioTrack | LayoutPresetTrackPlace)[];
   groups: Group[];
   links: Link[];
-  /**
-   * Only for a vertical video: its backgrounds are in the middle, over a blurred one. Absent: they
-   * fill the frame.
-   */
-  horizontalPicture?: true;
 }
 
 /** The element clips of saved `tracks`, track by track. */

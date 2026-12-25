@@ -11,14 +11,11 @@ import {
   timelineEnd,
 } from '@ord/core/edit';
 import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
-import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import { currentParts } from '../src/layout-presets/layout-preset-look.ts';
 import { withPreset } from '../src/layout-presets/preset-on-project.ts';
-import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { cardBackgroundOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
-import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { random } from '../../../test-support/random.ts';
 import { editContext } from './project-fixtures.ts';
 import {
@@ -38,12 +35,6 @@ const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(
   (preset) => shapeOfLayoutPreset(preset) === 'vertical',
 );
 const onGrid = (ms: number): number => Math.round(ms / FRAME) * FRAME;
-const SHRINK = 'Shrink this layout';
-
-const fitter = new PresetFitter(
-  new SkinBoxes(() => Promise.reject(new Error('no skin'))),
-  currentStyles,
-);
 
 interface Look {
   readonly parts: Required<Pick<LayoutPresetParts, 'tracks' | 'scenes'>>;
@@ -57,9 +48,8 @@ async function inLook(
   const parts = { tracks, scenes };
   const preset =
     shapeOf(project.timeline) === 'vertical' ? { shape: 'vertical' as const, parts } : { parts };
-  await fitter.prepare(preset, project.timeline, []);
-  const on = { fitter, skins: [], prefs: DEFAULT_PREFS, context: editContext(facts) };
-  return withPreset(preset, project, on).project;
+  const on = { skins: [], prefs: DEFAULT_PREFS, context: editContext(facts) };
+  return withPreset(preset, project, on);
 }
 
 const resultsOf = (timeline: EditTimeline) => cardsOf(timeline, 'results')[0]!;
@@ -92,7 +82,7 @@ const saved = (project: StudioProject): Look => {
 const ended = (timeline: EditTimeline, at: number, facts = PASSED) =>
   applyEdit(timeline, { op: 'endVideoAt', at }, editContext(facts));
 
-describe.each([...PRESETS.map(({ name }) => name), SHRINK])('a version made with %s', (name) => {
+describe.each(PRESETS.map(({ name }) => name))('a version made with %s', (name) => {
   it('ends the same way in every other look, its results over a picture changed once', async () => {
     const made = await vertical(horizontal(PASSED), PASSED, name);
     for (const preset of PRESETS) {
@@ -100,11 +90,7 @@ describe.each([...PRESETS.map(({ name }) => name), SHRINK])('a version made with
       const card = resultsOf(timeline);
       const wanted = darkening(timeline);
       expect(wanted.dim).toBeGreaterThan(0);
-      // Smaller, the horizontal video keeps the background its results have, which ends the play.
-      const own = name === SHRINK;
-      expect(under(timeline), preset.name).toEqual(
-        own ? { card: undefined, own: wanted } : { card: { dim: 0, blur: 10 }, own: undefined },
-      );
+      expect(under(timeline), preset.name).toEqual({ card: { dim: 0, blur: 10 }, own: undefined });
       for (const source of ['result', 'replay'] as const) {
         const before = edited({ ...made, timeline }, PASSED, {
           op: 'setReplay',
@@ -121,7 +107,7 @@ describe.each([...PRESETS.map(({ name }) => name), SHRINK])('a version made with
         expectSpan(span(once.timeline, to), at, at + card.duration, 20);
         expect(under(once.timeline)).toEqual(under(timeline));
         const end = clipEnd(to, once.timeline.clockRate);
-        expect(clipEnd(play!, once.timeline.clockRate)).toBeCloseTo(own ? to.start : end, 3);
+        expect(clipEnd(play!, once.timeline.clockRate)).toBeCloseTo(end, 3);
         expect(timelineEnd(once.timeline)).toBeCloseTo(end, 3);
         const again = ended(once.timeline, to.start);
         expect(again).toMatchObject({ ok: false, reason: 'The video already ends here' });
@@ -141,7 +127,6 @@ it('darkens the background of the results of a failed play in one step, in every
 it('takes a look saved from either shape without losing or doubling the darkening', async () => {
   const wide = horizontal(PASSED);
   const tall = await vertical(wide, PASSED);
-  const small = await vertical(wide, PASSED, SHRINK);
   const { card } = under(tall.timeline);
   expect(card).toBeDefined();
   expect(under((await inLook(tall, saved(wide))).timeline)).toEqual({ card, own: undefined });
@@ -153,7 +138,6 @@ it('takes a look saved from either shape without losing or doubling the darkenin
   });
   const look = saved(tuned);
   expect(under((await inLook(tall, look)).timeline)).toEqual({ card: patch, own: undefined });
-  expect(under((await inLook(small, look)).timeline)).toEqual({ card: undefined, own: patch });
   const off = edited(tuned, PASSED, {
     op: 'setBehind',
     clips: [resultsOf(tall.timeline).id],
@@ -189,7 +173,7 @@ it('changes nothing with the look saved from the project itself, whatever the us
     [wide, PASSED],
     [horizontal(FAILED), FAILED],
     [await vertical(horizontal(FAILED), FAILED), FAILED],
-    [await vertical(wide, PASSED, SHRINK), PASSED],
+    [await vertical(wide, PASSED, 'Riso Vertical'), PASSED],
   ];
   for (const { name } of PRESETS) starts.push([await vertical(wide, PASSED, name), PASSED]);
   const seen = new Set<string>();
@@ -240,7 +224,7 @@ it('changes nothing with the look saved from the project itself, whatever the us
 
 it('ends the video the second time as the first, whatever was moved, cut, locked or unlinked', async () => {
   const wide = horizontal(PASSED);
-  const starts = [wide, await vertical(wide, PASSED), await vertical(wide, PASSED, SHRINK)];
+  const starts = [wide, await vertical(wide, PASSED)];
   let done = 0;
   let overPlay = 0;
   for (let seed = 1; seed <= 900; seed++) {

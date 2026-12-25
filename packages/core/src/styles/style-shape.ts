@@ -1,7 +1,10 @@
-import { LOOK_STYLE_VARIANTS } from '../theme/looks.ts';
+import { LOOK_IDS, LOOK_STYLE_VARIANTS } from '../theme/looks.ts';
+import { THUMBNAIL_TYPE } from './element-types.ts';
+import type { StyledType } from './element-types.ts';
 import { REFERENCE_FRAMES } from './reference-frame.ts';
 import type { FrameShape, LayoutRect } from './reference-frame.ts';
 import type { StyleDefinition, StyleRegistry } from './registry.ts';
+import { styleDrawsSkin } from './skin-reads.ts';
 
 export function shapeOfStyle(style: Pick<StyleDefinition, 'orientation'>): FrameShape {
   return style.orientation ?? 'horizontal';
@@ -41,4 +44,39 @@ export function verticalStyleOf(styles: StyleRegistry, styleId: string): StyleDe
     if (found?.orientation === 'vertical') return found;
   }
   return null;
+}
+
+/** Every look of the application draws the kind for vertical videos too. */
+function everyLookHasVertical(styles: StyleRegistry, type: StyledType): boolean {
+  return LOOK_IDS.every(
+    (look) => styles.get(`builtin:${type}.${look}${VERTICAL_SUFFIX}`)?.orientation === 'vertical',
+  );
+}
+
+/**
+ * Whether a project of `shape` lists `style`. A horizontal style stays listed in a vertical project
+ * only where there is no vertical drawing to take instead: none of its own set, and none of every
+ * look for its kind.
+ */
+export function isOfferedInShape(
+  styles: StyleRegistry,
+  style: Readonly<StyleDefinition>,
+  shape: FrameShape,
+): boolean {
+  if (style.type === THUMBNAIL_TYPE || styleDrawsSkin(style)) return true;
+  if (shapeOfStyle(style) === 'vertical') return shape === 'vertical';
+  if (shape === 'horizontal') return true;
+  return verticalStyleOf(styles, style.id) === null && !everyLookHasVertical(styles, style.type);
+}
+
+/** The style a new clip of `type` takes in a project of `shape`: the type's default, or one that stands for it. */
+export function defaultStyleInShape(
+  styles: StyleRegistry,
+  type: StyledType,
+  shape: FrameShape,
+): StyleDefinition | null {
+  const usual = styles.defaultOf(type);
+  if (usual === null || isOfferedInShape(styles, usual, shape)) return usual;
+  const own = styles.stylesOf(type).find((style) => shapeOfStyle(style) === shape);
+  return verticalStyleOf(styles, usual.id) ?? own ?? usual;
 }

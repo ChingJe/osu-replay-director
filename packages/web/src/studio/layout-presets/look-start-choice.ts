@@ -26,8 +26,6 @@ export type Told =
 
 /** What the choice acts on. */
 export interface StartChoiceHost {
-  /** What has to be read before the project can be shown in the start `value`; null: nothing. */
-  prepare?(value: string): Promise<unknown> | null;
   /** The parts of the start `value`, as the project would take them; null for the project as it is. */
   parts(value: string): LayoutPresetParts | null;
   /** Shows the project in `parts` as an edit in progress; throws when it cannot be drawn. */
@@ -81,17 +79,7 @@ export class StartChoice {
     const mine = ++this.asked;
     this.host.ready(false);
     this.host.tell({ kind: 'none' });
-    const reading = this.host.prepare?.(value) ?? null;
-    if (reading === null) {
-      this.draw(value, mine);
-      return;
-    }
-    // What an earlier start drew is not the start chosen now.
-    this.takeBack();
-    const draw = (): void => {
-      if (!this.closed && mine === this.asked) this.draw(value, mine);
-    };
-    void reading.then(draw, draw);
+    this.draw(value, mine);
   }
 
   private draw(value: string, mine: number): void {

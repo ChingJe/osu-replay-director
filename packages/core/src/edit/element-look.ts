@@ -14,8 +14,10 @@ import type { OptionSpec, OptionValues } from '../styles/option-schema.ts';
 import type { PlayerOverrides } from '../styles/player-overrides.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import type { FrameShape } from '../styles/reference-frame.ts';
 import { resolveStyle } from '../styles/registry.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
+import { defaultStyleInShape } from '../styles/style-shape.ts';
 import type { EditTimeline, ElementClip, MediaAudioClip } from './edit-timeline.ts';
 import { linkOf } from './links.ts';
 
@@ -113,15 +115,17 @@ export function elementCategory(
 }
 
 /**
- * The look a new clip of `type` has: the type's default style at its default option values, with
- * `file` as the file when the style draws one. Null when the registry has no such style.
+ * The look a new clip of `type` has in a video of `shape`: the type's default style for it at its
+ * default option values, with `file` as the file when the style draws one. Null when the registry
+ * has no such style.
  */
 export function newElementLook(
   type: Exclude<ElementType, 'playfield'>,
   file: Readonly<AssetRef> | null = null,
   registry: StyleRegistry = BUILTIN_STYLES,
+  shape: FrameShape = 'horizontal',
 ): { styleId: string; options: OptionValues } | null {
-  const style = registry.defaultOf(type);
+  const style = defaultStyleInShape(registry, type, shape);
   if (style === null) return null;
   const options: Record<string, number | string | boolean> = defaultOptions(style.options);
   const spec = file === null ? undefined : style.options.find((entry) => entry.kind === 'asset');

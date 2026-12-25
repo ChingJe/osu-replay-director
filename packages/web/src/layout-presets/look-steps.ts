@@ -29,8 +29,8 @@ export function applyFolderChanges(
   const { timeline } = state.committed;
   const misfit = lookMisfit(latest, timeline);
   if (misfit !== null) return misfit;
-  const plan = lookPlanOf(latest, installedPack, { timeline, fit: links.fit });
-  if (plan === null || plan === 'unfitted') return 'The folder could not be read. Try again.';
+  const plan = lookPlanOf(latest, installedPack);
+  if (plan === null) return 'The folder could not be read. Try again.';
   const given = new Set(latest.applied?.given ?? []);
   const { project } = followLook(state.committed, lookInput(plan, 'replace', state, given));
   if (project !== state.committed) {
@@ -59,6 +59,8 @@ export async function installedLook(
 ): Promise<boolean> {
   const to = new Map<string, string>();
   const now = links.states().find((known) => known.link === folder.link) ?? folder;
+  const misfit = lookMisfit(now, state.committed.timeline);
+  if (misfit !== null) throw new Error(misfit);
   for (const [place, ids] of Object.entries(now.families)) {
     const id = installed.get(place);
     if (id !== undefined) for (const family of ids) to.set(family, id);

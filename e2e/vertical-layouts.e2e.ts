@@ -37,32 +37,6 @@ import { saveShot, saveShotOf } from './shots.ts';
 import { selectClip } from './studio-elements.ts';
 import { chooseStyleMenuItem, setStylesOpen } from './style-menu.ts';
 
-const SCALE = 0.5625;
-const TOP = 656.25;
-/** The side of the squares whose mean colours are compared, in pixels of the horizontal frame. */
-const SQUARE = 60;
-/**
- * How far the mean colour of a square may be off, of 255: texts and thin lines are drawn again at
- * the smaller size and not shrunk as pictures, so their edges fall on other pixels.
- */
-const SQUARE_TOLERANCE = 14;
-/** The same for the mean of all squares: the picture as a whole is the same. */
-const MEAN_TOLERANCE = 2;
-
-/** Built-in layout presets with every way an element is placed: boxes of its own, and the skin's places. */
-const LOOKS = ['builtin:showcase', 'builtin:stable-plus'] as const;
-
-/** The added texts above and below the picture. */
-const TEXTS = [
-  { x: 72, y: 230, width: 936, height: 370 },
-  { x: 200, y: 1313, width: 680, height: 220 },
-];
-/** What is left of the frame above and below the picture with nothing but the blurred background. */
-const BACKDROP = [
-  { x: 0, y: 0, width: 1080, height: 150 },
-  { x: 0, y: 1560, width: 1080, height: 360 },
-];
-
 interface Box {
   readonly x: number;
   readonly y: number;
@@ -124,46 +98,6 @@ async function applyRow(id: string): Promise<EditTimeline> {
   return project.timeline;
 }
 
-/** The mean colour of the part of an RGBA picture `width` wide, its edges counted by how much of a pixel is in it. */
-function meanOf(pixels: Buffer, width: number, box: Box): [number, number, number] {
-  const sum: [number, number, number] = [0, 0, 0];
-  const share = (at: number, from: number, to: number): number =>
-    Math.min(at + 1, to) - Math.max(at, from);
-  const right = box.x + box.width;
-  const bottom = box.y + box.height;
-  for (let y = Math.floor(box.y); y < bottom; y++) {
-    for (let x = Math.floor(box.x); x < right; x++) {
-      const weight = share(x, box.x, right) * share(y, box.y, bottom);
-      const at = (y * width + x) * 4;
-      for (const channel of [0, 1, 2] as const) sum[channel] += pixels[at + channel]! * weight;
-    }
-  }
-  const area = box.width * box.height;
-  return [sum[0] / area, sum[1] / area, sum[2] / area];
-}
-
-/** How the middle of an upright frame differs from the horizontal frame it shows, square by square. */
-function differenceOf(horizontal: Buffer, vertical: Buffer): { worst: number; mean: number } {
-  let worst = 0;
-  let sum = 0;
-  let count = 0;
-  for (let y = 0; y < 1080; y += SQUARE) {
-    for (let x = 0; x < 1920; x += SQUARE) {
-      const side = SQUARE * SCALE;
-      const before = meanOf(horizontal, 1920, { x, y, width: SQUARE, height: SQUARE });
-      const box = { x: x * SCALE, y: TOP + y * SCALE, width: side, height: side };
-      const after = meanOf(vertical, 1080, box);
-      for (const channel of [0, 1, 2] as const) {
-        const off = Math.abs(before[channel] - after[channel]);
-        worst = Math.max(worst, off);
-        sum += off;
-        count += 1;
-      }
-    }
-  }
-  return { worst, mean: sum / count };
-}
-
 /**
  * The darkest and the whitest pixel in `box` of a picture `width` wide: of the three colours of
  * each the least, or what `level` takes of them.
@@ -186,30 +120,6 @@ function whitenessOf(
   return { least, most };
 }
 
-/** The map's background gets redder to the right, which is seen above and below the picture. */
-function expectBackdrop(upright: Buffer, what: string): void {
-  for (const box of BACKDROP) {
-    const half = { ...box, width: box.width / 2 };
-    const [left] = meanOf(upright, 1080, half);
-    const [right] = meanOf(upright, 1080, { ...half, x: half.width });
-    expect(left, `${what}: the background at ${box.y}`).toBeGreaterThan(10);
-    expect(right - left, `${what}: the background at ${box.y}`).toBeGreaterThan(8);
-    expect(whitenessOf(upright, 1080, box).most, `${what}: at ${box.y}`).toBeLessThan(150);
-  }
-}
-
-/** The most two upright frames differ above and below the horizontal picture, of 255. */
-function differenceOutside(a: Buffer, b: Buffer): number {
-  let most = 0;
-  const row = 1080 * 4;
-  const [top, bottom] = [Math.floor(TOP), Math.ceil(1920 - TOP)];
-  for (let at = 0; at < a.length; at++) {
-    if (at === top * row) at = bottom * row;
-    most = Math.max(most, Math.abs(a[at]! - b[at]!));
-  }
-  return most;
-}
-
 /** Moments in the play and in the results card, on the frame grid. */
 function momentsOf(timeline: EditTimeline): number[] {
   const start = playStart(timeline);
@@ -230,119 +140,6 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await launched?.close();
-});
-
-/** Saves the first of `LOOKS` with its pp counter large and half below the frame; gives the row's id. */
-async function savedWithAnElementOverTheEdge(): Promise<string> {
-  const { tracks } = structuredClone(
-    BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === LOOKS[0])!.parts,
-  );
-  const pp = tracks.video
-    .flatMap((track) => ('clips' in track ? track.clips : []))
-    .find((clip) => clip.type === 'pp')!;
-  pp.transform.rect = { x: 630, y: 984, width: 660, height: 192 };
-  const { id } = await saveTracks('Over the edge', tracks);
-  return `layoutPreset:${id}`;
-}
-
-describe('a horizontal layout preset in a vertical project', () => {
-  it('shows the horizontal picture at 56% in the middle', async () => {
-    const edge = await savedWithAnElementOverTheEdge();
-    const looks = [...LOOKS, edge];
-    const wide = new Map<string, Buffer[]>();
-    const tall = new Map<string, Buffer[]>();
-    for (const id of looks) {
-      const moments = momentsOf(await applyRow(id));
-      const frames: Buffer[] = [];
-      for (const at of moments) frames.push(await previewPixels(page, at));
-      for (const [n, frame] of frames.entries()) {
-        const { least, most } = whitenessOf(frame, 1920, { x: 0, y: 0, width: 1920, height: 1080 });
-        expect(most - least, `${id}, moment ${n}: something is drawn`).toBeGreaterThan(100);
-      }
-      wide.set(id, frames);
-    }
-    await reopenAs('vertical');
-    for (const id of looks) {
-      const timeline = await applyRow(id);
-      const frames: Buffer[] = [];
-      expect(timeline.shape).toBe('vertical');
-      for (const [n, at] of momentsOf(timeline).entries()) {
-        const upright = await previewPixels(page, at);
-        frames.push(upright);
-        expect(upright.length).toBe(1080 * 1920 * 4);
-        // The results card is not made smaller: its group has a vertical one, which covers the frame.
-        if (n < 2) expectBackdrop(upright, `${id} at ${at} ms`);
-        // The texts are there during the play, which the first two moments are in.
-        for (const box of n < 2 ? TEXTS : []) {
-          const { most } = whitenessOf(upright, 1080, box);
-          expect(most, `${id} at ${at} ms: the text at ${box.y}`).toBeGreaterThan(200);
-        }
-        await saveShot(
-          page,
-          `vertical-layouts-${id === edge ? 'edge' : id.replace('builtin:', '')}-${n}`,
-        );
-        if (n === 2) continue;
-        const { worst, mean } = differenceOf(wide.get(id)![n]!, upright);
-        expect(worst, `${id} at ${at} ms: the worst square`).toBeLessThan(SQUARE_TOLERANCE);
-        expect(mean, `${id} at ${at} ms: all squares`).toBeLessThan(MEAN_TOLERANCE);
-      }
-      const results = cardClipsOf(timeline).find((card) => card.scene === 'results')!;
-      expect(results.styleId, id).toBe('builtin:results.arc-vertical');
-      tall.set(id, frames);
-    }
-    // What the horizontal frame cuts off an element is not drawn below the picture.
-    for (const n of [0, 1]) {
-      const outside = differenceOutside(tall.get(LOOKS[0])![n]!, tall.get(edge)![n]!);
-      expect(outside, `moment ${n}: outside the picture`).toBeLessThanOrEqual(1);
-    }
-    expect(render.errors).toEqual([]);
-  }, 900_000);
-
-  it('has every box at 0.5625, says so with an Undo, and leaves its file as it was', async () => {
-    const preset = BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === LOOKS[0])!;
-    const mine = await saveTracks('Wide look', preset.parts.tracks);
-    await reopenAs('vertical');
-    const before = (await savedProject(page)).project;
-    const timeline = await applyRow(`layoutPreset:${mine.id}`);
-    let boxes = 0;
-    for (const track of preset.parts.tracks.video) {
-      if (!('clips' in track)) continue;
-      for (const clip of track.clips) {
-        const box = clip.transform.rect;
-        if (box === null) continue;
-        const made = elementClipsOf(timeline).filter(
-          (entry) => entry.type === clip.type && entry.styleId === clip.styleId,
-        );
-        // A style that fills its box keeps the box's size and is scaled; the others get a smaller box.
-        const middles = made.map(({ transform }) => {
-          const rect = transform.rect!;
-          const size = [rect.width * transform.scale.value, rect.height * transform.scale.value];
-          return [rect.x + rect.width / 2, rect.y + rect.height / 2, ...size].map(Math.round);
-        });
-        expect(middles).toContainEqual(
-          [
-            (box.x + box.width / 2) * SCALE,
-            (box.y + box.height / 2) * SCALE + TOP,
-            box.width * clip.transform.scale.value * SCALE,
-            box.height * clip.transform.scale.value * SCALE,
-          ].map(Math.round),
-        );
-        boxes += 1;
-      }
-    }
-    expect(boxes).toBeGreaterThan(3);
-    const toast = page.locator('.toast', { hasText: '“Wide look” applied, scaled down to 56%' });
-    await toast.waitFor();
-    expect(await page.locator('.studio-modified-badge').count()).toBe(0);
-    await toast.locator('[data-toast-action="undo"]').click();
-    const undone = await savedProjectWhen(
-      page,
-      (saved) => saved.project.layoutPresetId === before.layoutPresetId,
-    );
-    expect(undone.project.timeline).toEqual(before.timeline);
-    const kept = await layoutPresetNamed(page, 'Wide look');
-    expect(kept.layoutPreset).toEqual(mine.layoutPreset);
-  }, 300_000);
 });
 
 describe.each(VERTICAL_LOOKS)('the vertical layout of %s', (look) => {
@@ -372,73 +169,81 @@ describe.each(VERTICAL_LOOKS)('the vertical layout of %s', (look) => {
   }, 300_000);
 });
 
+const videoOf = (shape: FrameShape) =>
+  BUILTIN_LAYOUT_PRESETS.filter((preset) => (preset.shape ?? 'horizontal') === shape);
+
+/** The tracks of the first built-in horizontal layout preset, saved as one of the user's. */
+const saveWideLook = (): Promise<StoredLayoutPreset> =>
+  saveTracks('Wide look', videoOf('horizontal')[0]!.parts.tracks);
+
 describe('the list of layout presets', () => {
-  it('leaves the vertical ones out of a horizontal project and has them first in a vertical one', async () => {
-    const wide = await layoutPresetNamed(page, 'Wide look');
+  const OWN = '[data-bin-body="layouts-mine"] [data-layout-preset]';
+  const rowsOf = (selector: string): Promise<(string | null)[]> =>
+    page
+      .locator(selector)
+      .evaluateAll((rows) => rows.map((row) => row.getAttribute('data-layout-preset')));
+
+  it('has those of the shape of the project alone, and says nothing of the others', async () => {
+    const wide = await saveWideLook();
     const layoutPreset = structuredClone(layoutPresetOfShape(wide.layoutPreset, 'vertical'));
     layoutPreset.manifest.name = 'Tall look';
     const tall = await invoke(page, 'layoutPresets.save', { id: null, layoutPreset });
-    const tallRow = `[data-layout-preset="layoutPreset:${tall.id}"]`;
 
+    for (const [shape, own] of [
+      ['horizontal', wide],
+      ['vertical', tall],
+    ] as const) {
+      await reopenAs(shape);
+      await page.waitForSelector(`[data-layout-preset="layoutPreset:${own.id}"]`);
+      expect(await rowsOf(OWN)).toEqual([`layoutPreset:${own.id}`]);
+      expect(await rowsOf('[data-bin-body="layouts-builtin"] [data-layout-preset]')).toEqual(
+        videoOf(shape).map(({ id }) => id),
+      );
+      const other = shape === 'horizontal' ? '9:16' : '16:9';
+      expect(await page.textContent('[data-bin-body="layouts-mine"]')).not.toContain(other);
+      await saveShot(page, `vertical-layouts-list-${shape}`);
+    }
+  }, 300_000);
+
+  it('keeps an imported one of the other shape without applying it, and says where it is', async () => {
+    const wide = await layoutPresetNamed(page, 'Wide look');
+    const file = path.join(launched.tempDir, 'Wide look.ordlayout');
     await reopenAs('horizontal');
-    await page.waitForSelector(`[data-layout-preset="layoutPreset:${wide.id}"]`);
-    expect(await page.locator(tallRow).count()).toBe(0);
-    expect(await page.textContent('[data-studio="vertical-layouts"]')).toBe(
-      `${VERTICAL_LOOKS.length + 1} vertical layouts are in 9:16 projects`,
-    );
-    await saveShot(page, 'vertical-layouts-list-horizontal');
+    await answerSaveDialog(launched.app, file);
+    await page.click(`[data-layout-preset-menu="${wide.id}"]`);
+    await page.click('[data-item="export"]');
+    await page.click('dialog[data-dialog="layout-preset-export"] [data-action="confirm"]');
+    await page.waitForSelector('dialog[data-dialog="layout-preset-export"]', { state: 'detached' });
+    await invoke(page, 'layoutPresets.delete', { id: wide.id });
 
     await reopenAs('vertical');
-    await page.waitForSelector(`[data-bin-body="layouts-vertical"] ${tallRow}`);
-    const horizontal = page.locator('[data-bin-body="layouts-horizontal"]');
-    const rows = await horizontal.locator('[data-layout-preset]').count();
-    const wideLooks = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === undefined);
-    expect(rows).toBe(wideLooks.length + 2);
-    expect(await horizontal.getByText('Shrinks to 56%').count()).toBe(rows);
-    // The name of a row and the line about its size are one under the other, however narrow the tab.
-    const covered = await horizontal.locator('.studio-layout-preset__text').evaluateAll(
-      (texts) =>
-        texts.filter((text) => {
-          const lines = [...text.children].map((line) => line.getBoundingClientRect());
-          return lines.some((line, i) => i > 0 && line.top < lines[i - 1]!.bottom);
-        }).length,
+    const before = (await savedProject(page)).project.timeline;
+    await answerImportDialog(launched.app, [file]);
+    await page.click('[data-studio="import-layout-preset"]');
+    const dialog = 'dialog[data-dialog="layout-preset-import"]';
+    await page.waitForSelector(`${dialog}[open]`);
+    expect(await page.textContent(`${dialog} [data-field="import-misfit"]`)).toBe(
+      'This layout preset is for horizontal (16:9) videos, and this project is vertical.',
     );
-    expect(covered).toBe(0);
-    expect(await page.locator('[data-studio="vertical-layouts"]').count()).toBe(0);
-    await saveShot(page, 'vertical-layouts-list-vertical');
+    expect(await page.isDisabled(`${dialog} [data-field="import-apply"]`)).toBe(true);
+    await page.click(`${dialog} [data-action="confirm"]`);
+    await page.locator('.toast', { hasText: 'it is listed in 16:9 projects' }).waitFor();
+    expect((await savedProject(page)).project.timeline).toEqual(before);
+    const kept = await layoutPresetNamed(page, 'Wide look');
+    expect(await page.locator(`[data-layout-preset="layoutPreset:${kept.id}"]`).count()).toBe(0);
   }, 300_000);
 });
 
-describe('a look folder in a vertical project', () => {
+describe('a look folder', () => {
   const ROW = '[data-studio="style-folder"]';
   const DIALOG = 'dialog[data-dialog="new-look-folder"]';
-  interface Layout {
-    shape?: string;
-    theme: { accent: string };
-    elements: Record<string, { box?: Box }>;
-  }
-  const layoutIn = async (folder: string): Promise<Layout> =>
-    JSON.parse(await readFile(path.join(folder, 'layout.json'), 'utf8'));
-  const versionShown = (text: string): Promise<unknown> =>
-    page.locator(`${ROW} [data-studio="folder-version"]`, { hasText: text }).waitFor();
 
-  /** Where the element of `type` is in the middle of the upright frame for `box` of the horizontal one. */
-  const middleOf = (box: Box): number[] =>
-    [(box.x + box.width / 2) * SCALE, (box.y + box.height / 2) * SCALE + TOP].map(Math.round);
-  async function untilAt(type: string, box: Box, accent: string): Promise<void> {
-    const { project } = await savedProjectWhen(page, (saved) =>
-      elementClipsOf(saved.project.timeline).some(
-        (clip) => clip.type === type && clip.theme.accent === accent,
-      ),
-    );
-    const clip = elementClipsOf(project.timeline).find((entry) => entry.type === type)!;
-    const rect = clip.transform.rect!;
-    const middle = [rect.x + rect.width / 2, rect.y + rect.height / 2].map(Math.round);
-    expect(middle, `${type} with ${accent}`).toEqual(middleOf(box));
-    expect(rect.width * clip.transform.scale.value).toBeCloseTo(box.width * SCALE, 6);
+  async function openFolder(folder: string): Promise<void> {
+    await answerImportDialog(launched.app, [folder]);
+    await page.click('[data-studio="open-style-folder"]');
   }
 
-  it('is made smaller when it is opened, and stays so while its files are saved', async () => {
+  it('of a horizontal look is not put in a vertical project', async () => {
     const folder = path.join(launched.tempDir, 'wide-look');
     const made = newFolder('arc');
     if ('error' in made) throw new Error(made.error);
@@ -448,53 +253,15 @@ describe('a look folder in a vertical project', () => {
       await writeFile(file, text);
     }
     await reopenAs('vertical');
-    await answerImportDialog(launched.app, [folder]);
-    await page.click('[data-studio="open-style-folder"]');
-    await page.locator('.toast', { hasText: '“wide-look” applied, scaled down to 56%' }).waitFor();
-    await versionShown('Version 1 of 1');
-    const layout = await layoutIn(folder);
-    const combo = layout.elements.combo!.box!;
-    await untilAt('combo', combo, layout.theme.accent);
-
-    const save = (change: Layout): Promise<void> =>
-      writeFile(path.join(folder, 'layout.json'), JSON.stringify(change, null, 2));
-    const orange: Layout = { ...layout, theme: { ...layout.theme, accent: '#ff8a3d' } };
-    await save(orange);
-    await versionShown('Version 2 of 2');
-    await untilAt('combo', combo, '#ff8a3d');
-    const box = { ...combo, x: combo.x + 100 };
-    await save({
-      ...orange,
-      theme: { ...layout.theme, accent: '#3dff8a' },
-      elements: { ...layout.elements, combo: { ...layout.elements.combo, box } },
-    });
-    await versionShown('Version 3 of 3');
-    await untilAt('combo', box, '#3dff8a');
-    await untilAt('pp', layout.elements.pp!.box!, '#3dff8a');
-    expect(await page.locator('[data-studio="folder-modified"]').count()).toBe(0);
-    await saveShot(page, 'vertical-look-folder');
-
-    // In another shape: nothing of it is taken, until the folder is opened again.
     const before = (await savedProject(page)).project.timeline;
-    const place = { x: 420, y: 1500, width: 240, height: 56 };
-    const combos = { ...layout.elements, combo: { ...layout.elements.combo, box: place } };
-    await save({ ...orange, shape: 'vertical', elements: combos });
-    await versionShown('Version 4 of 4');
-    await page.waitForSelector(`${ROW} [data-studio="folder-reshaped"]`);
+    await openFolder(folder);
+    await page.locator('.toast', { hasText: 'is for horizontal (16:9) videos' }).waitFor();
     expect((await savedProject(page)).project.timeline).toEqual(before);
-    await saveShot(page, 'vertical-look-folder-reshaped');
-    expect(await page.locator(`${ROW} [data-studio="folder-apply"]`).count()).toBe(0);
-    await page.click(`${ROW} [data-studio="folder-open-again"]`);
-    const { project } = await savedProjectWhen(page, (saved) =>
-      saved.project.timeline.video.every(({ id }) => id !== 'vertical-backdrop'),
-    );
-    const now = elementClipsOf(project.timeline).find(({ type }) => type === 'combo')!;
-    expect(now.transform.rect).toEqual(place);
-    await page.waitForSelector(`${ROW} [data-studio="folder-reshaped"]`, { state: 'detached' });
   }, 300_000);
 
-  it('is a vertical one when it is made from the project as it looks now', async () => {
+  it('is a vertical one when it is made from a vertical project as it looks now', async () => {
     const folder = path.join(launched.tempDir, 'tall-look');
+    await reopenAs('vertical');
     await answerSaveDialog(launched.app, folder);
     await page.click('[data-studio="new-style-folder"]');
     await page.waitForSelector(`${DIALOG}[open]`);
@@ -503,14 +270,17 @@ describe('a look folder in a vertical project', () => {
     await page.waitForSelector(`${DIALOG} [data-action="create"]:not([disabled])`);
     await page.click(`${DIALOG} [data-action="create"]`);
     await page.waitForSelector(DIALOG, { state: 'detached' });
-    expect((await layoutIn(folder)).shape).toBe('vertical');
+    const layout = JSON.parse(await readFile(path.join(folder, 'layout.json'), 'utf8')) as {
+      shape?: string;
+    };
+    expect(layout.shape).toBe('vertical');
     const row = page.locator(`${ROW}[aria-label="tall-look"]`);
     await row.waitFor();
     expect(await row.locator('[data-studio="folder-modified"]').count()).toBe(0);
+    await saveShot(page, 'vertical-look-folder');
 
     await reopenAs('horizontal');
-    await answerImportDialog(launched.app, [folder]);
-    await page.click('[data-studio="open-style-folder"]');
+    await openFolder(folder);
     await page.locator('.toast', { hasText: 'is for vertical (9:16) videos' }).waitFor();
   }, 300_000);
 });
@@ -544,17 +314,21 @@ describe('a style made for vertical videos', () => {
     await selectClip(page, elementClipsOf(timeline).find((clip) => clip.type === 'combo')!.id);
   };
 
-  /** The headings of the two shapes in the picker, in order. */
-  const headings = (): Promise<string[]> =>
-    page
-      .locator('[data-studio="styles-vertical"], [data-studio="styles-horizontal"]')
-      .allTextContents();
+  const inUse = (styleId: string): string => `[data-style="${styleId}"][aria-pressed="true"]`;
+  const comboStyle = async (): Promise<string> =>
+    elementClipsOf((await savedProject(page)).project.timeline).find(
+      (clip) => clip.type === 'combo',
+    )!.styleId;
 
-  it('needs version 5 of the format, and is offered to both shapes, its own first', async () => {
-    await reopenAs('horizontal');
+  async function pickerOfCombo(): Promise<void> {
     await selectCombo();
     await setStylesOpen(page, true);
-    expect(await page.locator(`[data-style="${PACK_ID}"]`).count()).toBe(0);
+  }
+
+  it('needs version 5 of the format, and is offered to vertical videos alone', async () => {
+    await reopenAs('horizontal');
+    await applyRow('builtin:showcase');
+    await pickerOfCombo();
     await importPack(4);
     await page.waitForSelector('dialog[data-dialog="style-pack-refused"][open]');
     expect(await page.locator('[data-field="pack-errors"] li').allTextContents()).toEqual([
@@ -564,21 +338,105 @@ describe('a style made for vertical videos', () => {
     await importPack(5);
     await page.waitForSelector('dialog[data-dialog="style-pack-install"][open]');
     await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
-    await page.waitForSelector(`[data-style="${PACK_ID}"][aria-pressed="true"]`);
-    expect(await headings()).toEqual(['Horizontal', 'Vertical']);
+    await page
+      .locator('.toast', { hasText: 'Installed Tall. It is a style for vertical (9:16) videos.' })
+      .waitFor();
+    expect(await page.locator(`[data-style="${PACK_ID}"]`).count()).toBe(0);
 
     await reopenAs('vertical');
-    await selectCombo();
+    await applyRow('builtin:arc-vertical');
+    await pickerOfCombo();
     await page.waitForSelector(`[data-style="${PACK_ID}"]`);
-    expect(await headings()).toEqual(['Vertical', 'Horizontal']);
+    expect(await page.locator('[data-style="builtin:combo.showcase"]').count()).toBe(0);
     await saveShot(page, 'vertical-styles-picker');
+  }, 300_000);
+
+  it('keeps showing the style in use when the project is of the other shape', async () => {
+    await reopenAs('horizontal');
+    await pickerOfCombo();
+    const tall = await comboStyle();
+    expect(tall).toBe('builtin:combo.arc-vertical');
+    await page.waitForSelector(inUse(tall));
+
+    await applyRow('builtin:showcase');
+    await reopenAs('vertical');
+    await pickerOfCombo();
+    await page.waitForSelector(inUse(await comboStyle()));
+  }, 300_000);
+
+  // The top of a beatmap card is clear, for the play under it.
+  const thirdsDrawn: Partial<Record<string, readonly number[]>> = {
+    beatmapCard: [1, 2],
+    results: [0, 1, 2],
+  };
+  /**
+   * What is wrong with the picture of each tile, '' for nothing: a third of its height that should
+   * be drawn and has no detail, or detail on its left or right edge, where a cut card would be.
+   */
+  const tileFaults = (found: Element[], thirds: readonly number[]): string[] =>
+    found.map((tile) => {
+      const canvas = tile.querySelector('canvas')!;
+      const { width, height } = canvas;
+      const { data } = canvas.getContext('2d')!.getImageData(0, 0, width, height);
+      const stepsIn = (left: number, right: number, top: number, bottom: number) => {
+        let steps = 0;
+        for (let y = top; y < bottom; y++) {
+          for (let x = left; x < right; x++) {
+            const at = (y * width + x) * 4;
+            if ([0, 1, 2, 3].some((i) => Math.abs(data[at + i]! - data[at + 4 + i]!) > 24)) steps++;
+          }
+        }
+        return steps;
+      };
+      const faults = thirds
+        .filter((third) => {
+          const top = Math.floor((third * height) / 3);
+          return stepsIn(0, width - 1, top, Math.floor(((third + 1) * height) / 3)) < 20;
+        })
+        .map((third) => `nothing in third ${third + 1}`);
+      if (stepsIn(0, 2, 0, height) + stepsIn(width - 3, width - 1, 0, height) > 0) {
+        faults.push('cut at a side');
+      }
+      return faults.join(', ');
+    });
+
+  it('has tiles of vertical cards that show the whole card', async () => {
+    await reopenAs('vertical');
+    await applyRow('builtin:arc-vertical');
+    // The player card has no vertical style.
+    const cards = cardClipsOf((await savedProject(page)).project.timeline).filter(
+      (card) => card.scene !== 'playerCard',
+    );
+    expect(cards.map((card) => card.scene).sort()).toEqual(['beatmapCard', 'results']);
+    for (const card of cards) {
+      await selectClip(page, card.id);
+      await setStylesOpen(page, true);
+      const tiles = page.locator('[data-style$="-vertical"] .studio-scene-thumb');
+      await tiles.first().waitFor();
+      const shares = await tiles.evaluateAll((found) =>
+        found.map((tile) => {
+          const box = tile.getBoundingClientRect();
+          const drawn = tile.querySelector('canvas')!.getBoundingClientRect();
+          return [box.width / box.height, drawn.width / drawn.height];
+        }),
+      );
+      for (const [box, drawn] of shares) {
+        expect(box, card.scene).toBeCloseTo(9 / 16, 1);
+        expect(drawn, card.scene).toBeCloseTo(9 / 16, 1);
+      }
+      await expect
+        .poll(() => tiles.evaluateAll(tileFaults, thirdsDrawn[card.scene]!), {
+          timeout: 30_000,
+          interval: 250,
+        })
+        .toEqual(Array(await tiles.count()).fill(''));
+      await saveShot(page, `vertical-card-tiles-${card.scene}`);
+    }
   }, 300_000);
 });
 
 describe('the first 9:16 of a project in a look', () => {
-  const START = '.menu.is-open [data-item="vertical-start"]';
-
-  it('offers that look made for vertical videos or the picture smaller, and makes it', async () => {
+  it('makes that look’s vertical version at once', async () => {
     await reopenAs('horizontal');
     await applyRow('builtin:block');
     // The tests before applied vertical layout presets, which made the last of them the choice.
@@ -586,13 +444,7 @@ describe('the first 9:16 of a project in a look', () => {
     await chooseStart(page, 'default', VERTICAL_START_ROW);
     await closeSettings(page);
     await page.click('[data-studio="shape"] [data-shape="vertical"]');
-    await page.waitForSelector(START);
-    expect(await page.locator(START).allTextContents()).toEqual([
-      'Block Vertical',
-      'Shrink this layout',
-    ]);
-    await saveShot(page, 'vertical-layouts-start-block');
-    await page.locator(START).first().click();
+    await page.waitForSelector('.toast:has-text("from “Block Vertical”.")');
     const { project } = await savedProjectWhen(
       page,
       (saved) => saved.project.timeline.shape === 'vertical',

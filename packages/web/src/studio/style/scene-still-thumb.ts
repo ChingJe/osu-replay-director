@@ -14,6 +14,7 @@ import {
   sceneClock,
   sceneTimingOf,
   sceneValues,
+  shapeOfStyle,
 } from '@ord/core';
 import type { ComponentTheme, OptionValues, SceneData, StyleDefinition, Value } from '@ord/core';
 import { el } from '../../dom.ts';
@@ -22,8 +23,11 @@ import type { StillPictures } from '../../render/pack/still-pack.ts';
 import { scenePackOf } from '../../scenes/create-scene-view.ts';
 import { sceneFill, withoutMissingPictures } from '../../scenes/scene-pack-view.ts';
 
-/** The picture's size, pixels: a 16:9 tile, twice what it is shown at. */
-const SIZE = Object.freeze({ width: 320, height: 180 });
+/** The picture's size for a card of each shape, pixels: twice what the tile is shown at. */
+const SIZES = Object.freeze({
+  horizontal: Object.freeze({ width: 320, height: 180 }),
+  vertical: Object.freeze({ width: 180, height: 320 }),
+});
 
 /** The tile's pictures: none, whatever the data names. */
 const NO_PICTURES: StillPictures = Object.freeze({ identity: 'none', of: () => null });
@@ -62,12 +66,18 @@ export function sceneStillThumb(
   theme: Readonly<ComponentTheme>,
   data: Readonly<SceneData> | null,
 ): HTMLElement {
+  const shape = shapeOfStyle(style);
+  const size = SIZES[shape];
   const canvas = el('canvas', {
-    attrs: { width: String(SIZE.width), height: String(SIZE.height) },
+    attrs: { width: String(size.width), height: String(size.height) },
   });
+  const tall = shape === 'vertical' ? ' studio-scene-thumb--tall' : '';
   const tile = el(
     'div',
-    { class: 'studio-scene-thumb studio-scene-thumb--still', attrs: { 'aria-hidden': 'true' } },
+    {
+      class: `studio-scene-thumb studio-scene-thumb--still${tall}`,
+      attrs: { 'aria-hidden': 'true' },
+    },
     [canvas],
   );
   const pack = scenePackOf(style.id);
@@ -91,7 +101,7 @@ export function sceneStillThumb(
         pictures: NO_PICTURES,
         fill: sceneFill(values, clock),
         inputs: { play: play.id, time: clock.time, length: clock.length },
-        size: SIZE,
+        size,
       },
       context,
       () => canvas.isConnected,

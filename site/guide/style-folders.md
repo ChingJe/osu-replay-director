@@ -86,18 +86,13 @@ before you create the folder.
 
 - A look made from a vertical layout preset, or from a vertical (9:16) project as it looks now, is a
   vertical one: its `layout.json` says `"shape": "vertical"`, and its boxes are places in a frame of
-  1080 × 1920. It can be put in vertical projects only. `playfield` is the box of the osu! playfield,
-  when the layout puts it somewhere else than usual, as **Arc Vertical** and the other built-in
-  vertical ones do. It is 4:3 (give or take a pixel) and for vertical looks only. The play moves with
-  it as the elements do with theirs; if you moved the play yourself, it stays and the line says
-  `Playfield: position and size`.
-- A horizontal look works in a vertical project too. It is scaled down to 56% and centred, as in the
-  [Layouts tab](/guide/layout-presets#vertical-projects), and stays so each time you save its files.
-  **Save to layout preset** leaves such a folder as it is and saves a new, vertical layout preset.
-- When you change `shape` or `horizontalPicture` in a folder that a project follows, the project takes
-  nothing of it and the line of the look says so. **Open again** replaces the layout of the project
-  with that of the folder, as **Open style folder…** does; Ctrl+Z brings yours back. Change the folder
-  back, and the project follows it as before.
+  1080 × 1920. `playfield` is the box of the osu! playfield, when the layout puts it somewhere else
+  than usual, as **Arc Vertical** and the other built-in vertical ones do. It is 4:3 (give or take a
+  pixel) and for vertical looks only. The play moves with it as the elements do with theirs; if you
+  moved the play yourself, it stays and the line says `Playfield: position and size`.
+- A horizontal look cannot be put in a vertical project, nor a vertical one in a horizontal project:
+  the studio says which videos the look is for. That holds too when you change `shape` in a folder
+  that a project follows: the project takes nothing of it until you change it back.
 
 ## When you are done
 
@@ -105,7 +100,8 @@ before you create the folder.
   A whole look can also go to your own layout presets.
 - **Install…** shows what would be installed and asks you to confirm. The styles are then in the app like
   any [style pack](/guide/style-packs), a whole look is also one of your layout presets, and the project
-  uses the installed ones and stops following the folder.
+  uses the installed ones and stops following the folder. A whole look whose `shape` no longer fits
+  the project is installed all the same, but the project keeps what it has and goes on following.
 - **Stop watching** leaves the project as it looks now and stops following the folder.
 
 Closing the app stops following too. To go on later, choose **Open style folder…** in the same project: it

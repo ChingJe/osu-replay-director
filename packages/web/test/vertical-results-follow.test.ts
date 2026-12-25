@@ -30,7 +30,7 @@ function ofBefore(facts: PlayFacts): StudioProject {
 
 describe('the results card of a new vertical version', () => {
   it.each(PLAYS)('reads the replay in step with the play under it: %s', async (_, facts) => {
-    for (const start of ['Arc Vertical', 'Block Vertical', 'Shrink this layout']) {
+    for (const start of ['Arc Vertical', 'Block Vertical']) {
       const made = await vertical(ofBefore(facts), facts, start);
       const [card] = cardsOf(made.timeline, 'results');
       expect(card!.replay, start).toEqual({ inPoint: stepWithPlay(made.timeline, card!) });

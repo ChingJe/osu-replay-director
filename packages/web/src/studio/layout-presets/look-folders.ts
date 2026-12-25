@@ -14,6 +14,7 @@ import { openImportDialog } from '../../layout-presets-ui/import-dialog.ts';
 import type { LayoutPresetLibrary } from '../../layout-presets/layout-preset-library.ts';
 import { putLookIn } from '../../layout-presets/look-put-in.ts';
 import { installedLook } from '../../layout-presets/look-steps.ts';
+import { attempt } from '../style/style-folder-rows.ts';
 import { describeError } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { LaterEdit, mayApply } from '../../project/later-edit.ts';
@@ -27,7 +28,6 @@ import { showToast } from '../../ui/toast.ts';
 import { bin } from '../library/bin.ts';
 import type { BinState } from '../library/bin.ts';
 import { focusAfterRemoval } from '../style/style-folder-attention.ts';
-import { tellFolderShrunk } from './layouts-apply.ts';
 import { lookRow } from './look-folder-row.ts';
 import { showRefusal } from '../style/style-folder-commands.ts';
 import { openNewLookDialog } from './new-look-dialog.ts';
@@ -41,7 +41,6 @@ export interface LookFoldersConfig {
   /** The look as the project has it now. */
   readonly parts: () => Promise<LayoutPresetParts>;
   readonly appVersion: () => string;
-  readonly saveAsNew: () => Promise<void>;
   /** The section is stale. */
   readonly changed: () => void;
 }
@@ -93,10 +92,12 @@ export class LookFolders {
       await refreshStylePacks().catch((error: unknown) => console.error(error));
       await layoutPresets.refresh();
       if (!(await mayApply(work, layoutPreset.manifest.name, showToast, 'installed'))) return;
-      const made = await installedLook(links, state, folder, styleIdsByRole(layoutPreset));
-      if (!made) showToast('No style of the folder was installed.', 'error');
+      await attempt(async () => {
+        const made = await installedLook(links, state, folder, styleIdsByRole(layoutPreset));
+        if (!made) showToast('No style of the folder was installed.', 'error');
+      });
     };
-    openImportDialog(preview, run, null, (name) =>
+    openImportDialog(preview, run, lookMisfit(folder, state.committed.timeline), (name) =>
       layoutPresets.nameRefusal(name, shapeOfLayoutPreset(preview.layoutPreset)),
     );
   }
@@ -139,12 +140,11 @@ export class LookFolders {
         return;
       }
       // Asked before the link is adopted: what the project holds of the folder now.
-      const follows =
-        folder.applied !== null && holdsLink(state.committed, folder) && links.follows(folder);
+      const follows = folder.applied !== null && holdsLink(state.committed, folder);
       links.adopt(folder);
       // A folder the project took a version of before, and still holds something of, is followed
-      // by the usual merge; any other (new to the project, another look put in meanwhile, or one
-      // that changed its shape) is put in whole.
+      // by the usual merge; any other (new to the project, or another look put in meanwhile) is
+      // put in whole.
       if (follows) return;
       await putLookIn({
         links,
@@ -154,7 +154,6 @@ export class LookFolders {
         mark,
         followed: known,
         prefs: this.config.prefs(),
-        shrunk: (notes) => tellFolderShrunk(state, folder.name, notes),
       });
     } catch (error) {
       // As it was before: no link.
@@ -175,9 +174,7 @@ export class LookFolders {
           state: config.state,
           parts: config.parts,
           appVersion: config.appVersion,
-          saveAsNew: config.saveAsNew,
           refreshLayoutPresets: () => config.layoutPresets.refresh(),
-          openAgain: (shown) => this.use(links, shown, links.here()),
           install: (shown) => this.install(links, shown),
           stop: (shown) => this.stop(links, shown),
         },

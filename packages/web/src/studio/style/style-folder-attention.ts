@@ -20,7 +20,6 @@ const CONTROLS = [
   'folder-next',
   'folder-use',
   'folder-apply',
-  'folder-open-again',
   'folder-save-layout',
   'folder-save-as',
   'folder-install',

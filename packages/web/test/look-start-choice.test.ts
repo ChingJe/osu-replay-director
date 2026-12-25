@@ -11,7 +11,7 @@ const PARTS: LayoutPresetParts = {};
 
 type Found = { unheld: string[]; refusal: string | null };
 
-function rig(start = 'now', fallback?: string, prepare?: StartChoiceHost['prepare']) {
+function rig(start = 'now', fallback?: string) {
   const log: string[] = [];
   /** The starts the project cannot be drawn in. */
   const cannotDraw = new Set<string>();
@@ -21,7 +21,6 @@ function rig(start = 'now', fallback?: string, prepare?: StartChoiceHost['prepar
     { resolve: (found: Found) => void; reject: (e: Error) => void }
   >();
   const host: StartChoiceHost = {
-    ...(prepare === undefined ? {} : { prepare }),
     parts: (value) => {
       current = value;
       return value === 'now' ? null : PARTS;
@@ -51,33 +50,6 @@ function rig(start = 'now', fallback?: string, prepare?: StartChoiceHost['prepar
 }
 
 describe('choosing what a look folder starts from', () => {
-  it('takes the start before back at once, and draws nothing until what it needs is read', async () => {
-    const read = new Map<string, () => void>();
-    const { log, pending, choice } = rig('now', undefined, (value) =>
-      value === 'plain' ? null : new Promise<void>((resolve) => read.set(value, resolve)),
-    );
-    choice.choose('plain');
-    log.length = 0;
-    choice.choose('a');
-    expect(log).toContain('cancel');
-    choice.choose('b');
-    log.length = 0;
-    read.get('a')!();
-    await nextTurn();
-    expect(log).toEqual([]);
-    expect([...pending.keys()]).toEqual(['plain']);
-    read.get('b')!();
-    await nextTurn();
-    expect(log).toContain('preview');
-    expect([...pending.keys()]).toEqual(['plain', 'b']);
-    choice.choose('a');
-    choice.close();
-    log.length = 0;
-    read.get('a')!();
-    await nextTurn();
-    expect(log).toEqual([]);
-  });
-
   it('uses only the answer to the latest choice, whatever the order they come in', async () => {
     const { log, pending, held, choice } = rig();
     choice.choose('a');

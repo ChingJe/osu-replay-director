@@ -6,7 +6,7 @@ import type { LayoutRect } from '../styles/reference-frame.ts';
 import type { Animated, ClipTransform, Crop, Keyframe, Vec2 } from './edit-timeline.ts';
 import { cropAt, numberAt, vec2At } from './keyframes.ts';
 import { MAX_KEYS_PER_PROPERTY } from './limits.ts';
-import { SHRUNK_FRAME } from './shrink-frame.ts';
+import { MIDDLE_PICTURE } from './vertical-frame.ts';
 
 const FRAME_HEIGHT = REFERENCE_FRAMES.horizontal.height;
 /** How far over an edge a clip is before it is cut, reference pixels. */
@@ -184,8 +184,8 @@ export function cropToFrame(
 
 /** `crop`, shares of the whole horizontal frame, as shares of the vertical one it is in the middle of. */
 export function cropOfWholeFrame(crop: Readonly<Animated<Crop>>): Animated<Crop> {
-  const above = SHRUNK_FRAME.y / REFERENCE_FRAMES.vertical.height;
-  const height = SHRUNK_FRAME.height / REFERENCE_FRAMES.vertical.height;
+  const above = MIDDLE_PICTURE.y / REFERENCE_FRAMES.vertical.height;
+  const height = MIDDLE_PICTURE.height / REFERENCE_FRAMES.vertical.height;
   const sides = ([left, top, right, bottom]: Readonly<Crop>): Crop => [
     left,
     above + top * height,

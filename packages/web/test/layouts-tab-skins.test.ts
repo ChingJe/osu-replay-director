@@ -68,8 +68,6 @@ function open(count: number, unlisted: readonly UnlistedSkin[] = []) {
   const tab = new LayoutsTab({
     state,
     bins: { isOpen: () => true, setOpen: () => {} },
-    skinPictures: () => Promise.reject(new Error('no skins in this test')),
-    statusChanged: () => {},
     layoutPresets,
     prefs: () => DEFAULT_PREFS,
     applyPrefs,

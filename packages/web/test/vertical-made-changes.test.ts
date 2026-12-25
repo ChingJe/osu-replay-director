@@ -1,55 +1,34 @@
 // A vertical version just made is not "Modified", whichever way it was made and however the
 // horizontal project had been changed; what the user changes afterwards is, and only that.
 import { describe, expect, it } from 'vitest';
-import { Texture } from 'pixi.js';
 import {
   BUILTIN_LAYOUT_PRESETS,
   builtinLayoutPresetById,
   builtinSceneLooks,
-  defaultSkinIni,
   layoutPresetOfShape,
 } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
 import { elementClipsOf, stepWithPlay } from '@ord/core/edit';
-import { PresetFitter } from '../src/layout-presets/fit-preset.ts';
 import {
   currentParts,
   followingSaved,
   newLayoutPreset,
 } from '../src/layout-presets/layout-preset-look.ts';
-import { SkinBoxes } from '../src/layout-presets/skin-boxes.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { Prefs } from '../src/prefs/prefs.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
-import { currentStyles } from '../src/render/pack/installed-packs.ts';
 import { LayoutsApply } from '../src/studio/layout-presets/layouts-apply.ts';
 import { LayoutsLook } from '../src/studio/layout-presets/layouts-look.ts';
-import { askedStarts } from '../src/studio/versions/vertical-start.ts';
+import { askedStart } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
-import { PLAYER_DIM, editContext } from './project-fixtures.ts';
+import { PLAYER_DIM, editContext, withElement } from './project-fixtures.ts';
 import { PASSED, cardsOf, horizontal } from './vertical-opening-fixtures.ts';
 
 const SCENES = builtinSceneLooks();
 const OWN = '#13579b';
 const SAVED = 'layoutPreset:7';
-/** A skin of empty pictures, so that the elements a skin places can be placed. */
-const fitter = new PresetFitter(
-  new SkinBoxes(async () => ({
-    textures: {
-      image: () => Texture.EMPTY,
-      animation: () => [Texture.EMPTY],
-      frameDuration: () => 1000,
-      font: () => new Map(),
-      sources: [],
-      bytes: 0,
-      destroy: () => {},
-    },
-    ini: defaultSkinIni(),
-  })),
-  currentStyles,
-);
 
 const WIDE = BUILTIN_LAYOUT_PRESETS.filter(
   ({ id }) => builtinLayoutPresetById(`${id}-vertical`) !== undefined,
@@ -71,7 +50,7 @@ function ownProject(preset = WIDE[0]!): StudioProject {
 
 /** A vertical layout preset of the user's: another built-in look with things moved and recoloured. */
 async function savedPreset(): Promise<LayoutPreset> {
-  const { project } = await made(ownProject(WIDE[1]!), null, 0);
+  const { project } = await made(ownProject(WIDE[1]!), null);
   const changed = structuredClone(project);
   for (const clip of elementClipsOf(changed.timeline)) {
     clip.transform.position.value = [clip.transform.position.value[0] + 11, -7];
@@ -87,24 +66,21 @@ async function savedPreset(): Promise<LayoutPreset> {
   return layoutPresetOfShape(newLayoutPreset('Tall sample', parts, '1.0.0', null), 'vertical');
 }
 
-/** The version the `way`-th start makes of `was`, with `selected` as the look of new projects. */
+/** The version made of `was`, with `selected` as the look of new projects. */
 async function made(
   was: StudioProject,
   selected: string | null,
-  way: number,
   preset: LayoutPreset | null = null,
   prefs: Prefs = DEFAULT_PREFS,
 ) {
   const source = {
-    fitter,
     listSkins: async () => [],
     prefs: () => prefs,
     context: () => editContext(PASSED),
   };
   const chosen = selected === null ? null : { id: selected, name: 'Chosen' };
-  const asked = await askedStarts(source, was.layoutPresetId, chosen, async () => preset);
-  const start = asked.starts[way]!;
-  await start.prepare(was);
+  const { start } = await askedStart(source, was.layoutPresetId, chosen, async () => preset);
+  await start.prepare();
   return start.make(was)!;
 }
 
@@ -122,22 +98,15 @@ function lookOf(
     } as never,
     prefs: () => prefs,
     skins: () => [],
-    fitter,
-    changed: () => {},
   });
 }
 
-/** What the Layouts tab says of `project`, the layout preset it compares with read and measured. */
-async function changesOf(
+/** What the Layouts tab says of `project`, against the layout preset it records. */
+function changesOf(
   project: StudioProject,
   preset: LayoutPreset | null = null,
   prefs: Prefs = DEFAULT_PREFS,
 ) {
-  const compared =
-    project.layoutPresetId === SAVED ? preset! : builtinLayoutPresetById(project.layoutPresetId)!;
-  await fitter.prepare(compared, project.timeline, []);
-  // Else the comparison says nothing and every expectation of no change passes for nothing.
-  expect(fitter.partsFor(compared, project.timeline, [])?.unreadSkins).toEqual([]);
   const state = new StudioState(project, () => editContext(PASSED));
   const look = lookOf(state, preset, prefs);
   return (
@@ -163,12 +132,11 @@ type Video = StudioProject['timeline']['video'];
 /** `project` with a track of the user's on top: a second combo counter. */
 function withOwnTrack(project: StudioProject): StudioProject {
   const changed = structuredClone(project);
-  const source = changed.timeline.video.find((track) =>
-    track.clips.some((clip) => clip.kind === 'element' && clip.type === 'combo'),
-  )!;
-  const own = { ...structuredClone(source), id: 'own', name: 'Mine', group: null };
-  own.clips = own.clips.map((clip, n) => ({ ...clip, id: `own-${n}` }));
-  changed.timeline.video.push(own);
+  const added = withElement(changed.timeline, 'text');
+  const own = added.timeline.video.find(({ clips }) => clips.some(({ id }) => id === added.id))!;
+  Object.assign(own, { id: 'own', name: 'Mine' });
+  own.clips[0]!.id = 'own-0';
+  changed.timeline = added.timeline;
   return changed;
 }
 
@@ -198,17 +166,16 @@ describe.each(WIDE.map((preset) => [preset.name, preset] as const))(
   (_, preset) => {
     const vertical = `${preset.id}-vertical`;
     it.each([
-      ['in the look of the project', null, 0],
-      ['shrunk', null, 1],
-      ['in the built-in vertical layout preset chosen', vertical, 0],
-    ] as const)('lists no change %s', async (_way, selected, way) => {
-      const { project } = await made(ownProject(preset), selected, way);
+      ['in the look of the project', null],
+      ['in the built-in vertical layout preset chosen', vertical],
+    ] as const)('lists no change %s', async (_way, selected) => {
+      const { project } = await made(ownProject(preset), selected);
       expect(told(await changesOf(project))).toEqual([]);
     });
 
     it('lists no change in a layout preset the user saved', async () => {
       const saved = await savedPreset();
-      const { project } = await made(ownProject(preset), SAVED, 0, saved);
+      const { project } = await made(ownProject(preset), SAVED, saved);
       expect(project.layoutPresetId).toBe(SAVED);
       expect(told(await changesOf(project, saved))).toEqual([]);
     });
@@ -216,7 +183,7 @@ describe.each(WIDE.map((preset) => [preset.name, preset] as const))(
 );
 
 describe('what is changed after a vertical version is made', () => {
-  const make = async (way = 1) => (await made(ownProject(), null, way)).project;
+  const make = async () => (await made(ownProject(), null)).project;
 
   it('lists one track for one element moved, and nothing once it is moved back', async () => {
     const project = await make();
@@ -241,7 +208,7 @@ describe('what is changed after a vertical version is made', () => {
   });
 
   it('lists a track of the user’s moved or changed, and not once it is back or gone', async () => {
-    const { project } = await made(withOwnTrack(ownProject()), null, 1);
+    const { project } = await made(withOwnTrack(ownProject()), null);
     expect(told(await changesOf(project))).toEqual([]);
     const top = project.timeline.video.length - 1;
     const down = retracked(project, movedTo('own', 0));
@@ -257,7 +224,7 @@ describe('what is changed after a vertical version is made', () => {
   it('lists an option of the thumbnail changed under a style the preset does not have', async () => {
     const [arc, visor] = ['builtin:arc', 'builtin:visor-vertical'];
     const was = ownProject(builtinLayoutPresetById(arc)!);
-    const { project } = await made(was, visor, 0);
+    const { project } = await made(was, visor);
     expect(project.madeChanges).toHaveProperty(['thumb:style']);
     const changed = structuredClone(project);
     const options = changed.thumbnail.options as { modsHd?: boolean };
@@ -268,7 +235,7 @@ describe('what is changed after a vertical version is made', () => {
   it('gives a card made before there was a replay one in step, in a saved preset too', async () => {
     const was = ownProject();
     for (const card of cardsOf(was.timeline, 'results')) delete card.replay;
-    const { project } = await made(was, SAVED, 0, await savedPreset());
+    const { project } = await made(was, SAVED, await savedPreset());
     const [card] = cardsOf(project.timeline, 'results');
     expect(card!.replay).toEqual({ inPoint: stepWithPlay(project.timeline, card!) });
   });
@@ -314,7 +281,6 @@ describe('what is changed after a vertical version is made', () => {
     const state = new StudioState(project, () => editContext(PASSED));
     const apply = new LayoutsApply({
       state,
-      fitter,
       prefs: () => DEFAULT_PREFS,
       applyPrefs: () => {},
       toast: () => {},
@@ -408,7 +374,7 @@ const CHANGES: readonly (readonly [string, Change])[] = [
 describe('any one thing changed after a version is made in a saved preset', () => {
   const start = (async () => {
     const preset = await savedPreset();
-    const { project } = await made(ownProject(), SAVED, 0, preset, OTHER_PREFS);
+    const { project } = await made(ownProject(), SAVED, preset, OTHER_PREFS);
     return { preset, project };
   })();
 
