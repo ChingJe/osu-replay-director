@@ -1,7 +1,7 @@
 /**
  * Setting the fields of a clip that the properties panel offers (`ClipPatch`): its name, what an
  * element that reads the replay shows, its fades, an audio clip's gain, a
- * sound's loop, a background clip's dimming and blur.
+ * sound's loop, a background clip's dimming and blur (of several clips at once too).
  */
 
 import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
@@ -10,12 +10,12 @@ import { STORYBOARD_FRAMES } from '../edit-timeline.ts';
 import { BACKGROUND_LIMITS } from '../../styles/background-limits.ts';
 import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
-import { placeOf, placesOf, quoted, refuse, touch, trackLabel } from './draft.ts';
+import { listed, placeOf, placesOf, quoted, refuse, touch, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { fieldName, fieldNames } from './field-names.ts';
 import type { Outcome } from './outcome.ts';
 import { canReadReplay, showSource } from './set-replay.ts';
-import type { ClipPatch } from './timeline-edit.ts';
+import type { ClipPatch, TimelineEdit } from './timeline-edit.ts';
 
 /** Runs a field's check; a failure refuses with the problem. */
 function valid<T>(field: string, check: () => T): T {
@@ -153,4 +153,11 @@ export function setClip(
     }
   }
   return { label: `${label}${note}`, select: [edit.clip] };
+}
+
+export function setClips(draft: Draft, edit: Extract<TimelineEdit, { op: 'setClips' }>): Outcome {
+  const ids = listed(draft, edit.clips);
+  for (const id of ids) setClip(draft, { clip: id, patch: edit.patch, alone: true });
+  const subject = ids.length === 1 ? quoted(placeOf(draft, ids[0]!).clip) : `${ids.length} clips`;
+  return { label: `Set ${fieldNames(Object.keys(edit.patch))} of ${subject}` };
 }
