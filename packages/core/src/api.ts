@@ -423,7 +423,7 @@ export interface IpcContract
    * some mods. NOT_FOUND for a set or MD5 not in the library; HELPER_UNAVAILABLE.
    */
   'pp.difficulty': { request: DifficultyPerformanceRequest; response: DifficultyPerformance };
-  /** pp over time of a play given as judgement snapshots, with its final and FC pp; errors as `pp.difficulty`. */
+  /** pp over time of a play given as judgement snapshots, with its final and FC pp; errors as `pp.difficulty`, and BAD_REQUEST for snapshots beyond the beatmap. */
   'pp.play': { request: PlayPerformanceRequest; response: PlayPerformance };
 }
 
