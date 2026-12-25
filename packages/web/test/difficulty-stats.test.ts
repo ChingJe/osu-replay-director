@@ -27,8 +27,8 @@ const BEATMAP = parseBeatmap(
 
 describe('the detail panel’s numbers', () => {
   it('are missing for a beatmap that is too large to be played', () => {
-    const points = Array.from({ length: MAX_SLIDER_POINTS + 1 }, (_, i) => `${i % 2}:1`);
-    const text = osuFile({ hitObjects: [`0,0,1000,2,0,L|${points.join('|')},1`] });
+    const points = Array.from({ length: MAX_SLIDER_POINTS / 100 + 1 }, (_, i) => `${i % 2}:1`);
+    const text = osuFile({ hitObjects: [`0,0,1000,2,0,C|${points.join('|')},1`] });
     expect(difficultyStats(parseBeatmap(text, 'stable'))).toBeNull();
   });
 

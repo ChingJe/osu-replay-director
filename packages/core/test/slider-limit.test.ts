@@ -11,24 +11,43 @@ import {
   checkPathSize,
 } from '../src/objects/slider-limit.ts';
 
-/** A beatmap of one straight slider for each number of points. */
-function mapOf(...pointCounts: number[]): Beatmap {
-  const hitObjects = pointCounts.map((count, i) => {
-    const points = Array.from({ length: count }, (_, n) => `${n % 2}:1`);
-    return `0,0,${1000 + i * 1000},2,0,L|${points.join('|')},1`;
-  });
+interface Curve {
+  curve: string;
+  slides?: number;
+}
+
+/** A beatmap of sliders without a length: every way to look at it builds their paths. */
+function mapOf(curves: Curve[]): Beatmap {
+  const hitObjects = curves.map(
+    ({ curve, slides = 1 }, i) => `0,0,${1000 + i * 1000},2,0,${curve},${slides}`,
+  );
   return parseBeatmap(osuFile({ hitObjects }), 'stable');
 }
 
+function times(count: number, curve: Curve): Curve[] {
+  return Array.from({ length: count }, () => curve);
+}
+
+/** A path of 8,193 vertices, and about 700 ticks. */
+const FAR: Curve = { curve: 'B|999999:0|0:999999' };
+/** 9,001 points of a slider that goes back and forth. */
+const REPEATING: Curve = { curve: 'L|1:0', slides: 9000 };
+
 describe('the bound on the sliders of a beatmap', () => {
-  it('counts the sliders of a beatmap together', () => {
-    const within = mapOf(1000, 1000);
-    expect(processBeatmap(within).hitObjects).toHaveLength(2);
+  it('counts the paths of all sliders', () => {
+    const within = mapOf(times(100, FAR));
     expect(lastObjectEndTime(within)).toBeGreaterThan(1000);
-    const half = MAX_SLIDER_POINTS / 2;
-    const over = mapOf(half, half);
+    expect(processBeatmap(within).hitObjects).toHaveLength(100);
+    const over = mapOf(times(Math.ceil(MAX_SLIDER_POINTS / 8193), FAR));
     expect(() => processBeatmap(over)).toThrow(BeatmapTooLargeError);
     expect(() => lastObjectEndTime(over)).toThrow(BeatmapTooLargeError);
+  });
+
+  it('counts their heads, ticks, repeats and tails', () => {
+    const within = mapOf([...times(200, FAR), ...times(10, REPEATING)]);
+    expect(processBeatmap(within).hitObjects).toHaveLength(210);
+    const over = mapOf([...times(200, FAR), ...times(30, REPEATING)]);
+    expect(() => processBeatmap(over)).toThrow(BeatmapTooLargeError);
   });
 
   it('allows exactly the bound', () => {
@@ -37,5 +56,16 @@ describe('the bound on the sliders of a beatmap', () => {
     expect(() => count.add(1)).toThrow(BeatmapTooLargeError);
     expect(() => checkPathSize(MAX_SLIDER_POINTS)).not.toThrow();
     expect(() => checkPathSize(MAX_SLIDER_POINTS + 1)).toThrow(BeatmapTooLargeError);
+  });
+
+  it('stops a single path that is over it', () => {
+    const points = (count: number): string =>
+      Array.from(
+        { length: count },
+        (_, i) => `${i % 2 ? 999_999 : -999_999}:${i % 4 > 1 ? 999_999 : -999_999}`,
+      ).join('|');
+    for (const curve of [`B4|${points(1000)}`, `C|${points(MAX_SLIDER_POINTS / 100 + 1)}`]) {
+      expect(() => processBeatmap(mapOf([{ curve }]))).toThrow(BeatmapTooLargeError);
+    }
   });
 });
