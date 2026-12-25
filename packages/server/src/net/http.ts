@@ -1,13 +1,8 @@
-/**
- * One HTTP exchange with a web service: a time limit for the whole of it and a size limit for
- * its answer, and the failures turned into `OrdError`s. Nothing here sees or logs a query string,
- * a secret or a token: callers pass a label (method and path) for messages. Used by the osu! API
- * client and the check for a newer version.
- */
+// One HTTP exchange, timed as a whole and limited in size. Nothing here sees or logs a query
+// string, a secret or a token: callers pass a label (method and path) for messages.
 
 import { OrdError } from '../errors.ts';
 
-/** The parts of `fetch` the exchanges use, so that tests can answer from recorded responses. */
 export type FetchLike = (
   url: string,
   init: {
@@ -27,9 +22,7 @@ export type FetchLike = (
 
 export type FetchInit = Parameters<FetchLike>[1];
 
-/** Who an exchange is with, for the log and for the messages of its failures. */
 export interface AnswerSource {
-  /** Names the exchange in the log: "osu! API". */
   logName: string;
   /** The service as the user's messages name it, with its article: "The osu! website". */
   site: string;
@@ -44,7 +37,6 @@ export interface AnswerLimits {
   source: AnswerSource;
 }
 
-/** A whole answer: its status, its headers and every byte of its body. */
 export interface Answer {
   status: number;
   headers: { get(name: string): string | null };
@@ -52,12 +44,9 @@ export interface Answer {
 }
 
 /**
- * Sends one request and reads its whole answer within `limits` (a body is read as it arrives
- * and given up at `maxBytes`, whatever `Content-Length` says or whether it says anything): an
- * answer that stops coming, or comes too slowly, fails within `timeoutMs` and holds nothing
- * after, even when `fetch` or the body does not heed the abort. Fails with API_UNREACHABLE when
- * the service cannot be reached, does not answer in time or breaks off, and with API_ERROR for
- * an answer too large.
+ * Reads the whole answer within `limits`, even when `fetch` or the body ignores the abort. Rejects
+ * with API_UNREACHABLE when the service cannot be reached, does not answer in time or breaks off,
+ * and with API_ERROR past `maxBytes` of body, whatever `Content-Length` says.
  */
 export async function sendRequest(
   fetch: FetchLike,
