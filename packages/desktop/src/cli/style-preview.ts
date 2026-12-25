@@ -126,6 +126,7 @@ function defaultOut(target: string): string {
   return `${trimmed.replace(/\.(ordstyle|ordlayout)$/i, '')}-preview`;
 }
 
+/** With exit 1 (the check found problems), the styles that passed are still drawn. */
 export async function runStylePreview(
   command: Preview,
   host: StyleHost & { osuFolders: OsuRule },

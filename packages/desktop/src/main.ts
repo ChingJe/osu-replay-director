@@ -1,5 +1,5 @@
-// The page runs sandboxed with context isolation, may only load the app itself, and talks to this
-// process only through the validated `window.ord.invoke`, of which each window may call its share.
+// The page runs sandboxed with context isolation and no Node integration, may only load the app
+// itself, and calls only its window's share of the validated `window.ord.invoke` channel.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';

@@ -29,6 +29,7 @@ export function parseDevServerUrl(value: string | undefined): URL | null {
   return url;
 }
 
+/** Decides which frames may call IPC and where a window may navigate. */
 export function isAppUrl(url: string, devServer: URL | null): boolean {
   let parsed: URL;
   try {

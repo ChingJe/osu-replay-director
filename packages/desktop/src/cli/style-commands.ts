@@ -1,4 +1,4 @@
-// A bundle of its own (`style-commands.mjs`), loaded only when a command on a folder of styles runs.
+// Its own bundle (`style-commands.mjs`), loaded only when a command on a folder of styles runs.
 // The process holds neither the services nor the single-instance lock; its user data is scratch.
 
 import { osuFoldersOf } from '@ord/server';

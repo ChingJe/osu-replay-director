@@ -272,8 +272,8 @@ export class CliExport {
 
   /**
    * Throws a usage error when the layout preset does not exist, cannot be read, or names a skin the
-   * library lacks (checked before a file's files are added to the library); `skinId` is empty when
-   * it names none. Null without `--layout-preset`, and when every input is a job file.
+   * library lacks (checked before a file's files are added to the library); `skinId` is '' when it
+   * names none (then unused). Null without `--layout-preset`, and when every input is a job file.
    */
   private async layoutPresetLook(): Promise<{ layoutPreset: LayoutPreset; skinId: string } | null> {
     const wanted = this.overrides.layoutPreset;

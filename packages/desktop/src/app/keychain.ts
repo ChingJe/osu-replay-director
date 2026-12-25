@@ -15,7 +15,9 @@ export interface SafeStorageLike {
   getSelectedStorageBackend?(): string;
 }
 
-/** Nothing is asked of `safeStorage` until the first call, which must come after the app is ready. */
+/**
+ * Nothing is asked of `safeStorage` until the first call, which must come after the app is ready.
+ */
 export function keychainEncryption(
   storage: SafeStorageLike,
   platform: NodeJS.Platform,
