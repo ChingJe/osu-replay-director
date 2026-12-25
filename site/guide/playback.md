@@ -66,7 +66,7 @@ The playback screen does not draw everything that is in the video: it leaves out
 **Behind the card** does), the storyboard, motion blur, the rotation and crop of the play, the crop
 of elements, the card shown for a missing file and the cross-fade at the end of a failure effect,
 and where two plays overlap it draws one. To see the picture as it is exported, open the
-[studio](/guide/studio).
+[studio](/guide/studio) and pause.
 
 The **Skin** menu in the top bar shows the skin of the video's playfield clips (**Mixed** when they
 differ). Choose one and every clip that has a skin and is not on a locked track takes it (the playfield
