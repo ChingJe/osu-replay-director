@@ -134,6 +134,23 @@ describe('the inks of Riso', () => {
   });
 });
 
+it.each(['hitError.visor', 'hitError.visor-histogram', 'judgements.visor-vertical'])(
+  'darkens the names of the judgements of %s only where the surface of Visor is light',
+  (name) => {
+    const { ok } = BUILTIN_THEMES.visor.colours.judgement;
+    const names = (colours: Partial<ComponentTheme['colours']>) =>
+      coloursOf(
+        placed(frameIn(manifestOf(name), { name: 'inks' }, changed('visor', colours)))
+          .map(({ node }) => node)
+          .filter((node) => node.type === 'text' && node.id === 'ok-label')
+          .map((node) => ({ ...node, outline: undefined })),
+      );
+    // The ring round the letters is the surface, so the text's colour does not decide.
+    expect(names({ text: '#101418' })).toEqual(new Set([ok]));
+    expect(names({ surface: '#f2efe8' })).not.toContain(ok);
+  },
+);
+
 it('writes the misses of the Hairline thumbnail in the accent', () => {
   const facts = {
     ...FACTS,

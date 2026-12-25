@@ -214,6 +214,7 @@ export function bracketHistogram(tokens: SetTokens, shape: HistogramBracket): Dr
   const { bars, axis, body, ticks, tip } = shape;
   const { alpha, ...line } = axis;
   const light = 'var(--light)';
+  const own = countColours(tokens);
   return {
     vars: {
       light: readableOn('theme.surfaceSolid', ACCENT, { least: 2, keep: TINT }),
@@ -255,7 +256,15 @@ export function bracketHistogram(tokens: SetTokens, shape: HistogramBracket): Dr
         fill: JUDGED[window],
       })),
       ...edgedMean(bars, shape.mean, tip),
-      countRow(tokens, shape, { names: countColours(tokens) }),
+      countRow(tokens, shape, {
+        names: {
+          ok: labelColour(tokens, own.ok),
+          meh: labelColour(tokens, own.meh),
+          miss: labelColour(tokens, own.miss),
+          // The grey of the breaks is a fixed colour too.
+          break: labelColour(tokens, own.break),
+        },
+      }),
     ],
   };
 }

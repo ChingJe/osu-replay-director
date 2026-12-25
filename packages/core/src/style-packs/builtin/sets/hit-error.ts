@@ -20,7 +20,14 @@ import {
   paperMeanTick,
   paperUrParts,
 } from './paper-hit-error.ts';
-import { baselineDrop, inkText, setLabel, setManifest, setText } from './tokens.ts';
+import {
+  baselineDrop,
+  inkText,
+  readableOn,
+  setLabel,
+  setManifest,
+  setText,
+} from './tokens.ts';
 import type { HitErrorPaper } from './paper-token-types.ts';
 import type { SetTokens } from './token-types.ts';
 import type { HitErrorBracket, HitErrorHex } from './hit-error-token-types.ts';
@@ -32,6 +39,11 @@ import type { HitErrorBracket, HitErrorHex } from './hit-error-token-types.ts';
  * light theme leaves the judgement colours exactly as they are.
  */
 export function labelColour(tokens: SetTokens, colour: string): string {
+  // A ring in the surface colour shows letters only where they stand out from the surface.
+  if (tokens.outline?.colour === 'theme.surfaceSolid') {
+    const read = readableOn('theme.surfaceSolid', colour, { keep: 0.5 });
+    return `(luma(theme.surfaceSolid) > 0.179 ? ${read} : ${colour})`;
+  }
   const { labelInk } = tokens.hitError;
   if (labelInk === 0) return colour;
   const ink = inkText(tokens);
