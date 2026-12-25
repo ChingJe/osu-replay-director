@@ -5,7 +5,7 @@
     "name": "Vertical format sample",
     "author": "Format sample",
     "createdAt": "2026-12-24T12:00:00.000Z",
-    "appVersion": "0.3.0",
+    "appVersion": "0.4.0",
     "description": "Every part of a layout preset of a vertical video, made up.",
     "baseLayoutPreset": "builtin:arc-vertical"
   },
