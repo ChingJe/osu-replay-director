@@ -667,6 +667,24 @@ describe('a list that cannot be read', () => {
     expect(warnings.some((message) => message.includes('index.json.bad'))).toBe(true);
   });
 
+  it('is read as it is when an editor put a byte order mark in front of it', async () => {
+    const packs = service();
+    const older = await installFile(
+      packs,
+      await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop', '1.0.0'))),
+    );
+    await installFile(
+      packs,
+      await write('b.ordstyle', stylePackZip(exampleManifest('combo-pop', '1.2.0'))),
+      true,
+    );
+    const index = path.join(root, 'styles', 'index.json');
+    const list = { version: 1, installed: { 'example:combo.pop': older.sha256 } };
+    await writeFile(index, `\uFEFF${JSON.stringify(list)}`);
+    expect((await packs.list()).map((pack) => pack.sha256)).toEqual([older.sha256]);
+    expect(await stat(`${index}.bad`).catch(() => null)).toBeNull();
+  });
+
   it('warns about a list entry that is another pack than its id says', async () => {
     const packs = service();
     const a = await installFile(

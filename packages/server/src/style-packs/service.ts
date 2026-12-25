@@ -33,6 +33,7 @@ import { OrdError } from '../errors.ts';
 import { renameWithRetry, writeFileAtomic } from '../fs/atomic-write.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { readStylePackArchive } from './archive.ts';
+import { packJsonValue } from './pack-files.ts';
 import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';
 
 const INDEX_NAME = 'index.json';
@@ -122,9 +123,9 @@ export class StylePackService {
    */
   async #loadIndex(): Promise<Index | 'broken'> {
     const file = path.join(this.#options.folder(), INDEX_NAME);
-    let text: string;
+    let bytes: Buffer;
     try {
-      text = await readFile(file, 'utf-8');
+      bytes = await readFile(file);
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === 'ENOENT') return { version: 1, installed: {} };
@@ -132,7 +133,7 @@ export class StylePackService {
       throw filesystemFailure(error, 'the installed style packs were not read', 'read') ?? error;
     }
     try {
-      const parsed = JSON.parse(text) as Index;
+      const parsed = packJsonValue(bytes) as Index;
       if (isLaterVersion(parsed.version, 1))
         return { ...(await this.#indexOfFolder()), newer: true };
       const valid =
