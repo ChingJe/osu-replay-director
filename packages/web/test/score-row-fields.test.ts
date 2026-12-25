@@ -302,6 +302,33 @@ describe('the list of the rows', () => {
     ).toBe(true);
     expect(listed(other)[0]).toEqual([mine, false]);
   });
+
+  it('shows the values of the order the board is in fact ranked by, not the one asked for', () => {
+    const { state, boards } = studio();
+    // Asked by pp, ranked by score (the scores of the beatmap have no pp).
+    const unranked = SCORES.map((entry) => ({ ...entry, pp: null }));
+    const drawn: DrawnRow[] = [
+      { id: 's:1', live: false, rank: 1, name: 'Alpha', value: 899_999 },
+      { id: undefined, live: true, rank: 5, name: 'Player', value: 500_000 },
+    ];
+    const ctx = {
+      ...context(state, [boards[0]], []),
+      boardRows: (query: BoardQuery) =>
+        boardRows(
+          { scores: unranked, order: 'score', size: query.size, rows: query.rows! },
+          { client: 'lazer' },
+        ),
+      boardOrder: () => 'score',
+      drawnRows: () => drawn,
+    } as unknown as PanelContext;
+    expect(boardOf(state, boards[0]).options.order ?? 'pp').toBe('pp');
+    const lines = drawRows(ctx, [boardOf(state, boards[0])]) as unknown as FakeElement[];
+    const values = lines
+      .flatMap((line) => allOf(line, '.studio-rows__value'))
+      .map((value) => value.text);
+    expect(values).toEqual(['899999', '899998', '899997', '899996', '500000']);
+    expect(allOf(one(lines, '.studio-rows__foot'), 'span').at(-1)!.text).toBe('score');
+  });
 });
 
 describe('the fields of a row of a leaderboard', () => {
