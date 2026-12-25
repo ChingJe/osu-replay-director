@@ -49,7 +49,7 @@ async function draw(styleId: string, accent: string): Promise<void> {
     {
       styleId,
       options: {},
-      theme: { ...CLASSIC_THEME, colours: { ...CLASSIC_THEME.colours, accent } },
+      theme: { ...CLASSIC_THEME, accent },
     },
     sampleSceneData({ online: false, failed: false }),
     { avatar: null },
