@@ -11,6 +11,8 @@ type Fail = (op: string, target: string, to?: string) => string | null;
 const hooks = vi.hoisted(() => ({
   fail: null as Fail | null,
   hashFails: null as null | ((file: string) => string | null),
+  /** Runs before a rename onto `to`; a promise it gives holds the rename until it settles. */
+  beforeRename: null as null | ((to: string) => Promise<void> | undefined),
 }));
 
 vi.mock('../src/fs/file-hash.ts', async (original) => {
@@ -38,7 +40,10 @@ vi.mock('node:fs/promises', async (original) => {
   return {
     ...actual,
     readFile: failing('readFile', actual.readFile),
-    rename: failing('rename', actual.rename),
+    rename: failing('rename', async (from: string, to: string) => {
+      await hooks.beforeRename?.(to);
+      return actual.rename(from, to);
+    }),
     copyFile: failing('copyFile', actual.copyFile),
   };
 });
@@ -49,6 +54,7 @@ let warnings: string[];
 beforeEach(async () => {
   hooks.fail = null;
   hooks.hashFails = null;
+  hooks.beforeRename = null;
   root = await makeTempRoot();
   warnings = [];
 });
@@ -56,6 +62,7 @@ beforeEach(async () => {
 afterEach(async () => {
   hooks.fail = null;
   hooks.hashFails = null;
+  hooks.beforeRename = null;
   await removeTempRoot(root);
 });
 
@@ -69,9 +76,9 @@ function service(): StylePackService {
   });
 }
 
-async function put(name: string): Promise<string> {
+async function put(name: string, example = 'combo-pop'): Promise<string> {
   const file = path.join(root, name);
-  await writeFile(file, stylePackZip(exampleManifest('combo-pop')));
+  await writeFile(file, stylePackZip(exampleManifest(example as never)));
   return file;
 }
 
@@ -136,6 +143,35 @@ describe('repairing a kept pack', () => {
     await writeFile(path.join(styles(), `${sha256}.ordstyle`), 'not a style pack');
     expect(await listed()).toEqual([]);
     expect(await isFolder(folder)).toBe(false);
+  });
+});
+
+describe('a pack whose folder is gone', () => {
+  it('is not unpacked from a sound file of another pack kept under its hash', async () => {
+    const { sha256, folder } = await keptWithStrayFile();
+    await rename(folder, path.join(styles(), '.tmp-000000000000'));
+    const other = await readFile(await put('h.ordstyle', 'hit-error-game'));
+    await writeFile(path.join(styles(), `${sha256}.ordstyle`), other);
+    expect(await listed()).toEqual([]);
+    expect(await isFolder(folder)).toBe(false);
+  });
+
+  it('is unpacked once and listed by two lists read at the same time', async () => {
+    const { sha256, folder } = await keptWithStrayFile();
+    await rename(folder, path.join(styles(), '.tmp-000000000000'));
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let held = 0;
+    hooks.beforeRename = (to) => {
+      if (to !== folder) return undefined;
+      held += 1;
+      // The first unpack waits until the second one is ready to put its folder in place too.
+      if (held === 2) release();
+      return held === 1 ? gate : undefined;
+    };
+    const both = await Promise.all([listed(), listed()]);
+    expect(held).toBe(2);
+    expect(both).toEqual([[sha256], [sha256]]);
   });
 });
 
