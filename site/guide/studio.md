@@ -126,6 +126,10 @@ asks again when the website could not be reached. **Don't show again**, behind t
 preview, hides both on this computer while the API is not set up, and
 [a setting](/guide/settings#osu-api) brings them back.
 
+When the website cannot be reached or does not answer, the preview and the export use the last
+answer the app got, and the mark above the preview reads **WEBSITE DATA OF** with its date. The
+library's leaderboard and lookups show the error instead.
+
 A skin can be out of reach for a while: its osu! folder is off in **Settings → osu! folders**, on a
 drive that is not plugged in, or not the one that is read now (you chose another one there). The
 studio then says so and uses the default skin (and text badges for **Mod icons**), while the project
@@ -429,7 +433,7 @@ name and picture are the clip's Player values, and so are those of the player's 
 you type them in the row. The rows belong to the leaderboard clip: another leaderboard, a layout
 preset and a project that never touched them keep the website's scores, and a split copies them
 into both halves. Where the website has no leaderboard to give (the osu! API is not set up, the website
-cannot be reached, or the beatmap has none), a leaderboard of the website draws the rows you added and the
+cannot be reached and the app has no earlier answer, or the beatmap has none), a leaderboard of the website draws the rows you added and the
 replay's own, ranked among themselves; without added rows it draws the replay's row alone, with no place. With several leaderboards selected the list holds the rows of all of them and a
 change is written to the leaderboards that list the row.
 
