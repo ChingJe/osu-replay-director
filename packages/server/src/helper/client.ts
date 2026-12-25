@@ -1,10 +1,5 @@
-/**
- * The application's side of the .NET helper: starts the helper process when it is first
- * needed, checks its protocol version, sends requests and routes the answers back, and
- * restarts it after a crash (a few times; after that it stays unavailable until
- * `resetAvailability`). Knows nothing about Electron: it is configured with the executable's
- * path, so command-line tools can use it too.
- */
+// The application's side of the .NET helper process: starting it, the protocol handshake, requests
+// and their answers, and restarts after a crash. Configured by path, so it does not need Electron.
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -23,22 +18,17 @@ import type {
   HelperRequest,
 } from './protocol.ts';
 
-/** Why the helper cannot be used. */
 export type HelperUnavailableReason =
-  /** No executable at the configured path (not built, or removed). */
   | 'missing'
   /** The process did not start or did not answer the handshake. */
   | 'startFailed'
-  /** The helper speaks another protocol version. */
   | 'versionMismatch'
   /** It crashed more often than the restart limit allows. */
   | 'crashed'
-  /** `close` was called. */
   | 'closed';
 
 export type HelperClientErrorCode =
   | HelperErrorCode
-  /** The helper cannot be used (see `HelperClient.unavailableReason`). */
   | 'UNAVAILABLE'
   /**
    * The process ended (or was ended) while working on the request. Requests still waiting for
@@ -65,20 +55,15 @@ export class HelperError extends Error {
 }
 
 export interface HelperClientOptions extends HelperTimeouts {
-  /** The helper's executable, or null when there is none. */
   executable: string | null;
-  /** Arguments for the executable (the real helper takes none; tests run a script). */
   args?: readonly string[];
   /** The folder the helper may write in (`helper.configure`). */
   cacheDir: string;
-  /** Receives the helper's diagnostics (its standard error) and the client's own notes. */
   log?: (message: string) => void;
   /** Restarts allowed within `restartWindowMs` before the helper is given up (3). */
   maxRestarts?: number;
   restartWindowMs?: number;
-  /** The clock, for tests. */
   now?: () => number;
-  /** Starts the process (`child_process.spawn`); tests wrap it to reach the process. */
   spawnProcess?: typeof spawn;
 }
 
@@ -95,7 +80,6 @@ interface Running {
   pending: Map<number, Pending>;
   /** The request sent and not answered yet (null when none); the helper works on it. */
   active: number | null;
-  /** Requests waiting for their turn, in order. */
   waiting: Waiting[];
   exited: Promise<void>;
   /** Set once the process ended or was killed: nothing more is sent to it. */
@@ -104,14 +88,10 @@ interface Running {
   stopping: boolean;
 }
 
-/** A request waiting for its turn. */
 interface Waiting {
   id: number;
-  /** Sends it to the process it waits for. */
   send: () => void;
-  /** Moves it to the next process, when this one ends before sending it. */
   redispatch: () => void;
-  /** Background work waits behind every other request (see `HelperRequestOptions.background`). */
   background: boolean;
 }
 
@@ -128,7 +108,6 @@ const UNQUEUED_METHODS: ReadonlySet<HelperMethod> = new Set([
   'helper.shutdown',
 ]);
 
-/** Waits for `promise`, but no longer than `ms`. */
 async function settled(promise: Promise<void>, ms: number): Promise<void> {
   let timer: NodeJS.Timeout | undefined;
   await Promise.race([promise, new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)))]);
@@ -162,19 +141,16 @@ export class HelperClient {
     return this.#unavailable;
   }
 
-  /** Allows another start after the helper was given up (the user asked to rescan). */
   resetAvailability(): void {
     if (this.#unavailable === 'closed') return;
     this.#unavailable = null;
     this.#crashes = [];
   }
 
-  /** Starts the helper now rather than at the first request. */
   async start(): Promise<void> {
     await this.#ensureRunning();
   }
 
-  /** Reads a copy of lazer's database and writes its index (see `lazer.readIndex`). */
   readLazerIndex(
     params: HelperMethods['lazer.readIndex']['params'],
     options: HelperRequestOptions = {},
@@ -182,12 +158,10 @@ export class HelperClient {
     return requests.readLazerIndex(this, this.#options, params, options);
   }
 
-  /** The calculator's version (see `pp.info`). */
   ppInfo(options: HelperRequestOptions = {}): Promise<HelperMethods['pp.info']['result']> {
     return requests.ppInfo(this, options);
   }
 
-  /** Star ratings of many difficulties (see `pp.stars`); the time allowed grows with their number. */
   ppStars(
     params: HelperMethods['pp.stars']['params'],
     options: HelperRequestOptions = {},
@@ -195,7 +169,6 @@ export class HelperClient {
     return requests.ppStars(this, this.#options, params, options);
   }
 
-  /** pp of many finished plays (see `pp.scores`); the time allowed grows with their number. */
   ppScores(
     params: HelperMethods['pp.scores']['params'],
     options: HelperRequestOptions = {},
@@ -203,7 +176,6 @@ export class HelperClient {
     return requests.ppScores(this, this.#options, params, options);
   }
 
-  /** One difficulty under some mods (see `pp.difficulty`). */
   ppDifficulty(
     params: HelperMethods['pp.difficulty']['params'],
     options: PpRequestOptions = {},
@@ -211,7 +183,6 @@ export class HelperClient {
     return requests.ppDifficulty(this, this.#options, params, options);
   }
 
-  /** pp over time of one play (see `pp.play`). */
   ppPlay(
     params: HelperMethods['pp.play']['params'],
     options: PpRequestOptions = {},
@@ -219,7 +190,6 @@ export class HelperClient {
     return requests.ppPlay(this, this.#options, params, options);
   }
 
-  /** Sends a request, starting the helper first when needed. */
   async request<M extends CallableMethod>(
     method: M,
     params: HelperMethods[M]['params'],
@@ -370,11 +340,9 @@ export class HelperClient {
   }
 
   /**
-   * Fails the requests the process was working on (EXITED) and counts the exit toward the
-   * restart limit, unless the client ended it or the request at work may crash on its input.
-   * Requests still waiting for their turn never reached the process and are not its fault:
-   * they go to the next process, which starts as it would for a new request (or they fail with
-   * UNAVAILABLE when the client was closed or gave the helper up).
+   * Fails the requests at work (EXITED) and counts the exit toward the restart limit, unless the
+   * client ended it or the request at work may crash on its input. Requests still waiting go to
+   * the next process (or fail with UNAVAILABLE once the client was closed or gave the helper up).
    */
   #onExit(running: Running, description: string): void {
     if (this.#running === running) this.#running = null;
@@ -406,7 +374,6 @@ export class HelperClient {
     }
   }
 
-  /** Ends the process; nothing more is sent to it. */
   #kill(running: Running): void {
     running.dead = true;
     running.child.kill('SIGKILL');
@@ -463,7 +430,6 @@ export class HelperClient {
     else running.waiting.splice(firstBackground, 0, entry);
   }
 
-  /** Takes a request out of turn (answered, failed or cancelled) and sends the next one. */
   #release(running: Running, id: number): void {
     if (running.active !== id) {
       running.waiting = running.waiting.filter((entry) => entry.id !== id);
@@ -531,10 +497,8 @@ export class HelperClient {
         reject(new HelperError('TIMEOUT', `${method}: no answer within ${timeoutMs} ms`));
       const stop = (): void => {
         // An unresponsive helper is stopped; the next request starts a new one. It is killed
-        // before the request gives up its turn, so that the requests waiting are not sent to
-        // it but to the next one. The request fails once the process has ended (or after a
-        // bound), so that the caller does not touch files the helper may still hold open
-        // (Windows refuses to remove them).
+        // before the request gives up its turn, so that the waiting requests go to the next one,
+        // and the request fails once it has ended: Windows refuses to remove files it holds open.
         this.#log(`${method} got no answer in time; stopping the helper`);
         const stopped = target;
         this.#kill(stopped);
