@@ -337,12 +337,6 @@ class FrameBuilder {
         if (values.get('strokePoints') === true && made.line.length !== drawn.length) {
           frame.linePoints = made.line;
         }
-        this.#pointsDrawn += (points.length + (frame.linePoints?.length ?? 0)) / 2;
-        if (this.#pointsDrawn > STYLE_PACK_LIMITS.framePoints) {
-          throw new FrameLimitError(
-            `The style would draw polygons of more than ${STYLE_PACK_LIMITS.framePoints} points in one frame, so it is not drawn`,
-          );
-        }
         return this.#edged(node, frame);
       }
       case 'image': {
@@ -543,6 +537,7 @@ class FrameBuilder {
     const scope = this.#scope;
     const flat: number[] = [];
     if (points.fixed !== null) {
+      this.#countPoints(points.fixed.length);
       for (const [px, py] of points.fixed) if (!pushPoint(flat, px(scope), py(scope))) return null;
       return { outline: flat, line: flat };
     }
@@ -554,6 +549,7 @@ class FrameBuilder {
       memo?.list === list &&
       reads.every((read, at) => sameValue(read(scope), memo.read[at]!))
     ) {
+      this.#countPoints(memo.points.outline.length / 2);
       return memo.points;
     }
     const made = this.#pointsOf(points, list);
@@ -567,6 +563,15 @@ class FrameBuilder {
     return made;
   }
 
+  #countPoints(count: number): void {
+    this.#pointsDrawn += count;
+    if (this.#pointsDrawn > STYLE_PACK_LIMITS.framePoints) {
+      throw new FrameLimitError(
+        `The style would draw polygons of more than ${STYLE_PACK_LIMITS.framePoints} points in one frame, so it is not drawn`,
+      );
+    }
+  }
+
   /** The points of a polygon drawn from `list` (see {@link FrameBuilder.#points}). */
   #pointsOf(points: NonNullable<CompiledNode['points']>, list: Value): PolygonPoints | null {
     const scope = this.#scope;
@@ -576,6 +581,7 @@ class FrameBuilder {
     let ok = true;
     try {
       for (let at = 0; at < items.length && ok; at++) {
+        this.#countPoints(1);
         scope.item = items[at]!;
         scope.index = at;
         scope.count = items.length;

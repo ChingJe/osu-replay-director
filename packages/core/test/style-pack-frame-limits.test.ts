@@ -95,6 +95,13 @@ describe('a frame that would draw polygons of too many points', () => {
     );
   });
 
+  it('is not drawn when the last point of each polygon has no value, so none is drawn', () => {
+    const unfinished = [...strains.slice(0, -1), { x: 1, aim: null }];
+    expect(() => frameOf(graphs(200), { values: { strains: unfinished } })).toThrow(
+      `more than ${STYLE_PACK_LIMITS.framePoints} points in one frame`,
+    );
+  });
+
   it('leaves a few graphs over the longest list of strain sections drawn', () => {
     const longest = Array.from({ length: STYLE_PACK_LIMITS.strainSections }, (_, i) => ({
       x: i / STYLE_PACK_LIMITS.strainSections,
