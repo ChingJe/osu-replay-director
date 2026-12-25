@@ -367,8 +367,8 @@ export class Importer {
 
   /**
    * Null unless the library holds what `archivePath` contains under the id of `target`, spelt the
-   * same; then the files it lacks that can be added alone (the videos of `kept`, a storyboard an
-   * earlier import left out), and the stored set is left as it is, keeping the date it was added.
+   * same. Else the files it lacks that can be added alone (the videos of `kept`, a storyboard an
+   * earlier import left out); empty when it has them all.
    */
   private async lackedFiles(
     target: ImportTarget,
