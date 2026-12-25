@@ -86,6 +86,8 @@ export interface ThumbnailWorkspaceConfig {
   replayMods(): readonly string[];
   /** The data of the project's own play. */
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
+  /** Data that was `partial` is made again when it is next asked for. */
+  retry(): void;
   save<T>(draw: (design: Readonly<ThumbnailDesign>) => Promise<T>): Promise<T | null>;
   readonly layoutPresets: LayoutPresetLibrary;
   pictures(): readonly AssetRef[];
@@ -137,6 +139,7 @@ export class ThumbnailWorkspace {
     const { state } = config;
     this.sources = new ThumbnailSources({
       projectData: (query) => config.projectData(query),
+      retry: () => config.retry(),
       toast: (message, kind) => config.toast(message, kind),
       changed: () => {
         this.arrivals++;
@@ -723,8 +726,9 @@ export class ThumbnailWorkspace {
     const { toast } = this.config;
     try {
       const saved = await this.config.save(async (design) => {
-        await Promise.all([loadThumbnailFonts(), this.sources.ready()]);
-        return exportThumbnail({ ...this.scene(), design }, this.size, this.sources.lacking);
+        await loadThumbnailFonts();
+        const lacking = await this.sources.readWhole(design);
+        return exportThumbnail({ ...this.scene(), design }, this.size, lacking);
       });
       if (saved !== null) toast(saved.told, saved.kind);
     } catch (error) {

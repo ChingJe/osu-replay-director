@@ -20,6 +20,8 @@ export const PICTURE_UNREAD =
 export interface SourcesConfig {
   /** The data of the project's own play, with the place on the board `query` names. */
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
+  /** Data that was `partial` is made again when it is next asked for. */
+  retry?(): void;
   toast(message: string, kind?: ToastKind): void;
   /** Data or a picture arrived (or failed to). */
   changed(): void;
@@ -52,6 +54,8 @@ export class ThumbnailSources {
   /** The read under way: an earlier one that ends after it is not shown. */
   private reading = 0;
   private readVersion: number | undefined;
+  /** Data that is shown but `partial` is read again at the next `follow`. */
+  private rereads = false;
   private readonly cache = new PictureCache();
   private background: ImageBitmap | null = null;
   private avatar: ImageBitmap | null = null;
@@ -103,9 +107,10 @@ export class ThumbnailSources {
     const query = boardOf(design);
     const version = this.config.version?.();
     if (this.shown.key !== dataKeyOf(query)) this.track(this.readData(query));
-    else if (version !== this.readVersion && this.shown.state !== 'failed') {
+    else if ((this.rereads || version !== this.readVersion) && this.shown.state !== 'failed') {
       this.track(this.readData(query, true));
     }
+    this.rereads = false;
     this.readVersion = version;
     this.readAssets(design);
   }
@@ -113,8 +118,22 @@ export class ThumbnailSources {
   /** Has what could not be read, the data or pictures, read again from the next `follow` on. */
   retry(): void {
     this.cache.forgetUnread();
+    const { data } = this;
+    this.rereads = data?.partial === true;
+    if (data === null || this.rereads) this.config.retry?.();
+    if (data !== null && !this.rereads) this.track(this.readPictures(data));
     if (this.shown.state === 'failed') this.shown = { key: '', state: 'failed' };
-    else if (this.shown.state === 'ready') this.track(this.readPictures(this.shown.data));
+  }
+
+  /** Waits for what `design` shows, reads once more what could not be read, and tells what still lacks. */
+  async readWhole(design: Readonly<ThumbnailDesign>): Promise<ThumbnailLack | null> {
+    await this.ready();
+    if (this.lacking !== null) {
+      this.retry();
+      this.follow(design);
+      await this.ready();
+    }
+    return this.lacking;
   }
 
   /** Resolves once everything being read is read. */

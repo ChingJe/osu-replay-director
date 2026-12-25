@@ -135,6 +135,43 @@ describe('the data of a workspace', () => {
     sources.dispose();
   });
 
+  it('is read again when it was partial, on return and for an export, until it is whole', async () => {
+    const partial: SourceData = { ...DATA, partial: true };
+    const projectData = vi.fn(async () => partial);
+    const retry = vi.fn();
+    const sources = new ThumbnailSources({
+      projectData,
+      retry,
+      toast: () => {},
+      changed: () => {},
+    });
+    const design = newThumbnailDesign();
+    sources.follow(design);
+    await sources.ready();
+    sources.follow(design);
+    await sources.ready();
+    expect(projectData).toHaveBeenCalledTimes(1);
+    expect(sources.lacking).toBe('values');
+
+    retry.mockClear();
+    sources.retry();
+    sources.follow(design);
+    expect(sources.data).toBe(partial);
+    sources.follow(design);
+    await sources.ready();
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(projectData).toHaveBeenCalledTimes(2);
+
+    expect(await sources.readWhole(design)).toBe('values');
+    expect(projectData).toHaveBeenCalledTimes(3);
+    projectData.mockResolvedValue(DATA);
+    expect(await sources.readWhole(design)).toBeNull();
+    expect(sources.data).toBe(DATA);
+    expect(await sources.readWhole(design)).toBeNull();
+    expect(projectData).toHaveBeenCalledTimes(4);
+    sources.dispose();
+  });
+
   it('reads the pictures that could not be read again when asked, and only then', async () => {
     const hash = 'c'.repeat(64);
     const bitmap = { close: () => {} } as ImageBitmap;
