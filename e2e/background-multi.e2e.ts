@@ -7,7 +7,6 @@ import { setInspectorField, waitForInspector } from './inspector.ts';
 import type { LaunchedApp } from './launch.ts';
 import { onFrameGrid, playStart, previewHash, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { savedProject } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 
