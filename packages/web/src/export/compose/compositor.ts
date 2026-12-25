@@ -23,7 +23,7 @@
 
 import { passingAt, referenceFrameOf, referenceScale } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { clipLayers, drawnPlayfieldLook, playEnd, slowedTime } from '@ord/core/edit';
+import { clipLayers, drawnPlayfieldLook, playEnd, playOf, slowedTime } from '@ord/core/edit';
 import { playIsDecided, primaryPlayfieldLook } from '@ord/core/edit';
 import type {
   ClipLayer,
@@ -32,7 +32,10 @@ import type {
   FrameAdvance,
   FramePlan,
   Layer,
+  PerPlay,
   PlayFacts,
+  PlayNumber,
+  PlayPart,
   PlayfieldLook,
   ReplayData,
 } from '@ord/core/edit';
@@ -45,6 +48,7 @@ import type { FailureEffect } from '../../scenes/failure-effect.ts';
 import type { HeldScenes, SceneView } from '../../scenes/scene-view.ts';
 import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers, ShownElement } from '../../render/hud/element-layers.ts';
+import type { GameRenderer } from '../../render/renderer.ts';
 import type { PlayGames } from '../play-games.ts';
 import type { HudState } from '../../render/types.ts';
 import { gpuFailure } from '../gpu-failure.ts';
@@ -69,24 +73,23 @@ type ElementLayer = Extract<ClipLayer, { kind: 'element' }>;
 /** What the compositor draws from (all made once for an export, then kept). */
 export interface CompositorInput {
   /**
-   * The renderers that draw the plays, one for each skin environment; the host's one draws what
-   * belongs to no playfield (the failure effect) and owns the WebGL context everything is drawn
-   * with.
+   * The renderers that draw each play, one for each skin environment; the first play's host owns
+   * the WebGL context everything is drawn with.
    */
-  readonly games: PlayGames;
+  readonly games: PerPlay<PlayGames>;
   readonly timeline: EditTimeline;
-  readonly facts: PlayFacts;
+  readonly facts: PerPlay<PlayFacts>;
   readonly size: { readonly width: number; readonly height: number };
-  /** Makes the shot `index` of the renderer: a playback of the play on its own clock. */
-  readonly makeShot: (index: number) => Shot;
+  /** Makes the shot `index` of the renderers: a playback of `play` on its own clock. */
+  readonly makeShot: (index: number, play: PlayNumber) => Shot;
   /** The cards' views by look (`lookKey`; none without scene data). */
   readonly scenes: ReadonlyMap<string, SceneView>;
   readonly heldScenes?: HeldScenes | undefined;
   /** The beatmap's storyboard; null when it has none. */
   readonly storyboard: StoryboardSource | null;
-  readonly elements: ElementLayers;
-  /** What elements show where the play's result is (cards, or no play). */
-  readonly result: Readonly<HudState>;
+  readonly elements: PerPlay<ElementLayers>;
+  /** What the elements of each play show where its result is (cards, or no play). */
+  readonly results: PerPlay<Readonly<HudState>>;
   /** Boxes of the clips whose `rect` is null (`PlanInput.resolvedRects`). */
   readonly resolvedRects: ReadonlyMap<string, LayoutRect>;
 }
@@ -121,8 +124,6 @@ export class Compositor {
   private readonly failClips = new Map<string, FailClip>();
   /** The playbacks the plan being composed reads, by session. */
   private shotsOfSession = new Map<string, Shot>();
-  /** The look a failure effect that stores none draws its play with (an earlier version's): the video's first playfield's. */
-  private fallbackLook: Readonly<PlayfieldLook>;
   /** The plan being composed. */
   private plan: Readonly<FramePlan> | null = null;
   private disposed = false;
@@ -130,20 +131,25 @@ export class Compositor {
   constructor(input: CompositorInput) {
     this.input = input;
     const { size } = input;
-    this.kit = new DrawKit(input.games.host.pixiRenderer, size);
+    this.kit = new DrawKit(input.games.first.host.pixiRenderer, size);
     this.pool = new ShotPool(input.makeShot);
     this.referenceFrame = referenceFrameOf(size);
     this.perReference = referenceScale(size);
     this.backgrounds = new BackgroundPictures(size, this.perReference);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
     this.storyboardBase.rect(0, 0, size.width, size.height).fill(0x000000);
-    this.fallbackLook = primaryPlayfieldLook(input.timeline);
     this.readFailures(input.timeline);
   }
 
-  /** The look the play of the failure effect of clip `clipId` is drawn with: the clip's own. */
-  private failLookOf(clipId: string): Readonly<PlayfieldLook> {
-    return this.failClips.get(clipId)?.look ?? this.fallbackLook;
+  /**
+   * The look the play of a failure effect is drawn with: its clip's own, or for one that stores none
+   * (an earlier version's) that of the play's first playfield.
+   */
+  private failLookOf(part: Pick<FailLayer, 'clipId'> & PlayPart): Readonly<PlayfieldLook> {
+    return (
+      this.failClips.get(part.clipId)?.look ??
+      primaryPlayfieldLook(this.input.timeline, playOf(part))
+    );
   }
 
   /** Takes the failure effects of `timeline`. */
@@ -162,7 +168,7 @@ export class Compositor {
 
   /** The time line changed without changing the parts the compositor draws (see `PlanRenderer.setTimeline`). */
   setTimeline(timeline: EditTimeline): void {
-    this.fallbackLook = primaryPlayfieldLook(timeline);
+    this.input = { ...this.input, timeline };
     this.readFailures(timeline);
   }
 
@@ -195,7 +201,7 @@ export class Compositor {
    */
   endFrame(): void {
     this.pool.endFrame();
-    checkContext(this.input.games.host);
+    checkContext(this.input.games.first.host);
   }
 
   /** The lines of the text each clip drew last, in its own coordinates (see `textLinesOf`). */
@@ -228,8 +234,8 @@ export class Compositor {
     // Every session the plan reads goes to its time once, whether a playfield or only a HUD
     // reads it (the layers of one session show the same time).
     this.shotsOfSession = new Map();
-    for (const [session, at] of sessionReads(clips)) {
-      const shot = this.bring(this.pool.use(session), at);
+    for (const [session, read] of sessionReads(clips)) {
+      const shot = this.bring(this.pool.use(session, read.play), read.time);
       shot.session.update();
       this.shotsOfSession.set(session, shot);
     }
@@ -239,7 +245,7 @@ export class Compositor {
     layers.forEach((layer, index) => {
       if (
         layer.kind === 'element' &&
-        this.input.elements.styleOf(layer.look) === SKIN_HEALTH_STYLE
+        this.input.elements.of(playOf(layer)).styleOf(layer.look) === SKIN_HEALTH_STYLE
       ) {
         healthAt = index;
       }
@@ -277,18 +283,21 @@ export class Compositor {
   advanceFrame(step: Readonly<FrameAdvance>, time: number): void {
     if (this.disposed) throw new Error('The compositor was disposed.');
     this.shotsOfSession = new Map();
-    for (const { session, time: at } of step.reads) {
-      const shot = this.bring(this.pool.use(session), at);
+    for (const read of step.reads) {
+      const shot = this.bring(this.pool.use(read.session, playOf(read)), read.time);
       shot.session.advance();
-      this.shotsOfSession.set(session, shot);
+      this.shotsOfSession.set(read.session, shot);
     }
     for (const stage of step.stages) {
       if (stage.kind === 'play') {
-        this.trackStage(this.shotsOfSession.get(stage.session)!, stage.look, stage.rect, time);
+        const shot = this.shotsOfSession.get(stage.session)!;
+        this.trackStage(shot, this.gameOf(stage, stage.look), stage.look, stage.rect, time);
       } else {
-        const shot = this.bring(this.pool.use(`fail:${stage.clipId}`), this.failTimeOf(stage));
+        const used = this.pool.use(`fail:${stage.clipId}`, playOf(stage));
+        const shot = this.bring(used, this.failTimeOf(stage));
         shot.session.advance();
-        this.trackStage(shot, this.failLookOf(stage.clipId), stage.rect, time);
+        const look = this.failLookOf(stage);
+        this.trackStage(shot, this.gameOf(stage, look), look, stage.rect, time);
       }
     }
   }
@@ -380,6 +389,11 @@ export class Compositor {
 
   // ---- plays ---------------------------------------------------------------------------------
 
+  /** The renderer that draws the play of `part` with `look`. */
+  private gameOf(part: PlayPart, look: Readonly<PlayfieldLook>): GameRenderer {
+    return this.input.games.of(playOf(part)).of(look);
+  }
+
   /** The box of what a play-like layer is: its clip's rectangle, else the playfield's. */
   private boxOfPlay(rect: LayoutRect | null): Readonly<LayoutRect> {
     return boxOfPlay(rect, this.input.resolvedRects, this.referenceFrame);
@@ -391,12 +405,12 @@ export class Compositor {
    */
   private drawStage(
     shot: Shot,
+    game: GameRenderer,
     look: Readonly<PlayfieldLook>,
     rect: LayoutRect | null,
     time: number,
     target: RenderTexture | null,
   ): void {
-    const game = this.input.games.of(look);
     game.setPlayfield(rect, 'auto');
     game.setPlayLook(look);
     game.drawTo(capturedFrame(shot.captured, time), target, {
@@ -409,11 +423,11 @@ export class Compositor {
   /** What a frame that is gone through does of drawing a play: the cursor's trail and the shakes. */
   private trackStage(
     shot: Shot,
+    game: GameRenderer,
     look: Readonly<PlayfieldLook>,
     rect: LayoutRect | null,
     time: number,
   ): void {
-    const game = this.input.games.of(look);
     game.setPlayfield(rect, 'auto');
     game.setPlayLook(look);
     game.trackShot(capturedFrame(shot.captured, time), shot.index);
@@ -427,15 +441,16 @@ export class Compositor {
     canvas: Canvas,
   ): void {
     const { placement } = layer;
+    const game = this.gameOf(layer, layer.look);
     this.ensureBase(target, canvas);
     // A play at rest goes straight onto what is drawn; any other is drawn apart and laid on it.
     if (placement.opacity === 1 && isRest(placement)) {
-      this.drawStage(shot, layer.look, placement.rect, time, target);
+      this.drawStage(shot, game, layer.look, placement.rect, time, target);
       return;
     }
     const picture = this.kit.texture(`play:${shot.index}`);
     this.kit.clearTransparent(picture);
-    this.drawStage(shot, layer.look, placement.rect, time, picture);
+    this.drawStage(shot, game, layer.look, placement.rect, time, picture);
     const map = placementMap(
       placement,
       centreOf(this.boxOfPlay(placement.rect)),
@@ -461,7 +476,8 @@ export class Compositor {
   ): void {
     this.ensureBase(target, canvas);
     const area = this.areaOf(layer);
-    const shown = this.backgrounds.contentsOf(layer, area, this.input.games.host.backgroundPicture);
+    const { backgroundPicture } = this.input.games.first.host;
+    const shown = this.backgrounds.contentsOf(layer, area, backgroundPicture);
     if (shown === null) return;
     this.kit.drawMapped([shown], area.map, layer.placement.opacity, area.crop, target);
   }
@@ -480,8 +496,8 @@ export class Compositor {
       found.view.picturesAt(
         layer.time,
         paths,
-        passingAt(this.input.facts.storyboardFailing, layer.time),
-        this.storyboard.schedule(this.input.storyboard, this.input.facts),
+        passingAt(this.input.facts.first.storyboardFailing, layer.time),
+        this.storyboard.schedule(this.input.storyboard, this.input.facts.first),
       );
       for (const path of paths) into.add(found.pictures.name(path));
     }
@@ -499,7 +515,8 @@ export class Compositor {
     const wide =
       layer.frame === '16:9' ||
       (layer.frame === 'beatmap' && this.input.storyboard?.storyboard.widescreen === true);
-    const passing = passingAt(this.input.facts.storyboardFailing, layer.time);
+    const facts = this.input.facts.first;
+    const passing = passingAt(facts.storyboardFailing, layer.time);
     const area = this.areaOf(layer);
     view.update(
       layer.time,
@@ -507,7 +524,7 @@ export class Compositor {
       wide ? 'wide' : 'narrow',
       layer.dim,
       passing,
-      this.storyboard.schedule(this.input.storyboard, this.input.facts),
+      this.storyboard.schedule(this.input.storyboard, facts),
     );
     const { opacity } = layer.placement;
     // The part in front of the objects never stands on black: it is drawn over the play.
@@ -539,7 +556,7 @@ export class Compositor {
     const view = own ?? held?.view;
     const { data, placement, finalTag = false } = layer;
     // From the last judgement on the card tells the result itself, as the game recorded it.
-    const decided = data === undefined || playIsDecided(this.input.facts, data.time);
+    const decided = data === undefined || playIsDecided(this.input.facts.first, data.time);
     const live = decided ? null : this.hudOf(data, time);
     if (view === undefined || (!decided && live === null)) return;
     view.update(layer.sceneTime, layer.sceneDuration, {
@@ -564,8 +581,8 @@ export class Compositor {
   }
 
   /** The beatmap time the playback of a failure effect's clip shows at the layer's progress. */
-  private failTimeOf(layer: Pick<FailLayer, 'clipId' | 'progress'>): number {
-    const { facts } = this.input;
+  private failTimeOf(layer: Pick<FailLayer, 'clipId' | 'progress'> & PlayPart): number {
+    const facts = this.input.facts.of(playOf(layer));
     const failAt = facts.play.failTime ?? playEnd(facts.play);
     const effectMs = this.failClips.get(layer.clipId)?.duration ?? 1;
     return slowedTime(failAt, layer.progress, effectMs, facts.play.clockRate);
@@ -577,14 +594,15 @@ export class Compositor {
     target: RenderTexture | null,
     canvas: Canvas,
   ): void {
-    const { games, size } = this.input;
+    const { size } = this.input;
     // The failure effect changes the picture of the renderer that draws the failure's play, in
     // the skin of the failure clip's own look.
-    const failLook = this.failLookOf(layer.clipId);
-    const game = games.of(failLook);
+    const failLook = this.failLookOf(layer);
+    const game = this.gameOf(layer, failLook);
     const { placement } = layer;
     const effect = this.effectFor(layer.clipId);
-    const shot = this.bring(this.pool.use(`fail:${layer.clipId}`), this.failTimeOf(layer));
+    const used = this.pool.use(`fail:${layer.clipId}`, playOf(layer));
+    const shot = this.bring(used, this.failTimeOf(layer));
     shot.session.update();
     const play = game.playPicture;
     const before = { y: play.y, alpha: play.alpha };
@@ -593,13 +611,13 @@ export class Compositor {
     try {
       this.ensureBase(target, canvas);
       if (placement.opacity === 1 && isRest(placement)) {
-        this.drawStage(shot, failLook, placement.rect, time, target);
+        this.drawStage(shot, game, failLook, placement.rect, time, target);
         this.kit.draw(effect.display, target);
         return;
       }
       const picture = this.kit.texture(`play:${shot.index}`);
       this.kit.clearTransparent(picture);
-      this.drawStage(shot, failLook, placement.rect, time, picture);
+      this.drawStage(shot, game, failLook, placement.rect, time, picture);
       this.kit.draw(effect.display, picture);
       const map = placementMap(
         placement,
@@ -617,10 +635,9 @@ export class Compositor {
 
   // ---- elements -------------------------------------------------------------------------------
 
-  /** The state an element layer shows, and the beatmap time it shows. */
-  /** The skin of the play the picture of the plan being composed draws (its own layers decide). */
-  private drawnSkin(): string {
-    return drawnPlayfieldLook(this.input.timeline, this.plan?.layers ?? []).skinId;
+  /** The skin `play` is drawn in by the plan being composed (its own layers decide). */
+  private drawnSkin(play: PlayNumber): string {
+    return drawnPlayfieldLook(this.input.timeline, this.plan?.layers ?? [], play).skinId;
   }
 
   private hudOf(data: Readonly<ReplayData>, time: number): Readonly<HudState> | null {
@@ -628,6 +645,7 @@ export class Compositor {
     return shot === undefined ? null : capturedFrame(shot.captured, time).hud;
   }
 
+  /** The state an element layer shows, and the beatmap time it shows. */
   private dataOf(
     layer: ElementLayer,
     time: number,
@@ -635,7 +653,11 @@ export class Compositor {
     const { data } = layer;
     let found: { state: Readonly<HudState>; beatmapTime: number };
     if (data.kind === 'result') {
-      found = { state: this.input.result, beatmapTime: this.input.facts.play.end };
+      const play = playOf(layer);
+      found = {
+        state: this.input.results.of(play),
+        beatmapTime: this.input.facts.of(play).play.end,
+      };
     } else {
       const state = this.hudOf(data, time);
       if (state === null) return null;
@@ -644,7 +666,7 @@ export class Compositor {
     // A text writes the skin drawn at the video time it is drawn at, whatever it reads; the other
     // elements do not read it.
     if (layer.type !== 'text') return found;
-    return { ...found, state: { ...found.state, skinId: this.drawnSkin() } };
+    return { ...found, state: { ...found.state, skinId: this.drawnSkin(playOf(layer)) } };
   }
 
   private drawElement(
@@ -659,7 +681,8 @@ export class Compositor {
     const data = this.dataOf(layer, time);
     if (data === null) return;
     const opacity = placement.opacity;
-    const { elements, resolvedRects } = this.input;
+    const { resolvedRects } = this.input;
+    const elements = this.input.elements.of(playOf(layer));
     const rect = placement.rect;
     if (layer.offline !== null) {
       if (!(opacity > 0)) return;

@@ -1,14 +1,20 @@
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '@ord/core';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TIMELINE_RULES, audioSchedule, buildEditTimeline, onePlay } from '@ord/core/edit';
+import {
+  DEFAULT_TIMELINE_RULES,
+  PerPlay,
+  audioSchedule,
+  buildEditTimeline,
+  onePlay,
+} from '@ord/core/edit';
 import type { AudioSchedule, EditTimeline, PlayFacts } from '@ord/core/edit';
 import { HitSoundFlags, gainAt } from '@ord/core';
 import type { AssetRef, GainCurve, HitSoundInfo } from '@ord/core';
 import type { LoopSpan } from '../src/export/audio/loops.ts';
 import type { Level } from '@ord/core/edit';
 import { MEDIA_FADE_MS, mediaKey, planMix } from '../src/export/audio/mix-plan.ts';
-import type { MixSources } from '../src/export/audio/mix-plan.ts';
+import type { MixPlay, MixSources } from '../src/export/audio/mix-plan.ts';
 import type { MixSoundAction } from '../src/export/audio/samples.ts';
 import type { TimedSound } from '../src/playback/sounds.ts';
 
@@ -78,9 +84,8 @@ function scheduleOf(
   });
 }
 
-function sources(schedule: AudioSchedule, extra: Partial<MixSources> = {}): MixSources {
+function mixPlay(extra: Partial<MixPlay> = {}): MixPlay {
   return {
-    schedule,
     sounds: SOUNDS,
     loops: [],
     samplesOf,
@@ -88,9 +93,15 @@ function sources(schedule: AudioSchedule, extra: Partial<MixSources> = {}): MixS
     failSound: 'failsound',
     storyboardSample: (path) => `storyboard:${path}`,
     skinOnly: { samplesOf, failSound: 'failsound' },
-    files: new Map(),
     ...extra,
   };
+}
+
+function sources(
+  schedule: AudioSchedule,
+  { files = new Map(), ...extra }: Partial<MixPlay> & { files?: MixSources['files'] } = {},
+): MixSources {
+  return { schedule, plays: new PerPlay(mixPlay(extra)), files };
 }
 
 /** The gain of a level at video time `at`. */

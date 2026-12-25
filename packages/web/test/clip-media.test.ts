@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PerPlay } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline } from '@ord/core/edit';
 import { mediaNeeds, mediaSources, websitePicturesOf } from '../src/export/clip-media.ts';
 import { pictureKey } from '../src/render/media/pictures.ts';
@@ -102,7 +103,7 @@ describe('the pictures inside the other clips of a time line', () => {
     const tag = (clock: number) => ({ kind: 'element', clipId: 'tag', clock, offline: null });
     const card = { kind: 'scene', clipId: 'card', sceneTime: 40 };
     const plans = [[tag(20)], [tag(30), card]] as unknown as ClipLayer[][];
-    const { files, pictures } = mediaNeeds(sources, plans, NONE);
+    const { files, pictures } = mediaNeeds(sources, plans, new PerPlay(NONE));
     expect(files).toEqual([]);
     expect(pictures.map(({ clip, file, time }) => [clip, file[0], time])).toEqual([
       ['tag', 'a', 20],
@@ -137,7 +138,11 @@ describe('the website’s pictures a video shows', () => {
   });
   const shownBy = (clips: object[], layer: object): [string, number][] => {
     const plan = [layer] as unknown as ClipLayer[];
-    const { files, pictures } = mediaNeeds(mediaSources(timeline(clips)), [plan], website);
+    const { files, pictures } = mediaNeeds(
+      mediaSources(timeline(clips)),
+      [plan],
+      new PerPlay(website),
+    );
     expect(files).toEqual([]);
     return pictures.map(({ file, time }) => [file, time]);
   };

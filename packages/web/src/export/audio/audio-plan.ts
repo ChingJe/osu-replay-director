@@ -8,22 +8,20 @@
 
 import { clockRate, framesWithUpdates, musicPitch } from '@ord/core';
 import type { BeatmapSetManifest, GameEvent } from '@ord/core';
-import { audioSchedule, onePlay } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import { audioSchedule, factsOfPlays, playsOf } from '@ord/core/edit';
+import type { EditTimeline, PerPlay, PlayFacts } from '@ord/core/edit';
 import { createSampleSources, skinSoundUrl } from '../../audio/hitsounds.ts';
 import { storyboardSampleUrl } from '../../audio/storyboard-samples.ts';
 import type { SkinResolver } from '../../skin/types.ts';
-import type { MusicSpeed } from '../../audio/music-render.ts';
 import { playedSampleFolder } from '../../playback/beatmap-overrides.ts';
 import { createPlayGame } from '../../playback/playback-setup.ts';
 import type { PlayParts } from '../../playback/playback-setup.ts';
 import { soundTimeline } from '../../playback/sounds.ts';
-import type { TimedSound } from '../../playback/sounds.ts';
 import { loopSpans } from './loops.ts';
 import type { LoopSpan } from './loops.ts';
 import type { MixedMedia } from './media-sources.ts';
 import { planMix } from './mix-plan.ts';
-import type { SampleSet } from './mix-plan.ts';
+import type { MixPlay, SampleSet } from './mix-plan.ts';
 import type { MixPlan } from './mix-types.ts';
 import { mixSampleLookup } from './samples.ts';
 
@@ -31,10 +29,7 @@ const KEEP_BEATMAP_SOUNDS = { ignoreBeatmapHitsounds: false } as const;
 const IGNORE_BEATMAP_SOUNDS = { ignoreBeatmapHitsounds: true } as const;
 
 /** What a play sounds like, whatever time line is made of it. */
-export interface PlaySounds extends SampleSet {
-  readonly sounds: readonly TimedSound[];
-  /** The music's speed in gameplay. */
-  readonly speed: MusicSpeed;
+export interface PlaySounds extends MixPlay {
   /**
    * The sample sets of the skins a game sound clip chose, by skin id (`ensureSkins`); a clip whose
    * skin is not here, or that stores none, plays the play's own (this object's own fields).
@@ -157,12 +152,12 @@ export function playSounds(play: PlayParts, events: readonly GameEvent[]): PlayS
 /** What the plan of a time line is made from besides the play's sounds. */
 export interface MixPlanInput {
   readonly timeline: Readonly<EditTimeline>;
-  readonly facts: Readonly<PlayFacts>;
+  readonly facts: PerPlay<Readonly<PlayFacts>>;
   /** The project's frame length, ms. */
   readonly frameMs: number;
   /** The hashes of the files the library lacks: their clips are silent. */
   readonly offline: ReadonlySet<string>;
-  readonly sounds: PlaySounds;
+  readonly sounds: PerPlay<PlaySounds>;
   readonly media: Pick<MixedMedia, 'files'>;
   /** Preview: the user's solo applies. The export never has it. */
   readonly solo: { readonly preview: boolean; readonly tracks: ReadonlySet<string> };
@@ -172,24 +167,16 @@ export interface MixPlanInput {
 
 /** The plan of the time line for `input`. Pure. */
 export function mixPlanOf(input: MixPlanInput): MixPlan {
-  const schedule = audioSchedule(input.timeline, onePlay(input.facts), {
-    preview: input.solo.preview,
-    solo: input.solo.tracks,
-    range: input.range,
-    offline: input.offline,
-    frameMs: input.frameMs,
-  });
-  const { sounds } = input;
-  return planMix({
-    schedule,
-    sounds: sounds.sounds,
-    loops: sounds.loops,
-    samplesOf: sounds.samplesOf,
-    speed: sounds.speed,
-    failSound: sounds.failSound,
-    storyboardSample: sounds.storyboardSample,
-    skinOnly: sounds.skinOnly,
-    skins: sounds.skins,
-    files: input.media.files,
-  });
+  const schedule = audioSchedule(
+    input.timeline,
+    factsOfPlays(input.facts, playsOf(input.timeline)),
+    {
+      preview: input.solo.preview,
+      solo: input.solo.tracks,
+      range: input.range,
+      offline: input.offline,
+      frameMs: input.frameMs,
+    },
+  );
+  return planMix({ schedule, plays: input.sounds, files: input.media.files });
 }

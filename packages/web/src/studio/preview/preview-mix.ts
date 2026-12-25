@@ -16,7 +16,7 @@
  */
 
 import type { GameEvent } from '@ord/core';
-import { gameSoundSkinIds, timelineEnd } from '@ord/core/edit';
+import { PerPlay, gameSoundSkinIds, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { mixPlanOf, playSounds } from '../../export/audio/audio-plan.ts';
 import type { PlaySounds } from '../../export/audio/audio-plan.ts';
@@ -478,10 +478,10 @@ export class PreviewMix {
       if (!(from < total)) return null;
       const plan = mixPlanOf({
         timeline: project.timeline,
-        facts: project.facts,
+        facts: new PerPlay(project.facts),
         frameMs: project.frameMs,
         offline: project.offline,
-        sounds,
+        sounds: new PerPlay(sounds),
         media,
         solo: { preview: true, tracks: project.solo },
         // A cut in the middle has no fade of its own: the stream ramps where the sound joins.
@@ -577,10 +577,10 @@ export class PreviewMix {
     // The export's plan: the whole video, no solo.
     const plan = mixPlanOf({
       timeline: project.timeline,
-      facts: project.facts,
+      facts: new PerPlay(project.facts),
       frameMs: project.frameMs,
       offline: project.offline,
-      sounds,
+      sounds: new PerPlay(sounds),
       media,
       solo: { preview: false, tracks: new Set() },
       range: null,

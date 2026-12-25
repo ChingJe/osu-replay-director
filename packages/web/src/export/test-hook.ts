@@ -99,12 +99,12 @@ export function exposeExportHook(id: string, loaded: LoadedExport): void {
   if (!__ORD_TEST_HOOKS__) return;
   const snapshot: NonNullable<Window['__ordTestExports']>['exports'][string] = structuredClone({
     durationMs: loaded.durationMs,
-    extent: loaded.facts.play,
+    extent: loaded.plays.first.facts.play,
     firstFrame: loaded.firstFrame,
     frameCount: loaded.frameCount,
     offline: Object.fromEntries(loaded.offline.names),
     results: loaded.scenes?.data.play ?? null,
-    finalPp: loaded.widgets.performance?.finalPp ?? null,
+    finalPp: loaded.plays.first.widgets.performance?.finalPp ?? null,
     frameHashes: [],
     pictures: {},
     audio: {},
