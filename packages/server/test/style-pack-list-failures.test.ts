@@ -154,6 +154,21 @@ describe('a list a newer version wrote', () => {
     expect(await readFile(indexFile(), 'utf-8')).toBe(newer);
     expect(await exists(`${indexFile()}.bad`)).toBe(false);
   });
+
+  it('says the packs were not read when one of them cannot be read', async () => {
+    const packs = service();
+    const a = await install(packs, await put('a.ordstyle'));
+    await writeFile(indexFile(), JSON.stringify({ version: 2, installed: {} }));
+    const locked = path.join(styles(), a.sha256, 'style.json');
+    hooks.fail = (op, target) => (op === 'readFile' && target === locked ? 'EIO' : null);
+    const failure = await packs.list().then(
+      () => new Error('listed'),
+      (error: unknown) => error as Error,
+    );
+    hooks.fail = null;
+    expect(failure.message).toContain('the installed style packs were not read');
+    expect(failure.message).not.toContain('made again');
+  });
 });
 
 describe('making a list that is not a list again', () => {

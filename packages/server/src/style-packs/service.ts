@@ -45,6 +45,7 @@ const ARCHIVE_NAME = /^([0-9a-f]{64})\.ordstyle$/;
 /** A list in the place of which there is a folder, or a path through a file: not a list. */
 const NOT_A_LIST: ReadonlySet<string> = new Set(['EISDIR', 'ENOTDIR']);
 const NOT_MADE_AGAIN = 'the list of installed style packs was not made again';
+const NOT_READ = 'the installed style packs were not read';
 /** How old a half-installed folder must be before it is removed (a crash left it). */
 const STALE_MS = 60 * 60 * 1000;
 
@@ -137,7 +138,7 @@ export class StylePackService {
         return (await this.#repairing()) ? 'broken' : { version: 1, installed: {} };
       }
       if (code !== undefined && NOT_A_LIST.has(code)) return 'broken';
-      throw filesystemFailure(error, 'the installed style packs were not read', 'read') ?? error;
+      throw filesystemFailure(error, NOT_READ, 'read') ?? error;
     }
     let parsed: Index | null;
     try {
@@ -168,7 +169,7 @@ export class StylePackService {
       return true;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
-      throw filesystemFailure(error, 'the installed style packs were not read', 'read') ?? error;
+      throw filesystemFailure(error, NOT_READ, 'read') ?? error;
     }
   }
 
@@ -215,13 +216,14 @@ export class StylePackService {
   /** The list made from the packs the folder holds: the newest version of each id. */
   async #indexOfFolder(readOnly = false): Promise<Index> {
     const index: Index = { version: 1, installed: {} };
+    const failed = readOnly ? NOT_READ : NOT_MADE_AGAIN;
     const newest = new Map<string, InstalledStylePack>();
     let names: string[];
     try {
       names = await readdir(this.#options.folder());
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return index;
-      throw filesystemFailure(error, NOT_MADE_AGAIN, 'read') ?? error;
+      throw filesystemFailure(error, failed, 'read') ?? error;
     }
     // A pack whose folder a crash took away is unpacked again from its file.
     const hashes = new Set<string>();
@@ -235,7 +237,7 @@ export class StylePackService {
         // Unpacking a pack again words its failure as an install's; the list says it again.
         const { error } = found;
         const cause = error instanceof OrdError && error.cause !== undefined ? error.cause : error;
-        throw filesystemFailure(cause, NOT_MADE_AGAIN, 'both') ?? error;
+        throw filesystemFailure(cause, failed, readOnly ? 'read' : 'both') ?? error;
       }
       if (found.kind !== 'ok') continue;
       const { pack } = found;
