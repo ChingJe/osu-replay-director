@@ -6,11 +6,10 @@
  */
 
 import { TRACK_ID } from '../edit/edit-timeline.ts';
-import { CATEGORY_GROUPS } from '../edit/element-tracks.ts';
-import { STRUCTURE_IDS } from '../edit/structure-tracks.ts';
+import type { ElementClipType } from '../edit/edit-timeline.ts';
 import { Invalid } from '../field-checks.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../layout-presets/builtin-layout-presets.ts';
-import { elementClipId } from '../layout-presets/builtin-tracks.ts';
+import { clashingTrackIds, elementClipId } from '../layout-presets/builtin-tracks.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../style-packs/pack-style.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
@@ -21,33 +20,25 @@ import type { FileProblem, FolderStyleChoice, LayoutFile } from './layout-file.t
 import type { FolderStyle } from './layout-convert.ts';
 import { trackIdOf } from './layout-convert.ts';
 import { allRoles, roleFolder, roleType } from './names.ts';
-import type { FolderRole } from './names.ts';
+import type { FolderRole, LookElementType } from './names.ts';
 import { mergeTheme } from './theme-merge.ts';
 
-// The folders are refused even when the look has too few tracks of their kind to make them, so
-// that adding an element never turns a sound look into one that cannot be packed.
-const APP_IDS: ReadonlyMap<string, string> = new Map([
-  ...Object.values(STRUCTURE_IDS).map((id) => [id, 'a track'] as const),
-  ...Object.values(CATEGORY_GROUPS).map(({ id }) => [id, 'a folder of tracks'] as const),
-]);
+function trackIds(layout: LayoutFile): (readonly [string, string])[] {
+  return Object.entries(layout.elements).map(
+    ([type, element]) => [type, element.track ?? trackIdOf(type)] as const,
+  );
+}
 
 function checkTracks(layout: LayoutFile): FileProblem[] {
   const problems: FileProblem[] = [];
-  const ids = Object.entries(layout.elements).map(
-    ([type, element]) => [type, element.track ?? trackIdOf(type)] as const,
-  );
+  const ids = trackIds(layout);
   const clips = new Map(ids.map(([type, id]) => [elementClipId(id), type]));
   const tracks = new Map<string, string>();
   for (const [type, id] of ids) {
     const fail = (message: string) => problems.push({ path: `elements.${type}.track`, message });
-    const made = APP_IDS.get(id);
     const clipOf = clips.get(id);
     const other = tracks.get(id);
-    if (made !== undefined) {
-      fail(
-        `is the id of ${made} the application makes itself ("${id}"); give the element another track`,
-      );
-    } else if (!TRACK_ID.test(elementClipId(id))) {
+    if (!TRACK_ID.test(elementClipId(id))) {
       fail(
         `is too long: the id of its clip, "${elementClipId(id)}", must be 32 characters at most`,
       );
@@ -177,16 +168,31 @@ export function checkFolderLayout(
 /**
  * What `layout.json` is warned of without being refused: a name that is a built-in look's (letter
  * case and spaces at the ends aside), under which the installed preset would be listed beside the
- * built-in one.
+ * built-in one; and a track id the look's own tracks or folders take, which the element gives up.
  */
 export function layoutWarnings(layout: LayoutFile): FileProblem[] {
+  const warnings: FileProblem[] = [];
   const own = layout.name.trim().toLowerCase();
   const builtin = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.name.toLowerCase() === own);
-  if (builtin === undefined) return [];
-  return [
-    {
+  if (builtin !== undefined) {
+    warnings.push({
       path: 'name',
       message: `is the name of the built-in look "${builtin.name}": the preset would be listed under the same name. Give the look a name of its own.`,
-    },
-  ];
+    });
+  }
+  const entries = trackIds(layout).map(([type, id]) => ({
+    type: type as ElementClipType,
+    id,
+    styleId: layout.elements[type as LookElementType]?.style ?? FOLDER_STYLE,
+  }));
+  const free = clashingTrackIds(entries);
+  for (const { type, id } of entries) {
+    const instead = free.get(id);
+    if (instead === undefined) continue;
+    warnings.push({
+      path: `elements.${type}.track`,
+      message: `is the id of a track or a folder of tracks the look makes itself ("${id}"), so the element is put on the track "${instead}". Give the element a track of its own.`,
+    });
+  }
+  return warnings;
 }

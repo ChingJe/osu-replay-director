@@ -16,7 +16,7 @@ import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { sceneStyleTiming } from '../src/style-packs/scene-style-timing.ts';
 import { STRUCTURE_IDS } from '../src/edit/structure-tracks.ts';
 import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
-import { checkFolderLayout } from '../src/style-folders/layout-check.ts';
+import { checkFolderLayout, layoutWarnings } from '../src/style-folders/layout-check.ts';
 import type { LookElementType } from '../src/style-folders/names.ts';
 
 const MADE = { appVersion: 'test', createdAt: '2026-01-01T00:00:00.000Z' };
@@ -188,17 +188,62 @@ describe('the track an element of a look folder names', () => {
   const problemPaths = (layout: LayoutFile) =>
     checkFolderLayout(layout, new Map(), new Set()).map(({ path }) => path);
 
-  it.each(Object.values(STRUCTURE_IDS))(
-    'cannot be "%s", a track the application makes',
+  const trackWarnings = (layout: LayoutFile) =>
+    layoutWarnings(layout).filter(({ path }) => path.startsWith('elements.'));
+  /** The element track ids of the layout preset `layout` makes. */
+  const presetTracks = (layout: LayoutFile) =>
+    lookFolderToPreset({ layout, styles: new Map() }, MADE)
+      .parts.tracks!.video.filter((track) => 'clips' in track)
+      .map((track) => track.id);
+
+  it.each([...Object.values(STRUCTURE_IDS), 'skin-hud', 'widgets', 'overlays'])(
+    'may be "%s", which the look makes itself, and the element then gets a free track with a warning',
     (track) => {
-      const { layout, type } = withTracks(track);
-      expect(problemPaths(layout)).toEqual([`elements.${type}.track`]);
+      const { layout: base } = presetToLookFolder(
+        builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!),
+      );
+      const types = Object.keys(base.elements) as LookElementType[];
+      for (const kept of [1, 2, types.length]) {
+        for (const type of types) {
+          const others = types.filter((other) => other !== type).slice(0, kept - 1);
+          const elements = Object.fromEntries(
+            [type, ...others].map((at) => [
+              at,
+              { ...base.elements[at], ...(at === type ? { track } : {}) },
+            ]),
+          );
+          const read = readLayoutFile(JSON.parse(JSON.stringify({ ...base, elements })));
+          const layout = read.layout!;
+          expect(checkFolderLayout(layout, new Map(), new Set())).toEqual([]);
+          expect(
+            checkLayoutPreset(lookFolderToPreset({ layout, styles: new Map() }, MADE)),
+          ).toBeNull();
+          const warned = trackWarnings(layout).map(({ path }) => path);
+          const moved = !presetTracks(layout).includes(track);
+          expect(warned).toEqual(moved ? [`elements.${type}.track`] : []);
+        }
+      }
     },
   );
 
+  it('keeps the id it names when the look makes no track or folder of that id', () => {
+    const { layout } = withTracks('overlays');
+    expect(trackWarnings(layout)).toEqual([]);
+    expect(presetTracks(layout)).toContain('overlays');
+  });
+
+  it('gives up a structure track id for the next free one, as a project names it', () => {
+    const { layout, type } = withTracks('cards');
+    expect(trackWarnings(layout)).toEqual([
+      {
+        path: `elements.${type}.track`,
+        message: expect.stringContaining('put on the track "cards-2"'),
+      },
+    ]);
+    expect(presetTracks(layout)).toContain('cards-2');
+  });
+
   it.each([
-    ['skin-hud, a folder of tracks the application makes', () => withTracks('skin-hud')],
-    ['widgets, a folder of tracks the application makes', () => withTracks('widgets')],
     [
       'the id of the clip of another element',
       () =>
@@ -213,11 +258,6 @@ describe('the track an element of a look folder names', () => {
     expect(
       checkLayoutPreset(lookFolderToPreset({ layout, styles: new Map() }, MADE)),
     ).not.toBeNull();
-    expect(problemPaths(layout)).toEqual([`elements.${type}.track`]);
-  });
-
-  it("cannot be overlays, the folder a look makes once it has two elements of the user's kinds", () => {
-    const { layout, type } = withTracks('overlays');
     expect(problemPaths(layout)).toEqual([`elements.${type}.track`]);
   });
 
