@@ -530,7 +530,6 @@ export const ACCENT_PARAM: StyleParam = {
   help: 'Theme accent is the accent colour of this clip’s theme. Custom keeps its own colour.',
 };
 
-/** The `Show mods` option of a style, with what `help` says of where the mods are. */
 export const showModsParam = (help: string): StyleParam => ({
   key: 'showMods',
   kind: 'boolean',

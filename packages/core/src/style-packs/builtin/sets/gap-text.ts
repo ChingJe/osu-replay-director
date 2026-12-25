@@ -1,5 +1,3 @@
-/** How a board writes the gap between the play and a neighbour of it. */
-
 export interface GapSpec {
   /** An expression: true where the board is ranked by pp. */
   readonly byPp: string;
@@ -14,11 +12,8 @@ export interface GapSpec {
   readonly decimals: number;
 }
 
-/**
- * pp with one decimal below 10 and with its thousands from there, a score with its thousands below
- * `shortFrom` and short from there. One expression for each way, the others empty: one for all
- * would be longer than an expression may be.
- */
+// One expression for each way of writing the gap, the others empty: one for all would be longer
+// than an expression may be.
 export function gapText({ byPp, pp, score, ppUnit, shortFrom, decimals }: GapSpec): string {
   const written = `(${pp} < 9.95 ? fixed(${pp}, 1) : thousands(${pp}))`;
   return [
