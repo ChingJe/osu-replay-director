@@ -28,7 +28,7 @@ import {
 import type { PropKind } from './properties.ts';
 import { checkAnimations, checkEasing } from './validate-animations.ts';
 import { checkImage, checkText } from './validate-content.ts';
-import { checkNoEdgeInLayout, checkOutlineEdge } from './validate-edge.ts';
+import { checkNoEdgeInLayout, checkNoTextEndsAtEdge, checkOutlineEdge } from './validate-edge.ts';
 import { checkEndBeforeLinks } from './validate-end-before.ts';
 import { FORMAT_VERSION_3, NODE_TYPES } from './types.ts';
 import type { NodeType } from './types.ts';
@@ -205,6 +205,7 @@ export function checkRoot(context: PackContext, root: unknown): number {
     primitives += checkNode(context, node, `root[${index}]`, place, budget);
   });
   checkEndBeforeLinks(context, root);
+  checkNoTextEndsAtEdge(context, root);
   if (budget.nodes > STYLE_PACK_LIMITS.nodes) {
     context.report('root', `has ${budget.nodes} nodes, more than ${STYLE_PACK_LIMITS.nodes}`);
   }

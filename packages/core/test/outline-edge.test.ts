@@ -192,8 +192,26 @@ describe('the checks of an outlineEdge', () => {
     expect(errors({ root: [edged] })).toEqual([]);
   });
 
+  it('is no node a text can end before', () => {
+    const text = { type: 'text', id: 'name', text: 'A name', size: 40, x: 0 };
+    const before = (node: Json) => {
+      const children = [node, { ...text, endBefore: { node: 'end' } }];
+      return errors({ root: [{ type: 'group', width: 200, height: 40, children }] });
+    };
+    const end = { type: 'rect', id: 'end', x: 60, width: 4, height: 4 };
+    expect(before({ ...edged, ...end })).toEqual([
+      'root[0].children[1].endBefore.node: "end" is an outline edge, which takes no room: name what it is under',
+    ]);
+    expect(before(end)).toEqual([]);
+  });
+
   it('needs format version 5 for opacity(), which makes an edge as faint as its line', () => {
-    const faint = { type: 'rect', width: 4, height: 4, fill: 'alpha(#000000, opacity(theme.muted))' };
+    const faint = {
+      type: 'rect',
+      width: 4,
+      height: 4,
+      fill: 'alpha(#000000, opacity(theme.muted))',
+    };
     expect(errors({ formatVersion: 4, root: [faint] })).toEqual([
       'formatVersion: reads opacity(), which needs formatVersion 5 or later (this pack says 4)',
     ]);

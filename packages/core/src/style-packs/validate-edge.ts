@@ -37,3 +37,34 @@ export function checkNoEdgeInLayout(context: PackContext, child: unknown, path: 
     );
   }
 }
+
+/**
+ * No text ends before an edge: the edge takes no room, and whether it is there follows the width of
+ * Text outline, which would squeeze the text. An id that also names another node is left to the
+ * check of `endBefore` itself.
+ */
+export function checkNoTextEndsAtEdge(context: PackContext, root: readonly unknown[]): void {
+  const edges = new Set<string>();
+  const others = new Set<string>();
+  const ends: { readonly path: string; readonly target: string }[] = [];
+  const walk = (node: unknown, path: string): void => {
+    if (!isPlainObject(node)) return;
+    if (typeof node.id === 'string') {
+      (Object.hasOwn(node, 'outlineEdge') ? edges : others).add(node.id);
+    }
+    const target = isPlainObject(node.endBefore) ? node.endBefore.node : undefined;
+    if (node.type === 'text' && typeof target === 'string') ends.push({ path, target });
+    if (node.type === 'repeat') walk(node.item, `${path}.item`);
+    else if (Array.isArray(node.children)) {
+      node.children.forEach((child, index) => walk(child, `${path}.children[${index}]`));
+    }
+  };
+  root.forEach((node, index) => walk(node, `root[${index}]`));
+  for (const { path, target } of ends) {
+    if (!edges.has(target) || others.has(target)) continue;
+    context.report(
+      `${path}.endBefore.node`,
+      `"${target}" is an outline edge, which takes no room: name what it is under`,
+    );
+  }
+}
