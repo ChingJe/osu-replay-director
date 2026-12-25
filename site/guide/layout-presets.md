@@ -39,11 +39,11 @@ parts (see [Choose parts…](#choose-parts)).
   cards and your own sound tracks.
 - Every Playfield clip, a cut of the play on a track of its own included, takes the layout preset's
   Playfield position in the same way.
-- Of the **Intro, outro, failure & mix** part, an open project takes the failure effect's style and
-  the mix: the faders of Gameplay audio and Card music, the levels of the game sound clips, and the
-  master. Nothing else of it reaches the project: your cards keep their lengths, their transitions
-  and their music, a card you deleted or disabled stays so, and no clip moves. To give an open
-  project other card lengths, drag the cards' edges.
+- Of the **Intro, outro, failure & mix** part, an open project takes the mix: the faders of Gameplay
+  audio and Card music, the levels of the game sound clips, and the master. Nothing else of it reaches
+  the project: your cards keep their lengths, their transitions and their music, a card you deleted or
+  disabled stays so, and no clip moves. To give an open project other card lengths, drag the cards'
+  edges.
 - The tracks a layout preset adds fade with the cards next to the play, as in a new project (see
   [The play fades with the cards](/guide/timeline#the-play-fades-with-the-cards)), by the
   transitions your cards have now. The transitions and fades already on your clips stay as they
@@ -159,7 +159,7 @@ project, then save the layout preset: nothing else is needed, and nothing but yo
 - A card you disable or delete is saved as off. To bring a card back, add it from **Media →
   Project**; it takes the length the layout preset has.
 - A song under the intro cards counts as the intro music, linked to the cards or not.
-- The failure effect's style, length and ending transition can only be changed in a project of a play
+- The failure effect's length and ending transition can only be changed in a project of a play
   that failed. A project of a play that passed saves them back as the layout preset has them.
 - The mix is whatever the Mixer shows: the faders of **Gameplay audio** and **Card music**, the
   levels of the game sounds, and the master with its loudness normalisation.

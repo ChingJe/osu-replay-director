@@ -260,7 +260,7 @@ other clips: splitting a clip copies its style, options and transform, and the t
 look different. A clip shows where it lies on the timeline; to hide it, disable it (Shift+E) or
 turn its track's eye off. [Style packs](/guide/style-packs) explains how to get more.
 
-Every element, card and failure effect has a theme of its own, which gives its style its colours,
+Every element and card has a theme of its own, which gives its style its colours,
 fonts and plate. Under the style picker the inspector has a **Theme** section, folded to one line
 by default: the arrow, **Theme**, the name of the built-in theme it is based on (in the accent
 colour once something is edited), a swatch that sets the accent colour without opening the section,
@@ -314,8 +314,7 @@ shadow away (the second ink of the Riso cards is a print and stays), and the arr
 strength above 0.
 
 Letters that stand on a coloured plate or key (in Block, Riso, Facet and Arcade's leaderboard, for
-example) take no outline and no shadow you set. The words of the freeze failure effect follow these rows (**FAILED** as
-Others, the line under it as Text); the classic one writes none.
+example) take no outline and no shadow you set.
 
 A colour option of a style (an **Accent**, say) is a role of the theme or **Custom**, a colour of your
 own; for a custom colour the field beside the swatch takes `#rgb`, `#rrggbb` or `#rrggbbaa`, the last
@@ -336,7 +335,7 @@ The same goes for the cards: the intro cards (the player and the beatmap) and th
 have their own style and options. Select a card clip and the inspector chooses its Style, as for an
 element; select several cards of one kind (Ctrl+click) to change them together. Splitting a card
 copies its style and options, so the two halves can then look different, and a second results card
-can be in another style than the first. The failure effect is chosen on its own clip.
+can be in another style than the first.
 
 A card you add from the **Media** tab (the **Project** items) takes the look of the first card of
 its kind on the timeline, or, when the timeline has none, the first look the project's layout
