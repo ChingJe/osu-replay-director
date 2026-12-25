@@ -23,7 +23,6 @@ export interface LibraryPlace extends Lead {
   outward: boolean;
 }
 
-/** By where the link says it leads. */
 const leads = new PlaceQuestions<Lead>();
 
 async function askLead(link: string, place: string): Promise<Lead> {

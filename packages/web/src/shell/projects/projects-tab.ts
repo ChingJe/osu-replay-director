@@ -176,11 +176,6 @@ export class ProjectsTab {
     this.render();
   }
 
-  /** The library was listed again: the projects' beatmaps may be there now. */
-  refresh(): void {
-    this.render();
-  }
-
   /** The list is hidden: the next {@link show} draws its pictures again. */
   hide(): void {
     this.pictures.clear();

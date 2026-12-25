@@ -1,14 +1,9 @@
-/**
- * When the render window exists: it is made when the export queue has work, closed a minute
- * after it ran out of work, and a window that crashed or closed with a job running fails that
- * job. Electron is reached only through `RenderWindowLike`, so this is tested without it. What
- * the window may call is in `window-access.ts`.
- */
+// The render window is made when the export queue has work and closed a minute after it ran out;
+// a window that crashed or closed with a job running fails that job.
 import type { ExportQueueState } from '@ord/core';
 import { guardedCalls } from '@ord/server';
 import type { Guarded } from '@ord/server';
 
-/** Whether the queue has work for the render window: a job running, or one due to start. */
 export function queueHasWork(state: ExportQueueState): boolean {
   return isRunning(state) || (!state.paused && state.items.some((item) => item.state === 'queued'));
 }
@@ -29,7 +24,6 @@ export const RENDER_WINDOW_MAX_RESTARTS = 3;
 /** How long the render window stays after the queue ran out of work, ms. */
 export const RENDER_WINDOW_IDLE_MS = 60_000;
 
-/** What the keeper uses of a `BrowserWindow`. */
 export interface RenderWindowLike {
   isDestroyed(): boolean;
   destroy(): void;
@@ -57,17 +51,11 @@ function defaultTimer(callback: () => void, ms: number): () => void {
   return () => clearTimeout(timer);
 }
 
-/**
- * Keeps the render window while the queue has work (see the file's header). A window that goes
- * away unasked is made again after a growing delay; after a few times in a row without a job
- * finishing, the job waiting for it fails instead.
- */
 export class RenderWindowKeeper<W extends RenderWindowLike> {
   private readonly options: RenderWindowKeeperOptions<W>;
   private readonly guarded: Guarded;
   private window: W | null = null;
   private cancelIdle: (() => void) | null = null;
-  /** The queue as last seen. */
   private state: ExportQueueState = { items: [], paused: false };
   /** Windows that went away unasked since a job last finished. */
   private losses = 0;
@@ -79,12 +67,10 @@ export class RenderWindowKeeper<W extends RenderWindowLike> {
     this.guarded = guardedCalls((message, error) => options.warn(message, error));
   }
 
-  /** The render window, when there is one. */
   get current(): W | null {
     return this.window !== null && !this.window.isDestroyed() ? this.window : null;
   }
 
-  /** The render window, made when there is none. */
   ensure(): W {
     this.stopIdle();
     const existing = this.current;
@@ -118,7 +104,6 @@ export class RenderWindowKeeper<W extends RenderWindowLike> {
     return window;
   }
 
-  /** Follows the queue (`export.changed`): a window while it has work, none a minute after. */
   queueChanged(state: ExportQueueState): void {
     if (doneCount(state) > doneCount(this.state)) this.losses = 0;
     this.state = state;
@@ -143,7 +128,6 @@ export class RenderWindowKeeper<W extends RenderWindowLike> {
     this.guarded('The render window could not be made.', () => this.wake());
   }
 
-  /** Closes the window now. */
   close(): void {
     this.stopIdle();
     this.cancelRestart?.();
@@ -153,7 +137,6 @@ export class RenderWindowKeeper<W extends RenderWindowLike> {
     window?.destroy();
   }
 
-  /** Makes the window again after the delay for the losses so far, if there is work then. */
   private restartLater(): void {
     this.cancelRestart?.();
     const delay = RENDER_WINDOW_RESTART_MS * 2 ** Math.max(0, this.losses - 1);

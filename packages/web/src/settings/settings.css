@@ -201,6 +201,10 @@
   max-width: 340px;
 }
 
+.setting:not(.setting--wide) .setting-note {
+  max-width: min(340px, 36vw);
+}
+
 .setting--wide .setting__control > * {
   flex: 1 1 100%;
   min-width: 0;
@@ -348,6 +352,7 @@
   background: var(--color-surface-2);
   font-size: var(--text-sm);
   color: var(--color-text-2);
+  overflow-wrap: anywhere;
 }
 
 .setting-note > .icon {

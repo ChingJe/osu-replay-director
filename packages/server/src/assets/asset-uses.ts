@@ -6,7 +6,6 @@ import type { LinkRegistry } from '../media/link-registry.ts';
 import type { AssetFiles } from './asset-files.ts';
 import { keptByGrace, keptInUse } from './asset-grace.ts';
 
-/** What is in use, as read once. */
 export interface Uses {
   readonly used: ReadonlySet<string>;
   /** Why any file may be in use; null when that can be told. */
@@ -15,7 +14,6 @@ export interface Uses {
   readonly version: string | null;
 }
 
-/** See `AssetLibraryOptions` for `inUse` and `usesChanged`. */
 interface UseSources {
   readonly files: AssetFiles;
   readonly links: LinkRegistry;

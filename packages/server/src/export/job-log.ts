@@ -1,14 +1,9 @@
-/**
- * The lines the export queue writes to the application's log about a job: one line per step
- * (queued, started, finished, failed, cancelled), never one per frame. A line has the job's
- * short id and what the job asks for, and never a player's name, a title, a folder or anything
- * the user typed.
- */
+// The lines the export queue writes to the application's log about a job: one per step, never one
+// per frame, and never a player's name, a title, a folder or anything the user typed.
 
 import { OrdError } from '../errors.ts';
 import { pathsToFileNames, type ExportJob, type ExportOnline } from '@ord/core';
 
-/** The first characters of a queue id: enough to tell the jobs of one log apart. */
 const SHORT_ID_LENGTH = 8;
 
 /**
@@ -26,7 +21,6 @@ export function causeCode(error: unknown): string {
   return typeof code === 'string' ? ` (${code})` : '';
 }
 
-/** The encoder in words: `built-in H.264`, `ffmpeg h264_nvenc`. */
 function encoderSummary(job: ExportJob): string {
   const { encoder } = job.video;
   return encoder.kind === 'webcodecs'
@@ -34,7 +28,6 @@ function encoderSummary(job: ExportJob): string {
     : `ffmpeg ${encoder.encoder}`;
 }
 
-/** What a job asks for: the size, rate and quality, the encoder, and the range of the video. */
 export function jobSummary(job: ExportJob): string {
   const { video, output } = job;
   const blur = video.motionBlur.enabled
@@ -47,11 +40,6 @@ export function jobSummary(job: ExportJob): string {
   return `${video.width}x${video.height}, ${video.fps} fps, quality ${video.quality}, ${blur}, ${encoderSummary(job)}, ${range}`;
 }
 
-/**
- * What of the osu! website the job carries (it asks the website nothing when it runs): how many
- * leaderboards (one per filter and order a clip asks for) and the scores on each, the
- * pictures and the like, and whether some requests of a leaderboard failed.
- */
 export function onlineSummary(online: ExportOnline): string {
   const parts: string[] = [];
   if (online.beatmap !== null) parts.push('beatmap');

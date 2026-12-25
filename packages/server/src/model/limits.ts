@@ -4,7 +4,6 @@ export interface ImportLimits {
   maxExtractedBytes: number;
   /** Maximum number of files extracted from one archive. */
   maxExtractedFiles: number;
-  /** Maximum size of an imported replay (`.osr`) file, in bytes. */
   maxReplayBytes: number;
 }
 
@@ -27,11 +26,8 @@ export const MAX_BEATMAP_FILE_BYTES = 8 * 1024 * 1024;
 export const MAX_SKIN_INI_BYTES = 1024 * 1024;
 
 /**
- * How many `pp.difficulty` results the performance service keeps in memory (the least recently
- * used go first). A result holds the star rating after every hit object and the strain peaks, so
- * it grows with the beatmap: about 38 KB on average, 78 KB for a 1,000-object beatmap (about
- * 75 bytes per object, so around 1.5 MB for the longest). Computing one again takes 60-370 ms in
- * the helper, so 64 are kept: a walk through 50 beatmaps and back asks the helper for nothing the
- * second time, at about 2.5 MB on average.
+ * How many `pp.difficulty` results the performance service keeps (the least recently used go
+ * first). One holds the star rating after every hit object, about 75 bytes per object. Computing
+ * one again takes 60-370 ms in the helper, so 64 cover a walk through 50 beatmaps and back.
  */
 export const DEFAULT_DIFFICULTY_CACHE_ENTRIES = 64;

@@ -1,10 +1,5 @@
-/**
- * Serving the files of an osu!lazer installation (`ord://lazer/...`). lazer
- * stores each file once, named by its SHA-256, in `files/<h>/<hh>/<hash>`; a
- * name in a URL is looked up (case-insensitively) in the item's own list of
- * files to find the hash, and only that hash's file is served, after the
- * same real-path checks as every other `ord://` file.
- */
+// Serving the files of an osu!lazer installation (`ord://lazer/...`): a name is looked up in any
+// case in the item's own list of files, and only that hash's file is served, after the path checks.
 
 import path from 'node:path';
 import type { LibraryKind } from '@ord/core';

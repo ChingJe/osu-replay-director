@@ -8,9 +8,7 @@ import path from 'node:path';
 import { atomicTemporaryTarget } from './atomic-write.ts';
 
 export interface RemoveTemporariesOptions {
-  /** Whether the file named `target` in the folder is one the caller writes. */
   isTarget(target: string): boolean;
-  /** The current time, ms. */
   now: number;
   /** Only temporary files older than this are removed (a write under way is never one). */
   maxAgeMs: number;

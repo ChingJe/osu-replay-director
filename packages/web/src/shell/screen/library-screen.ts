@@ -8,16 +8,9 @@ import type { LibraryLocation, LibraryProblem, LocalSourceStatus } from '@ord/co
 import { audibleVolume } from '../../audio/volume.ts';
 import { currentMutes } from '../../audio/volume-sync.ts';
 import { el } from '../../dom.ts';
-import {
-  IpcCallError,
-  call,
-  dropFiles,
-  dropProjectFile,
-  onEvent,
-  onLibraryChanged,
-} from '../../ipc.ts';
+import { IpcCallError, call, onEvent, onLibraryChanged } from '../../ipc.ts';
 import { DifficultyLoader } from '../../library/difficulty-loader.ts';
-import { describeError, describeIpcError, importSummary } from '../../messages.ts';
+import { describeError, importSummary } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
 import { currentBackdrop } from '../../ui/appearance.ts';
 import { createBackdrop } from '../../ui/backdrop.ts';
@@ -26,7 +19,7 @@ import { showToast } from '../../ui/toast.ts';
 import { ItemActions } from './item-actions.ts';
 import { LibraryData } from './library-data.ts';
 import { LibraryDetail } from '../detail/library-detail-view.ts';
-import { listenFileDrops, listenLibraryKeys } from './library-input.ts';
+import { importDroppedFiles, listenFileDrops, listenLibraryKeys } from './library-input.ts';
 import { SettingsSkin } from './settings-skin.ts';
 import { LibrarySelection } from './library-selection.ts';
 import { askImportVideos } from '../import/import-videos-dialog.ts';
@@ -114,6 +107,7 @@ export class LibraryScreen {
       onImported: (results) => {
         for (const message of importSummary(results)) showToast(message.text, message.kind);
       },
+      choices: () => this.selection.choices,
       selectSet: (setId) => this.selection.selectSet(setId),
       reading: () => this.reading,
       chooseVideos: (tokens) => this.#chooseVideos(tokens),
@@ -170,7 +164,12 @@ export class LibraryScreen {
     );
     listenFileDrops(
       screen,
-      (files) => this.#importDropped(files).catch((error) => this.reportError(error)),
+      (files) => {
+        importDroppedFiles(files, {
+          project: (token) => this.tabs.projects.importDropped(token),
+          files: (tokens) => this.data.importFiles(tokens),
+        }).catch((error) => this.reportError(error));
+      },
       this.lifetime.signal,
     );
   }
@@ -180,25 +179,6 @@ export class LibraryScreen {
     this.tabs.render();
     this.detail.renderDetail();
     this.detail.renderBody();
-  }
-
-  /**
-   * Imports dropped files: the main process checks their paths and names them by tokens. Those
-   * it refuses are told; the others are imported.
-   */
-  async #importDropped(files: File[]): Promise<void> {
-    // A project file goes to the projects (and the tab that lists them); the rest is imported.
-    const isProject = (file: File): boolean => file.name.toLowerCase().endsWith('.ordproject');
-    for (const file of files.filter(isProject)) {
-      this.tabs.projects.importDropped(await dropProjectFile(file));
-    }
-    const others = files.filter((file) => !isProject(file));
-    if (others.length === 0) return;
-    const dropped = await dropFiles(others);
-    for (const entry of dropped) {
-      if (!entry.ok) showToast(`${entry.name}: ${describeIpcError(entry.error)}`, 'error');
-    }
-    await this.data.importFiles(dropped.flatMap((entry) => (entry.ok ? [entry.token] : [])));
   }
 
   /** Imports the files `tokens` name (handed over by the studio). */

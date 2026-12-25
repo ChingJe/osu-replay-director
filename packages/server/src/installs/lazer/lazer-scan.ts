@@ -1,15 +1,5 @@
-/**
- * Reading a local osu!lazer installation into a {@link LazerIndex}, cached
- * between runs in lazer's cache folder:
- *
- * - `lazer-index.ndjson`: the helper's index of the last copy of `client.realm`;
- * - `lazer-meta.json`: which `client.realm` (folder, size, time) it was read from;
- * - `replays.json`: the replay headers (see `lazer-replays.ts`).
- *
- * The database is read again (copied, then read by the helper) only when
- * `client.realm` changed since, or when asked to. lazer's folder is only
- * ever read.
- */
+// Reading a local osu!lazer installation into a `LazerIndex`, cached between runs in lazer's cache
+// folder. The database is copied and read again only when `client.realm` changed, or when asked to.
 
 import { mkdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -32,7 +22,6 @@ const META_FILE = 'lazer-meta.json';
 /** The index being made; it replaces the cached one when it is whole. */
 const NEW_INDEX_FILE = 'lazer-index.new.ndjson';
 
-/** lazer's cache folder inside the application's cache folder. */
 export function lazerCacheDir(cacheDir: string): string {
   return path.join(cacheDir, 'local', 'lazer');
 }
@@ -108,13 +97,11 @@ export interface LazerScanOptions {
   warn?: (message: string, error?: unknown) => void;
   maxReplayBytes?: number;
   /**
-   * The index of an earlier scan without a problem, to keep while
-   * `client.realm` and the cached index are unchanged (the same `readAt`)
-   * instead of parsing the index again. See `LazerScanResult.complete` for
-   * when the caller should not pass it.
+   * The index of an earlier scan without a problem, kept while `client.realm` and the cached index
+   * are unchanged (the same `readAt`) instead of parsing the index again; see
+   * `LazerScanResult.complete` for when not to pass it.
    */
   previous?: { index: LazerIndex; readAt: number } | null;
-  /** See `LazerReplaysOptions.reported`. */
   reported?: Set<string>;
   /**
    * Hears the index without its replays as soon as the database's index is read: the beatmap
@@ -131,15 +118,13 @@ export interface LazerScanResult {
   /** When `index` was read from the database. */
   readAt: number | null;
   /**
-   * Every replay header of `index` was read. When one was left out (a file
-   * lazer was still writing, say), the index lists less than it could: the
-   * caller should not keep passing it back as `previous` for good, so that
-   * the left-out replays are tried again.
+   * Every replay header of `index` was read. When one was left out (a file lazer was still writing,
+   * say), the caller should not keep passing the index back as `previous` for good, so that the
+   * left-out replays are tried again.
    */
   complete: boolean;
 }
 
-/** The problem a failed read is shown as. */
 function problemOf(read: Exclude<LazerRealmRead, { status: 'ok' }>): LocalSourceProblem {
   switch (read.status) {
     case 'busy':
@@ -218,11 +203,9 @@ export async function cachedLazerSkins(cacheDir: string): Promise<Map<string, Re
 }
 
 /**
- * Brings the index of the lazer installation at `options.root` up to date:
- * reads the database again when `client.realm` changed since the cached
- * index was made (or `force`), otherwise uses the cached index. When a read
- * fails, the cached index (if any) is returned with the problem. Cancelling
- * (`signal`) rejects.
+ * Brings the index of the installation at `options.root` up to date: reads the database again when
+ * `client.realm` changed since the cached index was made (or `force`), else uses the cached index.
+ * A failed read returns the cached index (if any) with the problem; cancelling rejects.
  */
 export async function scanLazer(options: LazerScanOptions): Promise<LazerScanResult> {
   const { root, cacheDir, signal } = options;

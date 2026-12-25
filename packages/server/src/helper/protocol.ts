@@ -1,12 +1,5 @@
-/**
- * The protocol between the application and its .NET helper (`helpers/ord-helper`), and the
- * format of the lazer index the helper writes. The helper implements the same names and shapes
- * (`Protocol/Messages.cs`, `Lazer/LazerIndexWriter.cs`).
- *
- * Transport: newline-delimited JSON over the helper's standard input and output, one message
- * per line (UTF-8), shaped like a subset of JSON-RPC 2.0 without the `jsonrpc` member. Requests
- * are handled one at a time in the order they arrive. Standard error carries diagnostics only.
- */
+// The protocol between the application and its .NET helper, and the lazer index it writes. The
+// helper mirrors these names and shapes in `Protocol/Messages.cs` and `Lazer/LazerIndexWriter.cs`.
 
 import type {
   AppliedMod,
@@ -127,7 +120,6 @@ export interface HelperMethods {
       results: PpItemResult<{ starRating: number; pp: number }>[];
     };
   };
-  /** The star rating, SS pp, strain graph and build-up of one difficulty under some mods. */
   'pp.difficulty': { params: PpBeatmap; result: DifficultyPerformance };
   /**
    * pp over time of one play given as snapshots (in time order, equal times allowed), against the
@@ -138,10 +130,9 @@ export interface HelperMethods {
 }
 
 /**
- * A `.osu` file and the mods to compute it under. `path` is absolute; the helper only reads it
- * (it may lie in an osu! folder, outside the cache folder). `mods` are lazer's `APIMod`s as JSON
- * (`{ acronym, settings? }`, settings under lazer's names such as `speed_change`); a stable
- * replay's include `CL` (Classic).
+ * `path` is absolute and only read (it may lie outside the cache folder). `mods` are lazer's
+ * `APIMod`s as JSON (`{ acronym, settings? }`, settings under lazer's names such as
+ * `speed_change`); a stable replay's include `CL` (Classic).
  */
 export interface PpBeatmap {
   path: string;
@@ -149,10 +140,9 @@ export interface PpBeatmap {
 }
 
 /**
- * A finished play for `pp.scores`, as its replay file gives it: for a stable replay the header's
- * counts mapped as `ScoreStatistics` describes (tick and tail fields 0) and its total score as
- * `legacyTotalScore`; for a lazer replay the statistics stored in the file. The helper builds
- * osu!lazer's `ScoreInfo` from these (accuracy computed from the statistics, as lazer does).
+ * A finished play as its replay file gives it: for a stable replay the header's counts mapped as
+ * `ScoreStatistics` describes (tick and tail fields 0) and its total in `legacyTotalScore`; for a
+ * lazer replay the statistics stored in the file. The accuracy comes from these, as in lazer.
  */
 export interface PpScore extends PpBeatmap {
   statistics: ScoreStatistics;
@@ -175,7 +165,10 @@ export type PpItemResult<T> = ({ ok: true } & T) | { ok: false; error: HelperErr
 
 export type HelperMethod = keyof HelperMethods;
 
-/** application → helper */
+/**
+ * Newline-delimited UTF-8 JSON on the helper's standard input and output, JSON-RPC 2.0 without
+ * `jsonrpc`; standard error carries diagnostics only.
+ */
 export interface HelperRequest<M extends HelperMethod = HelperMethod> {
   id: number;
   method: M;
@@ -197,7 +190,6 @@ export interface HelperErrorBody {
   data?: unknown;
 }
 
-/** helper → application */
 export type HelperResponse =
   { id: number; result: unknown } | { id: number; error: HelperErrorBody };
 
@@ -251,7 +243,6 @@ export function parseHelperMessage(line: string): HelperMessage | null {
   return { method: 'progress', params: { requestId, done, total, phase } };
 }
 
-/** A beatmap of a lazer beatmap set in the index. */
 export interface LazerBeatmap {
   /** `Beatmap.ID`, a lower-case GUID. */
   id: string;
@@ -285,15 +276,12 @@ export interface LazerBeatmap {
   hidden: boolean;
 }
 
-/** A file of a set, skin or score: [name in the set, SHA-256 of the content]. */
 export type LazerFile = [name: string, sha256: string];
 
 /**
- * @internal The format's reference (the helper's tests and fakes write it); the application
- * reads the file field by field, as untrusted input (`installs/lazer/lazer-index.ts`).
- *
- * One line of the lazer index (`lazer-index.ndjson`): a header first, then the beatmap sets,
- * skins and scores in that order. Every entry is written, deleted and protected ones included.
+ * @internal One line of `lazer-index.ndjson`: a header, then the sets, skins and scores in that
+ * order, deleted and protected ones included. The helper's tests write it; the application reads
+ * it field by field as untrusted input (`installs/lazer/lazer-index.ts`).
  */
 export type LazerIndexLine =
   | { type: 'header'; format: 1; helperVersion: string; schema: LazerSchemaSummary }

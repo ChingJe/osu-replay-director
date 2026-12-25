@@ -1,13 +1,11 @@
 import { foldName } from '@ord/core';
 
-/** Reported when loading a folder whose name differs from an already loaded one only in case. */
 export const DUPLICATE_ID_MESSAGE = 'Another folder has the same name in a different case.';
 
 /**
- * A map from library ids to values in which ids are compared like file names
- * on Windows: `Song` and `song` (or a decomposed and a composed
- * spelling of the same text) are one id. Each entry remembers the spelling it
- * was stored under, which is also the name of its folder on disk.
+ * Library ids compared like file names on Windows: `Song` and `song` (or a decomposed and a
+ * composed spelling of one text) are one id. Each entry keeps the spelling it was stored under,
+ * which is also the name of its folder on disk.
  */
 export class IdMap<V> {
   private readonly entries = new Map<string, { id: string; value: V }>();
@@ -30,7 +28,6 @@ export class IdMap<V> {
     this.entries.set(foldName(id), { id, value });
   }
 
-  /** Removes the entry for `id` (in any case); false when there was none. */
   delete(id: string): boolean {
     return this.entries.delete(foldName(id));
   }

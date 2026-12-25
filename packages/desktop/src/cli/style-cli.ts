@@ -1,10 +1,5 @@
-/**
- * The commands on a folder of styles (see `cli.ts`): `--style-check` and `--style-new`. They read
- * the folder they are given and write only the folder `--style-new` makes and the file
- * `--style-pack` makes, never in an osu! folder; of the application they read only where osu!
- * is, so they run beside a running application. Their results go
- * to standard output (as JSON with `--json`), the reasons they could not run to standard error.
- */
+// The commands write only the folder or file they make, never in an osu! folder, and read nothing
+// of the application but where osu! is, so they run beside a running application.
 
 import path from 'node:path';
 import { newFolder, styleWarnings } from '@ord/core/style-commands';
@@ -30,7 +25,6 @@ export type OsuRule = Pick<OsuFolders, 'refuse'>;
 
 type Of<K extends StyleCommand['kind']> = Extract<StyleCommand, { kind: K }>;
 
-/** A problem or a warning as data: where it is, and the line it is printed as. */
 function problemJson(problem: FolderProblem): FolderProblem & { text: string } {
   return {
     file: problem.file,
@@ -40,12 +34,10 @@ function problemJson(problem: FolderProblem): FolderProblem & { text: string } {
   };
 }
 
-/** Prints each warning as a line of its own; a warning never changes the exit code. */
 function printWarnings(warnings: readonly FolderProblem[], io: StyleIo): void {
   for (const warning of warnings) io.stdout(`Warning: ${folderProblemText(warning)}`);
 }
 
-/** The report of a check as data: what `--json` prints. */
 function checkJson(target: string, check: StyleCheck): unknown {
   return {
     type: 'check',
@@ -86,7 +78,6 @@ export function targetProblem(error: unknown): string | null {
   return error instanceof OrdError && PATH_PROBLEMS.includes(error.code) ? error.message : null;
 }
 
-/** The file a warning of the style at `key` (as `previewInputs` names it) is put on. */
 function warnedFile(target: string, check: StyleCheck, key: string): string {
   switch (check.kind) {
     case 'style folder':
@@ -117,7 +108,6 @@ function stylesWarnings(target: string, check: StyleCheck): FolderProblem[] {
     );
 }
 
-/** `--style-check`: 0 when sound, 1 with problems, 2 when the target cannot be read. */
 export async function runStyleCheck(command: Of<'style-check'>, io: StyleIo): Promise<number> {
   let check: StyleCheck;
   try {
@@ -134,7 +124,6 @@ export async function runStyleCheck(command: Of<'style-check'>, io: StyleIo): Pr
     : CLI_EXIT_CODES.failed;
 }
 
-/** `--style-pack`: 0 when the file is written, 1 when the folder has problems (nothing is written), 2 for a folder or file that cannot be used. */
 export async function runStylePack(
   command: Of<'style-pack'>,
   made: { appVersion: string; osuFolders: OsuRule },
@@ -184,7 +173,6 @@ export async function runStylePack(
   return result.file === null ? CLI_EXIT_CODES.failed : CLI_EXIT_CODES.ok;
 }
 
-/** `--style-new`: writes the folder; 0 when done, 2 when it could not be (named wrongly, or not free). */
 export async function runStyleNew(
   command: Of<'style-new'>,
   osuFolders: OsuRule,

@@ -1,23 +1,5 @@
-/**
- * The export queue, in the main process: the jobs the user queued, one rendered at a time by the
- * render window. Behind the `export.*` and `exportWorker.*` channels (see `ExportChannels`).
- *
- * - **Kept across restarts**: the items are saved (atomically) to `file` after every change but
- *   progress; a failed save is logged. On open, an item that was `running` or `cancelling` becomes
- *   `failed` ("Interrupted when the application closed.") and its partial files are deleted; if
- *   any item is still `queued`, the queue opens paused: nothing starts by itself after a crash.
- * - **Order**: finished items first (by finish time), the running one, then the queued ones in
- *   the user's order. `next` hands out the first queued item when nothing runs and the queue is
- *   not paused.
- * - **Files**: the name is settled when the job starts (`formatFileName` with the job's values,
- *   then `OutputFile.create` in the job's folder or `defaultFolder`); the ffmpeg path's audio goes
- *   to `tempFolder`, the job's `QueuedYoutube` beside `file` (`YoutubeStore`). An ended job's files
- *   are deleted, but no complete video (`hasUnnamedVideo`).
- * - **Cancelling** a running job marks it `cancelling`; the render window learns it from its next
- *   `progress` call and ends with `fail`; ffmpeg is killed at once.
- * - **Errors** from the worker's writes fail the job with a message for the user (no paths) and
- *   reject the worker's call with that error.
- */
+// The export queue, in the main process: the jobs the user queued, one rendered at a time by the
+// render window, kept across restarts.
 
 import { randomUUID } from 'node:crypto';
 import { mkdir, stat } from 'node:fs/promises';
@@ -61,7 +43,6 @@ import { settle, toQueueItem, writeQueue } from './queue-store.ts';
 import type { QueueEntry, StoredItem } from './queue-store.ts';
 import { YoutubeStore } from './youtube-store.ts';
 
-/** Why a job that was rendering when the application closed failed. */
 export const INTERRUPTED_MESSAGE = 'Interrupted when the application closed.';
 
 /** Whether the job `item` is rendering (or being cancelled while it does). */
@@ -77,7 +58,6 @@ function isRunning(entry: QueueEntry): boolean {
   return isRunningItem(entry.item);
 }
 
-/** The message of a failure for the user: an `OrdError`'s own, else a general one. */
 function userMessage(error: unknown, fallback: string): string {
   return error instanceof OrdError ? error.message : fallback;
 }
@@ -89,15 +69,9 @@ export interface ExportQueueOptions extends OutputFolderRules {
   defaultFolder: string;
   /** For the audio of ffmpeg exports (absolute; `<cacheDir>/export-temp`). */
   tempFolder: string;
-  /**
-   * The item's title and the values of its file name tokens, from the library (the replay's
-   * header, the beatmap's metadata, the pp when known). Rejects with NOT_FOUND when the job's
-   * replay, beatmap or skin is not in the library.
-   */
+  /** Rejects with NOT_FOUND when the job's replay, beatmap or skin is not in the library. */
   describe(job: ExportJob): Promise<{ title: string; fileNameValues: FileNameValues }>;
-  /** The current ffmpeg (for jobs that use it). */
   ffmpeg(): Promise<FfmpegInfo>;
-  /** Called after every change of the queue (`export.changed`). */
   onChange(state: ExportQueueState): void;
   /** Progress of the running job; already limited to 4 a second by the render window. */
   onProgress(id: string, progress: ExportProgress): void;
@@ -107,7 +81,6 @@ export interface ExportQueueOptions extends OutputFolderRules {
    */
   wake(): void;
   libraryMoving?(): boolean;
-  /** Logs a problem that does not fail the job. */
   warn?(message: string, error: unknown): void;
   /** Writes one line about a step of a job to the application's log (never one per frame). */
   note?(message: string): void;
@@ -125,9 +98,7 @@ export class ExportQueue {
   /** Every item; the queued ones in the user's order. */
   private entries: QueueEntry[];
   private paused: boolean;
-  /** The job being rendered, with its files. */
   private active: ActiveJob | null = null;
-  /** Changes run one after another (each may wait for the disk). */
   private lock: Promise<unknown> = Promise.resolve();
   private closed = false;
   private readonly youtube: YoutubeStore;
@@ -160,7 +131,10 @@ export class ExportQueue {
     this.youtube = new YoutubeStore(options.file);
   }
 
-  /** Reads the saved queue (a missing or damaged file is an empty queue) and applies the rules above. */
+  /**
+   * A job that was running fails, and a queue with a queued job opens paused: nothing starts by
+   * itself after a crash.
+   */
   static async open(options: ExportQueueOptions): Promise<ExportQueue> {
     await mkdir(path.dirname(options.file), { recursive: true });
     const stored = await openQueueFile(options.file, (...args) => options.warn?.(...args));
@@ -441,7 +415,6 @@ export class ExportQueue {
     return this.write(id, (active) => active.writeFile(position, data));
   }
 
-  /** Empties the built-in encoder's file so that its next attempt writes from the start. */
   restartFile(id: string): Promise<void> {
     return this.write(id, (active) => active.restartFile());
   }
@@ -483,7 +456,6 @@ export class ExportQueue {
     return this.write(id, (active) => active.writeFrames(data, sentAt));
   }
 
-  /** Measuring mode: keeps what the render window recorded, for the profile written at `finish`. */
   setRenderProfile(id: string, render: ProfileSide): void {
     // Only the measuring mode asks the render window for it (`ExportWork.profile`).
     if (!this.options.profile) throw new OrdError('BAD_REQUEST', 'The measuring mode is off.');
@@ -557,7 +529,6 @@ export class ExportQueue {
     return total;
   }
 
-  /** Deletes the leftover temporary files and `.part` files of jobs no longer running. */
   clearTemp(): Promise<void> {
     return this.change(async () => {
       for (const file of await this.leftovers()) await removeQuietly(file);
@@ -585,8 +556,6 @@ export class ExportQueue {
       }
     });
   }
-
-  // -------------------------------------------------------------------------
 
   /** Runs `work` after the changes before it; the queue's state is changed only inside. */
   private change<T>(work: () => Promise<T>): Promise<T> {
@@ -617,10 +586,9 @@ export class ExportQueue {
   }
 
   /**
-   * A write of the worker: a failure fails the job (unless it is being cancelled). Writes of
-   * frames overlap and must reach ffmpeg in the order of the calls, so nothing here (nor in
-   * `ActiveJob.writeFrames` and `FfmpegEncoder.write` below it) may `await` before the first
-   * `stdin.write`.
+   * A failure fails the job (unless it is being cancelled). Writes of frames overlap and must reach
+   * ffmpeg in the order of the calls, so nothing here (nor in `ActiveJob.writeFrames` and
+   * `FfmpegEncoder.write` below it) may `await` before the first `stdin.write`.
    */
   private async write(id: string, work: (active: ActiveJob) => Promise<void>): Promise<void> {
     const active = this.activeFor(id);
@@ -702,9 +670,8 @@ export class ExportQueue {
   }
 
   /**
-   * Ends running `entry`: deletes its partial files (not a complete video that only lacks its
-   * name, `unnamedBytes` long); `cancelled` when it was being cancelled, else `failed` with
-   * `message`.
+   * Deletes its partial files, but not a complete video that only lacks its name (`unnamedBytes`
+   * long); `cancelled` when it was being cancelled, else `failed` with `message`.
    */
   private async end(
     entry: QueueEntry,
@@ -738,7 +705,6 @@ export class ExportQueue {
     return new Set([this.active.output.partPath, this.active.audioFile]);
   }
 
-  /** Writes one line about job `id` to the log. */
   private log(id: string, message: string): void {
     this.options.note?.(jobLine(id, message));
   }
@@ -781,7 +747,6 @@ export class ExportQueue {
     );
   }
 
-  /** Saves and tells the page. */
   private async changed(): Promise<void> {
     await this.keep();
     this.tell();

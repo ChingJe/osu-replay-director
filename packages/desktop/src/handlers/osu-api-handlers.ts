@@ -1,15 +1,11 @@
-/**
- * The `osuApi.*` channels: the API service answers most of them as they are, the picture store
- * the profile pictures, the API cache the players looked up before; a pasted link is parsed and checked against the library, and a
- * downloaded replay is imported into it.
- */
+// The `osuApi.*` channels. A pasted link is parsed and checked against the library, and a
+// downloaded replay is imported into it.
 import { parseScoreLink } from '@ord/core';
 import type { OsuApiChannels, OsuScore } from '@ord/core';
 import { OrdError } from '@ord/server';
 import type { IpcHandlers } from '../ipc/dispatcher.ts';
 import type { HandlerContext } from './handlers.ts';
 
-/** The name a downloaded replay is listed under, as if it had been a file. */
 export function downloadedReplayName(score: OsuScore): string {
   return `score-${score.scoreId}.osr`;
 }

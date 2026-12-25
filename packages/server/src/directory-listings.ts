@@ -1,7 +1,6 @@
 import { readdir } from 'node:fs/promises';
 import { foldName } from '@ord/core';
 
-/** One directory's entries, prepared for exact and case-insensitive lookups. */
 interface Listing {
   names: ReadonlySet<string>;
   /** Folded name -> the first entry (in sort order) with that folded name. */
@@ -9,10 +8,9 @@ interface Listing {
 }
 
 /**
- * How many listings are kept. A beatmap folder's listing takes about 3 KB and a skin's about
- * 70 KB (185 KB for one of 2,000 files), so 256 are under 1 MB for beatmaps and 45 MB only if
- * every one is a huge skin; a listing that is missing is read again in 0.1-4 ms. There is no
- * trade-off worth a setting.
+ * How many listings are kept. A beatmap folder's takes about 3 KB, a skin's about 70 KB (185 KB for
+ * 2,000 files): 256 are under 1 MB for beatmaps, 45 MB only if all are huge skins, and a missing
+ * one is read again in 0.1-4 ms.
  */
 const DEFAULT_MAX_DIRECTORIES = 256;
 
@@ -38,15 +36,9 @@ function lookUp(listing: Listing, name: string): string | null {
 }
 
 /**
- * Finds entries in directories by name, case-insensitively, keeping recent
- * directory listings in memory: a skin folder can hold thousands of files and
- * every file request looks names up level by level.
- *
- * A cached listing can go stale when the folder changes. A name that is not
- * in the cached listing triggers one fresh read, so files added later are
- * still found; callers that replace or rename entries (imports) call
- * {@link clear} afterwards. At most `maxDirectories` listings are kept; the
- * least recently used one is dropped first.
+ * Finds entries by name, case-insensitively, keeping the latest listings: a skin can hold thousands
+ * of files. A name missing from a kept listing reads it again, so added files are found; callers
+ * that replace or rename entries (imports) call {@link clear}.
  */
 export class DirectoryListings {
   private readonly cache = new Map<string, Listing>();

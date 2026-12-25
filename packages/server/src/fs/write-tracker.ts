@@ -5,7 +5,6 @@
 export class WriteTracker {
   readonly #pending = new Set<Promise<unknown>>();
 
-  /** Runs `write` and counts it as in flight until it settles. */
   track<T>(write: () => Promise<T>): Promise<T> {
     const running = write();
     const settled = running.then(

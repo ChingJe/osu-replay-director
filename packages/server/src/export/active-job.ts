@@ -1,8 +1,5 @@
-/**
- * The files of the export being rendered: the video (`OutputFile`), and for an ffmpeg export the
- * raw audio in the temporary folder and the ffmpeg process that reads it with the frames. The
- * queue owns one at a time; the worker's writes come through it.
- */
+// The files of the export being rendered: the video, and for an ffmpeg export the raw audio and the
+// ffmpeg process that reads it with the frames. The queue owns one at a time.
 
 import { mkdir, open, rm } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
@@ -18,7 +15,6 @@ import { MainProfile } from './profile.ts';
 /** Raw audio of an ffmpeg export: 32-bit float, stereo, 48 kHz. */
 const AUDIO_EXTENSION = '.f32';
 
-/** The temporary audio file of job `id` in `tempFolder`. */
 export function audioFileOf(tempFolder: string, id: string): string {
   return path.join(tempFolder, id + AUDIO_EXTENSION);
 }
@@ -51,7 +47,6 @@ export class ActiveJob {
   private readonly warn: (message: string, error: unknown) => void;
   /** Only in the measuring mode. */
   private readonly profile: MainProfile | null;
-  /** What the render window reported of its side (measuring mode). */
   renderProfile: ProfileSide | null = null;
 
   constructor(
@@ -81,7 +76,6 @@ export class ActiveJob {
     await this.output.writeAt(position, data);
   }
 
-  /** Empties the video written so far (the built-in encoder starts its file again). */
   async restartFile(): Promise<void> {
     if (this.usesFfmpeg) {
       throw new OrdError('BAD_REQUEST', 'This export is encoded by ffmpeg.');
@@ -100,10 +94,7 @@ export class ActiveJob {
     await writeFully(this.audio, position, data);
   }
 
-  /**
-   * Starts ffmpeg on `executable` with the audio written so far and frames in `format`;
-   * `threads` is the encoder's thread count (0: ffmpeg's own choice).
-   */
+  /** `threads` 0: ffmpeg's own choice. */
   async startFfmpeg(executable: string, format: RawFrameFormat, threads = 0): Promise<void> {
     const { video } = this.job;
     if (video.encoder.kind !== 'ffmpeg' || this.encoder) {

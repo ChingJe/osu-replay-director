@@ -1,11 +1,5 @@
-/**
- * The export queue's file: its items with what the queue needs to clean up after them (the
- * folder the video went to, the `.part` and audio files a job may have left), and whether it is
- * paused. Written atomically after every change; read back leniently: a missing or damaged file
- * is an empty queue, and an entry that is not a valid item (a job `parseExportJob` rejects, an
- * unknown state) is given apart from the items, as it is. The files an entry names are deleted later, so a `.part` file that
- * is not one is read as none; the audio file is checked by the queue, which knows its folder.
- */
+// The export queue's file: written atomically after every change, read back leniently (a missing or
+// damaged file is an empty queue; an entry that is not a valid item is given apart, as it is).
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -44,7 +38,6 @@ const STATES: readonly ExportState[] = [
   'failed',
   'cancelled',
 ];
-/** The states of a job that has not finished (its video is still to be made, or being made). */
 const UNFINISHED_STATES: readonly ExportState[] = ['queued', 'running', 'cancelling'];
 const PHASES: readonly string[] = ['preparing', 'audio', 'video', 'finishing'];
 /** The end of every `.part` file the queue writes (see `OutputFile`). */
@@ -81,7 +74,6 @@ export function settle(item: StoredItem, state: ExportFinishedItem['state']): vo
   delete item.job;
 }
 
-/** One item of the queue with its files. */
 export interface QueueEntry {
   item: StoredItem;
   /** The folder the video is written to (absolute); null until the job starts. */
@@ -90,7 +82,6 @@ export interface QueueEntry {
   partFile: string | null;
   /** The ffmpeg path's raw audio (absolute); null when there is none. */
   audioFile: string | null;
-  /** What the finished item tells of its thumbnail and text (`QueuedYoutube`). */
   youtubeWarning?: string;
 }
 
@@ -129,7 +120,6 @@ function readProgress(value: unknown): ExportProgress | null {
   };
 }
 
-/** Whether the item `value` is a job of an earlier format version. */
 function isOldJob(value: unknown): value is Record<string, unknown> {
   if (!isRecord(value) || !isRecord(value.job)) return false;
   const { version } = value.job;
@@ -200,7 +190,6 @@ function readPeakLimited(value: unknown): PeakLimitedLoudness | null {
     : null;
 }
 
-/** The warnings of a stored item: those that are text, at most `MAX_EXPORT_WARNINGS`. */
 function readWarnings(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   return value.filter(isString).slice(0, MAX_EXPORT_WARNINGS);

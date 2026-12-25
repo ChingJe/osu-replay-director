@@ -1,18 +1,5 @@
-/**
- * Parser of osu! stable's beatmap database, `osu!.db`.
- *
- * The layout follows the "Legacy database file structure" page of the ppy/osu
- * GitHub wiki (https://github.com/ppy/osu/wiki/Legacy-database-file-structure).
- * Everything is little-endian. A string is a 0x00 byte (null) or a 0x0b byte,
- * a ULEB128 length and that many UTF-8 bytes.
- *
- * The parser is a pure function of the file's bytes and is strict: every
- * length is checked against the bytes that are left, counts are bounded, and
- * the file must end exactly after the last field. A file it cannot read
- * completely is rejected as a whole (`OsuDbFormatError`), so a caller never
- * works from a half-understood index and can fall back to scanning the Songs
- * folder instead.
- */
+// Parser of osu! stable's beatmap database, `osu!.db`: a pure function of the bytes, strict so that
+// a file it cannot read whole is refused (`OsuDbFormatError`) and the Songs folder is scanned.
 
 import { mainBpm } from '@ord/core';
 import type { BeatLengthPoint } from '@ord/core';
@@ -58,11 +45,9 @@ export function shortestFloat32(value: number): number {
   return value;
 }
 
-/** What an `osu!.db` entry says about one osu!standard difficulty. */
 export interface OsuDbBeatmap {
   /** The beatmap set's folder, relative to the Songs folder (as stable wrote it). */
   folder: string;
-  /** The `.osu` file's name inside the folder. */
   osuFile: string;
   /** MD5 of the `.osu` file, lower-case hex. */
   md5: string;
@@ -101,7 +86,6 @@ export interface OsuDb {
   invalidMd5Count: number;
 }
 
-/** The file is not an `osu!.db` this parser can read completely. */
 export class OsuDbFormatError extends Error {
   /** The version in the header; null when the file is too short to have one. */
   readonly version: number | null;
@@ -212,10 +196,9 @@ class Reader {
 }
 
 /**
- * Skips one mode's star ratings: an int32 count and that many (mods, rating)
- * pairs. The rating is a double up to version 20250106 and a float after;
- * the type byte of each pair says which, so a file is read correctly even
- * when its version and its pairs disagree.
+ * Skips one mode's star ratings: an int32 count and that many (mods, rating) pairs. The rating is a
+ * double up to version 20250106 and a float after; each pair's type byte says which, so a file is
+ * read correctly even when its version and its pairs disagree.
  */
 function skipStarRatings(reader: Reader): void {
   // The smallest pair is 10 bytes (int + float with their type bytes).
@@ -319,13 +302,12 @@ function readEntry(reader: Reader, version: number): OsuDbBeatmap | 'other' | 'i
 }
 
 /**
- * Reads an `osu!.db` file. Only osu!standard entries are returned; player
- * names and every field the library does not use are skipped, not kept.
- *
- * Throws `OsuDbFormatError` when the bytes are not a database of a known
- * layout read to their very end. A version newer than
- * {@link LATEST_KNOWN_OSU_DB_VERSION} is read with the latest layout; the
- * caller decides whether to accept it.
+ * Reads an `osu!.db` laid out as the ppy/osu wiki's "Legacy database file structure" page gives
+ * it (https://github.com/ppy/osu/wiki/Legacy-database-file-structure): little-endian; a string is
+ * a 0x00 byte, or a 0x0b byte, a ULEB128 length and that many UTF-8 bytes. Only osu!standard
+ * entries are returned; fields the library does not use (player names too) are skipped. Throws
+ * `OsuDbFormatError` unless the bytes are read to their very end; a version newer than
+ * {@link LATEST_KNOWN_OSU_DB_VERSION} is read with the latest layout, for the caller to accept.
  */
 export function parseOsuDb(bytes: Uint8Array): OsuDb {
   const reader = new Reader(bytes);

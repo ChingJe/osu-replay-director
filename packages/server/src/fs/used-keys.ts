@@ -6,7 +6,6 @@ import { asideOriginal } from './aside.ts';
 import { filesystemFailure } from './failures.ts';
 import { scanHashesIfThere } from './hash-scan.ts';
 
-/** The keys that the file `name` holds. */
 export interface NamedKeys {
   readonly name: string;
   readonly keys: ReadonlySet<string>;

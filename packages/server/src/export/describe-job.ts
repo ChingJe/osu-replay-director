@@ -1,8 +1,5 @@
-/**
- * What the export queue shows of a job and the values of its file name tokens, read from the
- * library: the beatmap's metadata, and for a replay its header (player, mods, accuracy, pp,
- * date). Shared by the desktop application and the command line.
- */
+// What the export queue shows of a job and the values of its file name tokens, read from the
+// library. Shared by the desktop application and the command line.
 
 import {
   jobDifficulty,
@@ -21,7 +18,6 @@ import type { LibraryService } from '../library/library.ts';
 
 const notInLibrary = (missing: string): string => `The ${missing} is not in the library.`;
 
-/** NOT_FOUND for a job whose beatmap, replay or skin is not in the library, naming which. */
 export class NotInLibraryError extends OrdError {
   readonly missing: 'beatmap' | 'replay' | 'skin';
 
@@ -47,9 +43,8 @@ function loadedSkins(job: ExportJob, play: PlayNumber): string[] {
 }
 
 /**
- * The title and file name values of `job`, those of its first play. Rejects with a
- * {@link NotInLibraryError} when its beatmap, a replay or a skin is not in the library. `now` dates
- * Auto's videos.
+ * The values are those of the first play. Rejects with a {@link NotInLibraryError} when the beatmap,
+ * a replay or a skin is not in the library. `now` dates Auto's videos.
  */
 export async function describeExportJob(
   library: LibraryService,

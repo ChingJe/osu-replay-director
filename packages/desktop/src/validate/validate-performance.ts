@@ -5,7 +5,6 @@ import { hasExactKeys, isCount, isLibraryId, isMod } from './request-shapes.ts';
 
 /** Most mods accepted in a pp request; real plays have far fewer. */
 const MAX_MODS = 32;
-/** Most judgement snapshots accepted in one `pp.play` request. */
 const MAX_SNAPSHOTS = 100_000;
 /** The fields of `ScoreStatistics`. */
 const STATISTICS_KEYS = [
@@ -22,10 +21,6 @@ const STATISTICS_KEYS = [
 
 const SNAPSHOT_KEYS = ['time', 'objects', 'maxCombo', 'statistics'];
 
-/**
- * A `ScoreSnapshot` with non-negative integer counts and a finite time, and optionally a
- * non-negative integer `legacyTotalScore`.
- */
 function isSnapshot(value: unknown): boolean {
   const withScore = isPlainObject(value) && Object.hasOwn(value, 'legacyTotalScore');
   if (withScore && !isCount(value.legacyTotalScore)) return false;
@@ -40,7 +35,6 @@ function isSnapshot(value: unknown): boolean {
   );
 }
 
-/** The fields of a `pp.difficulty` request: `beatmap` (set id and MD5) and `mods`. */
 function hasBeatmapAndMods(value: Record<string, unknown>): boolean {
   const { beatmap, mods } = value;
   return (
@@ -57,7 +51,6 @@ function isDifficultyPerformanceRequest(value: unknown): boolean {
   return hasExactKeys(value, ['beatmap', 'mods']) && hasBeatmapAndMods(value);
 }
 
-/** As `pp.difficulty`, plus up to `MAX_SNAPSHOTS` snapshots in non-decreasing time order. */
 function isPlayPerformanceRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['beatmap', 'mods', 'snapshots']) || !hasBeatmapAndMods(value)) {
     return false;

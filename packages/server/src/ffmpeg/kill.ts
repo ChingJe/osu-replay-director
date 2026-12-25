@@ -1,16 +1,10 @@
-/**
- * Ending an ffmpeg process for good. On Windows the program found may be a shim (scoop,
- * chocolatey) that started the real ffmpeg as its child, so the whole tree is ended with
- * `taskkill /t /f`; when taskkill cannot start or fails, the process itself is killed. Elsewhere
- * the process gets SIGKILL: ffmpeg can ignore a single SIGTERM while a hardware encoder hangs in
- * its initialisation.
- */
+// On Windows the program found may be a shim (scoop, chocolatey) whose child is the real ffmpeg, so
+// the whole tree is ended; elsewhere SIGKILL, as ffmpeg can ignore SIGTERM while an encoder hangs.
 
 import { spawn } from 'node:child_process';
 import type { ChildProcess } from 'node:child_process';
 import { windowsSystemProgram } from '../fs/windows-system.ts';
 
-/** Ends `child` (and on Windows its child processes); does nothing once it has ended. */
 export function killProcessTree(child: ChildProcess): void {
   if (child.exitCode !== null || child.signalCode !== null) return;
   if (process.platform === 'win32' && child.pid !== undefined) {

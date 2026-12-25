@@ -1,9 +1,5 @@
-/**
- * Serves `ord://` requests from disk. The URL-to-file mapping and all of its
- * safety checks live in `@ord/server` (`resolveOrdUrl`); this module turns the
- * result into a fetch `Response`, with byte-range support so that media
- * elements can seek.
- */
+// Serves `ord://` requests from disk, with byte ranges so that media elements can seek. The safety
+// checks of the URL-to-file mapping are in `resolveOrdUrl` of `@ord/server`.
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { Readable } from 'node:stream';
@@ -38,9 +34,7 @@ export interface OrdRequestOptions {
   roots: OrdRoots;
   /** Long-lived cache of directory listings; cleared by the owner when the library changes. */
   listings?: DirectoryListings;
-  /** Called for rejected requests (403), for logging. */
   onRejected?: (url: string, reason: string) => void;
-  /** Called with the host (`asset`, `media-index`…) and the bytes of each answer that carries a file (the tests count what is read). */
   onServed?: (host: string, bytes: number) => void;
 }
 

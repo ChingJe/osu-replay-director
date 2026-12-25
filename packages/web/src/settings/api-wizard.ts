@@ -14,7 +14,7 @@ import { confirmDialog } from '../ui/confirm-dialog.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { apiKeyGuide } from './api-key-guide.ts';
-import { actionButton, note, statusBadge } from './settings-context.ts';
+import { actionButton, note, pending, statusBadge } from './settings-context.ts';
 import type { SettingsContext, WizardState } from './settings-context.ts';
 
 /** The page of the website where OAuth applications are made. */
@@ -61,7 +61,7 @@ export function apiControl(ctx: SettingsContext): HTMLElement {
   ctx.wizard.endKeySteps?.();
   ctx.wizard.endKeySteps = null;
   const status = ctx.data.api;
-  if (status === null) return el('span', { class: 'spinner' });
+  if (status === null) return pending(ctx, 'api');
   if (status.state === 'keychainUnavailable') {
     return note('warning', [
       icon('triangle-alert'),

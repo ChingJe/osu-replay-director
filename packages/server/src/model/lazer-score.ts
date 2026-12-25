@@ -1,8 +1,7 @@
 /**
- * The grade and accuracy of a play from the score data an osu!lazer replay file carries
- * (`LazerScoreInfo`), as osu!lazer computes them: the accuracy follows
- * `ScoreProcessor.ComputeAccuracy` with the base scores of `ScoreProcessor.GetBaseScoreForResult`
- * and the results `HitResultExtensions.AffectsAccuracy` counts (ppy/osu, MIT licence,
+ * The grade and accuracy of a play from an osu!lazer replay's score data, as lazer computes them
+ * (`ScoreProcessor.ComputeAccuracy` and `GetBaseScoreForResult`,
+ * `HitResultExtensions.AffectsAccuracy`; ppy/osu, MIT licence,
  * Copyright (c) ppy Pty Ltd <contact@ppy.sh>).
  */
 

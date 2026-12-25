@@ -1,15 +1,11 @@
-/**
- * Files the main process writes where the user chose in its save dialog (layout presets,
- * thumbnails): the name it offers, made safe for a file name on every system, and the
- * extension the file gets when the user typed a name without it.
- */
+// Files the main process writes where the user chose in its save dialog: the name it offers, safe
+// on every system, and the extension a name typed without it gets.
 import { lstat } from 'node:fs/promises';
 import path from 'node:path';
 import { isReservedDeviceName, removeForbiddenCharacters, trimEndOf } from '@ord/core';
 import { OrdError } from '@ord/server';
 import type { OsuFolders } from '@ord/server';
 
-/** The parts of Electron's save dialog the handlers use. */
 export interface SaveDialogOptions {
   title: string;
   defaultPath: string;
@@ -18,11 +14,6 @@ export interface SaveDialogOptions {
   properties: Array<'showOverwriteConfirmation'>;
 }
 
-/**
- * The file name `name` is offered under with `extension` (`.png`): without the characters no
- * name may hold and trailing dots and spaces, `fallback` when nothing is left, and with a `_`
- * after a name Windows reserves for a device (`CON`).
- */
 export function offeredFileName(name: string, extension: string, fallback: string): string {
   return safeBaseName(name, fallback) + extension;
 }

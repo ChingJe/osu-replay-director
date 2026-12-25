@@ -1,9 +1,5 @@
-/**
- * Whether two folders overlap (one is the other or lies inside it), compared
- * by their real paths and with the file system's own case rules. The cache
- * must never be inside an osu! folder (it is written and cleaned), nor an
- * osu! folder inside the cache.
- */
+// Whether two folders overlap, by their real paths and the file system's own case rules: the cache
+// is written and cleaned, so it must never be inside an osu! folder, nor an osu! folder inside it.
 
 import type { Stats } from 'node:fs';
 import { readlink, realpath, stat } from 'node:fs/promises';
@@ -25,11 +21,9 @@ export function defaultCaseInsensitive(platform: NodeJS.Platform, folder: string
 }
 
 /**
- * Whether the file system holding `folder` (a real path) ignores case: the same path with the
- * case of its last name's letters flipped names the same file. An existing folder whose flipped
- * name does not exist means case matters. Falls back to `defaultCaseInsensitive` when `folder`
- * does not exist (yet), when its name has no letters (or letters that change length when
- * flipped), or when the probe fails otherwise.
+ * Whether the file system holding `folder` (a real path) ignores case: the same path with the case
+ * of its last name flipped names the same file. Falls back to `defaultCaseInsensitive` when
+ * `folder` does not exist, its name has no letters that flip in place, or the probe fails.
  */
 export async function caseInsensitiveAt(folder: string): Promise<boolean> {
   const name = path.basename(folder);
@@ -101,10 +95,6 @@ export async function realPathOf(target: string): Promise<string> {
   }
 }
 
-/**
- * Whether the absolute paths `a` and `b` name the same folder or one lies inside the other (see
- * {@link folderContains}).
- */
 export function foldersOverlap(
   a: string,
   b: string,

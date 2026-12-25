@@ -5,9 +5,12 @@
  */
 
 import { openShortcuts } from '../../help/manual.ts';
+import { dropFiles, dropProjectFile } from '../../ipc.ts';
 import { LIBRARY_SHORTCUTS, matchCommonShortcut, matchShortcut } from '../../keys/shortcuts.ts';
 import type { LibraryAction } from '../../keys/shortcuts.ts';
 import { listControlUsesKey } from '../../keys/control-keys.ts';
+import { describeError, describeIpcError } from '../../messages.ts';
+import { showToast } from '../../ui/toast.ts';
 
 /** Elements that handle Enter themselves; elsewhere Enter plays. */
 const ENTER_HANDLED_BY =
@@ -60,6 +63,35 @@ export function listenLibraryKeys(
 
 function dialogIsOpen(): boolean {
   return document.querySelector('dialog[open]') !== null;
+}
+
+/**
+ * Imports dropped files: the main process checks their paths and names them by tokens. Those
+ * it refuses are told; the others are imported.
+ */
+export async function importDroppedFiles(
+  files: readonly File[],
+  to: {
+    project(token: string): void;
+    files(tokens: string[]): Promise<void>;
+  },
+): Promise<void> {
+  // A project file goes to the projects (and the tab that lists them); the rest is imported.
+  const isProject = (file: File): boolean => file.name.toLowerCase().endsWith('.ordproject');
+  for (const file of files.filter(isProject)) {
+    try {
+      to.project(await dropProjectFile(file));
+    } catch (error) {
+      showToast(`${file.name}: ${describeError(error)}`, 'error');
+    }
+  }
+  const others = files.filter((file) => !isProject(file));
+  if (others.length === 0) return;
+  const dropped = await dropFiles(others);
+  for (const entry of dropped) {
+    if (!entry.ok) showToast(`${entry.name}: ${describeIpcError(entry.error)}`, 'error');
+  }
+  await to.files(dropped.flatMap((entry) => (entry.ok ? [entry.token] : [])));
 }
 
 /**

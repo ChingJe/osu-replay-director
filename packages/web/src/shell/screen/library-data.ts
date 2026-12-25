@@ -10,6 +10,8 @@ import { buildIndex } from '../../library/library-index.ts';
 import type { LibraryIndex } from '../../library/library-index.ts';
 import { queryBeatmaps, queryReplays } from '../../library/query.ts';
 import type { BeatmapResults, ReplayResults } from '../../library/query.ts';
+import { describeIpcError } from '../../messages.ts';
+import { showToast } from '../../ui/toast.ts';
 import { reconcileReplay, reconcileSelection, setIndexOf } from './library-state.ts';
 import type { ScreenState, Selection } from './library-state.ts';
 
@@ -31,6 +33,8 @@ export interface LibraryDataHost {
    * null when the user cancels the import.
    */
   chooseVideos(tokens: readonly string[]): Promise<boolean | null>;
+  /** How many times the user selected a beatmap (see `LibrarySelection.choices`). */
+  choices(): number;
   /** Selects a beatmap set that the results list. */
   selectSet(setId: string): void;
   /**
@@ -66,8 +70,14 @@ export class LibraryData {
   /** Numbers the refreshes in the order they start; only the latest one is shown. */
   private refreshesStarted = 0;
   private refreshShown = 0;
-  /** A beatmap set just imported, to select as soon as a refresh lists it. */
-  private pendingSetId: string | null = null;
+  /** The set an import brought that no shown list has had yet; null when there is none. */
+  private imported: {
+    readonly setId: string;
+    /** The host's `choices` when the import was asked for. */
+    readonly choices: number;
+    /** The number of the last refresh started before the import answered. */
+    readonly refreshes: number;
+  } | null = null;
   private readonly host: LibraryDataHost;
 
   constructor(host: LibraryDataHost) {
@@ -107,11 +117,24 @@ export class LibraryData {
       const { selection, replayId } = this.host.state();
       this.remembered.chosen = { selection, replayId };
     }
-    if (this.pendingSetId !== null && setIndexOf(this.beatmaps, this.pendingSetId) >= 0) {
-      this.host.selectSet(this.pendingSetId);
-      this.pendingSetId = null;
-    }
+    this.selectImported();
     this.host.onListed(firstShow);
+  }
+
+  /**
+   * Selects the imported set once the shown list has it, unless the user selected something since
+   * the import was asked for. The first list asked for after the answer ends the wait.
+   */
+  private selectImported(): void {
+    const { imported } = this;
+    if (imported === null) return;
+    const chosen = this.host.choices() !== imported.choices;
+    const known = this.index.sets.some((set) => set.id === imported.setId);
+    if (!chosen && !known && this.refreshShown <= imported.refreshes) return;
+    this.imported = null;
+    if (!chosen && setIndexOf(this.beatmaps, imported.setId) >= 0) {
+      this.host.selectSet(imported.setId);
+    }
   }
 
   /**
@@ -135,20 +158,24 @@ export class LibraryData {
 
   /** Imports the files `tokens` name (from the import dialog or `library.dropFiles`). */
   async importFiles(tokens: string[]): Promise<void> {
-    if (tokens.length === 0 || this.moving) return;
+    if (tokens.length === 0) return;
+    if (this.moving) {
+      showToast(describeIpcError({ code: 'LIBRARY_MOVING', message: '' }), 'info');
+      return;
+    }
+    const choices = this.host.choices();
     const videos = await this.host.chooseVideos(tokens);
     if (videos === null || this.disposed) return;
     const refreshesBefore = this.refreshesStarted;
     const results: ImportResult[] = await call('library.import', { tokens, videos });
     if (this.disposed) return;
     this.host.onImported(results);
+    const firstSet = results.find((result) => result.ok && result.type === 'beatmapset');
+    if (!firstSet?.ok || this.host.choices() !== choices) return;
+    this.imported = { setId: firstSet.id, choices, refreshes: this.refreshesStarted };
     // The main process announces the change, and the refresh that follows selects the new
     // set. When that refresh has already been shown, select it now.
-    const firstSet = results.find((result) => result.ok && result.type === 'beatmapset');
-    if (!firstSet?.ok) return;
-    if (this.refreshShown > refreshesBefore && setIndexOf(this.beatmaps, firstSet.id) >= 0)
-      this.host.selectSet(firstSet.id);
-    else this.pendingSetId = firstSet.id;
+    if (this.refreshShown > refreshesBefore) this.selectImported();
   }
 
   /**
