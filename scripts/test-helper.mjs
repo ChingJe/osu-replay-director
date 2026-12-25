@@ -5,7 +5,9 @@
 // Without a .NET SDK the tests are skipped with a message, unless ORD_REQUIRE_HELPER=1 (or
 // --require) is set; then they fail.
 //
-// Usage: node scripts/test-helper.mjs [--require] [--publish-tests <rid>]
+// Usage: node scripts/test-helper.mjs [--require] [--fixtures] [--publish-tests <rid>]
+//   --fixtures       build and save the databases the application's tests read, without
+//                    running the helper's other tests
 //   --publish-tests  instead of running the tests, publish them as a self-contained program
 //                    for <rid> into helpers/ord-helper/dist/tests-<rid> (to run them on a
 //                    machine without the .NET SDK, e.g. win-x64 from Linux)
@@ -26,12 +28,15 @@ import {
 const { values } = parseArgs({
   options: {
     require: { type: 'boolean', default: false },
+    fixtures: { type: 'boolean', default: false },
     'publish-tests': { type: 'string' },
     help: { type: 'boolean', short: 'h', default: false },
   },
 });
 if (values.help) {
-  console.log('Usage: node scripts/test-helper.mjs [--require] [--publish-tests <rid>]');
+  console.log(
+    'Usage: node scripts/test-helper.mjs [--require] [--fixtures] [--publish-tests <rid>]',
+  );
   process.exit(0);
 }
 
@@ -85,9 +90,11 @@ function dotnetRoot() {
   return folder ? { DOTNET_ROOT: path.dirname(folder) } : {};
 }
 
+// The test program's own switch: only the class that saves the databases.
+const only = values.fixtures ? ['--filter-class', 'OrdHelper.Tests.FixtureExport'] : [];
 const code = await runDotnet(
   found.dotnet,
-  ['test', '--solution', 'OrdHelper.sln', '-c', 'Release'],
+  ['test', '--solution', 'OrdHelper.sln', '-c', 'Release', ...only],
   {
     ORD_HELPER_FIXTURES: helperFixtures,
     ...dotnetRoot(),

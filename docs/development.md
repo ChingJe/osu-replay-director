@@ -59,6 +59,11 @@ The files these commands treat apart are listed in `scripts/test-sets.mjs`:
 - the slow files, which start first when Vitest has no record of an earlier run (a fresh checkout,
   CI) and are spread over the shards of `--shard`.
 
+In CI the Windows check is split: one job runs `npm run check:static` (everything but the rest of
+the unit tests) and three jobs each run a third of those tests. The job `check (windows-latest)`
+passes only when all of them did. To run a failed part again, use "Re-run failed jobs" on the
+workflow run.
+
 Suites that skip are not failures. A real-data suite skips when the files it reads are not on
 your computer (see [Tests that need real data](#tests-that-need-real-data)), and a suite that
 needs the helper skips when it is not built. Skips are normal for a contributor without a private

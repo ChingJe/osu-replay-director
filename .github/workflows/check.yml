@@ -24,13 +24,9 @@ concurrency:
 jobs:
   check:
     if: github.event.repository.private == false
-    name: check (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
+    name: check (ubuntu-latest)
+    runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -42,6 +38,64 @@ jobs:
           global-json-file: helpers/ord-helper/global.json
       - run: npm ci
       - run: npm run check
+
+  # The Windows check in parts that run at the same time: everything but the bulk of the unit
+  # tests once, and those tests in three shards. `check-windows` collects them.
+  check-windows-static:
+    if: github.event.repository.private == false
+    name: check-static (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: helpers/ord-helper/global.json
+      - run: npm ci
+      - run: npm run check:static
+
+  check-windows-tests:
+    if: github.event.repository.private == false
+    name: check-tests (windows-latest, ${{ matrix.shard }}/3)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: helpers/ord-helper/global.json
+      - run: npm ci
+      - run: node scripts/test-helper.mjs --fixtures
+      - run: node scripts/run-tests.mjs rest --shard=${{ matrix.shard }}/3
+
+  # The branch protection requires a check of this name. It runs also when a part failed or was
+  # cancelled, since a skipped required check counts as passed.
+  check-windows:
+    if: always() && github.event.repository.private == false
+    name: check (windows-latest)
+    needs: [check-windows-static, check-windows-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          STATIC: ${{ needs.check-windows-static.result }}
+          TESTS: ${{ needs.check-windows-tests.result }}
+        run: |
+          echo "static: $STATIC, tests: $TESTS"
+          test "$STATIC" = success && test "$TESTS" = success
 
   # The unit-test files this pull request adds or changes, run again up to 20 times: a test that
   # passes by luck of timing fails here, not on a later unrelated pull request. A run that would
