@@ -68,6 +68,25 @@ describe.each(LINES_ALONE)('the outline rows of %s of %s (%s)', (type, look, nam
   });
 });
 
+describe('the outline colour of a style without letters', () => {
+  const inkOf = (clip: ElementClip) => rowsOf(clip).get('textOutlineColour')?.value;
+
+  it('is that of the edges where the theme’s surface is another colour', () => {
+    const clip = clipFor('health', 'hairline', 'health.hairline-vertical');
+    const theme = withBuiltinTheme('classic');
+    expect(theme.colours.surface).not.toBe('#000000');
+    expect(inkOf({ ...clip, theme })).toBe('#000000');
+  });
+
+  it('follows a changed Theme surface where the edges are drawn in it', () => {
+    const clip = clipFor('health', 'visor', 'health.visor');
+    const { colours } = clip.theme;
+    expect(inkOf(clip)).toBe(colours.surface);
+    const theme = { ...clip.theme, colours: { ...colours, surface: '#123456' } };
+    expect(inkOf({ ...clip, theme })).toBe('#123456');
+  });
+});
+
 describe('the outline rows of a style with letters, or whose lines have edges only with a width', () => {
   it('show the width of the letters, or 0', () => {
     const titled = clipFor('strainGraph', 'visor', 'strainGraph.visor-vertical');

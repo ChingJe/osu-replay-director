@@ -113,6 +113,19 @@ describe('the made-up play a pack is drawn in', () => {
     const share = (big: boolean) => letterFactsOf(style, { big }, ARC).own.all?.share;
     expect([share(false), share(true), share(false)]).toEqual([0.04, 0.02, 0.04]);
   });
+
+  it('gives the edges under lines their colour for the options set, after the start too', () => {
+    const line = { type: 'rect', width: 40, height: 4, outlineEdge: { auto: true } };
+    const fill = 'var(--warm) ? #aa0000 : #0000aa';
+    const manifest = packWith({
+      formatVersion: 5,
+      root: [{ ...line, fill, visible: 'time > 0' }],
+      params: [{ key: 'warm', kind: 'boolean', label: 'Warm', default: false }],
+    });
+    const style = packStyleDefinition(manifest, [], 'f'.repeat(64));
+    const ink = (warm: boolean) => letterFactsOf(style, { warm }, ARC).lineColour;
+    expect([ink(false), ink(true)]).toEqual(['#0000aa', '#aa0000']);
+  });
 });
 
 describe('the built-in styles', () => {
