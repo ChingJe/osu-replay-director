@@ -155,7 +155,8 @@ describe('style pack expressions at run time', () => {
   });
 
   it('gives the opacity of a colour with opacity()', () => {
-    const opacity = (colour: string): number => Number(textOf(`{opacity(${colour})}`, {}));
+    const opacity = (colour: string): number =>
+      Number(textOf(`{opacity(${colour})}`, {}, { formatVersion: 5 }));
     expect(opacity('#000000')).toBe(1);
     expect(opacity('#ffffff80')).toBeCloseTo(128 / 255, 5);
     expect(opacity('alpha(#ffffff, 0.25)')).toBe(0.25);
