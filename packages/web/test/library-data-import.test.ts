@@ -190,6 +190,17 @@ describe('the selection after an import', () => {
     expect(selected).toEqual([NEW_ID]);
   });
 
+  it('goes to the set of the import asked for after the user selected, whichever ends first', async () => {
+    const answerFirst = await startImport(OTHER.id);
+    select(BETA.id);
+    const answerSecond = await startImport();
+    await answerSecond();
+    await answerFirst();
+    sets = [ALPHA, BETA, OTHER, ADDED];
+    await data.refresh();
+    expect(selected).toEqual([NEW_ID]);
+  });
+
   it('goes to the set of each of two imports as they end', async () => {
     const answerFirst = await startImport(OTHER.id);
     const answerSecond = await startImport();

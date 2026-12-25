@@ -171,7 +171,7 @@ export class LibraryData {
     if (this.disposed) return;
     this.host.onImported(results);
     const firstSet = results.find((result) => result.ok && result.type === 'beatmapset');
-    if (!firstSet?.ok) return;
+    if (!firstSet?.ok || this.host.choices() !== choices) return;
     this.imported = { setId: firstSet.id, choices, refreshes: this.refreshesStarted };
     // The main process announces the change, and the refresh that follows selects the new
     // set. When that refresh has already been shown, select it now.
