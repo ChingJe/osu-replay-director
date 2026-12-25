@@ -18,7 +18,14 @@ import {
   themeShadow,
 } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
-import { cardClipsOf, elementClipsOf, framePlanAt, shapeOf, storedShapeOf } from '@ord/core/edit';
+import {
+  cardClipsOf,
+  elementClipsOf,
+  framePlanAt,
+  shapeOf,
+  storedShapeOf,
+  onePlay,
+} from '@ord/core/edit';
 import type { EditTimeline, ElementClipType, Layer, SceneClip } from '@ord/core/edit';
 import { showsFinalTag } from '../../core/src/edit/final-tag.ts';
 import { ONLINE } from '../../core/test/card-fixtures.ts';
@@ -49,7 +56,7 @@ const layersAt = (timeline: EditTimeline, time: number): Layer[] =>
   framePlanAt(
     {
       timeline,
-      facts: V040_FACTS,
+      facts: onePlay(V040_FACTS),
       frameMs: FRAME_MS,
       offline: new Map(),
       resolvedRects: new Map(),
@@ -84,8 +91,8 @@ describe('what the application reads from the 0.4.0 horizontal sample', () => {
     const [shown] = layers(wide.timeline, 37_000, 'scene');
     expect(shown).toMatchObject({ clipId: final!.id, finalTag: true });
     expect(shown!.data).toBeUndefined();
-    expect(showsFinalTag(wide.timeline, final!, V040_FACTS)).toBe(true);
-    expect(showsFinalTag(wide.timeline, counting!, V040_FACTS)).toBe(false);
+    expect(showsFinalTag(wide.timeline, final!, onePlay(V040_FACTS))).toBe(true);
+    expect(showsFinalTag(wide.timeline, counting!, onePlay(V040_FACTS))).toBe(false);
   });
 
   it('leaves the hidden mods out of what the cards draw', () => {
@@ -248,7 +255,7 @@ describe('what the application reads from the 0.4.0 vertical sample', () => {
         project,
         prefs: DEFAULT_PREFS,
         skins: SAMPLE_SKINS,
-        context: { frameMs: FRAME_MS, styles: BUILTIN_STYLES, facts: V040_FACTS },
+        context: { frameMs: FRAME_MS, styles: BUILTIN_STYLES, facts: onePlay(V040_FACTS) },
         layoutPresets: { find: () => null },
       }).map(({ label, to }) => `${label}: ${to}`);
     expect(changes(tall)).toMatchSnapshot();

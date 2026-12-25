@@ -131,7 +131,7 @@ function replayOf(
 ): { replay: { inPoint: number } | null; length: number } {
   const extent = timeline.playExtent;
   const rate = timeline.clockRate;
-  const wanted = (playfieldTimeAt(timeline, start) ?? extent.start) + saved.offset;
+  const wanted = (playfieldTimeAt(timeline, start, 1) ?? extent.start) + saved.offset;
   const inPoint = Math.max(extent.start, Math.min(wanted, extent.end));
   const room = (extent.end - inPoint) / rate;
   if (room < MIN_CLIP_MS) return { replay: null, length };

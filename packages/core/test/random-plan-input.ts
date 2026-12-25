@@ -1,6 +1,7 @@
 // Random plan inputs for the tests of the frame planner: time lines with clips and gaps,
 // dissolves and dips on edges and joins, cards, failure effects, pictures and videos with speeds,
 // hidden and disabled tracks and clips, fades, keyframes, a play at another rate.
+import { onePlay } from '../src/edit/plays.ts';
 import { clipEnd } from '../src/edit/clips.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { expect } from 'vitest';
@@ -173,12 +174,12 @@ export function randomInput(seed: number, fps: number): PlanInput {
   });
   return {
     timeline: base,
-    facts: {
+    facts: onePlay({
       play: { start: 1000, end: 61_000, failTime: null, clockRate: rate },
       previewTime: 0,
       songLength: 1,
       appears: {},
-    },
+    }),
     frameMs,
     offline: new Map<string, string>(r() < 0.3 ? [[PICTURE.sha256, 'picture.png']] : []),
     resolvedRects: new Map(),
@@ -200,12 +201,7 @@ export function changeTimes(input: PlanInput): number[] {
   const times: number[] = [];
   for (const track of timeline.video) {
     for (const clip of track.clips) times.push(clip.start, clipEnd(clip, timeline.clockRate));
-    for (const window of trackTransitions(
-      track,
-      timeline.clockRate,
-      frameMs,
-      timeline.playExtent,
-    )) {
+    for (const window of trackTransitions(track, timeline.clockRate, frameMs, timeline)) {
       times.push(window.start, window.end, window.start + (window.end - window.start) / 2);
     }
   }

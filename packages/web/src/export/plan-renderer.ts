@@ -39,6 +39,7 @@ import {
   lookKey,
   shapeOf,
   skinEnvironmentsOf,
+  onePlay,
 } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline, PlanInput, PlayFacts, PlayfieldLook } from '@ord/core/edit';
@@ -195,7 +196,7 @@ export class PlanRenderer {
     this.resolvedRects = resolvedRects;
     this.input = {
       timeline,
-      facts: setup.facts,
+      facts: onePlay(setup.facts),
       frameMs: 1000 / setup.fps,
       offline: project.offline,
       styles: currentStyles(),

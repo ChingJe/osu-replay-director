@@ -25,6 +25,7 @@ import type {
 } from './edit-timeline.ts';
 import { playSideSlots } from './play-side.ts';
 import { anchorsOf, timelineStructure } from './preset-tracks.ts';
+import { extentOf, playOf } from './plays.ts';
 import { playfieldTimeAt } from './replay.ts';
 import type {
   LayoutPresetAudioTrack,
@@ -137,11 +138,12 @@ export function layoutPresetTracksOf(
         wholePlay.add(clip.type);
       }
       savedIds.add(clip.id);
-      // The player and beatmap values and the rows are the clip's own, for this play: a layout preset does not
-      // keep them.
+      // The play it reads, the player and beatmap values and the rows are the clip's own: a layout
+      // preset does not keep them.
       const {
         start: _start,
         duration: _duration,
+        play: _play,
         player: _player,
         beatmap: _beatmap,
         rows: _rows,
@@ -162,7 +164,8 @@ export function layoutPresetTracksOf(
               : {
                   offset:
                     clip.replay.inPoint -
-                    (playfieldTimeAt(timeline, clip.start) ?? timeline.playExtent.start),
+                    (playfieldTimeAt(timeline, clip.start, playOf(clip)) ??
+                      extentOf(timeline, playOf(clip)).start),
                 },
           timing:
             seenAtTimes && where.gameplay !== null

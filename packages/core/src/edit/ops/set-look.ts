@@ -19,6 +19,7 @@ import { linkedSoundsOf } from '../element-look.ts';
 import { frameOfTimeline } from '../frame-shape.ts';
 import { isBoardDataKey } from '../../widgets/board-query.ts';
 import type { ElementClip, SceneClip } from '../edit-timeline.ts';
+import { playOf } from '../plays.ts';
 import { clipName, listed, placeOf, refuse, touch, trackLabel } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
@@ -97,7 +98,10 @@ function setStyle(draft: Draft, clip: LookClip, styleId: string): void {
   // of the playfield clip it covers, as one put in does; it keeps them when the style changes
   // again (the value is the clip's own).
   if (clip.kind === 'element' && !drewSkin && styleDrawsSkin(style)) {
-    Object.assign(clip, newElementSkin(draft.tl, clip.start, draft.ctx.fallbackSkin.look));
+    Object.assign(
+      clip,
+      newElementSkin(draft.tl, clip.start, playOf(clip), draft.ctx.fallbackSkin.look),
+    );
   }
 }
 

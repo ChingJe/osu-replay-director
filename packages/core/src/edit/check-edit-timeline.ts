@@ -11,19 +11,15 @@
 
 import { boolean, fail, firstProblem, list, number, object, oneOf, text } from '../field-checks.ts';
 import type { Fields } from '../field-checks.ts';
+import { checkProjectPlay } from '../library/project-play.ts';
 import { checkAudioClip, checkId, checkVideoClip } from './check-clips.ts';
 import type { CheckCounts } from './check-clips.ts';
 import { checkTransitions } from './check-transitions.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
-import {
-  needsPlayback,
-  readsReplay,
-  replayClipOrigin,
-  replayInPoint,
-  replaySession,
-} from './replay.ts';
-import type { AudioClip, EditTimeline, VideoClip, VideoTrack } from './edit-timeline.ts';
+import { needsPlayback, readsReplay, replayInPoint, replaySession } from './replay.ts';
+import { OTHER_PLAYS } from './edit-timeline.ts';
+import type { AudioClip, EditTimeline, OtherPlay, VideoClip, VideoTrack } from './edit-timeline.ts';
 import {
   EDIT_LIMITS,
   CLOCK_RATE_LIMITS,
@@ -43,6 +39,7 @@ import {
   uniqueIds,
 } from './check-refs.ts';
 import type { EditCheckContext, Unique } from './check-refs.ts';
+import { extentOf, playOf } from './plays.ts';
 import { MIN_SEGMENT_MS } from './play-facts.ts';
 import { usedSkinEnvironments } from './clip-skins.ts';
 import { MAX_SKIN_ENVIRONMENTS } from './playfield-look.ts';
@@ -63,6 +60,35 @@ export function checkMasterBus(value: unknown, path: string): void {
   number(fields.targetLufs, `${path}.targetLufs`, TARGET_LUFS_LIMITS.min, TARGET_LUFS_LIMITS.max);
 }
 
+/** The range of the replay a play is cut from: at least the shortest playfield clip. */
+function checkPlayExtent(value: unknown, path: string): void {
+  const extent = object(value, path, ['start', 'end']);
+  const start = number(extent.start, `${path}.start`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
+  const end = number(extent.end, `${path}.end`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
+  if (!(end - start >= MIN_SEGMENT_MS)) {
+    fail(`${path}.end`, `at least ${MIN_SEGMENT_MS} ms after the start`);
+  }
+}
+
+/** The plays besides the first, sorted by number; their numbers. */
+function checkOthers(value: unknown, path: string): ReadonlySet<OtherPlay> {
+  const entries = list(value, path, OTHER_PLAYS.length);
+  if (entries.length === 0) fail(path, 'left out: a time line with one play has no others');
+  const plays = new Set<OtherPlay>();
+  let previous = 1;
+  entries.forEach((entry, index) => {
+    const at = `${path}[${index}]`;
+    const fields = object(entry, at, ['play', 'replay', 'playExtent']);
+    const play = oneOf<OtherPlay>(fields.play, `${at}.play`, OTHER_PLAYS);
+    if (!(play > previous)) fail(`${at}.play`, 'after the play before it by number');
+    previous = play;
+    plays.add(play);
+    checkProjectPlay(fields.replay, `${at}.replay`);
+    checkPlayExtent(fields.playExtent, `${at}.playExtent`);
+  });
+  return plays;
+}
+
 /**
  * Throws `Invalid` at the first field of `value` that is not a valid edit time line for
  * `context` (see the module's description).
@@ -72,7 +98,7 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
     value,
     path,
     ['clockRate', 'playExtent', 'video', 'audio', 'groups', 'links', 'master'],
-    ['shape'],
+    context.severalPlays === true ? ['shape', 'others'] : ['shape'],
   );
   if (Object.hasOwn(fields, 'shape')) oneOf(fields.shape, `${path}.shape`, ['vertical']);
   const clockRate = number(
@@ -81,27 +107,32 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
     CLOCK_RATE_LIMITS.min,
     CLOCK_RATE_LIMITS.max,
   );
-  const extent = object(fields.playExtent, `${path}.playExtent`, ['start', 'end']);
-  const extentStart = number(
-    extent.start,
-    `${path}.playExtent.start`,
-    -MAX_SOURCE_MS,
-    MAX_SOURCE_MS,
-  );
-  const extentEnd = number(extent.end, `${path}.playExtent.end`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
-  if (!(extentEnd - extentStart >= MIN_SEGMENT_MS)) {
-    fail(`${path}.playExtent.end`, `at least ${MIN_SEGMENT_MS} ms after the start`);
-  }
+  checkPlayExtent(fields.playExtent, `${path}.playExtent`);
+  const plays = Object.hasOwn(fields, 'others')
+    ? checkOthers(fields.others, `${path}.others`)
+    : new Set<OtherPlay>();
   checkMasterBus(fields.master, `${path}.master`);
   const unique = uniqueIds();
   const counts: CheckCounts = { keys: 0 };
   const groupKinds = checkGroups(fields.groups, `${path}.groups`, unique);
   const clips = { count: 0 };
   const video = list(fields.video, `${path}.video`, EDIT_LIMITS.videoTracks).map((track, index) =>
-    checkTrack(track, `${path}.video[${index}]`, 'video', { clockRate, unique, counts, clips }),
+    checkTrack(track, `${path}.video[${index}]`, 'video', {
+      clockRate,
+      unique,
+      counts,
+      clips,
+      plays,
+    }),
   ) as unknown as VideoTrack[];
   list(fields.audio, `${path}.audio`, EDIT_LIMITS.audioTracks).forEach((track, index) => {
-    checkTrack(track, `${path}.audio[${index}]`, 'audio', { clockRate, unique, counts, clips });
+    checkTrack(track, `${path}.audio[${index}]`, 'audio', {
+      clockRate,
+      unique,
+      counts,
+      clips,
+      plays,
+    });
   });
   const timeline = value as EditTimeline;
   checkMembership(timeline, path, groupKinds);
@@ -115,8 +146,7 @@ export function checkEditTimeline(value: unknown, path: string, context: EditChe
   checkSimultaneousPlays(
     video.filter((track) => !track.disabled),
     path,
-    clockRate,
-    { start: extentStart, end: extentEnd },
+    timeline,
   );
   const environments = usedSkinEnvironments(
     timeline,
@@ -168,6 +198,8 @@ interface TrackCheck {
   unique: Unique;
   counts: CheckCounts;
   clips: { count: number };
+  /** The plays besides the first. */
+  plays: ReadonlySet<OtherPlay>;
 }
 
 /** A track's own fields and clips: sorted, not overlapping. */
@@ -204,8 +236,8 @@ function checkTrack(
     const at = `${path}.clips[${index}]`;
     const clip =
       kind === 'video'
-        ? checkVideoClip(entry, at, check.counts, check.clockRate)
-        : checkAudioClip(entry, at, check.clockRate);
+        ? checkVideoClip(entry, at, check.counts, check.clockRate, check.plays)
+        : checkAudioClip(entry, at, check.clockRate, check.plays);
     check.unique(clip.id, `${at}.id`);
     const end = clipEnd(clip, check.clockRate);
     if (!(end <= MAX_VIDEO_MS)) fail(at, `a clip ending within ${MAX_VIDEO_MS} ms`);
@@ -247,12 +279,12 @@ function checkReferences(timeline: EditTimeline, path: string, context: EditChec
 }
 
 /**
- * Every clip that reads the replay starts inside the time line's `playExtent`; its end may pass
+ * Every clip that reads a replay starts inside the range of its own play; its end may pass
  * the replay's end (the clip then holds the last state).
  */
 function checkReplayRanges(timeline: EditTimeline, path: string): void {
-  const { start, end } = timeline.playExtent;
-  const inside = (from: number, at: string): void => {
+  const inside = (clip: VideoClip | AudioClip, from: number, at: string): void => {
+    const { start, end } = extentOf(timeline, playOf(clip));
     if (from < start - TIME_EPSILON) {
       fail(at, `a range that starts inside the replay (${start} to ${end} ms of the beatmap)`);
     }
@@ -260,35 +292,36 @@ function checkReplayRanges(timeline: EditTimeline, path: string): void {
   timeline.video.forEach((track, trackIndex) => {
     track.clips.forEach((clip, index) => {
       const at = `${path}.video[${trackIndex}].clips[${index}]`;
-      if (clip.kind === 'playfield') inside(clip.inPoint, `${at}.inPoint`);
-      else if (readsReplay(clip)) inside(replayInPoint(clip), `${at}.replay`);
+      if (clip.kind === 'playfield') inside(clip, clip.inPoint, `${at}.inPoint`);
+      else if (readsReplay(clip)) inside(clip, replayInPoint(clip), `${at}.replay`);
     });
   });
   timeline.audio.forEach((track, trackIndex) => {
     track.clips.forEach((clip, index) => {
       if (clip.kind !== 'gameplayAudio' || clip.part !== 'play') return;
-      inside(clip.inPoint, `${path}.audio[${trackIndex}].clips[${index}].inPoint`);
+      inside(clip, clip.inPoint, `${path}.audio[${trackIndex}].clips[${index}].inPoint`);
     });
   });
 }
 
 /**
  * At most `MAX_SIMULTANEOUS_PLAYS` playbacks of the replay at once over the enabled tracks
- * `video`: the playfield clips and the element clips that read the replay count by session (the
- * origin they read the replay by, see `replaySession`), so a playfield and the HUD over it are one.
+ * `video`: the playfield clips and the element clips that read the replay count by session (see
+ * `replaySession`), so a playfield and the HUD over it are one.
  */
 function checkSimultaneousPlays(
   video: readonly VideoTrack[],
   path: string,
-  clockRate: number,
-  extent: Readonly<{ start: number; end: number }>,
+  timeline: Readonly<EditTimeline>,
 ): void {
+  const { clockRate } = timeline;
   const events: { at: number; change: number; session: string }[] = [];
   /** `clip` is drawn from `from` to `to` (video ms): its own span, or a handle of a transition. */
   const draws = (clip: VideoClip, from: number, to: number): void => {
     // The play's end stands for the last judgement, which the time line does not know.
-    if (clip.disabled || !needsPlayback(clip, extent.end) || !(to > from)) return;
-    const session = replaySession(replayClipOrigin(clip, clockRate));
+    const { end } = extentOf(timeline, playOf(clip));
+    if (clip.disabled || !needsPlayback(clip, end) || !(to > from)) return;
+    const session = replaySession(clip, clockRate);
     events.push({ at: from, change: 1, session });
     // Touching clips (within the tolerance) are not drawn together.
     events.push({ at: to - TIME_EPSILON, change: -1, session });
@@ -296,7 +329,7 @@ function checkSimultaneousPlays(
   for (const track of video) {
     for (const clip of track.clips) draws(clip, clip.start, clipEnd(clip, clockRate));
     // A transition on a join draws each clip past its own span: its handle.
-    for (const window of trackTransitions(track, clockRate, 0, extent)) {
+    for (const window of trackTransitions(track, clockRate, 0, timeline)) {
       if (!window.plays || window.left === null || window.right === null) continue;
       draws(window.left, clipEnd(window.left, clockRate), window.end);
       draws(window.right, window.start, window.right.start);

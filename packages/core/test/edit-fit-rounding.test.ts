@@ -1,3 +1,4 @@
+import { onePlay } from '../src/edit/plays.ts';
 import { expect, it } from 'vitest';
 import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
@@ -40,7 +41,7 @@ it('keeps a clip of the shortest length long enough at every speed, wherever it 
         ],
         audio: [audioTrack('voice', [media('m', inPoint - 1000, 100)])],
       });
-      const problem = problemOf(fitTimelineToPlay(from, facts({ clockRate })));
+      const problem = problemOf(fitTimelineToPlay(from, onePlay(facts({ clockRate }))));
       if (problem !== null) problems.push(`${clockRate}× at ${inPoint}: ${problem}`);
     }
   }
@@ -84,7 +85,7 @@ it('stays sound through random cuts, moves, speeds and extents', () => {
         { op: 'rippleDelete', clips, alone: false } as const,
         { op: 'move', clips, delta: -clip.start, alone: false } as const,
       ]);
-      const context = { ...CTX, frameMs: frame, facts: facts({ clockRate }) };
+      const context = { ...CTX, frameMs: frame, facts: onePlay(facts({ clockRate })) };
       const edited = applyEdit(now, edit, context);
       const made = edited.ok ? edited.timeline : now;
       if (made.video.every((track) => track.clips.length === 0)) break;
@@ -93,7 +94,7 @@ it('stays sound through random cuts, moves, speeds and extents', () => {
       clockRate = pick(RATES);
       const start = pick([1000, 1033.7, 12_000]);
       const end = pick([61_000, 40_000.3]);
-      now = fitTimelineToPlay(now, facts({ clockRate, start, end }));
+      now = fitTimelineToPlay(now, onePlay(facts({ clockRate, start, end })));
       fits++;
       const problem = problemOf(now);
       if (problem !== null) {

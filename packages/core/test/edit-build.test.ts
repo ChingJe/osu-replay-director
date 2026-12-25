@@ -1,3 +1,4 @@
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
@@ -566,7 +567,7 @@ describe('buildEditTimeline', () => {
                 },
                 { previewTime },
               );
-              const fitted = fitTimelineToPlay(value, other);
+              const fitted = fitTimelineToPlay(value, onePlay(other));
               expect(check(fitted), label).toBe(null);
               built++;
             }

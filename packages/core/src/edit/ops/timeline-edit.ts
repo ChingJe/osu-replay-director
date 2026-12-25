@@ -32,7 +32,7 @@ import type {
   StoryboardFrameChoice,
 } from '../edit-timeline.ts';
 import type { CoveredArea } from '../covered-sides.ts';
-import type { PlayFacts } from '../play-facts.ts';
+import type { PlaysFacts } from '../plays.ts';
 import type { AssetRef } from '../../asset-refs.ts';
 import type { MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
 import type { ProjectMediaParams } from '../project-media.ts';
@@ -433,7 +433,7 @@ export interface EditContext {
   boxOnStyleChange(from: string, to: string): BoxOnStyleChange;
   /** Whether a box of the style keeps its proportions when it is sized (a skin's style, a type sized uniformly). */
   keepsAspect(type: ElementClipType, styleId: string): boolean;
-  facts: PlayFacts;
+  facts: PlaysFacts;
   /**
    * The theme a clip put in takes when no clip of the time line has one (the classic theme in the
    * accent of the export settings); otherwise it takes that of the first (`newClipTheme`).

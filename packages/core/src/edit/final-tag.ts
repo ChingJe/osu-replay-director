@@ -1,6 +1,7 @@
 import type { EditTimeline, SceneClip } from './edit-timeline.ts';
 import { playIsDecided } from './play-facts.ts';
-import type { PlayFacts } from './play-facts.ts';
+import { extentOf, factsOf, playOf } from './plays.ts';
+import type { PlaysFacts } from './plays.ts';
 import { playMomentAt } from './replay.ts';
 
 /**
@@ -10,17 +11,18 @@ import { playMomentAt } from './replay.ts';
 export function startsBeforePlayIsOver(
   timeline: Readonly<EditTimeline>,
   card: Readonly<SceneClip>,
-  facts: Readonly<PlayFacts>,
+  facts: PlaysFacts,
 ): boolean {
-  const moment = playMomentAt(timeline, card.start - card.inPoint);
-  return !playIsDecided(facts, moment ?? timeline.playExtent.start);
+  const play = playOf(card);
+  const moment = playMomentAt(timeline, card.start - card.inPoint, play);
+  return !playIsDecided(factsOf(facts, play), moment ?? extentOf(timeline, play).start);
 }
 
 /** Whether `card` says that its result is the final one. */
 export function showsFinalTag(
   timeline: Readonly<EditTimeline>,
   card: Readonly<SceneClip>,
-  facts: Readonly<PlayFacts>,
+  facts: PlaysFacts,
 ): boolean {
   return (
     card.finalTag === true &&

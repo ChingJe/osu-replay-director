@@ -49,6 +49,21 @@ function clipsOnTrack(timeline: EditTimeline, id: string): string[] {
   return track.clips.map((clip) => clip.id);
 }
 
+/** `timeline` beside a second play as long as the first, which no clip reads yet. */
+export function withSecondPlay(timeline: EditTimeline): EditTimeline {
+  const replay = { kind: 'replay', hash: 'b'.repeat(32) } as const;
+  return { ...timeline, others: [{ play: 2, replay, playExtent: { ...timeline.playExtent } }] };
+}
+
+/** `timeline` with the clip `id` reading the second play, all that says so being on the clip. */
+export function toSecondPlay(timeline: EditTimeline, id: string): EditTimeline {
+  const result = structuredClone(timeline);
+  for (const track of [...result.video, ...result.audio]) {
+    for (const clip of track.clips) if (clip.id === id) Object.assign(clip, { play: 2 });
+  }
+  return result;
+}
+
 /** A track that is none of the two halves': the track panel's switches are tried on it. */
 const OTHER_VIDEO_TRACK = 'keys';
 const OTHER_AUDIO_TRACK = 'gameplay-audio';

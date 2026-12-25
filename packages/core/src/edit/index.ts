@@ -13,6 +13,7 @@ export { clipsPushedByTrim } from './ops/trim-plan.ts';
 export { lockedPastEnd, videoEndsRefusal } from './ops/video-ends.ts';
 export type { VideoEnd } from './ops/video-ends.ts';
 export { holdsPlay, openedOnPlay, resultsOverPlay } from './ops/vertical-ends.ts';
+export { handedOver } from './ops/vertical-handover.ts';
 export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
 export { resolveClipLooks } from './resolve-clip-looks.ts';
@@ -132,6 +133,8 @@ export {
 } from './replay.ts';
 export { canReadReplay, heldInReplay } from './ops/set-replay.ts';
 export { playEnd, playIsDecided } from './play-facts.ts';
+export { onePlay, playOf } from './plays.ts';
+export type { PlayNumber } from './plays.ts';
 export { startsBeforePlayIsOver } from './final-tag.ts';
 export { timelineAssets } from './media-assets.ts';
 export {

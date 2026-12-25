@@ -183,7 +183,7 @@ describe('the stretches of the video', () => {
     const at = videoTimeOfBeatmap(timeline, 0);
     expect(at).toBe(play.start + (0 - (play as { inPoint: number }).inPoint));
     expect(videoTimeOfBeatmap(timeline, -50_000)).toBeNull();
-    expect(videoTimesOf(timeline, 0)).toEqual([at]);
+    expect(videoTimesOf(timeline, 1, 0)).toEqual([at]);
   });
 
   it('show black where nothing is drawn, and several plays at once', () => {

@@ -29,7 +29,7 @@ export function laneMarkers(
 ): LaneMarker[] {
   return markers
     .flatMap((marker) =>
-      videoTimesOf(timeline, marker.time).map((at) => ({
+      videoTimesOf(timeline, 1, marker.time).map((at) => ({
         at,
         kind: marker.kind,
         tip: markerTip(marker, formatClock(at)),

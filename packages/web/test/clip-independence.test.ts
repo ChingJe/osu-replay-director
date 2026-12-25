@@ -35,7 +35,7 @@ import {
 } from './clip-independence-pairs.ts';
 import type { Pair } from './clip-independence-pairs.ts';
 import { KNOWN_VIOLATIONS } from './clip-independence.known.ts';
-import { PROJECT_APPLIERS } from './clip-independence-world.ts';
+import { PROJECT_APPLIERS, toSecondPlay, withSecondPlay } from './clip-independence-world.ts';
 import type { World } from './clip-independence-world.ts';
 
 /**
@@ -98,7 +98,7 @@ function world(timeline: EditTimeline): World {
 function sourcesOf(): DrawSources {
   return {
     styles: STYLES,
-    facts: FACTS,
+    facts: { first: FACTS, others: [{ play: 2, facts: FACTS }] },
     frameMs: FRAME_MS,
   };
 }
@@ -359,6 +359,23 @@ describe('clip independence', () => {
     );
     expect([...observed].sort()).toEqual([...tagged].sort());
   });
+
+  it.each<PropertyOwner>(['playfield', 'fail', 'element:pp', 'element:text', 'gameplayAudio'])(
+    'gives a clip a play of its own: %s',
+    (owner) => {
+      const { timeline, a, b } = pairOf(newTimeline(), CONTEXT, owner, null);
+      const before = withSecondPlay(timeline);
+      const after = toSecondPlay(before, a.id);
+      const none = new Set<string>();
+      expect(
+        changed(snapshotOf(world(before), a, b, none), snapshotOf(world(after), a, b, none)),
+      ).toEqual([]);
+      const own = (value: EditTimeline) =>
+        snapshotOf(world(value), b, a, none).get(`${owner}|${a.id}`);
+      expect(own(after)).not.toBe(own(before));
+      expect(own(after)).toContain('"play":2');
+    },
+  );
 
   it('keeps the known list free of private identifiers', () => {
     for (const entry of KNOWN_VIOLATIONS) {

@@ -210,7 +210,7 @@ function beatmapVideoUses(timeline: Readonly<EditTimeline>): number {
 /** The section: its head and a row for each item the play has. */
 export function projectSection(config: ProjectSectionConfig): HTMLElement[] {
   const { state } = config;
-  const { facts } = state.editContext();
+  const { first: facts } = state.editContext().facts;
   const params = config.params();
   const { timeline } = state.committed;
   const play = (timeline.playExtent.end - timeline.playExtent.start) / timeline.clockRate;

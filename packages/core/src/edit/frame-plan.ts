@@ -12,17 +12,18 @@ import type {
   Crop,
   EditTimeline,
   ElementClipType,
+  OtherPlay,
   PlayfieldLook,
   StoryboardFrameChoice,
   Vec2,
 } from './edit-timeline.ts';
 import type { StoryboardPart } from '../storyboard/parts.ts';
-import type { PlayFacts } from './play-facts.ts';
+import type { PlaysFacts } from './plays.ts';
 import { buildFramePlan } from './plan/build.ts';
 
 export interface PlanInput {
   timeline: EditTimeline;
-  facts: PlayFacts;
+  facts: PlaysFacts;
   /** The project's frame length, ms (`1000 / fps`). */
   frameMs: number;
   /**
@@ -117,6 +118,8 @@ export type ClipLayer =
       kind: 'play';
       clipId: string;
       session: string;
+      /** The play it draws, one of `EditTimeline.others`; absent: the first. */
+      play?: OtherPlay;
       track: number;
       time: number;
       /** How the clip draws the play (its skin, its cursor, its 300s). */
@@ -126,6 +129,8 @@ export type ClipLayer =
   | {
       kind: 'fail';
       clipId: string;
+      /** The play it draws, one of `EditTimeline.others`; absent: the first. */
+      play?: OtherPlay;
       track: number;
       progress: number;
       placement: Placement;
@@ -151,6 +156,8 @@ export type ClipLayer =
   | {
       kind: 'element';
       clipId: string;
+      /** The play whose data it shows, one of `EditTimeline.others`; absent: the first. */
+      play?: OtherPlay;
       track: number;
       /** What it draws, and how: the clip's type, the key of its look (`lookKey`) and its anchor. */
       type: ElementClipType;
