@@ -50,6 +50,18 @@ function unlimited(node: unknown): unknown {
   );
 }
 
+const bareForms = new Map<string, StylePackManifest>();
+
+/** The unlimited form of `style`, one object for each, so that it is compiled once. */
+function bareOf(style: string): StylePackManifest {
+  let bare = bareForms.get(style);
+  if (bare === undefined) {
+    bare = unlimited(manifestOf(style)) as StylePackManifest;
+    bareForms.set(style, bare);
+  }
+  return bare;
+}
+
 function row(
   rank: number,
   name: string,
@@ -126,7 +138,7 @@ function draw(
   };
   return {
     frame: frameOf(manifest, input),
-    bare: frameOf(unlimited(manifest) as StylePackManifest, input),
+    bare: frameOf(bareOf(style), input),
     manifest,
     theme,
   };

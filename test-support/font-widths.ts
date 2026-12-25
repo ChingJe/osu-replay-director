@@ -431,6 +431,9 @@ function facesOf(font: FontId, weight: number, italic: boolean): Face[] {
   });
 }
 
+/** The advances already read, by everything that decides them and then by character. */
+const advances = new Map<string, Map<string, number>>();
+
 /** What a text in a font needs of it: the widths of its letters and its vertical measures, in sizes of the text. */
 export interface FontWidths {
   /** The width of `character`, in sizes of the font. */
@@ -485,9 +488,22 @@ export function fontWidths(
     }
     return null;
   };
-  const fallback = advanceOf(0x6e) ?? 0.5;
+  const sized = faces.some((face) => face.axes.some((axis) => axis.tag === 'opsz'));
+  const key = `${font} ${weight} ${italic} ${sized ? size : ''}`;
+  let known = advances.get(key);
+  if (known === undefined) {
+    known = new Map();
+    advances.set(key, known);
+  }
   return {
-    advance: (character) => advanceOf(character.codePointAt(0)!) ?? fallback,
+    advance: (character) => {
+      let width = known.get(character);
+      if (width === undefined) {
+        width = advanceOf(character.codePointAt(0)!) ?? advanceOf(0x6e) ?? 0.5;
+        known.set(character, width);
+      }
+      return width;
+    },
     ...inkBox(font, weight),
     capHeight: main.capHeight / main.unitsPerEm,
   };
