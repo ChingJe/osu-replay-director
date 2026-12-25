@@ -4,9 +4,9 @@
  */
 
 import { ALONE_FADE_MS } from './audio-edges.ts';
-import { audible, clipLevel, stemsOf } from './audio-context.ts';
+import { audible, clipLevel, songGoesOnAt, stemsOf } from './audio-context.ts';
 import type { Context, FailAudio } from './audio-context.ts';
-import { dbGain } from './audio-levels.ts';
+import { constantLevel, dbGain } from './audio-levels.ts';
 import type { AudioSchedule } from './audio-schedule.ts';
 import { TIME_EPSILON } from './clips.ts';
 import type { AudioTrack, VideoClip } from './edit-timeline.ts';
@@ -59,6 +59,11 @@ export function addFail(
   clip: Readonly<FailAudio>,
 ): void {
   const { play } = factsOf(ctx.facts, playOf(clip));
+  const stems = stemsOf(clip);
+  // Beside another play the song may run on through the failure, and it plays once.
+  if (ctx.timeline.others !== undefined && playOf(clip) === 1 && songGoesOnAt(ctx, clip.start)) {
+    stems.music = constantLevel(0);
+  }
   const end = clip.start + clip.duration;
   const effect = hasEffect(ctx, clip);
   const edge = Math.min(effect ? FAIL_EDGE_MS : ALONE_FADE_MS, clip.duration / 2);
@@ -78,7 +83,7 @@ export function addFail(
     windDown:
       effect && ctx.timeline.others === undefined ? { elapsed: 0, total: clip.duration } : null,
     level: clipLevel(ctx, track, clip, span, toVideo, shape),
-    stems: stemsOf(clip),
+    stems,
     ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
     skinId: clip.skinId ?? null,
   });
