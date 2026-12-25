@@ -30,7 +30,7 @@ import {
   strut,
 } from './parts/index.ts';
 import type { Fact, PanelRow, PartContext } from './parts/index.ts';
-import { ACCENT_PARAM, CLEAR, FONT_BOX } from '../shared.ts';
+import { ACCENT_PARAM, CLEAR, FONT_BOX, showModsParam } from '../shared.ts';
 import type { CardTokens } from './token-types.ts';
 
 const RIGHT = BANNER_RIGHT;
@@ -771,13 +771,7 @@ export function beatmapCard(tokens: CardTokens): StylePackManifest {
       'The beatmap on a banner over its difficulty bars, strain chart and facts; the website data when there is any.',
     params: [
       ACCENT_PARAM,
-      {
-        key: 'showMods',
-        kind: 'boolean',
-        label: 'Show mods',
-        default: true,
-        help: 'The mods of the play under the stars. NM when it has none.',
-      },
+      showModsParam('The mods of the play under the stars. NM when it has none.'),
       {
         key: 'chart',
         kind: 'boolean',

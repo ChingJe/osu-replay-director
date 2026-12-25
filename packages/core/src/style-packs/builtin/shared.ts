@@ -530,17 +530,30 @@ export const ACCENT_PARAM: StyleParam = {
   help: 'Theme accent is the accent colour of this clip’s theme. Custom keeps its own colour.',
 };
 
+/** The `Show mods` option of a style, with what `help` says of where the mods are. */
+export const showModsParam = (help: string): StyleParam => ({
+  key: 'showMods',
+  kind: 'boolean',
+  label: 'Show mods',
+  default: true,
+  help,
+});
+
 /**
  * Whether a style that can write mods (each row's, or the play's) writes them: the acronyms, or the
  * icons of the skin the clip chose for them. A look stored before the option existed drew no mods,
  * and is upgraded to it off (see `stored-looks/added-options.ts`).
  */
-export const SHOW_MODS_PARAM: StyleParam = {
-  key: 'showMods',
+export const SHOW_MODS_PARAM = showModsParam(
+  'Writes the mods (or draws the icons of the skin chosen under Mod icons). A row with no mods leaves no gap.',
+);
+
+export const CREDIT_PARAM: StyleParam = {
+  key: 'credit',
   kind: 'boolean',
-  label: 'Show mods',
+  label: 'Credit',
   default: true,
-  help: 'Writes the mods (or draws the icons of the skin chosen under Mod icons). A row with no mods leaves no gap.',
+  help: 'A small "made with osu-replay-director" line in the corner.',
 };
 
 /** `value` less `by` px: a number or an expression. */
