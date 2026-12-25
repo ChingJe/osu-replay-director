@@ -1,13 +1,5 @@
-/**
- * The command line's export run (`--export`, see `cli.ts`): reads the inputs (importing replays),
- * queues one job per input in the application's export queue, ahead of anything the queue
- * already held, and waits for them while the render window works; it reports progress and the
- * written files and ends with an exit code of `CLI_EXIT_CODES`.
- *
- * The queue is the desktop application's own (one instance runs at a time), so jobs the user
- * left queued stay queued: the render window is only handed this run's jobs (see
- * {@link CliExport.allowsNext}), and the queue's pause is restored at the end.
- */
+// The `--export` run queues its jobs ahead in the application's own export queue. The render window
+// is handed only this run's jobs, so the jobs the user left queued stay queued.
 import {
   applyLayoutPresetToJob,
   builtInEncoder,
@@ -36,7 +28,6 @@ import type { CliOverrides } from './cli.ts';
 
 export interface CliExportContext {
   library: Pick<LibraryService, 'importPaths' | 'listReplays' | 'listBeatmapSets' | 'listSkins'>;
-  /** The layout presets (`--layout-preset`). */
   layoutPresets: Pick<LayoutPresetService, 'forCommandLine'>;
   exports: Pick<ExportQueue, 'enqueue' | 'state' | 'cancel' | 'move' | 'setPaused' | 'outputPath'>;
   readFile(file: string): Promise<string>;
@@ -59,18 +50,14 @@ export interface CliExportContext {
   now?: () => number;
 }
 
-/** Longest gap between progress lines without `--json`, ms. */
 const PROGRESS_INTERVAL_MS = 1000;
-/** How long the first Ctrl+C waits for the run to end before it is ended anyway, ms. */
 export const CANCEL_GRACE_MS = 10_000;
 
-/** A job read from an input, with what the page told of how it was made (logged with the job). */
 interface ReadInput {
   job: ExportJob;
   notes: string[];
 }
 
-/** A failure that ends the run before anything is exported. */
 class InputError extends Error {
   readonly code: number;
   constructor(code: number, message: string) {
@@ -131,10 +118,8 @@ function turnedSizeNote(asked: CliOverrides['resolution'], { video }: ExportJob)
 }
 
 /**
- * The Ctrl+C (SIGINT) listener of `run`: the first cancels it, and `run.run()` then resolves to
- * `cancelled` once the running export stopped. A second Ctrl+C, or the first's run not ending
- * within {@link CANCEL_GRACE_MS} (a render window that stopped answering), calls `forceExit`
- * (once), which ends the process without waiting for the run.
+ * The first Ctrl+C cancels `run`. A second one, or the run not ending within
+ * {@link CANCEL_GRACE_MS} (a render window that stopped answering), calls `forceExit` once.
  */
 export function interruptListener(
   run: Pick<CliExport, 'cancel'>,
@@ -161,10 +146,6 @@ export function interruptListener(
   };
 }
 
-/**
- * The exit code when queueing a job failed: `beatmapMissing` for its beatmap, `usage` for a
- * replay or skin it names that is not in the library (a job file's mistake), else `failed`.
- */
 function queueFailureCode(error: unknown): number {
   if (error instanceof NotInLibraryError) {
     return error.missing === 'beatmap' ? CLI_EXIT_CODES.beatmapMissing : CLI_EXIT_CODES.usage;
@@ -172,7 +153,6 @@ function queueFailureCode(error: unknown): number {
   return CLI_EXIT_CODES.failed;
 }
 
-/** Whether the input `input` is a job file (by its extension), rather than a replay. */
 function isJobFile(input: string): boolean {
   return input.toLowerCase().endsWith('.json');
 }
@@ -195,7 +175,6 @@ export class CliExport {
   private readonly json: boolean;
   private readonly context: CliExportContext;
   private readonly now: () => number;
-  /** This run's queue items by id, with the input each came from, in input order. */
   private readonly jobs = new Map<string, { input: string; index: number; state: string }>();
   private lastProgressLine = Number.NEGATIVE_INFINITY;
   private cancelled = false;
@@ -212,7 +191,6 @@ export class CliExport {
     this.now = context.now ?? Date.now;
   }
 
-  /** Runs the export; resolves to the exit code. */
   async run(): Promise<number> {
     let jobs: ReadInput[];
     try {
@@ -270,18 +248,15 @@ export class CliExport {
     return next === undefined || this.jobs.has(next.id);
   }
 
-  /** Ctrl+C: cancels this run's jobs; `run` then resolves to `cancelled`. */
   async cancel(): Promise<void> {
     this.cancelled = true;
     await this.cancelAll();
   }
 
-  /** `export.changed`. */
   changed(state: ExportQueueState): void {
     this.update(state);
   }
 
-  /** `export.progress`. */
   progress(id: string, progress: ExportProgress): void {
     const job = this.jobs.get(id);
     if (!job) return;
@@ -295,14 +270,10 @@ export class CliExport {
     this.context.stderr(`[${job.index + 1}/${this.jobs.size}] ${progressLine(progress)}`);
   }
 
-  // -------------------------------------------------------------------------
-
   /**
-   * The look of `--layout-preset`: the layout preset, and the library's skin of the skin it names (the
-   * built-in one it has when it names none). Throws a usage error when there is no such layout preset,
-   * it cannot be read, or the library has no skin of its name (checked before a layout preset file's
-   * files are added to the library). Null without `--layout-preset`, and when every input is a job
-   * file (which keeps its own look; a warning says so).
+   * Throws a usage error when the layout preset does not exist, cannot be read, or names a skin the
+   * library lacks (checked before a file's files are added to the library); `skinId` is empty when
+   * it names none. Null without `--layout-preset`, and when every input is a job file.
    */
   private async layoutPresetLook(): Promise<{ layoutPreset: LayoutPreset; skinId: string } | null> {
     const wanted = this.overrides.layoutPreset;
@@ -440,7 +411,6 @@ export class CliExport {
       console.error('The replay job could not be made:', error);
       throw new InputError(CLI_EXIT_CODES.failed, `${input}: the settings could not be read.`);
     }
-    // The page says why it could not make a job (its time line cannot be cut, say).
     if (typeof answer === 'object' && answer !== null && 'error' in answer) {
       throw new InputError(CLI_EXIT_CODES.failed, `${input}: ${String(answer.error)}`);
     }
@@ -458,7 +428,6 @@ export class CliExport {
     return { job: job as ExportJob, notes };
   }
 
-  /** Tells what went differently from what the settings say (the output of the command, not a failure). */
   private warn(input: string, message: string): void {
     if (this.json) this.context.stdout(JSON.stringify({ type: 'warning', input, message }));
     else this.context.stderr(`${input}: ${message}`);
@@ -471,7 +440,6 @@ export class CliExport {
     this.update(this.context.exports.state());
   }
 
-  /** Follows this run's items: tells when one starts or ends, and settles when all ended. */
   private update(state: ExportQueueState): void {
     for (const item of state.items) {
       const job = this.jobs.get(item.id);
@@ -500,7 +468,6 @@ export class CliExport {
     else this.context.stderr(message);
   }
 
-  /** Prints the outcome of every job; resolves to the exit code. */
   private async report(): Promise<number> {
     const items = this.context.exports.state().items.filter((item) => this.jobs.has(item.id));
     let failed = false;
