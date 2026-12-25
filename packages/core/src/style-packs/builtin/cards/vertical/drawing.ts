@@ -22,5 +22,7 @@ export function cutFloor(size: number): { readonly minShrink: number } {
 
 export interface VerticalCardDrawing {
   readonly describes: string;
+  /** Its pp and grade can be drawn as gems, which its style offers as an option. */
+  readonly gems?: true;
   readonly nodes: (context: PartContext) => StyleNode[];
 }

@@ -11,6 +11,7 @@ import { inkRect } from '../../paper-draw.ts';
 import { CLEAR, onChip } from '../../shared.ts';
 import { cornerBrackets } from '../../bracket-draw.ts';
 import { CUT_COLOURS, cutChip, cutEdge } from '../../cut-draw.ts';
+import { gemInk, huggingGem } from '../../gem-draw.ts';
 import { RULE_COLOUR, num } from '../expr.ts';
 import { cardText, strut, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
@@ -146,6 +147,39 @@ export function labelSide(
     default:
       return unhandled('label', style);
   }
+}
+
+/** How far outside its stone the line of a gem label's setting runs, px. */
+const GEM_SETTING_OUT = 4;
+
+/**
+ * A large label of a look of cut corners as a gem of its size: the stone is as wide as the flat
+ * label, and its text stands where that one's does.
+ */
+export function gemLabel(context: PartContext, spec: LabelSpec): StyleNode {
+  const { size } = spec;
+  const height = Math.round(size * (spec.height ?? 1.4));
+  const cut = Math.round(size * CUT_CORNER_BIG);
+  const pad = Math.max(0, labelSide(context, spec) - cut) + 1;
+  // The corner triangle of the flat label widens it to the left: kept as room with nothing in it.
+  const air: StyleNode = { type: 'rect', id: `${spec.id}-air`, x: 1 - cut, width: 0, height: 0 };
+  const gem = huggingGem(spec.id, {
+    height,
+    cap: cut,
+    cut,
+    out: GEM_SETTING_OUT,
+    accent: spec.fill,
+    pad,
+    // The end, less the overlap, the padding and the room of the triangle.
+    origin: cut - 1 + pad + cut - 1,
+    body: [
+      air,
+      ...sizerNodes(context, spec, height),
+      labelText(context, spec, height, { colour: gemInk(spec.fill) }),
+    ],
+    size: { bright: 36, top: 3, bottom: 4, left: 6, lower: 14, right: 7, dark: 20 },
+  });
+  return onChip({ ...gem, visible: `${spec.value} != null` });
 }
 
 /** A label as a group that hugs its plate, so that a row of them follows the widths they got. */

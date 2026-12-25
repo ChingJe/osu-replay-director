@@ -1,6 +1,15 @@
 import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
-import { CUT_COLOURS, cutEdge, cutPlate, cutPoints } from '../../cut-draw.ts';
+import { CUT_COLOURS, CUT_INSET, cutEdge, cutPlate, cutPoints } from '../../cut-draw.ts';
+import {
+  gemInk,
+  gemOr,
+  gemSetting,
+  gemStone,
+  insetCut,
+  whenFlat,
+  whenGem,
+} from '../../gem-draw.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { avatar, gradeFrame, modChips, placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
@@ -53,6 +62,34 @@ function song(context: PartContext): StyleNode {
   );
 }
 
+/** How far the pp's stone stands inside its setting. */
+const PP_STONE_GAP = 5;
+
+/** The pp's gem, cut at the left as the flat plate is. */
+function ppStone(): StyleNode[] {
+  const { width, height, cut } = HALF;
+  const setting = {
+    x0: CUT_INSET,
+    y0: CUT_INSET,
+    x1: width - CUT_INSET,
+    y1: height - CUT_INSET,
+    cut: { tl: cut, bl: cut },
+  };
+  const inner = insetCut(cut, PP_STONE_GAP);
+  const stone = {
+    x0: PP_STONE_GAP,
+    y0: PP_STONE_GAP,
+    x1: width - PP_STONE_GAP,
+    y1: height - PP_STONE_GAP,
+    cut: { tl: inner, bl: inner },
+  };
+  const sizes = { bright: 54, top: 5, bottom: 8, left: 9, lower: 36, right: 12, dark: 34 };
+  return [
+    gemSetting('pp-gem-setting', setting, ACCENT),
+    ...gemStone('pp-gem', stone, ACCENT, sizes),
+  ].map((node) => whenGem({ ...node, visible: `not (${FAILED})` }));
+}
+
 function ppPlate(context: PartContext): StyleNode {
   const { width, height, cut } = HALF;
   const facet = (id: string, fill: string, visible: string): StyleNode => ({
@@ -66,9 +103,10 @@ function ppPlate(context: PartContext): StyleNode {
     'pp-plate',
     { x: LEFT, y: 976 },
     [
-      facet('pp-fill', ACCENT, `not (${FAILED})`),
+      whenFlat(facet('pp-fill', ACCENT, `not (${FAILED})`)),
+      ...ppStone(),
       facet('failed-fill', DANGER, FAILED),
-      cutEdge('pp-edge', { cut, colour: light }),
+      whenFlat(cutEdge('pp-edge', { cut, colour: light })),
       onChip(
         ppLine(context, {
           width,
@@ -82,7 +120,7 @@ function ppPlate(context: PartContext): StyleNode {
           numberRoom: 234,
           numberAlign: 'right',
           weight: 700,
-          colour: inkOn(ACCENT),
+          colour: gemOr(gemInk(ACCENT), inkOn(ACCENT)),
         }),
       ),
       ...failedTexts(context, {
@@ -228,12 +266,14 @@ function credit(context: PartContext): StyleNode {
 }
 
 export const CUT_RESULTS: VerticalCardDrawing = {
+  gems: true,
   describes:
     'The grade on the picture of the beatmap in a diamond, over cut plates with the pp, the accuracy, the combo, the score, the judgements and the player.',
   nodes: (context) => [
     finalTag(context, {
       x: LEFT,
-      y: 232,
+      // The tip of the gem's setting reaches higher than the flat diamond's.
+      y: gemOr(220, 232),
       width: WIDTH,
       height: 50,
       size: 32,
