@@ -76,7 +76,8 @@ const groupItems = ({ groups }: LetterFacts): ThemeItemId[] =>
 
 /**
  * The items of its own theme `clip` is drawn from: those its style reads (see `themeItemsUsed`).
- * An item that is not in it can be set all the same (the value is kept for a style that draws from it), but changes nothing drawn.
+ * An item that is not in it can be set all the same (the value is kept for a style that draws
+ * from it), but changes nothing drawn.
  */
 export function themeItemsUsedBy(
   clip: Readonly<ThemedClip>,

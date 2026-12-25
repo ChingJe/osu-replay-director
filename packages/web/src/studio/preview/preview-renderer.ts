@@ -236,22 +236,11 @@ export class PreviewRenderer {
    * the clips need that are not made yet are made now, and `onViews` tells when they are.
    */
   sync(project: PreviewProject, scenes: PreviewScenes | null): void {
-    const before = this.pending?.scenes ?? this.currentScenes;
     this.pending = { project, scenes };
     if (scenes !== null) this.makeViews(project, scenes);
-    // Data made again that says something else (a board answered late) changes the failure effect
-    // too, which has no view to wait for: a frame that shows one is drawn again with it.
-    if (
-      this.showsScene &&
-      before !== null &&
-      scenes !== null &&
-      !this.sameDefaultBoardJson(before, scenes)
-    ) {
-      this.onViews();
-    }
   }
 
-  /** Whether the default board's data of `a` and `b` is the same JSON text (what the failure effect draws). */
+  /** Whether the default board's data of `a` and `b` is the same JSON text. */
   private sameDefaultBoardJson(a: PreviewScenes, b: PreviewScenes): boolean {
     return a === b || this.dataTexts.of(a.data) === this.dataTexts.of(b.data);
   }
@@ -402,7 +391,7 @@ export class PreviewRenderer {
     const held = this.holdViews(project, looks, shown);
     for (const { view: key } of this.shownClips.values()) views.set(key, this.sceneViews.get(key)!);
     // Data made again that says the same (another card's board changed) is the data the renderer
-    // has: the failure effects are not made again for it.
+    // has: it is not given to it again.
     const kept = this.made?.scenes ?? null;
     const built = {
       parts: partsOf(project, this.games),

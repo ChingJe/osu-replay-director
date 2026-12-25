@@ -647,10 +647,10 @@ export class PreviewHost {
   }
 
   /**
-   * Asks for the scene data soon after the project is shown, when its clips have a card or a
-   * failure effect, so that the data and the views made from it are there before the playhead
-   * gets to one: making them while the video plays into a card would stop the picture for as
-   * long as it takes. (A frame that shows one before that still asks, see `SceneAsks.first`.)
+   * Asks for the scene data soon after the project is shown, when its clips have a card, so that
+   * the data and the views made from it are there before the playhead gets to one: making them
+   * while the video plays into a card would stop the picture for as long as it takes. (A frame
+   * that shows one before that still asks, see `SceneAsks.first`.)
    */
   private prepareScenes(timeline: EditTimeline): void {
     this.needsScenes = needsSceneData(timeline);
