@@ -139,21 +139,24 @@ export class StylePackService {
       if (code !== undefined && NOT_A_LIST.has(code)) return 'broken';
       throw filesystemFailure(error, 'the installed style packs were not read', 'read') ?? error;
     }
+    let parsed: Index | null;
     try {
-      const parsed = packJsonValue(bytes) as Index;
-      // A newer version's folder is only read: nothing is unpacked into it.
-      if (isLaterVersion(parsed.version, 1))
-        return { ...(await this.#indexOfFolder(true)), newer: true };
-      const valid =
-        parsed.version === 1 &&
-        typeof parsed.installed === 'object' &&
-        parsed.installed !== null &&
-        Object.values(parsed.installed).every(
-          (hash) => typeof hash === 'string' && PACK_HASH.test(hash),
-        );
-      if (valid) return parsed;
+      parsed = packJsonValue(bytes) as Index | null;
     } catch {
-      // Falls through: the list is not readable.
+      return 'broken';
+    }
+    // A newer version's folder is only read: nothing is unpacked into it.
+    if (isLaterVersion(parsed?.version, 1))
+      return { ...(await this.#indexOfFolder(true)), newer: true };
+    if (
+      parsed?.version === 1 &&
+      typeof parsed.installed === 'object' &&
+      parsed.installed !== null &&
+      Object.values(parsed.installed).every(
+        (hash) => typeof hash === 'string' && PACK_HASH.test(hash),
+      )
+    ) {
+      return parsed;
     }
     return 'broken';
   }

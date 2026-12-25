@@ -139,6 +139,21 @@ describe('a list a newer version wrote', () => {
       JSON.stringify({ version: 2, installed: {} }),
     );
   });
+
+  it('is told, and left as it is, when a pack cannot be read for a moment', async () => {
+    const packs = service();
+    const a = await install(packs, await put('a.ordstyle'));
+    const newer = JSON.stringify({ version: 2, installed: {} });
+    await writeFile(indexFile(), newer);
+    const locked = path.join(styles(), a.sha256, 'style.json');
+    let failures = 2;
+    hooks.fail = (op, target) =>
+      op === 'readFile' && target === locked && failures-- > 0 ? 'EIO' : null;
+    await expect(packs.list()).rejects.toBeDefined();
+    hooks.fail = null;
+    expect(await readFile(indexFile(), 'utf-8')).toBe(newer);
+    expect(await exists(`${indexFile()}.bad`)).toBe(false);
+  });
 });
 
 describe('making a list that is not a list again', () => {
