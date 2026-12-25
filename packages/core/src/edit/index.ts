@@ -16,6 +16,8 @@ export { holdsPlay, openedOnPlay, resultsOverPlay } from './ops/vertical-ends.ts
 export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
 export { resolveClipLooks } from './resolve-clip-looks.ts';
+export { cursorPathOf } from './cursor-path.ts';
+export type { CursorPath } from './cursor-path.ts';
 export {
   elementClipFile,
   elementClipsOf,

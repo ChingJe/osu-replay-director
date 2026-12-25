@@ -7,6 +7,7 @@
  * so that the choice can be made once for the subframes of a frame.
  */
 
+import type { Vec2 } from '../../types.ts';
 import { MEDIA_ELEMENT_TYPES, timelineEnd } from '../clips.ts';
 import type { ElementClip, SceneClip, VideoClip } from '../edit-timeline.ts';
 import { cardLookKey } from '../card-look.ts';
@@ -19,6 +20,7 @@ import type {
   ClipLayer,
   FramePlan,
   Layer,
+  PictureShift,
   Placement,
   PlanInput,
   ReplayData,
@@ -35,6 +37,7 @@ import {
 import type { ReplayClip } from '../replay.ts';
 import { showsFinalTag } from '../final-tag.ts';
 import { behindLayers } from './card-behind.ts';
+import { cursorShiftAt } from './follow.ts';
 import { placementOf } from './placement.ts';
 import { selectFrame, windowsCache } from './select.ts';
 import type { FrameSelection, TrackPick } from './select.ts';
@@ -71,8 +74,15 @@ export function planOfSelection(
     return spans;
   };
 
+  // Worked out for the first background that follows the cursor.
+  let shift: Vec2 | null = null;
+  const pictureShift = (follow: number): PictureShift => {
+    shift ??= cursorShiftAt(timeline, input.facts, time);
+    return { x: shift.x * follow, y: shift.y * follow, zoom: 1 + 2 * follow };
+  };
+
   /** The placement of `clip` at the frame's time. */
-  const place = (clip: Readonly<VideoClip>): Placement => placementOf(clip, rate, time);
+  const place = (clip:Readonly<VideoClip>): Placement => placementOf(clip, rate, time);
 
   // The beatmap time each session is at this frame: every layer reading a session shows the
   // same time, so that the session is brought there once.
@@ -126,6 +136,7 @@ export function planOfSelection(
           dim: clip.dim,
           blur: clip.blur,
           colour: clip.colour,
+          ...(clip.follow ? { follow: pictureShift(clip.follow) } : {}),
         };
       case 'storyboard':
         return {

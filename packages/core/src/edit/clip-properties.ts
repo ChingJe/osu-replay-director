@@ -548,6 +548,15 @@ function fixedProperties(): ClipProperty[] {
       edit: (target, value) => setClip(target, { blur: value as number }),
     }),
     fixed({
+      id: 'follow',
+      owners: ['background'],
+      samples: (clip) =>
+        [BACKGROUND_LIMITS.follow.min, 0.02].filter(
+          (value) => value !== ((clip as { follow?: number }).follow ?? 0),
+        ),
+      edit: (target, value) => setClip(target, { follow: value as number }),
+    }),
+    fixed({
       id: 'gain',
       owners: AUDIO_OWNERS,
       samples: () => [-6],

@@ -85,6 +85,7 @@ export interface ClipPatch {
   style?: FailClip['style'];
   dim?: number;
   blur?: number;
+  follow?: number;
   /** A storyboard clip's frame. */
   frame?: StoryboardFrameChoice;
 }

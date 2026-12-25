@@ -272,7 +272,9 @@ export function checkVideoClip(
           ? ['look']
           : kind === 'storyboard'
             ? ['part', 'skinId', 'ignoreBeatmapSkin']
-            : [],
+            : kind === 'background'
+              ? ['follow']
+              : [],
   );
   checkClipBase(fields, path);
   if (fields.player !== undefined) checkPlayerOverrides(fields.player, `${path}.player`);
@@ -308,6 +310,10 @@ export function checkVideoClip(
       length = number(fields.duration, `${path}.duration`, MIN_CLIP_MS, MAX_VIDEO_MS);
       number(fields.dim, `${path}.dim`, BACKGROUND_LIMITS.dim.min, BACKGROUND_LIMITS.dim.max);
       number(fields.blur, `${path}.blur`, BACKGROUND_LIMITS.blur.min, BACKGROUND_LIMITS.blur.max);
+      if (fields.follow !== undefined) {
+        const { min, max } = BACKGROUND_LIMITS.follow;
+        number(fields.follow, `${path}.follow`, min, max);
+      }
       if (fields.colour !== null) hexColour(fields.colour, `${path}.colour`);
       break;
     case 'storyboard':

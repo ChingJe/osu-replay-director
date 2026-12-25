@@ -139,6 +139,15 @@ export function setClip(
           clip.blur = valid(field, () => number(value, fieldName(field), limits.min, limits.max));
         }
         break;
+      case 'follow':
+        only('a background clip', clip.kind === 'background', fieldName(field));
+        if (clip.kind === 'background') {
+          const { min, max } = BACKGROUND_LIMITS.follow;
+          const follow = valid(field, () => number(value, fieldName(field), min, max));
+          if (follow === 0) delete clip.follow;
+          else clip.follow = follow;
+        }
+        break;
       case 'frame':
         only('a storyboard clip', clip.kind === 'storyboard', fieldName(field));
         if (clip.kind === 'storyboard') {
