@@ -65,6 +65,7 @@ import { linksOf } from '../project/style-links.ts';
 import { dataTabConfig } from './data-config.ts';
 import { styleContent, thumbnailStyleInput } from './style-input.ts';
 import { websiteLines } from '../ui/website-line.ts';
+import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import type { WebsiteStatus } from '../project/website-status.ts';
 import { youtubeNeeds } from './website-places.ts';
 import type { StyleInputHost, ThumbnailStyleInput, ThumbnailStyleRows } from './style-input.ts';
@@ -118,6 +119,7 @@ export class ThumbnailWorkspace {
   private readonly area: HTMLElement;
   private readonly resize: ResizeObserver;
   private readonly stopPacks: () => void;
+  private readonly stopIcons: () => void;
   private readonly nudging: Nudge<{ x: number; y: number }>;
   private readonly youtube: YoutubePanel;
   private tab: Tab = 'properties';
@@ -352,6 +354,11 @@ export class ThumbnailWorkspace {
       this.library.redrawStyles();
       this.update();
     });
+    // A skin's Mod icons arrive after the choice of the skin.
+    this.stopIcons = windowModIcons().subscribe(() => {
+      if (!this.element.isConnected) return;
+      this.library.update(!hasRoom(state.project.thumbnail), this.styleKey());
+    });
   }
 
   /** The workspace is shown: its fonts and data are read (again, when they failed). */
@@ -409,6 +416,9 @@ export class ThumbnailWorkspace {
       data.mods,
       data.status,
       design.theme,
+      design.player,
+      design.skinId,
+      windowModIcons().mark(design.skinId),
       this.arrivals,
       installedPacks().map((pack) => pack.sha256),
       linksOf(this.config.state)?.version ?? 0,
@@ -790,6 +800,7 @@ export class ThumbnailWorkspace {
   destroy(): void {
     this.resize.disconnect();
     this.stopPacks();
+    this.stopIcons();
     this.modIcons.dispose();
     this.canvas.dispose();
     this.sources.dispose();
