@@ -34,9 +34,6 @@ export interface EdgeUse {
 /** The ids of the shapes that are pictures and plates, not lines. */
 const PLATES = /^(?:stand-in|cell|press)(?:-\d+)?$|badge-plate/;
 
-/** A fill that is there or clear by a test: `test ? colour : #00000000`. */
-const CLEAR_AT_REST = /^(.*?) \? .* : #00000000$/;
-
 const ownPx = (edge: LineEdge, px: number): number => Number((px / edge.scale).toFixed(3));
 
 /** The paints that show the line `node` draws. */
@@ -64,7 +61,6 @@ function shownWith(node: StyleNode): string | undefined {
   const tests = [
     node.visible as string | undefined,
     typeof node.width === 'string' ? `(${node.width}) > 0` : undefined,
-    CLEAR_AT_REST.exec(String(node.fill))?.[1],
   ].filter((test) => test !== undefined);
   return tests.length < 2 ? tests[0] : tests.map((test) => `(${test})`).join(' and ');
 }
