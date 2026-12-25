@@ -12,6 +12,7 @@ import type { StoryboardContents } from '../storyboard/parts.ts';
 import type { PlayTriggerEvents } from '../storyboard/fires.ts';
 import type { FailingSpan } from '../storyboard/passing.ts';
 import type { ElementType } from '../styles/element-types.ts';
+import type { CursorPath } from './cursor-path.ts';
 
 /**
  * Gameplay after the end of the last object that the whole play keeps, beatmap ms at rate 1
@@ -86,6 +87,8 @@ export interface PlayFacts {
    * sounds hit objects played); absent: nothing, also when the storyboard has no triggers.
    */
   storyboardTriggers?: PlayTriggerEvents;
+  /** The play's cursor, which a background can follow; absent: none is known. */
+  cursor?: CursorPath;
 }
 
 /**

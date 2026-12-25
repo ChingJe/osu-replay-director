@@ -83,6 +83,7 @@ export interface ClipPatch {
   loop?: boolean;
   dim?: number;
   blur?: number;
+  follow?: number;
   /** A storyboard clip's frame. */
   frame?: StoryboardFrameChoice;
 }

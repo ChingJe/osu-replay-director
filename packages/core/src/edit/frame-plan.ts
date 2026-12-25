@@ -87,6 +87,14 @@ export type Layer =
    */
   | { kind: 'behind'; track: number; dim: number; blur: number };
 
+/** How a background's picture is enlarged and then moved within its clip's box. */
+export interface PictureShift {
+  /** To the right and down, as shares of the box's width and height. */
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 /** A layer of one clip. */
 export type ClipLayer =
   /** The beatmap's background picture covering the frame: how dark and how blurred (reference pixels), and the colour drawn without one. */
@@ -98,6 +106,8 @@ export type ClipLayer =
       dim: number;
       blur: number;
       colour: string | null;
+      /** Of a background that follows the cursor; absent: the picture only covers the box. */
+      follow?: PictureShift;
     }
   /** The beatmap's storyboard at beatmap time `time` (ms; not held within the replay), dimmed and framed as the clip says. */
   | {

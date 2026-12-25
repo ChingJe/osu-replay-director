@@ -78,7 +78,7 @@ export class BackgroundPictures {
         this.views.set(kind, view);
       }
       const blur = layer.blur * this.perReference * area.share;
-      view.update(area.size, { blur, dim: layer.dim });
+      view.update(area.size, { blur, dim: layer.dim, follow: layer.follow });
       return view.display;
     }
     if (layer.colour === null) return null;

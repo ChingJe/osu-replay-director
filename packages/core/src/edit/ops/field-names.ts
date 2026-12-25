@@ -13,6 +13,7 @@ const FIELD_NAMES: Readonly<Record<string, string>> = Object.freeze({
   loop: 'loop',
   dim: 'dimming',
   blur: 'blur',
+  follow: 'cursor following',
   frame: 'frame',
   locked: 'lock',
   disabled: 'output',

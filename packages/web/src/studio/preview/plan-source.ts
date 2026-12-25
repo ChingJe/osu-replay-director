@@ -4,7 +4,7 @@
  */
 
 import type { LayoutRect } from '@ord/core';
-import { framePlanAt, placementOf, onePlay } from '@ord/core/edit';
+import { cursorShiftAt, framePlanAt, onePlay, placementOf } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
@@ -47,10 +47,12 @@ export class PlanSource {
    * frame length, and the boxes drawn (their numbers: the renderer makes a new map each time).
    */
   private keyOf(ms: number, resolved: ReadonlyMap<string, LayoutRect>): unknown[] {
-    const { state } = this.config;
+    const { state, facts } = this.config;
     const boxes: unknown[] = [];
     for (const [id, box] of resolved) boxes.push(id, box.x, box.y, box.width, box.height);
-    return [state.timeline, assetsVersion(), this.config.frameMs(), ms, ...boxes];
+    // The cursor's path is replaced when Auto's cursor changes, with the same facts otherwise.
+    const { cursor } = facts;
+    return [state.timeline, assetsVersion(), this.config.frameMs(), ms, cursor, ...boxes];
   }
 
   /** The plan of `ms`, made once for the same project, files, boxes and time. */
@@ -85,6 +87,11 @@ export class PlanSource {
   /** The plan of video time `ms`; null when the time line cannot be drawn there. */
   at(ms: number): FramePlan | null {
     return this.planned(ms).plan;
+  }
+
+  /** Where a background that follows the cursor is at video time `ms`, -1 to 1 each way. */
+  shiftAt(ms: number): { x: number; y: number } {
+    return cursorShiftAt(this.config.state.timeline, onePlay(this.config.facts), ms);
   }
 
   playfieldAt({ clip, at }: PlayMoment): LayoutRect | null {

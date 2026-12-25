@@ -262,6 +262,11 @@ export interface BackgroundClip extends ClipBase {
    * smaller box as much less); 0 draws it sharp.
    */
   blur: number;
+  /**
+   * 0–0.1: how far the picture moves toward the cursor, as a share of its width and height (it is
+   * enlarged by twice as much, so that no edge shows); absent: 0, it stays still.
+   */
+  follow?: number;
   /** `#rrggbb` filled over the frame, undimmed, when the beatmap has no picture; null: nothing. */
   colour: string | null;
   transform: ClipTransform;
