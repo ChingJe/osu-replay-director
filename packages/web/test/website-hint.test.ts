@@ -353,7 +353,7 @@ describe('the mark over the monitor', () => {
     expect(badge(playOf('unreachable', expired('unreachable')))).toEqual({
       kind: 'old',
       text: 'WEBSITE DATA OF 20 DEC',
-      tip: 'The website cannot be reached. The preview and the export use its data of 20 Dec 2026.',
+      tip: 'The osu! website cannot be reached. The preview and the export use its data of 20 Dec 2026.',
     });
     expect(badge(playOf('unreachable', expired('unreachable')), day(2027, 1, 2))?.text).toBe(
       'WEBSITE DATA OF 20 DEC 2026',
@@ -364,7 +364,7 @@ describe('the mark over the monitor', () => {
     expect(badge(playOf('unreachable', missing('unreachable')))).toEqual({
       kind: 'missing',
       text: 'NO WEBSITE DATA',
-      tip: 'The website cannot be reached, and there is no earlier data of this play.',
+      tip: 'The osu! website cannot be reached, and there is no earlier data of this play.',
     });
   });
 

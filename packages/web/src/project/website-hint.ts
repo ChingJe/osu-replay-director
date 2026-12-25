@@ -222,12 +222,6 @@ export interface WebsiteBadge {
   readonly tip: string | null;
 }
 
-function cause(why: MissingReason): string {
-  if (why === 'unreachable') return 'The website cannot be reached';
-  if (why === 'refused') return 'The osu! website refused the client id or secret';
-  return 'The osu! website did not answer';
-}
-
 /** The mark for a video that draws `needs`, at time `now`; null when there is none. */
 export function websiteBadge(
   needs: WebsiteNeeds,
@@ -239,8 +233,9 @@ export function websiteBadge(
   const { why, since } = lack;
   if (why === 'notConfigured') return { kind: 'setup', text: 'NO WEBSITE DATA', tip: null };
   if (why === 'keychainUnavailable' || why === 'newerFile') return null;
+  const cause = whyUnanswered(why).replace(/\.$/u, '');
   if (since === null) {
-    const tip = `${cause(why)}, and there is no earlier data of this play.`;
+    const tip = `${cause}, and there is no earlier data of this play.`;
     return { kind: 'missing', text: 'NO WEBSITE DATA', tip };
   }
   const date = new Date(since);
@@ -249,6 +244,6 @@ export function websiteBadge(
   return {
     kind: 'old',
     text: `WEBSITE DATA OF ${day}${year}`,
-    tip: `${cause(why)}. The preview and the export use its data of ${websiteDay(since)}.`,
+    tip: `${cause}. The preview and the export use its data of ${websiteDay(since)}.`,
   };
 }
