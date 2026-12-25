@@ -16,6 +16,7 @@ import {
   savedElementClips,
 } from './studio-elements.ts';
 import { NUMBERED_FPS, NUMBER_BITS, makeNumberedVideo } from './test-videos.ts';
+import { saveShot } from './shots.ts';
 import { untilValue } from './timing.ts';
 
 const APART_MS = 800;
@@ -97,6 +98,36 @@ async function stopReading(): Promise<Reading[]> {
     (window as unknown as ReadingWindow).__clipReadings.running = false;
   });
   return readingsSoFar();
+}
+
+/** The number each clip shows in the picture of the player, -1 where it cannot be read. */
+async function playerNumbers(): Promise<number[]> {
+  const png = await page.locator('.playback-stage canvas:not(.preview-canvas)').screenshot();
+  return page.evaluate(
+    async ([data, boxes, bits]) => {
+      const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0));
+      const picture = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+      const probe = new OffscreenCanvas(picture.width, picture.height);
+      const context = probe.getContext('2d')!;
+      context.drawImage(picture, 0, 0);
+      // The frame of 1920 × 1080 reference pixels is fitted into the canvas.
+      const scale = Math.min(picture.width / 1920, picture.height / 1080);
+      const left = (picture.width - 1920 * scale) / 2;
+      const top = (picture.height - 1080 * scale) / 2;
+      return boxes.map((box) => {
+        let frame = 0;
+        for (let bit = 0; bit < bits; bit++) {
+          const x = left + (box.x + ((bit + 0.5) / bits) * box.width) * scale;
+          const y = top + (box.y + 20) * scale;
+          const luma = context.getImageData(x, y, 1, 1).data[0]!;
+          if (luma > 70 && luma < 190) return -1;
+          if (luma >= 190) frame += 1 << bit;
+        }
+        return frame;
+      });
+    },
+    [png.toString('base64'), BOXES, NUMBER_BITS] as const,
+  );
 }
 
 /** The file's frame that `clip` is to show at the preview's `time`. */
@@ -197,6 +228,26 @@ describeWithFfmpeg('two clips of one video file in the preview', () => {
       const { time, frames } = (await stopReading()).at(-1)!;
       expect(frames).toEqual(clips.map((clip) => frameOf(clip, time)));
     }
+  }, 120_000);
+
+  it('each show the same frame in the player as in the preview', async () => {
+    // An odd frame of the preview is in the middle of a frame of the file, at 30 a second.
+    const at = previewFrameAt(15_300) | 1;
+    await seekClips(at);
+    await waitForFrame(page, at);
+    await startReading();
+    await untilValue(readingsSoFar, (readings) => readings.length > 2, { timeoutMs: 20_000 });
+    const { time, frames } = (await stopReading()).at(-1)!;
+    expect(frames).toEqual(clips.map((clip) => frameOf(clip, time)));
+    expect(frames[0]).not.toBe(frames[1]);
+    await page.keyboard.press('KeyE');
+    await page.waitForFunction(() => !document.querySelector('.playback[data-studio]'));
+    await untilValue(playerNumbers, (shown) => JSON.stringify(shown) === JSON.stringify(frames), {
+      timeoutMs: 30_000,
+    });
+    await saveShot(page, 'player-two-video-clips', { stable: ['.playback-stage canvas'] });
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
   }, 120_000);
 
   it('each play their own frames, and hold their own after a seek until the new one is there', async () => {

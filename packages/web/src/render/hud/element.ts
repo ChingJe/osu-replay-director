@@ -7,6 +7,7 @@
 import type { Container } from 'pixi.js';
 import type { LayoutRect, SkinIni } from '@ord/core';
 import type { Layout } from '../layout.ts';
+import type { MediaNeed } from '../media/asset-media.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState } from '../types.ts';
 
@@ -62,6 +63,8 @@ export interface HudElement {
    * coordinates (reference pixels from its top left); absent for an element with no such text.
    */
   lineBoxes?(): LayoutRect[];
+  /** The video the element shows, and whether it loops it; absent or null for one without. */
+  readonly video?: Readonly<Pick<MediaNeed, 'file' | 'loop'>> | null;
   /**
    * Shows the state at beatmap time `time`. What it shows must be a function of `state` and `time`
    * alone: a part may keep caches (what it drew last, to draw less), but never a value that the

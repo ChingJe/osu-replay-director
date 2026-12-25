@@ -82,6 +82,11 @@
   color: var(--color-text-2);
 }
 
+.export-summary .help {
+  margin-left: var(--space-1);
+  vertical-align: middle;
+}
+
 .export-error {
   color: var(--color-danger);
 }
