@@ -21,6 +21,7 @@ describe.each(ROWS)('the row of the star rating of $look', ({ look, end }) => {
     ['jetbrains-mono', '10.00'],
     ['newsreader', '8.88'],
     ['newsreader', '10.00'],
+    ['outfit', '8.88'],
   ] as const)('holds a long difficulty with %s numbers and %s stars', (numbers, stars) => {
     const base = BUILTIN_THEMES[look];
     const theme = { ...base, fonts: { ...base.fonts, numbers } };
