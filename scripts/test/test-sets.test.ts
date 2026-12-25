@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { TestSpecification, Vitest } from 'vitest/node';
@@ -86,6 +87,15 @@ describe('the sets of tests', () => {
     ]);
   });
 
+  it('refuses real-data tests when none is found, which would run the whole suite', () => {
+    const empty = mkdtempSync(path.join(tmpdir(), 'ord-test-sets-'));
+    try {
+      expect(() => setArguments('real-data', empty)).toThrow(/No test/);
+    } finally {
+      rmSync(empty, { recursive: true });
+    }
+  });
+
   it('refuses a set it does not know', () => {
     expect(() => setArguments('slow' as 'early')).toThrow(/Unknown set/);
   });
@@ -136,11 +146,12 @@ describe('the order of the test files', () => {
     expect(named(await instance.sort(specs))).toEqual([...files].reverse());
   });
 
-  it('puts every file in one shard and spreads the slowest', async () => {
+  it('puts every file in one shard, in whatever order each finds them', async () => {
     const files = [...QUICK_ONES, ...slow];
+    const found = [files, [...files].reverse(), [...files].sort()];
     const shards = await Promise.all(
       [1, 2, 3].map(async (index) => {
-        const { instance, specs, named } = sequencer(files, [], [index, 3]);
+        const { instance, specs, named } = sequencer(found[index - 1]!, [], [index, 3]);
         return named(await instance.shard(specs));
       }),
     );

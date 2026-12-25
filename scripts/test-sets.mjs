@@ -182,7 +182,11 @@ export function setArguments(set, folder = root) {
   if (set === 'quick') {
     return without([...EARLY_TEST_FILES, ...heavy.map(([file]) => file), ...REAL_DATA_NAMES]);
   }
-  if (set === 'real-data') return filesReadingLocalData(folder);
+  if (set === 'real-data') {
+    const files = filesReadingLocalData(folder);
+    if (files.length === 0) throw new Error('No test that reads local data was found.');
+    return files;
+  }
   throw new Error(
     `Unknown set of tests: ${JSON.stringify(set)} (early, rest, quick or real-data).`,
   );

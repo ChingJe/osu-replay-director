@@ -6,7 +6,7 @@
 // --require) is set; then they fail.
 //
 // Usage: node scripts/test-helper.mjs [--require] [--fixtures] [--publish-tests <rid>]
-//   --fixtures       only save the databases the application's tests read
+//   --fixtures       build it and save those databases, without the rest of its tests
 //   --publish-tests  instead of running the tests, publish them as a self-contained program
 //                    for <rid> into helpers/ord-helper/dist/tests-<rid> (to run them on a
 //                    machine without the .NET SDK, e.g. win-x64 from Linux)

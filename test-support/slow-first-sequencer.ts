@@ -34,9 +34,13 @@ export class SlowFirstSequencer extends BaseSequencer {
     return path.relative(this.ctx.config.root, spec.moduleId).split(path.sep).join('/');
   }
 
+  // The names decide between equal times: every shard works out the same split on its own
+  // machine, and the files may be found in another order there.
   #slow(files: TestSpecification[], seconds: Map<string, number>): TestSpecification[] {
     return files
-      .filter((spec) => seconds.has(this.#name(spec)))
-      .sort((a, b) => seconds.get(this.#name(b))! - seconds.get(this.#name(a))!);
+      .map((spec) => ({ spec, name: this.#name(spec) }))
+      .filter(({ name }) => seconds.has(name))
+      .sort((a, b) => seconds.get(b.name)! - seconds.get(a.name)! || (a.name < b.name ? -1 : 1))
+      .map(({ spec }) => spec);
   }
 }

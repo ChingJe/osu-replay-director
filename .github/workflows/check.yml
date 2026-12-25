@@ -60,7 +60,7 @@ jobs:
 
   check-windows-tests:
     if: github.event.repository.private == false
-    name: check-tests (windows-latest, ${{ matrix.shard }}/3)
+    name: check-tests (windows-latest, ${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: windows-latest
     timeout-minutes: 45
     strategy:
@@ -78,7 +78,7 @@ jobs:
           global-json-file: helpers/ord-helper/global.json
       - run: npm ci
       - run: node scripts/test-helper.mjs --fixtures
-      - run: node scripts/run-tests.mjs rest --shard=${{ matrix.shard }}/3
+      - run: node scripts/run-tests.mjs rest --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
   # The branch protection requires a check of this name. It runs also when a part failed or was
   # cancelled, since a skipped required check counts as passed.
