@@ -11,7 +11,7 @@
 import { Graphics, Sprite } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import type { HudState } from '../types.ts';
-import type { AssetMedia } from '../media/asset-media.ts';
+import type { AssetMedia, MediaNeed } from '../media/asset-media.ts';
 import { Widget } from './widget.ts';
 import type { WidgetColours } from './widget.ts';
 
@@ -31,6 +31,7 @@ export type PictureFit = 'contain' | 'cover' | 'fill';
 
 /** What a fitted element shows: a texture for each element time, and its release when done. */
 export interface FittedSource {
+  readonly video: Readonly<Pick<MediaNeed, 'file' | 'loop'>>;
   textureAt(time: number, clipId?: string): Texture | null;
   release(): void;
 }
@@ -40,6 +41,7 @@ export function videoSource(media: AssetMedia, file: string, loop: boolean): Fit
   if (file === '') return null;
   const video = media.useVideo(file, loop);
   return {
+    video: { file, loop },
     textureAt: (time, clipId) => video.textureAt(time, loop, clipId),
     release: () => media.releaseVideo(video, loop),
   };
@@ -57,6 +59,10 @@ export class FittedMedia extends Widget {
    * `dim` (0–1) darkens the picture's own pixels towards black, as a black layer over it alone
    * would: the sprite is tinted, so its opacity, and what shows through it, stay as they are.
    */
+  get video(): FittedSource['video'] | null {
+    return this.source?.video ?? null;
+  }
+
   constructor(colours: WidgetColours, source: FittedSource | null, fit: PictureFit, dim = 0) {
     super(colours);
     this.source = source;
@@ -81,6 +87,8 @@ export class FittedMedia extends Widget {
   }
 
   update(state: Readonly<HudState>, time: number): void {
+    // A hidden element has no clip: asking the video would move the place another clip has in it.
+    if (!this.display.visible) return;
     const texture = this.source?.textureAt(elementTime(state, time), state.clipId) ?? null;
     if (texture === null) {
       this.sprite.visible = false;

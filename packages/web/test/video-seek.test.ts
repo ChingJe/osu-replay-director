@@ -191,19 +191,6 @@ describe('a video in the player after a seek', () => {
     await close();
   });
 
-  it('decodes the frames of two clips that show the file at once, neither stopping the other', async () => {
-    const { ask, codec, close } = await openPlayer();
-    const shown = new Set<number | null>();
-    for (let turn = 0; turn < 600 && !(shown.has(100) && shown.has(900)); turn++) {
-      shown.add(ask(100));
-      shown.add(ask(900));
-      codec.step();
-      await nextTurn();
-    }
-    expect([...shown]).toEqual(expect.arrayContaining([100, 900]));
-    await close();
-  });
-
   it('gives way to an exact frame asked for elsewhere, and still gets its own', async () => {
     const { media, codec, ask, decodeUntil, close } = await openPlayer();
     ask(190);

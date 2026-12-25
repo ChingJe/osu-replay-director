@@ -512,3 +512,19 @@ describe('the skin the HUD gives its parts', () => {
     expect(given((hud) => hud.update(STATE, 100, 200))).toEqual([undefined]);
   });
 });
+
+describe('two clips of one animation at different times', () => {
+  it('each keep a frame of their own while the next one is decoded', async () => {
+    const media = new AssetMedia(fakeDecoder());
+    const picture = media.use(LONG_HASH);
+    await picture.loaded;
+    await media.prepare(needs(LONG_HASH, [0, 300]));
+    const shown = (time: number) => label(new Sprite(picture.textureAt(time)!));
+    expect([shown(0), shown(300)]).toEqual(['frame 0', 'frame 3']);
+    // Frames 1 and 4 are not decoded yet: neither clip borrows the other's frame.
+    expect([shown(100), shown(400)]).toEqual(['frame 0', 'frame 3']);
+    await nextTurn();
+    expect([shown(100), shown(400)]).toEqual(['frame 1', 'frame 4']);
+    media.release(picture);
+  });
+});

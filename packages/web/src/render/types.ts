@@ -170,7 +170,7 @@ export interface HudState {
    * `elementTime`).
    */
   videoTime?: number;
-  /** The clip an element is drawn for, which a video keeps its frame by; absent in the player. */
+  /** The clip an element is drawn for, which a video keeps its frame by; absent where no clip shows it. */
   clipId?: string;
   /** The own values of the clip an element is drawn for (see `ShownValues`); absent: those it was made with. */
   own?: OwnValues;
