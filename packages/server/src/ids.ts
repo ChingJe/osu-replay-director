@@ -27,17 +27,9 @@ function truncate(text: string): string {
 }
 
 /**
- * Derives a storage id from an imported file's base name (extension already
- * removed), at most 100 code points and {@link MAX_ID_BYTES} bytes long.
- * Almost everything is kept so that different file names stay different
- * (`Song (TV Size)` and `Song [TV Size]` must not overwrite each other); only
- * forbidden characters and leading/trailing dots and spaces are removed, and
- * a Windows device name (`CON`, `nul.backup`) gets a `_` after its stem.
- * Returns null when nothing is left.
- *
- * The result is a single safe path segment (see `isSafeSegment`), but it may
- * contain spaces, brackets, `%`, `#` and non-ASCII text: always URL-encode it
- * in URLs.
+ * A storage id from a base name without extension: nearly all is kept, so that `Song (TV Size)`
+ * and `Song [TV Size]` stay apart; a Windows device name (`CON`) gets a `_` after its stem. Null
+ * when nothing is left. A safe path segment that may hold spaces, `%` and `#`: URL-encode it.
  */
 export function sanitizeId(baseName: string): string | null {
   let id = truncate(
