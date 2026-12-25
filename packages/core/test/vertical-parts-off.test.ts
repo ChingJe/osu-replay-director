@@ -105,7 +105,7 @@ const PARTS: readonly Part[] = [
     element: element!,
     off: [option!],
     gone: ['second-value'],
-    goneIn: { block: ['second-block'], riso: ['stub-plate', 'stub-hole'], facet: ['foot'] },
+    goneIn: { block: ['second-block'], riso: ['stub-plate', 'stub-hole'], facet: [element === 'pp' ? 'stone-foot' : 'foot'] },
     moves: 'value',
   })),
   { element: 'beatmapCard', off: ['showMods'], gone: ['mod-chips-text'] },

@@ -69,6 +69,7 @@ describe('scene styles', () => {
       expect(options(`builtin:results.${look}`)).toEqual([
         'accent=accent',
         'showMods=true',
+        ...(look === 'facet' ? ['gemFacets=true'] : []),
         'topPlays=true',
         'ppSource=true',
         'credit=true',

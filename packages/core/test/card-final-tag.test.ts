@@ -79,7 +79,7 @@ describe.each([
   ['arcade', 232, 282],
   ['riso', 232, 282],
   ['visor', 232, 282],
-  ['facet', 232, 282],
+  ['facet', 220, 270],
 ] as const)('the results card of %s for vertical videos', (look, top, bottom) => {
   const { manifest } = BUILTIN_PACKS.find(
     (pack) => pack.manifest.id === `builtin:results.${look}-vertical`,

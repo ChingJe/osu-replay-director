@@ -538,7 +538,7 @@ describe.each(LOOKS)('the vertical results card of %s', (look) => {
   });
 
   it('leaves the room over the grade, where the tag of a whole result goes, empty', () => {
-    const tag = { x0: 400, y0: 230, x1: 680, y1: 282 };
+    const tag = { x0: 400, y0: 220, x1: 680, y1: 270 };
     const inTag = shapeBounds(frame())
       .filter(({ id }) => id !== 'veil')
       .filter(({ x0, y0, x1, y1 }) => x0 < tag.x1 && x1 > tag.x0 && y0 < tag.y1 && y1 > tag.y0);
