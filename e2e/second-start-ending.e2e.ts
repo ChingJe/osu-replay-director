@@ -53,7 +53,7 @@ async function connectAgain(timeoutMs: number): Promise<{ browser: Browser; pid:
 async function endAgain({ browser, pid }: { browser: Browser; pid: number }): Promise<void> {
   signalTo(pid, 'SIGKILL');
   await untilValue(
-    () => signalTo(pid, 0),
+    async () => signalTo(pid, 0),
     (running) => !running,
   );
   ended = true;
