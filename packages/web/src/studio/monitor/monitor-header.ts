@@ -345,7 +345,10 @@ export class MonitorHeader {
 
   /** Says whether the preview plays: a picture zoomed past 100 % plays at a lower resolution than it stands at. */
   setPlaying(playing: boolean): void {
-    this.playing = (__ORD_TEST_HOOKS__ ? window.__ordTestMonitorMarks?.playing : null) ?? playing;
+    this.playing =
+      (__ORD_TEST_HOOKS__
+        ? (window.__ordTestMonitorMarks as { readonly playing?: boolean } | undefined)?.playing
+        : null) ?? playing;
     const { video } = this.zoom.sizes();
     const hidden = !(
       this.playing && exceedsQuickPicture(this.zoom.zoom, video, PREVIEW_SHORT_SIDE)
@@ -391,7 +394,9 @@ export class MonitorHeader {
 
   /** Draws the loop range and the marks for `marks`, touching the page only where they changed. */
   update(own: HeaderMarks): void {
-    const marks = __ORD_TEST_HOOKS__ ? { ...own, ...window.__ordTestMonitorMarks } : own;
+    const marks = __ORD_TEST_HOOKS__
+      ? { ...own, ...(window.__ordTestMonitorMarks as Partial<HeaderMarks>) }
+      : own;
     const { inOut } = marks;
     if (marks.shape !== this.shape) {
       for (const control of this.safeControls[this.shape]) control.remove();
