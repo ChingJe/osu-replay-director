@@ -31,8 +31,8 @@ describe('the size of a beatmap file', () => {
   it('leaves a difficulty out when its sliders have too many points', async () => {
     const dir = path.join(root, 'set');
     await mkdir(dir);
-    const points = Array.from({ length: MAX_SLIDER_POINTS + 1 }, (_, i) => `${i % 2}:1`);
-    const large = osuFile({ hitObjects: [`0,0,1000,2,0,L|${points.join('|')},1`] });
+    const points = Array.from({ length: MAX_SLIDER_POINTS / 100 + 1 }, (_, i) => `${i % 2}:1`);
+    const large = osuFile({ hitObjects: [`0,0,1000,2,0,C|${points.join('|')},1`] });
     await writeFile(path.join(dir, 'large.osu'), large);
     await writeFile(path.join(dir, 'small.osu'), sampleOsuFile());
     const scanned = await scanBeatmapSet(dir);
