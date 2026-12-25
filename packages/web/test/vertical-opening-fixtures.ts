@@ -125,7 +125,7 @@ function expectInStep(timeline: EditTimeline): void {
   expect(sound).toMatchObject({ start: play!.start, inPoint: play!.inPoint, fadeInMs: 0 });
 }
 
-/** The first frame is the play itself: nothing but the elements fades in, and nothing of the opening is left. */
+/** The first frame is the play itself: only the elements and the beatmap card fade in, and nothing of the opening is left. */
 export function expectOpensOnPlay(timeline: EditTimeline, inPoint: number): void {
   const [play] = playfieldClipsOf(timeline);
   expect([play!.start, play!.inPoint]).toEqual([0, inPoint]);
@@ -135,7 +135,8 @@ export function expectOpensOnPlay(timeline: EditTimeline, inPoint: number): void
     for (const { at } of track.transitions) {
       if (at.edge !== 'start') continue;
       const clip = clipsOf(timeline).find(({ id }) => id === at.clip)!;
-      if (clip.kind !== 'element') expect(clip.start, at.clip).toBeGreaterThan(0);
+      const beatmap = clip.kind === 'scene' && clip.scene === 'beatmapCard';
+      if (clip.kind !== 'element' && !beatmap) expect(clip.start, at.clip).toBeGreaterThan(0);
     }
   }
 }
