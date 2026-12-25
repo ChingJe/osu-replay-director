@@ -58,10 +58,10 @@ const BOXES = {
 const EDGE_ROOM = 6;
 
 const STAR = { radius: 14, numberX: 34, size: 32, gap: 10 } as const;
-const STARS_WIDTH = `(${STARS_SHOWN} ? ${STAR.numberX + STAR.gap} + ${starsRoom(STAR.size, 0.6)} : 0)`;
 
 function song(tokens: SetTokens): StyleNode[] {
   const room = BOXES.mapInfo.width - EDGE_ROOM - 4;
+  const starsWidth = `(${STARS_SHOWN} ? ${STAR.numberX + STAR.gap} + ${starsRoom(tokens, STAR.size, 0.6)} : 0)`;
   return [
     songTitle(tokens, { x: EDGE_ROOM, y: 46, size: 44, weight: 800, room, floor: 0.68 }),
     {
@@ -87,7 +87,7 @@ function song(tokens: SetTokens): StyleNode[] {
           size: 29,
           weight: 700,
           colour: tokens.palette.neutral,
-          room: `${room} - ${STARS_WIDTH}`,
+          room: `${room} - ${starsWidth}`,
           floor: 0.97,
         }),
       ],

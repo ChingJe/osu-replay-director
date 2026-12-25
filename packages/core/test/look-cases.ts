@@ -96,8 +96,20 @@ export function lookCases(
   states: LookStates = DEFAULT_LOOK_STATES,
 ): LookCase[] {
   const cases: LookCase[] = [];
-  const add = (request: LookRequest, rest: Omit<LookCase, 'request' | 'moments'>): void => {
-    cases.push({ ...rest, request, moments: momentsOf(request) });
+  // A request is built when first read: most callers filter most cases away, and the values of a
+  // HUD state are the dear part.
+  const add = (build: () => LookRequest, rest: Omit<LookCase, 'request' | 'moments'>): void => {
+    let built: LookRequest | undefined;
+    const request = (): LookRequest => (built ??= build());
+    cases.push({
+      ...rest,
+      get request() {
+        return request();
+      },
+      get moments() {
+        return momentsOf(request());
+      },
+    });
   };
   for (const manifest of CARD_MANIFESTS) {
     const own = lookOfCard(manifest.id).theme;
@@ -115,7 +127,7 @@ export function lookCases(
         'before-exit': timing.natural - timing.out - 1,
       };
       add(
-        {
+        () => ({
           surface: 'card',
           pack: manifest.id,
           theme,
@@ -123,7 +135,7 @@ export function lookCases(
           data: state.data,
           times,
           length: timing.natural,
-        },
+        }),
         {
           surface: 'card',
           pack: manifest.id,
@@ -145,18 +157,20 @@ export function lookCases(
       (entry) => !MOVING.has(entry.name) && appliesTo(manifest, entry),
     )) {
       const state = withinRange(manifest, asked);
-      const inputs = stateInputs(manifest, state);
       add(
-        {
-          surface: 'hud',
-          pack: manifest.id,
-          theme,
-          options: inputs.options,
-          values: inputs.values,
-          time: inputs.time,
-          events: inputs.events,
-          tracks: inputs.tracks,
-          places: inputs.places,
+        () => {
+          const inputs = stateInputs(manifest, state);
+          return {
+            surface: 'hud',
+            pack: manifest.id,
+            theme,
+            options: inputs.options,
+            values: inputs.values,
+            time: inputs.time,
+            events: inputs.events,
+            tracks: inputs.tracks,
+            places: inputs.places,
+          };
         },
         {
           surface: 'hud',
@@ -177,13 +191,13 @@ export function lookCases(
     const dressed = dress(set);
     for (const state of states.thumbnail()) {
       add(
-        {
+        () => ({
           surface: 'thumbnail',
           pack: set.id,
           theme,
           options: optionsOf(set.id),
           values: thumbnailInputs(state.facts, state.images ?? {}),
-        },
+        }),
         {
           surface: 'thumbnail',
           pack: set.id,

@@ -1,5 +1,6 @@
 import type { StyleNode } from '../../../types.ts';
 import { NAME_TEXT } from '../../leaderboard-shared.ts';
+import { gapText } from '../gap-text.ts';
 import { displayFace, inkMuted, inkText, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import { onBaseline } from './geometry.ts';
@@ -8,13 +9,13 @@ const VALUE = '(var(--byPp) ? item.pp : item.score)';
 const GAP = `abs(${VALUE} - var(--you))`;
 export const GAP_KNOWN = `${VALUE} != null and var(--you) != null`;
 
-/** The gap, a score of a million or more shortened: one expression would be longer than one may be. */
-const GAP_TEXT = [
-  `{var(--byPp) ? (${GAP} < 9.95 ? fixed(${GAP}, 1) : thousands(${GAP})) : ''}`,
-  `{var(--byPp) or ${GAP} >= 999999.5 ? '' : thousands(${GAP})}`,
-  `{var(--byPp) or ${GAP} < 999999.5 or ${GAP} >= 999500000 ? '' : fixed(${GAP} / 1000000, ${GAP} < 99950000 ? 2 : 0) + 'M'}`,
-  `{var(--byPp) or ${GAP} < 999500000 ? '' : fixed(${GAP} / 1000000000, 2) + 'B'}`,
-].join('');
+const GAP_TEXT = gapText({
+  byPp: 'var(--byPp)',
+  pp: GAP,
+  score: GAP,
+  shortFrom: 999_999.5,
+  decimals: 2,
+});
 
 /**
  * How many places above the play a row stands, less one: 0 for the next place, -2 for the row

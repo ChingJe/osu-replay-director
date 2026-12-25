@@ -25,7 +25,9 @@ real beatmaps or replays skip as well when those files are not on your computer.
 and the first `npm run test:e2e` download Electron, so they need a network connection once; on
 Linux they may also need the `chrome-sandbox` setup described there.
 
-`npm run check` must pass before you open a pull request.
+`npm run check` must pass before you open a pull request. While you work, `npm run check:quick`
+leaves out the slowest tests and those that need real data (see
+[docs/development.md](docs/development.md#which-tests-run-when)).
 
 A pull request also runs a dependency audit (a known high or critical vulnerability in the
 dependencies fails it, whatever the pull request changes; a pull request that updates the

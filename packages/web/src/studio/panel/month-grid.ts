@@ -1,5 +1,6 @@
 /** The year the plays-per-month grid of the Player section shows, and its twelve months. */
 
+import { MONTH_NAMES } from '@ord/core';
 import type { MonthCount } from '@ord/core';
 
 /** The first year osu! has plays of. */
@@ -33,21 +34,6 @@ export function gridYears(
     newest === undefined ? new Date(playedAt ?? now).getFullYear() : yearOf(newest.month);
   return { first, last, start: Math.min(last, Math.max(first, wanted)) };
 }
-
-const MONTH_NAMES = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
 
 /** `Mar` for `2024-03`. */
 export function monthName(month: string): string {

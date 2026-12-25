@@ -64,7 +64,7 @@ function song(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
   const margin = 20;
   const room = width - 2 * margin;
   const star = { radius: 14, numberX: 30, size: 28, gap: 6 } as const;
-  const starsWidth = `(${STARS_SHOWN} ? ${star.numberX + star.gap} + ${starsRoom(star.size, 0.6)} : 0)`;
+  const starsWidth = `(${STARS_SHOWN} ? ${star.numberX + star.gap} + ${starsRoom(tokens, star.size, 0.6)} : 0)`;
   const baseline = 95;
   return [
     ...frame(shape, BOXES.mapInfo),
