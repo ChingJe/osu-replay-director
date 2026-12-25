@@ -30,7 +30,6 @@ const PRESETS = ['builtin:facet', 'builtin:facet-vertical'];
 
 type Look = { styleId: string; options: Record<string, unknown> };
 
-/** Every look in `value` (clips of tracks, cards) of a style that has the option. */
 function gemLooks(value: unknown): Look[] {
   if (Array.isArray(value)) return value.flatMap(gemLooks);
   if (typeof value !== 'object' || value === null) return [];
@@ -42,7 +41,6 @@ function gemLooks(value: unknown): Look[] {
   return Object.values(value).flatMap(gemLooks);
 }
 
-/** `parts` as a version without the option stored them. */
 function before(parts: LayoutPresetParts): LayoutPresetParts {
   const copy = structuredClone(parts) as LayoutPresetParts;
   for (const look of gemLooks(copy)) delete look.options[GEM_KEY];
@@ -51,7 +49,6 @@ function before(parts: LayoutPresetParts): LayoutPresetParts {
 
 const gems = (value: unknown): unknown[] => gemLooks(value).map((look) => look.options[GEM_KEY]);
 
-/** The project of a video with the look of `parts`, as far as its looks go. */
 const projectOf = (parts: LayoutPresetParts) => ({
   timeline: { video: parts.tracks!.video, audio: [] },
   scenes: parts.scenes,
@@ -63,7 +60,6 @@ interface Read {
   readonly madeChanges?: MadeChanges;
 }
 
-/** The parts of the look of a project that was read. */
 const partsOf = (parts: LayoutPresetParts, read: Read): LayoutPresetParts => ({
   ...parts,
   tracks: { ...parts.tracks!, video: read.timeline.video },
@@ -163,7 +159,7 @@ describe.each(PRESETS)('%s', (id) => {
     expect(new Set(gems(written.parts))).toEqual(new Set([true]));
     const silent = structuredClone(layout);
     for (const entry of [silent.elements.pp, silent.elements.leaderboard, silent.cards.results]) {
-      delete entry!.options![GEM_KEY];
+      delete (entry!.options as Record<string, unknown>)[GEM_KEY];
     }
     expect(readLayoutFile(silent).problems).toEqual([]);
     const again = lookFolderToPreset({ layout: silent, styles }, made);

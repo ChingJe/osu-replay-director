@@ -70,7 +70,6 @@ function outline(node: FrameNode): Point[] | null {
   ]);
 }
 
-/** The filled shapes and the texts of a frame, in paint order and the frame's pixels. */
 function drawn(frame: readonly FrameNode[], measurer: TextMeasurer | undefined): Drawn {
   const shapes: Shape[] = [];
   const texts: Written[] = [];
@@ -132,7 +131,6 @@ interface Scene {
   readonly frame: (gem: boolean, theme: Readonly<ComponentTheme>) => FrameNode[];
 }
 
-/** Each state of a style, its texts measured the ways the tests have. */
 function scenes(manifest: StylePackManifest): Scene[] {
   if (manifest.scene !== undefined) {
     return statesOf(manifest).flatMap((state) =>
@@ -182,11 +180,8 @@ function scenes(manifest: StylePackManifest): Scene[] {
 
 interface Frames {
   readonly on: Drawn;
-  /** What the frame draws with the option off, by key. */
   readonly off: Drawn;
-  /** The faces only the gem draws. */
   readonly faces: readonly Shape[];
-  /** The faces and what they are set in. */
   readonly stone: readonly Shape[];
 }
 
@@ -198,7 +193,6 @@ function framesOf(scene: Scene, theme: Readonly<ComponentTheme>): Frames {
   return { on, off, stone, faces: stone.filter((shape) => !isSetting(shape)) };
 }
 
-/** Points over the box of a text. */
 function samples([x0, y0, x1, y1]: Written['box']): Point[] {
   return Array.from({ length: 13 * 5 }, (_, at): Point => [
     x0 + ((x1 - x0) * ((at % 13) + 0.5)) / 13,
@@ -222,7 +216,6 @@ function contrast(one: Colour, other: Colour): number {
   return (high + 0.05) / (low + 0.05);
 }
 
-/** `#rrggbb` of a hue, a saturation of 0.9 and a lightness. */
 function hue(degrees: number, lightness: number): string {
   const part = (n: number): string => {
     const k = (n + degrees / 30) % 12;
@@ -240,7 +233,6 @@ const SWEPT_ACCENTS = [0.25, 0.5, 0.75].flatMap((lightness) =>
   Array.from({ length: 24 }, (_, i) => hue(i * 15, lightness)),
 );
 
-/** The texts written for a stone: in another colour with the option on than with it off. */
 function inked({ on, off }: Frames): Written[] {
   const flat = new Map(off.texts.map((text) => [text.key, HEX(text.node.colour)]));
   return on.texts.filter((text) => {
@@ -249,7 +241,6 @@ function inked({ on, off }: Frames): Written[] {
   });
 }
 
-/** What is wrong with the texts of a frame and the stones in it. */
 function troubles(frames: Frames): string[] {
   const found: string[] = [];
   const written = new Set(inked(frames).map((text) => text.key));
@@ -347,8 +338,9 @@ describe.each(GEM_STYLE_IDS)('%s with Gem facets', (id) => {
     const scene = all.find((entry) => framesOf(entry, THEME).faces.length > 0)!;
     const { faces } = framesOf(scene, THEME);
     const lightest = Math.max(...faces.map((face) => luminance(face.fill)));
-    const stones = Map.groupBy(faces, (face) => (face.id.startsWith('grade') ? 'bezel' : 'stone'));
-    for (const [kind, stone] of stones) {
+    for (const kind of ['bezel', 'stone']) {
+      const stone = faces.filter((face) => face.id.startsWith('grade') === (kind === 'bezel'));
+      if (stone.length === 0) continue;
       const xs = stone.flatMap((face) => face.points.map(([x]) => x));
       const ys = stone.flatMap((face) => face.points.map(([, y]) => y));
       let lit = 0;

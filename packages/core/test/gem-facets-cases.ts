@@ -31,7 +31,6 @@ const REAL_FONTS = fontMeasurer(THEME.fonts);
 export const packOf = (id: string): StylePackManifest =>
   BUILTIN_PACKS.find((entry) => entry.manifest.id === id)!.manifest;
 
-/** A value of `param` that is not its default, or null where the option has no other to draw. */
 function changes(param: StyleParam): (boolean | number | string)[] {
   switch (param.kind) {
     case 'boolean':
