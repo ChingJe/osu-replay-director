@@ -431,6 +431,60 @@ describe.each(['builtin:results.facet', 'builtin:results.facet-vertical'])(
   },
 );
 
+describe.each(['builtin:results.facet', 'builtin:results.facet-vertical'])(
+  'the diamond round the grade of %s',
+  (id) => {
+    // The sides and the claws are one shape each, turned and mirrored into place.
+    const settled = () => {
+      const manifest = packOf(id);
+      const state = statesOf(manifest).find((entry) => entry.time === 'settle')!;
+      const options = { ...state.options, [GEM_KEY]: true } as Record<string, boolean | string>;
+      const time = timeOf(state, manifest);
+      return drawn(cardFrame(manifest, state.data, options, time, THEME), undefined).shapes;
+    };
+    const corner = ([x, y]: Point): string => `${Math.round(x)},${Math.round(y)}`;
+    const middleOf = (points: readonly Point[]): Point => [
+      points.reduce((sum, [x]) => sum + x, 0) / points.length,
+      points.reduce((sum, [, y]) => sum + y, 0) / points.length,
+    ];
+
+    it('has a side in each quarter and both halves of each claw', () => {
+      const shapes = settled();
+      const named = (end: string): Shape => shapes.find((shape) => shape.id === end)!;
+      const [cx, cy] = middleOf(
+        ['left-top', 'top-right', 'left-bottom', 'bottom-right'].flatMap(
+          (side) => named(`grade-gem-${side}-in`).points,
+        ),
+      );
+      const quarter = (shape: Shape): string => {
+        const [x, y] = middleOf(shape.points);
+        return `${x < cx ? 'left' : 'right'}-${y < cy ? 'top' : 'bottom'}`;
+      };
+      const sides = [
+        ['left-top', 'left-top'],
+        ['top-right', 'right-top'],
+        ['left-bottom', 'left-bottom'],
+        ['bottom-right', 'right-bottom'],
+      ] as const;
+      for (const [name, where] of sides) {
+        for (const part of ['out', 'in']) {
+          expect(quarter(named(`grade-gem-${name}-${part}`)), `${name} ${part}`).toBe(where);
+        }
+      }
+      for (const tip of ['top', 'left', 'right', 'bottom']) {
+        const halves = [1, 2].map((half) => named(`grade-gem-claw-${tip}-${half}`));
+        // The two halves share the tip and the point, and each has a side of its own.
+        const corners = new Set(halves.flatMap((half) => half.points.map(corner)));
+        expect(corners.size, `${tip} claw`).toBe(4);
+        const [x, y] = middleOf(halves.flatMap((half) => half.points));
+        const across = x < cx ? 'left' : 'right';
+        const down = y < cy ? 'top' : 'bottom';
+        expect(Math.abs(x - cx) > Math.abs(y - cy) ? across : down, `${tip} claw`).toBe(tip);
+      }
+    });
+  },
+);
+
 describe('the shapes of the built-in Facet styles', () => {
   it.each(GEM_STYLE_IDS)('%s declares the option, on for a new look', (id) => {
     const option = BUILTIN_STYLES.get(id)!.options.find((spec) => spec.key === GEM_KEY);

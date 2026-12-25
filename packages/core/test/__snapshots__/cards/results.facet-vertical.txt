@@ -5,29 +5,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6 scale 0.6,0.6 opacity 0 origin 0,0
   group#grade-mods 240,752 600x62 translate 0,26 opacity 0
     group#result-mods 0,0 600x62
@@ -112,29 +112,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6 scale 0.84,0.84 origin 0,0
   group#grade-mods 240,752 600x62 translate 0,26 opacity 0
     group#result-mods 0,0 600x62
@@ -219,29 +219,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62 translate 0,0.29 opacity 0.99
     group#result-mods 0,0 600x62
@@ -326,29 +326,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -433,29 +433,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -540,29 +540,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -647,29 +647,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -754,29 +754,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -861,12 +861,12 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
@@ -874,17 +874,17 @@ group#card 0,0 1080x1920
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -969,29 +969,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #3c080c@0.75
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "F" display 356.32 w800 center/middle #ff6b78
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -1066,29 +1066,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #3c080c@0.75
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "F" display 356.32 w800 center/middle #ff6b78
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -1163,29 +1163,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -1266,29 +1266,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -1369,29 +1369,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -1475,29 +1475,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -1582,29 +1582,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -1689,29 +1689,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -1796,29 +1796,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #3c080c@0.75
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "F" display 356.32 w800 center/middle #ff6b78
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -1893,29 +1893,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -1998,29 +1998,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #3c080c@0.75
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "F" display 356.32 w800 center/middle #ff6b78
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -2091,29 +2091,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -2198,29 +2198,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -2303,29 +2303,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -2409,29 +2409,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -2516,29 +2516,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -2623,29 +2623,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -2770,29 +2770,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -2877,29 +2877,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62
@@ -2984,29 +2984,29 @@ group#card 0,0 1080x1920
     polygon#grade-gem-left-top-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #c1a6ff
     polygon#grade-gem-left-top-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #ad8aff
     polygon#grade-gem-glint 0,0 0x0 4 points 73.5,198.5..73.6,213.4 #f57cc70833 closed fill #d9c9ff
-    polygon#grade-gem-top-right-out 0,0 0x0 4 points 278,-6..278,9 #9a19a5e386 closed fill #9e78f5
-    polygon#grade-gem-top-right-in 0,0 0x0 4 points 278,9..278,26 #e21b991576 closed fill #a47dff
-    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #1733ed9779 closed fill #9e78f5
-    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #b309dcea4f closed fill #a47dff
-    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points 278,562..278,547 #e17f2452e3 closed fill #8a69d6
-    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 278,547..278,530 #8f2686ddb7 closed fill #9d78f5
+    polygon#grade-gem-top-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 90 origin 278,278
+    polygon#grade-gem-top-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 90 origin 278,278
+    polygon#grade-gem-left-bottom-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #9e78f5 rotate 270 origin 278,278
+    polygon#grade-gem-left-bottom-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #a47dff rotate 270 origin 278,278
+    polygon#grade-gem-bottom-right-out 0,0 0x0 4 points -6,278..9,278 #50fc56e75d closed fill #8a69d6 rotate 180 origin 278,278
+    polygon#grade-gem-bottom-right-in 0,0 0x0 4 points 9,278..26,278 #7990c75ae0 closed fill #9d78f5 rotate 180 origin 278,278
     group#grade-inside 93,93 370x370 clip rotate 45 origin 185,185
       group#grade-straight -77,-77 524x524 rotate -45 origin 262,262
         rect#grade-base 0,0 524x524 fill #15111f
         rect#grade-cover 0,0 524x524 fill #080a10@0.5
     polygon#grade-gem-seat 0,0 0x0 4 points 278,26..26,278 #bee4a65a2a closed fill none stroke 2 #15111f
     polygon#grade-gem-claw-top-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff
-    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #9bc80797ef closed fill #a27bfc
+    polygon#grade-gem-claw-top-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc scale -1,1 origin 278,278
     polygon#grade-gem-claw-top 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-left-1 0,0 0x0 3 points -6,278..52,278 #00a2ffb8b9 closed fill #cab3ff
-    polygon#grade-gem-claw-left-2 0,0 0x0 3 points -6,278..52,278 #546ddd682c closed fill #a27bfc
-    polygon#grade-gem-claw-left 0,0 0x0 4 points -6,278..39,308 #af74a817bb closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 562,278..504,278 #d6dd78a3df closed fill #a27bfc
-    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 562,278..504,278 #990644ac50 closed fill #9672e9
-    polygon#grade-gem-claw-right 0,0 0x0 4 points 562,278..517,308 #4bbc398be0 closed fill none stroke 2 #15111f
-    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,562..278,504 #68903f4330 closed fill #a27bfc
-    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,562..278,504 #6267b6885f closed fill #9672e9
-    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,562..308,517 #8323a53e91 closed fill none stroke 2 #15111f
+    polygon#grade-gem-claw-left-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #cab3ff rotate 270 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-left-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 270 origin 278,278
+    polygon#grade-gem-claw-left 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 270 origin 278,278
+    polygon#grade-gem-claw-right-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 90 origin 278,278
+    polygon#grade-gem-claw-right-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 90 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-right 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 90 origin 278,278
+    polygon#grade-gem-claw-bottom-1 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #a27bfc rotate 180 scale -1,1 origin 278,278
+    polygon#grade-gem-claw-bottom-2 0,0 0x0 3 points 278,-6..278,52 #57503b3c3c closed fill #9672e9 rotate 180 origin 278,278
+    polygon#grade-gem-claw-bottom 0,0 0x0 4 points 278,-6..308,39 #fd4296e023 closed fill none stroke 2 #15111f rotate 180 origin 278,278
   text#grade-letter 540,568 0x0 "S" display 356.32 w800 center/middle #d5dbe6
   group#grade-mods 240,752 600x62
     group#result-mods 0,0 600x62

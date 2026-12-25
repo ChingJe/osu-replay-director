@@ -451,31 +451,39 @@ export function gemBezel(
     at('bottom', half),
     at('left', half),
   ];
-  const sides: readonly (readonly [Tip, Tip, Facing])[] = [
-    ['left', 'top', 'upperLeft'],
-    ['top', 'right', 'upperRight'],
-    ['left', 'bottom', 'lowerLeft'],
-    ['bottom', 'right', 'lowerRight'],
+  // The bezel is alike on its four sides. Each side is the upper left one turned about the
+  // middle, so that all four share one picture (a picture is made per shape of points).
+  const turned = (node: StyleNode, quarters: number, mirrored = false): StyleNode => ({
+    ...node,
+    ...(quarters === 0 ? {} : { rotate: quarters * 90 }),
+    ...(mirrored ? { scale: [-1, 1] } : {}),
+    ...(quarters === 0 && !mirrored ? {} : { origin: [middle, middle] }),
+  });
+  const side = (from: number, to: number): number[][] => [
+    at('left', from),
+    at('top', from),
+    at('top', to),
+    at('left', to),
   ];
-  const faces = sides.flatMap(([from, to, facing]): StyleNode[] => {
+  const sides: readonly (readonly [string, Facing, number])[] = [
+    ['left-top', 'upperLeft', 0],
+    ['top-right', 'upperRight', 1],
+    ['left-bottom', 'lowerLeft', 3],
+    ['bottom-right', 'lowerRight', 2],
+  ];
+  const faces = sides.flatMap(([where, facing, quarters]): StyleNode[] => {
     // The side that faces the lamp leans a little only, so that no more than its glint is bright.
     const lit = facing === 'upperLeft';
-    const name = `${id}-${from}-${to}`;
+    const name = `${id}-${where}`;
+    const face = (part: string, from: number, to: number, tone: string): StyleNode =>
+      turned(polygon(`${name}-${part}`, side(from, to), tone), quarters);
     const nodes = [
-      polygon(
-        `${name}-out`,
-        [at(from, outer), at(to, outer), at(to, ridge), at(from, ridge)],
-        faceTone(accent, facing, lit ? 14 : TILT),
-      ),
-      polygon(
-        `${name}-in`,
-        [at(from, ridge), at(to, ridge), at(to, inner), at(from, inner)],
-        faceTone(accent, facing, lit ? 4 : 10),
-      ),
+      face('out', outer, ridge, faceTone(accent, facing, lit ? 14 : TILT)),
+      face('in', ridge, inner, faceTone(accent, facing, lit ? 4 : 10)),
     ];
     if (!lit) return nodes;
     const along = (half: number, share: number): number[] =>
-      between(at(from, half), at(to, half), share);
+      between(at('left', half), at('top', half), share);
     const stretch = [
       along(outer, glint[0]),
       along(outer, glint[1]),
@@ -485,21 +493,26 @@ export function gemBezel(
     return [...nodes, polygon(`${id}-glint`, stretch, faceTone(accent, facing))];
   });
   const seam = { stroke: { width: 2, colour: DARK, join: 'miter' } };
-  const tips: readonly (readonly [Tip, Tip, Tip, Facing, Facing])[] = [
-    ['top', 'left', 'right', 'upperLeft', 'upperRight'],
-    ['left', 'top', 'bottom', 'upperLeft', 'lowerLeft'],
-    ['right', 'top', 'bottom', 'upperRight', 'lowerRight'],
-    ['bottom', 'left', 'right', 'lowerLeft', 'lowerRight'],
+  // Every claw is the top one turned; its two halves are one shape and its mirror.
+  const beside = (next: Tip): number[] => between(at('top', ridge), at(next, ridge), claw / ridge);
+  const end = at('top', outer);
+  const point = at('top', inner - reach);
+  const half = [end, beside('left'), point];
+  const whole = [end, beside('left'), point, beside('right')];
+  const tips: readonly (readonly [Tip, number, Facing, Facing])[] = [
+    ['top', 0, 'upperLeft', 'upperRight'],
+    ['left', 3, 'upperLeft', 'lowerLeft'],
+    ['right', 1, 'upperRight', 'lowerRight'],
+    ['bottom', 2, 'lowerLeft', 'lowerRight'],
   ];
-  const claws = tips.flatMap(([tip, one, other, first, second]): StyleNode[] => {
-    const end = at(tip, outer);
-    const point = at(tip, inner - reach);
-    const beside = (next: Tip): number[] => between(at(tip, ridge), at(next, ridge), claw / ridge);
+  const claws = tips.flatMap(([tip, quarters, first, second]): StyleNode[] => {
     const name = `${id}-claw-${tip}`;
+    // Turned past a half, the half drawn to the left of the point is the claw's second.
+    const swapped = quarters > 1;
     return [
-      polygon(`${name}-1`, [end, beside(one), point], faceTone(accent, first, 20)),
-      polygon(`${name}-2`, [end, beside(other), point], faceTone(accent, second, 20)),
-      { type: 'polygon', id: name, points: [end, beside(one), point, beside(other)], ...seam },
+      turned(polygon(`${name}-1`, half, faceTone(accent, first, 20)), quarters, swapped),
+      turned(polygon(`${name}-2`, half, faceTone(accent, second, 20)), quarters, !swapped),
+      turned({ type: 'polygon', id: name, points: whole, ...seam }, quarters),
     ];
   });
   return {
