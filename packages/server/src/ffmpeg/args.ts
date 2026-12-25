@@ -1,29 +1,5 @@
-/**
- * The command line of an ffmpeg export. Pure, so that the arguments of every encoder and preset
- * are tested without ffmpeg.
- *
- * Inputs: the mixed audio as raw 32-bit float stereo at 48 kHz from a temporary file, and the
- * frames as raw video on standard input: `rgba` (converted to the encoder's YUV here), or YUV 4:2:0
- * in the encoder's own layout (`encoderYuvLayout`; BT.709 limited range, made by the renderer, so
- * no filter is needed). Output: MP4 with BT.709 colour (limited range, 4:2:0),
- * AAC audio, `+faststart`, written to the temporary path given (renamed when done). Progress goes
- * to standard error as `-progress pipe:2` key=value blocks (see `parseFfmpegProgress`), with the
- * usual statistics off (`-nostats`, `-loglevel error`).
- *
- * The video bitrate is `videoBitrate(quality, …)`, used as the target of each encoder's
- * variable-bitrate mode with a peak of 1.5× and a buffer of 2× it:
- *
- * | encoder | arguments |
- * | --- | --- |
- * | libx264 | `-preset` veryfast / fast / medium / slow (draft / balanced / high / archive), `-b:v`, `-maxrate`, `-bufsize`, `-pix_fmt yuv420p` |
- * | *_nvenc | `-preset` p2 / p4 / p5 / p7, `-rc vbr`, `-b:v`, `-maxrate`, `-bufsize`, `-pix_fmt yuv420p` |
- * | *_qsv | `-preset` veryfast / fast / medium / veryslow, `-b:v`, `-maxrate`, `-bufsize`, `-pix_fmt nv12` |
- * | *_amf | `-quality` speed / balanced / quality / quality, `-rc vbr_peak`, `-b:v`, `-maxrate`, `-bufsize`, `-pix_fmt nv12` |
- *
- * `-threads N` follows the encoder's options when a thread count is chosen (every family).
- * Keyframes every 2 seconds (`-g 2×fps`); HEVC is tagged `hvc1` so that players on every system
- * accept it.
- */
+// The command line of an ffmpeg export. Pure, so that the arguments of every encoder and preset
+// are tested without ffmpeg.
 
 import type {
   FfmpegEncoderFamily,
@@ -54,7 +30,6 @@ export interface FfmpegExportArguments {
   outputFile: string;
 }
 
-/** The preset of each family for draft, balanced, high and archive (see the table above). */
 const PRESETS: Readonly<Record<FfmpegEncoderFamily, readonly [string, string, string, string]>> = {
   libx264: ['veryfast', 'fast', 'medium', 'slow'],
   nvenc: ['p2', 'p4', 'p5', 'p7'],
@@ -69,7 +44,6 @@ const QUALITY_INDEX: Readonly<Record<QualityPreset, 0 | 1 | 2 | 3>> = {
   archive: 3,
 };
 
-/** The encoder's own options: its speed preset and its variable-bitrate mode. */
 function encoderOptions(family: FfmpegEncoderFamily, quality: QualityPreset): string[] {
   const preset = PRESETS[family][QUALITY_INDEX[quality]];
   switch (family) {
@@ -84,11 +58,8 @@ function encoderOptions(family: FfmpegEncoderFamily, quality: QualityPreset): st
 }
 
 /**
- * The filter that brings the frames to BT.709 limited range in the encoder's pixel format: only a
- * label when they come in that format already (frames packed on the GPU are BT.709 limited
- * range; raw video carries no tags, and ffmpeg 8 takes untagged YUV for full range and squeezes
- * its levels to limited range again), the colour conversion for `rgba`, and a repacking for the
- * other YUV layout.
+ * Raw video carries no colour tags, and ffmpeg 8 takes untagged YUV for full range and squeezes its
+ * levels to limited range again: frames packed on the GPU in BT.709 limited range are only labelled.
  */
 function colourFilter(input: RawFrameFormat['pixelFormat'], output: YuvLayout): string[] {
   if (input === output) return ['-vf', 'setparams=range=tv:colorspace=bt709'];
@@ -96,7 +67,6 @@ function colourFilter(input: RawFrameFormat['pixelFormat'], output: YuvLayout): 
   return ['-vf', `scale=${from}out_color_matrix=bt709:out_range=tv,format=${output}`];
 }
 
-/** The arguments (without the program) of an export. */
 export function ffmpegExportArgs(options: FfmpegExportArguments): string[] {
   const { encoder, quality, frame } = options;
   const family = ffmpegEncoderFamily(encoder);
@@ -104,10 +74,8 @@ export function ffmpegExportArgs(options: FfmpegExportArguments): string[] {
   const bitrate = videoBitrate(quality, frame.width, frame.height, frame.fps);
   return [
     ...['-hide_banner', '-nostats', '-loglevel', 'error', '-progress', 'pipe:2', '-y'],
-    // Input 0: the mixed audio.
     ...['-f', 'f32le', '-ar', String(EXPORT_SAMPLE_RATE), '-ac', String(EXPORT_AUDIO_CHANNELS)],
     ...['-i', options.audioFile],
-    // Input 1: the frames on standard input.
     ...['-f', 'rawvideo', '-pix_fmt', frame.pixelFormat, '-s', `${frame.width}x${frame.height}`],
     ...['-r', String(frame.fps), '-i', 'pipe:0'],
     ...['-map', '1:v:0', '-map', '0:a:0'],
@@ -126,16 +94,14 @@ export function ffmpegExportArgs(options: FfmpegExportArguments): string[] {
     ...['-pix_fmt', pixelFormat, '-g', String(frame.fps * 2)],
     ...['-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709'],
     ...['-color_range', 'tv'],
+    // Tagged `hvc1` so that players on every system accept HEVC.
     ...(encoder.startsWith('hevc_') ? ['-tag:v', 'hvc1'] : []),
     ...['-c:a', 'aac', '-b:a', String(options.audioBitrate)],
     ...['-movflags', '+faststart', '-f', 'mp4', options.outputFile],
   ];
 }
 
-/**
- * Reads a block of `-progress` output (`frame=…`, `out_time_us=…`, `progress=continue|end`)
- * into the frames done so far; null when the block has no frame count.
- */
+/** Null when the block has no frame count. */
 export function parseFfmpegProgress(block: string): { frame: number; end: boolean } | null {
   let frame: number | null = null;
   let end = false;

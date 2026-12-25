@@ -1,14 +1,5 @@
-/**
- * Reading a file with the user's ffmpeg when the application's own reader cannot (it fails on a
- * detail it does not know, does not know the format, or only recognises it).
- * `ffmpeg -hide_banner -i <file>` prints what it finds (the format, the length, each stream) and
- * then complains that it has no output; the exit code says nothing, the text does. A file counts
- * as read when ffmpeg finds a picture or a sound stream and a length, or a single still picture
- * (which has no length); one of a format the application recognised needs no length.
- *
- * What a file ffmpeg reads is then converted like any other format the application does not read
- * itself: only conversion has to understand it, and ffmpeg does.
- */
+// Reading a file with the user's ffmpeg when the application's own reader cannot. ffmpeg's exit
+// code says nothing here: it always complains that it has no output, so its text is read.
 
 import path from 'node:path';
 import type { FfmpegInfo, MediaFacts, SoundFacts } from '@ord/core';
@@ -30,7 +21,6 @@ export interface FfmpegPicture {
   height: number;
 }
 
-/** What ffmpeg found in a file it reads. */
 export interface FfmpegRead {
   /** The first name ffmpeg gives the format (`mov`, `avi`, `matroska`). */
   format: string;
@@ -43,7 +33,6 @@ export interface FfmpegRead {
   sounds: readonly { codec: string; channels: number | null; sampleRate: number | null }[];
 }
 
-/** ffmpeg's answer for a file: what it read, or why it could not (a short line of its own). */
 export type FfmpegProbe =
   | { readable: true; read: FfmpegRead }
   | {
@@ -119,17 +108,13 @@ function looksLikePicture(demuxer: string, codec: string): boolean {
 }
 
 /**
- * The demuxers whose files are converted: the container, raw-stream and still-picture formats of
- * media files. Anything else is refused, which keeps out the demuxers that read other files or
- * addresses named inside the file (playlists, concat lists, stream descriptions, scripts) and
- * those nobody has checked. The name is the first one ffmpeg prints for the input. The still
- * picture demuxers named `*_pipe` are allowed by their suffix (see `isAllowedFormat`).
+ * Anything else is refused, which keeps out the demuxers that read other files or addresses named
+ * inside the file (playlists, concat lists, scripts) and those nobody has checked. The name is the
+ * first one ffmpeg prints; the still picture demuxers `*_pipe` are allowed by their suffix.
  */
 const ALLOWED_FORMATS: ReadonlySet<string> = new Set([
-  // Containers.
   ...['mov', 'matroska', 'webm', 'avi', 'mpeg', 'mpegps', 'mpegts', 'ogg', 'flv', 'asf', 'nut'],
   ...['ivf', 'mxf', 'rm', 'swf', 'gif', 'caf', 'aiff', 'au', 'w64', 'voc', 'wtv', 'gxf'],
-  // Sound files.
   ...[
     'wav',
     'mp3',
@@ -149,11 +134,9 @@ const ALLOWED_FORMATS: ReadonlySet<string> = new Set([
   ],
   // Raw video streams (these are read, then refused for having no length).
   ...['h264', 'hevc', 'mpegvideo', 'obu', 'm4v', 'vc1', 'avs2', 'avs3'],
-  // Still pictures.
   ...['image2', 'image2pipe', 'apng'],
 ]);
 
-/** Whether the demuxer ffmpeg picked is one of the media formats the application converts. */
 function isAllowedFormat(format: string): boolean {
   return ALLOWED_FORMATS.has(format) || format.endsWith('_pipe');
 }
@@ -275,10 +258,9 @@ export function parseProbe(
 }
 
 /**
- * The arguments that make ffmpeg only look at `file`. Only the `file` protocol is allowed, so that
- * a crafted playlist or concat list inside the file cannot make ffmpeg open other paths through
- * `pipe:`, a network address or `subfile:`. The path is made absolute, so that a name starting
- * with `-` is never read as an option or as `-` (standard input).
+ * Only the `file` protocol is allowed, so that a crafted playlist inside the file cannot make ffmpeg
+ * open `pipe:`, a network address or `subfile:`. The path is made absolute, so that a name starting
+ * with `-` is never read as an option or as standard input.
  */
 export function probeArguments(file: string, demuxer: string | null = null): string[] {
   return [
