@@ -168,6 +168,7 @@ it('shortens one label after another, and says all of a shortened one on hover',
   expect(loop.textContent).toBe('Loop 0:00.0 – 0:01.0');
   expect(loop.querySelector('.studio-monhead__more')!.textContent).toBe(' 0:00.0 – 0:01.0');
   expect(loop.getAttribute('data-tip')).toBe('Loop 0:00.0 – 0:01.0');
+  expect(loop.getAttribute('aria-label')).toBe('Loop 0:00.0 – 0:01.0');
   const dropped = header.element.querySelector(DROPPED)!;
   const whole = dropped.getAttribute('data-tip');
   room.width = 350;
@@ -179,5 +180,6 @@ it('shortens one label after another, and says all of a shortened one on hover',
   resized();
   expect(steps()).toEqual([]);
   expect(loop.getAttribute('data-tip')).toBeNull();
+  expect(loop.getAttribute('aria-label')).toBeNull();
   expect(dropped.getAttribute('data-tip')).toBe(whole);
 });

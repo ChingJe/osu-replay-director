@@ -319,11 +319,19 @@ export class MonitorHeader {
     this.tipReadouts();
   }
 
-  /** A shortened readout says all of its words on hover. */
+  /** A shortened readout says all of its words on hover, and to a reader of the screen. */
   private tipReadouts(): void {
     for (const { element, tip } of this.readouts) {
+      const all = element.textContent ?? '';
       const short = element.hasAttribute('data-short');
-      const lines = [...(short ? [element.textContent ?? ''] : []), ...(tip === '' ? [] : [tip])];
+      if (short) {
+        element.setAttribute('role', 'note');
+        element.setAttribute('aria-label', all);
+      } else {
+        element.removeAttribute('role');
+        element.removeAttribute('aria-label');
+      }
+      const lines = [...(short ? [all] : []), ...(tip === '' ? [] : [tip])];
       if (lines.length === 0) delete element.dataset.tip;
       else element.dataset.tip = lines.join('. ');
     }
