@@ -17,6 +17,7 @@ import { sceneStyleTiming } from '../src/style-packs/scene-style-timing.ts';
 import { STRUCTURE_IDS } from '../src/edit/structure-tracks.ts';
 import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
 import { checkFolderLayout, layoutWarnings } from '../src/style-folders/layout-check.ts';
+import { LAYOUT_SCHEMA_TEXT } from '../src/style-folders/schemas.ts';
 import type { LookElementType } from '../src/style-folders/names.ts';
 
 const MADE = { appVersion: 'test', createdAt: '2026-01-01T00:00:00.000Z' };
@@ -259,6 +260,20 @@ describe('the track an element of a look folder names', () => {
       checkLayoutPreset(lookFolderToPreset({ layout, styles: new Map() }, MADE)),
     ).not.toBeNull();
     expect(problemPaths(layout)).toEqual([`elements.${type}.track`]);
+  });
+
+  it('may be as long in the schema of layout.json as the check lets it be, and no longer', () => {
+    const schema = JSON.parse(LAYOUT_SCHEMA_TEXT) as {
+      properties: { elements: { properties: Record<string, unknown> } };
+    };
+    const track = JSON.stringify(schema.properties.elements.properties).match(
+      /"track":\{"type":"string","pattern":"([^"]+)"\}/,
+    );
+    const pattern = new RegExp(track![1]!);
+    for (const length of [29, 30, 31, 32]) {
+      const id = `a${'b'.repeat(length - 1)}`;
+      expect(pattern.test(id)).toBe(problemPaths(withTracks(id).layout).length === 0);
+    }
   });
 
   it('may be a name of its own, and the look then makes a usable layout preset', () => {

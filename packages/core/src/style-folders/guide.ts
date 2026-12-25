@@ -9,6 +9,8 @@
  * are read from the tables the program checks against.
  */
 
+import { STRUCTURE_IDS } from '../edit/structure-tracks.ts';
+import { CATEGORY_GROUPS } from '../edit/element-tracks.ts';
 import { copyData } from '../field-checks.ts';
 import { builtinLookNamesForText } from '../layout-presets/builtin-layout-presets.ts';
 import { STYLE_PACK_LIMIT_INFO } from '../styles/style-pack-limits.ts';
@@ -303,6 +305,14 @@ function table(head: string[], rows: string[][]): string {
   const line = (cells: string[]): string => `| ${cells.join(' | ')} |`;
   return [line(head), line(head.map(() => '---')), ...rows.map(line)].join('\n');
 }
+
+/** The ids of the tracks and folders of tracks that a look makes itself, as the guide lists them. */
+const MADE_TRACKS = [
+  ...Object.values(STRUCTURE_IDS),
+  ...Object.values(CATEGORY_GROUPS).map(({ id }) => id),
+]
+  .map(code)
+  .join(', ');
 
 /** The size limits a person meets, from the tables the check reads. */
 const LIMITS: readonly (keyof typeof STYLE_PACK_LIMIT_INFO)[] = [
@@ -671,7 +681,7 @@ export function guideText(kind: GuideKind): string {
           ],
           [
             code('track'),
-            'Elements only: the name of the track the element’s clip has in the studio’s time line (a track is one row of the time line, and each element sits on its own). Letters, digits and dashes, starting with a letter, at most 64 characters, and no two elements may have the same. Left out, it is the element type in kebab-case (`hit-error` for `hitError`).',
+            `Elements only: the name of the track the element’s clip has in the studio’s time line (a track is one row of the time line, and each element sits on its own). Letters, digits and dashes, starting with a letter, at most 30 characters (its clip is named after it, with ${code('-1')} added). No two elements may have the same, and none may be named like the clip of another (${code('combo-1')} beside an element on ${code('combo')}). An element on a track or a folder of tracks that a look makes itself (${MADE_TRACKS}) is warned of and put on a track of its own. Left out, it is the element type in kebab-case (${code('hit-error')} for ${code('hitError')}).`,
           ],
         ],
       ),

@@ -174,7 +174,7 @@ const LAYOUT_SCHEMA = {
               type: 'number',
               ...range(TRANSFORM_LIMITS.scale),
             },
-            track: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,63}$' },
+            track: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,29}$' },
           }),
         ]),
       ),
