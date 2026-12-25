@@ -285,7 +285,7 @@ export function sceneText(data: SceneData, field: SceneField): string | null {
   const user = player.online;
   const shown = playerValues(player.overrides, { name: player.name, online: user });
   const website = beatmap.online;
-  const known = beatmapValues(beatmap.overrides, website, player.utcOffset ?? null);
+  const known = beatmapValues(beatmap.overrides, website);
   switch (field) {
     case 'player.name':
       return shown.name;
