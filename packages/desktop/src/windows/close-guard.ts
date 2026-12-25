@@ -1,12 +1,7 @@
-/**
- * Ending the application (closing the window, quitting) waits for the page to write what it still
- * holds (projects and settings it could not write yet). The page is asked and answers that it is
- * saved (`close`), that it is about to ask the user (`asking`), that the question is on the
- * screen (`shown`: the user has as long as they like) or that the user chose to stay (`stay`). A page that is not ready to be asked (still
- * loading), that does not answer in time, that does not respond (`stalled`) or whose renderer is
- * gone (`abandon`) does not keep the application open.
- */
+// Ending the application waits for the page to write what it still holds. A page that is loading,
+// does not answer in time, does not respond or whose renderer is gone does not keep it open.
 
+/** `asking`: the page is about to ask the user; `shown`: the user has as long as they like. */
 export type CloseAnswer = 'ready' | 'close' | 'asking' | 'shown' | 'stay';
 
 export interface CloseGuardOptions {
@@ -27,7 +22,6 @@ export interface CloseGuard {
   request(): Promise<boolean>;
   /** The window's `close` event: held back until the page answered; `close` closes the window. */
   onClose(event: { preventDefault(): void }, close: () => void): void;
-  /** The page's answer. */
   answer(answer: CloseAnswer): void;
   abandon(): void;
   /** False when it responds again. */

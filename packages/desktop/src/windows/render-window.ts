@@ -1,19 +1,5 @@
-/**
- * The render window: a hidden window of the application that renders exports, so that the main
- * window stays free and the command line can export without showing anything.
- *
- * It loads the application's export page (`export.html`, built without any of the interface: it
- * asks `exportWorker.next` for work, renders, and waits for `exportWorker.wake`). Same preload
- * and security settings as the main window, never shown, `backgroundThrottling: false` (a hidden
- * page's timers must not be slowed), a 320x180 size (the export draws on its own canvas at the
- * video's size). Only this window may call the `exportWorker.*` channels, and it may call
- * nothing else but `app.info`, `library.*` reads, `pp.*` and `osuApi.*` reads that the export
- * needs (see `window-access.ts`).
- *
- * It is created when the queue has work and closed after the queue has been idle for a minute
- * (`RenderWindowKeeper`); on the command line it goes when the application exits, once its jobs
- * are done.
- */
+// The hidden window that renders exports, so that the main window stays free and the command line
+// exports without showing anything. It loads the export page, built without any of the interface.
 import { BrowserWindow } from 'electron';
 import { EXPORT_PAGE_ANSWER_MS } from '@ord/core';
 import type { ExportPageApi } from '@ord/core';
@@ -23,24 +9,22 @@ import type { RenderWindowLog } from './render-window-log.ts';
 import { secureWebPreferences } from './window-access.ts';
 
 export interface RenderWindowOptions {
-  /** The preload script (the main window's). */
   preload: string;
-  /** The export page's URL (production or the dev server; see `appPages`). */
   pageUrl: string;
-  /** Test runs on a desktop (see `background-windows.ts`): nothing of the window can be seen on Windows. */
   background?: boolean;
   /** Where the window's own events are written (the application's log); nowhere when absent. */
   log?: RenderWindowLog;
 }
 
-/** Creates the hidden render window and loads the export page. */
 export function createRenderWindow(options: RenderWindowOptions): BrowserWindow {
   const window = new BrowserWindow({
+    // The export draws on its own canvas at the video's size.
     width: 320,
     height: 180,
     show: false,
     title: 'osu-replay-director',
     ...invisibleWindowOptions(options.background ?? false, 320, 180),
+    // A hidden page's timers must not be slowed.
     webPreferences: secureWebPreferences(options.preload, { backgroundThrottling: false }),
   });
   // It never goes anywhere else and opens nothing.
@@ -63,12 +47,9 @@ export interface PageActivity {
 }
 
 /**
- * Asks the render window's page for the job of a library replay with the user's settings
- * (`ExportPageApi.replayJob`, `window.ordExportPage` of the page): the settings
- * are the page's. The answer is unchecked (the caller checks it with `checkExportJob`). Rejects when the page
- * does not answer in time (a sign of life from `activity` restarts the wait: a video being
- * converted for the job takes as long as it takes while it moves on), fails to load, or its
- * process goes away meanwhile.
+ * The answer is unchecked. Rejects when the page fails to load, its process goes away, or it does
+ * not answer in time; a sign of life from `activity` restarts the wait, since a video converted
+ * for the job takes as long as it takes.
  */
 export async function pageReplayJob(
   window: BrowserWindow,
@@ -80,7 +61,6 @@ export async function pageReplayJob(
   const method: keyof ExportPageApi = 'replayJob';
   const contents = window.webContents;
   const cleanups: (() => void)[] = [];
-  /** Rejects when `event` of the window's contents comes. */
   const failOn = (event: 'render-process-gone' | 'did-fail-load' | 'destroyed', message: string) =>
     new Promise<never>((_resolve, reject) => {
       const listener = () => reject(new Error(message));
