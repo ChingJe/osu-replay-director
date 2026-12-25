@@ -64,13 +64,16 @@ export function startSettingsLoader(
           ctx.report(error);
         });
     };
-    once('app', () =>
-      fetch('app', call('app.info', {}), (app) => (data.app = app), [
-        'version',
-        'data-folder',
-        'cache-folder',
-      ]),
-    );
+    // Video export only takes the platform for its FFmpeg hint, and does not show that it failed.
+    if (next === 'general' || (next === 'video' && !loaded.has('app')))
+      once('app', () =>
+        fetch('app', call('app.info', {}), (app) => (data.app = app), [
+          'version',
+          'data-folder',
+          'cache-folder',
+          'ffmpeg',
+        ]),
+      );
     if (next === 'library' || next === 'general') {
       once('location', () =>
         call('library.location', {})

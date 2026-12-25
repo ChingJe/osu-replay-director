@@ -101,3 +101,30 @@ describe('a request of the settings that failed', () => {
     expect(ctx.data.failures.size).toBe(0);
   });
 });
+
+describe('the facts about the app', () => {
+  const times = (): number => asked.filter((channel) => channel === 'app.info').length;
+
+  it('are asked for again, and their error told again, only by the category that shows them', async () => {
+    const reported: unknown[] = [];
+    ctx = { ...ctx, report: (error) => void reported.push(error) };
+    failing = 'app.info';
+    const load = startSettingsLoader(ctx);
+    load('general', true);
+    await until(() => reported.length === 1);
+    for (const other of ['library', 'folders', 'api', 'playback', 'video', 'privacy'] as const)
+      load(other, true);
+    await quietFor(50);
+    expect([times(), reported.length]).toEqual([1, 1]);
+    load('general', true);
+    await until(() => reported.length === 2);
+    expect(times()).toBe(2);
+  });
+
+  it('are asked for by Video export, whose FFmpeg hint names the way to install it', async () => {
+    failing = '';
+    startSettingsLoader(ctx)('video', true);
+    await until(() => refreshed.includes('ffmpeg'));
+    expect(times()).toBe(1);
+  });
+});
