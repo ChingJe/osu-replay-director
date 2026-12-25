@@ -1,0 +1,206 @@
+/** The list of installed packs is made again only when it was read and is not a list. */
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { exampleManifest, stylePackZip } from '../../../test-support/style-packs.ts';
+import { StylePackService } from '../src/index.ts';
+import { settlesWithin, until } from '../../../test-support/timing.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+type Fail = (op: string, target: string, to?: string) => string | null;
+
+const hooks = vi.hoisted(() => ({
+  fail: null as Fail | null,
+  /** Runs before a rename onto `to`; a promise it gives holds the rename until it settles. */
+  beforeRename: null as null | ((to: string) => Promise<void> | undefined),
+}));
+
+vi.mock('node:fs/promises', async (original) => {
+  const actual = await original<typeof import('node:fs/promises')>();
+  const failing =
+    <A extends unknown[], R>(op: string, run: (...args: A) => Promise<R>) =>
+    async (...args: A): Promise<R> => {
+      const to = typeof args[1] === 'string' ? args[1] : undefined;
+      const code = hooks.fail?.(op, String(args[0]), to) ?? null;
+      if (code !== null) throw Object.assign(new Error(`${code}: ${op}`), { code });
+      return run(...args);
+    };
+  return {
+    ...actual,
+    readFile: failing('readFile', actual.readFile),
+    rename: failing('rename', async (from: string, to: string) => {
+      await hooks.beforeRename?.(to);
+      return actual.rename(from, to);
+    }),
+    copyFile: failing('copyFile', actual.copyFile),
+    stat: failing('stat', actual.stat),
+    readdir: failing('readdir', actual.readdir),
+  };
+});
+
+let root: string;
+let warnings: string[];
+
+beforeEach(async () => {
+  hooks.fail = null;
+  hooks.beforeRename = null;
+  root = await makeTempRoot();
+  warnings = [];
+});
+
+afterEach(async () => {
+  hooks.fail = null;
+  hooks.beforeRename = null;
+  await removeTempRoot(root);
+});
+
+const styles = () => path.join(root, 'styles');
+const indexFile = () => path.join(styles(), 'index.json');
+
+function service(): StylePackService {
+  return new StylePackService({
+    folder: styles,
+    onChange: () => {},
+    warn: (message) => warnings.push(message),
+  });
+}
+
+async function put(name: string, version = '1.0.0', example = 'combo-pop'): Promise<string> {
+  const file = path.join(root, name);
+  await writeFile(file, stylePackZip(exampleManifest(example as never, version)));
+  return file;
+}
+
+async function install(packs: StylePackService, file: string) {
+  const preview = await packs.preview(file);
+  if (!preview.ok) throw new Error(preview.errors.join('; '));
+  return packs.install(file, preview.sha256, true);
+}
+
+const listed = async (packs = service()) =>
+  (await packs.list()).map(({ manifest }) => `${manifest.id}@${manifest.version}`);
+
+/** Version 1.0.0 of a pack installed over its 2.0.0, and another pack installed and removed. */
+async function keptOverNewer(): Promise<StylePackService> {
+  const packs = service();
+  await install(packs, await put('b.ordstyle', '2.0.0'));
+  await install(packs, await put('a.ordstyle', '1.0.0'));
+  await install(packs, await put('h.ordstyle', '1.0.0', 'hit-error-game'));
+  await packs.remove('example:hitError.game');
+  return packs;
+}
+
+/** What the list of {@link keptOverNewer} is made again as: the newest pack of each id kept. */
+const MADE_AGAIN = ['example:combo.pop@2.0.0', 'example:hitError.game@1.0.0'];
+
+const exists = (file: string) =>
+  stat(file).then(
+    () => true,
+    () => false,
+  );
+
+describe('a read of the list that fails', () => {
+  it.each(['EIO', 'ETIMEDOUT', 'ESTALE', 'UNKNOWN', 'ENOMEM', 'EBUSY', 'EACCES', 'EPERM'])(
+    'with %s is told, and the list stays as it is',
+    async (code) => {
+      const packs = await keptOverNewer();
+      const before = await readFile(indexFile(), 'utf-8');
+      hooks.fail = (op, target) => (op === 'readFile' && target === indexFile() ? code : null);
+      await expect(packs.list()).rejects.toBeDefined();
+      hooks.fail = null;
+      expect(await readFile(indexFile(), 'utf-8')).toBe(before);
+      expect(await listed()).toEqual(['example:combo.pop@1.0.0']);
+      expect(await exists(`${indexFile()}.bad`)).toBe(false);
+    },
+  );
+
+  it('with ENOTDIR every time makes the list again', async () => {
+    const packs = service();
+    const installed = await install(packs, await put('a.ordstyle'));
+    hooks.fail = (op, target) => (op === 'readFile' && target === indexFile() ? 'ENOTDIR' : null);
+    expect((await packs.list()).map(({ sha256 }) => sha256)).toEqual([installed.sha256]);
+    hooks.fail = null;
+    expect(warnings.some((message) => message.includes('index.json.bad'))).toBe(true);
+    expect(await exists(`${indexFile()}.bad`)).toBe(true);
+  });
+});
+
+describe('making a list that is not a list again', () => {
+  it.each([
+    ['the folder cannot be read', 'readdir', styles],
+    ['the old list cannot be kept beside', 'copyFile', indexFile],
+  ] as const)('changes nothing when %s', async (_, failing, at) => {
+    const packs = await keptOverNewer();
+    await writeFile(indexFile(), 'garbage');
+    hooks.fail = (op, target) => (op === failing && target === at() ? 'EIO' : null);
+    await expect(packs.list()).rejects.toBeDefined();
+    hooks.fail = null;
+    expect(await readFile(indexFile(), 'utf-8')).toBe('garbage');
+    expect(await exists(`${indexFile()}.bad`)).toBe(false);
+    expect((await listed()).sort()).toEqual(MADE_AGAIN);
+  });
+
+  it('changes nothing when the folder in its place cannot be moved aside', async () => {
+    const packs = await keptOverNewer();
+    await rm(indexFile());
+    await mkdir(indexFile());
+    hooks.fail = (op, target) => (op === 'rename' && target === indexFile() ? 'EIO' : null);
+    await expect(packs.list()).rejects.toBeDefined();
+    hooks.fail = null;
+    expect((await stat(indexFile())).isDirectory()).toBe(true);
+    expect((await listed()).sort()).toEqual(MADE_AGAIN);
+  });
+
+  it('keeps a pack that cannot be read for a moment, and makes the list again later', async () => {
+    const packs = service();
+    const a = await install(packs, await put('a.ordstyle'));
+    await install(packs, await put('h.ordstyle', '1.0.0', 'hit-error-game'));
+    await writeFile(indexFile(), '');
+    const locked = path.join(styles(), a.sha256, 'style.json');
+    hooks.fail = (op, target) => (op === 'readFile' && target === locked ? 'EBUSY' : null);
+    await expect(packs.list()).rejects.toBeDefined();
+    hooks.fail = null;
+    expect(await readFile(indexFile(), 'utf-8')).toBe('');
+    expect((await listed()).sort()).toEqual([
+      'example:combo.pop@1.0.0',
+      'example:hitError.game@1.0.0',
+    ]);
+  });
+
+  it('waits for an install under way, which puts a sound list in its place', async () => {
+    const packs = service();
+    await install(packs, await put('a.ordstyle'));
+    const other = await put('h.ordstyle', '1.0.0', 'hit-error-game');
+    const preview = await packs.preview(other);
+    if (!preview.ok) throw new Error('bad');
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    let held = false;
+    hooks.beforeRename = (to) => {
+      if (to !== indexFile()) return undefined;
+      hooks.beforeRename = null;
+      held = true;
+      return gate;
+    };
+    const installing = packs.install(other, preview.sha256, false);
+    await until(() => held);
+    await writeFile(indexFile(), 'garbage');
+    const reading = packs.list();
+    expect(await settlesWithin(reading, 200)).toBe(false);
+    release();
+    await Promise.all([reading, installing]);
+    expect((await listed()).sort()).toEqual([
+      'example:combo.pop@1.0.0',
+      'example:hitError.game@1.0.0',
+    ]);
+    expect(warnings.filter((message) => message.includes('index.json.bad'))).toEqual([]);
+  });
+
+  it('is done once when two reads find it broken at the same time', async () => {
+    const packs = await keptOverNewer();
+    await writeFile(indexFile(), 'garbage');
+    await Promise.all([packs.list(), packs.list()]);
+    expect(await readFile(`${indexFile()}.bad`, 'utf-8')).toBe('garbage');
+    expect(warnings.filter((message) => message.includes('index.json.bad'))).toHaveLength(1);
+  });
+});

@@ -20,7 +20,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { mkdir, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { formatStylePackError, isLaterVersion, madeByNewer } from '@ord/core';
 import type {
@@ -30,20 +30,15 @@ import type {
   StylePackRelation,
 } from '@ord/core';
 import { OrdError } from '../errors.ts';
-import { writeFileAtomic } from '../fs/atomic-write.ts';
+import { renameWithRetry, writeFileAtomic } from '../fs/atomic-write.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import { readStylePackArchive } from './archive.ts';
 import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';
 
 const INDEX_NAME = 'index.json';
-const PASSING_READ_ERRORS: ReadonlySet<string> = new Set([
-  'EBUSY',
-  'EMFILE',
-  'ENFILE',
-  'EAGAIN',
-  'EACCES',
-  'EPERM',
-]);
+/** A list in the place of which there is a folder, or a path through a file: not a list. */
+const NOT_A_LIST: ReadonlySet<string> = new Set(['EISDIR', 'ENOTDIR']);
+const NOT_MADE_AGAIN = 'the list of installed style packs was not made again';
 /** How old a half-installed folder must be before it is removed (a crash left it). */
 const STALE_MS = 60 * 60 * 1000;
 
@@ -115,14 +110,15 @@ export class StylePackService {
     return read === 'broken' ? this.#serial(() => this.#readIndex()) : read;
   }
 
+  /** The list as the queue reads it: a list that was found broken outside is looked at again first. */
   async #readIndex(): Promise<Index> {
     const read = await this.#loadIndex();
     return read === 'broken' ? this.#rebuildIndex() : read;
   }
 
   /**
-   * The list of installed packs; `broken` when it is not a list (or not a file). Throws when the
-   * file could not be read for a reason that may pass (a lock, too many open files, a permission).
+   * The list of installed packs; `broken` when it was read and is not a list, or is not a file.
+   * Throws when it could not be read.
    */
   async #loadIndex(): Promise<Index | 'broken'> {
     const file = path.join(this.#options.folder(), INDEX_NAME);
@@ -132,7 +128,7 @@ export class StylePackService {
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === 'ENOENT') return { version: 1, installed: {} };
-      if (code === undefined || !PASSING_READ_ERRORS.has(code)) return 'broken';
+      if (code !== undefined && NOT_A_LIST.has(code)) return 'broken';
       throw filesystemFailure(error, 'the installed style packs were not read', 'read') ?? error;
     }
     try {
@@ -155,21 +151,32 @@ export class StylePackService {
 
   /**
    * The list of installed packs is not a list: it is kept beside as `index.json.bad` and a new
-   * one is made from the packs the folder holds.
+   * one is made from the packs the folder holds. Throws, changing nothing, when the folder or a
+   * pack in it could not be read, or the old list could not be kept.
    */
   async #rebuildIndex(): Promise<Index> {
     const file = path.join(this.#options.folder(), INDEX_NAME);
-    const read = await this.#loadIndex();
-    if (read !== 'broken') return read;
+    const index = await this.#indexOfFolder();
     this.#options.warn(
       'The list of installed style packs is not readable; it is kept as index.json.bad and made again from the packs kept.',
     );
-    await rm(`${file}.bad`, { recursive: true, force: true });
-    await rename(file, `${file}.bad`).catch(() => {});
-    const index = await this.#indexOfFolder();
-    await this.#writeIndex(index).catch((error: unknown) =>
-      this.#options.warn('The list of installed style packs could not be written.', error),
-    );
+    const aside = `${file}.bad`;
+    await rm(aside, { recursive: true, force: true });
+    let folder = false;
+    try {
+      // A folder in the list's place has to make room for the new list; a file stays until the
+      // new list replaces it, so that a crash leaves a list to make again.
+      folder = (await stat(file)).isDirectory();
+      await (folder ? renameWithRetry(file, aside) : copyFile(file, aside));
+    } catch (error) {
+      throw filesystemFailure(error, NOT_MADE_AGAIN, 'both') ?? error;
+    }
+    try {
+      await this.#writeIndex(index);
+    } catch (error) {
+      if (folder) await renameWithRetry(aside, file).catch(() => {});
+      this.#options.warn('The list of installed style packs could not be written.', error);
+    }
     return index;
   }
 
@@ -177,14 +184,23 @@ export class StylePackService {
   async #indexOfFolder(): Promise<Index> {
     const index: Index = { version: 1, installed: {} };
     const newest = new Map<string, InstalledStylePack>();
-    for (const name of await readdir(this.#options.folder()).catch(() => [])) {
+    let names: string[];
+    try {
+      names = await readdir(this.#options.folder());
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return index;
+      throw filesystemFailure(error, NOT_MADE_AGAIN, 'read') ?? error;
+    }
+    for (const name of names) {
       if (!PACK_HASH.test(name)) continue;
-      const pack = await this.#store.load(name);
-      const best = pack === null ? undefined : newest.get(pack.manifest.id);
-      if (
-        pack !== null &&
-        (best === undefined || compareVersions(pack.manifest.version, best.manifest.version) > 0)
-      ) {
+      const found = await this.#store.inspect(name);
+      if (found.kind === 'unreadable') {
+        throw filesystemFailure(found.error, NOT_MADE_AGAIN, 'read') ?? found.error;
+      }
+      if (found.kind !== 'ok') continue;
+      const { pack } = found;
+      const best = newest.get(pack.manifest.id);
+      if (best === undefined || compareVersions(pack.manifest.version, best.manifest.version) > 0) {
         newest.set(pack.manifest.id, pack);
       }
     }

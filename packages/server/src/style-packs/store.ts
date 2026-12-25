@@ -24,6 +24,8 @@ import { packFileNames, readPackFiles } from './pack-walk.ts';
 export const PACK_HASH = /^[0-9a-f]{64}$/;
 /** The start of the name of a file or folder that is only being made (a crash may leave it). */
 export const SCRATCH_PREFIX = '.tmp-';
+/** A file of the pack that is not there, or not a file: the files can never make the pack. */
+const MISSING: ReadonlySet<string> = new Set(['ENOENT', 'ENOTDIR', 'EISDIR']);
 
 export interface PackStoreOptions {
   /** The folder the packs are kept in; it need not exist yet. */
@@ -74,7 +76,11 @@ export class PackStore {
    */
   async inspect(
     sha256: string,
-  ): Promise<{ kind: 'ok'; pack: InstalledStylePack } | { kind: 'unsound' | 'unreadable' }> {
+  ): Promise<
+    | { kind: 'ok'; pack: InstalledStylePack }
+    | { kind: 'unsound' }
+    | { kind: 'unreadable'; error: unknown }
+  > {
     let json: unknown;
     let names: string[];
     try {
@@ -86,8 +92,10 @@ export class PackStore {
         `The style pack ${sha256.slice(0, 12)} could not be read; it is not used.`,
         error,
       );
-      // A file that is not valid JSON is what it is; a file that cannot be read may be later.
-      return { kind: error instanceof SyntaxError ? 'unsound' : 'unreadable' };
+      const code = (error as NodeJS.ErrnoException).code;
+      return error instanceof SyntaxError || (code !== undefined && MISSING.has(code))
+        ? { kind: 'unsound' }
+        : { kind: 'unreadable', error };
     }
     const result = validateStylePack(json, names);
     if (result.ok) {
