@@ -1,5 +1,5 @@
 /** The list of installed packs is made again only when it was read and is not a list. */
-import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { exampleManifest, stylePackZip } from '../../../test-support/style-packs.ts';
@@ -161,6 +161,36 @@ describe('making a list that is not a list again', () => {
     await expect(packs.list()).rejects.toBeDefined();
     hooks.fail = null;
     expect(await readFile(indexFile(), 'utf-8')).toBe('');
+    expect((await listed()).sort()).toEqual([
+      'example:combo.pop@1.0.0',
+      'example:hitError.game@1.0.0',
+    ]);
+  });
+
+  it('keeps a pack whose folder a crash in its repair left aside', async () => {
+    const packs = service();
+    const a = await install(packs, await put('a.ordstyle'));
+    await install(packs, await put('h.ordstyle', '1.0.0', 'hit-error-game'));
+    await rename(path.join(styles(), a.sha256), path.join(styles(), '.tmp-000000000000'));
+    await writeFile(indexFile(), '{');
+    expect((await listed()).sort()).toEqual([
+      'example:combo.pop@1.0.0',
+      'example:hitError.game@1.0.0',
+    ]);
+    expect(await exists(path.join(styles(), a.sha256, 'style.json'))).toBe(true);
+  });
+
+  it('changes nothing when the file of a pack whose folder is gone cannot be read', async () => {
+    const packs = service();
+    const a = await install(packs, await put('a.ordstyle'));
+    await install(packs, await put('h.ordstyle', '1.0.0', 'hit-error-game'));
+    await rename(path.join(styles(), a.sha256), path.join(styles(), '.tmp-000000000000'));
+    await writeFile(indexFile(), '{');
+    const archive = path.join(styles(), `${a.sha256}.ordstyle`);
+    hooks.fail = (op, target) => (op === 'stat' && target === archive ? 'EIO' : null);
+    await expect(packs.list()).rejects.toBeDefined();
+    hooks.fail = null;
+    expect(await readFile(indexFile(), 'utf-8')).toBe('{');
     expect((await listed()).sort()).toEqual([
       'example:combo.pop@1.0.0',
       'example:hitError.game@1.0.0',

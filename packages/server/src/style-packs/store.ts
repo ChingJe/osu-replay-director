@@ -142,11 +142,14 @@ export class PackStore {
         `The style pack ${sha256.slice(0, 12)} had lost its files; they were unpacked again from the file it was installed from.`,
       );
       return true;
-    } catch {
-      return stat(this.directory(sha256)).then(
+    } catch (error) {
+      const there = await stat(this.directory(sha256)).then(
         (info) => info.isDirectory(),
         () => false,
       );
+      // A file that cannot be read now does not make a pack that is gone.
+      if (!there && !(error instanceof OrdError && error.code === 'NOT_FOUND')) throw error;
+      return there;
     } finally {
       await rm(stage, { recursive: true, force: true }).catch(() => {});
     }

@@ -37,6 +37,8 @@ import { packJsonValue } from './pack-files.ts';
 import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';
 
 const INDEX_NAME = 'index.json';
+/** The file a pack was installed from, by its hash. */
+const ARCHIVE_NAME = /^([0-9a-f]{64})\.ordstyle$/;
 /** A list in the place of which there is a folder, or a path through a file: not a list. */
 const NOT_A_LIST: ReadonlySet<string> = new Set(['EISDIR', 'ENOTDIR']);
 const NOT_MADE_AGAIN = 'the list of installed style packs was not made again';
@@ -192,9 +194,14 @@ export class StylePackService {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return index;
       throw filesystemFailure(error, NOT_MADE_AGAIN, 'read') ?? error;
     }
+    // A pack whose folder a crash took away is unpacked again from its file.
+    const hashes = new Set<string>();
     for (const name of names) {
-      if (!PACK_HASH.test(name)) continue;
-      const found = await this.#store.inspect(name);
+      const hash = PACK_HASH.test(name) ? name : ARCHIVE_NAME.exec(name)?.[1];
+      if (hash !== undefined) hashes.add(hash);
+    }
+    for (const hash of hashes) {
+      const found = await this.#store.inspect(hash);
       if (found.kind === 'unreadable') {
         throw filesystemFailure(found.error, NOT_MADE_AGAIN, 'read') ?? found.error;
       }
