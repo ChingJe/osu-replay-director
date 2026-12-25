@@ -24,11 +24,7 @@ import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-librar
 import { libraryFileChooser } from '../ui/asset-chooser.ts';
 import { Nudge } from '../ui/nudge.ts';
 import type { StudioState } from '../project/studio-state.ts';
-import {
-  currentStyles,
-  installedPacks,
-  onInstalledPacksChanged,
-} from '../render/pack/installed-packs.ts';
+import { currentStyles, onInstalledPacksChanged } from '../render/pack/installed-packs.ts';
 import { keepingOpenMenu, openContextMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
@@ -64,6 +60,7 @@ import { forgetFailedStyles, resolvedStyle } from './style-layer.ts';
 import { linksOf } from '../project/style-links.ts';
 import { dataTabConfig } from './data-config.ts';
 import { styleContent, thumbnailStyleInput } from './style-input.ts';
+import { styleTilesKey } from './style-thumb.ts';
 import { websiteLines } from '../ui/website-line.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import type { WebsiteStatus } from '../project/website-status.ts';
@@ -406,23 +403,8 @@ export class ThumbnailWorkspace {
     return currentStyles().get(resolvedStyle(this.scene()).styleId)?.name ?? 'Style';
   }
 
-  /** What the style tiles are drawn from: they are drawn again only when it changes. */
   private styleKey(): string {
-    const { design, data } = this.scene();
-    return JSON.stringify([
-      design.styleId,
-      design.options,
-      data.values,
-      data.mods,
-      data.status,
-      design.theme,
-      design.player,
-      design.skinId,
-      windowModIcons().mark(design.skinId),
-      this.arrivals,
-      installedPacks().map((pack) => pack.sha256),
-      linksOf(this.config.state)?.version ?? 0,
-    ]);
+    return styleTilesKey(this.scene(), this.arrivals, linksOf(this.config.state)?.version ?? 0);
   }
 
   /** What the style rows are made with: the design as drawn and as committed, and how it is changed. */
