@@ -248,10 +248,6 @@ export function fitTimelineToPlay(
  * - Links keep their offsets: a natural pair's sync stays 0; any other pair's `sync` is set
  *   again (a card and its song at the play's rate, say).
  *
- * With several plays the clips of each are fitted by a map of their own, so that a new extent of
- * one leaves the others where they are; what no play owns goes with the play that ends last. A new
- * rate is one map for all: the plays keep their places beside each other.
- *
  * Throws a `RangeError` for facts without a play of at least `MIN_SEGMENT_MS`.
  */
 export function fitTimelineToPlayWithMap(
@@ -276,6 +272,8 @@ export function fitTimelineToPlayWithMap(
         }),
   };
   if (timeline.others === undefined) return refit(timeline, now, rate, 'together');
+  // A map for each play leaves the others where they are; at a new rate they have to move together
+  // first, or they would no longer show the same moment at the same time.
   if (timeline.clockRate === rate) return refit(timeline, now, rate, 'apart');
   const retimed = refit(timeline, timeline, rate, 'together');
   return { ...refit(retimed.timeline, now, rate, 'apart'), map: retimed.map };

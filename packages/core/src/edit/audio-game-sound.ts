@@ -70,8 +70,8 @@ interface Heard {
 }
 
 /**
- * The game sound index of `play` in `schedule`, which `audioSchedule` made for `timeline`. A play item plays
- * the beatmap from `source.from` for `duration` video ms at `source.rate`; the failsound is the
+ * The game sound index of `play` in `schedule`, the schedule of `timeline`. A play item plays the
+ * beatmap from `source.from` for `duration` video ms at `source.rate`; the failsound is the
  * one-shot of a failure item. A moment is heard with the topmost track's item; where one track
  * plays the same beatmap time twice (a stretch repeated), with the item that is later in the video.
  */

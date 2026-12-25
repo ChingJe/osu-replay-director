@@ -133,8 +133,8 @@ export interface AudioSchedule {
  * The schedule of `timeline` for `facts`: the sounds of the enabled clips of the tracks that are
  * mixed, in the order of the tracks, then by time.
  *
- * - **Gameplay sound**: a play sound touching another on its audio track continues it
- *   seamlessly when they are stretches of one source (the same play and origin), and crosses over from it
+ * - **Gameplay sound**: a play sound touching another on its audio track continues it seamlessly
+ *   when they are stretches of one source (the same play and origin), and crosses over from it
  *   20 ms either side of the cut in equal power otherwise (a side with no sound left is silent
  *   there, with a 10 ms fade). One with no neighbour has 20 ms fades at its ends. The pictures
  *   play no part: what the video shows does not shape the sound.

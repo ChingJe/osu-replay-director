@@ -8,7 +8,7 @@ import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts
 import { extentOf, playOf } from '../src/edit/plays.ts';
 import type { PlayNumber } from '../src/edit/plays.ts';
 import { random } from '../../../test-support/random.ts';
-import { element, gameplay, playAudio, videoTrack } from './edit-fixtures.ts';
+import { element, gameplay, videoTrack } from './edit-fixtures.ts';
 import { clipOf, CTX } from './edit-ops-fixtures.ts';
 import {
   alone,

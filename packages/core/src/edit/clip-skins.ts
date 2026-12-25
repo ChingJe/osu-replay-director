@@ -129,9 +129,8 @@ export function skinClipsOf(
 }
 
 /**
- * The playfield clip of `play` a clip put in at video time `at` covers: the one drawn there (the topmost
- * when several are), else the one that starts first among those drawn, else the first of all; null
- * when the time line has no playfield clip of it.
+ * The playfield clip of `play` under a clip put in at video time `at`: the one drawn there (the
+ * topmost of several), else the first drawn one to start, else the first of all; null without any.
  */
 function coveredPlayfield(
   timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
@@ -156,7 +155,7 @@ function coveredPlayfield(
 
 /**
  * The skin choices a skin element of `play` put in at video time `at` takes: those of the playfield
- * clip it covers, or `fallback` (what a new project starts with) when the time line has no playfield clip of it.
+ * clip it covers, or `fallback` (what a new project starts with) when there is none.
  */
 export function newElementSkin(
   timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
