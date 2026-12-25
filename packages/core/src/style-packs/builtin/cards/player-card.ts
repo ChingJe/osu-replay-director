@@ -66,7 +66,7 @@ function badgesRow(context: PartContext): PanelRow {
       }),
       cardText(context, {
         id: 'badge-label',
-        text: 'badges',
+        text: "{match(player.badges.text ?? '', '1', 'badge', 'badges')}",
         x: 30,
         y: 52,
         size: 20,
