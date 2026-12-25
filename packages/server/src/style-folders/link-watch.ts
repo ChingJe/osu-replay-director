@@ -198,7 +198,11 @@ export class LinkRunner<Payload, Proof = unknown> {
             waiter?.layoutOnly ?? false,
           );
         } catch (error) {
-          if (this.#waiter === null) this.#waiter = waiter;
+          if (waiter !== null) {
+            if (this.#waiter === null && this.#model.usingEpoch(waiter.epoch))
+              this.#waiter = waiter;
+            else waiter.resolve({ status: 'gone' });
+          }
           throw error;
         }
         this.#model.wrote(task.epoch, this.#clock(), result.ok);

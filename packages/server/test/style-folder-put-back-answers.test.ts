@@ -14,14 +14,17 @@ const idOf = (n: number): string => `draft-${String(n).padStart(16, '0')}:combo.
 interface Later<T> {
   readonly promise: Promise<T>;
   done(value: T): void;
+  fail(error: Error): void;
 }
 
 function later<T>(): Later<T> {
   let done!: (value: T) => void;
-  const promise = new Promise<T>((resolve) => {
+  let fail!: (error: Error) => void;
+  const promise = new Promise<T>((resolve, reject) => {
     done = resolve;
+    fail = reject;
   });
-  return { promise, done };
+  return { promise, done, fail };
 }
 
 const GOOD = {
@@ -115,3 +118,27 @@ it('answers a save whose write was under way when the link was paused, and only 
   await nextTurn();
   expect([first.answer, second.answer]).toEqual(['done', 'never']);
 });
+
+it.each([
+  ['stays paused', false],
+  ['is resumed and saves another', true],
+])(
+  'answers a save whose write failed after the link was paused, then %s: it is gone',
+  async (_, again) => {
+    const { runner, rereads, writes, save } = link();
+    const first = save(1);
+    const read = runner.step();
+    await nextTurn();
+    rereads[0]!.done();
+    await read;
+    const write = runner.step();
+    await nextTurn();
+    runner.pause();
+    if (again) runner.resume();
+    const second = again ? save(2) : { answer: 'never' };
+    writes[0]!.end.fail(new Error('the disk is full'));
+    await expect(write).rejects.toThrow('the disk is full');
+    await nextTurn();
+    expect([first.answer, second.answer]).toEqual(['gone', 'never']);
+  },
+);
