@@ -20,7 +20,7 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { copyFile, mkdir, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { formatStylePackError, isLaterVersion, madeByNewer } from '@ord/core';
 import type {
@@ -38,6 +38,8 @@ import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';
 
 const INDEX_NAME = 'index.json';
 const BAD_NAME = `${INDEX_NAME}.bad`;
+/** There only while the list is made again, so that a crash before the new list is told. */
+const REPAIR_NAME = `${INDEX_NAME}.repairing`;
 /** The file a pack was installed from, by its hash. */
 const ARCHIVE_NAME = /^([0-9a-f]{64})\.ordstyle$/;
 /** A list in the place of which there is a folder, or a path through a file: not a list. */
@@ -132,8 +134,7 @@ export class StylePackService {
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
       if (code === 'ENOENT') {
-        // A list kept beside and none in its place: a crash came before the new list was written.
-        return (await this.#keptBeside()) ? 'broken' : { version: 1, installed: {} };
+        return (await this.#repairing()) ? 'broken' : { version: 1, installed: {} };
       }
       if (code !== undefined && NOT_A_LIST.has(code)) return 'broken';
       throw filesystemFailure(error, 'the installed style packs were not read', 'read') ?? error;
@@ -156,10 +157,10 @@ export class StylePackService {
     return 'broken';
   }
 
-  /** Whether a list was kept beside as `index.json.bad`; throws when that could not be told. */
-  async #keptBeside(): Promise<boolean> {
+  /** Whether a crash stopped the list being made again; throws when that could not be told. */
+  async #repairing(): Promise<boolean> {
     try {
-      await stat(path.join(this.#options.folder(), BAD_NAME));
+      await stat(path.join(this.#options.folder(), REPAIR_NAME));
       return true;
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
@@ -179,8 +180,10 @@ export class StylePackService {
       'The list of installed style packs is not readable; it is kept as index.json.bad and made again from the packs kept.',
     );
     const aside = path.join(this.#options.folder(), BAD_NAME);
+    const repairing = path.join(this.#options.folder(), REPAIR_NAME);
     let folder = false;
     try {
+      await writeFile(repairing, '');
       // A folder in the list's place has to make room for the new list; a file stays until the
       // new list replaces it, so that a crash leaves a list to make again.
       const there = await stat(file).catch((error: unknown) => {
@@ -193,6 +196,7 @@ export class StylePackService {
         await (folder ? renameWithRetry(file, aside) : copyFile(file, aside));
       }
     } catch (error) {
+      await rm(repairing, { force: true }).catch(() => {});
       throw filesystemFailure(error, NOT_MADE_AGAIN, 'both') ?? error;
     }
     try {
@@ -200,7 +204,11 @@ export class StylePackService {
     } catch (error) {
       if (folder) await renameWithRetry(aside, file).catch(() => {});
       this.#options.warn('The list of installed style packs could not be written.', error);
+      return index;
     }
+    await rm(repairing, { force: true }).catch((error: unknown) => {
+      this.#options.warn('The mark of a list made again could not be removed.', error);
+    });
     return index;
   }
 

@@ -169,9 +169,34 @@ describe('making a list that is not a list again', () => {
     const packs = await keptOverNewer();
     await rm(indexFile());
     await mkdir(`${indexFile()}.bad`);
+    await writeFile(`${indexFile()}.repairing`, '');
     expect((await listed(packs)).sort()).toEqual(MADE_AGAIN);
     expect((await stat(indexFile())).isFile()).toBe(true);
     expect((await stat(`${indexFile()}.bad`)).isDirectory()).toBe(true);
+    expect(await exists(`${indexFile()}.repairing`)).toBe(false);
+  });
+
+  it('is marked as being made again until the new list is in its place', async () => {
+    const packs = await keptOverNewer();
+    await rm(indexFile());
+    await mkdir(indexFile());
+    let marked: boolean | null = null;
+    hooks.beforeRename = async (to) => {
+      if (to === indexFile()) marked = await exists(`${indexFile()}.repairing`);
+    };
+    expect((await listed(packs)).sort()).toEqual(MADE_AGAIN);
+    expect(marked).toBe(true);
+    expect(await exists(`${indexFile()}.repairing`)).toBe(false);
+  });
+
+  it('is not made again from the packs kept when one kept beside long ago is all there is', async () => {
+    const packs = await keptOverNewer();
+    await writeFile(indexFile(), 'garbage');
+    expect((await listed(packs)).sort()).toEqual(MADE_AGAIN);
+    await packs.remove('example:combo.pop');
+    await rm(indexFile());
+    expect(await listed(service())).toEqual([]);
+    expect(await readFile(`${indexFile()}.bad`, 'utf-8')).toBe('garbage');
   });
 
   it('keeps a pack that cannot be read for a moment, and makes the list again later', async () => {
