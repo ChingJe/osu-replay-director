@@ -3,7 +3,7 @@
  * Inspector's line and the monitor's mark say of it.
  */
 
-import { madeByNewer } from '@ord/core';
+import { MONTH_NAMES, madeByNewer } from '@ord/core';
 import type { BoardQuery, OsuApiState } from '@ord/core';
 import { isApiUsable } from '../playback/api-usable.ts';
 import type { OnlineReads } from '../playback/online-play.ts';
@@ -82,8 +82,6 @@ function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null
   return { why, since: expired ? Math.min(...dates) : null };
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 /** `20 Dec 2026, 14:05`, in this computer's zone. */
 export function websiteTime(ms: number): string {
   const date = new Date(ms);
@@ -98,7 +96,7 @@ export function whyUnanswered(reason: MissingReason): string {
 
 export function websiteDay(ms: number): string {
   const date = new Date(ms);
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return `${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 export type WebsiteSection = 'player' | 'beatmap' | 'board' | 'localBoard' | 'project' | 'youtube';
@@ -239,7 +237,7 @@ export function websiteBadge(
     return { kind: 'missing', text: 'NO WEBSITE DATA', tip };
   }
   const date = new Date(since);
-  const day = `${date.getDate()} ${MONTHS[date.getMonth()]!.toUpperCase()}`;
+  const day = `${date.getDate()} ${MONTH_NAMES[date.getMonth()]!.toUpperCase()}`;
   const year = date.getFullYear() === new Date(now).getFullYear() ? '' : ` ${date.getFullYear()}`;
   return {
     kind: 'old',

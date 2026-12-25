@@ -342,6 +342,7 @@ export { sceneOnline, scenePlace } from './scenes/scene-online.ts';
 export { HIDEABLE_MODS, hiddenModsOf } from './scenes/hidden-mods.ts';
 export type { HideableMod } from './scenes/hidden-mods.ts';
 export { beatmapValues } from './scenes/beatmap-values.ts';
+export { MONTH_NAMES } from './scenes/scene-charts.ts';
 export {
   cardChangesOf,
   countryNameOf,
