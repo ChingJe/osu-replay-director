@@ -1,0 +1,107 @@
+/**
+ * A put-back or a save of a version is answered by its own steps only: one asked for after the
+ * link was paused and resumed is not answered by the steps of the one before, and a write that
+ * was under way when the link was paused still answers the request that started it.
+ */
+import { expect, it } from 'vitest';
+import { nextTurn } from '../../../test-support/timing.ts';
+import { LinkModel } from '../src/style-folders/link-state.ts';
+import { LinkRunner } from '../src/style-folders/link-watch.ts';
+import type { LinkEnvironment, UseResult, WriteResult } from '../src/style-folders/link-watch.ts';
+
+const idOf = (n: number): string => `draft-${String(n).padStart(16, '0')}:combo.model`;
+
+interface Later<T> {
+  readonly promise: Promise<T>;
+  done(value: T): void;
+}
+
+function later<T>(): Later<T> {
+  let done!: (value: T) => void;
+  const promise = new Promise<T>((resolve) => {
+    done = resolve;
+  });
+  return { promise, done };
+}
+
+const GOOD = {
+  outcome: { kind: 'good', id: idOf(0), content: { styles: { '': idOf(0) }, layout: null } },
+  proof: 'proof',
+};
+
+/** A link whose fresh reads and writes end only when the test says so. */
+function link() {
+  const rereads: Later<void>[] = [];
+  const writes: { layoutOnly: boolean; end: Later<WriteResult> }[] = [];
+  const env = {
+    list: async () => ({ kind: 'ok', print: 'print' }),
+    read: async () => ({ ...GOOD, payload: null }),
+    keep: async () => ({ ok: true }),
+    retain() {},
+    reread: async () => {
+      const read = later<void>();
+      rereads.push(read);
+      await read.promise;
+      return GOOD;
+    },
+    writeBack: (_id: string, _proof: string, _stop: () => boolean, layoutOnly: boolean) => {
+      const end = later<WriteResult>();
+      writes.push({ layoutOnly, end });
+      return end.promise;
+    },
+  } as unknown as LinkEnvironment<{ id: string }, string>;
+  const model = new LinkModel(null, idOf(0), {
+    styles: { '': idOf(0) },
+    layout: { sha256: 'a', text: '{}' },
+  });
+  const runner = new LinkRunner(model, env, () => 1_000_000, () => {});
+  /** Saves the layout of version `n`; `answer` is what it was told, `never` until then. */
+  const save = (n: number) => {
+    const seen: { answer: UseResult['status'] | 'refused' | 'never' } = { answer: 'never' };
+    void runner
+      .saveVersion(idOf(0), { styles: { '': idOf(0) }, layout: { sha256: String(n), text: '{}' } }, false, true)
+      .then((result) => {
+        seen.answer = result.status;
+      });
+    return seen;
+  };
+  return { runner, rereads, writes, save };
+}
+
+it('does not answer a save with the fresh read of a save asked for before a pause', async () => {
+  const { runner, rereads, writes, save } = link();
+  const first = save(1);
+  const read = runner.step();
+  runner.pause();
+  runner.resume();
+  const second = save(2);
+  rereads[0]!.done();
+  await read;
+  await nextTurn();
+  expect([first.answer, second.answer]).toEqual(['gone', 'never']);
+  const own = runner.step();
+  await nextTurn();
+  rereads[1]!.done();
+  await own;
+  void runner.step();
+  await nextTurn();
+  expect(writes.map((write) => write.layoutOnly)).toEqual([true]);
+});
+
+it('answers a save whose write was under way when the link was paused, and only that one', async () => {
+  const { runner, rereads, writes, save } = link();
+  const first = save(1);
+  const read = runner.step();
+  await nextTurn();
+  rereads[0]!.done();
+  await read;
+  const write = runner.step();
+  await nextTurn();
+  runner.pause();
+  runner.resume();
+  const second = save(2);
+  writes[0]!.end.done({ ok: true });
+  await write;
+  await nextTurn();
+  expect([first.answer, second.answer]).toEqual(['done', 'never']);
+});

@@ -82,6 +82,8 @@ export type Pause =
   | { kind: 'idle' };
 
 interface UseWaiter {
+  /** The epoch of the put-back it waits for. */
+  epoch: number;
   replace: boolean;
   /** Only the `layout.json` of a look is written. */
   layoutOnly: boolean;
@@ -98,8 +100,6 @@ export class LinkRunner<Payload, Proof = unknown> {
   #waiter: UseWaiter | null = null;
   /** What the fresh read of a put-back saw, until the write that follows it. */
   #proof: Proof | null = null;
-  /** Whether a write into the folder is under way: it is finished, not cut. */
-  #writing = false;
   #revision = 0;
 
   /**
@@ -175,35 +175,38 @@ export class LinkRunner<Payload, Proof = unknown> {
           task.epoch,
           this.#clock(),
           read.outcome,
-          this.#waiter?.replace ?? false,
+          this.#waiterOf(task.epoch)?.replace ?? false,
         );
         if (check.kind === 'write') this.#proof = read.proof;
-        else if (check.kind === 'unsaved') this.#finish({ status: 'unsaved' });
+        else if (check.kind === 'unsaved') this.#finish(task.epoch, { status: 'unsaved' });
         else if (check.kind === 'failed')
-          this.#finish({ status: 'failed', message: check.message });
-        else if (check.kind === 'gone') this.#finish({ status: 'gone' });
+          this.#finish(task.epoch, { status: 'failed', message: check.message });
+        else if (check.kind === 'gone') this.#finish(task.epoch, { status: 'gone' });
         break;
       }
       case 'write': {
         const proof = this.#proof as Proof;
-        this.#writing = true;
+        // The write answers its own waiter, even when the link is paused while it runs.
+        const waiter = this.#waiterOf(task.epoch);
+        if (waiter !== null) this.#waiter = null;
         let result: WriteResult;
         try {
           result = await this.#env.writeBack(
             task.id,
             proof,
             () => !this.#model.usingEpoch(task.epoch),
-            this.#waiter?.layoutOnly ?? false,
+            waiter?.layoutOnly ?? false,
           );
-        } finally {
-          this.#writing = false;
+        } catch (error) {
+          if (this.#waiter === null) this.#waiter = waiter;
+          throw error;
         }
         this.#model.wrote(task.epoch, this.#clock(), result.ok);
         this.#proof = null;
-        if (result.ok) this.#finish({ status: 'done' });
-        else if (result.reason === 'changed') this.#finish({ status: 'unsaved' });
-        else if (result.reason === 'stopped') this.#finish({ status: 'gone' });
-        else this.#finish({ status: 'failed', message: result.message });
+        if (result.ok) waiter?.resolve({ status: 'done' });
+        else if (result.reason === 'changed') waiter?.resolve({ status: 'unsaved' });
+        else if (result.reason === 'stopped') waiter?.resolve({ status: 'gone' });
+        else waiter?.resolve({ status: 'failed', message: result.message });
         break;
       }
     }
@@ -224,10 +227,24 @@ export class LinkRunner<Payload, Proof = unknown> {
         : null;
   }
 
-  #finish(result: UseResult): void {
+  /** The waiter of the put-back of `epoch`; null when there is none, or it waits for another. */
+  #waiterOf(epoch: number): UseWaiter | null {
+    return this.#waiter?.epoch === epoch ? this.#waiter : null;
+  }
+
+  /** Answers the waiter of the put-back of `epoch`, and no other. */
+  #finish(epoch: number, result: UseResult): void {
+    const waiter = this.#waiterOf(epoch);
+    if (waiter === null) return;
+    this.#waiter = null;
+    waiter.resolve(result);
+  }
+
+  /** Answers the waiter that waits for a put-back not yet being written: it is gone. */
+  #drop(): void {
     const waiter = this.#waiter;
     this.#waiter = null;
-    waiter?.resolve(result);
+    waiter?.resolve({ status: 'gone' });
   }
 
   // -- what a person asks ----------------------------------------------------------------------
@@ -274,7 +291,7 @@ export class LinkRunner<Payload, Proof = unknown> {
     this.#proof = null;
     this.#announce();
     return new Promise((resolve) => {
-      this.#waiter = { replace, layoutOnly, resolve };
+      this.#waiter = { epoch: start.epoch, replace, layoutOnly, resolve };
     });
   }
 
@@ -288,7 +305,7 @@ export class LinkRunner<Payload, Proof = unknown> {
   pause(): void {
     this.#model.pause();
     // A write that has begun is finished and answers for itself.
-    if (!this.#writing) this.#finish({ status: 'gone' });
+    this.#drop();
     this.#good = null;
     this.#proof = null;
     this.#announce();
@@ -301,7 +318,7 @@ export class LinkRunner<Payload, Proof = unknown> {
 
   stop(): void {
     this.#model.stop();
-    if (!this.#writing) this.#finish({ status: 'gone' });
+    this.#drop();
     this.#good = null;
     this.#proof = null;
     this.#announce();
