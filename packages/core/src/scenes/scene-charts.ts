@@ -191,7 +191,20 @@ export function shortNumber(value: number): string {
   return value >= 1000 ? `${value / 1000}k` : String(value);
 }
 
-export const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+export const MONTH_NAMES = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
 
 /** The most year labels the axis of the plays per month carries. */
 const YEAR_LABELS = 9;

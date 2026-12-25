@@ -5,7 +5,5 @@ export function packReads(
   manifest: Readonly<StylePackManifest>,
   pattern: RegExp,
 ): RegExpExecArray[] {
-  return [
-    ...JSON.stringify([manifest.vars, manifest.root, manifest.keyframes]).matchAll(pattern),
-  ];
+  return [...JSON.stringify([manifest.vars, manifest.root, manifest.keyframes]).matchAll(pattern)];
 }
