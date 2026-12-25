@@ -151,7 +151,7 @@ describe('a studio with the osu! API not set up', () => {
     for (const { id } of [...elements, ...cards]) {
       await clickClip(page, id);
       await waitForInspector(page, [id]);
-      // Found and measured in one step: the inspector may be drawn again between two.
+      // Found and measured in one step: the inspector may be drawn again between two steps.
       const place = await untilValue(
         () =>
           page.evaluate((selector) => {

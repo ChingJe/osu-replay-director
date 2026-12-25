@@ -25,6 +25,7 @@ let hold: FileHold | null = null;
 /** A copy of the test video in `name`, modified `ageMs` ago (a recording that ended, or one still going). */
 async function recording(name: string, ageMs: number): Promise<string> {
   const file = path.join(launched.tempDir, 'captures', name);
+  // Not `copyFile`: on Windows a copy keeps the time of its source.
   await writeFile(file, await readFile(source));
   const then = new Date((await stat(file)).mtimeMs - ageMs);
   await utimes(file, then, then);
@@ -55,7 +56,7 @@ afterAll(async () => {
 
 describeWithFfmpeg('files another program is using', () => {
   it('does not link a recording that is still being written, and says why', async () => {
-    const file = await recording('still-recording.mp4', 2_000);
+    const file = await recording('still-recording.mp4', 0);
     await openImportPanel(launched, [file]);
     expect(await page.locator(`${PANEL} [data-store="link"]`).isDisabled()).toBe(true);
     expect(await page.locator(`${PANEL} [data-store="copy"]`).isChecked()).toBe(true);

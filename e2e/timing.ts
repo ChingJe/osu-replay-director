@@ -42,12 +42,9 @@ export const spacedBy = wait;
 export const sampleEvery = wait;
 
 /**
- * The calendar time in milliseconds (as `Date.now()` counts it), for a date a test writes (a file's age, a stored creation
- * time). Not for a span of time: that is `performance.now()`, which a correction of the system
- * clock cannot move (`npm run lint:waits` rejects `Date.now()` in `e2e/` and `test-support/`).
- * Counted from the start of the process, so it can be minutes off late in a long run on a machine
- * whose clock is corrected all the time (WSL). For an age of seconds, start from the time the
- * file system gave a file just written.
+ * The calendar time in milliseconds, for a date a test writes (a span of time uses `performance.now()`). Counted from
+ * the start of the process, so it can be minutes off late in a long run where the system clock is corrected all the
+ * time (WSL): for an age of seconds, start from the time of a file just written.
  */
 export const calendarNow = (): number => Math.round(performance.timeOrigin + performance.now());
 
