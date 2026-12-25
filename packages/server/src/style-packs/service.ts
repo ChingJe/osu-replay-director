@@ -98,14 +98,33 @@ export class StylePackService {
     return this.#store.archiveFile(sha256);
   }
 
+  /**
+   * The list of installed packs, as read outside the queue: a list that has to be made again is
+   * made in the queue, after the installs and removals under way.
+   */
+  async #indexForReading(): Promise<Index> {
+    const read = await this.#loadIndex();
+    return read === 'broken' ? this.#serial(() => this.#readIndex()) : read;
+  }
+
+  /** The list of installed packs, as read in the queue. */
   async #readIndex(): Promise<Index> {
+    const read = await this.#loadIndex();
+    return read === 'broken' ? this.#rebuildIndex() : read;
+  }
+
+  /**
+   * The list of installed packs; `broken` when its text is not a list. Throws when the file
+   * could not be read (a lock, too many open files), which may pass.
+   */
+  async #loadIndex(): Promise<Index | 'broken'> {
     const file = path.join(this.#options.folder(), INDEX_NAME);
     let text: string;
     try {
       text = await readFile(file, 'utf-8');
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { version: 1, installed: {} };
-      return this.#rebuildIndex(file, error);
+      throw filesystemFailure(error, 'the installed style packs were not read', 'read') ?? error;
     }
     try {
       const parsed = JSON.parse(text) as Index;
@@ -122,17 +141,19 @@ export class StylePackService {
     } catch {
       // Falls through: the list is not readable.
     }
-    return this.#rebuildIndex(file);
+    return 'broken';
   }
 
   /**
-   * The list of installed packs could not be read: it is kept beside as `index.json.bad` and
-   * a new one is made from the packs the folder holds.
+   * The list of installed packs is not a list: it is kept beside as `index.json.bad` and a new
+   * one is made from the packs the folder holds.
    */
-  async #rebuildIndex(file: string, cause?: unknown): Promise<Index> {
+  async #rebuildIndex(): Promise<Index> {
+    const file = path.join(this.#options.folder(), INDEX_NAME);
+    const read = await this.#loadIndex();
+    if (read !== 'broken') return read;
     this.#options.warn(
       'The list of installed style packs is not readable; it is kept as index.json.bad and made again from the packs kept.',
-      cause,
     );
     await rm(`${file}.bad`, { recursive: true, force: true });
     await rename(file, `${file}.bad`).catch(() => {});
@@ -171,7 +192,7 @@ export class StylePackService {
 
   /** The installed packs, by name. A pack whose files are damaged is left out with a warning. */
   async list(): Promise<InstalledStylePack[]> {
-    const index = await this.#readIndex();
+    const index = await this.#indexForReading();
     const packs: InstalledStylePack[] = [];
     for (const [id, sha256] of Object.entries(index.installed)) {
       const pack = await this.#store.load(sha256);
@@ -226,7 +247,7 @@ export class StylePackService {
   }
 
   async #installedUnder(id: string): Promise<InstalledStylePack | null> {
-    const sha256 = (await this.#readIndex()).installed[id];
+    const sha256 = (await this.#indexForReading()).installed[id];
     return sha256 === undefined ? null : this.#store.load(sha256);
   }
 
@@ -302,7 +323,7 @@ export class StylePackService {
 
   /** The hash of the pack installed under `id`; null when none is. */
   async installedHash(id: string): Promise<string | null> {
-    return (await this.#readIndex()).installed[id] ?? null;
+    return (await this.#indexForReading()).installed[id] ?? null;
   }
 
   /** Uninstalls the pack `id`; its files stay for the layout presets and jobs that name them. NOT_FOUND when it is not installed. */

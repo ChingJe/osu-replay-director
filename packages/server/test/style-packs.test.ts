@@ -18,6 +18,7 @@ import { makeTempRoot, removeTempRoot } from './helpers.ts';
 const hooks = vi.hoisted(() => ({
   afterCopy: null as null | ((to: string) => Promise<void>),
   beforeIndexWrite: null as null | (() => void),
+  indexReadFails: null as string | null,
 }));
 
 vi.mock('node:fs/promises', async (original) => {
@@ -28,6 +29,14 @@ vi.mock('node:fs/promises', async (original) => {
       await actual.copyFile(from, to, mode);
       await hooks.afterCopy?.(to);
     },
+    readFile: (async (...args: Parameters<typeof actual.readFile>) => {
+      const code = hooks.indexReadFails;
+      if (code !== null && String(args[0]).endsWith('index.json')) {
+        hooks.indexReadFails = null;
+        throw Object.assign(new Error(code), { code });
+      }
+      return actual.readFile(...args);
+    }) as typeof actual.readFile,
   };
 });
 
@@ -52,6 +61,7 @@ let warnings: string[];
 beforeEach(async () => {
   hooks.afterCopy = null;
   hooks.beforeIndexWrite = null;
+  hooks.indexReadFails = null;
   root = await makeTempRoot();
   changes = 0;
   warnings = [];
@@ -446,6 +456,26 @@ describe('removing a pack', () => {
 });
 
 describe('a damaged store', () => {
+  it.each(['EBUSY', 'EMFILE'])(
+    'keeps the list as it is when one read of it fails with %s',
+    async (code) => {
+      const packs = service();
+      for (const version of ['2.0.0', '1.0.0']) {
+        const file = await write(
+          `combo-${version}.ordstyle`,
+          stylePackZip(exampleManifest('combo-pop', version)),
+        );
+        await installFile(packs, file, true);
+      }
+      const listed = async () => (await packs.list()).map((pack) => pack.manifest.version);
+      expect(await listed()).toEqual(['1.0.0']);
+      hooks.indexReadFails = code;
+      await expect(packs.list()).rejects.toBeDefined();
+      expect(await listed()).toEqual(['1.0.0']);
+      expect(await stat(path.join(root, 'styles', 'index.json.bad')).catch(() => null)).toBeNull();
+    },
+  );
+
   it('starts with no packs when the list is unreadable, and skips a pack whose files are gone', async () => {
     const packs = service();
     const installed = await installFile(
