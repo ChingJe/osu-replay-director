@@ -173,6 +173,16 @@ describe('the song under two plays', () => {
       }
     });
 
+    it.each([19_000, 18_990])('sounds once where another track has it from %i ms on', (from) => {
+      const value = withSounds(cutAt(19_000).slice(0, 1), [failAudio('fs', 19_000, 1500)]);
+      value.audio.push(audioTrack('c', [playAudio('s2', from, from + 1000, 50_000)]));
+      const list = heard(value);
+      for (let at = 19_010.5; at < 20_460; at += 1) {
+        expect(songAt(list, at), `at ${at}`).toBeCloseTo(1, 6);
+      }
+      expect(songAt(list, 18_000)).toBe(1);
+    });
+
     it('crosses over to another part of the song without the failure', () => {
       const clips = [playAudio('s1', 0, 1000, 20_000), playAudio('s2', 19_000, 30_000, 50_000)];
       const list = heard(withSounds(clips, [failAudio('fs', 19_000, 1500)]));

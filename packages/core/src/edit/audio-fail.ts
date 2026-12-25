@@ -61,6 +61,10 @@ export function addFail(
 ): void {
   const { play } = factsOf(ctx.facts, playOf(clip));
   const end = clip.start + clip.duration;
+  const stems = stemsOf(clip);
+  if (ctx.timeline.others !== undefined && playOf(clip) === 1) {
+    ctx.songFillers.push({ music: stems.music, from: clip.start, to: end });
+  }
   const effect = hasEffect(ctx, clip);
   const edge = Math.min(effect ? FAIL_EDGE_MS : ALONE_FADE_MS, clip.duration / 2);
   const shape = [rampUp(clip.start, clip.start + edge), rampDown(end - edge, end)];
@@ -79,7 +83,7 @@ export function addFail(
     windDown:
       effect && ctx.timeline.others === undefined ? { elapsed: 0, total: clip.duration } : null,
     level: clipLevel(ctx, track, clip, span, toVideo, shape),
-    stems: stemsOf(clip),
+    stems,
     ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
     skinId: clip.skinId ?? null,
   });
@@ -132,11 +136,10 @@ function leftBy(stretches: readonly SongStretch[], from: number, to: number): Ga
   });
 }
 
-/** Beside another play, takes the song out of the first play's failures where its game sounds have it. */
-export function leaveSongOutOfFailures(ctx: Context, out: AudioSchedule): void {
-  for (const item of out.gameplay) {
-    if (item.kind !== 'fail' || playOf(item) !== 1) continue;
-    const left = leftBy(ctx.songStretches, item.at, item.at + item.duration);
-    if (left.length > 0) item.stems.music.curves.push(left);
+/** Takes the song out of each filler where a stretch has it. */
+export function soundSongOnce({ songStretches, songFillers }: Context): void {
+  for (const { music, from, to } of songFillers) {
+    const left = leftBy(songStretches, from, to);
+    if (left.length > 0) music.curves.push([{ at: from, gain: 1 }, ...left]);
   }
 }

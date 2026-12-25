@@ -4,7 +4,7 @@
  */
 
 import { constantLevel, dbGain, levelOf, masterGain, volumeLineGain } from './audio-levels.ts';
-import type { AudioScheduleOptions } from './audio-schedule.ts';
+import type { AudioScheduleOptions, Level } from './audio-schedule.ts';
 import type { clipPlaces } from './clips.ts';
 import type { AudioClip, AudioTrack, EditTimeline, GameplayAudioClip } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
@@ -28,6 +28,8 @@ export interface Context {
   songStarts: { at: number; from: number }[];
   /** Beside another play: where the game sounds of the first play have the song. */
   songStretches: SongStretch[];
+  /** The songs that sound only where no stretch does: across a failure, and in the join with one. */
+  songFillers: { music: Level; from: number; to: number }[];
 }
 
 /** Video time `at` to `last`, shaped by the product of `curves`. */

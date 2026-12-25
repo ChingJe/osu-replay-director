@@ -131,6 +131,8 @@ export function addPlay(
       songTail = tailEdge(end, length, neighbours.outOf, roomAfter);
       const stop = [1, 0].map((gain) => ({ at: songTail.at, gain }));
       stems.music.curves.push(...songTail.curves, stop);
+    } else {
+      ctx.songFillers.push({ music: stems.music, from: end, to: tail.at });
     }
   }
   if (replayEnd > ownEnd && clip.outPoint > ownEnd + TIME_EPSILON * rate) {

@@ -7,7 +7,7 @@
 import type { AssetRef } from '../asset-refs.ts';
 import { audible } from './audio-context.ts';
 import type { Context } from './audio-context.ts';
-import { addFail, collectFailJoins, leaveSongOutOfFailures } from './audio-fail.ts';
+import { addFail, collectFailJoins, soundSongOnce } from './audio-fail.ts';
 import { addMedia } from './audio-media.ts';
 import { addPlay, collectSongStarts, playNeighbours } from './audio-play.ts';
 import { cutSchedule } from './audio-range.ts';
@@ -181,6 +181,7 @@ export function audioSchedule(
     failJoins: [],
     songStarts: [],
     songStretches: [],
+    songFillers: [],
   };
   collectFailJoins(ctx);
   collectSongStarts(ctx);
@@ -223,7 +224,7 @@ export function audioSchedule(
       }
     }
   }
-  leaveSongOutOfFailures(ctx, out);
+  soundSongOnce(ctx);
   // `sort` is stable: sounds that start together keep the order of their tracks.
   out.gameplay.sort((a, b) => a.at - b.at);
   out.oneShots.sort((a, b) => a.at - b.at);
