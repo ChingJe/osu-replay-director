@@ -6,6 +6,7 @@
 
 import { MAX_PROJECT_TEXT } from '../api-projects.ts';
 import type { ProjectMeta, ProjectPlay } from '../api-projects.ts';
+import { checkProjectPlay } from '../library/project-play.ts';
 import { hasControlCharacters } from '../safe-names.ts';
 import {
   fail,
@@ -15,7 +16,6 @@ import {
   isPlainObject,
   list,
   object,
-  pattern,
   text,
 } from '../field-checks.ts';
 
@@ -24,9 +24,6 @@ export const PROJECT_NAME_LIMITS = { min: 1, max: 80 } as const;
 
 /** Longest title or subtitle {@link checkProjectMeta} accepts; it keeps {@link MAX_PROJECT_TEXT} of it. */
 const MAX_META_TEXT = 2000;
-
-/** The hash of a replay file, as {@link ProjectPlay} names a replay. */
-const REPLAY_FILE_HASH = /^[0-9a-f]{32}$/;
 
 /**
  * What is wrong with `name` as a version's name, for the user; null when it is fine. The spaces
@@ -44,23 +41,6 @@ export function projectNameProblem(name: string): string | null {
   return null;
 }
 
-function checkPlay(value: unknown, path: string): ProjectPlay {
-  const fields = object(value, path, ['kind'], ['hash', 'md5']);
-  if (fields.kind === 'replay') {
-    const replay = object(value, path, ['kind', 'hash']);
-    return {
-      kind: 'replay',
-      hash: pattern(replay.hash, `${path}.hash`, REPLAY_FILE_HASH, 'the 32 hex digits of a replay'),
-    };
-  }
-  if (fields.kind === 'auto') {
-    const auto = object(value, path, ['kind', 'md5']);
-    if (!isMd5Hex(auto.md5)) fail(`${path}.md5`, 'an MD5 in lower-case hex');
-    return { kind: 'auto', md5: auto.md5 };
-  }
-  return fail(`${path}.kind`, 'replay or auto');
-}
-
 /** The plays the meta a newer version wrote names, as far as this version knows their kind. */
 export function playsOfNewerMeta(value: unknown): ProjectPlay[] {
   const plays: unknown = isPlainObject(value) ? value.plays : null;
@@ -68,7 +48,7 @@ export function playsOfNewerMeta(value: unknown): ProjectPlay[] {
   return plays.flatMap((play) => {
     let checked: ProjectPlay[] = [];
     firstProblem(() => {
-      checked = [checkPlay(play, 'play')];
+      checked = [checkProjectPlay(play, 'play')];
     });
     return checked;
   });
@@ -104,7 +84,7 @@ export function checkProjectMeta(value: unknown): ProjectMeta | { problem: strin
     }
     checked = {
       name: fields.name.trim(),
-      plays: plays.map((play, index) => checkPlay(play, `meta.plays[${index}]`)),
+      plays: plays.map((play, index) => checkProjectPlay(play, `meta.plays[${index}]`)),
       title: text(fields.title, 'meta.title', MAX_META_TEXT, 0).slice(0, MAX_PROJECT_TEXT),
       subtitle: text(fields.subtitle, 'meta.subtitle', MAX_META_TEXT, 0).slice(0, MAX_PROJECT_TEXT),
       beatmapMd5: fields.beatmapMd5,
