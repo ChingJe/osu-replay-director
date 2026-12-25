@@ -1,6 +1,7 @@
 /** "Paste score link": the download under way is what the dialog shows until it ends. */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { el } from '../src/dom.ts';
+import type { ApiAccess } from '../src/shell/online/api-access.ts';
 import { openScoreLinkDialog } from '../src/shell/online/score-link-dialog.ts';
 import { until } from '../../../test-support/timing.ts';
 import { installFakeDom } from './fake-dom.ts';
@@ -53,12 +54,12 @@ afterEach(() => vi.unstubAllGlobals());
 
 it('takes no other link while a replay is downloaded, and then shows that download', async () => {
   openScoreLinkDialog({
-    api: { usable: true, state: 'connected' },
+    api: { usable: true, state: 'connected' } as ApiAccess,
     reveal: async () => null,
     play: () => {},
   });
   const body = parts.body as FakeElement;
-  const input = body.querySelector('#score-link-input')!;
+  const input = body.querySelector('#score-link-input') as FakeElement & { value: string };
   const lookUp = body.querySelector('[data-action="score-look-up"]')!;
   const result = body.querySelector('#score-link-result')!;
   const enter = (link: string): void => {
