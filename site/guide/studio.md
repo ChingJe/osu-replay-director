@@ -358,10 +358,11 @@ Its **Credit** option draws a small "made with osu-replay-director" line in the 
 it is on for new cards; a card in a project saved before the option existed has it off. Switch it
 on or off in the card's options.
 
-A results card shows the result of the whole play (**Source**: **Result**). Set **Source** to
-**Replay**, as a card added from the **Media** tab starts, and it counts with the play under it from
-the moment in **Starts at** (**Match the play** puts it in step). With **Result**, switch on **Final
-result** to have the card say so; the tag shows only when the card starts before the play is over.
+A new results card counts with the play under it (**Source**: **Replay**), from the moment in
+**Starts at** (**Match the play** puts it in step), and shows the result once the play is over. With
+**Source** set to **Result**, as on cards made before 0.4.0, it shows the result of the whole play
+from its first frame. Switch on **Final result** there to have the card say so; the tag shows only
+when the card starts before the play is over.
 
 A beatmap card has a **Beatmap** section with what the osu! website says of the beatmap: its
 **Status** (Ranked, Loved, Graveyard…), **Favourites**, **Plays** and **Ranked date** (typed as
