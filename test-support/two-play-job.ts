@@ -1,6 +1,6 @@
 // Export jobs of two plays for tests: a replay's job with a copy of every clip that can be of a
 // play for the second one, on tracks of its own.
-import { NEWEST_EXPORT_JOB_VERSION } from '../packages/core/src/index.ts';
+import { NEWEST_EXPORT_JOB_VERSION, parseLibraryId } from '../packages/core/src/index.ts';
 import type { ExportJob, ExportOnline } from '../packages/core/src/index.ts';
 import { canNameAPlay } from '../packages/core/src/edit/plays.ts';
 import type { AudioClip, EditTimeline, VideoClip } from '../packages/core/src/edit/index.ts';
@@ -8,9 +8,8 @@ import { sampleReplayJob } from './export-job.ts';
 import { EMPTY_ONLINE } from './scene-data.ts';
 
 export interface SecondPlay {
+  /** `<source>:<hash of the file>`, as the library has it. */
   replayId: string;
-  /** The hash of the replay's file. */
-  hash: string;
   playExtent: { start: number; end: number };
   online?: ExportOnline;
 }
@@ -21,10 +20,11 @@ function copies<C extends VideoClip | AudioClip>(clips: readonly C[]): C[] {
     .map((clip) => ({ ...structuredClone(clip), id: `${clip.id}-2`, play: 2 }));
 }
 
-/** `timeline` with the clips of a second play, copies of the first one's, on tracks above. */
-export function withSecondClips(
+/** `timeline` with the clips of a second play, copies of those of `from`, on tracks above. */
+function withSecondClips(
   timeline: EditTimeline,
-  { hash, playExtent }: Pick<SecondPlay, 'hash' | 'playExtent'>,
+  { replayId, playExtent }: Pick<SecondPlay, 'replayId' | 'playExtent'>,
+  from: EditTimeline = timeline,
 ): EditTimeline {
   const beside = <T extends EditTimeline['video'][number] | EditTimeline['audio'][number]>(
     tracks: readonly T[],
@@ -37,19 +37,29 @@ export function withSecondClips(
     });
   return {
     ...timeline,
-    others: [{ play: 2, replay: { kind: 'replay', hash }, playExtent: { ...playExtent } }],
-    video: [...timeline.video, ...beside(timeline.video, { transitions: [] })],
-    audio: [...timeline.audio, ...beside(timeline.audio, {})],
+    others: [
+      {
+        play: 2,
+        replay: { kind: 'replay', hash: parseLibraryId(replayId)!.id },
+        playExtent: { ...playExtent },
+      },
+    ],
+    video: [...timeline.video, ...beside(from.video, { transitions: [] })],
+    audio: [...timeline.audio, ...beside(from.audio, {})],
   };
 }
 
-/** `job`, of a replay, with a second play. */
-export function withSecondPlay(job: ExportJob, second: SecondPlay): ExportJob {
+/** `job`, of a replay, with a second play: with copies of the clips of `from`. */
+export function withSecondPlay(
+  job: ExportJob,
+  second: SecondPlay,
+  from: EditTimeline = job.timeline,
+): ExportJob {
   if (job.source.kind !== 'replay') throw new Error('Only the job of a replay takes a second play');
   return {
     ...job,
     version: NEWEST_EXPORT_JOB_VERSION,
-    timeline: withSecondClips(job.timeline, second),
+    timeline: withSecondClips(job.timeline, second, from),
     others: [
       {
         play: 2,
@@ -63,8 +73,7 @@ export function withSecondPlay(job: ExportJob, second: SecondPlay): ExportJob {
 export function sampleTwoPlayJob(): ExportJob {
   const job = sampleReplayJob();
   return withSecondPlay(job, {
-    replayId: 'stable:def456',
-    hash: 'b'.repeat(32),
+    replayId: `stable:${'b'.repeat(32)}`,
     playExtent: { start: 1000, end: 50_000 },
   });
 }

@@ -52,9 +52,19 @@ describe('an export job of two plays', () => {
   });
 
   it('has another replay of the same difficulty as its second play', () => {
-    expect(problemOf((job, second) => (second.source = { ...job.source }))).toBe(
-      'others[0].source.replayId must be another replay than the plays before it',
-    );
+    for (const library of ['stable', 'imported']) {
+      expect(
+        problemOf((job, second) => {
+          (job.source as { replayId: string }).replayId = `lazer:${'b'.repeat(32)}`;
+          second.source = { ...job.source, replayId: `${library}:${'b'.repeat(32)}` };
+        }),
+      ).toBe('others[0].source.replayId must be another replay than the plays before it');
+    }
+    expect(
+      problemOf((job, second) => {
+        second.source = { ...job.source, replayId: `stable:${'c'.repeat(32)}` };
+      }),
+    ).toBe('others[0].source.replayId must be the replay the timeline names');
     expect(
       problemOf((_, second) => {
         (second.source as { beatmap: { md5: string } }).beatmap.md5 = 'c'.repeat(32);

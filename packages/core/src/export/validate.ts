@@ -21,6 +21,7 @@ import { cardClipsOf, styledClipsOf } from '../edit/card-look.ts';
 import { shapeOf } from '../edit/frame-shape.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS } from '../edit/limits.ts';
 import { fail, firstProblem, isPlainObject, list, number, object, text } from '../field-checks.ts';
+import { parseLibraryId } from '../library/ids.ts';
 import { checkExportLoudness } from './loudness.ts';
 import { assetReferences } from '../style-packs/style-assets.ts';
 import {
@@ -212,7 +213,9 @@ function checkOthers(
   }
   const entries = list(value, 'others', others.length);
   if (entries.length !== others.length) fail('others', 'every play the timeline names');
-  const replays = new Set(first.kind === 'replay' ? [first.replayId] : []);
+  // The part after the library names the file: a replay is the same one in whichever it is.
+  const fileOf = (replayId: string): string => parseLibraryId(replayId)?.id ?? replayId;
+  const replays = new Set(first.kind === 'replay' ? [fileOf(first.replayId)] : []);
   others.forEach((named, index) => {
     const at = `others[${index}]`;
     const fields = object(entries[index], at, ['play', 'source', 'online'], ['local']);
@@ -220,15 +223,17 @@ function checkOthers(
     checkSource(fields.source, `${at}.source`);
     const source = fields.source as ExportSource;
     if (source.kind !== 'replay' || named.replay.kind !== 'replay') {
-      return fail(`${at}.source.kind`, 'replay');
+      fail(`${at}.source.kind`, 'replay');
     }
     if (source.beatmap.md5 !== first.beatmap.md5) {
       fail(`${at}.source.beatmap.md5`, 'that of the first play');
     }
-    if (replays.has(source.replayId)) {
+    const file = fileOf(source.replayId);
+    if (replays.has(file)) {
       fail(`${at}.source.replayId`, 'another replay than the plays before it');
     }
-    replays.add(source.replayId);
+    if (file !== named.replay.hash) fail(`${at}.source.replayId`, 'the replay the timeline names');
+    replays.add(file);
     checkWebsiteData(fields, clipsOfPlay(timeline, named.play), styles, `${at}.`);
   });
 }

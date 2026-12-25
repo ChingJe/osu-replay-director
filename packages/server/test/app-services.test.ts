@@ -142,7 +142,7 @@ describe('describeExportJob', () => {
     if (!other.ok) throw new Error('import failed');
     const extent = { start: 1000, end: 50_000 };
     const jobWith = (replayId: string, online = EMPTY_ONLINE) =>
-      withSecondPlay(first, { replayId, hash: 'b'.repeat(32), playExtent: extent, online });
+      withSecondPlay(first, { replayId, playExtent: extent, online });
     const said = async (job: ExportJob): Promise<string> =>
       describeExportJob(services.library, job, 0).then(
         ({ title }) => title,
