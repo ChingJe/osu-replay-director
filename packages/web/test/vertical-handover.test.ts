@@ -1,7 +1,13 @@
 // How the beatmap card and the elements of a vertical version come in and hand over to each other.
 import { describe, expect, it } from 'vitest';
-import { BUILTIN_LAYOUT_PRESETS, layoutPresetOfShape, shapeOfLayoutPreset } from '@ord/core';
-import type { LayoutPreset } from '@ord/core';
+import {
+  BUILTIN_LAYOUT_PRESETS,
+  BUILTIN_PACKS,
+  layoutPresetOfShape,
+  sceneTimingOf,
+  shapeOfLayoutPreset,
+} from '@ord/core';
+import type { LayoutPreset, SceneTiming } from '@ord/core';
 import {
   elementClipsOf,
   framePlanAt,
@@ -15,6 +21,7 @@ import { withPreset } from '../src/layout-presets/preset-on-project.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { styleDefaultBox } from '../src/render/hud/hud-styles.ts';
+import { cardLook } from '../src/scenes/scene-timing.ts';
 import { askedStart } from '../src/studio/versions/vertical-start.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
 import { editContext, withElement } from './project-fixtures.ts';
@@ -68,6 +75,17 @@ function openingElements(timeline: EditTimeline) {
   };
 }
 
+/** The card's own fade, which its style does on top of the clip's. */
+function ownFade(timeline: EditTimeline, sceneTime: number, duration: number): number {
+  const { styleId } = cardOf(timeline);
+  const { manifest } = BUILTIN_PACKS.find((each) => each.manifest.id === styleId)!;
+  const { in: inMs, out: outMs } = sceneTimingOf({
+    ...manifest,
+    scene: manifest.scene as SceneTiming,
+  });
+  return cardLook({ inMs, outMs }, sceneTime, duration).alpha;
+}
+
 /** How opaque the card and each element are in the frame at `time`. */
 function opacities(timeline: EditTimeline, facts: PlayFacts, frameMs: number, time: number) {
   const input = { timeline, facts, frameMs, offline: new Map(), resolvedRects: new Map() };
@@ -75,14 +93,18 @@ function opacities(timeline: EditTimeline, facts: PlayFacts, frameMs: number, ti
   let card = 0;
   for (const layer of framePlanAt(input, time, time).layers) {
     if (layer.kind === 'element') elements.set(layer.clipId, layer.placement.opacity);
-    if (layer.kind === 'scene') card = layer.placement.opacity;
+    if (layer.kind === 'scene') {
+      const fade = ownFade(timeline, layer.sceneTime, layer.sceneDuration);
+      card = layer.placement.opacity * fade;
+    }
   }
   return { card, elements };
 }
 
-/** The card and the elements under it are never both more than a fifth there. */
-function expectNoDoubleExposure({ project, facts }: Made, frameMs: number, under: ElementClip[]) {
+/** From the first frame to 2.5 s: no two layers of text at once, and no long stretch of neither. */
+function expectCrossOver({ project, facts }: Made, frameMs: number, under: ElementClip[]) {
   let seen = 0;
+  let neither = 0;
   for (let frame = 0; frame * frameMs <= 2500; frame++) {
     const { card, elements } = opacities(project.timeline, facts, frameMs, frame * frameMs);
     for (const { id, type } of under) {
@@ -90,6 +112,10 @@ function expectNoDoubleExposure({ project, facts }: Made, frameMs: number, under
       seen = Math.max(seen, element);
       expect(Math.min(card, element), `${type} at frame ${frame}`).toBeLessThanOrEqual(0.2);
     }
+    const nearly = under.every(({ id }) => (elements.get(id) ?? 0) < 0.1) && card < 0.1;
+    // The first frames of the video have nothing yet.
+    neither = nearly && frame * frameMs > WAY ? neither + frameMs : 0;
+    expect(neither, `nothing to read at frame ${frame}`).toBeLessThanOrEqual(150);
   }
   expect(seen).toBe(1);
 }
@@ -122,7 +148,7 @@ function expectHandsOver({ project, facts }: Made, frameMs = 1000 / 60): void {
       if (element !== undefined) expect(element, clip.type).toBeCloseTo(shown.card, 9);
     }
   }
-  expectNoDoubleExposure({ project, facts }, frameMs, later);
+  expectCrossOver({ project, facts }, frameMs, later);
 }
 
 describe.each(TALL.map((preset) => [preset.name, preset.name] as const))(

@@ -19,6 +19,7 @@ import { Container } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import {
   DEFAULT_BOARD_QUERY,
+  fadesInPlace,
   sceneClock,
   sceneDataForCard,
   scenePlayData,
@@ -135,6 +136,7 @@ export class ScenePackView implements SceneView {
   private readonly box: { readonly width: number; readonly height: number };
   private readonly renderer: PackRenderer;
   private readonly timing: ResolvedSceneTiming;
+  private readonly stays: boolean;
   /** The values of the play's result. */
   private values: Map<string, Value>;
   private live: LiveValues;
@@ -178,6 +180,8 @@ export class ScenePackView implements SceneView {
     this.modIcons = modIcons ?? windowModIcons();
     this.hiddenMods = hiddenMods ?? [];
     this.timing = sceneTimingOf(pack.manifest);
+    const { id, type, orientation } = pack.manifest;
+    this.stays = id.startsWith('builtin:') && fadesInPlace(type, orientation === 'vertical');
     this.data = data;
     this.own = new ShownValues({ player: data.player.overrides, topPlays: data.topPlays });
     this.board = board ?? DEFAULT_BOARD_QUERY;
@@ -299,7 +303,8 @@ export class ScenePackView implements SceneView {
     const values = live === null ? this.values : this.live.at(live);
     values.set('scene.finalTag', finalTag);
     const clock = sceneClock(this.timing, sceneTime, duration);
-    const look = cardLook({ inMs: this.timing.in, outMs: this.timing.out }, sceneTime, duration);
+    const { in: inMs, out: outMs } = this.timing;
+    const look = cardLook({ inMs, outMs, stays: this.stays }, sceneTime, duration);
     this.card.alpha = look.alpha;
     this.card.scale.set(this.frameScale * look.scale);
     this.renderer.frame(sceneFill(values, clock), sceneTime);

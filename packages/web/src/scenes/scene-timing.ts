@@ -16,10 +16,10 @@ export function easeOut(u: number): number {
 
 /**
  * The whole card at `sceneTime`: it fades in and grows from 96 % over `inMs`, and fades out over
- * the last `outMs`, growing very slightly as it goes.
+ * the last `outMs`, growing very slightly as it goes unless it `stays` where it is.
  */
 export function cardLook(
-  card: { readonly inMs: number; readonly outMs: number },
+  card: { readonly inMs: number; readonly outMs: number; readonly stays?: boolean },
   sceneTime: number,
   duration: number,
 ): { alpha: number; scale: number } {
@@ -27,6 +27,6 @@ export function cardLook(
   const exit = card.outMs > 0 ? clampUnit((duration - sceneTime) / card.outMs) : 1;
   return {
     alpha: Math.min(entrance, exit),
-    scale: (0.96 + 0.04 * entrance) * (1 + 0.015 * (1 - exit)),
+    scale: (0.96 + 0.04 * entrance) * (card.stays === true ? 1 : 1 + 0.015 * (1 - exit)),
   };
 }

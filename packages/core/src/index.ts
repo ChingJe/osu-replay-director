@@ -451,6 +451,7 @@ export { movePlayValues, sceneValues } from './style-packs/run/scene-values.ts';
 export { thumbnailValues } from './style-packs/run/thumbnail-values.ts';
 export { radialLayout, stopPositions } from './style-packs/run/gradient-geometry.ts';
 export { sceneClock, sceneTimingOf } from './style-packs/scene-timing.ts';
+export { fadesInPlace } from './style-packs/builtin/cards/card-pack.ts';
 export type { ResolvedSceneTiming, SceneClock } from './style-packs/scene-timing.ts';
 export { paramValues } from './style-packs/run/param-values.ts';
 export { letterItemShown } from './style-packs/letter-defaults.ts';
