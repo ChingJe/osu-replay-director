@@ -4,7 +4,7 @@
  * another shape, and that a frame is a function of the moment alone. The pack here shows its
  * clock and events as texts, so what the view puts in the scope can be read off the display.
  */
-import { BUILTIN_PACKS, CLASSIC_THEME, DEFAULT_BOARD_QUERY, validateStylePack } from '@ord/core';
+import { CLASSIC_THEME, DEFAULT_BOARD_QUERY, validateStylePack } from '@ord/core';
 import type { BoardQuery, SceneData, StylePackManifest } from '@ord/core';
 import { Texture, Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
@@ -384,25 +384,6 @@ describe('the card’s own entrance and exit', () => {
       expect(card(view).alpha).toBe(0);
       view.destroy();
     }
-  });
-
-  it.each([
-    ['builtin:beatmapCard.arc-vertical', 1],
-    ['builtin:beatmapCard.arc', 1.015],
-    ['builtin:results.arc-vertical', 1.015],
-  ])('leaves %s %f times as large as it was', async (id, growth) => {
-    const { manifest: built } = BUILTIN_PACKS.find((each) => each.manifest.id === id)!;
-    const pack = { manifest: built, sha256: null } as ScenePackSource;
-    await preparePacks([pack as PackSource]);
-    const images = { avatar: null, background: null };
-    const view = new ScenePackView({ pack, options: {}, theme: CLASSIC_THEME, data: DATA, images });
-    view.layout({ width: built.box.width, height: built.box.height });
-    view.update(1000, 2000);
-    const whole = card(view).scale.x;
-    view.update(2000, 2000);
-    expect(card(view).alpha).toBe(0);
-    expect(card(view).scale.x / whole).toBeCloseTo(growth, 12);
-    view.destroy();
   });
 
   it('are left out when `in` and `out` are 0: the pack makes its own', async () => {

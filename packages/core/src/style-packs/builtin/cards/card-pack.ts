@@ -2,7 +2,7 @@
  * Writes a card's style pack from what is particular to the card: its look (`CardTokens`), its
  * parameters, and a function that draws its nodes with the parts. What every card shares is done
  * here: the pack's scene timing (the card enters by itself and fades out), the exit that slides
- * the card to the left (see `fadesInPlace`), the variables of the entrances and tests (`Motions`, `Tests`),
+ * the card to the left (not a vertical beatmap card), the variables of the entrances and tests,
  * the settle time worked out from the entrances, and a root group that centres the card
  * vertically on what is drawn of it.
  */
@@ -36,10 +36,6 @@ export interface CardPackSpec {
   readonly centred: boolean;
 }
 
-/** The beatmap card of a vertical video hands over to the elements under it: it does not move. */
-export const fadesInPlace = (type: StylePackManifest['type'], vertical: boolean): boolean =>
-  type === 'beatmapCard' && vertical;
-
 /** The pack of a card in the look of `spec.tokens`. */
 export function cardPack(spec: CardPackSpec): StylePackManifest {
   const motions = new Motions();
@@ -48,7 +44,8 @@ export function cardPack(spec: CardPackSpec): StylePackManifest {
   const children = spec.nodes(context);
   const frame = REFERENCE_FRAMES[spec.vertical === true ? 'vertical' : 'horizontal'];
   const { id, name } = spec.tokens;
-  const stays = fadesInPlace(spec.type, spec.vertical === true);
+  // A vertical beatmap card fades where it stands: the elements under it come in as it goes.
+  const stays = spec.vertical === true && spec.type === 'beatmapCard';
   return builtinManifest({
     styleId: `${spec.kind}.${id}${spec.vertical === true ? '-vertical' : ''}`,
     type: spec.type,
