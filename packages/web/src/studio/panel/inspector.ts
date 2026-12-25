@@ -15,13 +15,13 @@ import type {
   LeaderboardOrder,
   SceneData,
 } from '@ord/core';
-import { lookKey, isWholeLink, styledClipsOf } from '@ord/core/edit';
-import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
+import { clipPlaces, lookKey, isWholeLink } from '@ord/core/edit';
+import type { ElementClip, PlayFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
 import { keepingOpenMenu } from '../../ui/dropdown.ts';
 import { linksOf } from '../../project/style-links.ts';
-import { installedPacks } from '../../render/pack/installed-packs.ts';
+import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -36,7 +36,7 @@ import type { PressHold } from '../../ui/press-hold.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
-import { placeHints } from './player-data.ts';
+import { clipsShowingPlace, placeHints } from './player-data.ts';
 import type { PanelContext, RowPictures } from './context.ts';
 import { ROWS_HOST, drawRows, listedBoardKey } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
@@ -222,10 +222,7 @@ export class Inspector {
       // The play's scene data, which the best scores of a results card are listed from.
       this.config.sceneData(),
       // The places the Player section hints come from each clip's own board.
-      placeHints(
-        styledClipsOf(state.timeline).filter((clip) => state.selected.clips.includes(clip.id)),
-        (query) => this.config.sceneDataFor(query),
-      ).join(),
+      placeHints(this.placeClips(), (query) => this.config.sceneDataFor(query)).join(),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
       framedSitesVersion(),
       // The project panel's Skip intro.
@@ -238,6 +235,25 @@ export class Inspector {
       // The project panel's Website data.
       state.selected.clips.length === 0 ? this.config.keeper.face : null,
     ];
+  }
+
+  private placed: {
+    readonly of: readonly unknown[];
+    readonly clips: readonly (ElementClip | SceneClip)[];
+  } | null = null;
+
+  private placeClips(): readonly (ElementClip | SceneClip)[] {
+    const { timeline, selected } = this.config.state;
+    const of = [timeline, selected, currentStyles()];
+    if (this.placed === null || !same(this.placed.of, of)) {
+      const places = clipPlaces(timeline);
+      const clips = selected.clips.flatMap((id) => {
+        const clip = places.get(id)?.clip;
+        return clip?.kind === 'element' || clip?.kind === 'scene' ? [clip] : [];
+      });
+      this.placed = { of, clips: clipsShowingPlace(clips) };
+    }
+    return this.placed.clips;
   }
 
   /** Draws it again for the state as it is (not while one of its fields is being typed in). */

@@ -290,6 +290,11 @@ function placeOf(
   return dataFor(boardQueryOf(currentStyles(), owner))?.online?.leaderboardRank ?? null;
 }
 
+export function clipsShowingPlace(clips: readonly StyledClip[]): StyledClip[] {
+  const styles = currentStyles();
+  return clips.filter((clip) => playerFieldsOf(styles, ownerOf(clip)).includes('place'));
+}
+
 export function placeHints(
   clips: readonly StyledClip[],
   dataFor: (query: Readonly<BoardQuery>) => SceneData | null,
