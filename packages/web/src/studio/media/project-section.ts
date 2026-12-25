@@ -73,7 +73,7 @@ function detailOf(
     case 'storyboard':
       return formatLength(play);
     case 'failure':
-      return `${rules.failure.style} · ${formatLength(rules.failure.effectMs)}`;
+      return formatLength(rules.failure.effectMs);
     case 'playerCard':
       return formatLength(rules.intro.playerCard.duration);
     case 'beatmapCard':
@@ -210,7 +210,7 @@ function beatmapVideoUses(timeline: Readonly<EditTimeline>): number {
 /** The section: its head and a row for each item the play has. */
 export function projectSection(config: ProjectSectionConfig): HTMLElement[] {
   const { state } = config;
-  const { facts } = state.editContext();
+  const { first: facts } = state.editContext().facts;
   const params = config.params();
   const { timeline } = state.committed;
   const play = (timeline.playExtent.end - timeline.playExtent.start) / timeline.clockRate;

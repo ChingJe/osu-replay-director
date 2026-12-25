@@ -7,6 +7,7 @@ import {
   elementClipsOf,
   fitTimelineToPlay,
   followPlayOnResults,
+  handedOver,
   holdsPlay,
   newClipTheme,
   openedOnPlay,
@@ -80,7 +81,7 @@ function carriedInto(
   { facts, styles }: EditContext,
   among?: ReadonlySet<string>,
 ): EditTimeline {
-  return withoutUncarried(timeline, tracks, { appears: facts.appears, styles }, among);
+  return withoutUncarried(timeline, tracks, { appears: facts.first.appears, styles }, among);
 }
 
 /** A results card over the play, with no background clip of its own, darkens what is under it. */
@@ -114,13 +115,16 @@ function withOwnOf(was: Readonly<EditTimeline>, timeline: Readonly<EditTimeline>
   return result;
 }
 
+/** The video made with a look, and the card that opens it over the play; null when none does. */
+type Opened = VerticalMade & { readonly card: string | null };
+
 /** The video from the play's first frame to the end of the results, as far as the user's cut allows it. */
 function overPlay(
   timeline: Readonly<EditTimeline>,
   marks: InOut,
   context: EditContext,
   behindOf: BehindOf,
-): Pick<StudioProject, 'timeline' | 'inOut'> {
+): Pick<StudioProject, 'timeline' | 'inOut'> & Pick<Opened, 'card'> {
   const ended = resultsOverPlay(timeline, context, behindOf);
   const cards = withBehindResults(ended ?? timeline, behindOf);
   const opened = openedOnPlay(cards, context);
@@ -129,7 +133,8 @@ function overPlay(
   const taken = opened?.taken ?? 0;
   const out = marks.out !== null && marks.out <= taken ? null : marks.out;
   const map = (time: number): number => Math.max(0, time - taken);
-  return { timeline: made, inOut: marksThrough({ ...marks, out }, map, timelineEnd(made)) };
+  const inOut = marksThrough({ ...marks, out }, map, timelineEnd(made));
+  return { timeline: made, inOut, card: opened?.card ?? null };
 }
 
 function builtinLook({
@@ -163,21 +168,15 @@ function inLook(
   horizontal: Readonly<EditTimeline>,
   on: Laying,
   later: readonly Readonly<SceneChoice>[],
-): VerticalMade {
+): Opened {
   const notes: string[] = [];
   const warn = (note: string): void => void notes.push(note);
   const made = withPreset({ shape: 'vertical', parts }, project, { ...on, warn });
   const theme = newClipTheme(project.timeline, on.context.fallbackTheme);
-  const coloured = withClipTheme(made.timeline, theme, ['element', 'scene', 'fail']);
+  const coloured = withClipTheme(made.timeline, theme, ['element', 'scene']);
   const timeline = withOwnOf(horizontal, coloured);
-  return {
-    project: {
-      ...made,
-      layoutPresetId,
-      ...overPlay(timeline, made.inOut, on.context, behindIn(timeline, later)),
-    },
-    notes,
-  };
+  const { card, ...over } = overPlay(timeline, made.inOut, on.context, behindIn(timeline, later));
+  return { project: { ...made, layoutPresetId, ...over }, notes, card };
 }
 
 /**
@@ -226,6 +225,17 @@ function followingPlay(made: VerticalMade): VerticalMade {
   return { ...made, project: { ...made.project, timeline } };
 }
 
+/** The opening card and the elements in step, in whatever look they ended up with. */
+function inStep(made: VerticalMade, card: string | null, context: EditContext): VerticalMade {
+  if (card === null) return made;
+  const boxOf = (clip: Readonly<ElementClip>) => styleDefaultBox(clip, 'vertical');
+  const timeline = handedOver(made.project.timeline, context, card, boxOf);
+  return {
+    ...made,
+    project: { ...made.project, timeline: fitTimelineToPlay(timeline, context.facts) },
+  };
+}
+
 export function verticalStart(
   source: VerticalStartSource,
   layoutPresetId: string | null,
@@ -263,12 +273,10 @@ export function verticalStart(
       const carried = new Set(elementClipsOf(timeline).map(({ id }) => id));
       const on = { skins, prefs: source.prefs(), context };
       const later = saved?.preset.parts.scenes?.results ?? [];
-      const made = inLook(look, { ...project, timeline }, project.timeline, on, later);
-      return remembering(
-        followingPlay(
-          saved === null ? made : inSavedLook(saved, made, project.timeline, carried, on),
-        ),
-      );
+      const { card, ...made } = inLook(look, { ...project, timeline }, project.timeline, on, later);
+      const styled =
+        saved === null ? made : inSavedLook(saved, made, project.timeline, carried, on);
+      return remembering(followingPlay(inStep(styled, card, context)));
     },
   };
 }

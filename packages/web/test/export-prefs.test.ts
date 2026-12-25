@@ -55,7 +55,6 @@ describe('prefs saved before the settings screen', () => {
       master: { volumeDb: 0, normalize: true, targetLufs: -14 },
     });
     expect(DEFAULT_PREFS.export).not.toHaveProperty('audio');
-    expect(DEFAULT_PREFS.export.timeline.failure.style).toBe('classic');
     expect(DEFAULT_PREFS.export.output).toEqual({
       folder: null,
       fileNameTemplate: '{player} - {artist} - {title} [{diff}] {mods} {acc}%',

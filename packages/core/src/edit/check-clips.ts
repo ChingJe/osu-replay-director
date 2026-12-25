@@ -33,7 +33,7 @@ import { STYLE_ID, styleIdType } from '../styles/registry.ts';
 import { SCENE_KINDS } from '../scene-kinds.ts';
 import { STORYBOARD_FRAMES, TRACK_ID } from './edit-timeline.ts';
 import { STORYBOARD_PARTS } from '../storyboard/parts.ts';
-import type { AudioClip, VideoClip } from './edit-timeline.ts';
+import type { AudioClip, OtherPlay, VideoClip } from './edit-timeline.ts';
 import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 import {
   CLIP_SPEED_LIMITS,
@@ -49,7 +49,8 @@ import {
   TRANSFORM_LIMITS,
   VOLUME_LIMITS,
 } from './limits.ts';
-import { FAILURE_STYLES, MIN_SEGMENT_MS } from './play-facts.ts';
+import { MIN_SEGMENT_MS } from './play-facts.ts';
+import { canNameAPlay } from './plays.ts';
 
 /** What the checks of one time line count across its parts. */
 export interface CheckCounts {
@@ -168,7 +169,7 @@ const VIDEO_CLIP_KEYS = {
   storyboard: ['duration', 'inPoint', 'dim', 'frame', 'transform'],
   playfield: ['inPoint', 'outPoint', 'look', 'transform'],
   scene: ['scene', 'styleId', 'options', 'theme', 'duration', 'inPoint', 'transform'],
-  fail: ['style', 'theme', 'duration', 'transform'],
+  fail: ['duration', 'transform'],
   element: [
     'type',
     'styleId',
@@ -248,22 +249,29 @@ function checkReplayStart(value: unknown, path: string): void {
   number(replay.inPoint, `${path}.inPoint`, -MAX_SOURCE_MS, MAX_SOURCE_MS);
 }
 
+/** The field `play` where a clip of `kind` can have it: with no plays besides the first it is unknown. */
+function playKeys(kind: string, plays: ReadonlySet<OtherPlay>): string[] {
+  return plays.size > 0 && canNameAPlay(kind) ? ['play'] : [];
+}
+
+function checkPlay(fields: Fields, path: string, plays: ReadonlySet<OtherPlay>): void {
+  if (Object.hasOwn(fields, 'play')) oneOf(fields.play, `${path}.play`, [...plays]);
+}
+
 /**
  * A video clip's own fields (what it refers to is checked with the whole time line); `clockRate`
- * gives a playfield clip's length.
+ * gives a playfield clip's length, `plays` are the ones besides the first.
  */
 export function checkVideoClip(
   value: unknown,
   path: string,
   counts: CheckCounts,
   clockRate: number,
+  plays: ReadonlySet<OtherPlay>,
 ): VideoClip {
   const { kind: found, extra } = clipFields(value, path, VIDEO_CLIP_KEYS);
   const kind = found as VideoClip['kind'];
-  const fields = object(
-    value,
-    path,
-    [...CLIP_KEYS, ...extra],
+  const optional =
     kind === 'scene'
       ? ['player', 'beatmap', 'topPlays', 'skinId', 'hiddenMods', 'behind', 'replay', 'finalTag']
       : kind === 'element'
@@ -274,9 +282,15 @@ export function checkVideoClip(
             ? ['part', 'skinId', 'ignoreBeatmapSkin']
             : kind === 'background'
               ? ['follow']
-              : [],
+              : [];
+  const fields = object(
+    value,
+    path,
+    [...CLIP_KEYS, ...extra],
+    [...optional, ...playKeys(kind, plays)],
   );
   checkClipBase(fields, path);
+  checkPlay(fields, path, plays);
   if (fields.player !== undefined) checkPlayerOverrides(fields.player, `${path}.player`);
   if (fields.beatmap !== undefined) checkBeatmapOverrides(fields.beatmap, `${path}.beatmap`);
   if (fields.skinId !== undefined) checkLibraryId(fields.skinId, `${path}.skinId`);
@@ -351,8 +365,6 @@ export function checkVideoClip(
       break;
     }
     case 'fail':
-      oneOf(fields.style, `${path}.style`, FAILURE_STYLES);
-      checkComponentTheme(fields.theme, `${path}.theme`);
       length = number(
         fields.duration,
         `${path}.duration`,
@@ -427,8 +439,13 @@ export function checkStreams(fields: Fields, path: string): void {
   }
 }
 
-/** An audio clip's own fields; `clockRate` gives a gameplay audio clip's length. */
-export function checkAudioClip(value: unknown, path: string, clockRate: number): AudioClip {
+/** An audio clip's own fields; `clockRate` and `plays` are as for `checkVideoClip`. */
+export function checkAudioClip(
+  value: unknown,
+  path: string,
+  clockRate: number,
+  plays: ReadonlySet<OtherPlay>,
+): AudioClip {
   const { kind, extra } = clipFields(value, path, AUDIO_CLIP_KEYS);
   const part = kind === 'gameplayAudio' ? (value as { part?: unknown }).part : null;
   const partKeys = part === 'play' ? ['inPoint', 'outPoint'] : part === 'fail' ? ['duration'] : [];
@@ -437,9 +454,13 @@ export function checkAudioClip(value: unknown, path: string, clockRate: number):
     value,
     path,
     [...CLIP_KEYS, ...AUDIO_KEYS, ...extra, ...partKeys],
-    kind === 'media' ? ['streams'] : kind === 'gameplayAudio' ? ['skinId'] : [],
+    [
+      ...(kind === 'media' ? ['streams'] : kind === 'gameplayAudio' ? ['skinId'] : []),
+      ...playKeys(kind, plays),
+    ],
   );
   checkClipBase(fields, path);
+  checkPlay(fields, path, plays);
   number(fields.gainDb, `${path}.gainDb`, VOLUME_LIMITS.gain.min, VOLUME_LIMITS.gain.max);
   checkVolumeLine(fields.volume, `${path}.volume`);
   let length: number;

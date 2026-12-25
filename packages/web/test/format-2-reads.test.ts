@@ -13,6 +13,7 @@ import {
   numberAt,
   primaryPlayfieldLook,
   vec2At,
+  onePlay,
 } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { loadLookOf } from '../src/project/project.ts';
@@ -46,14 +47,14 @@ describe('what the application reads from the format 2 sample project', () => {
     expect(pp.theme.accent).toBe('#ff7a59');
   });
 
-  it('applies the failure effect the file names to the play that failed', () => {
-    const fail = timeline.video
+  it('reads the one failure effect of the file, without the style and theme it names', () => {
+    const fails = timeline.video
       .flatMap((track) => track.clips)
-      .find((clip) => clip.kind === 'fail');
-    expect(fail).toMatchObject({ style: 'freeze' });
-    expect(
-      timeline.video.flatMap((track) => track.clips).filter((c) => c.kind === 'fail'),
-    ).toHaveLength(1);
+      .filter((clip) => clip.kind === 'fail');
+    expect(fails).toHaveLength(1);
+    expect(fails[0]).toMatchObject({ start: 17_000, duration: 1500 });
+    expect(fails[0]).not.toHaveProperty('style');
+    expect(fails[0]).not.toHaveProperty('theme');
   });
 
   it('loads and draws the play with the skin and the cursor the playfield clip names', () => {
@@ -92,7 +93,7 @@ describe('what the application reads from the format 2 sample project', () => {
   });
 
   it('plays the game sound at the levels the clips set, and lowers the first by its gain and volume line', () => {
-    const schedule = audioSchedule(timeline, SAMPLE_FACTS, {
+    const schedule = audioSchedule(timeline, onePlay(SAMPLE_FACTS), {
       preview: false,
       solo: new Set(),
       range: null,

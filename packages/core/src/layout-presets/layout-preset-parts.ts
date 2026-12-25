@@ -70,7 +70,7 @@ export interface LegacyThemePaste {
   readonly theme: ComponentTheme;
   /** The element clips take it (the parts have no tracks). */
   readonly elements: boolean;
-  /** The cards, the failure effect and the looks of new cards take it (no scenes in the parts). */
+  /** The cards and the looks of new cards take it (no scenes in the parts). */
   readonly cards: boolean;
   /** The thumbnail takes it (the parts have no thumbnail). */
   readonly thumbnail: boolean;
@@ -235,12 +235,6 @@ export function applyLayoutPresetToJob(
         );
         take(card, looks[Math.min(n, looks.length - 1)]!.theme);
       }
-    }
-    // The failure effect takes the theme of the results card, as in the app.
-    const stamp = parts.scenes.results[0]?.theme;
-    if (stamp !== undefined) {
-      for (const clip of themedClipsOf(result.timeline))
-        if (clip.kind === 'fail') take(clip, stamp);
     }
     carryWhatCardsNeed(result, styles);
     // The cards now have other looks: which of them draw a place is no longer what was recorded.

@@ -7,6 +7,8 @@ import { cursorAt, cursorPathOf } from '../src/edit/cursor-path.ts';
 import type { BackgroundClip, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { onePlay as factsOfOne } from '../src/edit/plays.ts';
+import type { PlaysFacts } from '../src/edit/plays.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import type { GameFrame } from '../src/game/types.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
@@ -22,6 +24,7 @@ import {
 } from './edit-fixtures.ts';
 import { ok, refused } from './edit-ops-fixtures.ts';
 import { FRAME, input, layersAt, ofKind } from './edit-plan-fixtures.ts';
+import { ofSecond, second, twoPlays } from './two-plays-fixtures.ts';
 
 const at = (time: number, x: number, y = 192): GameFrame => ({
   time,
@@ -32,8 +35,11 @@ const at = (time: number, x: number, y = 192): GameFrame => ({
 /** A cursor that stays at (`x`, `y`) osu! pixels. */
 const still = (x: number, y = 192) => cursorPathOf([at(0, x, y), at(100_000, x, y)]);
 
-const playFacts = (cursor: PlayFacts['cursor'], failTime: number | null = null): PlayFacts =>
+const playWith = (cursor: PlayFacts['cursor'], failTime: number | null = null): PlayFacts =>
   facts({ start: 0, end: 100_000, failTime }, cursor === undefined ? {} : { cursor });
+
+const playFacts = (cursor: PlayFacts['cursor'], failTime: number | null = null): PlaysFacts =>
+  factsOfOne(playWith(cursor, failTime));
 
 const FOLLOW = 0.05;
 
@@ -47,7 +53,7 @@ const onePlay = (follow: number | null = FOLLOW): EditTimeline =>
     ],
   });
 
-function followAt(value: EditTimeline, known: PlayFacts, t: number) {
+function followAt(value: EditTimeline, known: PlaysFacts, t: number) {
   const [layer] = ofKind(layersAt(input(value, { facts: known }), t), 'background');
   return layer!.follow!;
 }
@@ -125,6 +131,21 @@ describe('framePlanAt: a background that follows the cursor', () => {
     }
   });
 
+  it('follows the cursor of the play each clip reads, the lowest track’s where two are shown', () => {
+    const value: EditTimeline = {
+      ...onePlay(),
+      others: second(0, 100_000),
+      video: [
+        videoTrack('background', [background('b', 0, 10_000, { follow: FOLLOW })]),
+        videoTrack('two', [ofSecond(gameplay('g2', 2000, 1000, 5000))]),
+        videoTrack('one', [gameplay('g1', 2000, 1000, 9000)]),
+      ],
+    };
+    const known = twoPlays(playWith(still(512)), playWith(still(0)));
+    expect(followAt(value, known, 4000).x).toBeCloseTo(-FOLLOW, 9);
+    expect(followAt(value, known, 8000).x).toBeCloseTo(FOLLOW, 9);
+  });
+
   it('keeps the picture in the middle without a cursor, and where no play is shown', () => {
     expect(followAt(onePlay(), playFacts(undefined), 4000)).toEqual({ x: 0, y: 0, zoom: 1.1 });
     for (const t of [0, 1999, 6000, 9000]) {
@@ -190,7 +211,7 @@ describe('framePlanAt: a background that follows the cursor', () => {
   });
 
   // At 10 %: how far the step from one frame to the next may change, 3 px of a 1920 × 1080 picture.
-  const unevenness = (value: EditTimeline, known: PlayFacts) => {
+  const unevenness = (value: EditTimeline, known: PlaysFacts) => {
     const places = Array.from({ length: 480 }, (_, i) => followAt(value, known, 1000 + i * FRAME));
     const worst = { x: 0, y: 0 };
     for (let i = 2; i < places.length; i += 1) {

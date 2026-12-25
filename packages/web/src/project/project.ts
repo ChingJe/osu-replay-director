@@ -26,6 +26,7 @@ import {
   parseLibraryId,
   readExportLoudness,
   readMadeChanges,
+  withoutFailureStyle,
   readKeptWebsite,
   savedElementClips,
   checkStoredScenes,
@@ -63,6 +64,7 @@ import {
   DEFAULT_PLAYFIELD_SEED,
   withClipSkins,
   withStoryboardSkins,
+  onePlay,
 } from '@ord/core/edit';
 import type {
   BackgroundDefaults,
@@ -283,7 +285,8 @@ function readWebsite(value: unknown): { website?: KeptWebsite; notice: string | 
  */
 function readKept(value: unknown): KeptProject | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { timeline, inOut, loudness, media, madeChanges } = value as Record<string, unknown>;
+  const read = withoutFailureStyle(value) as Record<string, unknown>;
+  const { timeline, inOut, loudness, media, madeChanges } = read;
   const list = readMedia(media);
   if (list === null) return null;
   return {
@@ -656,7 +659,7 @@ export function projectOf(
       withClipSkins(stored, currentStyles()),
       facts.storyboard?.skinSprites === true,
     );
-    const fit = fitTimelineToPlayWithMap(read, facts);
+    const fit = fitTimelineToPlayWithMap(read, onePlay(facts));
     const { timeline } = fit;
     const same = JSON.stringify(timeline) === JSON.stringify(read);
     // A slower play makes a very long video longer than one may be, say.

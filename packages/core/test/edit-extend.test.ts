@@ -1,6 +1,7 @@
 // Clips lengthened past the end of their content: the end of a trim is open (a picture holds its
 // last state, a sound is silent), a clip can always be dragged back to the length it started with,
 // and a time line that has such a clip is still valid.
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
@@ -12,17 +13,8 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import { videoFrameAt } from '../src/media/video-info.ts';
-import {
-  audioTrack,
-  element,
-  facts,
-  fail,
-  FACTS,
-  media,
-  timeline,
-  videoTrack,
-} from './edit-fixtures.ts';
-import { failAudio, levelAt, link, playTimeline, schedule } from './edit-audio-fixtures.ts';
+import { audioTrack, element, facts, FACTS, media, timeline, videoTrack } from './edit-fixtures.ts';
+import { levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
 import { CTX, ok } from './edit-ops-fixtures.ts';
 import { input, layersAt, ofKind } from './edit-plan-fixtures.ts';
 
@@ -57,7 +49,7 @@ describe('a HUD clip shortened and dragged back', () => {
     expect(end % 20).not.toBe(0);
     current = ok(current, trim(first.id, 'end', first.start + 30_000), {
       ...CTX,
-      facts: real,
+      facts: onePlay(real),
     }).timeline;
     expect(hud(current).duration).toBe(30_000);
     const frame = Math.ceil(end / 20) * 20;
@@ -77,7 +69,7 @@ describe('a play lengthened past the replay’s end', () => {
   });
 
   it('holds the replay’s last moment in the picture', () => {
-    const value = input(extended(), { facts: FACTS });
+    const value = input(extended(), { facts: onePlay(FACTS) });
     const play = (t: number) => ofKind(layersAt(value, t), 'play')[0]!;
     expect(play(5000).time).toBe(55_000);
     expect(play(11_000).time).toBe(61_000);
@@ -92,26 +84,9 @@ describe('a play lengthened past the replay’s end', () => {
     expect(levelAt(sound!.level, 10_000)).toBe(1);
   });
 
-  it('lets a freeze failure carry the sound on from the replay’s end, as for an unextended play', () => {
-    const failed = (outPoint: number): ReturnType<typeof schedule> => {
-      const value = playTimeline([[0, outPoint]], 1, { playExtent: { start: 0, end: 5000 } });
-      value.video[0]!.clips.push({ ...fail('f', 5000), style: 'freeze' });
-      value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
-      value.links.push(link('f', 'fs'));
-      return schedule(value, {}, facts({ start: 0, end: 100_000, failTime: 5000 }));
-    };
-    for (const outPoint of [5000, 6000]) {
-      const planned = failed(outPoint);
-      const effect = planned.gameplay.find((entry) => entry.kind === 'fail')!;
-      // No fade in: the failure sound is the play's sound going on.
-      expect(levelAt(effect.level, 5000)).toBe(1);
-      expect(planned.gameplay.find((entry) => entry.kind !== 'fail')!.duration).toBe(5000);
-    }
-  });
-
   it('keeps the part past the end when the play is fitted to another extent', () => {
     const value = extended();
-    const fitted = fitTimelineToPlay(value, facts({ start: 1000, end: 41_000 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ start: 1000, end: 41_000 })));
     const clip = fitted.video[0]!.clips[0] as PlayfieldClip;
     // It ran 4 s over the old end: it runs 4 s over the new one.
     expect(clip.outPoint).toBe(41_000 + 4000);

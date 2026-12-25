@@ -7,7 +7,8 @@
 
 import { clipDuration, clipEnd, TIME_EPSILON } from './clips.ts';
 import type { TransitionAlign, VideoClip, VideoTrack, VideoTransition } from './edit-timeline.ts';
-import type { ReplayRange } from './replay.ts';
+import { extentOf, playOf } from './plays.ts';
+import type { PlayExtents } from './plays.ts';
 
 /** One transition as it plays. */
 export interface TransitionWindow {
@@ -54,14 +55,15 @@ export function transitionPosition(
 }
 
 /** How long (video ms) the clip's own source goes on past its end, for a window reaching past it. */
-function sourceAfter(clip: Readonly<VideoClip>, clockRate: number, extent: ReplayRange): number {
+function sourceAfter(clip: Readonly<VideoClip>, clockRate: number, extents: PlayExtents): number {
+  const { end } = extentOf(extents, playOf(clip));
   switch (clip.kind) {
     case 'playfield':
-      return Math.max(0, (extent.end - clip.outPoint) / clockRate);
+      return Math.max(0, (end - clip.outPoint) / clockRate);
     case 'element':
       return clip.replay === null
         ? Number.POSITIVE_INFINITY
-        : Math.max(0, (extent.end - (clip.replay.inPoint + clip.duration * clockRate)) / clockRate);
+        : Math.max(0, (end - (clip.replay.inPoint + clip.duration * clockRate)) / clockRate);
     case 'scene':
     case 'fail':
       return 0;
@@ -72,14 +74,15 @@ function sourceAfter(clip: Readonly<VideoClip>, clockRate: number, extent: Repla
 }
 
 /** How long (video ms) the clip's own source goes back before its start. */
-function sourceBefore(clip: Readonly<VideoClip>, clockRate: number, extent: ReplayRange): number {
+function sourceBefore(clip: Readonly<VideoClip>, clockRate: number, extents: PlayExtents): number {
+  const { start } = extentOf(extents, playOf(clip));
   switch (clip.kind) {
     case 'playfield':
-      return Math.max(0, (clip.inPoint - extent.start) / clockRate);
+      return Math.max(0, (clip.inPoint - start) / clockRate);
     case 'element':
       return clip.replay === null
         ? Number.POSITIVE_INFINITY
-        : Math.max(0, (clip.replay.inPoint - extent.start) / clockRate);
+        : Math.max(0, (clip.replay.inPoint - start) / clockRate);
     case 'scene':
       return clip.inPoint;
     case 'fail':
@@ -101,7 +104,7 @@ export function trackTransitions(
   track: Readonly<VideoTrack>,
   clockRate: number,
   frameMs: number,
-  extent: Readonly<ReplayRange>,
+  extents: PlayExtents,
 ): TransitionWindow[] {
   const byId = new Map(track.clips.map((clip) => [clip.id, clip]));
   const used = new Map<string, number>();
@@ -144,8 +147,8 @@ export function trackTransitions(
     }
     const held = { left: 0, right: 0 };
     if (left !== null && right !== null) {
-      held.left = Math.max(0, (1 - before) * length - sourceAfter(left, clockRate, extent));
-      held.right = Math.max(0, before * length - sourceBefore(right, clockRate, extent));
+      held.left = Math.max(0, (1 - before) * length - sourceAfter(left, clockRate, extents));
+      held.right = Math.max(0, before * length - sourceBefore(right, clockRate, extents));
     }
     windows.push({
       transition,

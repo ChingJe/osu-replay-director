@@ -26,6 +26,7 @@ import type { DrawnRow } from '../../render/pack/board-row-sites.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import type { WebsiteKeep } from '../control/website-keep.ts';
 import type { WebsiteNeeds } from '../../project/website-needs.ts';
+import type { ScenesLoad } from '../preview/scene-asks.ts';
 import type { WebsiteLineOf } from '../../ui/website-line.ts';
 
 export interface PanelContext {
@@ -53,6 +54,11 @@ export interface PanelContext {
   readonly boxes: ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it; null before (the cards' tiles show a made-up play then). */
   readonly sceneData: SceneData | null;
+  /** The play's scene data ranked among the board `query` names (what a card with that Data draws); null before. */
+  sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
+  /** Called while drawing; asks nothing once the data is there or an ask failed. */
+  wantScenes(): void;
+  scenesLoad(): ScenesLoad;
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
   boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
   /**

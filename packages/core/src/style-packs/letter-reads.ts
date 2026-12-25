@@ -123,7 +123,7 @@ function withoutLetterSettings(theme: Readonly<ComponentTheme>): ComponentTheme 
 const SOME_WIDTH = 0.08;
 
 /** The facts of letters of `groups`, drawn by `draw` under a theme made from `theme`. */
-export function letterFacts(
+function letterFacts(
   groups: ReadonlySet<OutlineGroup>,
   theme: Readonly<ComponentTheme>,
   draw: (theme: Readonly<ComponentTheme>) => readonly DrawnText[],

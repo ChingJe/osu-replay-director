@@ -1,8 +1,6 @@
 /**
- * Walking what a stored project or layout preset keeps of the looks of its clips, cards and
- * thumbnail, for the steps that upgrade them (`upgrade.ts`). The data is read from outside, so
- * nothing is assumed: whatever does not have the shape of a look is passed over as it is, and a
- * part that no step changes is the very same object afterwards.
+ * Walks every look a stored project, layout preset or export job keeps, for upgrades and reads.
+ * Data of another shape is passed over; a part no step changes is the very same object afterwards.
  */
 
 import { isPlainObject } from '../field-checks.ts';

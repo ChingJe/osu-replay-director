@@ -103,11 +103,3 @@ export function playIsDecided(facts: Readonly<PlayFacts>, time: number): boolean
   // A time worked out from a clip's length can fall a rounding error short of it.
   return time >= (facts.decidedAt ?? playEnd(facts.play)) - 1e-3;
 }
-
-/**
- * The failure effect of a failed play: `classic`, as the game: it slows down, the playfield sinks
- * and fades with a red tint, the music winds down; or `freeze`: the frame freezes and loses its
- * colour, a FAILED stamp lands, the music fades out.
- */
-export const FAILURE_STYLES = ['classic', 'freeze'] as const;
-export type FailureStyle = (typeof FAILURE_STYLES)[number];

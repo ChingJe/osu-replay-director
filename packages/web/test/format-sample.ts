@@ -136,8 +136,7 @@ function editedClips(state: StudioState, skin: string, cardSkin: string): void {
     'card skins',
   );
 
-  // The failure effect, and the skin the playfield and the game sound are made with.
-  edit({ op: 'setClip', clip: 'fail', patch: { style: 'freeze' }, alone: false }, 'failure style');
+  // The skin the playfield and the game sound are made with.
   edit(
     {
       op: 'setPlayfieldLook',

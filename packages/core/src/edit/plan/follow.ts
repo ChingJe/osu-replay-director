@@ -6,10 +6,11 @@
 import { clamp, partitionPoint, smoothstep } from '../../math.ts';
 import type { Vec2 } from '../../types.ts';
 import { clipEnd, TIME_EPSILON } from '../clips.ts';
-import { cursorAt, type CursorPath } from '../cursor-path.ts';
+import { cursorAt } from '../cursor-path.ts';
 import type { EditTimeline, FailClip, PlayfieldClip } from '../edit-timeline.ts';
 import type { PictureShift } from '../frame-plan.ts';
-import type { PlayFacts } from '../play-facts.ts';
+import { extentOf, factsOf, playOf } from '../plays.ts';
+import type { PlaysFacts } from '../plays.ts';
 
 /** The cursor is averaged this far to each side of the time, video ms. */
 const HALF_WINDOW_MS = 350;
@@ -86,16 +87,17 @@ class WindowIntegral {
  */
 function addPlay(
   sum: WindowIntegral,
-  path: CursorPath,
   { clip }: Shown,
   { from, to, time }: { from: number; to: number; time: number },
   timeline: Readonly<EditTimeline>,
-  facts: Readonly<PlayFacts>,
+  facts: Readonly<PlaysFacts>,
 ): void {
-  const range = timeline.playExtent;
+  const { cursor: path, play } = factsOf(facts, playOf(clip));
+  if (path === undefined || path.times.length === 0) return;
+  const range = extentOf(timeline, playOf(clip));
   const rate = timeline.clockRate;
   // The beatmap time is held within these, and a fail holds it at the upper one.
-  const high = Math.min(range.end, facts.play.failTime ?? range.end);
+  const high = Math.min(range.end, play.failTime ?? range.end);
   const low = clip.kind === 'fail' ? high : Math.min(range.start, high);
   const inPoint = clip.kind === 'fail' ? high : clip.inPoint;
   const beatmapAt = (video: number) => clamp(inPoint + (video - clip.start) * rate, low, high);
@@ -129,12 +131,10 @@ export function pictureShiftOf({ x, y }: Vec2, follow: number): PictureShift {
  */
 export function cursorShiftAt(
   timeline: Readonly<EditTimeline>,
-  facts: Readonly<PlayFacts>,
+  facts: Readonly<PlaysFacts>,
   time: number,
 ): Vec2 {
   const still = { x: 0, y: 0 };
-  const path = facts.cursor;
-  if (path === undefined || path.times.length === 0) return still;
   const shown = playClips(timeline);
   const stretch = stretchAt(shown, time);
   if (stretch === null) return still;
@@ -151,7 +151,7 @@ export function cursorShiftAt(
     const middle = (start + end) / 2;
     const play = near.find((each) => middle >= each.clip.start && middle < each.end);
     if (play !== undefined && end > start) {
-      addPlay(sum, path, play, { from: start, to: end, time }, timeline, facts);
+      addPlay(sum, play, { from: start, to: end, time }, timeline, facts);
     }
     start = end;
   }

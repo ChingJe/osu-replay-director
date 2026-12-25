@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-// A page that draws the scenes and the failure effects with made-up data, for the scene
+// A page that draws the scenes and the failure effect with made-up data, for the scene
 // screenshots (`scenes.e2e.ts`). It is built with Vite and opened in Electron; the test calls
 // `window.__sceneHarness` and saves the PNGs it returns.
 import { Application, Container, Graphics, Text, Texture } from 'pixi.js';
@@ -12,7 +12,7 @@ import {
   resolveSceneChoice,
 } from '@ord/core';
 import type { OptionValues } from '@ord/core';
-import type { FailureStyle, SceneKind } from '@ord/core';
+import type { SceneKind } from '@ord/core';
 import { BackgroundView } from '../../src/render/background-view.ts';
 import { PlayLook } from '../../src/render/play-look.ts';
 import { createFailureEffect } from '../../src/scenes/failure-effect.ts';
@@ -52,9 +52,7 @@ export interface SceneShot {
 }
 
 export interface FailureShot {
-  style: FailureStyle;
   progress: number;
-  effectMs: number;
   width: number;
   height: number;
 }
@@ -286,15 +284,11 @@ window.__sceneHarness = {
   async failure(shot) {
     const app = await application(shot.width, shot.height);
     const gameplay = fakeGameplay(shot.width, shot.height);
-    const effect = createFailureEffect(shot.style, {
-      data: sampleSceneData({ online: false, failed: true }),
-      theme: CLASSIC_THEME,
-    });
+    const effect = createFailureEffect();
     app.stage.addChild(gameplay, effect.display);
-    effect.gameplayTime(14_000, shot.progress, shot.effectMs, 1);
     const play = gameplay.getChildByLabel('play')!;
-    // The whole picture and the play alone, as the renderer gives them to the effect.
-    effect.update({ stage: gameplay, play: new PlayLook(gameplay, () => [play]) }, shot.progress, {
+    // The play alone, as the renderer gives it to the effect.
+    effect.update(new PlayLook(gameplay, () => [play]), shot.progress, {
       width: shot.width,
       height: shot.height,
     });

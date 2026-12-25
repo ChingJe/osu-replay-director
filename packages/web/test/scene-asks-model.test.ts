@@ -124,3 +124,31 @@ describe('the preview’s asks for the scene data, in random order', () => {
     expect(total.owedWhileAsking).toBeGreaterThan(SEEDS / 2);
   });
 });
+
+describe('the state of the preview’s first ask for the scene data', () => {
+  it('stays failed while a card asks again, until an ask gives data', async () => {
+    const answers: ((made: PlayScenes | null) => void)[] = [];
+    const asks = new SceneAsks({
+      ask: () => new Promise<PlayScenes | null>((resolve) => answers.push(resolve)),
+      visible: () => true,
+      disposed: () => false,
+      took: () => {},
+    });
+    asks.first();
+    expect(asks.load).toBe('loading');
+    answers.shift()!(null);
+    await flush();
+    expect(asks.load).toBe('failed');
+    // A frame that shows a card asks again: the panel that tells of the failure is not drawn anew.
+    asks.first();
+    expect(answers).toHaveLength(1);
+    expect(asks.load).toBe('failed');
+    answers.shift()!(null);
+    await flush();
+    expect(asks.load).toBe('failed');
+    asks.first();
+    answers.shift()!(scenes(1));
+    await flush();
+    expect(asks.load).toBeNull();
+  });
+});

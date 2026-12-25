@@ -39,10 +39,14 @@ const upgraded = (path: string): unknown =>
     auto: null,
   });
 
-/** What the themes of each sample digested to before the change (the thumbnail's left out): the number found and their digest. */
+/**
+ * What the themes of each sample digested to before the change (the thumbnail's left out): the
+ * number found and their digest. The upgrade gives a failure effect none, so the version 1 sample
+ * that has one has one theme fewer.
+ */
 const RECORDED: Readonly<Record<string, readonly [number, string]>> = {
   'v0.2.2/project-filtered-by-replay-mods.json': [20, '5d5322ef550b9d62'],
-  'v0.2.2/project-game-sound-levels.json': [20, '5d5322ef550b9d62'],
+  'v0.2.2/project-game-sound-levels.json': [19, 'a30730f6e639062b'],
   'v0.2.2/project-leaderboard-on-second-track.json': [21, '44420f8bced87e25'],
   'v0.2.2/project-no-leaderboard.json': [19, 'a30730f6e639062b'],
   'v0.2.2/project-stored-by-0-1-0.json': [20, '5d5322ef550b9d62'],

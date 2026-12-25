@@ -3,7 +3,7 @@
 // studio state over a project drawn in the folder's first version.
 import { createHash } from 'node:crypto';
 import type { InstalledStylePack, StyleFolderState } from '@ord/core';
-import { elementClipsOf } from '@ord/core/edit';
+import { elementClipsOf, onePlay } from '@ord/core/edit';
 import type { EditTimeline, ElementClip, VideoClip } from '@ord/core/edit';
 import {
   PLACES,
@@ -223,7 +223,7 @@ export function studioState(project: StudioProject): StudioState {
   return new StudioState(project, () => ({
     ...STYLE_CONTEXT,
     styles: currentStyles(),
-    facts: FACTS,
+    facts: onePlay(FACTS),
     frameMs: 1000 / 60,
     mediaLengths: new Map(),
     resolvedRects: new Map(),

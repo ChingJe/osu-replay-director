@@ -46,7 +46,7 @@ export function nowPartsOf(
     skinNameOf: nameOf,
     rules: {
       base: rulesBaseOf(project, layoutPresets, prefs),
-      failed: context.facts.play.failTime !== null,
+      failed: context.facts.first.play.failTime !== null,
     },
     frameMs: context.frameMs,
   });

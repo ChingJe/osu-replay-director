@@ -1,7 +1,7 @@
 /**
  * Setting the fields of a clip that the properties panel offers (`ClipPatch`): its name, what an
  * element that reads the replay shows, its fades, an audio clip's gain, a
- * sound's loop, a failure effect's style, a background clip's dimming and blur.
+ * sound's loop, a background clip's dimming and blur.
  */
 
 import { boolean, firstProblem, number, oneOf, text } from '../../field-checks.ts';
@@ -10,7 +10,6 @@ import { STORYBOARD_FRAMES } from '../edit-timeline.ts';
 import { BACKGROUND_LIMITS } from '../../styles/background-limits.ts';
 import { NAME_LIMITS, VOLUME_LIMITS } from '../limits.ts';
 import { fadeLinkOf } from '../links.ts';
-import { FAILURE_STYLES } from '../play-facts.ts';
 import { placeOf, placesOf, quoted, refuse, touch, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { fieldName, fieldNames } from './field-names.ts';
@@ -115,11 +114,6 @@ export function setClip(
       case 'loop':
         only('a sound file', clip.kind === 'media', 'loop');
         if (clip.kind === 'media') clip.loop = valid('loop', () => boolean(value, 'loop'));
-        break;
-      case 'style':
-        only('a failure effect', clip.kind === 'fail', 'style');
-        if (clip.kind === 'fail')
-          clip.style = valid('style', () => oneOf(value, 'style', FAILURE_STYLES));
         break;
       case 'dim':
         only(

@@ -54,7 +54,6 @@ import { curveRows } from './curve-rows.ts';
 import { styleRows } from './element-rows.ts';
 import { clipRowRows } from './board-rows.ts';
 import { elementSkinRows, gameSoundSkinRow, hitsoundsRow, skinRows } from './skin-rows.ts';
-import { themeSectionOf } from './look-edits.ts';
 import { clipPlayerRows } from './player-data.ts';
 import { actions, button, head, note, withTip } from './parts.ts';
 import { transformRows } from './transform-rows.ts';
@@ -361,27 +360,6 @@ function videoRows(
   }
   if (clip.kind === 'background') rows.push(...backgroundRows(ctx, clip));
   if (clip.kind === 'scene') rows.push(...sceneRows(ctx, clip));
-  if (clip.kind === 'fail') {
-    rows.push(
-      formRow(
-        'Style',
-        new Select<'classic' | 'freeze'>({
-          label: 'Failure effect',
-          name: 'clip-fail-style',
-          small: true,
-          options: [
-            { value: 'classic', label: 'Classic' },
-            { value: 'freeze', label: 'Freeze' },
-          ],
-          value: clip.style,
-          onChange: (style) =>
-            state.edit({ op: 'setClip', clip: clip.id, patch: { style }, alone: false }),
-        }).element,
-        'failStyle',
-      ),
-      themeSectionOf(state, [clip], ctx.styleFolds),
-    );
-  }
   if (clip.kind === 'playfield') {
     rows.push(...playfieldSourceRows(ctx, place), ...skinRows(ctx, [clip]));
   }

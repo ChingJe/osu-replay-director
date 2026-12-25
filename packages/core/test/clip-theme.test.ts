@@ -1,11 +1,11 @@
-// The component theme of a clip: every element, card and failure effect has its own. The edits that
+// The component theme of a clip: every element and card has its own. The edits that
 // set one item, put in a built-in theme or put values back, the theme a clip put in later starts
 // with, the key a theme is part of, and what a split keeps apart.
 import { describe, expect, it } from 'vitest';
 import { cardClipsOf, cardLookKey } from '../src/edit/card-look.ts';
 import { newClipTheme, themedClipsOf, withClipTheme } from '../src/edit/clip-theme.ts';
 import { lookKey, styleKey } from '../src/edit/clip-look.ts';
-import type { EditTimeline, ElementClip, FailClip, SceneClip } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, ElementClip, SceneClip } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import {
   ARC_THEME,
@@ -18,7 +18,7 @@ import {
 import { THEME_ITEMS, themeItemSamples, themeItemValue, withThemeItem } from '../src/index.ts';
 import type { ThemeItemId } from '../src/index.ts';
 import { clipOf, CTX, ok, refused, scenario } from './edit-ops-fixtures.ts';
-import { element, fail, scene, timeline, videoTrack } from './edit-fixtures.ts';
+import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
 
 const PINK = '#ff5fa2';
 
@@ -31,20 +31,19 @@ function themed(): EditTimeline {
         element('text-1', 'text', 5000, 3000),
         element('text-2', 'text', 8500, 1000),
       ]),
-      videoTrack('effect', [fail('fail-1', 9000)]),
     ],
   });
 }
 
 const theme = (timeline: EditTimeline, id: string) =>
-  (clipOf(timeline, id) as ElementClip | SceneClip | FailClip).theme;
+  (clipOf(timeline, id) as ElementClip | SceneClip).theme;
 
 /** What the key of a look is made of, for a clip of the time line. */
 const lookOf = (timeline: EditTimeline, id: string) => {
-  const clip = clipOf(timeline, id) as ElementClip | SceneClip | FailClip;
+  const clip = clipOf(timeline, id) as ElementClip | SceneClip;
   return {
     type: (clip.kind === 'scene' ? clip.scene : (clip as ElementClip).type) as never,
-    styleId: (clip as ElementClip).styleId ?? 'fail',
+    styleId: (clip as ElementClip).styleId,
     options: (clip as ElementClip).options ?? {},
     theme: clip.theme,
   };
@@ -66,8 +65,8 @@ describe('setThemeItem', () => {
         value,
       });
       expect(themeItemValue(theme(next, first), item), item.id).toBe(value);
-      // Nothing else changed: the other half, another element, a card, a failure effect.
-      for (const id of [second, 'text-2', 'card', 'fail-1']) {
+      // Nothing else changed: the other half, another element, a card.
+      for (const id of [second, 'text-2', 'card']) {
         expect(theme(next, id), `${item.id} ${id}`).toEqual(CLASSIC_THEME);
         expect(theme(next, id), `${item.id} ${id}`).toEqual(theme(split.timeline, id));
         expect(lookKey(lookOf(next, id)), `${item.id} ${id}`).toBe(
@@ -83,15 +82,14 @@ describe('setThemeItem', () => {
   it('is one step for several clips, whatever their kinds, and names them', () => {
     const { timeline: next, label } = ok(themed(), {
       op: 'setThemeItem',
-      clips: ['card', 'fail-1', 'text-2'],
+      clips: ['card', 'text-2'],
       item: 'accent',
       value: PINK,
     });
-    for (const id of ['card', 'fail-1', 'text-2']) expect(theme(next, id).accent).toBe(PINK);
+    for (const id of ['card', 'text-2']) expect(theme(next, id).accent).toBe(PINK);
     expect(theme(next, 'text-1').accent).toBe(CLASSIC_THEME.accent);
-    expect(label).toBe('Theme accent of 3 clips');
+    expect(label).toBe('Theme accent of 2 clips');
     // Each of them has a theme object of its own.
-    expect(theme(next, 'card')).not.toBe(theme(next, 'fail-1'));
     expect(theme(next, 'card').colours).not.toBe(theme(next, 'text-2').colours);
   });
 
@@ -360,11 +358,7 @@ describe('the theme of a clip put in later', () => {
   });
 
   it('is what an added element has', () => {
-    const base = withClipTheme(themed(), classicThemeWithAccent(PINK), [
-      'element',
-      'scene',
-      'fail',
-    ]);
+    const base = withClipTheme(themed(), classicThemeWithAccent(PINK), ['element', 'scene']);
     const added = ok(base, { op: 'addElement', type: 'text', at: 1000 }, CTX);
     const clip = clipOf(added.timeline, added.select![0]!) as ElementClip;
     expect(clip.theme).toEqual(classicThemeWithAccent(PINK));

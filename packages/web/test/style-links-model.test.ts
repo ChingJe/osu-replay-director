@@ -18,7 +18,7 @@ import { until } from '../../../test-support/timing.ts';
 import { validateStylePack } from '@ord/core';
 import { acceptsValue } from '../../core/src/styles/option-schema.ts';
 import type { InstalledStylePack, OptionSpec, StyleFolderState } from '@ord/core';
-import { elementClipsOf, styledClipsOf } from '@ord/core/edit';
+import { elementClipsOf, styledClipsOf, onePlay } from '@ord/core/edit';
 import { StudioState } from '../src/project/studio-state.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { StyleLinks } from '../src/project/style-links.ts';
@@ -226,7 +226,7 @@ describe('following style folders', () => {
       const state = new StudioState(made.project, () => ({
         ...STYLE_CONTEXT,
         styles: currentStyles(),
-        facts: FACTS,
+        facts: onePlay(FACTS),
         frameMs: 1000 / 60,
         mediaLengths: new Map(),
         resolvedRects: new Map(),

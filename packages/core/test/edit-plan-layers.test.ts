@@ -1,3 +1,4 @@
+import { onePlay } from '../src/edit/plays.ts';
 import { describe, expect, it } from 'vitest';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
 import type { Layer } from '../src/edit/frame-plan.ts';
@@ -57,7 +58,7 @@ describe('framePlanAt: one track', () => {
   it('plays at the clock rate: 1.5 beatmap ms per video ms', () => {
     const fast = input(
       timeline({ clockRate: 1.5, video: [videoTrack('main', [gameplay('g', 0, 3000, 9000)])] }),
-      { facts: facts({ start: 0, end: 100_000, clockRate: 1.5 }) },
+      { facts: onePlay(facts({ start: 0, end: 100_000, clockRate: 1.5 })) },
     );
     expect(ofKind(layersAt(fast, 1000), 'play')[0]!.time).toBe(4500);
     // 6000 beatmap ms at 1.5 are 4000 video ms.
@@ -90,7 +91,6 @@ describe('framePlanAt: one track', () => {
     expect(layersAt(value, 13_750)[0]).toMatchObject({
       kind: 'fail',
       clipId: 'fx',
-      style: 'freeze',
       progress: 0.5,
     });
   });

@@ -26,8 +26,8 @@ import { clipHasSkin, clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
 import type {
   AnyClip,
   ClipLayer,
+  EditContext,
   EditTimeline,
-  PlayFacts,
   PlayfieldLook,
   PropertyOwner,
 } from '@ord/core/edit';
@@ -36,7 +36,7 @@ import type {
 export interface DrawSources {
   /** The styles the clips are drawn in. */
   readonly styles: StyleRegistry;
-  readonly facts: PlayFacts;
+  readonly facts: EditContext['facts'];
   /** The project's frame length, ms. */
   readonly frameMs: number;
 }
@@ -134,8 +134,7 @@ export function clipDrawInputs(
     clip.kind === 'storyboardAudio';
   const rest: Omit<ClipDrawInput, 'owner' | 'layer'> = {
     look,
-    theme:
-      clip.kind === 'element' || clip.kind === 'scene' || clip.kind === 'fail' ? clip.theme : null,
+    theme: clip.kind === 'element' || clip.kind === 'scene' ? clip.theme : null,
     playfield:
       clip.kind === 'playfield' || clip.kind === 'fail' ? { look: clip.look ?? null } : null,
     skin:

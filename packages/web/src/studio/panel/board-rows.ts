@@ -250,7 +250,7 @@ export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTML
   const views = viewsOf(ctx, clips);
   if (views.length === 0) return [];
   const rows: UnionRow[] = unionRows(views);
-  const order = views[0]!.query.order;
+  const order = views[0]!.order;
   const selected = ctx.rowSelection
     .rowsFor(ctx.state.selected.clips)
     .filter((id) => rows.some((r) => r.id === id));
@@ -306,7 +306,7 @@ export function drawRows(ctx: PanelContext, clips: readonly ElementClip[]): HTML
       text:
         views.length > 1 ? `${views.length} leaderboards` : `${listed} of ${rows.length} listed`,
     }),
-    el('span', { text: views.every((view) => view.query.order === order) ? order : 'Mixed' }),
+    el('span', { text: views.every((view) => view.order === order) ? order : 'Mixed' }),
   ]);
   const section: HTMLElement[] = [
     listHeading(

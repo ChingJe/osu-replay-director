@@ -1,3 +1,4 @@
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
@@ -33,7 +34,7 @@ const PARAMS: ProjectMediaParams = {
   gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
 };
 const CONTEXT: EditContext = {
-  facts: FACTS,
+  facts: onePlay(FACTS),
   frameMs: 20,
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,

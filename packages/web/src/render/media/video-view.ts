@@ -12,8 +12,6 @@ import type { Reached } from './player-frame.ts';
 const CATCH_UP_IDLE_MS = 300;
 /** How far, ms of media time, the clock goes on from one ask to the next; also how far behind it a decoder goes through every frame rather than to a later key frame. */
 export const CATCH_UP_MS = 2000;
-/** How many of the player's last asks are remembered (see `VideoView.noteAsked`). */
-const ASKS = 4;
 
 export interface ViewedVideo {
   /** The decoded frames kept, by their place in presentation order. */
@@ -62,7 +60,8 @@ export class VideoView {
   /** When each frame decoded for it was handed over (a count): the latest one not past the clock is shown. */
   private readonly handedAt = new Map<number, number>();
   private handed = 0;
-  private readonly asks: number[] = [];
+  /** The frame asked for last; null before any. */
+  private asked: number | null = null;
   /** The frames handed over since the clock came to its frame: one the budget let go is not asked for again. */
   private readonly given = new Set<number>();
   /** Whether the frame shown is of where the clock was before it was moved. */
@@ -111,7 +110,7 @@ export class VideoView {
 
   /** The frame its clock is at; null before any. */
   get clock(): number | null {
-    return this.asks.at(-1) ?? null;
+    return this.asked;
   }
 
   /** Whether the clock, going on, comes to frame `index` within `reach` frames. */
@@ -155,20 +154,16 @@ export class VideoView {
 
   private noteAsked(index: number): void {
     const range = this.video.catchUpRange;
-    const last = this.asks.at(-1);
-    const moved = last === undefined || !goesOn(last, index, range);
+    const last = this.asked;
+    const moved = last === null || !goesOn(last, index, range);
     if (index !== last) this.given.clear();
-    // The playback view does not say which clip asks: two that show the file at once ask in turn,
-    // and if each stopped the other's decode at every frame drawn, neither would ever be shown.
-    const inTurn = this.asks.some((asked) => goesOn(asked, index, range));
-    this.asks.push(index);
-    if (this.asks.length > ASKS) this.asks.shift();
+    this.asked = index;
     if (!moved) return;
     this.held = true;
     this.move = { floor: index, since: this.handed };
     this.head = null;
     this.step = MIN_STEP;
-    if (!inTurn) this.supersede(index);
+    this.supersede(index);
   }
 
   /** Frame `index` is wanted now: stops the decode towards a place the clock has left. */

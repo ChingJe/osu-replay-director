@@ -1,5 +1,6 @@
 // The storyboard's sound clip as a clip of the time line: where Media puts it and how it is linked
 // with the pictures, its check, its properties, its skin and how a trim or a split moves its time.
+import { onePlay } from '../src/edit/plays.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
@@ -7,7 +8,6 @@ import { clipProperties, ownerOf } from '../src/edit/clip-properties.ts';
 import { gameSoundSkinIds, skinEnvironmentsOf } from '../src/edit/clip-skins.ts';
 import type {
   EditTimeline,
-  FailClip,
   StoryboardAudioClip,
   StoryboardClip,
 } from '../src/edit/edit-timeline.ts';
@@ -61,7 +61,7 @@ function place(value: EditTimeline, storyboard: PlayFacts, at = 10_000) {
       track: null,
       params: PARAMS,
     },
-    { ...CTX, facts: storyboard },
+    { ...CTX, facts: onePlay(storyboard) },
   );
 }
 
@@ -196,7 +196,7 @@ describe('placing a storyboard with samples from Media', () => {
         track: null,
         params: PARAMS,
       },
-      { ...CTX, facts: withContents(false, false, [sample()]) },
+      { ...CTX, facts: onePlay(withContents(false, false, [sample()])) },
     );
   });
 
@@ -256,7 +256,7 @@ describe('the storyboard sound clip when the play is fitted again', () => {
   ] as const) {
     it(`keeps the time of the pictures it was placed with after ${name}`, () => {
       const value = place(project(), withContents(true, false, [sample()])).timeline;
-      const fitted = fitTimelineToPlay(value, facts(change));
+      const fitted = fitTimelineToPlay(value, onePlay(facts(change)));
       const [picture] = picturesOf(fitted);
       const [heard] = soundsOf(fitted);
       const [was] = picturesOf(value);
@@ -326,13 +326,12 @@ describe('the storyboard sound clip', () => {
     expect(clipOf(trimmed, 's')).toMatchObject({ start: 1000, duration: 5000, inPoint: 2500 });
   });
 
-  it('is split where a freeze stopped the clock at the beatmap time it stopped at', () => {
-    const freeze: FailClip = { ...fail('fx', 2000, 2000), style: 'freeze' };
+  it('is split in a failure effect at the beatmap time the slowed clock had reached', () => {
     const value = timeline({
-      video: [videoTrack('f', [freeze])],
+      video: [videoTrack('f', [fail('fx', 2000, 2000)])],
       audio: [audioTrack('t', [sound('s', 0, 8000, 0)])],
     });
     const split = ok(value, { op: 'split', clips: ['s'], at: 3000, alone: false }).timeline;
-    expect(soundsOf(split)[1]!.inPoint).toBe(2000);
+    expect(soundsOf(split)[1]!.inPoint).toBe(2750);
   });
 });

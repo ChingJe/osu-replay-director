@@ -1,6 +1,7 @@
 import { TIME_EPSILON, clipEnd, fitFades } from '../clips.ts';
 import type { AudioClip, EditTimeline, SceneClip } from '../edit-timeline.ts';
 import { MIN_CLIP_MS } from '../limits.ts';
+import { extentOf, playOf } from '../plays.ts';
 import { endOf, touch } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 import { sourceRate } from './geometry.ts';
@@ -15,7 +16,7 @@ const isPlaySound = (clip: Readonly<AnyClip>): clip is PlaySound =>
 /** The play's sound is silent past the end of the replay; no bound for any other clip. */
 export function replayedEnd(clip: Readonly<AnyClip>, timeline: Readonly<EditTimeline>): number {
   if (!isPlaySound(clip)) return Infinity;
-  return clip.start + (timeline.playExtent.end - clip.inPoint) / timeline.clockRate;
+  return clip.start + (extentOf(timeline, playOf(clip)).end - clip.inPoint) / timeline.clockRate;
 }
 
 function playSounds(timeline: Readonly<EditTimeline>): PlaySound[] {

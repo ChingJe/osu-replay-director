@@ -27,6 +27,8 @@ import { EDIT_LIMITS } from './limits.ts';
 export type EditCheckContext = {
   /** The files the job reads (`ExportLook.assets`); a user's sound clip must name one of them. */
   assets: readonly AssetRef[];
+  /** The time line may hold more than one play; absent: `others` and a clip's `play` are unknown fields. */
+  severalPlays?: true;
 } & ({ looks: 'stored' } | { looks: 'resolved'; styles: StyleRegistry });
 
 /** Checks an id against the ids seen so far in the time line, and keeps it. */

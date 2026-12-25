@@ -5,14 +5,13 @@ import { thumbnailPng } from './export-png.ts';
 import { loadThumbnailFonts } from './fonts.ts';
 import { NO_FACTS } from './source-data.ts';
 import type { SourceData } from './source-data.ts';
-import { ThumbnailSources } from './thumbnail-sources.ts';
+import { DATA_UNREAD, PICTURE_UNREAD, ThumbnailSources } from './thumbnail-sources.ts';
 
-const UNREAD = 'The thumbnail’s data could not be read:';
 const LACKING: Readonly<Record<ThumbnailLack, string>> = {
-  values: `${UNREAD} the thumbnail and the text lack its values.`,
-  pictures: 'A picture of the thumbnail could not be read: the thumbnail was drawn without it.',
+  values: `${DATA_UNREAD} the thumbnail and the text lack its values.`,
+  pictures: PICTURE_UNREAD,
 };
-const TEXT_LACKING = `${UNREAD} the text lacks its values.`;
+const TEXT_LACKING = `${DATA_UNREAD} the text lacks its values.`;
 const UNDRAWN = 'The thumbnail could not be drawn: only the text was saved beside the video.';
 
 export interface YoutubeFilesSource {

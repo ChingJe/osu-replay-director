@@ -33,7 +33,7 @@ describe('the results card of a new vertical version', () => {
     for (const start of ['Arc Vertical', 'Block Vertical']) {
       const made = await vertical(ofBefore(facts), facts, start);
       const [card] = cardsOf(made.timeline, 'results');
-      expect(card!.replay, start).toEqual({ inPoint: stepWithPlay(made.timeline, card!) });
+      expect(card!.replay, start).toEqual({ inPoint: stepWithPlay(made.timeline, card!.start, 1) });
       const [play] = playfieldClipsOf(made.timeline);
       // Over the play it is a moment of it; after a failed one, where it stopped.
       expect(card!.replay!.inPoint, start).toBeGreaterThan(play!.inPoint);

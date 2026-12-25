@@ -16,7 +16,6 @@ type RuleItem =
   | 'results'
   | 'introMusic'
   | 'outroMusic'
-  | 'failureScreen'
   | 'failureTiming'
   | 'cardTransitions'
   | 'gameplayVolume'

@@ -263,7 +263,7 @@ export const SCENE_FIELDS = [
 ] as const;
 export type SceneField = (typeof SCENE_FIELDS)[number];
 
-export function failedTexts(failed: NonNullable<SceneData['play']['failed']>): {
+function failedTexts(failed: NonNullable<SceneData['play']['failed']>): {
   at: string;
   share: string;
 } {

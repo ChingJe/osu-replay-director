@@ -7,7 +7,7 @@ import { clipEnd } from '../src/edit/clips.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
 import type { FailAudioClip } from './edit-audio-fixtures.ts';
 import { failAudio, levelAt, link, playTimeline, schedule } from './edit-audio-fixtures.ts';
-import { audioTrack, FACTS, facts, fail, media, playAudio, videoTrack } from './edit-fixtures.ts';
+import { audioTrack, FACTS, facts, fail, media, playAudio } from './edit-fixtures.ts';
 
 const HALF_POWER = Math.SQRT1_2;
 /** Two clips cut at video time 2000: [0, 2000] then [5000, 9000]. */
@@ -182,22 +182,17 @@ describe('audioSchedule: sounds that touch', () => {
 });
 
 describe('audioSchedule: failure', () => {
-  function failing(style: 'classic' | 'freeze') {
+  function failing() {
     const sound: FailAudioClip = failAudio('fs', 5000, 1500);
-    const value = playTimeline([[0, 5000]], 1, {
-      video: [videoTrack('v', [fail('f', 5000)])],
-    });
-    value.video[0]!.clips = [
-      ...playTimeline([[0, 5000]]).video[0]!.clips,
-      { ...fail('f', 5000), style },
-    ];
+    const value = playTimeline([[0, 5000]]);
+    value.video[0]!.clips.push(fail('f', 5000));
     value.audio[0]!.clips.push(sound);
     value.links.push(link('f', 'fs'));
     return schedule(value, {}, facts({ start: 0, end: 100_000, failTime: 4800 }));
   }
 
   it('plays the sound from the fail with the failsound at its start', () => {
-    const value = failing('freeze');
+    const value = failing();
     const sound = value.gameplay.find((s) => s.kind === 'fail')!;
     expect(sound).toMatchObject({ at: 5000, duration: 1500, source: { from: 4800, rate: 1 } });
     expect(value.oneShots).toEqual([
@@ -215,11 +210,8 @@ describe('audioSchedule: failure', () => {
   });
 
   it('names the skin of each game sound clip, for its hit sounds and for its failsound', () => {
-    const value = playTimeline([[0, 5000]], 1, { video: [videoTrack('v', [fail('f', 5000)])] });
-    value.video[0]!.clips = [
-      ...playTimeline([[0, 5000]]).video[0]!.clips,
-      { ...fail('f', 5000), style: 'freeze' },
-    ];
+    const value = playTimeline([[0, 5000]]);
+    value.video[0]!.clips.push(fail('f', 5000));
     const sound: FailAudioClip = failAudio('fs', 5000, 1500);
     sound.skinId = 'builtin:neon';
     (value.audio[0]!.clips[0] as { skinId?: string }).skinId = 'builtin:flat';
@@ -236,21 +228,8 @@ describe('audioSchedule: failure', () => {
       .filter((s) => t >= s.at && t < s.at + s.duration)
       .reduce((sum, s) => sum + levelAt(s.level, t), 0);
 
-  it('carries a freeze on from the gameplay sound without a fade in, then fades it out over 500 ms', () => {
-    const value = failing('freeze');
-    const [play, fail] = value.gameplay;
-    // The gameplay sound ends at the fail with no fade out of its own.
-    expect([play!.at, play!.duration]).toEqual([0, 5000]);
-    expect(levelAt(play!.level, 4999.9)).toBe(1);
-    expect(levelAt(fail!.level, 5000)).toBe(1);
-    near(levelAt(fail!.level, 5250), 0.5);
-    expect(levelAt(fail!.level, 5500)).toBe(0);
-    // No jump and no gap in the sum across the join.
-    for (const t of [4980, 4999.99, 5000, 5000.01]) near(totalAt(value, t), 1);
-  });
-
-  it('crosses a classic failure over 40 ms linearly and fades it out at its end', () => {
-    const value = failing('classic');
+  it('crosses into a failure over 40 ms linearly and fades it out at its end', () => {
+    const value = failing();
     const [play, fail] = value.gameplay;
     expect([play!.at, play!.duration]).toEqual([0, 5040]);
     expect(levelAt(fail!.level, 5000)).toBe(0);
@@ -262,16 +241,14 @@ describe('audioSchedule: failure', () => {
     near(levelAt(play!.level, 5020), 0.5);
   });
 
-  it('marks the classic failure to wind down, over its whole length, and nothing else', () => {
-    const classic = failing('classic');
-    expect(classic.gameplay.map((s) => s.windDown)).toEqual([null, { elapsed: 0, total: 1500 }]);
-    expect(failing('freeze').gameplay.map((s) => s.windDown)).toEqual([null, null]);
+  it('marks the failure to wind down, over its whole length, and nothing else', () => {
+    expect(failing().gameplay.map((s) => s.windDown)).toEqual([null, { elapsed: 0, total: 1500 }]);
   });
 
   it('moves a cut wind-down along its falling speed, not a steady one', () => {
     const facts4800 = facts({ start: 0, end: 100_000, failTime: 4800 });
     const value = playTimeline([[0, 5000]]);
-    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'classic' });
+    value.video[0]!.clips.push(fail('f', 5000));
     value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
     value.links.push(link('f', 'fs'));
     const whole = schedule(value, {}, facts4800).gameplay.find((s) => s.kind === 'fail')!;
@@ -285,22 +262,20 @@ describe('audioSchedule: failure', () => {
     expect([cut.at, cut.duration]).toEqual([0, 700]);
   });
 
-  it('fades a freeze in over 20 ms when no gameplay sound leads into it', () => {
-    const sound = failAudio('fs', 5000, 1500);
+  it('fades a failure sound with no effect in over 20 ms and does not wind it down', () => {
     const value = playTimeline([[0, 5000]]);
-    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'freeze' });
     value.audio[0]!.clips[0] = { ...value.audio[0]!.clips[0]!, disabled: true };
-    value.audio[0]!.clips.push(sound);
-    value.links.push(link('f', 'fs'));
+    value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
     const alone = schedule(value).gameplay.find((s) => s.kind === 'fail')!;
     expect(levelAt(alone.level, 5000)).toBe(0);
     expect(levelAt(alone.level, 5020)).toBeGreaterThan(0.9);
+    expect(alone.windDown).toBeNull();
   });
 
   it('plays the failsound to its own end, however the failure sound fades out', () => {
     const sound = { ...failAudio('fs', 5000, 1500), fadeOutMs: 1000 };
     const value = playTimeline([[0, 5000]]);
-    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'classic' });
+    value.video[0]!.clips.push(fail('f', 5000));
     value.audio[0]!.clips.push(sound);
     value.links.push(link('f', 'fs'));
     const planned = schedule(value, {}, facts({ start: 0, end: 100_000, failTime: 4800 }));
@@ -314,7 +289,7 @@ describe('audioSchedule: failure', () => {
 
   it('keeps the rest of the failsound when a range cuts into it', () => {
     const value = playTimeline([[0, 5000]]);
-    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'classic' });
+    value.video[0]!.clips.push(fail('f', 5000));
     value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
     value.links.push(link('f', 'fs'));
     const cutAt = (start: number, end = 20_000) =>

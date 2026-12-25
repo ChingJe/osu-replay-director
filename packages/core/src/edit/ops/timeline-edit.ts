@@ -21,7 +21,6 @@ import type {
   Curve,
   EditTimeline,
   ElementClipType,
-  FailClip,
   GameStems,
   MasterBus,
   PlayfieldLook,
@@ -33,7 +32,7 @@ import type {
   StoryboardFrameChoice,
 } from '../edit-timeline.ts';
 import type { CoveredArea } from '../covered-sides.ts';
-import type { PlayFacts } from '../play-facts.ts';
+import type { PlaysFacts } from '../plays.ts';
 import type { AssetRef } from '../../asset-refs.ts';
 import type { MediaItem, PlaceNotes, SoundPick } from '../file-media.ts';
 import type { ProjectMediaParams } from '../project-media.ts';
@@ -72,7 +71,7 @@ export type NewClip = WithoutId<VideoClip | AudioClip>;
  * The fields of a clip the properties panel sets: its name, what an element that reads the replay
  * shows (`source`: the replay from where the playfield is, or the result), its fades
  * (the partner's follow when the link's fades are linked and the pair is in sync), an audio
- * clip's gain, a looping sound, a failure effect's style, a background clip's dimming
+ * clip's gain, a looping sound, a background clip's dimming
  * and blur, a storyboard clip's dimming and frame.
  */
 export interface ClipPatch {
@@ -82,7 +81,6 @@ export interface ClipPatch {
   fadeInMs?: number;
   fadeOutMs?: number;
   loop?: boolean;
-  style?: FailClip['style'];
   dim?: number;
   blur?: number;
   follow?: number;
@@ -227,13 +225,13 @@ export type TimelineEdit =
   | { op: 'setLook'; clips: string[]; unset: string }
   | { op: 'setLook'; clips: string[]; resetOptions: true }
   /**
-   * Set one item of the component theme (`ThemeItemId`) of element, card and failure clips, each
+   * Set one item of the component theme (`ThemeItemId`) of element and card clips, each
    * clip's own; the rest of a theme stays. A clip of another kind, or a value the item does not
    * take, is refused.
    */
   | { op: 'setThemeItem'; clips: string[]; item: ThemeItemId; value: ThemeItemValue }
   /**
-   * Make the component theme of element, card and failure clips a copy of the built-in theme
+   * Make the component theme of element and card clips a copy of the built-in theme
    * `base`, whole; what was edited is replaced.
    */
   | { op: 'setThemeBase'; clips: string[]; base: BuiltinThemeId }
@@ -436,7 +434,7 @@ export interface EditContext {
   boxOnStyleChange(from: string, to: string): BoxOnStyleChange;
   /** Whether a box of the style keeps its proportions when it is sized (a skin's style, a type sized uniformly). */
   keepsAspect(type: ElementClipType, styleId: string): boolean;
-  facts: PlayFacts;
+  facts: PlaysFacts;
   /**
    * The theme a clip put in takes when no clip of the time line has one (the classic theme in the
    * accent of the export settings); otherwise it takes that of the first (`newClipTheme`).

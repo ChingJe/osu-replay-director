@@ -12,6 +12,8 @@
 import { copyData } from '../field-checks.ts';
 import type { ClipLayer, Layer } from './frame-plan.ts';
 import { checkPlayfieldLook } from './check-playfield-look.ts';
+import { playOf } from './plays.ts';
+import type { PlayNumber } from './plays.ts';
 import { DEFAULT_SKIN_ID } from '../library/ids.ts';
 import type {
   EditTimeline,
@@ -142,14 +144,20 @@ export function drawnPlayfieldLook(
 }
 
 /**
- * The failure effect a video shows: of the failure effect clips drawn (enabled, on an enabled
+ * The failure effect a video shows of `play`: of its failure effect clips drawn (enabled, on an enabled
  * track), the one that starts first. Null for a time line with none.
  */
-export function failureClip(timeline: Pick<EditTimeline, 'video'>): Readonly<FailClip> | null {
+export function failureClip(
+  timeline: Pick<EditTimeline, 'video'>,
+  play: PlayNumber,
+): Readonly<FailClip> | null {
   const effects = timeline.video.flatMap((track) =>
     track.disabled
       ? []
-      : track.clips.filter((clip): clip is FailClip => clip.kind === 'fail' && !clip.disabled),
+      : track.clips.filter(
+          (clip): clip is FailClip =>
+            clip.kind === 'fail' && !clip.disabled && playOf(clip) === play,
+        ),
   );
   return earliest(effects);
 }

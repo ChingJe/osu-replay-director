@@ -14,9 +14,9 @@ import { cutSchedule } from './audio-range.ts';
 import { addSong } from './audio-song.ts';
 import { addStoryboardSounds, collectStoryboardStretches } from './audio-storyboard.ts';
 import { clipPlaces, timelineEnd } from './clips.ts';
-import type { EditTimeline } from './edit-timeline.ts';
+import type { EditTimeline, OtherPlay } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
-import type { PlayFacts } from './play-facts.ts';
+import type { PlaysFacts } from './plays.ts';
 
 export interface AudioScheduleOptions {
   /** True for the preview: solo applies (the export always ignores it). */
@@ -41,7 +41,7 @@ export interface Level {
 }
 
 /**
- * A gameplay item's wind-down (the classic failure): over `total` ms of video the speed, and the
+ * A gameplay item's wind-down (the failure effect): over `total` ms of video the speed, and the
  * pitch with it, falls linearly from `source.rate` to 0. The item starts `elapsed` ms into it (0,
  * unless a `range` cut off its start), so `t` ms into the item the speed is
  * `rate · (1 − (elapsed + t) / total)`, and `source.from` is the source position at the item's
@@ -58,12 +58,13 @@ export interface AudioSchedule {
   /** Gameplay sound: each a source range played at a steady rate at a time of the video, with its gains. */
   gameplay: {
     clipId: string;
+    play?: OtherPlay;
     track: string;
     at: number;
     duration: number;
     source: { from: number; rate: number };
     kind: 'play' | 'fail';
-    /** The classic failure's wind-down, else null. */
+    /** The failure effect's wind-down, else null. */
     windDown: WindDown | null;
     level: Level;
     stems: { music: Level; hitsounds: Level; effects: Level };
@@ -82,6 +83,8 @@ export interface AudioSchedule {
    * starts the sound that far in.
    */
   oneShots: {
+    /** The play that failed, for the failsound of one besides the first. */
+    play?: OtherPlay;
     /** The audio track whose clip the sound belongs to (the mixer's meters add it to that track). */
     track: string;
     at: number;
@@ -130,21 +133,20 @@ export interface AudioSchedule {
  * The schedule of `timeline` for `facts`: the sounds of the enabled clips of the tracks that are
  * mixed, in the order of the tracks, then by time.
  *
- * - **Gameplay sound**: a play sound touching another on its audio track continues it
- *   seamlessly when they are stretches of one source (the same origin), and crosses over from it
+ * - **Gameplay sound**: a play sound touching another on its audio track continues it seamlessly
+ *   when they are stretches of one source (the same play and origin), and crosses over from it
  *   20 ms either side of the cut in equal power otherwise (a side with no sound left is silent
  *   there, with a 10 ms fade). One with no neighbour has 20 ms fades at its ends. The pictures
  *   play no part: what the video shows does not shape the sound.
  * - **Card music**: a song plays as its clip says. A gameplay sound that ends where a song
  *   (at the play's rate, with no fade in) carries on from where the sound stops ends without a
  *   fade: the two are one sound, so there is no dip between them.
- * - **Failure**: a gameplay sound that ends where a mixed failure sound (of a known style) starts
- *   flows into it without a gap or a click. `freeze`: it ends without a fade and the failure's
- *   sound, with no fade in, goes on from it (then fades out over 500 ms); `classic`: it plays on
- *   40 ms into the effect, a linear crossfade with the failure's sound fading in (the two gains
- *   sum to 1). A failure's sound with no gameplay sound before it fades in over 20 ms (a classic:
- *   40 ms). The skin's failsound plays to its own end: the failure clip's fade out does not cut
- *   it off, so it goes on past the failure effect, into the results.
+ * - **Failure**: a gameplay sound that ends where the mixed sound of a failure effect starts
+ *   flows into it without a gap or a click: it plays on 40 ms into the effect, a linear crossfade
+ *   with the failure's sound fading in (the two gains sum to 1). A failure's sound with no effect
+ *   fades in and out over 20 ms and does not wind down. The skin's failsound plays to its own end:
+ *   the failure clip's fade out does not cut it off, so it goes on past the failure effect, into
+ *   the results.
  * - **Levels** multiply: the track, the clip's gain, its fades, its volume line,
  *   the master volume (not while the master normalises: its target sets the level, except at
  *   the silence setting) and the shapes above; 0 dB is exactly 1 and makes no curve.
@@ -156,7 +158,7 @@ export interface AudioSchedule {
  */
 export function audioSchedule(
   timeline: Readonly<EditTimeline>,
-  facts: Readonly<PlayFacts>,
+  facts: PlaysFacts,
   options: Readonly<AudioScheduleOptions>,
 ): AudioSchedule {
   const total = timelineEnd(timeline);
@@ -177,7 +179,6 @@ export function audioSchedule(
     places: clipPlaces(timeline),
     soloOn: options.preview && timeline.audio.some((track) => options.solo.has(track.id)),
     failJoins: [],
-    playEnds: [],
     songStarts: [],
   };
   collectFailJoins(ctx);

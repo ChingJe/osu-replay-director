@@ -39,6 +39,7 @@ import {
   lookKey,
   shapeOf,
   skinEnvironmentsOf,
+  onePlay,
 } from '@ord/core/edit';
 import type { FramePlan } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline, PlanInput, PlayFacts, PlayfieldLook } from '@ord/core/edit';
@@ -195,7 +196,7 @@ export class PlanRenderer {
     this.resolvedRects = resolvedRects;
     this.input = {
       timeline,
-      facts: setup.facts,
+      facts: onePlay(setup.facts),
       frameMs: 1000 / setup.fps,
       offline: project.offline,
       styles: currentStyles(),
@@ -213,7 +214,6 @@ export class PlanRenderer {
       makeShot: (index) => this.makeShot(index),
       scenes: project.scenes,
       heldScenes: project.heldScenes,
-      sceneData: project.sceneData,
       storyboard: setup.play.data.storyboard,
       elements,
       result: project.result,
@@ -343,9 +343,9 @@ export class PlanRenderer {
   }
 
   /**
-   * The scenes' views and data were made after the renderer: its cards and failure effect are
-   * drawn from them from now on, and the new views are warmed. Nothing the playbacks go on from
-   * changes, so a warm-up under way carries on.
+   * The scenes' views and data were made after the renderer: its cards are drawn from them from
+   * now on, and the new views are warmed. Nothing the playbacks go on from changes, so a warm-up
+   * under way carries on.
    */
   setScenes(
     scenes: ReadonlyMap<string, SceneView>,
@@ -354,7 +354,7 @@ export class PlanRenderer {
   ): void {
     this.scenes = scenes;
     this.sceneData = sceneData;
-    this.compositor.setScenes(scenes, sceneData, heldScenes);
+    this.compositor.setScenes(scenes, heldScenes);
     this.warmScenes();
   }
 

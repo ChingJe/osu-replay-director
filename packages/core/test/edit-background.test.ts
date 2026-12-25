@@ -1,5 +1,6 @@
 // The background clip: the beatmap's picture under each scene of a new time line, its checks, its
 // layer in the frame plan, how the edits treat it, and how it follows the scenes when they move.
+import { onePlay } from '../src/edit/plays.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
@@ -303,7 +304,7 @@ describe('editing a background clip', () => {
 describe('the background follows its scenes', () => {
   it('is stretched with the play when its rate changes', () => {
     const value = build();
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.5 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 1.5 })));
     const clips = backgroundTrack(fitted).clips as BackgroundClip[];
     // 60 s of play at 1.5 last 40 s: the gameplay's picture and the results after it follow.
     expect(clips.map(span)).toEqual([
@@ -316,7 +317,7 @@ describe('the background follows its scenes', () => {
 
   it('keeps the background of the scenes before the play when the play starts later', () => {
     const value = build();
-    const fitted = fitTimelineToPlay(value, facts({ start: 4000 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ start: 4000 })));
     const clips = backgroundTrack(fitted).clips as BackgroundClip[];
     // The play is 3 s shorter at its start: the gameplay's picture is, and the results move up.
     expect(clips.map(span)).toEqual([

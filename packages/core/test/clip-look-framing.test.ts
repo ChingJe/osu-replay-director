@@ -1,4 +1,5 @@
 /** The framing of a clip's own pictures: no part of its look, given by each layer of it instead. */
+import { onePlay } from '../src/edit/plays.ts';
 import { describe, expect, it } from 'vitest';
 import type { FramedPicture } from '../src/index.ts';
 import { framePlanAt, clipLayers, lookKey, styledLookKey } from '../src/edit/index.ts';
@@ -64,7 +65,7 @@ describe('the layers of two clips of one picture framed otherwise', () => {
         framePlanAt(
           {
             timeline,
-            facts: FACTS,
+            facts: onePlay(FACTS),
             frameMs: 20,
             offline: new Map(),
             resolvedRects: new Map(),

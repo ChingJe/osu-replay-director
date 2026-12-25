@@ -13,6 +13,7 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
+import type { ProjectPlay } from '../library/project-play.ts';
 import type { Anchor, LayoutRect } from '../styles/reference-frame.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { ElementType } from '../styles/element-types.ts';
@@ -24,7 +25,6 @@ import type { BoardRows } from '../widgets/board-rows.ts';
 import type { CardBehind } from '../scenes/card-behind.ts';
 import type { TopPlays } from '../scenes/top-plays.ts';
 import type { StoryboardPart } from '../storyboard/parts.ts';
-import type { FailureStyle } from './play-facts.ts';
 
 /**
  * The form of every id of a time line: groups, tracks, clips, links, keyframes and volume points.
@@ -34,6 +34,19 @@ import type { FailureStyle } from './play-facts.ts';
 export const TRACK_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
 /** The longest id `TRACK_ID` takes. */
 export const TRACK_ID_LENGTH = 32;
+
+/** The numbers of the plays a time line can hold besides its first, which is never written. */
+export const OTHER_PLAYS = [2] as const;
+
+export type OtherPlay = (typeof OTHER_PLAYS)[number];
+
+/** A play of the same beatmap at the same clock rate, beside the time line's first. */
+export interface OtherPlayEntry {
+  play: OtherPlay;
+  replay: ProjectPlay;
+  /** As `EditTimeline.playExtent`, for the clips of this play. */
+  playExtent: { start: number; end: number };
+}
 
 export interface EditTimeline {
   /** Absent: horizontal, which is never written (every file before there were shapes has none). */
@@ -50,6 +63,8 @@ export interface EditTimeline {
    * change, `fitTimelineToPlay` moves the edges that were on its ends with them.
    */
   playExtent: { start: number; end: number };
+  /** The plays besides the first, by number; absent with one play, never empty. */
+  others?: OtherPlayEntry[];
   /**
    * The video tracks by position, bottom to top: index 0 is the bottom one (V1 in the interface).
    * The position is the draw order: a track higher up draws in front.
@@ -319,6 +334,8 @@ export interface PlayfieldLook {
 
 export interface PlayfieldClip extends ClipBase {
   kind: 'playfield';
+  /** The play it reads, one of `EditTimeline.others`; absent: the first. */
+  play?: OtherPlay;
   /**
    * The beatmap range of the replay it plays, `[inPoint, outPoint)`; it lasts
    * `(outPoint − inPoint) / clockRate`. `outPoint − inPoint ≥ MIN_SEGMENT_MS`.
@@ -398,17 +415,16 @@ export interface SceneClip extends ClipBase {
 }
 
 /**
- * The failure effect: the replay stops (or winds down) at the fail, the picture sinks or freezes
- * (`style`). Without a fail in the play facts it stops at the end of the replay. It draws the
- * whole replay's state at the fail, whatever clip is left of it.
+ * The failure effect: the replay winds down at the fail, the play sinks and fades. Without a fail
+ * in the play facts it stops at the end of the replay. It draws the whole replay's state at the
+ * fail, whatever clip is left of it.
  */
 export interface FailClip extends ClipBase {
   kind: 'fail';
-  style: FailureStyle;
-  /** The component theme the stamp and its line are drawn with (the clip's own). */
-  theme: ComponentTheme;
+  /** The play it reads, one of `EditTimeline.others`; absent: the first. */
+  play?: OtherPlay;
   /**
-   * How the play it holds still is drawn: the clip's own skin and gameplay look (it starts as a
+   * How its play is drawn: the clip's own skin and gameplay look (it starts as a
    * copy of the look of the playfield clip it follows), as a playfield clip has. Absent in a
    * project or layout preset an earlier version stored: it is then read as the look of the
    * playfield clip that starts first (`withClipSkins`), which is how it was drawn.
@@ -429,6 +445,8 @@ export type ElementClipType = Exclude<ElementType, 'playfield'>;
  */
 export interface ElementClip extends ClipBase {
   kind: 'element';
+  /** The play it reads, one of `EditTimeline.others`; absent: the first. */
+  play?: OtherPlay;
   /** What it draws. */
   type: ElementClipType;
   /**
@@ -588,6 +606,8 @@ export interface VolumePoint {
  */
 export type GameplayAudioClip = AudioClipBase & {
   kind: 'gameplayAudio';
+  /** The play it reads, one of `EditTimeline.others`; absent: the first. */
+  play?: OtherPlay;
   /**
    * The levels of this clip's game sound (the song, the hit sounds and the skin's sounds),
    * applied like the clip's own gain. 0 dB keeps the level. Every game sound clip keeps its own.
@@ -612,7 +632,7 @@ export type GameplayAudioClip = AudioClipBase & {
         outPoint: number;
       }
     | {
-        /** The failure effect's sound: the classic wind-down or the freeze's fade, and the skin's failsound. */
+        /** The failure effect's sound: the wind-down, and the skin's failsound. */
         part: 'fail';
         /** As the failure effect's: 500–3,000 ms. */
         duration: number;

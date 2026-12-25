@@ -6,6 +6,7 @@
  * playfield clip that starts first; reading gives each of them that, so that a version that draws
  * every clip with its own skin draws what these files drew.
  */
+import { onePlay } from '../src/edit/plays.ts';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -108,7 +109,13 @@ describe.each(PROJECTS)('the stored project %s', (_name, stored) => {
     const plan = (timeline: EditTimeline, t: number): string =>
       JSON.stringify(
         framePlanAt(
-          { timeline, facts: play, frameMs: FRAME, offline: new Map(), resolvedRects: new Map() },
+          {
+            timeline,
+            facts: onePlay(play),
+            frameMs: FRAME,
+            offline: new Map(),
+            resolvedRects: new Map(),
+          },
           t,
           t,
         ),

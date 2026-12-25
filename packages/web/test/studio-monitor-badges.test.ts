@@ -1,5 +1,5 @@
 /** The marks of the monitor's header: several plays at once. */
-import { framePlanAt } from '@ord/core/edit';
+import { framePlanAt, onePlay } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { monitorBadges } from '../src/studio/monitor/monitor-badges.ts';
 import { rectsOf } from './monitor-fixtures.ts';
@@ -9,7 +9,7 @@ function planOf(timeline: ReturnType<typeof newTimeline>, at: number) {
   return framePlanAt(
     {
       timeline,
-      facts: FACTS,
+      facts: onePlay(FACTS),
       frameMs: 1000 / 60,
       offline: new Map(),
       resolvedRects: rectsOf(timeline),

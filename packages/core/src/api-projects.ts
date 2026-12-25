@@ -20,6 +20,9 @@ import type { LibraryKind } from './api-library.ts';
 import type { PictureAnswer } from './api-osu.ts';
 import type { PickedFolder } from './api-operations.ts';
 import type { AssetType } from './asset-refs.ts';
+import type { ProjectPlay } from './library/project-play.ts';
+
+export type { ProjectPlay };
 
 /** What every project file's `format` says. */
 export const PROJECT_FORMAT = 'osu-replay-director/project';
@@ -29,14 +32,6 @@ export const MAX_PROJECT_BYTES = 32 * 1024 * 1024;
 
 /** Longest title and subtitle a project keeps, characters. */
 export const MAX_PROJECT_TEXT = 200;
-
-/**
- * The play a project was made for: a replay (by the hash of its file, the same whatever source
- * lists the replay) or the difficulty Auto plays (by its MD5).
- */
-export type ProjectPlay =
-  | { readonly kind: 'replay'; readonly hash: string }
-  | { readonly kind: 'auto'; readonly md5: string };
 
 /** What the project list shows of a project, kept with it by the page. */
 export interface ProjectMeta {

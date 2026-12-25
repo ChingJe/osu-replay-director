@@ -11,7 +11,6 @@ const FIELD_NAMES: Readonly<Record<string, string>> = Object.freeze({
   fadeInMs: 'fade in',
   fadeOutMs: 'fade out',
   loop: 'loop',
-  style: 'style',
   dim: 'dimming',
   blur: 'blur',
   follow: 'cursor following',

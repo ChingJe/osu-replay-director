@@ -1,6 +1,7 @@
 // The model of element clips that own their look: the edits that change it (setLook, addElement,
 // split), its keys and resolving, saving and laying the clips that are seen only at times, and
 // what a project changed of the layout preset it was made from.
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
@@ -234,7 +235,7 @@ describe('addElement', () => {
     const { timeline, select } = ok(
       base,
       { op: 'addElement', type: 'pp', at: 5000 },
-      { ...CTX, facts: FACTS },
+      { ...CTX, facts: onePlay(FACTS) },
     );
     const added = clip(timeline, select![0]!);
     const track = timeline.video.find((entry) => entry.clips.includes(added))!;
@@ -251,13 +252,13 @@ describe('addElement', () => {
     const base = ok(
       projectOf(BARE_TRACKS),
       { op: 'addElement', type: 'hitError', at: 5000 },
-      { ...CTX, facts: FACTS },
+      { ...CTX, facts: onePlay(FACTS) },
     );
     expect(base.timeline.video.some((track) => track.id === 'hit-error')).toBe(true);
     const again = ok(
       base.timeline,
       { op: 'addElement', type: 'hitError', at: 5000 },
-      { ...CTX, facts: FACTS },
+      { ...CTX, facts: onePlay(FACTS) },
     );
     expect(again.timeline.video.some((track) => track.id === 'hit-error-2')).toBe(true);
   });
@@ -266,7 +267,7 @@ describe('addElement', () => {
     const { timeline, select } = ok(
       projectOf(BARE_TRACKS),
       { op: 'addElement', type: 'text', at: 12_340 },
-      { ...CTX, facts: FACTS },
+      { ...CTX, facts: onePlay(FACTS) },
     );
     expect(clip(timeline, select![0]!).start).toBe(12_340);
     const noPlay = { ...scenario(), video: [] };
@@ -278,7 +279,7 @@ describe('addElement', () => {
     const { timeline, select } = ok(
       projectOf(BARE_TRACKS, { facts: f }),
       { op: 'addElement', type: 'skip', at: 5000 },
-      { ...CTX, facts: f },
+      { ...CTX, facts: onePlay(f) },
     );
     const added = clip(timeline, select![0]!);
     const playClip = play(timeline) as { start: number; inPoint: number };

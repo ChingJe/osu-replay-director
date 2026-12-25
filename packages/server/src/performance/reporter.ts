@@ -1,9 +1,5 @@
-/**
- * Paces what one phase of the background computation tells the page: its progress at most
- * every 250 ms (and once more at the end), and that its list changed at most every 5 seconds
- * while values were added (and once more at the end when values were added since), so the page
- * rebuilds its lists a bounded number of times.
- */
+// Paces what one phase of the background computation tells the page, so that the page rebuilds
+// its lists a bounded number of times.
 import type { LibraryKind, PerformanceProgress } from '@ord/core';
 
 const PROGRESS_INTERVAL_MS = 250;
@@ -35,7 +31,6 @@ export class PhaseReporter {
     this.progress(0);
   }
 
-  /** `done` items are finished; reported when the last report is old enough. */
   progress(done: number): void {
     const count = Math.min(done, this.#total);
     if (count <= this.#reported || count === this.#total) return;
@@ -46,7 +41,6 @@ export class PhaseReporter {
     this.#events.onProgress({ phase: this.#phase, done: count, total: this.#total });
   }
 
-  /** Values were added to the list; it is reported as changed when the last report is old enough. */
   added(): void {
     this.#added = true;
     const now = this.#events.now();

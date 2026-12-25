@@ -9,7 +9,7 @@ import type { clipPlaces } from './clips.ts';
 import type { AudioClip, AudioTrack, EditTimeline, GameplayAudioClip } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
 import { rampDown, rampUp } from './gain-curve.ts';
-import type { PlayFacts } from './play-facts.ts';
+import type { PlayNumber, PlaysFacts } from './plays.ts';
 
 export type PlayAudio = Extract<GameplayAudioClip, { part: 'play' }>;
 export type FailAudio = Extract<GameplayAudioClip, { part: 'fail' }>;
@@ -17,24 +17,22 @@ export type FailAudio = Extract<GameplayAudioClip, { part: 'fail' }>;
 /** What the entries of one schedule are made from. */
 export interface Context {
   timeline: Readonly<EditTimeline>;
-  facts: Readonly<PlayFacts>;
+  facts: PlaysFacts;
   options: Readonly<AudioScheduleOptions>;
   places: ReturnType<typeof clipPlaces>;
   /** Whether the preview's solo is on (some soloed track exists). */
   soloOn: boolean;
-  /** The mixed failure sounds of a known style: where the gameplay sound that ends there joins them. */
+  /** The mixed failure sounds of an effect: where the gameplay sound that ends there joins them. */
   failJoins: FailJoin[];
-  /** Where the mixed gameplay sounds end (video ms): a failure sound that starts there follows one. */
-  playEnds: number[];
   /** The mixed songs that start with no fade in, to carry on a gameplay sound: where, and from where in the beatmap. */
   songStarts: { at: number; from: number }[];
 }
 
 /** A failure sound that the gameplay sound before it flows into. */
 export interface FailJoin {
+  play: PlayNumber;
   start: number;
-  style: 'classic' | 'freeze';
-  /** The length of the classic effect's crossfade, ms (unused by a freeze). */
+  /** The length of the crossfade, ms. */
   edge: number;
 }
 

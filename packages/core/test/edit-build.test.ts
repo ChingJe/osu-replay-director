@@ -1,3 +1,4 @@
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
@@ -224,7 +225,6 @@ describe('buildEditTimeline', () => {
     expect(clips[2]).toMatchObject({ inPoint: 1000, outPoint: 31_000 });
     expect(clips[3]).toMatchObject({
       kind: 'fail',
-      style: 'classic',
       start: 40_000,
       duration: 1500,
     });
@@ -272,13 +272,12 @@ describe('buildEditTimeline', () => {
     );
   });
 
-  it('ends a failed play with the failure effect when the results are off, in the rules’ style and length', () => {
+  it('ends a failed play with the failure effect when the results are off, in the rules’ length', () => {
     const failed = facts({ end: 31_000, failTime: 31_000 });
     const noResults = build(DEFAULT_PRESET_TRACKS, {
       facts: failed,
       rules: rules((r) => {
         r.outro.results.enabled = false;
-        r.failure.style = 'freeze';
         r.failure.effectMs = 2000;
       }),
     });
@@ -288,7 +287,7 @@ describe('buildEditTimeline', () => {
       'playfield-1',
       'fail',
     ]);
-    expect(sequence(noResults)[3]).toMatchObject({ style: 'freeze', duration: 2000 });
+    expect(sequence(noResults)[3]).toMatchObject({ duration: 2000 });
     expectLinksTogether(noResults);
   });
 
@@ -568,7 +567,7 @@ describe('buildEditTimeline', () => {
                 },
                 { previewTime },
               );
-              const fitted = fitTimelineToPlay(value, other);
+              const fitted = fitTimelineToPlay(value, onePlay(other));
               expect(check(fitted), label).toBe(null);
               built++;
             }

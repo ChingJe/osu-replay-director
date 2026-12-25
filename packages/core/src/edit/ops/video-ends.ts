@@ -24,6 +24,7 @@ import type { AnyClip, AnyTrack, Draft } from './draft.ts';
 import { trimClip } from './geometry.ts';
 import type { Outcome } from './outcome.ts';
 import { takeOut } from './ripple.ts';
+import { playOf } from '../plays.ts';
 import { stepWithPlay } from '../replay.ts';
 
 export type VideoEnd = 'start' | 'end';
@@ -235,7 +236,10 @@ function endsAlready(timeline: Readonly<EditTimeline>, plan: EndPlan): boolean {
   const { card, at } = plan;
   if (card !== null && !near(at, card.card.start)) return false;
   const replay = card?.card.replay;
-  if (replay !== undefined && !near(replay.inPoint, stepWithPlay(timeline, card!.card))) {
+  if (
+    replay !== undefined &&
+    !near(replay.inPoint, stepWithPlay(timeline, card!.card.start, playOf(card!.card)))
+  ) {
     return false;
   }
   return tracksOf(timeline).every((track) => {
@@ -290,7 +294,9 @@ function dropStrays(draft: Draft, { card, with: along }: Carried): void {
 function settleResult(draft: Draft, was: Carried['card']): void {
   const { clip } = placeOf(draft, was.id);
   if (clip.kind !== 'scene') return;
-  if (clip.replay !== undefined) clip.replay.inPoint = stepWithPlay(draft.tl, clip);
+  if (clip.replay !== undefined) {
+    clip.replay.inPoint = stepWithPlay(draft.tl, clip.start, playOf(clip));
+  }
   const { facts } = draft.ctx;
   if (
     !startsBeforePlayIsOver(draft.before, was, facts) &&

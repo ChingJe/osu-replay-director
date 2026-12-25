@@ -6,16 +6,12 @@
  */
 
 import type { VideoClip } from '../edit-timeline.ts';
-import type { FailureStyle } from '../play-facts.ts';
 import type { LayoutRect } from '../../styles/reference-frame.ts';
-import {
-  needsPlayback,
-  replayClipOrigin,
-  replayInPoint,
-  replaySession,
-  replayTime,
-} from '../replay.ts';
-import type { EditTimeline, PlayfieldLook } from '../edit-timeline.ts';
+import { finalFromOf, needsPlayback, replayInPoint, replaySession, replayTime } from '../replay.ts';
+import type { ReplayRange } from '../replay.ts';
+import { extentOf, playField, playOf } from '../plays.ts';
+import type { PlayNumber, PlaysFacts } from '../plays.ts';
+import type { EditTimeline, OtherPlay, PlayfieldLook } from '../edit-timeline.ts';
 import { clipsOf } from './select.ts';
 import type { FrameSelection } from './select.ts';
 import { fraction } from './window-math.ts';
@@ -32,7 +28,6 @@ export interface PlayStage {
 export interface FailStage {
   kind: 'fail';
   clipId: string;
-  style: FailureStyle;
   progress: number;
   rect: LayoutRect | null;
 }
@@ -40,15 +35,24 @@ export interface FailStage {
 /** What a frame reads of the replay at one subframe's time. */
 export interface FrameAdvance {
   /** The playbacks the frame reads with the beatmap time each is read at, in drawing order. */
-  reads: { session: string; time: number }[];
+  reads: { session: string; play?: OtherPlay; time: number }[];
   /** The plays and failure effects, back to front. */
   stages: (PlayStage | FailStage)[];
 }
 
+/** A session and where in its replay it is read from. */
+interface SessionRead {
+  readonly session: string;
+  readonly play: PlayNumber;
+  readonly inPoint: number;
+  readonly start: number;
+  readonly range: Readonly<ReplayRange>;
+}
+
 /** What a frame's picks say of the replay, the same for each of its subframes. */
 export interface AdvanceTemplate {
-  /** The sessions read, in drawing order, and where in the replay each is read from. */
-  readonly sessions: readonly { session: string; inPoint: number; start: number }[];
+  /** The sessions read, in drawing order. */
+  readonly sessions: readonly SessionRead[];
   /**
    * The plays and failure effects, back to front; a failure effect's `progress` is that of a
    * clip's start.
@@ -63,16 +67,22 @@ export interface AdvanceTemplate {
    */
   readonly keys: ReadonlySet<string>;
   readonly clockRate: number;
-  readonly extent: Readonly<{ start: number; end: number }>;
 }
 
 /** The session a clip that reads the replay reads, and where in the replay it reads from. */
-function readOf(clip: VideoClip, clockRate: number, finalFrom: number) {
-  if (!needsPlayback(clip, finalFrom)) return null;
+function readOf(
+  timeline: Readonly<EditTimeline>,
+  clip: VideoClip,
+  facts: PlaysFacts,
+): SessionRead | null {
+  const { clockRate } = timeline;
+  if (!needsPlayback(clip, finalFromOf(facts, timeline, playOf(clip)))) return null;
   return {
-    session: replaySession(replayClipOrigin(clip, clockRate)),
+    session: replaySession(clip, clockRate),
+    play: playOf(clip),
     inPoint: replayInPoint(clip),
     start: clip.start,
+    range: extentOf(timeline, playOf(clip)),
   };
 }
 
@@ -84,27 +94,27 @@ function readOf(clip: VideoClip, clockRate: number, finalFrom: number) {
 export function advanceTemplate(
   timeline: Readonly<EditTimeline>,
   picks: FrameSelection,
-  finalFrom: number,
+  facts: PlaysFacts,
 ): AdvanceTemplate {
   const clockRate = timeline.clockRate;
-  const source = new Map<string, { inPoint: number; start: number }>();
+  const source = new Map<string, SessionRead>();
   for (const pass of [1, 2] as const) {
     for (const pick of picks) {
       if (pick === null || pick.pass !== pass) continue;
       for (const clip of clipsOf(pick)) {
-        const read = readOf(clip, clockRate, finalFrom);
+        const read = readOf(timeline, clip, facts);
         if (read !== null && !source.has(read.session)) source.set(read.session, read);
       }
     }
   }
-  const sessions: { session: string; inPoint: number; start: number }[] = [];
+  const sessions: SessionRead[] = [];
   const listed = new Set<string>();
   const stages: AdvanceTemplate['stages'][number][] = [];
   const keys = new Set<string>();
   for (const pick of picks) {
     if (pick === undefined || pick === null) continue;
     for (const clip of clipsOf(pick)) {
-      const read = readOf(clip, clockRate, finalFrom);
+      const read = readOf(timeline, clip, facts);
       if (read !== null) {
         keys.add(`session:${read.session}`);
         if (clip.kind === 'playfield') {
@@ -117,14 +127,13 @@ export function advanceTemplate(
         }
         if (!listed.has(read.session)) {
           listed.add(read.session);
-          sessions.push({ session: read.session, ...source.get(read.session)! });
+          sessions.push(source.get(read.session)!);
         }
       } else if (clip.kind === 'fail') {
         keys.add(`session:fail:${clip.id}`);
         stages.push({
           kind: 'fail',
           clipId: clip.id,
-          style: clip.style,
           start: clip.start,
           duration: clip.duration,
           rect: clip.transform.rect,
@@ -132,16 +141,17 @@ export function advanceTemplate(
       }
     }
   }
-  return { sessions, stages, keys, clockRate, extent: timeline.playExtent };
+  return { sessions, stages, keys, clockRate };
 }
 
 /** What going through the frame of `template` needs at `time` (a subframe's). */
 export function advanceAt(template: AdvanceTemplate, time: number): FrameAdvance {
-  const { clockRate, extent } = template;
+  const { clockRate } = template;
   return {
-    reads: template.sessions.map(({ session, inPoint, start }) => ({
+    reads: template.sessions.map(({ session, play, inPoint, start, range }) => ({
       session,
-      time: replayTime(inPoint, start, time, clockRate, extent),
+      ...playField(play),
+      time: replayTime(inPoint, start, time, clockRate, range),
     })),
     stages: template.stages.map((stage) =>
       stage.kind === 'play'
@@ -149,7 +159,6 @@ export function advanceAt(template: AdvanceTemplate, time: number): FrameAdvance
         : {
             kind: 'fail',
             clipId: stage.clipId,
-            style: stage.style,
             progress: fraction(time - stage.start, stage.duration),
             rect: stage.rect,
           },

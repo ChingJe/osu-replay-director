@@ -49,7 +49,7 @@ export function automaticOutlineColour(surface: string, inks: readonly string[])
  * The outline of letters of `group`, of the colours `letters`, `size` px high and drawn `scale`
  * times that, with the width in the letters' own px; null when `theme` sets no width or 0.
  */
-export function themeOutline(
+function themeOutline(
   theme: ReadonlyMap<string, Value>,
   group: OutlineGroup,
   letters: readonly Colour[],

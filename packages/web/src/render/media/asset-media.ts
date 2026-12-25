@@ -183,7 +183,7 @@ export class Picture implements FrameOwner {
 
   /**
    * What to draw `time` ms after the element began: the frame of that time once decoded; until
-   * then the frame shown last (its decoding is started, unless a frame could not be decoded).
+   * then the one `standIn` picks (its decoding is started, unless a frame could not be decoded).
    * Null while nothing can be drawn.
    */
   textureAt(time: number): Texture | null {
@@ -191,18 +191,30 @@ export class Picture implements FrameOwner {
     if (this.animation === null) return null;
     const index = this.frameAt(time);
     const frame = this.frames.get(index);
-    if (frame !== undefined) {
-      this.cache.touch(this, index);
-      this.shown = index;
-      return frame;
-    }
+    if (frame !== undefined) return this.show(index, frame);
     if (this.status === 'ready') {
       void this.decode(index).then(
         () => this.changed(),
         () => this.changed(),
       );
     }
-    return this.shown === null ? null : (this.frames.get(this.shown) ?? null);
+    return this.standIn(index);
+  }
+
+  private show(index: number, frame: Texture): Texture {
+    this.cache.touch(this, index);
+    this.shown = index;
+    return frame;
+  }
+
+  private standIn(index: number): Texture | null {
+    if (this.shown === null) return null;
+    // The nearest earlier frame before the one shown last, which another clip may have asked for.
+    for (let earlier = index - 1; earlier >= 0; earlier--) {
+      const frame = this.frames.get(earlier);
+      if (frame !== undefined) return this.show(earlier, frame);
+    }
+    return this.frames.get(this.shown) ?? null;
   }
 
   /**

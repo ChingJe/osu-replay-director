@@ -7,6 +7,7 @@ import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import { onePlay } from '../src/edit/plays.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { lookKey } from '../src/edit/clip-look.ts';
 import {
@@ -27,7 +28,7 @@ export const CTX: EditContext = {
   keepsAspect: () => false,
   fallbackTheme: CLASSIC_THEME,
   fallbackSkin: DEFAULT_PLAYFIELD_SEED,
-  facts: FACTS,
+  facts: onePlay(FACTS),
   frameMs: 20,
   mediaLengths: new Map(),
   resolvedRects: new Map([

@@ -4,14 +4,8 @@
  * is stopped before it starts is never heard, as in a real one.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  CLASSIC_THEME,
-  autoKeyFrames,
-  createGame,
-  framesFromInputs,
-  generateAutoInputs,
-} from '@ord/core';
-import { clipEnd, clipLayers, framePlanAt, slowedTime } from '@ord/core/edit';
+import { autoKeyFrames, createGame, framesFromInputs, generateAutoInputs } from '@ord/core';
+import { clipEnd, clipLayers, framePlanAt, slowedTime, onePlay } from '@ord/core/edit';
 import type {
   AudioClip,
   ClipLayer,
@@ -27,7 +21,6 @@ import { PlayerSounds } from '../src/play/player-sounds.ts';
 import { MusicPlayer } from '../src/audio/music-player.ts';
 import { PlaybackSession } from '../src/playback/session.ts';
 import type { ElementsShown } from '../src/render/types.ts';
-import { Container } from 'pixi.js';
 import { UnpaintedRenderers } from './unpainted-renderer.ts';
 import { FakeContext, buffer } from './fake-audio.ts';
 import type { FakeSource } from './fake-audio.ts';
@@ -44,9 +37,6 @@ import { currentStyles } from '../src/render/pack/installed-packs.ts';
 const effects = vi.hoisted(
   () =>
     [] as {
-      style: string;
-      theme: unknown;
-      data: unknown;
       progress: number;
       opacity: number;
       place: { x: number; y: number; scale: number };
@@ -58,11 +48,11 @@ vi.mock('../src/scenes/failure-effect.ts', async (original) => {
   const real = await original<typeof import('../src/scenes/failure-effect.ts')>();
   return {
     ...real,
-    createFailureEffect: (...[style, options]: Parameters<typeof real.createFailureEffect>) => {
-      const effect = real.createFailureEffect(style, options);
+    createFailureEffect: () => {
+      const effect = real.createFailureEffect();
       const { display } = effect;
       const place = { x: 0, y: 0, scale: 1 };
-      const seen = { style, ...options, progress: -1, opacity: 1, place, destroyed: false };
+      const seen = { progress: -1, opacity: 1, place, destroyed: false };
       effects.push(seen);
       const update = effect.update.bind(effect);
       const destroy = effect.destroy.bind(effect);
@@ -88,13 +78,6 @@ vi.mock('../src/scenes/failure-effect.ts', async (original) => {
     },
   };
 });
-// The letters of the stamp need a canvas that measures text.
-vi.mock('../src/scenes/failure-stamp.ts', () => ({
-  stampPalette: () => null,
-  stampNote: () => null,
-  drawStamp: () => new Container(),
-}));
-
 vi.mock('../src/window-full-screen.ts', () => ({ windowFullScreen: () => ({}) }));
 vi.mock('../src/export/play-games.ts', () => ({
   PlayGames: class {
@@ -111,7 +94,6 @@ interface Picture {
   background: { dim: number; blur: number };
 }
 
-const SETTINGS_THEME = { ...CLASSIC_THEME };
 const FAIL = 3000;
 const FAILED: PlayFacts = { ...FACTS, play: { ...FACTS.play, failTime: FAIL } };
 const DOUBLE_TIME: PlayFacts = { ...FACTS, play: { ...FAILED.play, clockRate: 1.5 } };
@@ -147,14 +129,9 @@ function failureOf(line: EditTimeline): { clip: FailClip; sound: FailSound } {
 }
 
 /** The project of the failed play, its failure `durationMs` long. */
-function failedProject(
-  style: FailClip['style'],
-  durationMs = 1500,
-  facts: PlayFacts = FAILED,
-): EditTimeline {
+function failedProject(durationMs = 1500, facts: PlayFacts = FAILED): EditTimeline {
   const line = newTimeline(undefined, facts);
   const { clip, sound } = failureOf(line);
-  clip.style = style;
   clip.duration = durationMs;
   sound.duration = durationMs;
   return line;
@@ -212,13 +189,7 @@ function rig({
     time: FAIL,
     clockRate: facts.play.clockRate,
     timeline: () => project,
-    withoutProject: () => ({ style: 'freeze', duration: 600, theme: SETTINGS_THEME }),
-    sources: () => ({
-      markedFailTime: FAIL,
-      firstObjectTime: 1000,
-      lastObjectEnd: 6000,
-      clockRate: facts.play.clockRate,
-    }),
+    withoutProject: () => ({ duration: 600 }),
     boxes: () => new Map([['playfield', PLAYFIELD]]),
     failing: (moment) => video.timing.failing(moment),
   });
@@ -379,9 +350,9 @@ function rig({
 const near = <T extends { ms: number }>(steps: readonly T[], ms: number): T =>
   steps.reduce((best, each) => (Math.abs(each.ms - ms) < Math.abs(best.ms - ms) ? each : best));
 
-describe('a failed replay with a Classic failure effect in the project', () => {
+describe('a failed replay with a failure effect in the project', () => {
   it('winds the song down on one source, with no gap, over the length of the clip', () => {
-    const { playOut, context } = rig({ project: failedProject('classic') });
+    const { playOut, context } = rig({ project: failedProject() });
     const { lengthMs, silentMs, steps } = playOut();
     expect(silentMs).toBe(0);
     expect(context.sources).toHaveLength(1);
@@ -393,22 +364,20 @@ describe('a failed replay with a Classic failure effect in the project', () => {
   });
 
   it('draws the play on the video’s curve and stops where the video does', () => {
-    const { playOut, controller } = rig({ project: failedProject('classic') });
+    const { playOut, controller } = rig({ project: failedProject() });
     const { steps, stoppedAt } = playOut();
     // Each frame's speed holds until the next, so the picture may be up to a frame ahead.
     expect(Math.abs(near(steps, 750).drawn - slowedTime(FAIL, 0.5, 1500, 1))).toBeLessThan(FRAME);
     expect(stoppedAt).toBeCloseTo(slowedTime(FAIL, 1, 1500, 1), 6);
-    expect(effects).toEqual([
-      expect.objectContaining({ style: 'classic', progress: 1, destroyed: false }),
-    ]);
+    expect(effects).toEqual([expect.objectContaining({ progress: 1, destroyed: false })]);
     controller.seekTo(1000);
     expect(effects[0]!.destroyed).toBe(true);
   });
 
   it('is as long as the clip says, slower in a slower preview, and has no gap at another preview speed', () => {
-    const long = rig({ project: failedProject('classic', 3000) }).playOut();
+    const long = rig({ project: failedProject(3000) }).playOut();
     expect(Math.abs(long.lengthMs - 3000)).toBeLessThan(LENGTH_SLACK);
-    const slow = rig({ project: failedProject('classic'), speed: 0.5 }).playOut();
+    const slow = rig({ project: failedProject(), speed: 0.5 }).playOut();
     expect(Math.abs(slow.lengthMs - 3000)).toBeLessThan(LENGTH_SLACK);
     expect(slow.silentMs).toBe(0);
   });
@@ -422,7 +391,7 @@ describe('a failed replay with a Classic failure effect in the project', () => {
         { name: 'after a jump onto the fail', reach: 'jump' as const },
       ])('the song never falls silent $name', ({ reach, ...options }) => {
         const facts = options.doubleTime ? DOUBLE_TIME : FAILED;
-        const project = failedProject('classic', durationMs, facts);
+        const project = failedProject(durationMs, facts);
         const { silentMs, lengthMs } = rig({ project, hz, ...options }).playOut(reach);
         expect(silentMs).toBe(0);
         const wanted = durationMs / (options.speed ?? 1);
@@ -432,7 +401,7 @@ describe('a failed replay with a Classic failure effect in the project', () => {
   });
 
   it('shows the effect and is silent when the project has no failure sound', () => {
-    const project = failedProject('classic');
+    const project = failedProject();
     failureOf(project).sound.disabled = true;
     const { steps, lengthMs } = rig({ project }).playOut();
     expect(Math.abs(lengthMs - 1500)).toBeLessThan(LENGTH_SLACK);
@@ -441,7 +410,7 @@ describe('a failed replay with a Classic failure effect in the project', () => {
 
   it('does not run ahead of the fail with an audio offset', () => {
     const { steps, stoppedAt } = rig({
-      project: failedProject('classic'),
+      project: failedProject(),
       audioOffsetMs: 100,
     }).playOut();
     expect(steps[0]!.drawn).toBeLessThan(FAIL + FRAME);
@@ -449,34 +418,9 @@ describe('a failed replay with a Classic failure effect in the project', () => {
   });
 });
 
-describe('a failed replay with a Freeze failure effect in the project', () => {
-  it('holds the picture at the fail while the song plays on and fades out in half a second', () => {
-    const { playOut, context, picture } = rig({ project: failedProject('freeze') });
-    const { lengthMs, silentMs, steps, stoppedAt } = playOut();
-    expect(silentMs).toBe(0);
-    expect(context.sources).toHaveLength(1);
-    expect(Math.abs(lengthMs - 1500)).toBeLessThan(LENGTH_SLACK);
-    expect(new Set(steps.map((step) => step.drawn))).toEqual(new Set([FAIL]));
-    expect(stoppedAt).toBe(FAIL);
-    expect(new Set(steps.map((step) => step.rate))).toEqual(new Set([1]));
-    for (const ms of [100, 250, 400]) {
-      expect(Math.abs(near(steps, ms).gain - (1 - ms / 500))).toBeLessThan(0.06);
-    }
-    expect(near(steps, 550).gain).toBe(0);
-    expect(picture().elements).toEqual({});
-  });
-});
-
 describe('which failure effect a failed replay ends with', () => {
-  it('is drawn in the clip’s style and theme', () => {
-    const project = failedProject('freeze');
-    rig({ project }).playOut();
-    const { clip } = failureOf(project);
-    expect(effects).toEqual([expect.objectContaining({ style: 'freeze', theme: clip.theme })]);
-  });
-
   it('is none without a clip: the play stops at the fail, its HUD shown', () => {
-    const project = failedProject('classic');
+    const project = failedProject();
     failureOf(project).clip.disabled = true;
     const { playOut, hudShown, session, tick } = rig({ project });
     const { lengthMs, stoppedAt } = playOut();
@@ -489,7 +433,7 @@ describe('which failure effect a failed replay ends with', () => {
   });
 
   it('has the place, size and opacity of the clip, as they change over it', () => {
-    const project = failedProject('freeze');
+    const project = failedProject();
     const { clip } = failureOf(project);
     const rect = { x: 100, y: 200, width: 800, height: 600 };
     clip.transform = {
@@ -519,13 +463,8 @@ describe('which failure effect a failed replay ends with', () => {
     expect(picture().playfield).toBeNull();
   });
 
-  it('says where the play failed and how much of the map it got through', () => {
-    rig({ project: failedProject('freeze') }).playOut();
-    expect(effects[0]!.data).toEqual({ play: { failed: { atMs: 2000, fraction: 0.4 } } });
-  });
-
   it('leaves the last frame of the play without a clip, also after a click past the fail', () => {
-    const project = failedProject('classic');
+    const project = failedProject();
     failureOf(project).clip.disabled = true;
     const moved = { x: 100, y: 100, width: 960, height: 720 };
     for (const clip of project.video.flatMap((track) => track.clips)) {
@@ -548,7 +487,7 @@ describe('which failure effect a failed replay ends with', () => {
 
   it('is the settings’ for a playback without a project', () => {
     const { lengthMs } = rig({ project: null }).playOut();
-    expect(effects).toEqual([expect.objectContaining({ style: 'freeze', theme: SETTINGS_THEME })]);
+    expect(effects).toHaveLength(1);
     expect(Math.abs(lengthMs - 600)).toBeLessThan(LENGTH_SLACK);
   });
 });
@@ -557,7 +496,7 @@ describe('Play after a pause in the middle of the failure effect', () => {
   it('starts over with the song at its place, at its own speed', () => {
     // From before the song's start, the wait for it shows a song scheduled at the slowed speed.
     const { playOut, controller, tick, session, context } = rig({
-      project: failedProject('classic'),
+      project: failedProject(),
       start: -1000,
       pauseAfterMs: 750,
     });
@@ -594,7 +533,7 @@ function exported(line: EditTimeline, at: number, clip: string): Picture & { opa
   const { layers } = framePlanAt(
     {
       timeline,
-      facts: FAILED,
+      facts: onePlay(FAILED),
       frameMs: FRAME,
       offline: new Map(),
       styles: currentStyles(),
@@ -651,9 +590,9 @@ function intoResults(line: EditTimeline): void {
   dissolve(line, clip.id, card.id, 'end');
 }
 
-const UNTOUCHED = { alpha: 1, sunk: false, filters: 0 };
+const UNTOUCHED = { alpha: 1, sunk: false };
 
-describe.each(['classic', 'freeze'] as const)('every moment of a failed replay, %s', (style) => {
+describe('every moment of a failed replay', () => {
   const VARIANTS: Record<string, (line: EditTimeline) => void> = {
     'as a new project has it': () => {},
     'with no failure clip': (line) => {
@@ -706,7 +645,7 @@ describe.each(['classic', 'freeze'] as const)('every moment of a failed replay, 
   };
 
   it.each(Object.keys(VARIANTS))('is drawn as the export draws it: %s', (name) => {
-    const project = failedProject(style);
+    const project = failedProject();
     const { picture, controller, tick, session, redraw, games } = rig({ project });
     VARIANTS[name]!(project);
     redraw();
@@ -752,7 +691,7 @@ describe.each(['classic', 'freeze'] as const)('every moment of a failed replay, 
   });
 
   it('is changed in the failure’s own skin, and put back, also when that skin loads in the middle', () => {
-    const project = failedProject(style);
+    const project = failedProject();
     failureInArcade(project);
     const { controller, tick, session, games, picture } = rig({ project });
     games.loading.add('builtin:arcade');
@@ -781,7 +720,7 @@ describe.each(['classic', 'freeze'] as const)('every moment of a failed replay, 
 });
 
 it('keeps the failure effect to its end where its clip dissolves into the results', () => {
-  const project = failedProject('freeze');
+  const project = failedProject();
   expect(project.video.flatMap((track) => track.transitions).map((each) => each.at)).toContainEqual(
     { edge: 'end', clip: 'fail' },
   );

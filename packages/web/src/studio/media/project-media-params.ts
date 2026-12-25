@@ -20,7 +20,7 @@ export function projectMediaParams(
   return projectMediaParamsOf(
     state.committed,
     rulesBaseOf(state.committed, layoutPresets, prefs),
-    state.editContext().facts.play.failTime !== null,
+    state.editContext().facts.first.play.failTime !== null,
     prefs,
   );
 }

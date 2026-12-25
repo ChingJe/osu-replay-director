@@ -589,10 +589,10 @@ describe('a replay that failed', () => {
   function withFail(hasEffect = true) {
     const rig = setUp();
     const log: string[] = [];
-    const look = { stage: {}, play: {} } as never;
+    const look = {} as never;
     let overlay: unknown = null;
     Object.assign(rig.renderer, {
-      stageLook: look,
+      playPicture: look,
       frameSize: { width: 1280, height: 720 },
       setOverlay(display: unknown) {
         overlay = display;

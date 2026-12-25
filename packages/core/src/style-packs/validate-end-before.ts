@@ -1,10 +1,5 @@
-/**
- * `endBefore` of a text: the text has at most the room from its own left edge to the left edge of
- * another node as drawn, less a gap. A property of format version 3. The property itself is
- * checked per text (`checkEndBefore`); which node it names is checked over the whole frame
- * (`checkEndBeforeLinks`), because it must be a node that stands under a group the text is in, and
- * the texts must not wait for each other in a circle.
- */
+// `checkEndBefore` checks the property on one text; `checkEndBeforeLinks` checks, over the whole
+// frame, which node it names.
 
 import { isPlainObject } from '../field-checks.ts';
 import type { ExprScope } from './check-scope.ts';

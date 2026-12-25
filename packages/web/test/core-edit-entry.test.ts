@@ -10,6 +10,7 @@ import {
   editTimelineProblem,
   framePlanAt,
   timelineEnd,
+  onePlay,
 } from '@ord/core/edit';
 import type { EditContext, EditTimeline, PlayFacts, TimelineEdit, Vec2 } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
@@ -58,7 +59,7 @@ describe('@ord/core/edit', () => {
       keepsAspect: () => false,
       fallbackTheme: CLASSIC_THEME,
       fallbackSkin: DEFAULT_PLAYFIELD_SEED,
-      facts,
+      facts: onePlay(facts),
       frameMs: 20,
       mediaLengths: new Map(),
       resolvedRects: new Map(),
@@ -91,7 +92,7 @@ describe('@ord/core/edit', () => {
     const plan = framePlanAt(
       {
         timeline,
-        facts,
+        facts: onePlay(facts),
         frameMs: 1000 / 60,
         offline: new Map(),
         resolvedRects: new Map(),

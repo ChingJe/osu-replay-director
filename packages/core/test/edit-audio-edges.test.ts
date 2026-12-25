@@ -68,12 +68,8 @@ describe('a sound crossed over with another stretch of the play', () => {
 });
 
 describe('a sound that flows into the failure effect', () => {
-  it('goes straight on for a freeze', () => {
-    expect(failTailEdge(5000, 'freeze', 40)).toEqual({ at: 5000, curves: [] });
-  });
-
-  it('plays on 40 ms into a classic failure, falling linearly', () => {
-    const edge = failTailEdge(5000, 'classic', 40);
+  it('plays on 40 ms into the failure effect, falling linearly', () => {
+    const edge = failTailEdge(5000, 40);
     expect(edge.at).toBe(5040);
     expect(gain(edge, 5000)).toBe(1);
     expect(gain(edge, 5020)).toBeCloseTo(0.5, 9);

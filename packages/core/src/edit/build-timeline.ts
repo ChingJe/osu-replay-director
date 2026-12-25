@@ -34,6 +34,7 @@ import { DEFAULT_PLAYFIELD_SEED } from './playfield-look.ts';
 import type { PlayfieldSeed } from './playfield-look.ts';
 import { cardSongFades, setRuleTransitions } from './rule-transitions.ts';
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
+import { onePlay, playsDuration } from './plays.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { CardRule, TimelineRules } from './rules.ts';
 import { layLayoutPresetTracks } from './preset-tracks-place.ts';
@@ -111,7 +112,6 @@ function sequenceClips(
   seed: Readonly<PlayfieldSeed>,
 ) {
   const { play } = facts;
-  const rate = play.clockRate;
   const clips: VideoClip[] = [];
   let at = 0;
   const card = (id: string, scene: SceneKind, rule: Readonly<CardRule>): void => {
@@ -126,12 +126,11 @@ function sequenceClips(
   const inPoint = play.start;
   const outPoint = playEnd(play);
   clips.push({ id: 'playfield-1', ...playfieldClip(at, inPoint, outPoint, seed.look) });
-  at += (outPoint - inPoint) / rate;
+  at += playsDuration(onePlay(facts));
   const failed = play.failTime !== null;
   if (failed) {
-    const { style, effectMs } = rules.failure;
-    // The stamp is drawn with the theme of the results card that follows it.
-    clips.push({ id: 'fail', ...failClip(at, style, effectMs, cards.results.theme, seed.look) });
+    const { effectMs } = rules.failure;
+    clips.push({ id: 'fail', ...failClip(at, effectMs, seed.look) });
     at += effectMs;
   }
   card('results', 'results', rules.outro.results);

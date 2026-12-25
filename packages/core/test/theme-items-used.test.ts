@@ -1,6 +1,6 @@
 // Which items of its theme a clip is drawn from: what the style pack reads (names of the theme, the
-// renderer's defaults, the roles its options hold, the branches the option values select), and a
-// fixed list for the failure effect. A row of the inspector is greyed for an item that is not in it.
+// renderer's defaults, the roles its options hold, the branches the option values select). A row of
+// the inspector is greyed for an item that is not in it.
 import { describe, expect, it } from 'vitest';
 import { themeItemsUsedBy, themeItemsUsedByAny } from '../src/edit/index.ts';
 import type { SceneClip } from '../src/edit/edit-timeline.ts';
@@ -14,7 +14,7 @@ import type { StyleDefinition } from '../src/styles/registry.ts';
 import { THEME_ITEMS } from '../src/index.ts';
 import { withBuiltinTheme } from '../src/index.ts';
 import { themeValues } from '../src/style-packs/run/theme-values.ts';
-import { element, fail, scene } from './edit-fixtures.ts';
+import { element, scene } from './edit-fixtures.ts';
 import { ok } from './edit-ops-fixtures.ts';
 import { timeline, videoTrack } from './edit-fixtures.ts';
 import { packWith } from './style-pack-run-fixtures.ts';
@@ -454,44 +454,16 @@ describe('a pack of a third party', () => {
 });
 
 describe('the items of a clip’s theme that its style draws', () => {
-  it('are the stamp’s for a Freeze failure effect, and none for the Classic one', () => {
-    const freeze = fail('f', 0);
-    expect([...themeItemsUsedBy(freeze, BUILTIN_STYLES)].sort()).toEqual(
-      [
-        'fonts.body',
-        'fonts.display',
-        'judgement.miss',
-        'text',
-        'textOutline',
-        'textOutlineColour',
-        'textOutline.text',
-        'textOutlineColour.text',
-        'textOutline.others',
-        'textOutlineColour.others',
-        'textShadow',
-        'shadowDistance',
-        'shadowBlur',
-        'shadowAngle',
-        'shadowColour',
-      ].sort(),
-    );
-    expect(themeItemsUsedBy({ ...freeze, style: 'classic' }, BUILTIN_STYLES).size).toBe(0);
-    // The accent is not among them: the stamp is not drawn in it.
-    expect(themeItemsUsedBy(freeze, BUILTIN_STYLES).has('accent')).toBe(false);
-  });
-
   it('are the union over the clips selected, so that a row is greyed only when no clip uses it', () => {
     const block = scene('b', 0, 3000, { scene: 'results', styleId: 'builtin:results.block' });
     const arc = scene('a', 0, 3000, { scene: 'results', styleId: 'builtin:results.arc' });
-    const freeze = fail('f', 0);
     expect(themeItemsUsedBy(block, BUILTIN_STYLES).has('card.radius')).toBe(false);
     expect(themeItemsUsedByAny([block], BUILTIN_STYLES).has('card.radius')).toBe(false);
     expect(themeItemsUsedByAny([block, arc], BUILTIN_STYLES).has('card.radius')).toBe(true);
-    expect(themeItemsUsedByAny([block, freeze], BUILTIN_STYLES).has('textShadow')).toBe(true);
     expect(themeItemsUsedByAny([], BUILTIN_STYLES).size).toBe(0);
     // Every item is in the catalogue of items.
     const all = new Set(THEME_ITEMS.map((entry) => entry.id));
-    for (const item of themeItemsUsedByAny([block, arc, freeze], BUILTIN_STYLES)) {
+    for (const item of themeItemsUsedByAny([block, arc], BUILTIN_STYLES)) {
       expect(all.has(item)).toBe(true);
     }
   });

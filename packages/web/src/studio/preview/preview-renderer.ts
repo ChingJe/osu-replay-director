@@ -43,7 +43,7 @@ import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
 import { withOwnCovers } from '../../scenes/own-covers.ts';
-import { cardLooks, failLooks } from './card-looks.ts';
+import { cardLooks } from './card-looks.ts';
 import type { Making } from './make-once.ts';
 import { windowAssetMedia } from '../../render/media/asset-media.ts';
 import { mediaMemory } from '../../render/media/media-memory.ts';
@@ -79,7 +79,7 @@ interface CardShown {
   readonly own: OwnValues | undefined;
 }
 
-/** What the cards and the failure effect are drawn from, once it is made. */
+/** What the cards are drawn from, once it is made. */
 export interface PreviewScenes {
   readonly data: SceneData;
   /** The scene data of a card that ranks the play among the board `query` names (each card's own Data). */
@@ -147,12 +147,12 @@ export class PreviewRenderer {
   /** Draws under way, and whether views were made that the plan has not taken yet. */
   private drawing = 0;
   private viewsReady = false;
-  /** Whether the frame drawn last shows a card or the failure effect. */
+  /** Whether the frame drawn last shows a card. */
   private showsScene = false;
   private shownCards: readonly string[] = [];
   /** Called when a scene's view has been made, so that the frame is drawn again with it. */
   onViews: () => void = () => {};
-  /** Called when a frame to draw shows a card or a failure effect and the scene data is not there yet. */
+  /** Called when a frame to draw shows a card and the scene data is not there yet. */
   onNeedScenes: () => void = () => {};
   /** Called when the renderer of a skin was made or let go of, so that the frame is drawn again with it. */
   onSkins: () => void = () => {};
@@ -190,7 +190,7 @@ export class PreviewRenderer {
     return this.plan?.textLines(id) ?? null;
   }
 
-  /** Whether the frame drawn last shows a card or a failure effect whose data or views are still on their way. */
+  /** Whether the frame drawn last shows a card whose data or views are still on their way. */
   get waiting(): boolean {
     return this.waitingForScenes;
   }
@@ -236,22 +236,11 @@ export class PreviewRenderer {
    * the clips need that are not made yet are made now, and `onViews` tells when they are.
    */
   sync(project: PreviewProject, scenes: PreviewScenes | null): void {
-    const before = this.pending?.scenes ?? this.currentScenes;
     this.pending = { project, scenes };
     if (scenes !== null) this.makeViews(project, scenes);
-    // Data made again that says something else (a board answered late) changes the failure effect
-    // too, which has no view to wait for: a frame that shows one is drawn again with it.
-    if (
-      this.showsScene &&
-      before !== null &&
-      scenes !== null &&
-      !this.sameDefaultBoardJson(before, scenes)
-    ) {
-      this.onViews();
-    }
   }
 
-  /** Whether the default board's data of `a` and `b` is the same JSON text (what the failure effect draws). */
+  /** Whether the default board's data of `a` and `b` is the same JSON text. */
   private sameDefaultBoardJson(a: PreviewScenes, b: PreviewScenes): boolean {
     return a === b || this.dataTexts.of(a.data) === this.dataTexts.of(b.data);
   }
@@ -308,8 +297,8 @@ export class PreviewRenderer {
           // The plan takes the view now (when no draw is under way, else when it ends), not at the
           // next draw, which would be whenever the user next edits and would make the cards (a good
           // part of a second on a slow card) in the middle of that. The frame on show is drawn
-          // again with it only if it shows a card or the failure effect: nothing else changes, and a
-          // warm-up under way for another frame is left alone.
+          // again with it only if it shows a card: nothing else changes, and a warm-up under way for
+          // another frame is left alone.
           this.pending ??= { project: this.current, scenes: this.currentScenes };
           this.viewsReady = true;
           this.takeViews();
@@ -402,7 +391,7 @@ export class PreviewRenderer {
     const held = this.holdViews(project, looks, shown);
     for (const { view: key } of this.shownClips.values()) views.set(key, this.sceneViews.get(key)!);
     // Data made again that says the same (another card's board changed) is the data the renderer
-    // has: the failure effects are not made again for it.
+    // has: it is not given to it again.
     const kept = this.made?.scenes ?? null;
     const built = {
       parts: partsOf(project, this.games),
@@ -428,7 +417,7 @@ export class PreviewRenderer {
       return;
     }
     if (change === 'scenes') {
-      // Cards and the failure effect are drawn from the new views and data; nothing else changes.
+      // Cards are drawn from the new views and data; nothing else changes.
       this.plan!.setScenes(looks, built.scenes?.data ?? null, held);
       this.made = built;
       this.dropUnusedViews(views);
@@ -553,7 +542,7 @@ export class PreviewRenderer {
     // The scene data (the website's answers) is asked for when a frame first shows a scene; until it
     // and the views made from it are there, the frame shows a card as missing: it is not final.
     const shown = clipLayers(plan.planAt((index * 1000) / this.input.fps).layers);
-    const showsScene = shown.some((layer) => layer.kind === 'scene' || layer.kind === 'fail');
+    const showsScene = shown.some((layer) => layer.kind === 'scene');
     this.showsScene = showsScene;
     this.shownCards = shown.flatMap((layer) => (layer.kind === 'scene' ? [layer.look] : []));
     this.waitingForScenes = showsScene && (this.currentScenes === null || this.making.size > 0);
@@ -593,12 +582,11 @@ export class PreviewRenderer {
 
 /**
  * What the parts and the compositor of a project depend on besides its clips, as a string to
- * compare: the style and theme of each failure effect and the files (which a project made again
- * from the studio's state holds in new objects, so they are compared by what they say).
+ * compare: the files (which a project made again from the studio's state holds in new objects, so
+ * they are compared by what they say).
  */
 function planKey(project: PreviewProject): string {
   return JSON.stringify([
-    failLooks(project.timeline),
     project.assets.map((asset) => asset.sha256),
     [...project.absent],
     [...project.offline],

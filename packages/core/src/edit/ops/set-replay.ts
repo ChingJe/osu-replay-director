@@ -2,6 +2,8 @@ import { firstProblem, number } from '../../field-checks.ts';
 import { clipDuration, REPLAY_ELEMENT_TYPES } from '../clips.ts';
 import type { EditTimeline, ElementClip, SceneClip } from '../edit-timeline.ts';
 import { MAX_SOURCE_MS } from '../limits.ts';
+import { extentOf, playOf } from '../plays.ts';
+import type { PlayNumber } from '../plays.ts';
 import { playfieldTimeAt, readsReplay, stepWithPlay } from '../replay.ts';
 import type { ReplayClip } from '../replay.ts';
 import { clipName, listed, placeOf, quoted, refuse, touch } from './draft.ts';
@@ -20,16 +22,19 @@ export function canReadReplay(clip: Readonly<AnyClip>): clip is Reader {
     : clip.kind === 'element' && REPLAY_ELEMENT_TYPES.includes(clip.type);
 }
 
-/** `ms` held within the replay. */
-export function heldInReplay(timeline: Readonly<EditTimeline>, ms: number): number {
-  const { start, end } = timeline.playExtent;
+export function heldInReplay(
+  timeline: Readonly<EditTimeline>,
+  ms: number,
+  play: PlayNumber,
+): number {
+  const { start, end } = extentOf(timeline, play);
   return Math.min(end, Math.max(start, ms));
 }
 
 export function showSource(draft: Draft, clip: Reader, source: 'replay' | 'result'): void {
   if (clip.kind === 'scene') {
     if (source === 'result') delete clip.replay;
-    else clip.replay = { inPoint: stepWithPlay(draft.tl, clip) };
+    else clip.replay = { inPoint: stepWithPlay(draft.tl, clip.start, playOf(clip)) };
     return;
   }
   if (source === 'result') {
@@ -38,10 +43,10 @@ export function showSource(draft: Draft, clip: Reader, source: 'replay' | 'resul
   }
   // From the replay at the playfield's moment, kept so that the clip ends inside the replay when it
   // fits; a clip longer than the replay starts at its start and holds the last state past its end.
-  const extent = draft.tl.playExtent;
+  const extent = extentOf(draft.tl, playOf(clip));
   const rate = draft.tl.clockRate;
   const reach = clipDuration(clip, rate) * rate;
-  const wanted = playfieldTimeAt(draft.tl, clip.start) ?? extent.start;
+  const wanted = playfieldTimeAt(draft.tl, clip.start, playOf(clip)) ?? extent.start;
   clip.replay = {
     inPoint: Math.max(extent.start, Math.min(Math.max(wanted, extent.start), extent.end - reach)),
   };
@@ -64,7 +69,9 @@ function setStart(draft: Draft, clips: readonly AnyClip[], startsAt: number | 'm
   for (const clip of readers) {
     touch(draft, clip.id);
     clip.replay.inPoint =
-      startsAt === 'match' ? stepWithPlay(draft.tl, clip) : heldInReplay(draft.tl, startsAt);
+      startsAt === 'match'
+        ? stepWithPlay(draft.tl, clip.start, playOf(clip))
+        : heldInReplay(draft.tl, startsAt, playOf(clip));
   }
   return {
     label:

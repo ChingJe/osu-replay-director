@@ -38,7 +38,7 @@ export const LAYOUT_PRESET_FORMAT_VERSION = 2;
  * - `scenes`: for each kind of card, the style, option values and component theme of each card of
  *   the kind on the time line, in the order of the cards (at least one).
  * - `timeline`: the rules a new time line is laid out by: the cards' switches and lengths, the
- *   failure screen and the music of the intro and outro.
+ *   failure effect and the music of the intro and outro.
  * - `tracks`: the groups, the element tracks and the user's sound tracks with their clips (each
  *   element clip with its own look and theme; timed against the structure of a play, so that they fit
  *   another), the playfield's place and the links between them.

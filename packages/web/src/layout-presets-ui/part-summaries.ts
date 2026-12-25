@@ -62,7 +62,6 @@ export function partSummary(layoutPreset: Readonly<LayoutPreset>, part: LayoutPr
         slot('Player card', timeline.intro.playerCard),
         slot('Beatmap card', timeline.intro.beatmapCard),
         slot('Results', timeline.outro.results),
-        `failure: ${timeline.failure.style}`,
         mixSummary(timeline.mix),
       ].join(' · ');
     }

@@ -1,3 +1,4 @@
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
@@ -13,7 +14,7 @@ import { audioTrack, CLIP_FILE, facts, media } from './edit-fixtures.ts';
 import { PROJECT_TRACKS, projectOf } from './project-fixtures.ts';
 
 const CONTEXT: EditContext = {
-  facts: facts({}),
+  facts: onePlay(facts({})),
   frameMs: 20,
   styles: BUILTIN_STYLES,
   boxOnStyleChange: () => 'keep' as const,
@@ -29,7 +30,7 @@ const CONTEXT: EditContext = {
  * the sound of the video: a clip on a track `voice`, linked to the video clip.
  */
 function base(): EditTimeline {
-  const timeline = projectOf(PROJECT_TRACKS, { facts: CONTEXT.facts });
+  const timeline = projectOf(PROJECT_TRACKS, { facts: CONTEXT.facts.first });
   const video = timeline.video.flatMap((track) => track.clips).find((c) => c.id === 'video-1')!;
   timeline.audio.push(
     audioTrack('voice', [media('voice-1', video.start, (video as ElementClip).duration)]),
@@ -219,7 +220,7 @@ describe('layoutPresetTracksOf on a frame grid with no exact binary value', () =
   ])('keeps %s, wherever it starts', (_name, duration, fade) => {
     const problems: string[] = [];
     for (let frame = 0; frame < 200; frame++) {
-      const timeline = projectOf(PROJECT_TRACKS, { facts: CONTEXT.facts });
+      const timeline = projectOf(PROJECT_TRACKS, { facts: CONTEXT.facts.first });
       const track = timeline.video.find((entry) => entry.clips.some((c) => c.kind === 'element'))!;
       const clip = track.clips.find((entry): entry is ElementClip => entry.kind === 'element')!;
       Object.assign(clip, {

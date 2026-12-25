@@ -22,6 +22,7 @@ import {
   extractFrame,
   runExport,
 } from './export-run.ts';
+import { tokenColour } from './colours.ts';
 import { waitForInspector } from './inspector.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
 import { countOpenDialogs, pressHeld } from './press-hold.ts';
@@ -244,7 +245,7 @@ describeWithFfmpeg('the player values of a clip', () => {
     const before = await playerOf(first);
     const borderOf = (selector: string): Promise<string> =>
       page.$eval(selector, (input) => getComputedStyle(input.parentElement!).borderTopColor);
-    const plain = await borderOf(NAME);
+    const plain = await tokenColour(page, '--color-border');
     await page.fill(field, 'abc');
     await page.press(field, 'Enter');
     await untilValue(
@@ -253,13 +254,7 @@ describeWithFfmpeg('the player values of a clip', () => {
     );
     expect(await page.inputValue(field)).toBe('');
     await page.mouse.move(0, 0);
-    const danger = await page.evaluate(() => {
-      const probe = document.body.appendChild(document.createElement('span'));
-      probe.style.color = 'var(--color-danger)';
-      const colour = getComputedStyle(probe).color;
-      probe.remove();
-      return colour;
-    });
+    const danger = await tokenColour(page, '--color-danger');
     expect(plain).not.toBe(danger);
     // The border fades to its colour.
     await untilValue(

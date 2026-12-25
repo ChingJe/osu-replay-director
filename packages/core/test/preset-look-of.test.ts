@@ -182,7 +182,7 @@ describe('the look applying the cards gives one clip', () => {
     expect(told).toBeGreaterThan(50);
   });
 
-  it('tells the cards, the backgrounds under them and the failure effect, and nothing else', () => {
+  it('tells the cards and the backgrounds under them, and nothing else', () => {
     const timeline = projectOf(PROJECT_TRACKS, { facts: PLAYS[1] });
     const scenes = BUILTIN_LAYOUT_PRESETS.find((preset) => preset.parts.scenes !== undefined)!.parts
       .scenes as Record<SceneKind, readonly SceneChoice[]>;
@@ -190,9 +190,8 @@ describe('the look applying the cards gives one clip', () => {
     const kinds = new Set(
       clipsOf(timeline).flatMap(([clip]) => (lookOf(clip) === null ? [] : [clip.kind])),
     );
-    expect([...kinds].sort()).toEqual(['background', 'fail', 'scene']);
-    // Each card takes a look of its kind, each background one of the table's, the failure effect
-    // the theme of the results card.
+    expect([...kinds].sort()).toEqual(['background', 'scene']);
+    // Each card takes a look of its kind, each background one of the table's.
     const dims = new Set(
       SCENE_KINDS.flatMap((kind) => scenes[kind].map((choice) => backgroundOf(kind, choice).dim)),
     );
@@ -202,8 +201,6 @@ describe('the look applying the cards gives one clip', () => {
         expect(scenes[look.scene].map((choice) => choice.styleId)).toContain(look.styleId);
       } else if (look?.kind === 'background') {
         expect(dims.has(look.dim), look.id).toBe(true);
-      } else if (look?.kind === 'fail') {
-        expect(look.theme).toEqual(scenes.results[0]!.theme);
       }
     }
   });

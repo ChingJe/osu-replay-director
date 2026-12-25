@@ -217,6 +217,7 @@ describe('the help topics', () => {
       'export-encoder',
       'export-motion-blur',
       'export-range',
+      'export-size',
       'export-youtube-files',
     ]);
     for (const name of names) {

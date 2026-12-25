@@ -7,6 +7,7 @@ import {
   DEFAULT_TIMELINE_RULES,
   fitTimelineToPlay,
   timelineEnd,
+  onePlay,
 } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { builtinSceneChoices } from '@ord/core';
@@ -54,7 +55,7 @@ function appliedLength(timeline: EditTimeline, mods: readonly AppliedMod[]): num
   const rules = autoRules(mods);
   const { startTime } = playRange(data, rules);
   const facts = playFactsOf({ data, rules, startTime, songLength: 90_000 }, false, null);
-  return timelineEnd(fitTimelineToPlay(timeline, facts));
+  return timelineEnd(fitTimelineToPlay(timeline, onePlay(facts)));
 }
 
 const CASES: readonly (readonly AppliedMod[])[] = [

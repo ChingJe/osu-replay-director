@@ -39,9 +39,10 @@ stay as they are.
 
 ## What the tests cover
 
-- The project and the layout preset are read as they are and written back with the same bytes.
+- The project and the layout preset are read as they are and written back with the same bytes, but
+  for the style and theme they store for the failure effect, which has neither any more.
 - What the application reads from the clips is asserted through its own functions: transforms and
-  keyframes, the failure style, the playfield's skin and cursor, the caption texts, the game sound's
+  keyframes, the failure effect, the playfield's skin and cursor, the caption texts, the game sound's
   levels and the folder of tracks.
 - The frames of the leaderboard, the pp counter, the cards, the captions and the thumbnail come
   from the styles' own packs with the options, themes and skins the file stores. The leaderboard's

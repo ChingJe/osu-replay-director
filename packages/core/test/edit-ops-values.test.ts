@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type {
-  EditTimeline,
-  ElementClip,
-  FailClip,
-  MediaAudioClip,
-} from '../src/edit/edit-timeline.ts';
+import type { EditTimeline, ElementClip, MediaAudioClip } from '../src/edit/edit-timeline.ts';
 import type { TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
-import { fail } from './edit-fixtures.ts';
 import { clipOf, ok, refused, scenario } from './edit-ops-fixtures.ts';
 
 const LINEAR = [0, 0, 1, 1] as [number, number, number, number];
@@ -241,12 +235,7 @@ describe('clip fields', () => {
     expect(ok(scenario(), patch('m1', { loop: true })).label).toBe('Set loop of ‘clip.mp4’');
   });
 
-  it('sets a failure effect’s style, a clip’s name (or none)', () => {
-    const base = scenario();
-    base.video[0]!.clips.push(fail('f1', 50_000));
-    expect(
-      (clipOf(ok(base, patch('f1', { style: 'classic' })).timeline, 'f1') as FailClip).style,
-    ).toBe('classic');
+  it('sets a clip’s name (or none)', () => {
     const named = ok(scenario(), patch('e1', { name: 'Title' })).timeline;
     expect(ok(named, patch('e1', { name: null })).timeline.video[1]!.clips[0]!.name).toBeNull();
   });
@@ -282,9 +271,6 @@ describe('clip fields', () => {
     expect(refused(scenario(), patch('e1', { gainDb: 1 }))).toContain('not an audio clip');
     expect(refused(scenario(), patch('m1', { source: 'result' }))).toContain(
       'not an element that reads the replay',
-    );
-    expect(refused(scenario(), patch('m1', { style: 'classic' }))).toContain(
-      'not a failure effect',
     );
     expect(refused(scenario(), patch('e1', { loop: true }))).toContain('not a sound file');
     const gameClip = scenario().audio[0]!.clips[0]!.id;
