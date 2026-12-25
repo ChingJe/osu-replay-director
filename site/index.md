@@ -7,16 +7,16 @@ hero:
   actions:
     - theme: brand
       text: Download for Windows
-      link: https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-win-x64.zip
+      link: https://github.com/ChingJe/osu-replay-director/releases/download/v0.4.0/osu-replay-director-0.4.0-win-x64.zip
     - theme: brand
       text: Download for Linux
-      link: https://github.com/ChingJe/osu-replay-director/releases/download/v0.3.0/osu-replay-director-0.3.0-linux-x64.tar.gz
+      link: https://github.com/ChingJe/osu-replay-director/releases/download/v0.4.0/osu-replay-director-0.4.0-linux-x64.tar.gz
     - theme: alt
       text: 'Watch: replay to video'
       link: https://youtu.be/lUVXKL51Baw
     - theme: alt
-      text: What is new in 0.3.0
-      link: https://github.com/ChingJe/osu-replay-director/releases/tag/v0.3.0
+      text: What is new in 0.4.0
+      link: https://github.com/ChingJe/osu-replay-director/releases/tag/v0.4.0
 ---
 
 This manual gives the steps and the names of the buttons, not the looks, because the looks change.
