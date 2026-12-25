@@ -466,8 +466,14 @@ describe('the keys of a layout applied to a horizontal video', () => {
     const was = horizontal(PASSED);
     const combo = elementClipsOf(was.timeline).find(({ type }) => type === 'combo')!;
     expect(combo.start).toBe(10_000);
-    const trim = { op: 'trim', clips: [combo.id], edge: 'start', to: 15_000, alone: true } as const;
-    const trimmed = edited(was, PASSED, trim);
+    const clips = [combo.id];
+    const trimmed = edited(was, PASSED, {
+      op: 'trim',
+      clips,
+      edge: 'start',
+      to: 15_000,
+      alone: true,
+    });
     const on = { skins: [], prefs: DEFAULT_PREFS, context: editContext(PASSED) };
     const { timeline } = withPreset({ parts: partsOf(saved) }, trimmed, on);
     expect(keyedAt(timeline).map(Math.round)).toEqual([15_000, 15_300]);
