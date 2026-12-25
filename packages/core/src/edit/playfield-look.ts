@@ -90,17 +90,20 @@ function earliest<T extends { start: number }>(clips: readonly T[]): T | null {
 
 /**
  * The playfield clip that starts first (of two that start together, the one met first): among
- * those drawn (enabled, on a track that is), or among all when `drawnOnly` is false.
+ * those drawn (enabled, on a track that is), or among all when `drawnOnly` is false; of `play` alone
+ * when it is given.
  */
 function earliestPlayfield(
   timeline: Pick<EditTimeline, 'video'>,
   drawnOnly: boolean,
+  play?: PlayNumber,
 ): PlayfieldClip | null {
   let first: PlayfieldClip | null = null;
   for (const track of timeline.video) {
     if (drawnOnly && track.disabled) continue;
     for (const clip of track.clips) {
       if (clip.kind !== 'playfield' || (drawnOnly && clip.disabled)) continue;
+      if (play !== undefined && playOf(clip) !== play) continue;
       if (first === null || clip.start < first.start) first = clip;
     }
   }
@@ -111,12 +114,13 @@ function earliestPlayfield(
  * The look the video is loaded and heard with as a whole: that of the playfield clip that starts
  * first among those drawn (else among all), the skin that shows the video's pieces that belong to
  * no playfield (a failure effect, a HUD element, the skin's own sounds); `DEFAULT_PLAYFIELD_LOOK`
- * when the time line has no playfield clip.
+ * when the time line has no playfield clip. With `play`, the look that play is loaded with.
  */
 export function primaryPlayfieldLook(
   timeline: Pick<EditTimeline, 'video'>,
+  play?: PlayNumber,
 ): Readonly<PlayfieldLook> {
-  const first = earliestPlayfield(timeline, true) ?? earliestPlayfield(timeline, false);
+  const first = earliestPlayfield(timeline, true, play) ?? earliestPlayfield(timeline, false, play);
   return first?.look ?? DEFAULT_PLAYFIELD_LOOK;
 }
 
@@ -141,7 +145,7 @@ export function drawnPlayfieldLook(
       take(layer.to);
     } else if (layer.kind !== 'cover' && layer.kind !== 'behind') take(layer);
   }
-  return found ?? primaryPlayfieldLook(timeline);
+  return found ?? primaryPlayfieldLook(timeline, play);
 }
 
 /**

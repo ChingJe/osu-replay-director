@@ -144,7 +144,7 @@ export {
   playOf,
   playsOf,
 } from './plays.ts';
-export type { PlayNumber, PlaysFacts } from './plays.ts';
+export type { PlayNumber, PlayPart } from './plays.ts';
 export { startsBeforePlayIsOver } from './final-tag.ts';
 export { timelineAssets } from './media-assets.ts';
 export {

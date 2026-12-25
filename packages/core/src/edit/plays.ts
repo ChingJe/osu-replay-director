@@ -11,7 +11,7 @@ export type PlayNumber = 1 | OtherPlay;
 export type PlayExtents = Readonly<Pick<EditTimeline, 'playExtent' | 'others'>>;
 
 /** What a plan or a schedule says of one play: a layer, a playback read, a sound. */
-interface PlayPart {
+export interface PlayPart {
   readonly play?: OtherPlay | undefined;
 }
 
@@ -104,9 +104,14 @@ export class PerPlay<T> {
     return [this.first, ...this.others.values()];
   }
 
+  entries(): [PlayNumber, T][] {
+    return [[1, this.first], ...this.others];
+  }
+
   map<U>(make: (value: T, play: PlayNumber) => U): PerPlay<U> {
+    const first = make(this.first, 1);
     const others = [...this.others].map(([play, value]) => [play, make(value, play)] as const);
-    return new PerPlay(make(this.first, 1), others);
+    return new PerPlay(first, others);
   }
 }
 
