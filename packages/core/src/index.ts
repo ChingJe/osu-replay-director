@@ -470,6 +470,7 @@ export { STYLE_PACK_FORMAT_VERSION } from './style-packs/types.ts';
 export { packStyleDefinition } from './style-packs/pack-style.ts';
 export { readsBackground, shownPictureReads } from './style-packs/picture-reads.ts';
 export { readsPassRate } from './style-packs/beatmap-reads.ts';
+export { packReads } from './style-packs/pack-reads.ts';
 export { BUILTIN_PACKS } from './style-packs/builtin/index.ts';
 export { writesSpeedBeside } from './style-packs/builtin/speed-beside.ts';
 export type { StylePackError } from './style-packs/pack-context.ts';
