@@ -421,17 +421,20 @@ describe('a style made for vertical videos', () => {
       await setStylesOpen(page, true);
       const tiles = page.locator('[data-style$="-vertical"] .studio-scene-thumb');
       await tiles.first().waitFor();
-      const shares = await tiles.evaluateAll((found) =>
-        found.map((tile) => {
-          const box = tile.getBoundingClientRect();
-          const drawn = tile.querySelector('canvas')!.getBoundingClientRect();
-          return [box.width / box.height, drawn.width / drawn.height];
-        }),
-      );
-      for (const [box, drawn] of shares) {
-        expect(box, card.scene).toBeCloseTo(9 / 16, 1);
-        expect(drawn, card.scene).toBeCloseTo(9 / 16, 1);
-      }
+      // A tile that was just replaced measures 0 by 0.
+      const ratios = () =>
+        tiles.evaluateAll((found) =>
+          found.map((tile) =>
+            [tile, tile.querySelector('canvas')].map((part) => {
+              const { width, height } = part?.getBoundingClientRect() ?? { width: 0, height: 0 };
+              return (width / height).toFixed(1);
+            }),
+          ),
+        );
+      const upright = (9 / 16).toFixed(1);
+      await expect
+        .poll(ratios, { timeout: 30_000, interval: 250 })
+        .toEqual(Array.from({ length: await tiles.count() }, () => [upright, upright]));
       await expect
         .poll(() => tiles.evaluateAll(tileFaults, thirdsDrawn[card.scene]!), {
           timeout: 30_000,
