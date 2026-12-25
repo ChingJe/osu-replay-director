@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { ProjectMeta, ProjectPlay } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, cursorPathOf } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import type { AutoSettings } from '../src/prefs/prefs.ts';
@@ -42,10 +42,15 @@ vi.mock('../src/playback/auto-generator.ts', () => ({
     dispose(): void {}
   },
 }));
-const panels = vi.hoisted(() => [] as { settings: unknown; onChange(next: unknown): void }[]);
+interface Panel {
+  settings: unknown;
+  onChange(next: unknown): void;
+  onFrames(frames: unknown): void;
+}
+const panels = vi.hoisted(() => [] as Panel[]);
 vi.mock('../src/play/auto-options.ts', () => ({
   AutoOptions: class {
-    constructor(config: { settings: unknown; onChange(next: unknown): void }) {
+    constructor(config: Panel) {
       panels.push(config);
     }
   },
@@ -72,6 +77,11 @@ vi.mock('../src/play/playback-chrome.ts', () => ({
 vi.mock('../src/settings/settings-screen.ts', () => ({ openSettings: () => {} }));
 vi.mock('../src/export/play-facts.ts', () => ({ playFactsOf: () => DT_FACTS }));
 vi.mock('../src/window-full-screen.ts', () => ({ windowFullScreen: () => ({ isOn: false }) }));
+
+const cursorAlong = (x: number) => [
+  { time: 0, position: { x, y: 100 }, keys: [] },
+  { time: 1000, position: { x: 512 - x, y: 300 }, keys: [] },
+];
 
 const AUTO_PLAY: ProjectPlay = { kind: 'auto', md5: 'b'.repeat(32) };
 const META: ProjectMeta = {
@@ -141,7 +151,7 @@ beforeEach(() => {
       audioMissing: false,
       songLength: 60_000,
       session: { events: [], stop: () => {} },
-      parts: () => ({ frames: [] }),
+      parts: () => ({ frames: cursorAlong(20) }),
       renderer: { destroy: () => {} },
     }),
   );
@@ -258,7 +268,7 @@ describe('loading an Auto project', () => {
     const ctx = {
       options,
       project,
-      controller: { speed: 1, current: undefined },
+      controller: { speed: 1, current: undefined, playAutoFrames: () => {} },
       chrome: { screen: {}, view: {}, stage: {}, top: {}, exportButton: {}, controlsAnchor: {} },
       music: {},
       look: DEFAULT_PREFS.playback,
@@ -296,6 +306,18 @@ describe('loading an Auto project', () => {
     // look the mount began with (the settings') would have.
     expect(sameLook(look, lookOfOptions(ctx.wanted()))).toBe(true);
     expect(sameLook(look, lookOfOptions(options as never))).toBe(false);
+  });
+
+  it('gives the project the cursor of the play, and that of the play Auto makes next', async () => {
+    const made = await projectMadeWithDt();
+    const { ctx, project } = await contextOf(made.id);
+    const attach = vi.spyOn(project, 'attach');
+    await loadPlayback(ctx, false);
+    const facts = attach.mock.calls[0]![0];
+    expect(facts.cursor).toEqual(cursorPathOf(cursorAlong(20) as never));
+    panels[0]!.onFrames(cursorAlong(400));
+    // The studio holds the same facts: they give the new path.
+    expect(facts.cursor).toEqual(cursorPathOf(cursorAlong(400) as never));
   });
 
   it('builds the options panel to ask the context for each change, not to keep a handler', async () => {

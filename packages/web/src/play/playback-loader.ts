@@ -7,7 +7,7 @@
 import { classicThemeWithAccent, skipTargetTime } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import { cursorPathOf } from '@ord/core/edit';
-import type { SkinEnvironment } from '@ord/core/edit';
+import type { PlayFacts, SkinEnvironment } from '@ord/core/edit';
 import { mediaLengths } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
 import { playFactsOf } from '../export/play-facts.ts';
@@ -101,6 +101,7 @@ function autoOptions(
   ctx: PlayContext,
   setup: PlaybackSetup,
   settings: AutoSettings,
+  onCursor: (path: NonNullable<PlayFacts['cursor']>) => void,
 ): NonNullable<Loaded['auto']> {
   const generator = new AutoGenerator(setup.data.beatmap, setup.data.parsed, setup.rules.mods);
   const auto = new AutoOptions({
@@ -122,8 +123,7 @@ function autoOptions(
     onDrag: (next) => ctx.dragAuto(next),
     onFrames: (frames) => {
       ctx.controller.playAutoFrames(frames);
-      // The project and the studio hold this same object of facts.
-      if (ctx.loaded) ctx.loaded.facts.cursor = cursorPathOf(frames);
+      onCursor(cursorPathOf(frames));
     },
     onPanel() {
       // The picture's area changes; the resize observer refits it.
@@ -188,19 +188,20 @@ export async function loadPlayback(
   }
   const panel = createPanel(ctx, setup);
   const markers = playMarkers(ctx, setup);
-  const facts = playFactsOf(
-    {
-      data,
-      rules,
-      startTime: range.start,
-      songLength: setup.songLength,
-      frames: setup.parts().frames,
+  // Read through a getter: the project and the studio hold these facts when Auto makes a new play.
+  let cursor = cursorPathOf(setup.parts().frames);
+  const facts: PlayFacts = {
+    ...playFactsOf(
+      { data, rules, startTime: range.start, songLength: setup.songLength },
+      ctx.look.skipIntro,
+      markers.failTime,
+      setup.session.record,
+      setup.session.events,
+    ),
+    get cursor() {
+      return cursor;
     },
-    ctx.look.skipIntro,
-    markers.failTime,
-    setup.session.record,
-    setup.session.events,
-  );
+  };
   // The look the play was loaded with: the facts depend on it (Skip intro, an Auto play's mods).
   const look = lookOfOptions({
     target: wanted.target,
@@ -299,7 +300,11 @@ export async function loadPlayback(
       onStudio: (open) => ctx.loaded?.auto?.options.setStudio(open),
     }),
     videoMap: attached.videoMap,
-    auto: options.replay ? null : autoOptions(ctx, setup, auto),
+    auto: options.replay
+      ? null
+      : autoOptions(ctx, setup, auto, (path) => {
+          cursor = path;
+        }),
     facts,
     songLength: setup.songLength,
   };

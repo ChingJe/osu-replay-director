@@ -5,8 +5,8 @@
  */
 
 import { beatmapEndTime, clockRate, skipTargetTime, storyboardFailingSpans } from '@ord/core';
-import { cursorPathOf, playAppearances } from '@ord/core/edit';
-import type { GameEvent, GameFrame, PlayRecord, RuleSet } from '@ord/core';
+import { playAppearances } from '@ord/core/edit';
+import type { GameEvent, PlayRecord, RuleSet } from '@ord/core';
 import type { PlayFacts } from '@ord/core/edit';
 import type { PlayData } from '../playback/load.ts';
 import { playExtent, playbackStart } from '../playback/start-time.ts';
@@ -20,8 +20,6 @@ export interface PlayFactsSource {
   readonly startTime: number;
   /** The length of the song, ms; null when there is no audio (the play's end then stands in). */
   readonly songLength: number | null;
-  /** The play's frames, which give its cursor; absent: the facts have none. */
-  readonly frames?: readonly GameFrame[];
 }
 
 /** What of a play's record the storyboard's Pass and Fail layers read. */
@@ -56,7 +54,6 @@ export function playFactsOf(
     appears: playAppearances(data.beatmap, source.startTime, play.clockRate),
     ...decidedAtOf(record),
     ...storyboardFactsOf(data, record, events),
-    ...(source.frames === undefined ? {} : { cursor: cursorPathOf(source.frames) }),
   };
 }
 
