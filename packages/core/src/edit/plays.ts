@@ -1,4 +1,5 @@
 import type { AudioClip, EditTimeline, OtherPlay, VideoClip } from './edit-timeline.ts';
+import { playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { ReplayRange } from './replay.ts';
 
@@ -41,6 +42,13 @@ export interface PlaysFacts {
 
 export function onePlay(first: Readonly<PlayFacts>): PlaysFacts {
   return { first, others: [] };
+}
+
+/** How long the plays last side by side, video ms: from the first start to the last end. */
+export function playsDuration({ first, others }: PlaysFacts): number {
+  const plays = [first, ...others.map(({ facts }) => facts)].map(({ play }) => play);
+  const start = Math.min(...plays.map((play) => play.start));
+  return (Math.max(...plays.map(playEnd)) - start) / first.play.clockRate;
 }
 
 export function factsOf(facts: PlaysFacts, play: PlayNumber): Readonly<PlayFacts> {

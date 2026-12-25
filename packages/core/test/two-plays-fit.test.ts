@@ -2,10 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay, fitTimelineToPlayWithMap } from '../src/edit/fit-play.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
-import { onePlay } from '../src/edit/plays.ts';
+import { onePlay, playsDuration } from '../src/edit/plays.ts';
 import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
 import { replayClipOrigin } from '../src/edit/replay.ts';
 import type { ReplayClip } from '../src/edit/replay.ts';
+import { facts } from './edit-fixtures.ts';
 import { clipOf } from './edit-ops-fixtures.ts';
 import {
   alone,
@@ -94,5 +95,19 @@ describe('fitting a time line with two plays', () => {
     const two = twoPlays(BOTH.first, played(SECOND, { clockRate: 1.5 }));
     expect(() => fitTimelineToPlay(sideBySide(), two)).toThrow('one clock rate');
     expect(() => fitTimelineToPlay(sideBySide(), onePlay(BOTH.first))).toThrow('play 2');
+  });
+
+  it('lasts from the first start to the last end', () => {
+    expect(playsDuration(onePlay(BOTH.first))).toBe(60_000);
+    expect(playsDuration(BOTH)).toBe(60_000);
+    expect(
+      playsDuration(
+        twoPlays(facts({ start: 5000, end: 40_000, clockRate: 1.5 }), {
+          ...BOTH.first,
+          play: { ...BOTH.first.play, clockRate: 1.5 },
+        }),
+      ),
+    ).toBe(40_000);
+    expect(playsDuration(twoPlays(played(BOTH.first, { failTime: 20_000 }), SECOND))).toBe(39_000);
   });
 });
