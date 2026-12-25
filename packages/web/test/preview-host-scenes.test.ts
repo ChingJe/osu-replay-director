@@ -226,11 +226,25 @@ describe('the scene data of the preview', () => {
     expect(host.scenesPrepared).toBe(true);
   });
 
-  it('is not asked for by a panel while the preview is not shown', async () => {
+  it('is not asked for by a panel while the preview is not shown, and is once it is', async () => {
     const { host, scenes } = await started(['gameplay', PLAYER_INFO]);
     host.setVisible(false);
     host.wantScenes();
     expect(scenes).not.toHaveBeenCalled();
+    // The studio draws its panels before it shows the preview.
+    host.setVisible(true);
+    expect(scenes).toHaveBeenCalledTimes(1);
+    expect(host.scenesLoad).toBe('loading');
+  });
+
+  it('is not asked for by a panel before there is a play: it could only fail', async () => {
+    const { host, scenes } = await started(['gameplay', PLAYER_INFO]);
+    (host as unknown as { config: PreviewHostConfig }).config.playback = () => null;
+    host.setVisible(false);
+    host.wantScenes();
+    host.setVisible(true);
+    expect(scenes).not.toHaveBeenCalled();
+    expect(host.scenesLoad).toBeNull();
   });
 
   it('is not asked for by a project with no card, which asks the website for nothing', async () => {

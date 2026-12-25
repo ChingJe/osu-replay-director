@@ -104,6 +104,8 @@ export class PreviewHost {
   /** What the picture was made for: a change of any of these makes it again. */
   private made: { video: string; fps: number; session: unknown } | null = null;
   private scenes: PreviewScenes | null = null;
+  /** A panel wanted the scene data: the studio draws its panels before it shows the preview. */
+  private wanted = false;
   private readonly asks = new SceneAsks({
     ask: () => this.config.scenes(),
     visible: () => this.visible,
@@ -268,7 +270,13 @@ export class PreviewHost {
   }
 
   wantScenes(): void {
-    if (this.visible && this.scenes === null && this.asks.load === null) this.asks.first();
+    this.wanted = true;
+    this.askWanted();
+  }
+
+  private askWanted(): void {
+    if (!this.wanted || !this.visible || this.scenes !== null || this.asks.load !== null) return;
+    if (this.config.playback() !== null) this.asks.first();
   }
 
   get scenesLoad(): ScenesLoad {
@@ -324,6 +332,7 @@ export class PreviewHost {
       // Asked for again if the studio was left before the data was, or before it was made again.
       if (this.needsScenes) this.armPrepare();
       this.asks.shown();
+      this.askWanted();
     } else {
       this.transport?.pause();
       windowAssetMedia().onScreen([]);
