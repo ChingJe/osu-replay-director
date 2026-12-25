@@ -1,30 +1,5 @@
-/**
- * The osu! API client (osu! API v2, https://osu.ppy.sh/docs/). It asks for tokens with the
- * client-credentials grant (`POST https://osu.ppy.sh/oauth/token`, scope `public`) using the
- * stored credentials, keeps the token in memory only (never on disk, never logged) until a minute
- * before it expires, sends every request through the {@link RateLimiter} and answers from the
- * {@link ApiCache} when it can. API requests send `x-api-version: 20240529` and map the JSON to
- * the application's own types (`OsuBeatmap`, `OsuScore`, `OsuUser`, … in `@ord/core`).
- *
- * Errors are `OrdError`s with the codes of the `osuApi.*` channels: API_NOT_CONFIGURED,
- * API_UNAUTHORIZED (a refused token request: the status becomes `invalidCredentials`),
- * API_UNREACHABLE (network errors and timeouts: 20 s per request), API_RATE_LIMITED, API_ERROR
- * (other HTTP errors), NOT_FOUND (404), REPLAY_UNAVAILABLE. Messages never contain the secret,
- * the token or the URL's query.
- *
- * Endpoints:
- * - `GET /beatmaps/lookup?checksum=<md5>` → `OsuBeatmap` (404 → null)
- * - `GET /beatmaps/{id}/scores?mode=osu&limit=<n>[&mods[]=HD…]` → `OsuLeaderboard`
- * - `GET /users/{id}/osu?key=id` and `GET /users/{name}/osu?key=username` → `OsuUser`
- * - `GET /users/{id}/scores/best?mode=osu&limit=<n>` → `OsuScore[]`
- * - `GET /scores/{id}` and `GET /scores/osu/{legacyId}` → `OsuScore` and its beatmap (the
- *   score's compact set has no ranked date: a dated beatmap is completed by the MD5 lookup)
- * - `GET /scores/{id}/download` and `GET /scores/osu/{legacyId}/download` → the `.osr` bytes
- *   (at most one per `OSU_API_DOWNLOAD_INTERVAL_MS`)
- *
- * Pictures are not the API's: their addresses come with the data in its answers, and
- * `PictureStore` (`pictures.ts`) downloads them from the image hosts.
- */
+// The osu! API v2 client (https://osu.ppy.sh/docs/), sending every request through the rate limiter
+// and the cache. Its messages and log never hold the secret, the token or an address's query.
 
 import { OSU_API_DOWNLOAD_INTERVAL_MS, OSU_API_REQUESTS_PER_MINUTE } from '@ord/core';
 import type {
@@ -61,10 +36,6 @@ import { isOpenAfter } from './time-limit.ts';
 import { TokenKeeper } from './token.ts';
 import type { Contact } from './token.ts';
 
-/**
- * What the IPC handlers use of the API (the `osuApi.*` channels but the link, download and
- * picture ones).
- */
 export interface OsuApiService {
   status(): Promise<OsuApiStatus>;
   /** See `osuApi.connect`: tests first, stores only on success. */
@@ -86,22 +57,18 @@ export interface OsuApiService {
     mods: readonly string[],
     limit: number,
   ): Promise<OsuLeaderboard | null>;
-  /** By id or by name (`GET /users/{name}/osu?key=username`). */
   user(
     who: { userId: number } | { username: string },
     terms?: ReadTerms,
   ): Promise<OsuApiAnswer<OsuUser>>;
   userBest(userId: number, limit: number, terms?: ReadTerms): Promise<OsuApiAnswer<OsuScore[]>>;
-  /** See `osuApi.dropReads`. */
   dropReads(group: string): Promise<null>;
-  /** The score a link names, with its beatmap. */
   score(link: ScoreLink): Promise<{ score: OsuScore; beatmap: OsuBeatmap }>;
   /**
    * The replay file of a score (`.osr` bytes), with the score it was downloaded for;
    * REPLAY_UNAVAILABLE when the website has none.
    */
   downloadReplay(link: ScoreLink): Promise<{ score: OsuScore; data: Uint8Array }>;
-  /** Called with the new status whenever it changes (`osuApi.changed`). */
   onStatus(listener: (status: OsuApiStatus) => void): () => void;
 }
 
@@ -113,7 +80,6 @@ export interface OsuApiClientOptions {
   now?: () => number;
   /** Logs problems; never given secrets, tokens or full URLs with queries. */
   log?: (message: string) => void;
-  /** `https://osu.ppy.sh`; tests point it elsewhere. */
   baseUrl?: string;
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
@@ -126,7 +92,6 @@ const DOWNLOAD: ThrottledKind = {
   name: 'replayDownload',
   intervalMs: OSU_API_DOWNLOAD_INTERVAL_MS,
 };
-/** Redirects of an API request followed (within the website only) before giving up. */
 const MAX_REDIRECTS = 3;
 const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
 /**
@@ -162,7 +127,6 @@ function sameOrigin(location: string | null, from: string): string | null {
   }
 }
 
-/** States whose sets have a ranked (or loved, qualified) date. */
 const DATED_STATUSES: ReadonlySet<string> = new Set(['ranked', 'approved', 'qualified', 'loved']);
 
 /**
@@ -187,7 +151,6 @@ function errorName(error: unknown): string {
   return error instanceof Error ? error.name : typeof error;
 }
 
-/** What the client assumes of a keychain that could not be asked. */
 const NO_KEYCHAIN: KeychainInfo = { available: false, name: 'No keychain' };
 
 export class OsuApiClient implements OsuApiService {
@@ -214,10 +177,8 @@ export class OsuApiClient implements OsuApiService {
   private readonly pending = new Map<string, Promise<unknown>>();
   /** What takes back the reads of each group not sent yet. */
   private readonly groups = new Map<string, AbortController>();
-  /** Replay downloads under way, by score id. */
   private readonly downloads = new Map<number, Promise<{ score: OsuScore; data: Uint8Array }>>();
   private readonly listeners = new Set<(status: OsuApiStatus) => void>();
-  /** What the listeners were last told (state, client id, check time). */
   private announced = '';
 
   constructor(options: OsuApiClientOptions) {
@@ -416,10 +377,9 @@ export class OsuApiClient implements OsuApiService {
       if (embedded !== null && embedded.md5 !== null) {
         const set = beatmapset ?? (beatmap as { beatmapset?: unknown }).beatmapset;
         if (!lacksRankedDate(embedded, set)) return { score, beatmap: embedded };
-        // The set that comes with a score is the website's compact one, without `ranked_date`.
-        // The lookup by MD5 has it, and shares its cache with `beatmap()`, which the scenes and
-        // the leaderboard ask for anyway. Without it, the score still shows; a lookup that failed
-        // (offline, too many requests) is not remembered for the score's whole lifetime.
+        // The set that comes with a score is the website's compact one, without `ranked_date`;
+        // the MD5 lookup has it and shares its cache with `beatmap()`. Without it the score still
+        // shows, and a failed lookup (offline, too many requests) is not stored for its lifetime.
         try {
           const { value: full } = await this.beatmap(embedded.md5);
           return { score, beatmap: full ?? embedded };
@@ -475,7 +435,6 @@ export class OsuApiClient implements OsuApiService {
     };
   }
 
-  /** Reads the stored credentials, once. */
   private load(): Promise<void> {
     this.loaded ??= (async () => {
       try {
@@ -661,13 +620,9 @@ export class OsuApiClient implements OsuApiService {
   }
 
   /**
-   * The cached answer of `key`, else the one `load` fetches (then cached, unless `load` called
-   * `dontStore` for an answer that a later request may improve, such as a failed lookup; a cache
-   * that cannot be written only costs a request later). API_NOT_CONFIGURED without credentials,
-   * cached or not. A question asked again while it is being answered waits for that answer, from
-   * the reading of the cache on: one that read the cache before the first answer was written, and
-   * looked for it being fetched only after it was, would fetch it again. What the website says
-   * it has no more is not kept either.
+   * The cached answer of `key`, else `load`'s, stored unless it called `dontStore`. Rejects with
+   * API_NOT_CONFIGURED without credentials, cached or not. A question asked again waits for the
+   * first from its cache read on, so it never fetches twice; a NOT_FOUND removes the kept answer.
    */
   private async cached<T>(
     kind: CacheKind,
