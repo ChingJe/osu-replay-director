@@ -12,7 +12,7 @@ import {
   readLayoutPresetJson,
   upgradeStoredProject,
 } from '../src/index.ts';
-import type { FailClip } from '../src/index.ts';
+import type { FailClip } from '../src/edit/edit-timeline.ts';
 import { failedExportJob } from '../../../test-support/export-job.ts';
 import {
   withStoredFailStyle,
