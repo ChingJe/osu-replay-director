@@ -35,6 +35,7 @@ vi.mock('node:fs/promises', async (original) => {
     copyFile: failing('copyFile', actual.copyFile),
     stat: failing('stat', actual.stat),
     readdir: failing('readdir', actual.readdir),
+    open: failing('open', actual.open),
   };
 });
 
@@ -217,6 +218,28 @@ describe('making a list that is not a list again', () => {
       'example:combo.pop@1.0.0',
       'example:hitError.game@1.0.0',
     ]);
+  });
+
+  it.each([
+    ['ENOSPC', 'NO_SPACE'],
+    ['EBUSY', 'IN_USE'],
+    ['EACCES', 'WRITE_FAILED'],
+    ['EIO', 'FOLDER_UNREACHABLE'],
+  ])('says the list was not made when %s stops a pack being unpacked again', async (fail, code) => {
+    const packs = service();
+    const a = await install(packs, await put('a.ordstyle'));
+    await rename(path.join(styles(), a.sha256), path.join(styles(), '.tmp-000000000000'));
+    await writeFile(indexFile(), '{');
+    hooks.fail = (op, _, flags) => (op === 'open' && flags === 'wx' ? fail : null);
+    const failure = await packs.list().then(
+      () => new Error('listed'),
+      (error: unknown) => error as Error,
+    );
+    hooks.fail = null;
+    expect(failure).toMatchObject({ code });
+    expect(failure.message).toContain('the list of installed style packs was not made again');
+    expect(failure.message).not.toContain('nothing was installed');
+    expect(await readFile(indexFile(), 'utf-8')).toBe('{');
   });
 
   it('waits for an install under way, which puts a sound list in its place', async () => {

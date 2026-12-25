@@ -224,7 +224,10 @@ export class StylePackService {
     for (const hash of hashes) {
       const found = await this.#store.inspect(hash);
       if (found.kind === 'unreadable') {
-        throw filesystemFailure(found.error, NOT_MADE_AGAIN, 'read') ?? found.error;
+        // Unpacking a pack again words its failure as an install's; the list says it again.
+        const { error } = found;
+        const cause = error instanceof OrdError && error.cause !== undefined ? error.cause : error;
+        throw filesystemFailure(cause, NOT_MADE_AGAIN, 'both') ?? error;
       }
       if (found.kind !== 'ok') continue;
       const { pack } = found;
