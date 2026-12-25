@@ -118,7 +118,7 @@ export interface GemBox {
 export const insetCut = (cut: number, gap: number): number =>
   Math.max(0, Math.round((cut - gap * 0.59) * 10) / 10);
 
-export function gemOutline({ x0, y0, x1, y1, cut }: GemBox): Points {
+function gemOutline({ x0, y0, x1, y1, cut }: GemBox): Points {
   const { tl = 0, tr = 0, br = 0, bl = 0 } = cut;
   return [
     [x0, plus(y0, tl)],
