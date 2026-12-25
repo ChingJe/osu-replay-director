@@ -416,7 +416,7 @@ function numbersKey(numbers: readonly number[]): string {
   return numbers.length <= SPELLED_NUMBERS ? numbers.join(',') : hashNumbers(numbers);
 }
 
-/** A hash of the numbers of a long list, mixed after every word so that no change cancels out. */
+/** A hash of the numbers of a long list, mixed after every word so that sign flips do not cancel out. */
 function hashNumbers(numbers: readonly number[]): string {
   let a = 0xdeadbeef;
   let b = 0x41c6ce57;

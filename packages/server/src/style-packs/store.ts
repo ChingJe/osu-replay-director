@@ -31,7 +31,6 @@ export interface PackStoreOptions {
   warn(message: string, error?: unknown): void;
 }
 
-/** Whether the pack folders `a` and `b` hold the same files with the same bytes. */
 async function sameFiles(a: string, b: string): Promise<boolean> {
   const [these, those] = await Promise.all([readPackFiles(a), readPackFiles(b).catch(() => null)]);
   if (those === null || these.size !== those.size) return false;
@@ -138,7 +137,6 @@ export class PackStore {
     }
   }
 
-  /** Puts the staged files `stage` in the place of the damaged folder `target`. */
   async #replace(target: string, stage: string): Promise<void> {
     const aside = path.join(
       path.dirname(target),

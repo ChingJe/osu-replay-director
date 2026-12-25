@@ -57,7 +57,6 @@ interface Parent {
   readonly inherited: Inherited;
 }
 
-/** Thrown when a frame would draw more than a limit of one frame allows; the message says which. */
 export class FrameLimitError extends Error {
   override name = 'FrameLimitError';
 }
@@ -76,7 +75,6 @@ class FrameBuilder {
   readonly #measurer: TextMeasurer;
   /** The rooms texts that end before a node have in the drawing under way (see `node`). */
   #rooms: ReadonlyMap<CompiledNode, number> = new Map();
-  /** The nodes drawn so far in this frame, and the points of its polygons. */
   #nodesDrawn = 0;
   #pointsDrawn = 0;
 

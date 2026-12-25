@@ -1,6 +1,6 @@
 /**
- * The limits of one frame: a pack within every limit of its file may still ask a frame to draw
- * far too much. Such a frame is not drawn, with the reason, and the pack stays installed.
+ * A pack within every limit of its file may still ask one frame to draw far too much: that frame
+ * is not drawn, with the reason, and the pack stays installed.
  */
 import { describe, expect, it } from 'vitest';
 import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';

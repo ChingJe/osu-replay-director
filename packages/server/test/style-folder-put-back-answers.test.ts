@@ -1,7 +1,6 @@
 /**
- * A put-back or a save of a version is answered by its own steps only: one asked for after the
- * link was paused and resumed is not answered by the steps of the one before, and a write that
- * was under way when the link was paused still answers the request that started it.
+ * A put-back or a save is answered by its own steps only, also when the link is paused and
+ * resumed while they run.
  */
 import { expect, it } from 'vitest';
 import { nextTurn } from '../../../test-support/timing.ts';

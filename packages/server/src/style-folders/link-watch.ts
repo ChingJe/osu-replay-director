@@ -82,7 +82,6 @@ export type Pause =
   | { kind: 'idle' };
 
 interface UseWaiter {
-  /** The epoch of the put-back it waits for. */
   epoch: number;
   replace: boolean;
   /** Only the `layout.json` of a look is written. */
@@ -236,7 +235,6 @@ export class LinkRunner<Payload, Proof = unknown> {
     return this.#waiter?.epoch === epoch ? this.#waiter : null;
   }
 
-  /** Answers the waiter of the put-back of `epoch`, and no other. */
   #finish(epoch: number, result: UseResult): void {
     const waiter = this.#waiterOf(epoch);
     if (waiter === null) return;
@@ -244,7 +242,6 @@ export class LinkRunner<Payload, Proof = unknown> {
     waiter.resolve(result);
   }
 
-  /** Answers the waiter that waits for a put-back not yet being written: it is gone. */
   #drop(): void {
     const waiter = this.#waiter;
     this.#waiter = null;
