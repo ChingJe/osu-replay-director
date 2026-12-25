@@ -3,6 +3,8 @@
  * is not drawn, with the reason, and the pack stays installed.
  */
 import { describe, expect, it } from 'vitest';
+import { singlePreviewStyle } from '../src/style-folders/preview-styles.ts';
+import { styleWarnings } from '../src/style-folders/style-warnings.ts';
 import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
 import { FrameLimitError, evaluateFrame } from '../src/style-packs/run/frame.ts';
@@ -57,6 +59,17 @@ describe('a frame that would draw too many nodes', () => {
     expect(() => frameOf(manifest)).toThrow(FrameLimitError);
     expect(() => frameOf(manifest)).toThrow(
       `more than ${STYLE_PACK_LIMITS.frameNodes} nodes in one frame`,
+    );
+  });
+
+  it('is told by the check of a folder of styles', () => {
+    const input = singlePreviewStyle({
+      manifest: sound({ root: [level(1, 3, 40)] }),
+      needs: [],
+      sha256: '0'.repeat(64),
+    });
+    expect(styleWarnings(input).map(({ message }) => message)).toContainEqual(
+      expect.stringContaining(`more than ${STYLE_PACK_LIMITS.frameNodes} nodes in one frame`),
     );
   });
 
@@ -117,19 +130,22 @@ describe('a frame that would draw polygons of too many points', () => {
 
 describe('whether a frame of many polygons is drawn', () => {
   const strains = Array.from({ length: 4000 }, (_, i) => ({ x: i / 4000, aim: 0.5 }));
-  /** `polygons` polygons over `strains`, each with `extra`. */
-  const graphs = (polygons: number, extra: Json) =>
+  /** `polygons` polygons over `strains`, each with `extra`, after the nodes `first`. */
+  const graphs = (polygons: number, extra: Json, first: Json[] = []) =>
     packWith(
       {
         formatVersion: 5,
-        root: Array.from({ length: polygons }, () => ({
-          type: 'polygon',
-          each: 'strains',
-          pointX: 'item.x * box.width',
-          pointY: '50 - item.aim * 20',
-          fill: '#ffffff',
-          ...extra,
-        })),
+        root: [
+          ...first,
+          ...Array.from({ length: polygons }, () => ({
+            type: 'polygon',
+            each: 'strains',
+            pointX: 'item.x * box.width',
+            pointY: '50 - item.aim * 20',
+            fill: '#ffffff',
+            ...extra,
+          })),
+        ],
       },
       'strainGraph',
     );
@@ -162,6 +178,16 @@ describe('whether a frame of many polygons is drawn', () => {
     const costly = { pointY: 'max(0, 50 - item.aim * 20) + min(1, item.aim)' };
     expect(threeFrames(graphs(20, costly))).toEqual([false, false, false]);
     expect(threeFrames(graphs(12, costly))).toEqual([true, true, true]);
+  });
+
+  it('counts the points a polygon lists itself', () => {
+    const corners = Array.from({ length: 64 }, (_, k) => [k, k % 2]);
+    const listed = [
+      { type: 'repeat', count: 200, max: 200, item: { type: 'polygon', points: corners } },
+    ];
+    // 12,800 listed points and 188,000 items.
+    expect(threeFrames(graphs(47, {}, listed))).toEqual([false, false, false]);
+    expect(threeFrames(graphs(46, {}, listed))).toEqual([true, true, true]);
   });
 
   it('does not depend on the frames drawn before it, for 240,000 items cut in half', () => {
