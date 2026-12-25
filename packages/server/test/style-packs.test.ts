@@ -420,6 +420,17 @@ describe('versions and replacing', () => {
     expect(left).toEqual([]);
   });
 
+  it('installing the same file again repairs a damaged copy of the file it keeps', async () => {
+    const bytes = stylePackZip(exampleManifest('combo-pop'));
+    const file = await write('a.ordstyle', bytes);
+    const installed = await installFile(service(), file);
+    const kept = path.join(root, 'styles', `${installed.sha256}.ordstyle`);
+    expect(await readFile(kept)).toEqual(Buffer.from(bytes));
+    await writeFile(kept, 'not a style pack');
+    await installFile(service(), file, true);
+    expect(await readFile(kept)).toEqual(Buffer.from(bytes));
+  });
+
   it('installs and lists a pack whose style.json starts with a byte order mark', async () => {
     const packs = service();
     const manifest = exampleManifest('combo-pop');
