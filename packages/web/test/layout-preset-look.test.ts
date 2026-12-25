@@ -437,7 +437,6 @@ describe('a layout preset applied, and the look saved again', () => {
     chosen.timeline = withClipTheme(chosen.timeline, classicThemeWithAccent('#00ff00'), [
       'element',
       'scene',
-      'fail',
     ]);
     chosen.scenes = Object.fromEntries(
       SCENE_KINDS.map((kind) => [
@@ -1097,7 +1096,7 @@ describe('the parts in words', () => {
       ['Scene cards', expect.stringContaining('Results: Arc')],
       [
         'Intro, outro, failure & mix',
-        'Player card 2 s · Beatmap card off · Results 9 s · failure: classic · loudness -14 LUFS',
+        'Player card 2 s · Beatmap card off · Results 9 s · loudness -14 LUFS',
       ],
       [
         'Elements & tracks',

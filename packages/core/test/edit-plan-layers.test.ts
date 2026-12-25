@@ -90,7 +90,6 @@ describe('framePlanAt: one track', () => {
     expect(layersAt(value, 13_750)[0]).toMatchObject({
       kind: 'fail',
       clipId: 'fx',
-      style: 'freeze',
       progress: 0.5,
     });
   });

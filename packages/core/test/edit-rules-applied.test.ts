@@ -1,11 +1,11 @@
 /**
- * What the rules of a layout preset give a time line that exists (`withFailureStyleAndMix`): the
- * failure effect's style and the mix, and nothing that moves, resizes, adds, removes, enables or
+ * What the rules of a layout preset give a time line that exists (`withRulesMix`): the mix, and
+ * nothing that moves, resizes, adds, removes, enables or
  * disables a clip, or touches a transition or a fade.
  */
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
-import { timelineRulesOf, withFailureStyleAndMix } from '../src/edit/apply-rules.ts';
+import { timelineRulesOf, withRulesMix } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
 import { DEFAULT_TIMELINE_RULES } from '../src/edit/rules.ts';
@@ -39,7 +39,7 @@ const OTHER = rules((r) => {
   r.outro.results = { enabled: true, duration: 12_000 };
   r.intro.music = 'none';
   r.outro.music = 'none';
-  r.failure = { style: 'freeze', effectMs: 2500, out: null };
+  r.failure = { effectMs: 2500, out: null };
   r.transitions.intro = { in: null, out: { kind: 'dipToBlack', durationMs: 900 } };
   r.transitions.results = { in: null, out: { kind: 'crossDissolve', durationMs: 300 } };
   r.mix.gameplay = { volumeDb: -3, stems: { musicDb: -6, hitsoundsDb: -2, effectsDb: 1.5 } };
@@ -67,7 +67,7 @@ function places(timeline: EditTimeline): unknown[] {
 describe('the rules of a layout preset on a time line that exists', () => {
   it('leave every clip where it is, as long as it is, on or off as it is', () => {
     const before = build();
-    const after = withFailureStyleAndMix(before, OTHER);
+    const after = withRulesMix(before, OTHER);
     expect(places(after)).toEqual(places(before));
     expect(after.links).toEqual(before.links);
     expect(problemOf(after)).toBeNull();
@@ -75,7 +75,7 @@ describe('the rules of a layout preset on a time line that exists', () => {
 
   it('leave every transition and the fades of the cards’ songs', () => {
     const before = build();
-    const after = withFailureStyleAndMix(before, OTHER);
+    const after = withRulesMix(before, OTHER);
     expect(after.video.map((track) => track.transitions)).toEqual(
       before.video.map((track) => track.transitions),
     );
@@ -88,10 +88,8 @@ describe('the rules of a layout preset on a time line that exists', () => {
     expect(songs(after)).toEqual(songs(before));
   });
 
-  it('give the failure effect the style, both faders, every game sound clip’s stems and the master', () => {
-    const after = withFailureStyleAndMix(build(), OTHER);
-    const fail = after.video.flatMap((track) => track.clips).filter((clip) => clip.kind === 'fail');
-    expect(fail.map((clip) => clip.style)).toEqual(['freeze']);
+  it('give both faders, every game sound clip’s stems and the master', () => {
+    const after = withRulesMix(build(), OTHER);
     const fader = (id: string) => after.audio.find((track) => track.id === id)!.volumeDb;
     expect(fader('gameplay-audio')).toBe(-3);
     expect(fader('card-music')).toBe(-9);
@@ -103,13 +101,22 @@ describe('the rules of a layout preset on a time line that exists', () => {
     expect(after.master).toEqual(OTHER.mix.master);
   });
 
+  it('give the mix all the same while a video track is locked', () => {
+    const before = build();
+    const video = before.video.map((track) => ({ ...track, locked: true }));
+    const after = withRulesMix({ ...before, video }, OTHER);
+    expect(after.video).toEqual(video);
+    expect(after.audio).toEqual(withRulesMix(before, OTHER).audio);
+    expect(after.master).toEqual(OTHER.mix.master);
+  });
+
   it('change nothing but those, and not the time line given', () => {
     const before = build();
     const copy = structuredClone(before);
-    const after = withFailureStyleAndMix(before, OTHER);
+    const after = withRulesMix(before, OTHER);
     expect(before).toEqual(copy);
     // Put back what the rules gave: the rest is untouched.
-    const back = withFailureStyleAndMix(after, rules());
+    const back = withRulesMix(after, rules());
     expect(back).toEqual(before);
   });
 });
@@ -138,7 +145,7 @@ describe('the game sound clips of a time line whose clip is on another track', (
       .clips.filter((clip) => clip.kind === 'gameplayAudio');
 
   it('take the rules’ stems as every other game sound clip does, and its track keeps its fader', () => {
-    const after = withFailureStyleAndMix(withClipElsewhere(), OTHER);
+    const after = withRulesMix(withClipElsewhere(), OTHER);
     for (const id of ['mine', 'gameplay-audio']) {
       const sounds = soundsOn(after, id);
       expect(sounds.length, id).toBe(1);
@@ -154,22 +161,8 @@ describe('the game sound clips of a time line whose clip is on another track', (
     mine.stems = { musicDb: -4, hitsoundsDb: -5, effectsDb: -6 };
     expect(timelineRulesOf(timeline, rules(), true).mix.gameplay.stems).toEqual(mine.stems);
     // Applying the rules reads back as the rules, with a clip on another track as well.
-    expect(
-      timelineRulesOf(withFailureStyleAndMix(timeline, OTHER), OTHER, true).mix.gameplay,
-    ).toEqual(OTHER.mix.gameplay);
-  });
-});
-
-describe('the failure effect on a locked track', () => {
-  it('is not given the style', () => {
-    const timeline = build();
-    const track = timeline.video.find((entry) => entry.clips.some((clip) => clip.kind === 'fail'))!;
-    track.locked = true;
-    const after = withFailureStyleAndMix(timeline, OTHER);
-    const styleOf = (value: EditTimeline) =>
-      value.video.flatMap((entry) => entry.clips).find((clip) => clip.kind === 'fail')!;
-    expect(styleOf(after)).toEqual(styleOf(timeline));
-    // The mix is not a clip's time and still arrives.
-    expect(after.master).toEqual(OTHER.mix.master);
+    expect(timelineRulesOf(withRulesMix(timeline, OTHER), OTHER, true).mix.gameplay).toEqual(
+      OTHER.mix.gameplay,
+    );
   });
 });

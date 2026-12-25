@@ -246,13 +246,10 @@ describe('the storyboard sound clip: where a sound is cut', () => {
 describe('the storyboard sound clip through a failure effect', () => {
   const FAIL_AT = 4000;
   const EFFECT_MS = 2000;
-  const failure = (style: FailClip['style']): FailClip => ({
-    ...fail('fx', FAIL_AT, EFFECT_MS),
-    style,
-  });
+  const failure = (): FailClip => fail('fx', FAIL_AT, EFFECT_MS);
 
-  it("still starts samples while the classic effect slows the clock, at the play's pitch", () => {
-    const value = withSound([sound(0, 10_000, 0)], 1.5, failure('classic'));
+  it("still starts samples while a failure effect slows the clock, at the play's pitch", () => {
+    const value = withSound([sound(0, 10_000, 0)], 1.5, failure());
     // The clock at the fail is 6000; it slows to a stop 1500 later (2000 × 1.5 / 2).
     const play = playWith([sample(5000), sample(6500), sample(7400), sample(7600)], 1.5);
     const shots = shotsOf(schedule(value, {}, play));
@@ -266,33 +263,8 @@ describe('the storyboard sound clip through a failure effect', () => {
     }
     // 7600 is past where the clock stopped: it plays after the effect, 100 beatmap ms on.
     expect(shots[3]!.at).toBeCloseTo(FAIL_AT + EFFECT_MS + 100 / 1.5, 6);
-    // Nothing is cut by the classic effect.
+    // Nothing is cut by the effect.
     expect(levelAt(shots[2]!.level, FAIL_AT + EFFECT_MS)).toBe(1);
-  });
-
-  it('starts none in a freeze, cuts what sounds where it starts, and plays again after it', () => {
-    const value = withSound([sound(0, 10_000, 0)], 1, failure('freeze'));
-    const play = playWith([sample(3500), sample(4000), sample(4500)]);
-    const shots = shotsOf(schedule(value, {}, play));
-    // 3500 sounds when the clock stops at 4000: it falls silent over 40 ms.
-    expect(shots[0]!.at).toBe(3500);
-    expect(levelAt(shots[0]!.level, FAIL_AT)).toBe(1);
-    expect(levelAt(shots[0]!.level, FAIL_AT + 20)).toBeCloseTo(0.5, 12);
-    expect(levelAt(shots[0]!.level, FAIL_AT + 40)).toBe(0);
-    // 4000 is where the clock stops; 4500 waits for the clock to go on after the effect.
-    expect(shots.slice(1).map((shot) => shot.at)).toEqual([FAIL_AT, FAIL_AT + EFFECT_MS + 500]);
-    // The one at the stop is cut there at once.
-    expect(levelAt(shots[1]!.level, FAIL_AT + 40)).toBe(0);
-    expect(levelAt(shots[2]!.level, FAIL_AT + EFFECT_MS + 600)).toBe(1);
-  });
-
-  it('starts nothing at the start of a clip that starts inside a freeze', () => {
-    // The clock stands at the in-point until the effect ends; the sample there is not started.
-    const value = withSound([sound(FAIL_AT + 500, 6000, 3000)], 1, failure('freeze'));
-    const play = playWith([sample(3000), sample(3200)]);
-    const shots = shotsOf(schedule(value, {}, play));
-    expect(shots.map((shot) => shot.at)).toEqual([FAIL_AT + EFFECT_MS + 200]);
-    expect(levelAt(shots[0]!.level, FAIL_AT + EFFECT_MS + 300)).toBe(1);
   });
 });
 

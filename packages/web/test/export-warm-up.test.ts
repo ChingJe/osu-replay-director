@@ -150,7 +150,7 @@ describe('the search over the frames of a time line', () => {
           play('b', 20_000, 45_000, 20_000),
           play('c', 40_000, 45_000, 10_000),
           clip({ id: 'card', kind: 'scene', start: 60_000, duration: 5000, scene: 'playerCard' }),
-          clip({ id: 'fx', kind: 'fail', start: 70_000, duration: 1500, style: 'freeze' }),
+          clip({ id: 'fx', kind: 'fail', start: 70_000, duration: 1500 }),
         ],
         [
           {

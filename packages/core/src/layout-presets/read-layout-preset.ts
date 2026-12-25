@@ -11,6 +11,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { checkLayoutPreset } from './check-layout-preset.ts';
 import { layoutPresetPartsWithAddedOptions } from '../stored-looks/added-options.ts';
+import { presetWithoutFailureStyle } from '../stored-looks/failure-style.ts';
 import { upgradeLayoutPreset } from './upgrade.ts';
 import { isNewerFile, madeByNewer } from '../newer-version.ts';
 import {
@@ -77,8 +78,9 @@ export function readLayoutPresetJson(
   if (refused !== null) return { error: refused };
   // Safe to read: `versionProblem` has checked it is an object with a format and a version.
   const upgraded = (value as { version: number }).version === UPGRADED_VERSION;
-  if (upgraded) value = upgradeLayoutPreset(value, registry);
-  else value = withAddedOptions(value, registry);
+  value = upgraded
+    ? upgradeLayoutPreset(value, registry)
+    : withAddedOptions(presetWithoutFailureStyle(value), registry);
   const problem = checkLayoutPreset(value, registry);
   return problem === null ? { layoutPreset: value as LayoutPreset, upgraded } : { error: problem };
 }

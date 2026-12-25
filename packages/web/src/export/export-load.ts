@@ -2,8 +2,8 @@
  * Loads what an export draws (`loadExport`): the job's pictures (the files of its elements and
  * the website's pictures it lists), the job's play and the facts its time line is drawn
  * from, what the information widgets show, and the scene data and the player's avatar when the
- * time line shows scenes or a failure effect. What the osu! website told of the play is the
- * job's (`ExportJob.online`): the export asks the website nothing.
+ * time line shows scenes. What the osu! website told of the play is the job's (`ExportJob.online`):
+ * the export asks the website nothing.
  *
  * A file of the job that is not in the library is not a failure: the video draws a placeholder
  * where it would show and its sound is silent (`findOfflineMedia`).
@@ -61,8 +61,8 @@ export interface LoadedExport {
   /** What the information widgets show. */
   readonly widgets: WidgetSources;
   /**
-   * What the scenes and the failure effect show (`data`, and `dataFor` for a card that ranks the
-   * play among a board of its own); null when the time line has neither.
+   * What the scenes show (`data`, and `dataFor` for a card that ranks the play among a board of
+   * its own); null when the time line has none.
    */
   readonly scenes: {
     readonly data: SceneData;
@@ -80,9 +80,9 @@ export interface LoadedExport {
   readonly releasePictures: () => void;
 }
 
-/** Whether `timeline` has a clip of one of `kinds`. */
-function hasClip(timeline: Readonly<EditTimeline>, ...kinds: readonly string[]): boolean {
-  return timeline.video.some((track) => track.clips.some((clip) => kinds.includes(clip.kind)));
+/** Whether the time line shows scenes (which need the scene data). */
+function hasScenes(timeline: Readonly<EditTimeline>): boolean {
+  return timeline.video.some((track) => track.clips.some((clip) => clip.kind === 'scene'));
 }
 
 /**
@@ -95,12 +95,7 @@ export function exportNeedsPerformance(timeline: Readonly<EditTimeline>): boolea
   const needs = elementClipsOf(timeline).some(
     (clip) => currentStyles().get(clip.styleId)?.needs.includes('performance') === true,
   );
-  return needs || hasClip(timeline, 'scene');
-}
-
-/** Whether the time line shows scenes or a failure effect (which need the scene data). */
-function needsScenes(timeline: Readonly<EditTimeline>): boolean {
-  return hasClip(timeline, 'scene', 'fail');
+  return needs || hasScenes(timeline);
 }
 
 /** The pictures loaded for an export, and what lets go of them. */
@@ -333,7 +328,7 @@ async function loadExportParts(
   });
   let scenes: LoadedExport['scenes'] = null;
   let avatarUrl: string | null = null;
-  if (needsScenes(timeline)) {
+  if (hasScenes(timeline)) {
     const avatar = avatarOf(widgets, online.player?.userId);
     avatarUrl = avatar === null ? null : pictureUrl(avatar);
     const dataFor = sceneDataFor({

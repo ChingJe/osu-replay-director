@@ -39,7 +39,7 @@ import type {
   SkinEnvironment,
 } from '@ord/core/edit';
 import type { ComboView } from './anim/combo-view.ts';
-import type { Filter, WebGLRenderer } from 'pixi.js';
+import type { WebGLRenderer } from 'pixi.js';
 import type { BackgroundShown, CoverShown } from './backdrop.ts';
 import type { DissolveSide } from './track-stack.ts';
 import type { SkinTextures } from './skin-textures.ts';
@@ -567,17 +567,4 @@ export interface LookTarget {
   y: number;
   alpha: number;
   readonly destroyed: boolean;
-}
-
-/**
- * The parts of the gameplay picture an effect over it may change (`GameRenderer.stageLook`): the
- * whole picture (background included), which can also take filters, and the play alone (objects,
- * spinners, the cursor), which leaves the background where it is.
- */
-export interface StageLook {
-  readonly stage: LookTarget & {
-    get filters(): readonly Filter[];
-    set filters(value: Filter[] | null);
-  };
-  readonly play: LookTarget;
 }

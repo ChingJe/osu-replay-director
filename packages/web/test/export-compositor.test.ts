@@ -1,6 +1,3 @@
-// The compositor with a recording draw kit and fakes for the renderer and the elements: what it asks the kit to draw (with which map, opacity, crop and target) for the
-// layers of a plan. Drawing itself needs a GPU; the e2e tests export real frames with it.
-import { CLASSIC_THEME } from '@ord/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PLAYFIELD_SEED, clipLayers } from '@ord/core/edit';
 import type { ClipLayer, FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
@@ -17,8 +14,8 @@ interface Call {
 
 const hoisted = vi.hoisted(() => ({
   calls: [] as { op: string; [key: string]: unknown }[],
-  /** What the fake failure effect does to the stage when updated, and the effects let go. */
-  effect: { lastProgress: -1, destroyed: [] as unknown[] },
+  /** How far the fake failure effect was when last updated. */
+  effect: { lastProgress: -1 },
 }));
 
 vi.mock('../src/export/compose/draw-kit.ts', () => ({
@@ -60,9 +57,6 @@ vi.mock('../src/export/compose/draw-kit.ts', () => ({
     }
     blend(textures: unknown[], alphas: number[], target: unknown, clear: string) {
       hoisted.calls.push({ op: 'blend', textures, alphas, target, clear });
-    }
-    filterBelow(target: unknown, filter: unknown, amount?: number) {
-      hoisted.calls.push({ op: 'filterBelow', target, filter, amount });
     }
     blurBelow(target: unknown, strength: number) {
       hoisted.calls.push({ op: 'blurBelow', target, strength });
@@ -123,29 +117,14 @@ vi.mock('../src/render/storyboard/storyboard-view.ts', () => ({
 }));
 
 vi.mock('../src/scenes/failure-effect.ts', () => ({
-  createFailureEffect: (style: string, options: { data: unknown }) => ({
-    // The data it was made from, to tell which effect is drawn.
-    display: { name: 'effect', data: options.data },
-    // The freeze takes the colour from what is below it, the classic effect does not.
-    filterBelow: style === 'freeze' ? { name: 'desaturate' } : null,
-    gameplayTime: (at: number) => at,
-    update(
-      look: {
-        stage: { y: number; alpha: number; filters: unknown };
-        play: { y: number; alpha: number };
-      },
-      progress: number,
-    ) {
+  createFailureEffect: () => ({
+    display: { name: 'effect' },
+    update(play: { y: number; alpha: number }, progress: number) {
       hoisted.effect.lastProgress = progress;
-      look.stage.y = 999;
-      look.stage.alpha = 0.1;
-      look.stage.filters = [{ name: 'tint' }];
-      look.play.y = 500;
-      look.play.alpha = 0.2;
+      play.y = 500;
+      play.alpha = 0.2;
     },
-    destroy() {
-      hoisted.effect.destroyed.push(options.data);
-    },
+    destroy() {},
   }),
 }));
 
@@ -204,7 +183,6 @@ interface Rig {
   compositor: Compositor;
   /** Where the stage was asked to be drawn: the playfield's rect and the target. */
   stages: { rect: unknown; target: unknown; shot: number }[];
-  stage: { y: number; alpha: number; filters: unknown };
   play: { y: number; alpha: number };
   game: { contextLost: boolean };
   /** The looks the renderers were set to draw a play with, in order (`setPlayLook`), and which environment's renderer drew. */
@@ -221,8 +199,7 @@ interface Rig {
 /** The ids of elements that have a part (the rest are missing-file stand-ins) are `known`. */
 function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const stages: Rig['stages'] = [];
-  const stage = { y: 5, alpha: 0.8, filters: null as unknown };
-  const playLook = { y: 0, alpha: 1 };
+  const playLook = { y: 5, alpha: 0.8 };
   const shown: string[] = [];
   const states: unknown[] = [];
   const tracked: number[] = [];
@@ -234,7 +211,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     setPlayLook(look: unknown) {
       setLooks.push(look);
     },
-    stageLook: { stage, play: playLook },
+    playPicture: playLook,
     backgroundPicture: { name: 'picture' },
     setPlayfield() {},
     trackShot() {
@@ -277,10 +254,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   const games = { host: game, of: () => game };
   const input = {
     games,
-    // The failure effect of the layer `fail` is drawn in the theme of its clip.
-    timeline: {
-      video: [{ clips: [{ kind: 'fail', id: 'fail', duration: 1, theme: CLASSIC_THEME }] }],
-    },
+    timeline: { video: [{ clips: [{ kind: 'fail', id: 'fail', duration: 1 }] }] },
     facts: { play: { start: 0, end: 60_000, failTime: null, clockRate: 1 } },
     size: SIZE,
     makeShot: (index: number) => ({
@@ -310,7 +284,6 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   return {
     compositor,
     stages,
-    stage,
     play: playLook,
     game,
     setLooks,
@@ -341,8 +314,8 @@ function advanceOf(plan: FramePlan): FrameAdvance {
         rect: layer.placement.rect,
       });
     } else if (layer.kind === 'fail') {
-      const { clipId, style, progress } = layer;
-      stages.push({ kind: 'fail', clipId, style, progress, rect: layer.placement.rect });
+      const { clipId, progress } = layer;
+      stages.push({ kind: 'fail', clipId, progress, rect: layer.placement.rect });
     }
   }
   return { reads, stages };
@@ -820,21 +793,18 @@ describe('the failure effect', () => {
       kind: 'fail',
       clipId: 'fail',
       track: 0,
-      style: 'classic',
       progress: 0.3,
       placement: placement(),
       ...extra,
     }) as Layer;
-  const withEffect = (): Rig => rig({ sceneData: {} as CompositorInput['sceneData'] });
-
-  it('draws the frozen play with the failure effect clip’s own look, not the first playfield’s', () => {
+  it('draws the slowed play with the failure effect clip’s own look, not the first playfield’s', () => {
     // The play before it draws with Clean at cursor size 1; the failure effect's own look is
     // another skin with a bigger cursor: that renderer draws, with that cursor and those 300s.
     const drawn: string[] = [];
     const fakeGame = (name: string) => ({
       pixiRenderer: {},
       contextLost: false,
-      stageLook: { stage: { y: 0, alpha: 1, filters: null }, play: { y: 0, alpha: 1 } },
+      playPicture: { y: 0, alpha: 1 },
       setPlayfield() {},
       setPlayLook(look: { cursorSize: number; hideHit300: boolean }) {
         drawn.push(`${name} look ${look.cursorSize} ${look.hideHit300}`);
@@ -854,13 +824,12 @@ describe('the failure effect', () => {
         host: a,
         of: (look: { skinId: string }) => (look.skinId === 'imported:b' ? b : a),
       } as never,
-      sceneData: {} as CompositorInput['sceneData'],
       timeline: {
         video: [
           {
             clips: [
               { kind: 'playfield', id: 'g', start: 0, look: DEFAULT_PLAYFIELD_SEED.look },
-              { kind: 'fail', id: 'fail', duration: 1, theme: CLASSIC_THEME, look: own },
+              { kind: 'fail', id: 'fail', duration: 1, look: own },
             ],
           },
         ],
@@ -878,7 +847,7 @@ describe('the failure effect', () => {
     const game = {
       pixiRenderer: {},
       contextLost: false,
-      stageLook: { stage: { y: 0, alpha: 1, filters: null }, play: { y: 0, alpha: 1 } },
+      playPicture: { y: 0, alpha: 1 },
       setPlayfield() {},
       setPlayLook(look: { cursorSize: number }) {
         looks.push(look.cursorSize);
@@ -888,7 +857,6 @@ describe('the failure effect', () => {
     };
     const rigged = rig({
       games: { host: game, of: () => game } as never,
-      sceneData: {} as CompositorInput['sceneData'],
       timeline: {
         video: [
           {
@@ -897,14 +865,12 @@ describe('the failure effect', () => {
                 kind: 'fail',
                 id: 'one',
                 duration: 1,
-                theme: CLASSIC_THEME,
                 look: { ...DEFAULT_PLAYFIELD_SEED.look, cursorSize: 1.2 },
               },
               {
                 kind: 'fail',
                 id: 'two',
                 duration: 1,
-                theme: CLASSIC_THEME,
                 look: { ...DEFAULT_PLAYFIELD_SEED.look, cursorSize: 3 },
               },
             ],
@@ -917,7 +883,7 @@ describe('the failure effect', () => {
   });
 
   it('goes through the playback of a failure effect in a frame that is only gone through, drawing nothing', () => {
-    const rigged = withEffect();
+    const rigged = rig();
     frame(rigged, planOf(fail()), true);
     expect(rigged.steps).toEqual(['advance 0']);
     expect(rigged.tracked).toHaveLength(1);
@@ -925,28 +891,23 @@ describe('the failure effect', () => {
     expect(hoisted.calls).toEqual([]);
   });
 
-  it('draws the effect over the play and puts the stage back as it was', () => {
-    const rigged = withEffect();
+  it('draws the effect over the play and puts the play back as it was', () => {
+    const rigged = rig();
     frame(rigged, planOf(fail()));
     expect(hoisted.effect.lastProgress).toBe(0.3);
     expect(callsOf('draw')[0]).toMatchObject({ display: { name: 'effect' }, target: null });
-    expect(rigged.stage).toEqual({ y: 5, alpha: 0.8, filters: null });
-    expect(rigged.play).toEqual({ y: 0, alpha: 1 });
+    expect(rigged.play).toEqual({ y: 5, alpha: 0.8 });
   });
 
-  it('puts the stage back when drawing fails, and keeps a list of filters it had', () => {
-    const rigged = withEffect();
-    const filters = [{ name: 'own' }];
-    rigged.stage.filters = filters;
+  it('puts the play back when drawing fails', () => {
+    const rigged = rig();
     rigged.game.contextLost = true;
     expect(() => frame(rigged, planOf(fail()))).toThrow(/graphics card stopped responding/);
-    expect(rigged.stage.y).toBe(5);
-    expect(rigged.stage.alpha).toBe(0.8);
-    expect(rigged.stage.filters).toEqual(filters);
+    expect(rigged.play).toEqual({ y: 5, alpha: 0.8 });
   });
 
   it('lays a transformed effect through a texture with the effect drawn into it', () => {
-    const rigged = withEffect();
+    const rigged = rig();
     const own = placement({ opacity: 0.5 });
     frame(rigged, planOf(fail({ placement: own })));
     expect(callsOf('draw')[0]).toMatchObject({
@@ -957,7 +918,7 @@ describe('the failure effect', () => {
       opacity: 0.5,
       texture: { texture: 'play:0' },
     });
-    expect(rigged.stage).toEqual({ y: 5, alpha: 0.8, filters: null });
+    expect(rigged.play).toEqual({ y: 5, alpha: 0.8 });
   });
 
   it('crops the failure effect by the whole frame, whatever rectangle the playfield is in', () => {
@@ -966,87 +927,16 @@ describe('the failure effect', () => {
       crop: [0.1, 0.2, 0, 0],
       scale: 0.5,
     });
-    const rigged = withEffect();
+    const rigged = rig();
     frame(rigged, planOf(fail({ placement: own })));
     expect(callsOf('drawTexture')[0]).toMatchObject({ crop: croppedBox(FRAME, own.crop, PER) });
   });
 
-  it('takes the colour out of everything drawn so far, with a freeze', () => {
-    const rigged = withEffect();
-    frame(rigged, planOf(backgroundLayer(), fail({ style: 'freeze' })));
-    // The frame is composed in a texture, which the filter can read, and copied to the canvas.
-    const composed = { texture: 'canvas' };
-    expect(callsOf('filterBelow')).toEqual([
-      { op: 'filterBelow', target: composed, filter: { name: 'desaturate' } },
-    ]);
-    expect(hoisted.calls.map((call) => call.op)).toEqual([
-      'clearBlack',
-      'backgroundUpdate',
-      'drawMapped',
-      'filterBelow',
-      'draw',
-      'present',
-    ]);
-    expect(callsOf('clearBlack')[0]).toMatchObject({ target: composed });
-    expect(callsOf('present')[0]).toMatchObject({ texture: composed });
-    expect(callsOf('draw')[0]).toMatchObject({ display: { name: 'effect' }, target: composed });
-  });
-
-  it('filters the frame before the effect’s overlay and not at all for the classic effect', () => {
-    const classic = withEffect();
-    frame(classic, planOf(backgroundLayer(), fail()));
-    expect(callsOf('filterBelow')).toEqual([]);
-    expect(callsOf('present')).toEqual([]);
-  });
-
-  it('takes the colour out below a transformed freeze too, and lays the overlay with the clip’s map', () => {
-    const rigged = withEffect();
-    const own = placement({ opacity: 0.5 });
-    frame(rigged, planOf(backgroundLayer(), fail({ style: 'freeze', placement: own })));
-    expect(callsOf('drawTexture')[0]).toMatchObject({
-      opacity: 0.5,
-      texture: { texture: 'play:0' },
-    });
-    expect(hoisted.calls.map((call) => call.op).slice(-4)).toEqual([
-      'drawTexture',
-      'filterBelow',
-      'drawMapped',
-      'present',
-    ]);
-    expect(callsOf('drawMapped').at(-1)).toMatchObject({ contents: ['effect'], opacity: 0.5 });
-  });
-
-  it('takes the colour out only as far as the layer is there, in the middle of its dissolve', () => {
-    const rigged = withEffect();
-    const half = placement({ opacity: 0.5 });
-    frame(rigged, planOf(backgroundLayer(), fail({ style: 'freeze', placement: half })));
-    // The grey is half way: the kit blends the filtered picture with the unfiltered one by this.
-    expect(callsOf('filterBelow')).toMatchObject([{ amount: 0.5 }]);
-  });
-
-  it('is made again from scene data made again, and kept for the same data', () => {
-    const first = { name: 'first' } as unknown as CompositorInput['sceneData'];
-    const rigged = rig({ sceneData: first });
-    frame(rigged, planOf(fail()));
-    expect(callsOf('draw')[0]).toMatchObject({ display: { data: first } });
-    hoisted.effect.destroyed.length = 0;
-    // The same data with other views: the effect stays.
-    rigged.compositor.setScenes(new Map(), first);
-    expect(hoisted.effect.destroyed).toEqual([]);
-    // A board answered late: the effect made from the old data goes, and the new data's is drawn.
-    const second = { name: 'second' } as unknown as CompositorInput['sceneData'];
-    rigged.compositor.setScenes(new Map(), second);
-    expect(hoisted.effect.destroyed).toEqual([first]);
-    hoisted.calls.length = 0;
-    frame(rigged, planOf(fail()));
-    expect(callsOf('draw')[0]).toMatchObject({ display: { data: second } });
-  });
-
-  it('draws just the play when the job has no scene data', () => {
+  it('draws the effect over the background straight to the canvas', () => {
     const rigged = rig();
-    frame(rigged, planOf(fail()));
-    expect(callsOf('draw')).toEqual([]);
-    expect(rigged.stages).toHaveLength(1);
+    frame(rigged, planOf(backgroundLayer(), fail()));
+    expect(callsOf('present')).toEqual([]);
+    expect(callsOf('draw')[0]).toMatchObject({ display: { name: 'effect' }, target: null });
   });
 });
 

@@ -6,7 +6,7 @@
  */
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
-import { timelineRulesOf, withFailureStyleAndMix } from '../src/edit/apply-rules.ts';
+import { timelineRulesOf, withRulesMix } from '../src/edit/apply-rules.ts';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import type { EditTimeline, GameplayAudioClip } from '../src/edit/edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
@@ -42,7 +42,7 @@ function gameSounds(timeline: EditTimeline, trackId: string): GameplayAudioClip[
 
 describe('applying the mix rules to game sound clips', () => {
   it('writes the rules’ levels into every game sound clip of the gameplay audio track', () => {
-    const result = withFailureStyleAndMix(
+    const result = withRulesMix(
       build(),
       rules((r) => (r.mix.gameplay.stems = { ...LEVELS })),
     );
@@ -70,7 +70,7 @@ describe('applying the mix rules to game sound clips', () => {
       CTX,
     );
     if (!own.ok) throw new Error(own.reason);
-    const result = withFailureStyleAndMix(
+    const result = withRulesMix(
       own.timeline,
       rules((r) => (r.mix.gameplay.stems = { ...LEVELS })),
     );

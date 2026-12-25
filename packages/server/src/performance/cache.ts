@@ -1,11 +1,5 @@
-/**
- * The computed star ratings and pp, kept in the cache folder so that they are computed once:
- * star ratings by the MD5 of the `.osu` file, replays by their content (the id after the source,
- * the same in every source). Everything is stored under the calculator's version; values of
- * another version are dropped, since osu!'s formulas change between versions.
- *
- * The file is a cache: anything unreadable in it is ignored and computed again.
- */
+// Values are stored under the calculator's version, and those of another version are dropped:
+// osu!'s formulas change between versions.
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { writeFileAtomic } from '../fs/atomic-write.ts';
@@ -50,7 +44,7 @@ export class PerformanceCache {
     return this.#version;
   }
 
-  /** Reads the file; a missing or unreadable one leaves the cache empty. */
+  /** A cache: anything unreadable is ignored and computed again. */
   async load(): Promise<void> {
     let data: unknown;
     try {
@@ -113,7 +107,6 @@ export class PerformanceCache {
     this.#dirty = true;
   }
 
-  /** Writes the file when something changed since the last save. */
   async save(): Promise<void> {
     if (!this.#dirty || this.#version === null) return;
     this.#dirty = false;

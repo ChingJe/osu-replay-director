@@ -325,14 +325,11 @@ describe('planMix', () => {
     expect(cut!.loopUntil).toBeCloseTo(play.at + play.duration, 6);
   });
 
-  it('winds the music down in a classic failure and plays the skin’s failsound', () => {
+  it('winds the music down in the failure effect and plays the skin’s failsound', () => {
     const failing: PlayFacts = { ...FACTS, play: { ...FACTS.play, end: 30_000, failTime: 30_000 } };
     const value = buildEditTimeline({
       cards: builtinSceneChoices(),
-      rules: {
-        ...DEFAULT_TIMELINE_RULES,
-        failure: { ...DEFAULT_TIMELINE_RULES.failure, style: 'classic' },
-      },
+      rules: DEFAULT_TIMELINE_RULES,
       tracks: DEFAULT_PRESET_TRACKS,
       facts: failing,
     });

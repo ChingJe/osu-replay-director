@@ -61,11 +61,7 @@ describe('the rules a new time line reads back', () => {
 
   it('keep the failure effect of the rules for a play that passed', () => {
     const saved = rules((r) => {
-      r.failure = {
-        style: 'freeze',
-        effectMs: 2000,
-        out: { kind: 'dipToBlack', durationMs: 800 },
-      };
+      r.failure = { effectMs: 2000, out: { kind: 'dipToBlack', durationMs: 800 } };
     });
     expect(readBack(saved).failure).toEqual(saved.failure);
   });
@@ -136,7 +132,7 @@ describe('the rules a new time line reads back', () => {
       r.intro.beatmapCard = { enabled: true, duration: 4000 };
       r.outro.results = { enabled: true, duration: 12_000 };
       r.intro.music = 'preview';
-      r.failure = { style: 'freeze', effectMs: 2500, out: null };
+      r.failure = { effectMs: 2500, out: null };
       r.transitions.intro = { in: null, out: { kind: 'dipToBlack', durationMs: 700 } };
       r.transitions.results = { in: { kind: 'dipToBlack', durationMs: 300 }, out: null };
       r.mix.gameplay = {
@@ -333,10 +329,10 @@ describe('the music of the cards, read back', () => {
 });
 
 describe('the failure effect and the mix, read back', () => {
-  it('are the failure clip’s style, length and end transition when there is one', () => {
+  it('are the failure clip’s length and end transition when there is one', () => {
     const built = build(rules(), FAILED);
     const base = rules((r) => {
-      r.failure = { style: 'freeze', effectMs: 2000, out: null };
+      r.failure = { effectMs: 2000, out: null };
     });
     expect(timelineRulesOf(built, base, true).failure).toEqual(DEFAULT_TIMELINE_RULES.failure);
     const without = edited(built, { op: 'delete', clips: ['fail'], alone: false }, FAILED);

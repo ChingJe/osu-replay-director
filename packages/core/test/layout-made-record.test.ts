@@ -25,7 +25,6 @@ const rules = (made: boolean) => ({
   },
   outro: { results: on(made ? 12_000 : 9000), music: made ? 'continue' : 'none' },
   failure: {
-    style: made ? 'freeze' : 'classic',
     effectMs: made ? 3000 : 2500,
     out: made ? FADE(500) : null,
   },
@@ -220,7 +219,6 @@ const STORED: MadeChanges = {
   'timeline:results': '2f50453effaad38b',
   'timeline:introMusic': '6185058f61295522',
   'timeline:outroMusic': 'f9985e72930c7ad9',
-  'timeline:failureScreen': '0a0130e067091b8b',
   'timeline:failureTiming': '78f939c87d090b8f',
   'timeline:cardTransitions': 'f21d83459d35a3b4',
   'timeline:gameplayVolume': '16cd0d5105dd813a',
@@ -276,6 +274,9 @@ describe('the record of a made project', () => {
   it('lists nothing of the project it was made of, and everything without it', () => {
     const [saved, now] = [parts(false), parts(true)];
     expect(layoutPresetChanges(saved, now, CONTEXT, undefined, STORED)).toEqual([]);
+    // Projects of 0.4.0 and earlier also recorded the style of the failure effect.
+    const older = { ...STORED, 'timeline:failureScreen': '0a0130e067091b8b' };
+    expect(layoutPresetChanges(saved, now, CONTEXT, undefined, older)).toEqual([]);
     expect(layoutPresetChanges(saved, now, CONTEXT)).not.toEqual([]);
   });
 });

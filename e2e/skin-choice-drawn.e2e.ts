@@ -2,7 +2,7 @@
 // export of the same range:
 //  - two skin elements (the halves of a split score): changing the Skin of one changes the picture
 //    where it is drawn and no other picture;
-//  - a failure effect whose look has another skin than the gameplay clip draws its frozen play in
+//  - a failure effect whose look has another skin than the gameplay clip draws its slowed play in
 //    its own skin;
 //  - two game sound clips (the halves of a split) with two skins mix each part's hit sounds from
 //    its own skin: the audio hash of each window of the export is the one of an export whose
@@ -231,7 +231,7 @@ describe('the playback screen', () => {
 });
 
 describe('the look of a failure effect', () => {
-  it('draws the frozen play in the effect’s own look, not the gameplay clip’s', async () => {
+  it('draws the slowed play in the effect’s own look, not the gameplay clip’s', async () => {
     const timeline = await timelineNow();
     await edit({ op: 'addTrack', kind: 'video', index: timeline.video.length, group: null });
     const track = (await timelineNow()).video.at(-1)!;
@@ -245,9 +245,7 @@ describe('the look of a failure effect', () => {
         name: null,
         fadeInMs: 0,
         fadeOutMs: 0,
-        style: 'classic',
         duration: FAIL_MS,
-        theme: elementClipsOf(timeline)[0]!.theme,
         transform: {
           rect: null,
           position: { value: [0, 0], keys: [] },
@@ -264,7 +262,7 @@ describe('the look of a failure effect', () => {
     await clearSelection();
     const at = from + FAIL_AT + FAIL_MS / 2;
     const same = await previewHash(page, at);
-    // Another skin on the effect alone: its frozen play is drawn with that skin.
+    // Another skin on the effect alone: its slowed play is drawn with that skin.
     await edit({
       op: 'setPlayfieldLook',
       clips: [fail.id],

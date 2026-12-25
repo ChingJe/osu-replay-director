@@ -21,7 +21,6 @@ import type {
   Curve,
   EditTimeline,
   ElementClipType,
-  FailClip,
   GameStems,
   MasterBus,
   PlayfieldLook,
@@ -72,7 +71,7 @@ export type NewClip = WithoutId<VideoClip | AudioClip>;
  * The fields of a clip the properties panel sets: its name, what an element that reads the replay
  * shows (`source`: the replay from where the playfield is, or the result), its fades
  * (the partner's follow when the link's fades are linked and the pair is in sync), an audio
- * clip's gain, a looping sound, a failure effect's style, a background clip's dimming
+ * clip's gain, a looping sound, a background clip's dimming
  * and blur, a storyboard clip's dimming and frame.
  */
 export interface ClipPatch {
@@ -82,7 +81,6 @@ export interface ClipPatch {
   fadeInMs?: number;
   fadeOutMs?: number;
   loop?: boolean;
-  style?: FailClip['style'];
   dim?: number;
   blur?: number;
   /** A storyboard clip's frame. */
@@ -226,13 +224,13 @@ export type TimelineEdit =
   | { op: 'setLook'; clips: string[]; unset: string }
   | { op: 'setLook'; clips: string[]; resetOptions: true }
   /**
-   * Set one item of the component theme (`ThemeItemId`) of element, card and failure clips, each
+   * Set one item of the component theme (`ThemeItemId`) of element and card clips, each
    * clip's own; the rest of a theme stays. A clip of another kind, or a value the item does not
    * take, is refused.
    */
   | { op: 'setThemeItem'; clips: string[]; item: ThemeItemId; value: ThemeItemValue }
   /**
-   * Make the component theme of element, card and failure clips a copy of the built-in theme
+   * Make the component theme of element and card clips a copy of the built-in theme
    * `base`, whole; what was edited is replaced.
    */
   | { op: 'setThemeBase'; clips: string[]; base: BuiltinThemeId }

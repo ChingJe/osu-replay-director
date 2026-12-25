@@ -1,8 +1,7 @@
 /**
  * The preview host asks for the scene data of a play soon after the project is shown, when its
- * clips have a card or a failure effect, and not before a frame shows one: the data and the
- * views made from it are then there when the playhead gets to a card. The picture, the sound and
- * the project are fakes.
+ * clips have a card, and not before a frame shows one: the data and the views made from it are
+ * then there when the playhead gets to a card. The picture, the sound and the project are fakes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
@@ -141,10 +140,10 @@ afterEach(() => {
 });
 
 describe('the clips that need the scene data', () => {
-  it('are a card or a failure effect on any track', () => {
+  it('are a card on any track, and no other', () => {
     const need = (...kinds: string[]) => needsSceneData(timelineOf(...kinds) as never);
     expect(need('gameplay', 'scene')).toBe(true);
-    expect(need('fail')).toBe(true);
+    expect(need('fail')).toBe(false);
     expect(need('gameplay', 'element')).toBe(false);
     expect(need()).toBe(false);
     expect(
@@ -163,16 +162,8 @@ describe('the scene data of the preview', () => {
     expect(scenes).toHaveBeenCalledTimes(1);
   });
 
-  it('is asked for when the clips have a failure effect', async () => {
-    const { host, scenes } = await started(['gameplay', 'fail']);
-    vi.useFakeTimers();
-    host.tick();
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(scenes).toHaveBeenCalledTimes(1);
-  });
-
   it('is not asked for by a project with no card, which asks the website for nothing', async () => {
-    const { host, scenes } = await started(['gameplay']);
+    const { host, scenes } = await started(['gameplay', 'fail']);
     vi.useFakeTimers();
     host.tick();
     await vi.advanceTimersByTimeAsync(5000);

@@ -7,7 +7,6 @@ import { clipProperties, ownerOf } from '../src/edit/clip-properties.ts';
 import { gameSoundSkinIds, skinEnvironmentsOf } from '../src/edit/clip-skins.ts';
 import type {
   EditTimeline,
-  FailClip,
   StoryboardAudioClip,
   StoryboardClip,
 } from '../src/edit/edit-timeline.ts';
@@ -326,13 +325,12 @@ describe('the storyboard sound clip', () => {
     expect(clipOf(trimmed, 's')).toMatchObject({ start: 1000, duration: 5000, inPoint: 2500 });
   });
 
-  it('is split where a freeze stopped the clock at the beatmap time it stopped at', () => {
-    const freeze: FailClip = { ...fail('fx', 2000, 2000), style: 'freeze' };
+  it('is split in a failure effect at the beatmap time the slowed clock had reached', () => {
     const value = timeline({
-      video: [videoTrack('f', [freeze])],
+      video: [videoTrack('f', [fail('fx', 2000, 2000)])],
       audio: [audioTrack('t', [sound('s', 0, 8000, 0)])],
     });
     const split = ok(value, { op: 'split', clips: ['s'], at: 3000, alone: false }).timeline;
-    expect(soundsOf(split)[1]!.inPoint).toBe(2000);
+    expect(soundsOf(split)[1]!.inPoint).toBe(2750);
   });
 });

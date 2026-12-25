@@ -98,11 +98,11 @@ describe('a theme edited item by item, stored', () => {
     ).toBeNull();
   });
 
-  it('is kept in an export job, in a card, an element and a failure effect, and reads back the same', () => {
+  it('is kept in an export job, in a card and an element, and reads back the same', () => {
     const job = sampleExportJob();
     const themed = job.timeline.video
       .flatMap((track) => track.clips)
-      .filter((clip) => clip.kind === 'element' || clip.kind === 'scene' || clip.kind === 'fail');
+      .filter((clip) => clip.kind === 'element' || clip.kind === 'scene');
     expect(themed.length).toBeGreaterThan(2);
     const edits = themed.flatMap((clip) =>
       editsFor(clip.id, (clip as ElementClip | SceneClip).theme),
@@ -156,20 +156,21 @@ describe('a theme in a layout preset', () => {
 });
 
 describe('the catalogue of what a person can change', () => {
-  it('lists Based on and every item of a theme, for an element, the three cards and a failure effect', () => {
+  it('lists Based on and every item of a theme, for an element and the three cards', () => {
     const ids = ['theme:base', ...THEME_ITEMS.map((item) => `theme:${item.id}`)];
     expect(ids).toHaveLength(35);
     const properties = clipProperties(BUILTIN_STYLES);
     const owners = PROPERTY_OWNERS.filter(
-      (owner) => owner.startsWith('element:') || owner.startsWith('scene:') || owner === 'fail',
+      (owner) => owner.startsWith('element:') || owner.startsWith('scene:'),
     );
     for (const id of ids) {
       const found = properties.filter((property) => property.id === id);
       expect(found, id).toHaveLength(1);
-      // Every kind of clip with a style, and the failure effect.
+      // Every kind of clip with a style.
       for (const owner of owners) expect(found[0]!.owners, `${id} ${owner}`).toContain(owner);
       expect(found[0]!.owners).not.toContain('background');
       expect(found[0]!.owners).not.toContain('playfield');
+      expect(found[0]!.owners).not.toContain('fail');
     }
     expect(properties.some((property) => property.id === 'theme:accent')).toBe(true);
     // The thumbnail has the same.

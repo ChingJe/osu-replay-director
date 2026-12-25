@@ -4,14 +4,13 @@ import { BlurFilter, Texture, TextureSource } from 'pixi.js';
 import type { Container, WebGLRenderer } from 'pixi.js';
 import type { PlayDrawLook } from '../src/render/play-route.ts';
 import { GameRenderer } from '../src/render/renderer.ts';
-import type { RenderFrame, RendererConfig, StageLook } from '../src/render/types.ts';
+import type { RenderFrame, RendererConfig } from '../src/render/types.ts';
 import { FramePixels } from './frame-pixels.ts';
 import { makeMap } from './play-helpers.ts';
 
 /** What the tests read of a renderer besides its public parts. */
 interface Inside {
   readonly root: Container;
-  readonly look: StageLook;
   readonly playLayers: readonly Container[];
 }
 
@@ -124,13 +123,12 @@ export class UnpaintedRenderers {
     };
   }
 
-  /** How the picture of `skin` is faded, sunk and coloured. */
-  stateOf(skin: string): { alpha: number; sunk: boolean; filters: number } {
-    const { look, playLayers } = inside(this.games.get(skin)!);
+  /** How the play of `skin` is faded and sunk. */
+  stateOf(skin: string): { alpha: number; sunk: boolean } {
+    const { playLayers } = inside(this.games.get(skin)!);
     return {
       alpha: playLayers[0]!.alpha,
       sunk: playLayers.some((layer) => layer.pivot.y !== 0),
-      filters: (look.stage.filters ?? []).length,
     };
   }
 }

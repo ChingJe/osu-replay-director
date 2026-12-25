@@ -147,7 +147,6 @@ vi.mock('../src/studio/preview/card-looks.ts', () => ({
         },
       ]),
     ),
-  failLooks: () => [],
 }));
 vi.mock('@ord/core', async (original) => ({
   ...(await original<typeof import('@ord/core')>()),
@@ -325,7 +324,7 @@ describe('the cards of the preview when the scene data is made again', () => {
     await until(() => renderer.scenesPrepared, { what: 'the new view' });
     await renderer.draw(1, how);
     expect(shown('country')?.rank).toBe(1);
-    // The new view is taken in place: the parts and the failure effects are not made again.
+    // The new view is taken in place: the parts are not made again.
     expect(fakes.plans.length).toBe(plans);
   });
 

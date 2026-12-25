@@ -1,17 +1,10 @@
-/**
- * The `pp.difficulty` results kept in memory, so that asking again for the same beatmap under the
- * same mods (the detail panel, then the player) does not wait for the helper again. A result is
- * a pure function of the beatmap's file (named by its MD5), the mods with their settings, and the
- * calculator's version, so those are the whole key; a result of another version is never given
- * out (see {@link DifficultyCache.get}).
- */
+// A `pp.difficulty` result depends only on the beatmap's MD5, the mods with their settings and
+// the calculator's version, so those are the whole key.
 import type { AppliedMod, DifficultyPerformance } from '@ord/core';
 
 /**
- * The key of a request: the beatmap's MD5 and the mods in the order given (acronyms in upper case), with their settings
- * in name order (the order of a mod's settings means nothing, that of the mods is not assumed
- * to). Equal keys always mean equal inputs; unequal keys may still mean equal inputs, which only
- * costs a second computation.
+ * A mod's settings are sorted, since their order means nothing; the mods keep their order, since
+ * it may mean something. Unequal keys may still mean equal inputs, which costs one computation.
  */
 export function difficultyKey(md5: string, mods: readonly AppliedMod[]): string {
   const mine = mods.map((mod) => [
@@ -35,12 +28,10 @@ export class DifficultyCache {
     return this.#entries.size;
   }
 
-  /** The result for `key`, if it was computed by `calculatorVersion`. */
   get(key: string, calculatorVersion: string | null): DifficultyPerformance | undefined {
     const result = this.#entries.get(key);
     if (result === undefined) return undefined;
     if (calculatorVersion === null || result.calculatorVersion !== calculatorVersion) {
-      // Another calculator (the helper was replaced): this result is not valid any more.
       this.#entries.delete(key);
       return undefined;
     }

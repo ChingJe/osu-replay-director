@@ -11,18 +11,14 @@ import { BUILTIN_THEME_IDS } from '../theme/theme.ts';
 import { THEME_ITEMS, themeItemSamples, themeItemValue } from '../theme/theme-items.ts';
 import type { ThemeItemId } from '../theme/theme-items.ts';
 import type { AnyClip, ClipProperty, PropertyOwner } from './clip-properties.ts';
-import type { ElementClip, FailClip, SceneClip } from './edit-timeline.ts';
+import type { ElementClip, SceneClip } from './edit-timeline.ts';
 
 /** The clips that have a component theme of their own. */
-const themed = (clip: Readonly<AnyClip>): clip is ElementClip | SceneClip | FailClip =>
-  clip.kind === 'element' || clip.kind === 'scene' || clip.kind === 'fail';
+const themed = (clip: Readonly<AnyClip>): clip is ElementClip | SceneClip =>
+  clip.kind === 'element' || clip.kind === 'scene';
 
-/**
- * The properties of the component theme. `styledOwners` are the owners of the clips that have a
- * style (an element, a card); a failure effect has a theme too.
- */
-export function themeProperties(styledOwners: readonly PropertyOwner[]): ClipProperty[] {
-  const owners: readonly PropertyOwner[] = [...styledOwners, 'fail'];
+/** The properties of the component theme. `owners` are those of the clips that have one. */
+export function themeProperties(owners: readonly PropertyOwner[]): ClipProperty[] {
   return [
     {
       id: 'theme:base',

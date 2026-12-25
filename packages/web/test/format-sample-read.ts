@@ -6,6 +6,7 @@ import { BUILTIN_STYLES, builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, withClipSkins } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { openProject, projectOf } from '../src/project/project.ts';
+import { withoutStoredFailStyle } from '../../../test-support/stored-failure.ts';
 import { PLAYER_DIM } from './project-fixtures.ts';
 
 // The fixtures are read from outside the types: a clip's fields are what a test looks at by name.
@@ -30,22 +31,26 @@ export function openSample(project: unknown, facts: PlayFacts) {
 const clipsOfSample = (timeline: Json): Json[] =>
   [...timeline.video, ...timeline.audio].flatMap((track: Json) => track.clips as Json[]);
 
-/** The stored project opens with its time line kept, without a notice, and is saved as it was. */
+/**
+ * The stored project opens with its time line kept, without a notice, and is saved as it was, but
+ * for the style and theme a failure effect no longer has.
+ */
 export function expectOpensAsStored(stored: Json, facts: PlayFacts): void {
   const { opened, project, origin, notes } = openSample(stored, facts);
   expect(opened.kept).not.toBeNull();
   expect(opened.notice).toBeNull();
   expect({ origin, notes }).toEqual({ origin: 'kept', notes: [] });
+  const kept = withoutStoredFailStyle(stored);
   // The same keys in the same order, the same values: not a key more or less, except the skin the
   // clips that had none are given as the time line is read (it is not written back unless an
   // edit makes a step: reading never rewrites a file).
-  const filled = withClipSkins(stored.timeline, BUILTIN_STYLES);
-  expect(JSON.stringify(project)).toBe(JSON.stringify({ ...stored, timeline: filled }));
+  const filled = withClipSkins(kept.timeline, BUILTIN_STYLES);
+  expect(JSON.stringify(project)).toBe(JSON.stringify({ ...kept, timeline: filled }));
   const strip = (clip: Json): Json => {
     const { look: _look, skinId: _skin, ignoreBeatmapSkin: _ignore, ...rest } = clip;
     return rest;
   };
-  const before = clipsOfSample(stored.timeline);
+  const before = clipsOfSample(kept.timeline);
   const after = clipsOfSample(filled);
   expect(after.map((clip) => clip.id)).toEqual(before.map((clip) => clip.id));
   // Nothing but the skin values differs, and a clip that had them keeps them.

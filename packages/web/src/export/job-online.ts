@@ -34,13 +34,12 @@ import type { ScenePlay } from '../scenes/build-scene-data.ts';
 
 /**
  * Whether the time line shows scenes (the cards and the results, which show the player's picture
- * and place the play among their best) or a failure (drawn from the scene data too).
+ * and place the play among their best).
  */
 export function timelineNeedsScenes(timeline: Readonly<EditTimeline>): boolean {
   return timeline.video.some(
     (track) =>
-      !track.disabled &&
-      track.clips.some((clip) => !clip.disabled && (clip.kind === 'scene' || clip.kind === 'fail')),
+      !track.disabled && track.clips.some((clip) => !clip.disabled && clip.kind === 'scene'),
   );
 }
 

@@ -9,7 +9,6 @@ import { copyData } from '../field-checks.ts';
 import { behindField } from '../scenes/card-behind.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { SceneChoice } from '../style-packs/scene-styles.ts';
-import type { ComponentTheme } from '../theme/theme.ts';
 import type {
   BackgroundClip,
   StoryboardClip,
@@ -23,7 +22,7 @@ import type {
   StoryboardAudioClip,
 } from './edit-timeline.ts';
 import { AUDIO_DEFAULTS, CLIP_DEFAULTS, restingTransform } from './element-tracks.ts';
-import type { FailureStyle, PlayFacts } from './play-facts.ts';
+import type { PlayFacts } from './play-facts.ts';
 import type { StoryboardPart } from '../storyboard/parts.ts';
 
 /** A clip as made, before it has an id. */
@@ -87,22 +86,18 @@ export function playfieldClip(
 }
 
 /**
- * The failure effect in `style`, drawn with a copy of `theme`; it holds the play still as the
- * playfield clip it follows draws it, so it starts with a copy of that clip's `look`.
+ * The failure effect; it draws its play as the playfield clip it follows does, so it starts with a
+ * copy of that clip's `look`.
  */
 export function failClip(
   start: number,
-  style: FailureStyle,
   duration: number,
-  theme: Readonly<ComponentTheme>,
   look: Readonly<PlayfieldLook>,
 ): WithoutId<FailClip> {
   return {
     kind: 'fail',
     start,
     ...CLIP_DEFAULTS,
-    style,
-    theme: copyData(theme),
     look: copyData(look) as PlayfieldLook,
     duration,
     transform: restingTransform(),

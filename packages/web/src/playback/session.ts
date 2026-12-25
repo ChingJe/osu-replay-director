@@ -183,7 +183,7 @@ export interface SessionOptions {
   musicLevelAt?(time: number): number | null;
   /**
    * How fast the song runs at beatmap time `time` relative to its own speed (1 normally; falls to
-   * 0 in the video's classic failure effect, speed and pitch together); null, or a function that
+   * 0 in the video's failure effect, speed and pitch together); null, or a function that
    * returns null, leaves it. The clock follows the song.
    */
   songSpeedAt?(time: number): number | null;

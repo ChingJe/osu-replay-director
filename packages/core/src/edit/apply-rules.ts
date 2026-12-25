@@ -44,27 +44,20 @@ function songUnder(timeline: Readonly<EditTimeline>, cards: readonly SceneClip[]
 }
 
 /**
- * `timeline` with what the rules of a layout preset give a time line that exists: every failure
- * effect on a track that is not locked in the rules' style, and the rules' mix (the faders of the gameplay audio and the cards'
- * music tracks, the stems of every game sound clip, the master bus).
- * No clip is moved, resized, added, removed, enabled or disabled, and no transition or fade is
- * touched. `timeline` itself is not changed.
+ * `timeline` with what the rules of a layout preset give a time line that exists: the rules' mix
+ * (the faders of the gameplay audio and the cards' music tracks, the stems of every game sound
+ * clip, the master bus). No clip is moved, resized, added, removed, enabled or disabled, and no
+ * transition or fade is touched. `timeline` itself is not changed.
  */
-export function withFailureStyleAndMix(
+export function withRulesMix(
   timeline: Readonly<EditTimeline>,
-  rules: Readonly<Pick<TimelineRules, 'failure' | 'mix'>>,
+  rules: Readonly<Pick<TimelineRules, 'mix'>>,
 ): EditTimeline {
-  const next = copyData({
+  return copyData({
     ...timeline,
     audio: withMix(timeline, rules.mix),
     master: { ...rules.mix.master },
   }) as EditTimeline;
-  for (const track of next.video) {
-    // A locked track is not touched, as an edit of its clips is refused.
-    if (track.locked) continue;
-    for (const clip of track.clips) if (clip.kind === 'fail') clip.style = rules.failure.style;
-  }
-  return next;
 }
 
 /**
@@ -112,7 +105,7 @@ function firstGameSound(timeline: Readonly<EditTimeline>): GameplayAudioClip | u
  * - the results' transitions are read the same way, and its music (`continue` for a song under
  *   the card that is on) is `base`'s with the results off, and for a play that failed, which
  *   never has a song there by the rules;
- * - the failure effect's style, length and end transition are the earliest failure clip's,
+ * - the failure effect's length and end transition are the earliest failure clip's,
  *   `base`'s without one (a play that passed);
  * - the mix is the faders of the gameplay audio and the cards' music tracks (`base`'s for a
  *   track the time line lacks), the stems of its earliest game sound clip (`base`'s without one)
@@ -145,7 +138,6 @@ export function timelineRulesOf(
     .filter((clip) => clip.kind === 'fail')
     .sort((a, b) => a.start - b.start)[0];
   if (fail !== undefined) {
-    rules.failure.style = fail.style;
     rules.failure.effectMs = Math.round(fail.duration * 1e6) / 1e6;
   }
   const structure = structureTracks(timeline);

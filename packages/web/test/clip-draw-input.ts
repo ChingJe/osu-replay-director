@@ -134,8 +134,7 @@ export function clipDrawInputs(
     clip.kind === 'storyboardAudio';
   const rest: Omit<ClipDrawInput, 'owner' | 'layer'> = {
     look,
-    theme:
-      clip.kind === 'element' || clip.kind === 'scene' || clip.kind === 'fail' ? clip.theme : null,
+    theme: clip.kind === 'element' || clip.kind === 'scene' ? clip.theme : null,
     playfield:
       clip.kind === 'playfield' || clip.kind === 'fail' ? { look: clip.look ?? null } : null,
     skin:

@@ -519,12 +519,6 @@ function fixedProperties(): ClipProperty[] {
       }),
     }),
     fixed({
-      id: 'failStyle',
-      owners: ['fail'],
-      samples: (clip) => [(clip as { style: string }).style === 'classic' ? 'freeze' : 'classic'],
-      edit: (target, value) => setClip(target, { style: value as 'classic' | 'freeze' }),
-    }),
-    fixed({
       id: 'dim',
       owners: ['background', 'storyboard', 'storyboardFront'],
       samples: (clip) =>
@@ -614,7 +608,7 @@ function fixedProperties(): ClipProperty[] {
         }),
       }),
     ),
-    // How the playfield draws the play, and how the failure effect draws the play it holds still,
+    // How the playfield draws the play, and how the failure effect draws its play,
     // are the clip's own.
     ...PLAYFIELD_FIELDS.map(({ key, samples }) =>
       fixed({

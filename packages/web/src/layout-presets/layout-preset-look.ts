@@ -54,9 +54,9 @@ import {
   timelineRulesOf,
   withCardsWithinRules,
   withClipTheme,
-  withFailureStyleAndMix,
   withPlaySideOnTracks,
   withPlayfieldSeed,
+  withRulesMix,
 } from '@ord/core/edit';
 import type { AppliedTracks, PlayfieldSeed, TimelineRules } from '@ord/core/edit';
 import type { EditContext } from '@ord/core/edit';
@@ -332,7 +332,7 @@ export function appliedNotes(
  * each clip takes the theme of the saved clip, the classic theme in the settings' accent), the
  * scenes (their themes too), the thumbnail (whose data it shows stays the project's), the YouTube
  * text and, for an Auto project, Auto's cursor. Of the time line rules a project that exists takes
- * the failure effect's style and the mix, nothing else: no clip is moved, resized, added, enabled
+ * the mix, nothing else: no clip is moved, resized, added, enabled
  * or disabled by them, and the cards' transitions and the fades of their songs stay the user's.
  * The play's picture fades with the cards only on the tracks the layout preset adds, by the
  * transitions the project's cards have; the clips the project had keep their own.
@@ -371,7 +371,7 @@ export function projectFromParts(
   }
   let timeline = project.timeline;
   if (parts.timeline !== undefined) {
-    const mixed = withFailureStyleAndMix(timeline, parts.timeline);
+    const mixed = withRulesMix(timeline, parts.timeline);
     if (!sameData(mixed, timeline)) timeline = mixed;
   }
   if (parts.tracks !== undefined) {
@@ -441,9 +441,9 @@ export function projectFromParts(
   const legacy = legacyThemePaste(parts);
   if (legacy !== null) {
     // What the parts that carry a theme do not reach takes the preset's theme.
-    const kinds: ('element' | 'scene' | 'fail')[] = [];
+    const kinds: ('element' | 'scene')[] = [];
     if (legacy.elements) kinds.push('element');
-    if (legacy.cards) kinds.push('scene', 'fail');
+    if (legacy.cards) kinds.push('scene');
     if (kinds.length > 0) timeline = withClipTheme(timeline, legacy.theme, kinds);
     if (legacy.cards && project.scenes !== undefined) {
       change.scenes = Object.fromEntries(

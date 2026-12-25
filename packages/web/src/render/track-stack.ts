@@ -9,7 +9,7 @@ export interface DissolveSide {
 }
 
 /** PixiJS measures what a filter is on without the blur of a filter within, and would cut it off. */
-export const filterAreaOf = ({ width, height }: FrameSize): Rectangle =>
+const filterAreaOf = ({ width, height }: FrameSize): Rectangle =>
   new Rectangle(0, 0, width, height);
 
 class Dissolve {

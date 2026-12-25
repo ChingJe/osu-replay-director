@@ -169,16 +169,13 @@ describe('what is stored of a shadow', () => {
     }
   });
 
-  it('can be changed on a style of a pack and on Freeze, and on nothing else', () => {
+  it('can be changed on a style of a pack, and on nothing else', () => {
     const items = (of: Parameters<typeof themeItemsUsedBy>[0]) => {
       const used = themeItemsUsedBy(of, BUILTIN_STYLES);
       return IDS.filter((id) => used.has(id));
     };
     expect(items(clip('a', 'builtin:score.arc', BUILTIN_THEMES.arc))).toEqual(IDS);
     expect(items(element('b', 'skip', 0, 1000))).toEqual([]);
-    const fail = { id: 'f', kind: 'fail', theme: BUILTIN_THEMES.arc } as never;
-    expect(items({ ...(fail as object), style: 'freeze' } as never)).toEqual(IDS);
-    expect(items({ ...(fail as object), style: 'classic' } as never)).toEqual([]);
   });
 });
 

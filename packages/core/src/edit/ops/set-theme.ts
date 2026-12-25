@@ -1,6 +1,6 @@
 /**
  * Changing the component theme of the clips that have one (`setThemeItem`, `setThemeBase`,
- * `resetThemeItems`): the elements, the cards and the failure effects. Every clip owns its theme,
+ * `resetThemeItems`): the elements and the cards. Every clip owns its theme,
  * so an edit is made to the clips named and to no other, and every layer of the theme it gives a
  * clip is a new object (nothing is shared with another clip or a built-in theme). The rest of a
  * theme stays as it was.
@@ -20,7 +20,7 @@ import {
 } from '../../theme/theme-items.ts';
 import type { ThemeItem, ThemeItemValue, ThemeResetTarget } from '../../theme/theme-items.ts';
 import { isRedundantLetterItem } from '../clip-letters.ts';
-import type { ElementClip, FailClip, SceneClip } from '../edit-timeline.ts';
+import type { ElementClip, SceneClip } from '../edit-timeline.ts';
 import { clipName, listed, placeOf, refuse, touch } from './draft.ts';
 import type { Draft } from './draft.ts';
 import type { Outcome } from './outcome.ts';
@@ -30,10 +30,10 @@ type SetThemeItem = Extract<TimelineEdit, { op: 'setThemeItem' }>;
 type SetThemeBase = Extract<TimelineEdit, { op: 'setThemeBase' }>;
 type ResetThemeItems = Extract<TimelineEdit, { op: 'resetThemeItems' }>;
 
-/** The element, card or failure clip `id`; refuses any other clip. */
-function themedClipOf(draft: Draft, id: string): ElementClip | SceneClip | FailClip {
+/** The element or card clip `id`; refuses any other clip. */
+function themedClipOf(draft: Draft, id: string): ElementClip | SceneClip {
   const { clip } = placeOf(draft, id);
-  if (clip.kind !== 'element' && clip.kind !== 'scene' && clip.kind !== 'fail') {
+  if (clip.kind !== 'element' && clip.kind !== 'scene') {
     refuse(`${clipName(clip)} has no theme`);
   }
   return clip;
@@ -43,7 +43,7 @@ function themedClipOf(draft: Draft, id: string): ElementClip | SceneClip | FailC
 function themedClips(
   draft: Draft,
   ids: readonly string[],
-): { clips: (ElementClip | SceneClip | FailClip)[]; name: string } {
+): { clips: (ElementClip | SceneClip)[]; name: string } {
   const clips = listed(draft, ids).map((id) => themedClipOf(draft, id));
   for (const clip of clips) touch(draft, clip.id);
   return { clips, name: clips.length === 1 ? clipName(clips[0]!) : `${clips.length} clips` };
@@ -59,7 +59,7 @@ function itemOf(id: string): ThemeItem {
 /** `value`, or nothing of its own for `clip` where an optional item draws the same without it. */
 function stored(
   draft: Draft,
-  clip: Readonly<ElementClip | SceneClip | FailClip>,
+  clip: Readonly<ElementClip | SceneClip>,
   item: ThemeItem,
   value: ThemeItemValue,
 ): ThemeItemValue {

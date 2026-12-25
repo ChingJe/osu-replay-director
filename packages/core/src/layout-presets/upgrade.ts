@@ -19,6 +19,7 @@ import { resolveAnchors } from '../edit/preset-tracks.ts';
 import type { ClipAnchor, TimelineStructure } from '../edit/preset-tracks.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { addedOptionsStep } from '../stored-looks/added-options.ts';
+import { presetWithoutFailureStyle } from '../stored-looks/failure-style.ts';
 import { boardDataStep, firstBoardQuery } from '../project-format/board-data-upgrade.ts';
 import type { StoredBoardClip } from '../project-format/board-data-upgrade.ts';
 import { stepScenes, stepThumbnail, stepTracks } from '../stored-looks/stored-owners.ts';
@@ -106,5 +107,6 @@ export function upgradeLayoutPreset(value: unknown, styles: StyleRegistry): unkn
     next.thumb = 'fields' in thumb ? { ...thumb, fields: {} } : thumb;
   }
   if ('youtube' in parts) next.youtube = upgradedStoredYoutube(parts.youtube);
-  return { ...value, version: 2, parts: partsWithThumbnailValues(partsWithThemes(next)) };
+  const upgraded = { ...value, version: 2, parts: partsWithThumbnailValues(partsWithThemes(next)) };
+  return presetWithoutFailureStyle(upgraded);
 }

@@ -68,7 +68,7 @@ import type { ShotIndex } from './shots.ts';
 import { createSkinSource } from './skin-source.ts';
 import { SliderBodyFactory } from './slider-body.ts';
 import { ThroughSkins } from './through-skin.ts';
-import { TrackStack, filterAreaOf } from './track-stack.ts';
+import { TrackStack } from './track-stack.ts';
 import type {
   LookOptions,
   Moment,
@@ -76,7 +76,7 @@ import type {
   RendererConfig,
   SceneShown,
   SkinSource,
-  StageLook,
+  LookTarget,
   VideoLook,
 } from './types.ts';
 
@@ -132,11 +132,7 @@ export class GameRenderer {
   private readonly playfield = new Container({ label: 'play' });
   private readonly spinnerLayer = new Container();
   private readonly flashlight = new FlashlightOverlay();
-  /** See {@link GameRenderer.stageLook}. */
-  private readonly look: StageLook = {
-    stage: this.stage,
-    play: new PlayLook(this.stage, () => this.playLayers),
-  };
+  private readonly ownPlay = new PlayLook(this.stage, () => this.playLayers);
   /** The layers of the play (not the background or the HUD): the objects, the spinners, the flashlight's darkness, the cursor. */
   private readonly playLayers: readonly Container[];
   private hud: Hud;
@@ -200,7 +196,6 @@ export class GameRenderer {
     this.frame = config.frame;
     this.tracks = new TrackStack(this.frame);
     this.stage.addChild(this.tracks.under, this.play);
-    this.stage.filterArea = filterAreaOf(this.frame);
     this.overEffect.addChild(this.tracks.over);
     this.root = new Container({ children: [this.stage, this.overEffect] });
     this.host = config.container;
@@ -567,13 +562,12 @@ export class GameRenderer {
   }
 
   /**
-   * The gameplay picture as an effect drawn over a play may change it: the whole picture (the
-   * player's failure effect takes its colour away) and the play alone, without the background
-   * (which the failure effect sinks and fades); nothing else of the scene.
+   * The play alone, without the background and the HUD, as an effect drawn over it may change it
+   * (the failure effect sinks and fades it).
    */
-  get stageLook(): StageLook {
-    if (this.overlay === null) return this.look;
-    return this.through.stageLook(this.look, this.video.clock?.(this.shownTime) ?? null);
+  get playPicture(): LookTarget {
+    if (this.overlay === null) return this.ownPlay;
+    return this.through.playPicture(this.ownPlay, this.video.clock?.(this.shownTime) ?? null);
   }
 
   /** Draws `overlay` over the picture (the player's failure effect), or nothing over it (null). */
