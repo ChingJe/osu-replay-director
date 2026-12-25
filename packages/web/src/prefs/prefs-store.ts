@@ -34,6 +34,11 @@ const SELECTED_KEYS: Readonly<Record<FrameShape, string>> = {
  */
 const FOLLOW_KEY = 'followAppliedLayoutPreset';
 
+const HALF_WRITES = {
+  portable: 'settings.writePortable',
+  machine: 'settings.writeMachine',
+} as const;
+
 /** How long after a change the prefs are written (a run of changes is written once). */
 const WRITE_DELAY_MS = 400;
 
@@ -201,21 +206,23 @@ async function writeChanged(): Promise<void> {
   // Without the desktop app (a plain browser) nothing is kept.
   if (typeof window === 'undefined' || !window.ord || blocked || savesHeld()) return;
   const now = halves();
-  try {
-    if (now.portable !== written.portable) {
-      await call('settings.writePortable', { settings: JSON.parse(now.portable) });
-      written.portable = now.portable;
+  let failed: { readonly error: unknown } | null = null;
+  // Each half on its own: the library folder can be read-only or gone while the other can be saved.
+  for (const half of ['portable', 'machine'] as const) {
+    if (now[half] === written[half]) continue;
+    try {
+      await call(HALF_WRITES[half], { settings: JSON.parse(now[half]) });
+      written[half] = now[half];
+    } catch (error) {
+      failed ??= { error };
     }
-    if (now.machine !== written.machine) {
-      await call('settings.writeMachine', { settings: JSON.parse(now.machine) });
-      written.machine = now.machine;
-    }
-    setSaveProblem('prefs', null);
-  } catch (error) {
-    // The prefs stay in memory; the next change writes them again. Shown for as long as they are
-    // not written.
-    setSaveProblem('prefs', problemOfFailedWrite('The settings', error));
   }
+  // The prefs stay in memory; the next change writes them again. Shown for as long as they are
+  // not written.
+  setSaveProblem(
+    'prefs',
+    failed === null ? null : problemOfFailedWrite('The settings', failed.error),
+  );
 }
 
 /** Whether the settings were not read, so that nothing is written (see `initPrefs`). */
