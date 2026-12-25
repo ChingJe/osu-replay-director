@@ -85,7 +85,7 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
   );
 
   let stage: Stage = { kind: 'idle' };
-  /** Numbers the look-ups; only the latest one is shown. */
+  /** Numbers what the field was read for, a text that is no link too; only the latest is shown. */
   let asked = 0;
   const set = (next: Stage): void => {
     stage = next;
@@ -100,12 +100,12 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
     const text = input.value.trim();
     if (text === askedText && stage.kind !== 'failed') return;
     askedText = null;
+    const number = ++asked;
     if (text === '' || parseScoreLink(text) === null) {
       set({ kind: text === '' ? 'idle' : 'invalid' });
       return;
     }
     askedText = text;
-    const number = ++asked;
     set({ kind: 'loading' });
     call('osuApi.scoreLink', { link: text }).then(
       (preview) => {
