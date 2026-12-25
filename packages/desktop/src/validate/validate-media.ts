@@ -10,14 +10,11 @@ import type { MediaChannels } from '@ord/core';
 import { isOfferToken } from './offered-paths.ts';
 import { hasExactKeys, isAssetKey, isEmptyRequest, isIntegerIn, isPath } from './request-shapes.ts';
 
-/** The key of a linked file. */
 const isLinkedKey = (value: unknown): boolean => typeof value === 'string' && isLinkKey(value);
 
-/** Most files one request names (a drop of several files at once). */
 const MAX_FILES = 64;
 /** The longest `ord://` URL of a beatmap's file taken (the protocol's own limit). */
 const MAX_URL = 8192;
-/** Most keys `media.status` asks about at once. */
 const MAX_STATUS_KEYS = 500;
 const QUALITIES: readonly unknown[] = ['efficient', 'balanced', 'high'];
 
@@ -25,7 +22,6 @@ function isSoundChoice(value: unknown): boolean {
   if (!hasExactKeys(value, ['tracks', 'mix']) || typeof value.mix !== 'boolean') return false;
   const { tracks } = value;
   if (!Array.isArray(tracks) || tracks.length > MEDIA_LIMITS.soundTracks) return false;
-  // A mix is of two tracks or more.
   if (value.mix && tracks.length < 2) return false;
   // Ascending, so that each track is named once.
   return tracks.every(

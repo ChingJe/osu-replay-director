@@ -1,8 +1,5 @@
-/**
- * Request checks of the osu! API channels (`OsuApiChannels` in `@ord/core`). Ids are positive
- * integers, the secret is checked for its length only (it is never logged), mod filters are
- * upper-case acronyms.
- */
+// Request checks of the osu! API channels. The client secret is checked only for its length and
+// characters (it is never logged).
 import {
   MAX_PICTURES_PER_REQUEST,
   MAX_READ_GROUP_LENGTH,
@@ -19,14 +16,11 @@ import { hasExactKeys, isEmptyRequest, isIntegerIn, isText } from './request-sha
 const MAX_ID = Number.MAX_SAFE_INTEGER;
 /** Longest client secret accepted (the website's are 40 characters). */
 const MAX_SECRET_LENGTH = 200;
-/** Longest pasted score link. */
 const MAX_LINK_LENGTH = 2048;
-/** Most mods in a leaderboard filter. */
 const MAX_FILTER_MODS = 16;
 /** Longest picture address taken (the store refuses any not on the image host). */
 const MAX_PICTURE_URL_LENGTH = 2048;
 
-/** The addresses of one request for website pictures. */
 export function isPictureUrls(urls: unknown): boolean {
   return (
     Array.isArray(urls) &&
@@ -35,7 +29,6 @@ export function isPictureUrls(urls: unknown): boolean {
   );
 }
 
-/** Whether `value` has exactly the keys `keys` and, where its caller says so, those of `terms`. */
 function hasReadKeys(
   value: unknown,
   keys: readonly string[],
@@ -80,7 +73,6 @@ function isScoreLink(value: unknown): boolean {
 
 const LEADERBOARD_KEYS = ['beatmapId', 'mods', 'limit'] as const;
 
-/** The arguments of a leaderboard: a beatmap, the mods the scores must have, how many. */
 function isLeaderboard({ beatmapId, mods, limit }: Record<string, unknown>): boolean {
   return (
     isIntegerIn(beatmapId, 1, MAX_ID) &&
@@ -92,7 +84,6 @@ function isLeaderboard({ beatmapId, mods, limit }: Record<string, unknown>): boo
   );
 }
 
-/** Which of a player's pictures to copy: each kind at most once. */
 function isPictureKinds(value: unknown): boolean {
   return (
     Array.isArray(value) &&
