@@ -20,6 +20,11 @@ vi.mock('../src/ipc.ts', () => ({
   }),
 }));
 
+const toasts = vi.hoisted((): string[] => []);
+vi.mock('../src/ui/toast.ts', () => ({
+  showToast: (text: string) => toasts.push(text),
+}));
+
 const NEW_ID = 'imported:new';
 const set = (id: string, title: string) =>
   beatmapSet({ id, title }, [{ version: 'Easy', md5: md5(title[0]!.toLowerCase()) }]);
@@ -70,6 +75,17 @@ beforeEach(async () => {
   };
   data = new LibraryData(host);
   await data.refresh();
+  toasts.length = 0;
+});
+
+describe('files imported while the library folder moves', () => {
+  it('says to try again after the move', async () => {
+    data.moving = true;
+    await data.importFiles(['token']);
+    expect(toasts).toEqual([
+      'The library is being moved. Try again when the move has finished.',
+    ]);
+  });
 });
 
 describe('the selection after an import', () => {

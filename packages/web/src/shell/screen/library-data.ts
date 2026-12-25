@@ -10,6 +10,8 @@ import { buildIndex } from '../../library/library-index.ts';
 import type { LibraryIndex } from '../../library/library-index.ts';
 import { queryBeatmaps, queryReplays } from '../../library/query.ts';
 import type { BeatmapResults, ReplayResults } from '../../library/query.ts';
+import { describeIpcError } from '../../messages.ts';
+import { showToast } from '../../ui/toast.ts';
 import { reconcileReplay, reconcileSelection, setIndexOf } from './library-state.ts';
 import type { ScreenState, Selection } from './library-state.ts';
 
@@ -155,7 +157,11 @@ export class LibraryData {
 
   /** Imports the files `tokens` name (from the import dialog or `library.dropFiles`). */
   async importFiles(tokens: string[]): Promise<void> {
-    if (tokens.length === 0 || this.moving) return;
+    if (tokens.length === 0) return;
+    if (this.moving) {
+      showToast(describeIpcError({ code: 'LIBRARY_MOVING', message: '' }), 'info');
+      return;
+    }
     const videos = await this.host.chooseVideos(tokens);
     if (videos === null || this.disposed) return;
     const refreshesBefore = this.refreshesStarted;
