@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lookKey } from '../src/edit/clip-look.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import type { Layer } from '../src/edit/frame-plan.ts';
 import { FramePlanner } from '../src/edit/plan/planner.ts';
@@ -55,6 +56,12 @@ describe('the frame plan of two plays', () => {
       drawn += layers.length;
     }
     expect(drawn).toBeGreaterThan(500);
+  });
+
+  it('makes the same element of each play apart', () => {
+    const clip = element('e', 'hitError', 0, 1000);
+    expect(lookKey(ofSecond(clip))).not.toBe(lookKey(clip));
+    expect(lookKey(ofSecond(structuredClone(clip)))).toBe(lookKey(ofSecond(clip)));
   });
 
   it('gives two plays that start at one moment a key each, and nothing else differs', () => {
