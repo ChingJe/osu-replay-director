@@ -66,8 +66,14 @@ export class LibraryData {
   /** Numbers the refreshes in the order they start; only the latest one is shown. */
   private refreshesStarted = 0;
   private refreshShown = 0;
-  /** A beatmap set just imported, to select as soon as a refresh lists it. */
-  private pendingSetId: string | null = null;
+  /** The set an import brought that no shown list has had yet; null when there is none. */
+  private imported: {
+    readonly setId: string;
+    /** What was selected when the import was asked for. */
+    readonly selection: Selection | null;
+    /** The number of the last refresh started before the import answered. */
+    readonly refreshes: number;
+  } | null = null;
   private readonly host: LibraryDataHost;
 
   constructor(host: LibraryDataHost) {
@@ -98,6 +104,7 @@ export class LibraryData {
       const { selection, replayId } = this.host.state();
       this.remembered = { selection, replayId, chosen: null };
     }
+    const { selection: selectedBefore } = this.host.state();
     if (!reading && this.remembered !== null) this.restoreRemembered();
     const firstShow = !this.restored && !reading;
     if (firstShow) this.restored = true;
@@ -107,11 +114,24 @@ export class LibraryData {
       const { selection, replayId } = this.host.state();
       this.remembered.chosen = { selection, replayId };
     }
-    if (this.pendingSetId !== null && setIndexOf(this.beatmaps, this.pendingSetId) >= 0) {
-      this.host.selectSet(this.pendingSetId);
-      this.pendingSetId = null;
-    }
+    this.selectImported(selectedBefore);
     this.host.onListed(firstShow);
+  }
+
+  /**
+   * Selects the imported set once the shown list has it. A selection made since the import was
+   * asked for wins, and so does the first list asked for after it answered.
+   */
+  private selectImported(selection: Selection | null): void {
+    const { imported } = this;
+    if (imported === null) return;
+    const moved = imported.selection !== null && !sameSelection(selection, imported.selection);
+    const known = this.index.sets.some((set) => set.id === imported.setId);
+    if (!moved && !known && this.refreshShown <= imported.refreshes) return;
+    this.imported = null;
+    if (!moved && setIndexOf(this.beatmaps, imported.setId) >= 0) {
+      this.host.selectSet(imported.setId);
+    }
   }
 
   /**
@@ -139,16 +159,16 @@ export class LibraryData {
     const videos = await this.host.chooseVideos(tokens);
     if (videos === null || this.disposed) return;
     const refreshesBefore = this.refreshesStarted;
+    const { selection } = this.host.state();
     const results: ImportResult[] = await call('library.import', { tokens, videos });
     if (this.disposed) return;
     this.host.onImported(results);
-    // The main process announces the change, and the refresh that follows selects the new
-    // set. When that refresh has already been shown, select it now.
     const firstSet = results.find((result) => result.ok && result.type === 'beatmapset');
     if (!firstSet?.ok) return;
-    if (this.refreshShown > refreshesBefore && setIndexOf(this.beatmaps, firstSet.id) >= 0)
-      this.host.selectSet(firstSet.id);
-    else this.pendingSetId = firstSet.id;
+    this.imported = { setId: firstSet.id, selection, refreshes: this.refreshesStarted };
+    // The main process announces the change, and the refresh that follows selects the new
+    // set. When that refresh has already been shown, select it now.
+    if (this.refreshShown > refreshesBefore) this.selectImported(this.host.state().selection);
   }
 
   /**
