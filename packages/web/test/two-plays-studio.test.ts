@@ -49,6 +49,29 @@ describe('the studio with a time line of two plays', () => {
     });
   });
 
+  it('says how far a clip is from its own play, and offers to match it to that one', () => {
+    const { timeline, other } = apart();
+    const hud = timeline.video.find((track) =>
+      track.clips.some((clip) => clip.kind === 'element' && clip.replay !== null),
+    )!;
+    const [clip] = hud.clips as ElementClip[];
+    clip!.play = 2;
+    clip!.start = other.start;
+    clip!.duration = 1000;
+    const shown = (inPoint: number) => {
+      clip!.replay = { inPoint };
+      const state = newState({ timeline, ...SKIN_LOOK } as unknown as StudioProject);
+      const context = { state, frameMs: 20, facts: { play: timeline.playExtent } };
+      document.body.replaceChildren(...sourceRows(context as unknown as PanelContext, [clip!]));
+      const match = document.body.querySelector<HTMLElement>('[data-studio="match-play"]')!;
+      return { off: match.getAttribute('aria-disabled'), text: document.body.textContent };
+    };
+    expect(shown(other.inPoint)).toMatchObject({ off: 'true' });
+    expect(shown(other.inPoint).text).not.toContain('the play under it');
+    expect(shown(other.inPoint + 2000).off).toBeNull();
+    expect(shown(other.inPoint + 2000).text).toContain('2.0 s ahead of the play under it');
+  });
+
   it('holds a typed start in the replay of the clip’s own play', () => {
     const { timeline } = apart();
     timeline.others![0]!.playExtent.end = 12_000;

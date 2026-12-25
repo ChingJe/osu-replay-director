@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditCheckContext } from '../src/edit/check-refs.ts';
 import { clipEnd } from '../src/edit/clips.ts';
-import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
+import type {
+  AudioClip,
+  EditTimeline,
+  PlayfieldClip,
+  VideoClip,
+} from '../src/edit/edit-timeline.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
+import { DEFAULT_PLAYFIELD_LOOK } from '../src/edit/playfield-look.ts';
 import { extentOf, playOf } from '../src/edit/plays.ts';
 import type { PlayNumber } from '../src/edit/plays.ts';
 import { random } from '../../../test-support/random.ts';
@@ -18,6 +24,7 @@ import {
   ofSecond,
   SECOND_TRACKS,
   sideBySide,
+  twoPlays,
 } from './two-plays-fixtures.ts';
 
 const CONTEXT: EditContext = { ...CTX, facts: BOTH };
@@ -107,6 +114,59 @@ describe('the edits of a time line with two plays', () => {
     });
   });
 
+  it('take the play, the times and the skin of a new element from the playfield under it', () => {
+    const value = sideBySide();
+    value.video[1]!.id = 'playfield';
+    value.video[1]!.clips = [gameplay('g1', 3000, 1000, 11_000)];
+    value.video[1]!.transitions = [];
+    value.audio = [];
+    value.links = [];
+    const [g2] = value.video[2]!.clips as [PlayfieldClip];
+    g2.look.skinId = 'builtin:neon';
+    const seen = (start: number) => ({ appears: { skip: [{ start, end: start + 2000 }] } });
+    const context: EditContext = {
+      ...CONTEXT,
+      facts: twoPlays(
+        { ...BOTH.first, ...seen(6000) },
+        { ...BOTH.others[0]!.facts, ...seen(8000) },
+      ),
+    };
+    const added = (type: 'skip' | 'text', at: number) => {
+      const result = applyEdit(value, { op: 'addElement', type, at }, context);
+      if (!result.ok) throw new Error(result.reason);
+      return clipOf(result.timeline, result.select![0]!);
+    };
+    expect(added('skip', 5000)).toMatchObject({
+      start: 8000,
+      skinId: DEFAULT_PLAYFIELD_LOOK.skinId,
+    });
+    expect(added('skip', 20_000)).toMatchObject({
+      play: 2,
+      start: 10_000,
+      replay: { inPoint: 8000 },
+      skinId: 'builtin:neon',
+    });
+    expect(added('text', 5000)).not.toHaveProperty('play');
+    expect(added('text', 20_000)).toMatchObject({ play: 2, replay: { inPoint: 18_000 } });
+  });
+
+  it('take the skin of its own play for an element that comes to a style of the skin', () => {
+    const value = sideBySide();
+    (value.video[2]!.clips[0] as PlayfieldClip).look.skinId = 'builtin:neon';
+    const classic = { styleId: 'builtin:score.classic' };
+    value.video.push(
+      videoTrack('score-1', [element('n1', 'score', 10_000, 1000, classic)]),
+      videoTrack('score-2', [ofSecond(element('n2', 'score', 10_000, 1000, classic))]),
+    );
+    const styled = apply(value, {
+      op: 'setLook',
+      clips: ['n1', 'n2'],
+      styleId: 'builtin:score.skin',
+    });
+    expect(clipOf(styled, 'n1')).toMatchObject({ skinId: DEFAULT_PLAYFIELD_LOOK.skinId });
+    expect(clipOf(styled, 'n2')).toMatchObject({ skinId: 'builtin:neon' });
+  });
+
   it('match an element with the play it reads', () => {
     const value = sideBySide();
     value.video[2]!.clips = [ofSecond(gameplay('g2', 9000, 5000, 40_000))];
@@ -125,6 +185,35 @@ describe('the edits of a time line with two plays', () => {
     });
     expect(clipOf(read, 'n1')).toMatchObject({ replay: { inPoint: 6000 } });
     expect(clipOf(read, 'n2')).toMatchObject({ replay: { inPoint: 6000 }, play: 2 });
+    const elsewhere = apply(read, {
+      op: 'setReplay',
+      clips: ['n1', 'n2'],
+      patch: { startsAt: 20_000 },
+    });
+    const matched = apply(elsewhere, {
+      op: 'setReplay',
+      clips: ['n1', 'n2'],
+      patch: { startsAt: 'match' },
+    });
+    expect(clipOf(matched, 'n1')).toMatchObject({ replay: { inPoint: 6000 } });
+    expect(clipOf(matched, 'n2')).toMatchObject({ replay: { inPoint: 6000 }, play: 2 });
+  });
+
+  it('read an element that is beside its play from an end of that play', () => {
+    const value = sideBySide();
+    value.video.push(
+      videoTrack('more', [
+        ofSecond(element('before', 'combo', 0, 1000)),
+        ofSecond(element('last', 'combo', 41_500, 1000)),
+      ]),
+    );
+    const read = apply(value, {
+      op: 'setReplay',
+      clips: ['before', 'last'],
+      patch: { source: 'replay' },
+    });
+    expect(clipOf(read, 'before')).toMatchObject({ replay: { inPoint: 5000 } });
+    expect(clipOf(read, 'last')).toMatchObject({ replay: { inPoint: 39_000 } });
   });
 
   it('do to one play what they do to it alone, and nothing to the other', () => {

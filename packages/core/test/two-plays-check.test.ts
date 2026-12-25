@@ -109,6 +109,19 @@ describe('the check of a time line with two plays', () => {
     );
   });
 
+  it('counts the playbacks of each play by themselves', () => {
+    const beside = (index: number) =>
+      videoTrack(`more-${index}`, [
+        element(`more-clip-${index}`, 'combo', 5000, 1000, { replay: { inPoint: 20_000 + index } }),
+      ]);
+    const value = valid();
+    value.video.push(beside(1), beside(2));
+    // The first play is at 6 s, as the second is, and each of the two more is a playback too.
+    expect(problem(value)).toBeNull();
+    value.video.push(beside(3));
+    expect(problem(value)).toContain('at most 4 replays at once');
+  });
+
   it('refuses a play on a card, a background, a song and a media clip', () => {
     for (const [list, track] of [
       ['video', 0],

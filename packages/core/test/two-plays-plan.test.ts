@@ -110,6 +110,14 @@ describe('the frame plan of two plays', () => {
       ],
     });
     expect(advanceOf(past, BOTH, 45_000).reads).toMatchObject([{ play: 2, time: 40_000 }]);
+    const held = timeline({
+      others: second(5000, 40_000),
+      video: [
+        videoTrack('one', [gameplay('g1', 0, 5000, 50_000)]),
+        videoTrack('two', [ofSecond(gameplay('g2', 0, 5000, 50_000))]),
+      ],
+    });
+    expect(planned(held, BOTH, 43_000)).toMatchObject([{ time: 48_000 }, { time: 40_000 }]);
     // Each side ends where its replay does, so neither has anything more to show.
     const joined = timeline({
       others: second(5000, 40_000),
