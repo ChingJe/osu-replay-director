@@ -151,6 +151,28 @@ describe('making a list that is not a list again', () => {
     expect((await listed()).sort()).toEqual(MADE_AGAIN);
   });
 
+  it('puts the folder in its place back when the new list cannot be written', async () => {
+    const packs = await keptOverNewer();
+    await rm(indexFile());
+    await mkdir(indexFile());
+    const bad = `${indexFile()}.bad`;
+    hooks.fail = (op, from, to) =>
+      op === 'rename' && to === indexFile() && from !== bad ? 'EIO' : null;
+    expect((await listed(packs)).sort()).toEqual(MADE_AGAIN);
+    hooks.fail = null;
+    expect((await stat(indexFile())).isDirectory()).toBe(true);
+    expect(await exists(bad)).toBe(false);
+  });
+
+  it('is made again when a crash came between keeping it beside and writing the new one', async () => {
+    const packs = await keptOverNewer();
+    await rm(indexFile());
+    await mkdir(`${indexFile()}.bad`);
+    expect((await listed(packs)).sort()).toEqual(MADE_AGAIN);
+    expect((await stat(indexFile())).isFile()).toBe(true);
+    expect((await stat(`${indexFile()}.bad`)).isDirectory()).toBe(true);
+  });
+
   it('keeps a pack that cannot be read for a moment, and makes the list again later', async () => {
     const packs = service();
     const a = await install(packs, await put('a.ordstyle'));

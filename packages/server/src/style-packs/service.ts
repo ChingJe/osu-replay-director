@@ -37,6 +37,7 @@ import { packJsonValue } from './pack-files.ts';
 import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';
 
 const INDEX_NAME = 'index.json';
+const BAD_NAME = `${INDEX_NAME}.bad`;
 /** The file a pack was installed from, by its hash. */
 const ARCHIVE_NAME = /^([0-9a-f]{64})\.ordstyle$/;
 /** A list in the place of which there is a folder, or a path through a file: not a list. */
@@ -130,7 +131,10 @@ export class StylePackService {
       bytes = await readFile(file);
     } catch (error) {
       const code = (error as NodeJS.ErrnoException).code;
-      if (code === 'ENOENT') return { version: 1, installed: {} };
+      if (code === 'ENOENT') {
+        // A list kept beside and none in its place: a crash came before the new list was written.
+        return (await this.#keptBeside()) ? 'broken' : { version: 1, installed: {} };
+      }
       if (code !== undefined && NOT_A_LIST.has(code)) return 'broken';
       throw filesystemFailure(error, 'the installed style packs were not read', 'read') ?? error;
     }
@@ -152,6 +156,17 @@ export class StylePackService {
     return 'broken';
   }
 
+  /** Whether a list was kept beside as `index.json.bad`; throws when that could not be told. */
+  async #keptBeside(): Promise<boolean> {
+    try {
+      await stat(path.join(this.#options.folder(), BAD_NAME));
+      return true;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false;
+      throw filesystemFailure(error, 'the installed style packs were not read', 'read') ?? error;
+    }
+  }
+
   /**
    * The list of installed packs is not a list: it is kept beside as `index.json.bad` and a new
    * one is made from the packs the folder holds. Throws, changing nothing, when the folder or a
@@ -163,14 +178,20 @@ export class StylePackService {
     this.#options.warn(
       'The list of installed style packs is not readable; it is kept as index.json.bad and made again from the packs kept.',
     );
-    const aside = `${file}.bad`;
-    await rm(aside, { recursive: true, force: true });
+    const aside = path.join(this.#options.folder(), BAD_NAME);
     let folder = false;
     try {
       // A folder in the list's place has to make room for the new list; a file stays until the
       // new list replaces it, so that a crash leaves a list to make again.
-      folder = (await stat(file)).isDirectory();
-      await (folder ? renameWithRetry(file, aside) : copyFile(file, aside));
+      const there = await stat(file).catch((error: unknown) => {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw error;
+      });
+      if (there !== null) {
+        await rm(aside, { recursive: true, force: true });
+        folder = there.isDirectory();
+        await (folder ? renameWithRetry(file, aside) : copyFile(file, aside));
+      }
     } catch (error) {
       throw filesystemFailure(error, NOT_MADE_AGAIN, 'both') ?? error;
     }
