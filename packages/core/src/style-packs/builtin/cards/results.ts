@@ -29,7 +29,7 @@ import {
 import type { PartContext } from './parts/index.ts';
 import { TOP_PLAYS, bestScores, leftWithGraph, leftWithScores } from './results-left.ts';
 import { gradeBlock, rightColumn } from './results-right.ts';
-import { ACCENT_PARAM } from '../shared.ts';
+import { ACCENT_PARAM, CREDIT_PARAM, showModsParam } from '../shared.ts';
 import type { CardTokens } from './token-types.ts';
 
 /**
@@ -453,13 +453,7 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
       'The score, the judgements and the grade, with the best scores or the difficulty over time beside them.',
     params: [
       ACCENT_PARAM,
-      {
-        key: 'showMods',
-        kind: 'boolean',
-        label: 'Show mods',
-        default: true,
-        help: 'The mods of the play under the grade. NM when it has none.',
-      },
+      showModsParam('The mods of the play under the grade. NM when it has none.'),
       {
         key: 'topPlays',
         kind: 'boolean',
@@ -474,13 +468,7 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
         default: true,
         help: 'The version of the pp calculator, in the corner.',
       },
-      {
-        key: 'credit',
-        kind: 'boolean',
-        label: 'Credit',
-        default: true,
-        help: 'A small "made with osu-replay-director" line in the corner.',
-      },
+      CREDIT_PARAM,
     ],
     natural: 7000,
     centred: false,

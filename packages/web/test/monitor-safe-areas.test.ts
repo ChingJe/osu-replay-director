@@ -1,7 +1,8 @@
 /** The safe areas of the monitor: the title and action areas of a 16:9 video, what the platforms cover of a 9:16 one. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FrameShape } from '@ord/core';
-import { COVERED_BY_ANY, coveredAreaOf } from '../src/geometry/platform-areas.ts';
+import { COVERED_BY_ANY } from '@ord/core/edit';
+import { coveredAreaOf } from '../src/geometry/platform-areas.ts';
 import type { PlatformAreas } from '../src/geometry/platform-areas.ts';
 import { snapLines, frameLines } from '../src/geometry/snapping.ts';
 import { DEFAULT_STUDIO_LAYOUT } from '../src/prefs/studio-layout-prefs.ts';

@@ -255,6 +255,14 @@ describe.each(LOOKS)('the place on the leaderboard of %s', (look) => {
     expect(by(4_064_770)).toEqual({ rank: '#3', gap: '5.00M', rival: 'Rival 2' });
   });
 
+  it('writes a gap in score short from 999,999.5 on, with two decimals', () => {
+    // The row above the play has 9,064,770.
+    const gap = (score: number) =>
+      board(2, { values: { 'leaderboard.order': 'score', score } }).gap;
+    expect(gap(8_064_771)).toBe('999,999');
+    expect(gap(8_064_770)).toBe('1.00M');
+  });
+
   it('draws nothing without a leaderboard', () => {
     expect(board(2, { values: { 'leaderboard.rows': null } })).toEqual({});
   });

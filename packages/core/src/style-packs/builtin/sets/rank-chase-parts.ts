@@ -3,6 +3,7 @@
 import type { StyleNode } from '../../types.ts';
 import { CLEAR } from '../shared.ts';
 import type { ChaseSizes } from './chase-token-types.ts';
+import { gapText } from './gap-text.ts';
 
 /** The row's value in the order the board is ranked by. */
 export const ROW_VALUE = '(var(--chaseByPp) ? item.pp : item.score)';
@@ -34,21 +35,16 @@ export function nearOf(side: Side): string {
   return `${gapIn(side, ROW_VALUE)} < var(--chaseYou) * var(--near) / 100`;
 }
 
-/**
- * The gap as a chip writes it: pp with one decimal below 10 and with its thousands from there, a
- * score with its thousands below ten million and from there short as the rows write a score
- * (`12.3M`, `215M`, `1.05B`), so that no chip is wider than 100 px. One expression for each way,
- * the others empty: one for all would be longer than an expression may be.
- */
-function gapText(shape: ChaseSizes, side: Side): string {
-  const pp = gapIn(side, 'item.pp');
-  const score = gapIn(side, 'item.score');
-  return [
-    `{var(--chaseByPp) ? (${pp} < 9.95 ? fixed(${pp}, 1) : thousands(${pp})) + '${shape.ppUnit}' : ''}`,
-    `{var(--chaseByPp) or ${score} >= 9999500 ? '' : thousands(${score})}`,
-    `{var(--chaseByPp) or ${score} < 9999500 or ${score} >= 999500000 ? '' : fixed(${score} / 1000000, ${score} < 99950000 ? 1 : 0) + 'M'}`,
-    `{var(--chaseByPp) or ${score} < 999500000 ? '' : fixed(${score} / 1000000000, 2) + 'B'}`,
-  ].join('');
+/** Short from ten million, so that no chip is wider than 100 px. */
+function chipGap(shape: ChaseSizes, side: Side): string {
+  return gapText({
+    byPp: 'var(--chaseByPp)',
+    pp: gapIn(side, 'item.pp'),
+    score: gapIn(side, 'item.score'),
+    ppUnit: shape.ppUnit,
+    shortFrom: 9_999_500,
+    decimals: 1,
+  });
 }
 
 /** A chip's text, vertically centred on the chip's middle line; ending at `right` when it is given. */
@@ -60,7 +56,7 @@ export function chipText(
   return {
     type: 'text',
     id: `${spec.id}${side.suffix}`,
-    text: gapText(shape, side),
+    text: chipGap(shape, side),
     ...(spec.right === undefined ? {} : { x: spec.right, align: 'right' }),
     y: 0,
     valign: 'middle',

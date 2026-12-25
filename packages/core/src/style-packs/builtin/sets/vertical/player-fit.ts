@@ -5,6 +5,7 @@
 
 import type { StyleNode } from '../../../types.ts';
 import { OWN_SPEED } from '../../shared.ts';
+import { DIGIT_ADVANCE, PUNCTUATION_ADVANCE } from './font-advances.ts';
 import { MODS_SHOWN } from './top-parts.ts';
 import { fittedRow } from './geometry.ts';
 
@@ -14,9 +15,7 @@ const LEAST = 26;
 /** Most skins' mod icons are about square: this wide against their height. */
 const ICON_ASPECT = 1.05;
 
-/** The width of a character as a share of its size: of a rank's digits, of its commas, of a name. */
-const RANK_ADVANCE = `match(theme.numbersFont, 'saira-semi-condensed', 0.54, 'outfit', 0.565, 'newsreader', 0.68, 0.6)`;
-const COMMA_ADVANCE = `match(theme.numbersFont, 'jetbrains-mono', 0.6, 0.27)`;
+/** The width of a character of a name as a share of its size. */
 const NAME_ADVANCE = `match(theme.displayFont, 'saira-semi-condensed', 0.55, 0.62)`;
 
 const NAMED = 'var(--name) and player.name != null';
@@ -118,8 +117,8 @@ export function playerFitVars({ mods, fits, rankSize, name }: PlayerFit): Record
     fullCommas: 'player.globalRank >= 1000000 ? 2 : player.globalRank >= 1000 ? 1 : 0',
     shortCommas: commasOf('shortRank'),
     textCommas: commasOf('rankText'),
-    rankAdvance: RANK_ADVANCE,
-    commaAdvance: COMMA_ADVANCE,
+    rankAdvance: DIGIT_ADVANCE,
+    commaAdvance: PUNCTUATION_ADVANCE,
     shortRank: SHORT_RANK,
     fullCrowded: crowded('fullRank'),
     shortCrowded: crowded('shortRank'),

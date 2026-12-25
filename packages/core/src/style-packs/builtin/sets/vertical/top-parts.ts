@@ -10,15 +10,22 @@ import {
 } from '../../shared.ts';
 import { displayFace, inkText, platePalette, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
+import { DIGIT_ADVANCE, PUNCTUATION_ADVANCE } from './font-advances.ts';
 import { onBaseline } from './geometry.ts';
 
 export const STARS_SHOWN = 'var(--stars) and beatmap.stars.text != null';
 export const MODS_SHOWN = 'var(--showMods) and (length(play.modList) ?? 0) > 0';
 export const DIFFICULTY_SHOWN = "var(--difficulty) and (beatmap.version ?? '') != ''";
 
-/** The room of a star rating of `size` px whose characters are `advance` of the size wide in the look's font. */
-export function starsRoom(size: number, advance: number): string {
-  return `length(beatmap.stars.text ?? '') * ${size * advance}`;
+/**
+ * The room of a star rating (digits and a point) of `size` px: `share` of the size for each
+ * character in the look's own font, and in a chosen font that is wider, what that font needs.
+ */
+export function starsRoom(tokens: SetTokens, size: number, share: number): string {
+  const characters = `length(beatmap.stars.text ?? '')`;
+  const usual = `${characters} * ${size * share}`;
+  const needed = `((${characters} - 1) * ${DIGIT_ADVANCE} + ${PUNCTUATION_ADVANCE}) * ${size}`;
+  return `(theme.numbersFont == '${tokens.theme.fonts.numbers}' ? ${usual} : max(${usual}, ${needed}))`;
 }
 
 export function songStar(x: number | string, y: number, radius: number, fill: string): StyleNode {

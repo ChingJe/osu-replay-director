@@ -133,6 +133,13 @@ describe.each(OTHERS)('the $id rank chase', (look) => {
     expect(written).toEqual(['12,300', '100,000']);
   });
 
+  it('writes a gap in score short from 9,999,500 on, with one decimal', () => {
+    const you = 20_000_000;
+    const at = chaseBoard('score', [you + 9_999_499], you, [you - 9_999_500]);
+    expect(upChip(draw(at, undefined, look), look)!.text).toBe('9,999,499');
+    expect(downChip(draw(at, undefined, look), look)!.text).toBe('10.0M');
+  });
+
   it('has the look’s colours, far and near, and reads on them', () => {
     const wanted = COLOURS[look.id as Exclude<LookId, 'arc'>];
     for (const [name, at] of [
