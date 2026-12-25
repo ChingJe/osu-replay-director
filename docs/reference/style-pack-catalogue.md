@@ -737,7 +737,7 @@ element, which is not drawn. A limit with no unit counts things.
 | `primitives` | 2000 | - | The shapes one frame may expand to (a `repeat` multiplies the shapes of its item). |
 | `edges` | 2000 | - | The edges (`outlineEdge`) one frame may expand to, counted apart from shapes. |
 | `frameNodes` | 50000 | - | The nodes one frame draws, each time it draws one (a group that holds texts with `endBefore` is drawn again for them); an element that would draw more is not drawn. |
-| `framePoints` | 200000 | - | The points of all the polygons one frame draws, each counting one more for every 100 characters of a text and every item of a list its calls and `+` read; an element that would draw more is not drawn. |
+| `framePoints` | 200000 | - | The points of all the polygons one frame draws, each counting one more for every item of a list and every 100 characters of a text (rounded up; fewer characters for the text functions that do more with each, such as `countUp`) its calls, `+`, `==` and `!=` read. The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn. |
 | `frameWork` | 200000 | - | What the properties and variables of one frame read, counted as for `framePoints`; a frame that would read more is not drawn. |
 | `params` | 32 | - | Parameters of the pack. |
 | `vars` | 64 | - | Variables of the pack. |

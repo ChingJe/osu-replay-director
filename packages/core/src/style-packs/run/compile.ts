@@ -426,13 +426,14 @@ const CHARS_PER_WORK: Readonly<Record<string, number>> = Object.freeze(
   }),
 );
 
-/** What a call of `name` adds to `work` to read `value`: a text by its length, a list 1 per item. */
+/** What a call of `name` adds to `work` to read `value`: a list 1 per item, a text by its length. */
 function readCost(name: string, value: Value): number {
   // `length` of a list reads only how long it is.
   if (Array.isArray(value)) return name === 'length' ? 0 : value.length;
   return textCost(value, CHARS_PER_WORK[name]);
 }
 
+/** 1 for every `chars` characters of a text, rounded up; 0 for anything else. */
 function textCost(value: Value, chars = 100): number {
   return typeof value === 'string' ? Math.ceil(value.length / chars) : 0;
 }
