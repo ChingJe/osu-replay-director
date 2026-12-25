@@ -205,14 +205,19 @@ export class PackStore {
     await rm(aside, { recursive: true, force: true }).catch(() => {});
   }
 
-  /** Keeps a copy of the pack's file, which must be the one that was checked; true when it made one. */
+  /**
+   * Keeps a copy of the pack's file, which must be the one that was checked; true when there was
+   * none before. A kept copy that cannot be read now is left as it is.
+   */
   async #keepArchive(file: string, sha256: string): Promise<boolean> {
     const archive = this.archiveFile(sha256);
-    const archived = await hashFile(archive).then(
-      (found) => found.sha256 === sha256,
-      () => false,
-    );
-    if (archived) return false;
+    let missing = false;
+    try {
+      if ((await hashFile(archive)).sha256 === sha256) return false;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return false;
+      missing = true;
+    }
     const temporary = `${archive}.${SCRATCH_PREFIX}${randomBytes(6).toString('hex')}`;
     try {
       await copyFile(file, temporary);
@@ -224,7 +229,7 @@ export class PackStore {
         );
       }
       await renameWithRetry(temporary, archive);
-      return true;
+      return missing;
     } catch (error) {
       await rm(temporary, { force: true });
       throw error;

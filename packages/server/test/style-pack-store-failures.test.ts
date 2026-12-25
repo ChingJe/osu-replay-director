@@ -8,7 +8,22 @@ import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
 type Fail = (op: string, target: string, to?: string) => string | null;
 
-const hooks = vi.hoisted(() => ({ fail: null as Fail | null }));
+const hooks = vi.hoisted(() => ({
+  fail: null as Fail | null,
+  hashFails: null as null | ((file: string) => string | null),
+}));
+
+vi.mock('../src/fs/file-hash.ts', async (original) => {
+  const actual = await original<typeof import('../src/fs/file-hash.ts')>();
+  return {
+    ...actual,
+    hashFile: async (file: string) => {
+      const code = hooks.hashFails?.(file) ?? null;
+      if (code !== null) throw Object.assign(new Error(code), { code });
+      return actual.hashFile(file);
+    },
+  };
+});
 
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof import('node:fs/promises')>();
@@ -33,12 +48,14 @@ let warnings: string[];
 
 beforeEach(async () => {
   hooks.fail = null;
+  hooks.hashFails = null;
   root = await makeTempRoot();
   warnings = [];
 });
 
 afterEach(async () => {
   hooks.fail = null;
+  hooks.hashFails = null;
   await removeTempRoot(root);
 });
 
@@ -150,5 +167,41 @@ describe('installing a kept pack again', () => {
     await install(service(), file);
     expect(await readFile(json, 'utf-8')).toBe(text);
     expect(await listed()).toEqual([installed.sha256]);
+  });
+});
+
+describe('the file a pack was installed from', () => {
+  const kept = (sha256: string) => path.join(styles(), `${sha256}.ordstyle`);
+  const indexWriteFails: Fail = (op, _from, to) =>
+    op === 'rename' && to === path.join(styles(), 'index.json') ? 'ENOSPC' : null;
+
+  it('stays repaired when the list cannot be written after the repair', async () => {
+    const file = await put('a.ordstyle');
+    const { sha256 } = await install(service(), file);
+    await writeFile(kept(sha256), 'not a style pack');
+    hooks.fail = indexWriteFails;
+    await expect(install(service(), file)).rejects.toBeDefined();
+    hooks.fail = null;
+    expect(await readFile(kept(sha256))).toEqual(await readFile(file));
+  });
+
+  it('stays when it could not be read and the list cannot be written', async () => {
+    const file = await put('a.ordstyle');
+    const { sha256 } = await install(service(), file);
+    hooks.hashFails = (hashed) => (hashed === kept(sha256) ? 'EBUSY' : null);
+    hooks.fail = indexWriteFails;
+    await expect(install(service(), file)).rejects.toBeDefined();
+    hooks.fail = null;
+    hooks.hashFails = null;
+    expect(await readFile(kept(sha256))).toEqual(await readFile(file));
+  });
+
+  it('repairs the file it keeps first, so that the folder can be unpacked again from it', async () => {
+    const { file, sha256, folder } = await keptWithStrayFile();
+    await writeFile(path.join(styles(), `${sha256}.ordstyle`), 'not a style pack');
+    hooks.fail = (op, _from, to) => (op === 'rename' && to === folder ? 'EPERM' : null);
+    await expect(install(service(), file)).rejects.toBeDefined();
+    hooks.fail = null;
+    expect(await listed()).toEqual([sha256]);
   });
 });
