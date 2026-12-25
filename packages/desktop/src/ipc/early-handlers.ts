@@ -1,8 +1,5 @@
-/**
- * What needs none of the services, set up before the window is made: the `ord://` files (the
- * page's own at once, the others as the services are ready), the permissions of the pages and the
- * IPC channels, whose calls wait for the dispatcher (see startup-dispatch.ts).
- */
+// What needs none of the services, set up before the window is made: the `ord://` files, the
+// permissions of the pages and the IPC channels, whose calls wait for the dispatcher.
 import { ipcMain, protocol, session } from 'electron';
 import type { IpcMainInvokeEvent } from 'electron';
 import { createEarlyProtocolHandler } from '../app/early-protocol.ts';
@@ -21,9 +18,7 @@ import type { Dispatch } from './dispatcher.ts';
 export interface EarlyHandlers {
   /** The dev server of a development run; null otherwise. */
   devServer: URL | null;
-  /** The `ord://` handler's inputs (see `createEarlyProtocolHandler`). */
   files: EarlyProtocolOptions;
-  /** The dispatcher as it waits for the services. */
   dispatch: Dispatch;
   /** The app's windows now (they come and go while the application runs). */
   windows(): AppWindowsLike;
