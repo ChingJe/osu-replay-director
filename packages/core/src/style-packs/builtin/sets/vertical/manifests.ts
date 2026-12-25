@@ -184,7 +184,7 @@ function rankStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManife
     {
       description: drawing.describes.leaderboard,
       ...verticalPlace(drawing.boxes.leaderboard),
-      params: [ORDER_PARAM, SIZE_PARAM, PROGRESS_PARAM, ...gemParams(drawing)],
+      params: [...gemParams(drawing), ORDER_PARAM, SIZE_PARAM, PROGRESS_PARAM],
       follow: { rows: 3, anchor: 'bottom', duration: 400 },
       vars: {
         byPp: BOARD_VARS.byPp,
