@@ -1,8 +1,3 @@
-/**
- * Request checks of the project channels (`ProjectChannels` in `@ord/core`): ids of projects,
- * the facts a project is listed by, and a project that is plain JSON within the size a project
- * may have, tokens of files offered for import, and local paths of dropped files.
- */
 import { MAX_ASSETS, MAX_PROJECT_BYTES, checkProjectMeta, isProjectId } from '@ord/core';
 import type { ProjectChannels } from '@ord/core';
 import { isLocalPath, isOfferToken } from './offered-paths.ts';
@@ -18,7 +13,6 @@ function isMeta(value: unknown): boolean {
   return !('problem' in checkProjectMeta(value));
 }
 
-/** What to pack: distinct SHA-256s of asset files (at most `MAX_ASSETS`), and three flags. */
 function isPack(value: unknown): boolean {
   if (!hasExactKeys(value, ['assets', 'replay', 'beatmapSet', 'website'])) return false;
   const { assets } = value;

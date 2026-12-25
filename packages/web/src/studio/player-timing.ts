@@ -2,6 +2,7 @@ import {
   clipAt,
   clipLayers,
   drawnPlayfieldLook,
+  pictureShiftOf,
   placementOf,
   primaryPlayfieldLook,
 } from '@ord/core/edit';
@@ -54,11 +55,16 @@ function layersShown(plan: FramePlan): LayerShown[] {
   });
 }
 
-function backgroundsOf(plan: FramePlan): BackgroundShown[] {
+type Shift = Parameters<typeof pictureShiftOf>[0];
+
+/** `held` stands in for the plan's own shift. */
+function backgroundsOf(plan: FramePlan, held: Shift | null): BackgroundShown[] {
   return layersShown(plan).flatMap(({ layer, ...shown }) => {
     if (layer.kind !== 'background') return [];
     const { track, placement, dim, blur, colour } = layer;
-    return [{ track, placement, dim, blur, colour, ...shown }];
+    let { follow } = layer;
+    if (follow && held) follow = pictureShiftOf(held, (follow.zoom - 1) / 2);
+    return [{ track, placement, dim, blur, follow, colour, ...shown }];
   });
 }
 
@@ -85,9 +91,9 @@ function elementsOf(plan: FramePlan): Map<string, ElementShown> {
   );
 }
 
-function backgroundsOfFirstPlay(timeline: Readonly<EditTimeline>): BackgroundShown[] {
+function backgroundsOfFirstPlay(timeline: Readonly<EditTimeline>, held: Shift): BackgroundShown[] {
   const { clockRate, video } = timeline;
-  const at = Math.min(...enabledPlays(timeline).map((clip) => clip.start));
+  const at = Math.min(...enabledPlays(timeline, 'any').map((clip) => clip.start));
   if (!Number.isFinite(at)) return [];
   const all = video.flatMap((track, index) =>
     (track.disabled ? [] : track.clips)
@@ -99,16 +105,23 @@ function backgroundsOfFirstPlay(timeline: Readonly<EditTimeline>): BackgroundSho
   return (under.length > 0 ? under : earliest).map(({ clip, track }) => {
     const placement = placementOf({ ...clip, fadeInMs: 0, fadeOutMs: 0 }, clockRate, at);
     const { dim, blur, colour } = clip;
-    return { track, placement, opacity: placement.opacity, dim, blur, colour };
+    const follow = clip.follow ? pictureShiftOf(held, clip.follow) : undefined;
+    return { track, placement, opacity: placement.opacity, dim, blur, follow, colour };
   });
 }
 
+function playLayers(plan: FramePlan | null): LayerOf<'play' | 'fail'>[] {
+  return clipLayers(plan?.layers ?? []).filter(
+    (layer) => layer.kind === 'play' || layer.kind === 'fail',
+  );
+}
+
 /** What is around the play at a beatmap time that no clip of the video has. */
-function sceneCutAway(timeline: Readonly<EditTimeline>): SceneShown {
+function sceneCutAway(timeline: Readonly<EditTimeline>, held: Shift): SceneShown {
   return {
     track: Number.POSITIVE_INFINITY,
     play: 1,
-    backgrounds: backgroundsOfFirstPlay(timeline),
+    backgrounds: backgroundsOfFirstPlay(timeline, held),
     covers: [],
   };
 }
@@ -118,9 +131,7 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
   const playOf = (moment: Moment | null): LayerOf<'play' | 'fail'> | null => {
     if (moment === null || moment.clip === null) return null;
     const { id } = moment.clip;
-    const plays = clipLayers(plans.at(moment.at)?.layers ?? []).filter(
-      (layer) => layer.kind === 'play' || layer.kind === 'fail',
-    );
+    const plays = playLayers(plans.at(moment.at));
     const own = plays.find(({ clipId }) => clipId === id);
     if (own !== undefined) return own;
     const track = state.timeline.video.findIndex(({ clips }) =>
@@ -135,6 +146,10 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
     );
     return drawn?.kind === 'playfield' || drawn?.kind === 'fail' ? drawn : (moment?.clip ?? null);
   };
+  // A part of the play the video leaves out has no cursor to follow. The picture stays as it was
+  // at the last play drawn, so that playing through such a part does not jump it to the middle.
+  let heldAt: number | null = null;
+  const held = (): Shift => (heldAt === null ? { x: 0, y: 0 } : plans.shiftAt(heldAt));
   return {
     clock: (time, failing = null) =>
       momentShown(state.timeline, time, failing) ?? momentWithoutPlay(state.timeline, time),
@@ -155,15 +170,18 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
     look: (moment) => clipOf(moment)?.look ?? primaryPlayfieldLook(state.timeline),
     failing: (moment) => playOf(moment)?.kind === 'fail',
     scene: (moment) => {
-      if (moment === null) return sceneCutAway(state.timeline);
+      if (moment === null) return sceneCutAway(state.timeline, held());
       const plan = plans.at(moment.at);
       const layer = playOf(moment);
+      const showsPlay = playLayers(plan).length > 0;
+      const kept = moment.clip === null && !showsPlay ? held() : null;
+      if (kept === null) heldAt = moment.at;
       // The failure effect fades its play itself, from the fail on.
       const byEffect = layer?.kind === 'fail' && moment.clip?.kind === 'fail';
       return {
         track: layer?.track ?? Number.POSITIVE_INFINITY,
         play: byEffect ? 1 : (layer?.placement.opacity ?? 0),
-        backgrounds: plan === null ? [] : backgroundsOf(plan),
+        backgrounds: plan === null ? [] : backgroundsOf(plan, kept),
         covers: (plan?.layers ?? []).filter(
           (each): each is CoverShown & typeof each => each.kind === 'cover',
         ),

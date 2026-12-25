@@ -1,10 +1,3 @@
-/**
- * What the asset library knows about a kind of file and a file's name, apart from the folder
- * itself: which kinds are movies or sounds, which a file's first bytes may stand for, the kind and
- * hash a name in the folder spells, the name kept for display, how long a picture animates, and
- * the refusals for a kind a request does not take.
- */
-
 import { open } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -39,7 +32,6 @@ export const FAMILY: Readonly<Partial<Record<AssetType, readonly AssetType[]>>> 
 /** Longest name kept, characters. */
 const MAX_NAME = 255;
 
-/** The kind of file each extension of the folder is. */
 const TYPE_OF_EXTENSION: ReadonlyMap<string, AssetType> = new Map(
   ASSET_TYPES.map((type) => [path.posix.extname(assetEntryName({ sha256: 'x', type })), type]),
 );
@@ -52,7 +44,6 @@ export function assetOfName(name: string): { sha256: string; type: AssetType } |
   return type !== undefined && SHA256_HEX.test(sha256) ? { sha256, type } : null;
 }
 
-/** `name` as kept: its base name, without control characters, at most 255 characters. */
 export function keptName(name: string): string {
   const plain = stripControlCharacters(path.basename(name.replaceAll('\\', '/')), {
     keepC1: true,
@@ -69,10 +60,8 @@ export function animationLength(bytes: Uint8Array): number | null {
 }
 
 /**
- * Whether the picture `file` of kind `type` can be an animation, told from its first bytes alone,
- * so that a listing does not read stills whole: a PNG or JPEG never is here (an animated PNG is
- * read as a still), a WebP is when its extended header says so, a GIF may be (its frames must be
- * counted).
+ * From the first bytes alone, so that a listing does not read stills whole: an animated PNG is
+ * read as a still, and any GIF may animate (its frames must be counted).
  */
 export async function mayAnimate(file: string, type: AssetType): Promise<boolean> {
   if (type === 'gif') return true;
@@ -89,7 +78,6 @@ export async function mayAnimate(file: string, type: AssetType): Promise<boolean
   }
 }
 
-/** What is said of a file whose kind is none of those a request takes (`types` has a video or sound). */
 export function notTakenMessage(types: readonly AssetType[]): string {
   const sound = 'an MP3, Ogg, WAV or FLAC sound file';
   if (types.every((type) => SOUND_TYPES.includes(type as never)))

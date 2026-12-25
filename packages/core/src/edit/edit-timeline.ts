@@ -13,6 +13,7 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
+import type { ProjectPlay } from '../library/project-play.ts';
 import type { Anchor, LayoutRect } from '../styles/reference-frame.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { ElementType } from '../styles/element-types.ts';
@@ -34,6 +35,19 @@ export const TRACK_ID = /^[a-z0-9][a-z0-9-]{0,31}$/;
 /** The longest id `TRACK_ID` takes. */
 export const TRACK_ID_LENGTH = 32;
 
+/** The numbers of the plays a time line can hold besides its first, which is never written. */
+export const OTHER_PLAYS = [2] as const;
+
+export type OtherPlay = (typeof OTHER_PLAYS)[number];
+
+/** A play of the same beatmap at the same clock rate, beside the time line's first. */
+export interface OtherPlayEntry {
+  play: OtherPlay;
+  replay: ProjectPlay;
+  /** As `EditTimeline.playExtent`, for the clips of this play. */
+  playExtent: { start: number; end: number };
+}
+
 export interface EditTimeline {
   /** Absent: horizontal, which is never written (every file before there were shapes has none). */
   shape?: 'vertical';
@@ -49,6 +63,8 @@ export interface EditTimeline {
    * change, `fitTimelineToPlay` moves the edges that were on its ends with them.
    */
   playExtent: { start: number; end: number };
+  /** The plays besides the first, by number; absent with one play, never empty. */
+  others?: OtherPlayEntry[];
   /**
    * The video tracks by position, bottom to top: index 0 is the bottom one (V1 in the interface).
    * The position is the draw order: a track higher up draws in front.
@@ -246,6 +262,11 @@ export interface BackgroundClip extends ClipBase {
    * smaller box as much less); 0 draws it sharp.
    */
   blur: number;
+  /**
+   * 0–0.1: how far the picture moves toward the cursor, as a share of its width and height (it is
+   * enlarged by twice as much, so that no edge shows); absent: 0, it stays still.
+   */
+  follow?: number;
   /** `#rrggbb` filled over the frame, undimmed, when the beatmap has no picture; null: nothing. */
   colour: string | null;
   transform: ClipTransform;
@@ -313,6 +334,8 @@ export interface PlayfieldLook {
 
 export interface PlayfieldClip extends ClipBase {
   kind: 'playfield';
+  /** The play it reads, one of `EditTimeline.others`; absent: the first. */
+  play?: OtherPlay;
   /**
    * The beatmap range of the replay it plays, `[inPoint, outPoint)`; it lasts
    * `(outPoint − inPoint) / clockRate`. `outPoint − inPoint ≥ MIN_SEGMENT_MS`.
@@ -398,6 +421,8 @@ export interface SceneClip extends ClipBase {
  */
 export interface FailClip extends ClipBase {
   kind: 'fail';
+  /** The play it reads, one of `EditTimeline.others`; absent: the first. */
+  play?: OtherPlay;
   /**
    * How its play is drawn: the clip's own skin and gameplay look (it starts as a
    * copy of the look of the playfield clip it follows), as a playfield clip has. Absent in a
@@ -420,6 +445,8 @@ export type ElementClipType = Exclude<ElementType, 'playfield'>;
  */
 export interface ElementClip extends ClipBase {
   kind: 'element';
+  /** The play it reads, one of `EditTimeline.others`; absent: the first. */
+  play?: OtherPlay;
   /** What it draws. */
   type: ElementClipType;
   /**
@@ -579,6 +606,8 @@ export interface VolumePoint {
  */
 export type GameplayAudioClip = AudioClipBase & {
   kind: 'gameplayAudio';
+  /** The play it reads, one of `EditTimeline.others`; absent: the first. */
+  play?: OtherPlay;
   /**
    * The levels of this clip's game sound (the song, the hit sounds and the skin's sounds),
    * applied like the clip's own gain. 0 dB keeps the level. Every game sound clip keeps its own.

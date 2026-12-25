@@ -26,8 +26,8 @@ import { clipHasSkin, clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
 import type {
   AnyClip,
   ClipLayer,
+  EditContext,
   EditTimeline,
-  PlayFacts,
   PlayfieldLook,
   PropertyOwner,
 } from '@ord/core/edit';
@@ -36,7 +36,7 @@ import type {
 export interface DrawSources {
   /** The styles the clips are drawn in. */
   readonly styles: StyleRegistry;
-  readonly facts: PlayFacts;
+  readonly facts: EditContext['facts'];
   /** The project's frame length, ms. */
   readonly frameMs: number;
 }

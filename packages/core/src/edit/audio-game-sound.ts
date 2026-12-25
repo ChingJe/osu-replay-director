@@ -9,6 +9,7 @@
 import type { AudioSchedule, Level } from './audio-schedule.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import { levelGainAt } from './audio-levels.ts';
+import type { PlayNumber } from './plays.ts';
 import { failureProgress } from './fail-clock.ts';
 
 /** What the game sound is heard with: the skin whose samples play, and whether the beatmap folder's are left out. */
@@ -69,22 +70,24 @@ interface Heard {
 }
 
 /**
- * The game sound index of `schedule`, which `audioSchedule` made for `timeline`. A play item plays
- * the beatmap from `source.from` for `duration` video ms at `source.rate`; the failsound is the
+ * The game sound index of `play` in `schedule`, the schedule of `timeline`. A play item plays the
+ * beatmap from `source.from` for `duration` video ms at `source.rate`; the failsound is the
  * one-shot of a failure item. A moment is heard with the topmost track's item; where one track
  * plays the same beatmap time twice (a stretch repeated), with the item that is later in the video.
  */
 export function gameSoundIndex(
   schedule: Readonly<AudioSchedule>,
   timeline: Pick<EditTimeline, 'audio'>,
+  play: PlayNumber,
 ): GameSoundIndex {
   const rankOf = new Map(timeline.audio.map((track, index) => [track.id, index]));
   const rank = (track: string): number => rankOf.get(track) ?? -1;
-  const play: Heard[] = [];
-  for (const item of schedule.gameplay) {
+  const gameplay = schedule.gameplay.filter((item) => (item.play ?? 1) === play);
+  const played: Heard[] = [];
+  for (const item of gameplay) {
     if (item.kind !== 'play') continue;
     const from = item.source.from;
-    play.push({
+    played.push({
       from,
       to: from + item.duration * item.source.rate,
       rank: rank(item.track),
@@ -103,7 +106,7 @@ export function gameSoundIndex(
     readonly total: number;
     readonly wind: boolean;
   }[] = [];
-  for (const item of schedule.gameplay) {
+  for (const item of gameplay) {
     if (item.kind !== 'fail') continue;
     ends.push({
       heard: {
@@ -144,7 +147,7 @@ export function gameSoundIndex(
   };
   const fail: Heard[] = [];
   for (const shot of schedule.oneShots) {
-    if (shot.sample !== 'failsound') continue;
+    if (shot.sample !== 'failsound' || (shot.play ?? 1) !== play) continue;
     fail.push({
       from: -Infinity,
       to: Infinity,
@@ -161,7 +164,7 @@ export function gameSoundIndex(
   const find = (time: number, part: 'play' | 'fail'): Heard | null => {
     let found: Heard | null = null;
     // The items run in the order of the video (`audioSchedule` sorts them by start), so on a tie the later one wins.
-    for (const each of part === 'play' ? play : fail) {
+    for (const each of part === 'play' ? played : fail) {
       if (time >= each.from && time < each.to && (found === null || each.rank >= found.rank)) {
         found = each;
       }
@@ -169,7 +172,7 @@ export function gameSoundIndex(
     return found;
   };
   return {
-    all: [...play, ...fail].map((each) => each.sound),
+    all: [...played, ...fail].map((each) => each.sound),
     at: (time, part) => find(time, part)?.sound ?? null,
     musicAt(time) {
       const found = find(time, 'play');

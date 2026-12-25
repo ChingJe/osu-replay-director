@@ -4,8 +4,8 @@
  * play is on screen at once.
  */
 
-import { clipEnd } from '@ord/core/edit';
-import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
+import { clipEnd, playOf } from '@ord/core/edit';
+import type { EditTimeline, PlayfieldClip, PlayNumber } from '@ord/core/edit';
 
 /** A stretch of video time. */
 export interface Span {
@@ -13,30 +13,45 @@ export interface Span {
   end: number;
 }
 
-/** The enabled playfield clips on enabled tracks. */
-export function enabledPlays(timeline: Readonly<EditTimeline>): PlayfieldClip[] {
+/** The enabled playfield clips on enabled tracks that read `play`. */
+export function enabledPlays(
+  timeline: Readonly<EditTimeline>,
+  play: PlayNumber | 'any',
+): PlayfieldClip[] {
   return timeline.video.flatMap((track) =>
     track.disabled
       ? []
       : track.clips.filter(
-          (clip): clip is PlayfieldClip => clip.kind === 'playfield' && !clip.disabled,
+          (clip): clip is PlayfieldClip =>
+            clip.kind === 'playfield' &&
+            !clip.disabled &&
+            (play === 'any' || playOf(clip) === play),
         ),
   );
 }
 
-/** Video time of beatmap time `time` in every play clip that shows it. */
-export function videoTimesOf(timeline: Readonly<EditTimeline>, time: number): number[] {
+/** Video time of beatmap time `time` in every clip of `play` that shows it. */
+export function videoTimesOf(
+  timeline: Readonly<EditTimeline>,
+  play: PlayNumber,
+  time: number,
+): number[] {
   const rate = timeline.clockRate;
-  return enabledPlays(timeline)
+  return enabledPlays(timeline, play)
     .filter((clip) => time >= clip.inPoint && time < clip.outPoint)
     .map((clip) => clip.start + (time - clip.inPoint) / rate);
 }
 
-/** The parts of the beatmap-time span (`from`, `to`) that fall in a play clip, in video time. */
-export function videoSpansOf(timeline: Readonly<EditTimeline>, from: number, to: number): Span[] {
+/** The parts of the beatmap-time span (`from`, `to`) that fall in a clip of `play`, in video time. */
+export function videoSpansOf(
+  timeline: Readonly<EditTimeline>,
+  play: PlayNumber,
+  from: number,
+  to: number,
+): Span[] {
   const rate = timeline.clockRate;
   const spans: Span[] = [];
-  for (const clip of enabledPlays(timeline)) {
+  for (const clip of enabledPlays(timeline, play)) {
     const a = Math.max(from, clip.inPoint);
     const b = Math.min(to, clip.outPoint);
     if (b <= a) continue;
@@ -94,7 +109,7 @@ export function blackRegions(timeline: Readonly<EditTimeline>, end: number): Spa
 /** Where two or more plays are on screen at once (they cost more to draw). */
 export function multiPlayRegions(timeline: Readonly<EditTimeline>): Span[] {
   const edges: { at: number; delta: number }[] = [];
-  for (const clip of enabledPlays(timeline)) {
+  for (const clip of enabledPlays(timeline, 'any')) {
     edges.push({ at: clip.start, delta: 1 }, { at: clipEnd(clip, timeline.clockRate), delta: -1 });
   }
   edges.sort((a, b) => a.at - b.at || a.delta - b.delta);

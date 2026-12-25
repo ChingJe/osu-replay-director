@@ -1,7 +1,5 @@
-/**
- * The osu! API's answers kept on disk, one JSON file per answer. An expired one stays until a newer
- * answer replaces it. The pictures (`pictures.ts`) are in a folder within, counted and cleared too.
- */
+// The osu! API's answers kept on disk, one JSON file per answer; an expired one stays until a newer
+// answer replaces it. The pictures (`pictures.ts`) are in a folder within, counted and cleared too.
 
 import { createHash } from 'node:crypto';
 import { mkdir, open, readdir, readFile, rm } from 'node:fs/promises';
@@ -12,7 +10,6 @@ import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
 import { folderSize } from '../storage-usage.ts';
 
-/** The kinds of cached answers. */
 export type CacheKind = ApiAnswerKind;
 
 export interface CacheEntry<T> {
@@ -26,7 +23,6 @@ export interface KeptEntry<T> extends CacheEntry<T> {
 
 /** An entry's file name: the SHA-256 of its key. Temporary files have other names. */
 const ENTRY_FILE = /^[0-9a-f]{64}$/;
-/** Files read at once when many entries are looked at. */
 const READ_AT_ONCE = 32;
 
 /** `of` each of `items`, in order, no more than {@link READ_AT_ONCE} of them at once. */
@@ -132,7 +128,6 @@ export class ApiCache {
     return folderSize(this.folder);
   }
 
-  /** Deletes every entry. */
   async clear(): Promise<void> {
     await rm(this.folder, { recursive: true, force: true });
   }
@@ -160,7 +155,6 @@ async function entryStartingWith(file: string, start: Buffer): Promise<Entry | n
   }
 }
 
-/** What every file holds. */
 interface Entry {
   version: number;
   key: string;

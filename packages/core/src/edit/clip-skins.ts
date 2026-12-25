@@ -38,6 +38,8 @@ import {
   skinEnvironmentOf,
 } from './playfield-look.ts';
 import type { SkinEnvironment } from './playfield-look.ts';
+import { playOf } from './plays.ts';
+import type { PlayNumber } from './plays.ts';
 
 /** A clip that has a `Skin` of its own. */
 export type SkinClip =
@@ -127,21 +129,17 @@ export function skinClipsOf(
 }
 
 /**
- * The playfield clip a clip put in at video time `at` covers: the one drawn there (the topmost
- * when several are), else the one that starts first among those drawn, else the first of all; null
- * when the time line has no playfield clip.
+ * The playfield clip of `play` under a clip put in at video time `at`: the one drawn there (the
+ * topmost of several), else the first drawn one to start, else the first of all; null without any.
  */
 function coveredPlayfield(
   timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
   at: number,
+  play: PlayNumber,
 ): PlayfieldClip | null {
-  const plays = timeline.video.flatMap((track) =>
-    track.disabled
-      ? []
-      : track.clips.filter(
-          (clip): clip is PlayfieldClip => clip.kind === 'playfield' && !clip.disabled,
-        ),
-  );
+  const own = playfieldClipsOf(timeline).filter((clip) => playOf(clip) === play);
+  const drawn = new Set(timeline.video.flatMap((track) => (track.disabled ? [] : track.clips)));
+  const plays = own.filter((clip) => !clip.disabled && drawn.has(clip));
   let found: PlayfieldClip | null = null;
   for (const clip of plays) {
     if (at >= clip.start && at < clipEnd(clip, timeline.clockRate)) found = clip;
@@ -152,19 +150,20 @@ function coveredPlayfield(
       (best, clip) => (best === null || clip.start < best.start ? clip : best),
       null,
     );
-  return first(plays) ?? first(playfieldClipsOf(timeline));
+  return first(plays) ?? first(own);
 }
 
 /**
- * The skin choices a skin element put in at video time `at` takes: those of the playfield clip it
- * covers, or `fallback` (what a new project starts with) when the time line has no playfield clip.
+ * The skin choices a skin element of `play` put in at video time `at` takes: those of the playfield
+ * clip it covers, or `fallback` (what a new project starts with) when there is none.
  */
 export function newElementSkin(
   timeline: Pick<EditTimeline, 'video' | 'clockRate'>,
   at: number,
+  play: PlayNumber,
   fallback: Readonly<PlayfieldLook> = DEFAULT_PLAYFIELD_LOOK,
 ): { skinId: string; ignoreBeatmapSkin: boolean } {
-  const { skinId, ignoreBeatmapSkin } = coveredPlayfield(timeline, at)?.look ?? fallback;
+  const { skinId, ignoreBeatmapSkin } = coveredPlayfield(timeline, at, play)?.look ?? fallback;
   return { skinId, ignoreBeatmapSkin };
 }
 

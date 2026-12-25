@@ -94,6 +94,41 @@ describe('BackgroundView', () => {
     view.destroy();
   });
 
+  for (const blur of [0, 20]) {
+    it(`following is enlarged and shifted within its own outline, with blur ${blur}`, () => {
+      const view = new BackgroundView(picture(1600, 900));
+      const { sprite } = partsOf(view);
+      view.update(FRAME, { blur, dim: 0 });
+      const still = sprite!.getLocalBounds().rectangle.clone();
+      const scale = sprite!.scale.x;
+      const centre = { x: 800, y: 450 };
+      for (const side of [-1, 1]) {
+        const follow = { x: side * 0.1, y: -side * 0.1, zoom: 1.2 };
+        view.update(FRAME, { blur, dim: 0, follow });
+        expect(sprite!.scale.x).toBeCloseTo(scale * 1.2);
+        expect(sprite!.position.x).toBeCloseTo(centre.x + side * 160);
+        expect(sprite!.position.y).toBeCloseTo(centre.y - side * 90);
+        const outline = (sprite!.mask as Graphics).bounds;
+        const width = still.width * scale;
+        const height = still.height * scale;
+        expect(outline.minX).toBeCloseTo(centre.x - width / 2);
+        expect(outline.maxY).toBeCloseTo(centre.y + height / 2);
+        // The picture covers its outline, and with it the frame, however far it goes.
+        const halfWidth = (still.width * sprite!.scale.x) / 2;
+        const halfHeight = (still.height * sprite!.scale.y) / 2;
+        expect(sprite!.position.x - halfWidth).toBeLessThanOrEqual(outline.minX + 1e-6);
+        expect(sprite!.position.x + halfWidth).toBeGreaterThanOrEqual(outline.maxX - 1e-6);
+        expect(sprite!.position.y - halfHeight).toBeLessThanOrEqual(outline.minY + 1e-6);
+        expect(sprite!.position.y + halfHeight).toBeGreaterThanOrEqual(outline.maxY - 1e-6);
+      }
+      view.update(FRAME, { blur, dim: 0 });
+      expect(sprite!.mask).toBeFalsy();
+      expect(sprite!.scale.x).toBeCloseTo(scale);
+      expect(view.display.children).toHaveLength(2);
+      view.destroy();
+    });
+  }
+
   it('without a picture is black under its dimming layer', () => {
     const view = new BackgroundView(null);
     view.update(FRAME, { blur: 0, dim: 1 });

@@ -48,7 +48,7 @@ describe('the studio opened from the player', () => {
     const time = 3000 + progress * 700;
     const moment = timing.clock(time, progress)!;
     placeAtPlayer(playhead, time, moment);
-    const { start, duration } = failureClip(state.timeline)!;
+    const { start, duration } = failureClip(state.timeline, 1)!;
     expect(playhead.time).toBeCloseTo(start + Math.min(progress * duration, duration - 1), 6);
     // The preview is made later, and the player has left the effect by then.
     calls.length = 0;

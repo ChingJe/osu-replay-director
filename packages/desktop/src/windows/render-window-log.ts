@@ -1,10 +1,5 @@
-/**
- * What the render window's page does that a report of a video that never came out needs to see:
- * that it opened and loaded, and that it failed to load, became unresponsive or its process
- * went away. Electron is reached only through `RenderWindowEvents`, so this is tested without it.
- */
+// What the render window's page does that a report of a video that never came out needs to see.
 
-/** The events of a window's `webContents` the log follows. */
 export interface RenderWindowEvents {
   on(
     event: 'did-fail-load',
@@ -24,7 +19,6 @@ export interface RenderWindowEvents {
   on(event: 'unresponsive' | 'responsive', listener: () => void): unknown;
 }
 
-/** Where the lines go: `note` is information the log file keeps, `warn` a problem. */
 export interface RenderWindowLog {
   note(message: string): void;
   warn(message: string): void;

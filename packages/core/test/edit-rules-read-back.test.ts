@@ -4,6 +4,7 @@
  * results music of a play that failed) is the base's, so that a time line laid out by some rules
  * reads back as those rules whatever the play.
  */
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { describe, expect, it } from 'vitest';
 import { timelineRulesOf, withCardsWithinRules } from '../src/edit/apply-rules.ts';
@@ -43,7 +44,7 @@ function readBack(rule: TimelineRules, play: PlayFacts = FACTS): TimelineRules {
 }
 
 function edited(timeline: EditTimeline, edit: TimelineEdit, play: PlayFacts = FACTS): EditTimeline {
-  const result = applyEdit(timeline, edit, { ...CTX, facts: play });
+  const result = applyEdit(timeline, edit, { ...CTX, facts: onePlay(play) });
   if (!result.ok) throw new Error(`refused: ${result.reason}`);
   return result.timeline;
 }

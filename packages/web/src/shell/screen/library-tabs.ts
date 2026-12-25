@@ -58,9 +58,9 @@ export class LibraryTabs {
     });
     this.setList = new SetList({
       element: this.listElement,
-      onSelect: (setId) => lib.selection.selectSet(setId),
+      onSelect: (setId) => lib.selection.chooseSet(setId),
       onPlay: (setId) => {
-        lib.selection.selectSet(setId);
+        lib.selection.chooseSet(setId);
         lib.selection.play();
       },
       onScroll: (scrollTop) => {

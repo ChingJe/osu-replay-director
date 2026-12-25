@@ -1,17 +1,8 @@
-/**
- * The message channel the render window sends its raw frames over (`OrdBridge.openFrameChannel`).
- * A frame is the biggest thing the page hands the main process, and copying it into an IPC call
- * takes the page's own thread a few milliseconds each; over a port a worker of the page does it.
- *
- * A message is `{ seq, id, data, sentAt? }`, the arguments of one `exportWorker.writeFrames`
- * call; the answer is `{ seq, result }` with the call's `IpcResult`. The calls are made in the
- * order of the messages, which the frames' order depends on (see `ExportQueue.writeFrames`).
- * Electron is reached only through a structural type of the port, so this is tested without it.
- */
+// The port the render window sends its raw frames over, so that a worker of the page copies them.
+// The calls are made in the order of the messages, which the frames' order depends on.
 import type { IpcResult } from '@ord/core';
 import type { Dispatch } from './dispatcher.ts';
 
-/** What `attachFrameChannel` uses of Electron's `MessagePortMain`. */
 export interface FramePort {
   on(event: 'message', listener: (event: { data: unknown }) => void): unknown;
   on(event: 'close', listener: () => void): unknown;
@@ -26,7 +17,6 @@ export interface FramePort {
  */
 const served = new Set<FramePort>();
 
-/** The channel of the render window that is open, if any (there is one render window). */
 let live: FramePort | null = null;
 
 /**
@@ -43,7 +33,6 @@ export const MAX_PENDING_MESSAGES = 64;
  */
 export const MAX_PENDING_BYTES = 1024 * 1024 * 1024;
 
-/** The answer when the channel's bound was passed: the call is not made. */
 const TOO_MANY: IpcResult<never> = {
   ok: false,
   error: { code: 'INVALID_CALL', message: 'Too many frames are waiting to be written.' },
@@ -60,7 +49,6 @@ function byteLengthOf(data: unknown): number {
   return data instanceof ArrayBuffer || ArrayBuffer.isView(data) ? data.byteLength : 0;
 }
 
-/** Answers the frames that arrive on `port` as `exportWorker.writeFrames` calls of `dispatch`. */
 export function attachFrameChannel(port: FramePort, dispatch: Dispatch): void {
   let pendingMessages = 0;
   let pendingBytes = 0;

@@ -16,6 +16,7 @@ import { applyEdit } from '../packages/core/src/edit/ops/apply-edit.ts';
 import type { TimelineEdit } from '../packages/core/src/edit/ops/timeline-edit.ts';
 import { playEnd } from '../packages/core/src/edit/play-facts.ts';
 import type { EditTimeline, PlayfieldClip } from '../packages/core/src/edit/edit-timeline.ts';
+import { onePlay } from '../packages/core/src/edit/plays.ts';
 import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import { defaultPresetTracks } from '../packages/core/src/layout-presets/builtin-layout-presets.ts';
 import type { LayoutPresetTracks } from '../packages/core/src/edit/preset-tracks.ts';
@@ -66,7 +67,7 @@ function apply(timeline: EditTimeline, input: BridgeInput, edit: TimelineEdit): 
     styles: BUILTIN_STYLES,
     boxOnStyleChange: () => 'keep' as const,
     keepsAspect: () => false,
-    facts: input.facts,
+    facts: onePlay(input.facts),
     frameMs: input.frameMs,
     mediaLengths: new Map(),
     resolvedRects: new Map(),

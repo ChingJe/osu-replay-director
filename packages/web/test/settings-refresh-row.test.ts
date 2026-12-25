@@ -40,7 +40,7 @@ function pageWithRow(): SettingsPage {
   const ctx = {
     prefs: () => DEFAULT_PREFS,
     signal: new AbortController().signal,
-    data: { api: null },
+    data: { failures: new Map(), api: null },
     update: () => {},
     refreshRow: () => {},
   } as unknown as SettingsContext;

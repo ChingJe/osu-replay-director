@@ -14,9 +14,9 @@ import { cutSchedule } from './audio-range.ts';
 import { addSong } from './audio-song.ts';
 import { addStoryboardSounds, collectStoryboardStretches } from './audio-storyboard.ts';
 import { clipPlaces, timelineEnd } from './clips.ts';
-import type { EditTimeline } from './edit-timeline.ts';
+import type { EditTimeline, OtherPlay } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
-import type { PlayFacts } from './play-facts.ts';
+import type { PlaysFacts } from './plays.ts';
 
 export interface AudioScheduleOptions {
   /** True for the preview: solo applies (the export always ignores it). */
@@ -58,6 +58,7 @@ export interface AudioSchedule {
   /** Gameplay sound: each a source range played at a steady rate at a time of the video, with its gains. */
   gameplay: {
     clipId: string;
+    play?: OtherPlay;
     track: string;
     at: number;
     duration: number;
@@ -82,6 +83,8 @@ export interface AudioSchedule {
    * starts the sound that far in.
    */
   oneShots: {
+    /** The play that failed, for the failsound of one besides the first. */
+    play?: OtherPlay;
     /** The audio track whose clip the sound belongs to (the mixer's meters add it to that track). */
     track: string;
     at: number;
@@ -130,8 +133,8 @@ export interface AudioSchedule {
  * The schedule of `timeline` for `facts`: the sounds of the enabled clips of the tracks that are
  * mixed, in the order of the tracks, then by time.
  *
- * - **Gameplay sound**: a play sound touching another on its audio track continues it
- *   seamlessly when they are stretches of one source (the same origin), and crosses over from it
+ * - **Gameplay sound**: a play sound touching another on its audio track continues it seamlessly
+ *   when they are stretches of one source (the same play and origin), and crosses over from it
  *   20 ms either side of the cut in equal power otherwise (a side with no sound left is silent
  *   there, with a 10 ms fade). One with no neighbour has 20 ms fades at its ends. The pictures
  *   play no part: what the video shows does not shape the sound.
@@ -155,7 +158,7 @@ export interface AudioSchedule {
  */
 export function audioSchedule(
   timeline: Readonly<EditTimeline>,
-  facts: Readonly<PlayFacts>,
+  facts: PlaysFacts,
   options: Readonly<AudioScheduleOptions>,
 ): AudioSchedule {
   const total = timelineEnd(timeline);

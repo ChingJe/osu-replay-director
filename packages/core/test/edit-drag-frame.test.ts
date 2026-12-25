@@ -2,6 +2,7 @@
 // about the point the compositor scales it about: the centre of its clip's rectangle, else of the
 // playfield (a failure effect, a play), or the frame's centre (a card). The drawn picture must
 // then be the picture before, scaled about the anchor, also when the clip is scaled and turned.
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { describe, expect, it } from 'vitest';
@@ -22,7 +23,7 @@ const CONTEXT: EditContext = {
   keepsAspect: () => false,
   fallbackTheme: CLASSIC_THEME,
   fallbackSkin: DEFAULT_PLAYFIELD_SEED,
-  facts: FACTS,
+  facts: onePlay(FACTS),
   frameMs: 20,
   mediaLengths: new Map(),
   resolvedRects: new Map([['playfield', PLAYFIELD]]),
@@ -37,7 +38,7 @@ function drawnCorners(line: EditTimeline, id: string, at: number): Vec2[] {
   const plan = framePlanAt(
     {
       timeline: line,
-      facts: FACTS,
+      facts: onePlay(FACTS),
       frameMs: CONTEXT.frameMs,
       offline: new Map(),
       resolvedRects: CONTEXT.resolvedRects,

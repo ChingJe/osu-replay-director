@@ -2,7 +2,14 @@
 // line, with every clip shown as its transform places it.
 import { CLASSIC_THEME } from '@ord/core';
 import type { ComponentTheme, LayoutRect } from '@ord/core';
-import { applyEdit, clipLayers, elementClipsOf, lookKey, framePlanAt } from '@ord/core/edit';
+import {
+  applyEdit,
+  clipLayers,
+  elementClipsOf,
+  lookKey,
+  framePlanAt,
+  onePlay,
+} from '@ord/core/edit';
 import type { EditTimeline, ElementClip, ElementClipType } from '@ord/core/edit';
 import { clipLooks } from '../src/playback/video-look.ts';
 import type { ElementShown, StackedLook, VideoLook } from '../src/render/types.ts';
@@ -50,7 +57,13 @@ export function partOf(timeline: EditTimeline, type: ElementClipType): string {
 /** The elements of `timeline` as the video shows them at video time `at`, each clip by its id. */
 function shownAt(timeline: EditTimeline, at = 12_000): Map<string, ElementShown> {
   const plan = framePlanAt(
-    { timeline, facts: FACTS, frameMs: 1000 / 60, offline: new Map(), resolvedRects: new Map() },
+    {
+      timeline,
+      facts: onePlay(FACTS),
+      frameMs: 1000 / 60,
+      offline: new Map(),
+      resolvedRects: new Map(),
+    },
     at,
     at,
   );

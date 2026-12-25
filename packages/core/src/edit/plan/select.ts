@@ -106,12 +106,7 @@ export function windowsCache(
   return (index) => {
     let windows = kept.get(index);
     if (windows === undefined) {
-      windows = trackTransitions(
-        timeline.video[index]!,
-        timeline.clockRate,
-        frameMs,
-        timeline.playExtent,
-      );
+      windows = trackTransitions(timeline.video[index]!, timeline.clockRate, frameMs, timeline);
       kept.set(index, windows);
     }
     return windows;

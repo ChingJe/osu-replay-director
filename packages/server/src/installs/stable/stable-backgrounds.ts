@@ -1,12 +1,5 @@
-/**
- * The background images of stable's beatmaps. `osu!.db` does not name them, so each
- * difficulty's `.osu` is read, only as far as its background event: the `[Events]` section
- * comes before the timing points and hit objects, so a few kilobytes are enough. The names are
- * cached by the `.osu` file's MD5 (`<cache>/local/stable-backgrounds.json`): a file whose
- * contents change gets a new MD5 in `osu!.db`, and a known MD5 is never read again, so later
- * scans read only new difficulties. The reading runs after the scan has listed the sets (see
- * `ScanOutcome.refine`), a few files at a time.
- */
+// The background images of stable's beatmaps, which `osu!.db` does not name: each `.osu` is read up
+// to its background event after the sets are listed, cached by its MD5 (new contents, new MD5).
 
 import type { Dirent } from 'node:fs';
 import { mkdir, open, readdir, readFile } from 'node:fs/promises';
@@ -22,6 +15,7 @@ const CACHE_FORMAT = 1;
 
 /** How much of a `.osu` is read at a time, and at most (a background event after that is ignored). */
 const CHUNK_BYTES = 16 * 1024;
+/** `[Events]` comes before the timing points and hit objects, so a few kilobytes are enough. */
 const MAX_HEAD_BYTES = 1024 * 1024;
 
 /** Files read at once: the Songs folder is often on a slow disk (or, in WSL, a Windows drive). */
@@ -33,7 +27,6 @@ const FLUSH_INTERVAL_MS = 10_000;
 /** The background image's name of each difficulty by `.osu` MD5; null for none. */
 export type BackgroundNames = Map<string, string | null>;
 
-/** Where the cache of background names lives inside the cache folder. */
 export function stableBackgroundsPath(cacheDir: string): string {
   return path.join(cacheDir, 'local', 'stable-backgrounds.json');
 }
@@ -132,7 +125,6 @@ async function writeBackgroundCache(cacheDir: string, names: BackgroundNames): P
   );
 }
 
-/** One `.osu` whose background is not known yet. */
 export interface BackgroundTask {
   md5: string;
   /** The set's folder (absolute). */
@@ -152,7 +144,6 @@ export interface ReadBackgroundsOptions {
   /** Hears the names found, every few seconds and at the end. */
   onFound(found: BackgroundNames): void;
   warn: (message: string, error?: unknown) => void;
-  /** For tests. */
   flushIntervalMs?: number;
 }
 
@@ -187,10 +178,9 @@ async function backgroundOf(task: BackgroundTask): Promise<string | null | undef
 }
 
 /**
- * Reads the backgrounds of `tasks`, a few files at a time, and hands the names out (and saves
- * them with the known ones) every few seconds and at the end, also when cancelled. Only definite
- * answers are kept (a background found, or a file read that names none): a file that is missing
- * or cannot be read is tried again on the next scan.
+ * Reads the backgrounds of `tasks` a few files at a time, handing the names out (and saving them
+ * with the known ones) every few seconds and at the end, also when cancelled. Only definite answers
+ * are kept: a file that is missing or cannot be read is tried again on the next scan.
  */
 export async function readBackgrounds(options: ReadBackgroundsOptions): Promise<void> {
   const { tasks, known, signal } = options;

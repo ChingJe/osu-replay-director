@@ -1,12 +1,6 @@
-/**
- * Something that is not there yet when the first window is: the main window is shown while the
- * services (the library and the rest, see `createAppServices`) are still being built, so what the
- * page asks of them has to wait. A gate holds the thing once it is ready and lets callers wait
- * for it, for a limited time, so that a start that never finishes shows as an answer saying what
- * is being waited for instead of a page that waits forever.
- */
+// The main window shows while the services are still being built. Callers wait at a gate for a
+// limited time, so that a start that never finishes answers instead of leaving a page waiting.
 
-/** Thrown to a waiter whose time ran out. */
 export class StartupTimeoutError extends Error {
   constructor(what: string, timeoutMs: number) {
     super(`${what} did not finish starting within ${Math.round(timeoutMs / 1000)} seconds.`);
@@ -85,7 +79,6 @@ export interface StartupGate<T> {
   wait(): Promise<T>;
 }
 
-/** A gate whose waiters give up after `timeoutMs`; `what` names the thing in their error. */
 export function createStartupGate<T>(
   what: string,
   timeoutMs: number,

@@ -72,8 +72,13 @@ export class DetailPanel {
   /** The header's image, kept while the background stays the same. */
   private image: { src: string; element: HTMLImageElement } | null = null;
   /** The selected difficulty's parsed file and numbers, once read (null when unreadable or too large). */
-  private loaded: { key: string; beatmap: Beatmap | null; stats: DifficultyStats | null } | null =
-    null;
+  private loaded: {
+    key: string;
+    beatmap: Beatmap | null;
+    stats: DifficultyStats | null;
+    /** The file could not be read: the next `show` reads it again, a redraw does not. */
+    failed: boolean;
+  } | null = null;
 
   constructor(options: DetailPanelOptions) {
     this.options = options;
@@ -95,6 +100,7 @@ export class DetailPanel {
     this.match = match;
     this.difficulty = difficulty;
     this.filtered = filtered;
+    if (this.loaded?.failed === true) this.loaded = null;
     this.render(!sameSet);
     this.scroller.scrollTop = keep;
   }
@@ -426,12 +432,18 @@ export class DetailPanel {
       this.fillStats(difficulty, this.loaded.stats);
       return;
     }
-    this.loaded = { key, beatmap: null, stats: null };
-    void this.options.loader.load(match.set.id, difficulty.info.filename).then(
+    this.loaded = { key, beatmap: null, stats: null, failed: false };
+    const { filename, md5 } = difficulty.info;
+    void this.options.loader.load(match.set.id, filename, md5).then(
       (beatmap) => {
         if (this.loaded?.key !== key) return;
         const stats = beatmap === null ? null : difficultyStats(beatmap);
-        this.loaded = { key, beatmap: stats === null ? null : beatmap, stats };
+        this.loaded = {
+          key,
+          beatmap: stats === null ? null : beatmap,
+          stats,
+          failed: beatmap === null,
+        };
         this.fillStats(difficulty, stats);
         if (this.tab === 'auto') this.render(false);
       },

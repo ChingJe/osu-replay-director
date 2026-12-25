@@ -32,7 +32,6 @@ export interface LazerAdapterOptions {
   retryMs: number;
 }
 
-/** lazer's index as a scan made it, and when its unreadable replays are tried again. */
 interface KeptIndex {
   index: LazerIndex;
   readAt: number;
@@ -89,14 +88,11 @@ export class LazerAdapter implements SourceAdapter {
   readonly source = 'lazer';
   #items: SourceItems | null = null;
   /**
-   * The index as the last scan without a problem made it; kept while
-   * nothing changes, until `retryAt` when some replay headers could not be
-   * read (they are tried again then, or at any earlier change or rescan).
-   * `retryAt` is on the monotonic clock (`performance.now()`), so a change of
-   * the system time neither delays nor hastens it.
+   * The index as the last scan without a problem made it, kept while nothing changes or until
+   * `retryAt` when some replay headers could not be read. `retryAt` is on the monotonic clock
+   * (`performance.now()`), so a change of the system time neither delays nor hastens it.
    */
   #kept: KeptIndex | null = null;
-  /** The replays already reported as unreadable (see `LazerReplaysOptions.reported`). */
   #reported = new Set<string>();
   readonly #context: AdapterContext;
   readonly #options: LazerAdapterOptions;
@@ -182,7 +178,6 @@ export class LazerAdapter implements SourceAdapter {
     };
   }
 
-  /** Keeps the index for the next checks (see `#kept`). */
   private keep(result: LazerScanResult, previous: KeptIndex | null): void {
     if (result.problem !== null || result.index === null || result.readAt === null) {
       this.#kept = null;

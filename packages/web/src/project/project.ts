@@ -64,6 +64,7 @@ import {
   DEFAULT_PLAYFIELD_SEED,
   withClipSkins,
   withStoryboardSkins,
+  onePlay,
 } from '@ord/core/edit';
 import type {
   BackgroundDefaults,
@@ -658,7 +659,7 @@ export function projectOf(
       withClipSkins(stored, currentStyles()),
       facts.storyboard?.skinSprites === true,
     );
-    const fit = fitTimelineToPlayWithMap(read, facts);
+    const fit = fitTimelineToPlayWithMap(read, onePlay(facts));
     const { timeline } = fit;
     const same = JSON.stringify(timeline) === JSON.stringify(read);
     // A slower play makes a very long video longer than one may be, say.

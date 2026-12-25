@@ -1,6 +1,6 @@
 /** A project that names a style for its failure effect opens with the slow motion. */
 import { describe, expect, it } from 'vitest';
-import { audioSchedule } from '@ord/core/edit';
+import { audioSchedule, onePlay } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import {
   withStoredFailStyle,
@@ -12,7 +12,7 @@ import { openSample, sampleJson } from './format-sample-read.ts';
 const stored = sampleJson('format-2', 'project.json').project;
 
 const sound = (timeline: EditTimeline) =>
-  audioSchedule(timeline, SAMPLE_FACTS, {
+  audioSchedule(timeline, onePlay(SAMPLE_FACTS), {
     preview: false,
     solo: new Set(),
     range: null,

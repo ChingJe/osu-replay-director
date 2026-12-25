@@ -1,8 +1,5 @@
-/**
- * The `assets.*` channels and `dialog.pickAsset`: the library's asset folder answers them; the
- * main process adds the open dialog. The page never sends or receives a path: the file chosen
- * is read, checked and added here, and the page gets the file's hash, kind and name.
- */
+// The `assets.*` channels and `dialog.pickAsset`. The page never sends or receives a path: the file
+// chosen is read, checked and added here, and the page gets the file's hash, kind and name.
 import type { AssetChannels, AssetType, AssetUsage } from '@ord/core';
 import type { AssetLibrary, TrashItem } from '@ord/server';
 import type { IpcHandlers } from '../ipc/dispatcher.ts';
@@ -11,15 +8,12 @@ import type { DialogPurpose } from '../files/dialog-folders.ts';
 
 export interface AssetHandlerContext {
   assets: AssetLibrary;
-  /** Who uses the files of the asset folder (the projects, layout presets and queued jobs). */
   assetUsage(sha256: readonly string[] | null, places: boolean): Promise<AssetUsage[]>;
-  /** Moves a file to the system's trash. */
   trashItem: TrashItem;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
   showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
 }
 
-/** The extensions the open dialog lists for each kind of file. */
 const EXTENSIONS: Readonly<Record<AssetType, readonly string[]>> = {
   png: ['png'],
   jpeg: ['jpg', 'jpeg'],

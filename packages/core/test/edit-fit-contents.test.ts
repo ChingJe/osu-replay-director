@@ -1,3 +1,4 @@
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
@@ -121,7 +122,7 @@ describe('fitTimelineToPlay: what is inside a clip when the rate changes', () =>
   for (const { from, to } of CASES) {
     describe(`from ${from} to ${to}`, () => {
       const before = withClips(from);
-      const fitted = fitTimelineToPlay(before, facts({ clockRate: to }));
+      const fitted = fitTimelineToPlay(before, onePlay(facts({ clockRate: to })));
 
       it('is a time line that passes the checks', () => {
         expect(
@@ -159,7 +160,7 @@ describe('fitTimelineToPlay: what is inside a clip when the rate changes', () =>
       });
 
       it('gives the marks the same places through the map', () => {
-        const result = fitTimelineToPlayWithMap(before, facts({ clockRate: to }));
+        const result = fitTimelineToPlayWithMap(before, onePlay(facts({ clockRate: to })));
         const play = playfield(before);
         const end = clipEnd(play, from);
         for (const t of [3000, play.start + 7_000 / from, end - 1, end + 2500]) {
@@ -181,7 +182,7 @@ describe('fitTimelineToPlay: what is inside a clip when the rate changes', () =>
       { id: 'p1', at: 5000, db: -6 },
       { id: 'p2', at: 30_000, db: 0 },
     ];
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.3 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 1.3 })));
     const after = clipOf<typeof sound & { start: number }>(fitted, 'gameplay-audio-1');
     // The points are in the sound's own time (beatmap ms), so they are the same ones.
     expect(after.volume).toStrictEqual(sound.volume);
@@ -214,7 +215,7 @@ describe('fitTimelineToPlay: when the rate stays', () => {
           transform: { ...element('x', 'text', 0, 1).transform, opacity: animated() },
         }),
       ]);
-      const fitted = fitTimelineToPlayWithMap(value, facts({ clockRate: 1.5, ...play }));
+      const fitted = fitTimelineToPlayWithMap(value, onePlay(facts({ clockRate: 1.5, ...play })));
       expect(mark(fitted.timeline)).toStrictEqual(mark(value));
       // The map leaves a time alone as well: nothing about the marks moves with the rate.
       for (const t of [0, 12_345.678, 33_333.333, 99_999]) expect(fitted.map(t)).toBe(t);
@@ -247,7 +248,7 @@ describe('fitTimelineToPlay: the beatmap’s video', () => {
   for (const { from, to } of CASES) {
     it(`plays at the new rate from the same place, ${from} to ${to}`, () => {
       const value = withVideo(from, from, true);
-      const fitted = fitTimelineToPlay(value, facts({ clockRate: to }));
+      const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: to })));
       expect(clipOf<ElementClip>(fitted, 'video-1').media.speed).toBe(to);
       expect(clipOf<ElementClip>(fitted, 'video-1').media.inPoint).toBe(1234);
       for (const beatmapMs of [8000, 15_000, 29_000]) {
@@ -259,12 +260,15 @@ describe('fitTimelineToPlay: the beatmap’s video', () => {
   }
 
   it('leaves a speed the user set on the beatmap video alone', () => {
-    const fitted = fitTimelineToPlay(withVideo(1.5, 2, true), facts({ clockRate: 0.75 }));
+    const fitted = fitTimelineToPlay(withVideo(1.5, 2, true), onePlay(facts({ clockRate: 0.75 })));
     expect(clipOf<ElementClip>(fitted, 'video-1').media.speed).toBe(2);
   });
 
   it('leaves a video of the user on another track alone, whatever its speed', () => {
-    const fitted = fitTimelineToPlay(withVideo(1.5, 1.5, false), facts({ clockRate: 0.75 }));
+    const fitted = fitTimelineToPlay(
+      withVideo(1.5, 1.5, false),
+      onePlay(facts({ clockRate: 0.75 })),
+    );
     expect(clipOf<ElementClip>(fitted, 'video-1').media.speed).toBe(1.5);
   });
 
@@ -275,14 +279,14 @@ describe('fitTimelineToPlay: the beatmap’s video', () => {
       media: { inPoint: 0, speed: 1.5 },
     });
     value.video.push(videoTrack('video-track', [text], { beatmapVideo: true }));
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 0.75 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 0.75 })));
     expect(clipOf<ElementClip>(fitted, 'text-1').media.speed).toBe(1.5);
   });
 
   it('keeps the speed with the same rate', () => {
     const fitted = fitTimelineToPlay(
       withVideo(1.5, 1.5, true),
-      facts({ clockRate: 1.5, start: 6500 }),
+      onePlay(facts({ clockRate: 1.5, start: 6500 })),
     );
     expect(clipOf<ElementClip>(fitted, 'video-1').media.speed).toBe(1.5);
   });
@@ -301,7 +305,7 @@ describe('fitTimelineToPlay: keys the map brings together', () => {
         },
       }),
     ]);
-    const fitted = fitTimelineToPlay(value, facts({ clockRate: 1.3, start: 6000 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ clockRate: 1.3, start: 6000 })));
     const keys = keysOf(fitted, 'cover');
     expect(keys).toHaveLength(4);
     for (let i = 1; i < keys.length; i++) expect(keys[i]!).toBeGreaterThan(keys[i - 1]!);

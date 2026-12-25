@@ -93,15 +93,20 @@ describe('the two halves of the prefs', () => {
   });
 });
 
-/** A page whose main process keeps the settings; `fail` makes its writes fail. */
+/**
+ * A page whose main process keeps the settings; `fail` makes its writes fail, `failing` those of
+ * one channel.
+ */
 function page(initial: StoredSettings) {
   const writes: Array<{ channel: string; settings: Record<string, unknown> }> = [];
-  const state = { fail: false };
+  const state = { fail: false, failing: '' };
   const ord = {
     invoke: async (channel: string, request: { settings: Record<string, unknown> }) => {
       if (channel === 'settings.read') return { ok: true, value: initial };
       writes.push({ channel, settings: request.settings });
-      if (state.fail) return { ok: false, error: { code: 'NO_SPACE', message: 'disk full' } };
+      if (state.fail || channel === state.failing) {
+        return { ok: false, error: { code: 'NO_SPACE', message: 'disk full' } };
+      }
       return { ok: true, value: null };
     },
     on: () => () => {},
@@ -216,6 +221,54 @@ describe('writing the prefs', () => {
     savePrefs({ ...loadPrefs(), showHit300: false });
     await flushPrefs();
     expect(writes).toHaveLength(2);
+  });
+
+  it('writes this computer’s settings although the portable ones cannot be written', async () => {
+    const { writes, state } = page(NONE);
+    await initPrefs();
+    state.failing = 'settings.writePortable';
+    savePrefs({
+      ...loadPrefs(),
+      skinId: 'builtin:neon',
+      volume: { master: 1, music: 2, effects: 3, listen: 4 },
+    });
+    await flushPrefs();
+    expect(writes.map((write) => write.channel)).toEqual([
+      'settings.writePortable',
+      'settings.writeMachine',
+    ]);
+    expect(saveProblem()?.detail).toMatch(/could not be saved.*disk full/);
+    // Only the half that was not written is tried again.
+    state.failing = '';
+    writes.length = 0;
+    await flushPrefs();
+    expect(writes.map((write) => write.channel)).toEqual(['settings.writePortable']);
+    expect(saveProblem()).toBeNull();
+  });
+
+  it('writes back the settings a released version stored in the form it stored them', async () => {
+    const portable = {
+      skinId: 'builtin:neon',
+      showHit300: true,
+      selectedLayoutPreset: { id: 'layoutPreset:7', name: 'Mine' },
+    };
+    const volume = { master: 10, music: 20, effects: 30, listen: 40 };
+    const { writes } = page({ portable, machine: { volume }, notices: [] });
+    await initPrefs();
+    expect(loadPrefs()).toMatchObject({ skinId: 'builtin:neon', showHit300: true, volume });
+    expect(followsAppliedLayoutPreset()).toBe(true);
+    await flushPrefs();
+    expect(writes).toEqual([]);
+    savePrefs({
+      ...loadPrefs(),
+      keymap: 'resolve',
+      volume: { ...volume, master: 11 },
+    });
+    await flushPrefs();
+    expect(writes).toEqual([
+      { channel: 'settings.writePortable', settings: { ...portable, keymap: 'resolve' } },
+      { channel: 'settings.writeMachine', settings: { volume: { ...volume, master: 11 } } },
+    ]);
   });
 
   it('shows a failed write for as long as it lasts, keeps the prefs, and writes them again with the next change', async () => {

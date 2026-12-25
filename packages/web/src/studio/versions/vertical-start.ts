@@ -81,7 +81,7 @@ function carriedInto(
   { facts, styles }: EditContext,
   among?: ReadonlySet<string>,
 ): EditTimeline {
-  return withoutUncarried(timeline, tracks, { appears: facts.appears, styles }, among);
+  return withoutUncarried(timeline, tracks, { appears: facts.first.appears, styles }, among);
 }
 
 /** A results card over the play, with no background clip of its own, darkens what is under it. */

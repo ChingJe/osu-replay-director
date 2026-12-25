@@ -1,10 +1,5 @@
-/**
- * Finding the local osu! stable and osu!lazer installations.
- *
- * Everything that depends on the machine (platform, environment, home folder,
- * file system, Windows registry) comes in through a {@link DetectHost}, so
- * that every platform's search can be tested anywhere.
- */
+// Finding the local osu! stable and osu!lazer installations. Everything that depends on the machine
+// comes in through a `DetectHost`, so that every platform's search can be tested anywhere.
 
 import { execFile } from 'node:child_process';
 import { readFile, stat } from 'node:fs/promises';
@@ -31,7 +26,6 @@ export const STABLE_REGISTRY_KEYS = [
 
 const REGISTRY_TIMEOUT_MS = 5000;
 
-/** What detection needs from the machine. */
 export interface DetectHost {
   platform: NodeJS.Platform;
   env: Readonly<Record<string, string | undefined>>;
@@ -104,11 +98,9 @@ function expandEnvironment(value: string, env: DetectHost['env']): string {
 }
 
 /**
- * The folder of the executable in the output of `reg.exe query <key> /ve`:
- * the value of the line with a string type, whose first quoted part (or,
- * unquoted, everything up to `.exe`) is the executable's path. Null when the
- * output has no such value. The value's name is not checked, because Windows
- * translates `(Default)`.
+ * The folder of the executable in the output of `reg.exe query <key> /ve`: the string value's
+ * first quoted part, or unquoted everything up to `.exe`. Null without one. The value's name is
+ * not checked, because Windows translates `(Default)`.
  */
 export function folderFromRegistryOutput(
   output: string,
@@ -229,11 +221,9 @@ async function stableFolders(setting: StableSetting, host: DetectHost): Promise<
 }
 
 /**
- * The stable folder to read, or null when there is none (or the setting is
- * `off`). `ORD_STABLE_PATH` wins over everything; a `manual` setting uses
- * its folder only; `auto` tries the registry (Windows), then the usual
- * folders. A folder counts when it has `osu!.db` or `Songs`. Wine prefixes
- * on Linux are not searched.
+ * The stable folder to read, or null when there is none or the setting is `off`. `ORD_STABLE_PATH`
+ * wins; a `manual` setting uses its folder only; `auto` tries the registry (Windows), then the
+ * usual folders. Wine prefixes on Linux are not searched.
  */
 export async function detectStable(
   setting: StableSetting,
@@ -250,7 +240,6 @@ export async function detectStable(
   return null;
 }
 
-/** lazer's default data folder on the host's platform. */
 function defaultLazerFolder(host: DetectHost): string {
   const p = pathOf(host);
   if (host.platform === 'win32') {
@@ -263,20 +252,15 @@ function defaultLazerFolder(host: DetectHost): string {
   return p.join(xdg && p.isAbsolute(xdg) ? xdg : p.join(host.homedir, '.local', 'share'), 'osu');
 }
 
-/** `folder`, or the folder its `storage.ini` moves the data to. */
 async function followStorageIni(host: DetectHost, folder: string): Promise<string> {
   const text = await host.readText(pathOf(host).join(folder, 'storage.ini'));
   return (text === null ? null : fullPathFromStorageIni(text)) ?? folder;
 }
 
 /**
- * The lazer data folder to read, or null when there is none (or the setting
- * is `off`). `ORD_LAZER_PATH` wins over everything; otherwise the folder of
- * a `manual` setting or the platform's default folder, moved to where its
- * `storage.ini` says when it has one (lazer keeps `storage.ini` in the default
- * folder after the user moves the data). A folder counts when it has
- * `client.realm` and `files`. Portable installs and development builds are
- * not searched. Only `storage.ini` is read, never lazer's other settings.
+ * The lazer data folder to read, or null when there is none or the setting is `off`.
+ * `ORD_LAZER_PATH` wins; otherwise a `manual` folder or the default one, moved to where its
+ * `storage.ini` says (lazer keeps that file in the default folder). Portable ones are not found.
  */
 export async function detectLazer(setting: LazerSetting, host: DetectHost): Promise<string | null> {
   const override = host.env[LAZER_PATH_ENV];

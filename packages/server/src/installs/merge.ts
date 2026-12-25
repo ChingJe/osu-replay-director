@@ -1,33 +1,14 @@
-/**
- * Listing the same content once when it is in several sources. A player with
- * both osu! stable and osu!lazer has most beatmaps in both (lazer imports
- * stable's), and lazer keeps copies of stable's replays.
- *
- * - Beatmap sets are the same when their osu!standard difficulties have
- *   exactly the same set of MD5s; an updated version of a set (other MD5s)
- *   is listed separately.
- * - Replays are the same when their files are (equal ids: every source
- *   names a replay by the start of its file's SHA-256).
- * - Skins are never merged: equal names do not mean equal files.
- * - Two items of one source are never merged: two folders of one
- *   installation are two rows, as that installation itself lists them (a
- *   set copied to another folder by hand, say), and each keeps its own files.
- *
- * A set's `dateAdded` is the earliest of its copies' dates.
- *
- * The item listed is the one of the first source in the order given
- * (imported, stable, lazer: the app's own copy first, then plain files
- * before lazer's hashed store); the library ids of the others go into its
- * `alsoIn`, in the same order.
- */
+// Listing the same content once when it is in several sources (lazer imports stable's beatmaps and
+// copies its replays). Skins are never merged: equal names do not mean equal files.
 
 import { parseLibraryId } from '@ord/core';
 import type { BeatmapSetInfo, ReplayInfo } from '@ord/core';
 import { compareCodeUnits } from '../ordering.ts';
 
 /**
- * Merges `sources` (in priority order): the first item of each key, with the
- * ids of the other sources' items of that key; never two items of one source.
+ * Merges `sources` (in priority order): the first item of each key, with the ids of the other
+ * sources' items of that key; never two items of one source: two folders of one installation are
+ * two rows, each keeping its own files.
  */
 function mergeBy<T extends { id: string; alsoIn?: string[] }>(
   sources: readonly (readonly T[])[],
@@ -66,12 +47,12 @@ function setKey(set: BeatmapSetInfo): string {
     .join(',');
 }
 
-/** The identity of a replay's file: its id without the source. */
+/** Every source names a replay by the start of its file's SHA-256. */
 function replayKey(replay: ReplayInfo): string {
   return parseLibraryId(replay.id)?.id ?? replay.id;
 }
 
-/** Each set once, `sources` in priority order (see the module comment). */
+/** Each set once, `sources` in priority order (the app's own copies, then stable, then lazer). */
 export function mergeBeatmapSets(
   sources: readonly (readonly BeatmapSetInfo[])[],
 ): BeatmapSetInfo[] {
@@ -82,7 +63,7 @@ export function mergeBeatmapSets(
   });
 }
 
-/** Each replay once, `sources` in priority order, newest first (see the module comment). */
+/** Each replay once, `sources` in priority order, newest first. */
 export function mergeReplays(sources: readonly (readonly ReplayInfo[])[]): ReplayInfo[] {
   return mergeBy(sources, replayKey).sort(
     (a, b) => b.timestamp - a.timestamp || compareCodeUnits(a.id, b.id),

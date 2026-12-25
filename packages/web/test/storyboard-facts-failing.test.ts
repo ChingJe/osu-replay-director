@@ -52,6 +52,7 @@ describe('storyboardFactsOf', () => {
           beatmap: processBeatmap(parsed, { mods: [] }),
           ...dataOf(['Sprite,Pass,Centre,"a.png",0,0', ' F,0,0,1000,1']),
         },
+        frames: [],
         startTime: 0,
       },
       record,

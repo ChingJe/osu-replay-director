@@ -9,24 +9,29 @@ import type { Context, FailAudio } from './audio-context.ts';
 import { dbGain } from './audio-levels.ts';
 import type { AudioSchedule } from './audio-schedule.ts';
 import { TIME_EPSILON } from './clips.ts';
-import type { AudioTrack } from './edit-timeline.ts';
+import type { AudioTrack, VideoClip } from './edit-timeline.ts';
 import { rampDown, rampUp } from './gain-curve.ts';
 import { linkOf } from './links.ts';
 import { playEnd } from './play-facts.ts';
+import { factsOf, playField, playOf } from './plays.ts';
 
 /** The sound of a failure effect fades in and out this long at its ends, ms. */
 const FAIL_EDGE_MS = 40;
+
+function isEffectOf(candidate: Readonly<VideoClip>, clip: Readonly<FailAudio>): boolean {
+  return candidate.kind === 'fail' && playOf(candidate) === playOf(clip);
+}
 
 /** Whether a failure effect goes with a failure sound: its link's, else one starting with it. */
 function hasEffect(ctx: Context, clip: Readonly<FailAudio>): boolean {
   for (const id of linkOf(ctx.timeline, clip.id)?.clips ?? []) {
     const linked = ctx.places.get(id);
-    if (linked?.kind === 'video' && linked.clip.kind === 'fail') return true;
+    if (linked?.kind === 'video' && isEffectOf(linked.clip, clip)) return true;
   }
   return ctx.timeline.video.some((track) =>
     track.clips.some(
       (candidate) =>
-        candidate.kind === 'fail' && Math.abs(candidate.start - clip.start) <= TIME_EPSILON,
+        isEffectOf(candidate, clip) && Math.abs(candidate.start - clip.start) <= TIME_EPSILON,
     ),
   );
 }
@@ -38,7 +43,11 @@ export function collectFailJoins(ctx: Context): void {
     for (const clip of track.clips) {
       if (clip.disabled || clip.kind !== 'gameplayAudio' || clip.part !== 'fail') continue;
       if (!hasEffect(ctx, clip)) continue;
-      ctx.failJoins.push({ start: clip.start, edge: Math.min(FAIL_EDGE_MS, clip.duration / 2) });
+      ctx.failJoins.push({
+        play: playOf(clip),
+        start: clip.start,
+        edge: Math.min(FAIL_EDGE_MS, clip.duration / 2),
+      });
     }
   }
 }
@@ -49,7 +58,7 @@ export function addFail(
   track: Readonly<AudioTrack>,
   clip: Readonly<FailAudio>,
 ): void {
-  const { facts } = ctx;
+  const { play } = factsOf(ctx.facts, playOf(clip));
   const end = clip.start + clip.duration;
   const effect = hasEffect(ctx, clip);
   const edge = Math.min(effect ? FAIL_EDGE_MS : ALONE_FADE_MS, clip.duration / 2);
@@ -59,12 +68,15 @@ export function addFail(
   const toVideo = (time: number): number => clip.start + time;
   out.gameplay.push({
     clipId: clip.id,
+    ...playField(playOf(clip)),
     track: track.id,
     at: clip.start,
     duration: clip.duration,
-    source: { from: facts.play.failTime ?? playEnd(facts.play), rate: ctx.timeline.clockRate },
+    source: { from: play.failTime ?? playEnd(play), rate: ctx.timeline.clockRate },
     kind: 'fail',
-    windDown: effect ? { elapsed: 0, total: clip.duration } : null,
+    // Beside another play the song keeps its time: it is that play's too.
+    windDown:
+      effect && ctx.timeline.others === undefined ? { elapsed: 0, total: clip.duration } : null,
     level: clipLevel(ctx, track, clip, span, toVideo, shape),
     stems: stemsOf(clip),
     ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
@@ -75,6 +87,7 @@ export function addFail(
   // ends, and the sound goes on into whatever follows.
   const plain = clipLevel(ctx, track, { ...clip, fadeOutMs: 0 }, span, toVideo, []);
   out.oneShots.push({
+    ...playField(playOf(clip)),
     track: track.id,
     at: clip.start,
     duration: 0,

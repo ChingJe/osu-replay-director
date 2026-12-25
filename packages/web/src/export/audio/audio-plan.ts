@@ -8,7 +8,7 @@
 
 import { clockRate, framesWithUpdates, musicPitch } from '@ord/core';
 import type { BeatmapSetManifest, GameEvent } from '@ord/core';
-import { audioSchedule } from '@ord/core/edit';
+import { audioSchedule, onePlay } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { createSampleSources, skinSoundUrl } from '../../audio/hitsounds.ts';
 import { storyboardSampleUrl } from '../../audio/storyboard-samples.ts';
@@ -172,7 +172,7 @@ export interface MixPlanInput {
 
 /** The plan of the time line for `input`. Pure. */
 export function mixPlanOf(input: MixPlanInput): MixPlan {
-  const schedule = audioSchedule(input.timeline, input.facts, {
+  const schedule = audioSchedule(input.timeline, onePlay(input.facts), {
     preview: input.solo.preview,
     solo: input.solo.tracks,
     range: input.range,

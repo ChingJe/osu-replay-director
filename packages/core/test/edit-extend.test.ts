@@ -1,6 +1,7 @@
 // Clips lengthened past the end of their content: the end of a trim is open (a picture holds its
 // last state, a sound is silent), a clip can always be dragged back to the length it started with,
 // and a time line that has such a clip is still valid.
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
@@ -48,7 +49,7 @@ describe('a HUD clip shortened and dragged back', () => {
     expect(end % 20).not.toBe(0);
     current = ok(current, trim(first.id, 'end', first.start + 30_000), {
       ...CTX,
-      facts: real,
+      facts: onePlay(real),
     }).timeline;
     expect(hud(current).duration).toBe(30_000);
     const frame = Math.ceil(end / 20) * 20;
@@ -68,7 +69,7 @@ describe('a play lengthened past the replay’s end', () => {
   });
 
   it('holds the replay’s last moment in the picture', () => {
-    const value = input(extended(), { facts: FACTS });
+    const value = input(extended(), { facts: onePlay(FACTS) });
     const play = (t: number) => ofKind(layersAt(value, t), 'play')[0]!;
     expect(play(5000).time).toBe(55_000);
     expect(play(11_000).time).toBe(61_000);
@@ -85,7 +86,7 @@ describe('a play lengthened past the replay’s end', () => {
 
   it('keeps the part past the end when the play is fitted to another extent', () => {
     const value = extended();
-    const fitted = fitTimelineToPlay(value, facts({ start: 1000, end: 41_000 }));
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ start: 1000, end: 41_000 })));
     const clip = fitted.video[0]!.clips[0] as PlayfieldClip;
     // It ran 4 s over the old end: it runs 4 s over the new one.
     expect(clip.outPoint).toBe(41_000 + 4000);

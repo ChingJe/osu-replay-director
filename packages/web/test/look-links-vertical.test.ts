@@ -438,7 +438,7 @@ describe('the playfield of a vertical look folder', () => {
     const parts = async () => ({
       tracks: layoutPresetTracksOf(
         state.committed.timeline,
-        state.editContext().facts.play.start,
+        state.editContext().facts.first.play.start,
         () => null,
       ),
     });

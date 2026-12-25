@@ -1,9 +1,7 @@
 import { OrdError } from '../errors.ts';
 
-/** What the action that failed did to files, which decides how the refusal is worded. */
 export type FileAccess = 'read' | 'write' | 'both';
 
-/** What is said of the file refused, for the kind of access the action made. */
 const REFUSED: Readonly<Record<FileAccess, string>> = {
   read: 'could not be read (permission denied)',
   write: 'could not be written (permission denied or a read-only folder)',
@@ -46,13 +44,9 @@ export interface FailureWords {
 }
 
 /**
- * The error for a failure of the file system while reading or writing files, with `done` saying
- * in words what was left undone ("nothing was imported") and `access` whether the action only
- * reads, only writes or does both (an import reads the file and writes the library); null for any
- * other failure. The one place that decides which errors the user is told about and how, so that
- * every part of the app words them alike. A refused read has the code of a refused write: the code
- * says only that the file system refused. A missing file of an action that only reads is null: the
- * caller knows what a file that is not there means.
+ * `done` says what was left undone ("nothing was imported"). Null for a failure of another kind,
+ * and for a missing file of an action that only reads (the caller knows what that means). A refused
+ * read has the code of a refused write: the code says only that the file system refused.
  */
 export function filesystemFailure(
   error: unknown,

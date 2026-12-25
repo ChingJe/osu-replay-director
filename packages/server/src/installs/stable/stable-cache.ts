@@ -1,10 +1,5 @@
-/**
- * The cache of a stable installation's index (`<cache>/local/stable-index.json`),
- * so that a start does not have to parse `osu!.db`, scan beatmap folders or
- * read replay headers again when nothing changed. It holds only what can be
- * rebuilt from the installation, and is checked field by field when it is
- * read: anything unexpected throws it away (the next scan rebuilds it).
- */
+// The cache of a stable installation's index, so that a start need not parse `osu!.db` or read the
+// folders again. It is checked field by field when read: anything unexpected throws it away.
 
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -21,7 +16,6 @@ import { isReplayRelPath } from './replay-paths.ts';
 /** Bump whenever the shape or the meaning of the cache changes. */
 const CACHE_FORMAT = 1;
 
-/** A beatmap set as `osu!.db` describes it. */
 export interface StableSet {
   /** The folder name as `osu!.db` gives it (relative to Songs; its case may differ on disk). */
   folder: string;
@@ -47,7 +41,6 @@ export interface ScannedFolder {
   nested: boolean;
 }
 
-/** A replay file as it was read. */
 export interface CachedReplay {
   size: number;
   mtimeMs: number;
@@ -71,7 +64,6 @@ export interface StableCache {
   replays: Map<string, CachedReplay>;
 }
 
-/** Where the cache of stable's index lives inside the cache folder. */
 export function stableCachePath(cacheDir: string): string {
   return path.join(cacheDir, 'local', 'stable-index.json');
 }

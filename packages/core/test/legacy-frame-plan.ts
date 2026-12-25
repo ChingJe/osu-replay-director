@@ -10,7 +10,7 @@ import type { FrameAdvance } from '../src/edit/plan/advance.ts';
 import type { VideoClip, VideoTrack } from '../src/edit/edit-timeline.ts';
 import { clipLayers } from '../src/edit/frame-plan.ts';
 import type { ClipLayer, FramePlan, Layer, Placement, PlanInput } from '../src/edit/frame-plan.ts';
-import { replayClipOrigin, replaySession, replayTime } from '../src/edit/replay.ts';
+import { replaySession, replayTime } from '../src/edit/replay.ts';
 import { trackTransitions } from '../src/edit/transition-windows.ts';
 import type { TransitionWindow } from '../src/edit/transition-windows.ts';
 import { placementOf } from '../src/edit/plan/placement.ts';
@@ -96,7 +96,7 @@ export function legacyFramePlan(
           frame: clip.frame,
         };
       case 'playfield': {
-        const session = replaySession(replayClipOrigin(clip, rate));
+        const session = replaySession(clip, rate);
         const layer: PlayLayer = {
           kind: 'play',
           clipId: clip.id,
@@ -133,7 +133,7 @@ export function legacyFramePlan(
         // Each reads its own range of the replay, or the result.
         let data: Extract<ClipLayer, { kind: 'element' }>['data'] = { kind: 'result' };
         if (clip.replay !== null) {
-          const session = replaySession(replayClipOrigin({ ...clip, replay: clip.replay }, rate));
+          const session = replaySession({ ...clip, replay: clip.replay }, rate);
           const own = replayTime(clip.replay.inPoint, clip.start, time, rate, range);
           data = { kind: 'replay', time: sessionTime(session, own), session };
         }
@@ -164,7 +164,7 @@ export function legacyFramePlan(
     const window =
       track.transitions.length === 0
         ? null
-        : playingAt(trackTransitions(track, rate, input.frameMs, timeline.playExtent), frameTime);
+        : playingAt(trackTransitions(track, rate, input.frameMs, timeline), frameTime);
     if (window === null) {
       const clip = clipAt(track, rate, frameTime);
       if (clip === null) return state;

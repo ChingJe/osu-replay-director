@@ -38,7 +38,7 @@ export class PlayerFailure implements FailPlan {
 
   private shown(): ShownFailure | null {
     const timeline = this.input.timeline();
-    return timeline === null ? this.input.withoutProject() : failureClip(timeline);
+    return timeline === null ? this.input.withoutProject() : failureClip(timeline, 1);
   }
 
   private progressOf(shown: ShownFailure, time: number): number {

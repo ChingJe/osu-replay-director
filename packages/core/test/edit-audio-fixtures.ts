@@ -9,6 +9,7 @@ import type {
   VideoTrack,
 } from '../src/edit/edit-timeline.ts';
 import { gainAt } from '../src/edit/gain-curve.ts';
+import { onePlay } from '../src/edit/plays.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { audioTrack, facts, gameplay, playAudio, timeline, videoTrack } from './edit-fixtures.ts';
 
@@ -33,7 +34,7 @@ export function schedule(
   extra: Partial<AudioScheduleOptions> = {},
   play: PlayFacts = WIDE,
 ): AudioSchedule {
-  return audioSchedule(value, play, options(extra));
+  return audioSchedule(value, onePlay(play), options(extra));
 }
 
 /** The gain of a level at video time `t`. */

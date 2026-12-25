@@ -90,11 +90,6 @@ export class LibraryProjects {
     else if (shown) this.tab.show(this.away ?? this.projects, search);
   }
 
-  /** The library was listed again: the beatmaps of the projects may have come or gone. */
-  libraryChanged(): void {
-    if (this.shown) this.tab.refresh();
-  }
-
   /** The project whose song is heard: the last one selected alone; null when it is gone. */
   heardProject(): ProjectSummary | null {
     return this.projects?.find((project) => project.id === this.heard) ?? null;

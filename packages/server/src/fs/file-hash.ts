@@ -1,5 +1,3 @@
-/** Hashing a whole file, streamed (a file of any size). */
-
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 

@@ -67,8 +67,8 @@ function mountSettings(
   const data: SettingsData = {
     app: null,
     statuses: null,
+    failures: new Map(),
     location: null,
-    locationError: null,
     moveProblem: null,
     usage: null,
     mediaLibrary: null,

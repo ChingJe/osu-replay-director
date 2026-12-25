@@ -6,11 +6,9 @@
 import { foldName, isSafeSegment } from '@ord/core';
 
 /**
- * True when `relPath` (`/`-separated, relative to the stable folder) names an
- * `.osr` file directly inside one of the two replay areas, `Data/r` or
- * `Replays` (in any case), and nothing else: a replay is only ever
- * listed, cached or served under such a path (the cache is a file on disk
- * and could have been changed, so its keys are checked again when read).
+ * True when `relPath` (`/`-separated, relative to the stable folder) names an `.osr` file right in
+ * `Data/r` or `Replays` (any case). A replay is only listed, cached or served under such a path,
+ * and the cache's keys are checked again when read, since the cache file could have been changed.
  */
 export function isReplayRelPath(relPath: string): boolean {
   const parts = relPath.split('/');

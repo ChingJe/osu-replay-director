@@ -7,7 +7,7 @@
 import { Container } from 'pixi.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REFERENCE_FRAMES } from '@ord/core';
-import { DEFAULT_PLAYFIELD_LOOK, clipLayers } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_LOOK, clipLayers, cursorPathOf } from '@ord/core/edit';
 import type {
   EditTimeline,
   ElementClip,
@@ -64,7 +64,15 @@ afterAll(() => {
 beforeEach(() => named.clear());
 
 const FAIL_AT = 3000;
-const PLAYED: PlayFacts = { ...FACTS, play: { ...FACTS.play, start: 0, failTime: FAIL_AT } };
+/** The cursor crosses the field over the play: only a background that follows it reads it. */
+const PLAYED: PlayFacts = {
+  ...FACTS,
+  play: { ...FACTS.play, start: 0, failTime: FAIL_AT },
+  cursor: cursorPathOf([
+    { time: 0, position: { x: 0, y: 0 }, keys: [] },
+    { time: FAIL_AT, position: { x: 512, y: 384 }, keys: [] },
+  ]),
+};
 const PLAYFIELD = { x: 320, y: 90, width: 1280, height: 900 };
 const NO_OBJECTS = createObjectPlayStates(makeMap([]));
 const HUD: HudState = {
@@ -343,6 +351,11 @@ describe('every moment of a play', () => {
       line.video[0]!.clips = [background('bg', 0, 5000, { transform: faded })];
       return line;
     },
+    'over a background that follows the cursor': () => {
+      const line = plain();
+      line.video[0]!.clips = [background('bg', 0, 5000, { dim: 0.3, blur: 6, follow: 0.1 })];
+      return line;
+    },
     'over two backgrounds, one on the other': () => {
       const line = plain();
       line.video.splice(
@@ -516,6 +529,63 @@ describe('a time of the play that the video does not have', () => {
       }
     },
   );
+});
+
+describe('a background that follows the cursor', () => {
+  const line = (follow: number): EditTimeline =>
+    project(
+      [background('bg', 0, 5000, { follow })],
+      [gameplay('a', 500, 0, 1000), gameplay('b', 1500, 2000, FAIL_AT)],
+    );
+
+  /** Where the picture is sampled, without the play drawn over it. */
+  const picture = (shown: Shown): string[] =>
+    shown.flatMap((pixel) => [...pixel.keys()].filter((part) => part.startsWith('picture')));
+
+  it.each([
+    { time: 500, when: 'over the play' },
+    { time: 1500, when: 'at a time of the play that the video does not have' },
+  ])('is not where a still one is $when', ({ time }) => {
+    expect(player(line(0.1)).draw(time)).not.toEqual(player(line(0)).draw(time));
+  });
+
+  it.each([{ left: 'cut out' }, { left: 'disabled' }])(
+    'stays where it was while the play goes through a part that is $left',
+    ({ left }) => {
+      const unseen = transform();
+      unseen.opacity.value = 0;
+      const { draw } = player(
+        project(
+          [background('bg', 0, 5000, { follow: 0.1 })],
+          [
+            gameplay('a', 500, 0, 1000, { transform: unseen }),
+            ...(left === 'disabled' ? [gameplay('off', 3000, 1000, 2000, { disabled: true })] : []),
+            // Not as far after the middle as `a` ends before it: the shift there is not zero.
+            gameplay('b', 1500, 2400, FAIL_AT),
+          ],
+        ),
+      );
+      const first = picture(draw(300));
+      const last = picture(draw(999));
+      expect(last).not.toEqual(first);
+      expect(picture(draw(1500))).toEqual(last);
+    },
+  );
+
+  it('is where the export has it while the clip played is disabled under another play', () => {
+    const unseen = transform();
+    unseen.opacity.value = 0;
+    const line = project(
+      [background('bg', 0, 5000, { follow: 0.1 })],
+      [gameplay('off', 500, 0, 1000, { disabled: true })],
+      [gameplay('on', 500, 1200, FAIL_AT, { transform: unseen })],
+    );
+    const { draw } = player(line);
+    const before = picture(draw(2800));
+    const shown = picture(draw(200));
+    expect(shown).toEqual(picture(exported(line, 700, 'on')));
+    expect(shown).not.toEqual(before);
+  });
 });
 
 describe('the player with the UI hidden', () => {

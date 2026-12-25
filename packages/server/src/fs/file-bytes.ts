@@ -1,7 +1,5 @@
-/**
- * A file read a part at a time, never held whole: its length and `read(at, count)`, which the
- * container readers of `@ord/core` take as their source. The file stays open until `close`.
- */
+// A file read a part at a time, never held whole, as the container readers of `@ord/core` take
+// their source. The file stays open until `close`.
 
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { VideoProblem } from '@ord/core';

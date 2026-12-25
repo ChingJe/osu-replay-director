@@ -3,7 +3,7 @@
  * (`TimelinePlan`: cards, kept parts, the failure screen) for a play whose facts the
  * test knows, made as the page makes a job's (`bridgeTimeline`).
  */
-import { DEFAULT_PLAYFIELD_SEED } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_SEED, onePlay } from '@ord/core/edit';
 import { CLASSIC_THEME, builtinSceneChoices } from '@ord/core';
 import {
   BUILTIN_STYLES,
@@ -195,7 +195,7 @@ function editContextOf(timeline: Readonly<EditTimeline>, job: Readonly<ExportJob
     keepsAspect: () => false,
     fallbackTheme: CLASSIC_THEME,
     fallbackSkin: DEFAULT_PLAYFIELD_SEED,
-    facts: factsOfTimeline(timeline),
+    facts: onePlay(factsOfTimeline(timeline)),
     frameMs: 1000 / job.video.fps,
     mediaLengths: new Map(),
     resolvedRects: new Map(),

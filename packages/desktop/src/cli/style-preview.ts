@@ -1,12 +1,5 @@
-/**
- * `--style-preview`: draws the styles of a folder (or of a `.ordstyle` file) with the renderer the
- * studio uses, from made-up data, and writes the pictures. A hidden window loads the preview page
- * (`style-preview.html`), which draws every state of every style that passed the check and says
- * which texts do not fit or overlap; the main process serves the styles' own pictures and fonts
- * from memory (`ord://style/<hash>/…`), so nothing but the page's files is read while it draws.
- * The window has no preload and no access to the application's services; the process holds
- * neither the library, the settings nor the single-instance lock.
- */
+// `--style-preview` draws in a hidden window that has no preload and no access to the services;
+// the process holds neither the library, the settings nor the single-instance lock.
 
 import path from 'node:path';
 import { BrowserWindow, protocol } from 'electron';
@@ -32,11 +25,9 @@ import type { OsuRule, StyleIo } from './style-cli.ts';
 
 type Preview = Extract<StyleCommand, { kind: 'style-preview' }>;
 
-/** How long the page may take to load and start, and to draw everything, ms. */
 const PAGE_START_MS = 30_000;
 const DRAW_MS = 300_000;
 
-/** What the page answers (see `preview-page.ts`). */
 interface PageAnswer {
   pictures: {
     style: string;
@@ -49,17 +40,14 @@ interface PageAnswer {
   problems: string[];
 }
 
-/** The folder a style's pictures go to: its key with the slashes made flat. */
 function folderOf(key: string): string {
   return key.replaceAll('/', '-');
 }
 
-/** The bytes of a PNG data URL. */
 function pngBytes(url: string): Buffer {
   return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
 }
 
-/** The answer of `ord://style/<hash>/<file>`: a file of a style, from memory. */
 function styleResponse(plan: PreviewPlan, url: URL): Response {
   const headers = { 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store' };
   const [, hash, ...rest] = url.pathname.split('/');
@@ -78,7 +66,6 @@ function installProtocol(plan: PreviewPlan, webDist: string | null): void {
   });
 }
 
-/** Waits until `window.ordStylePreview` exists in the page, or `PAGE_START_MS` have passed. */
 async function pageReady(window: BrowserWindow): Promise<void> {
   const deadline = Date.now() + PAGE_START_MS;
   while (Date.now() < deadline) {
@@ -134,16 +121,12 @@ async function draw(plan: PreviewPlan, host: StyleHost): Promise<PageAnswer> {
   }
 }
 
-/** Where the pictures go when `--out` is not given: beside the target, named after it. */
 function defaultOut(target: string): string {
   const trimmed = target.replace(/[\\/]+$/, '');
   return `${trimmed.replace(/\.(ordstyle|ordlayout)$/i, '')}-preview`;
 }
 
-/**
- * `--style-preview`: 0 when the styles are sound and drawn, 1 when the check found problems (the
- * styles that passed are still drawn), 2 when the target cannot be read or has nothing to draw.
- */
+/** With exit 1 (the check found problems), the styles that passed are still drawn. */
 export async function runStylePreview(
   command: Preview,
   host: StyleHost & { osuFolders: OsuRule },
