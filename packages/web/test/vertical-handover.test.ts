@@ -1,0 +1,347 @@
+// How the beatmap card and the elements of a vertical version come in and hand over to each other.
+import { describe, expect, it } from 'vitest';
+import { BUILTIN_LAYOUT_PRESETS, layoutPresetOfShape, shapeOfLayoutPreset } from '@ord/core';
+import type { LayoutPreset } from '@ord/core';
+import {
+  elementClipsOf,
+  framePlanAt,
+  handedOver,
+  playfieldClipsOf,
+  timelineEnd,
+} from '@ord/core/edit';
+import type { EditTimeline, ElementClip, PlayFacts, TimelineEdit } from '@ord/core/edit';
+import { currentParts, newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
+import { withPreset } from '../src/layout-presets/preset-on-project.ts';
+import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
+import type { StudioProject } from '../src/project/project.ts';
+import { styleDefaultBox } from '../src/render/hud/hud-styles.ts';
+import { askedStart } from '../src/studio/versions/vertical-start.ts';
+import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
+import { editContext, withElement } from './project-fixtures.ts';
+import {
+  DOUBLE_TIME,
+  PASSED,
+  cardsOf,
+  edited,
+  horizontal,
+  vertical,
+} from './vertical-opening-fixtures.ts';
+
+const TALL = BUILTIN_LAYOUT_PRESETS.filter((preset) => shapeOfLayoutPreset(preset) === 'vertical');
+/** The elements the built-in vertical layout presets put where the beatmap card stands. */
+const UNDER = ['accuracy', 'combo', 'hitError', 'leaderboard', 'pp'];
+/** The card is 2 s and goes over 500 ms: they start half of that before its end. */
+const AFTER = 1750;
+const WAY = 500;
+
+interface Made {
+  readonly project: StudioProject;
+  readonly facts: PlayFacts;
+}
+
+async function made(
+  was: StudioProject,
+  facts: PlayFacts,
+  { preset = null as LayoutPreset | null, frameMs = 1000 / 60 } = {},
+): Promise<StudioProject> {
+  const context = () => ({ ...editContext(facts), frameMs });
+  const source = { listSkins: async () => [], prefs: () => DEFAULT_PREFS, context };
+  const selected = preset && { id: 'layoutPreset:7', name: 'Tall sample' };
+  const { start } = await askedStart(source, was.layoutPresetId, selected, async () => preset);
+  await start.prepare();
+  return start.make(was)!.project;
+}
+
+const cardOf = (timeline: EditTimeline) => cardsOf(timeline, 'beatmapCard')[0]!;
+
+const wayIn = (timeline: EditTimeline, id: string) =>
+  timeline.video
+    .flatMap((track) => track.transitions)
+    .find(({ at }) => at.edge === 'start' && at.clip === id);
+
+/** The elements on screen at some time of the first 2.5 s, by whether they start the video. */
+function openingElements(timeline: EditTimeline) {
+  const shown = elementClipsOf(timeline).filter((clip) => !clip.disabled && clip.start < 2500);
+  return {
+    atStart: shown.filter((clip) => clip.start === 0),
+    later: shown.filter((clip) => clip.start > 0),
+  };
+}
+
+/** How opaque the card and each element are in the frame at `time`. */
+function opacities(timeline: EditTimeline, facts: PlayFacts, frameMs: number, time: number) {
+  const input = { timeline, facts, frameMs, offline: new Map(), resolvedRects: new Map() };
+  const elements = new Map<string, number>();
+  let card = 0;
+  for (const layer of framePlanAt(input, time, time).layers) {
+    if (layer.kind === 'element') elements.set(layer.clipId, layer.placement.opacity);
+    if (layer.kind === 'scene') card = layer.placement.opacity;
+  }
+  return { card, elements };
+}
+
+/** The card and the elements under it are never both more than a fifth there. */
+function expectNoDoubleExposure({ project, facts }: Made, frameMs: number, under: ElementClip[]) {
+  let seen = 0;
+  for (let frame = 0; frame * frameMs <= 2500; frame++) {
+    const { card, elements } = opacities(project.timeline, facts, frameMs, frame * frameMs);
+    for (const { id, type } of under) {
+      const element = elements.get(id) ?? 0;
+      seen = Math.max(seen, element);
+      expect(Math.min(card, element), `${type} at frame ${frame}`).toBeLessThanOrEqual(0.2);
+    }
+  }
+  expect(seen).toBe(1);
+}
+
+function expectHandsOver({ project, facts }: Made, frameMs = 1000 / 60): void {
+  const { timeline } = project;
+  const card = cardOf(timeline);
+  expect(wayIn(timeline, card.id)).toMatchObject({ kind: 'crossDissolve', durationMs: WAY });
+  const { atStart, later } = openingElements(timeline);
+  expect(later.map(({ type }) => type).sort()).toEqual(UNDER);
+  expect(atStart.map(({ type }) => type)).toEqual(
+    expect.arrayContaining(['health', 'judgements', 'keys', 'strainGraph', 'playerInfo']),
+  );
+  const [play] = playfieldClipsOf(timeline);
+  const from = Math.round(AFTER / frameMs) * frameMs;
+  for (const clip of later) {
+    expect(clip.start, clip.type).toBeCloseTo(from, 6);
+    expect(wayIn(timeline, clip.id), clip.type).toMatchObject({
+      kind: 'crossDissolve',
+      durationMs: WAY,
+    });
+    // It reads the replay where the play is then.
+    expect(clip.replay!.inPoint).toBeCloseTo(play!.inPoint + clip.start * timeline.clockRate, 3);
+  }
+  for (let frame = 0; frame * frameMs < WAY; frame++) {
+    const shown = opacities(timeline, facts, frameMs, frame * frameMs);
+    for (const clip of atStart) {
+      // Skin-placed buttons and countdowns come only when their moment does.
+      const element = shown.elements.get(clip.id);
+      if (element !== undefined) expect(element, clip.type).toBeCloseTo(shown.card, 9);
+    }
+  }
+  expectNoDoubleExposure({ project, facts }, frameMs, later);
+}
+
+describe.each(TALL.map((preset) => [preset.name, preset.name] as const))(
+  'the opening of a vertical version in %s',
+  (_, name) => {
+    it('brings the card in as the elements and hands over to those under it', async () => {
+      const facts = PASSED;
+      expectHandsOver({ project: await vertical(horizontal(facts), facts, name), facts });
+    });
+  },
+);
+
+describe('the handover', () => {
+  it('has its times at any speed and frame rate', async () => {
+    for (const [facts, frameMs] of [
+      [DOUBLE_TIME, 1000 / 60],
+      [DOUBLE_TIME, 1000 / 30],
+    ] as const) {
+      const project = await made(horizontal(facts), facts, { frameMs });
+      expectHandsOver({ project, facts }, frameMs);
+    }
+  });
+
+  it('changes nothing when done again', async () => {
+    const { timeline } = await vertical(horizontal(PASSED), PASSED);
+    const boxOf = (clip: Readonly<ElementClip>) => styleDefaultBox(clip, 'vertical');
+    const again = handedOver(timeline, editContext(PASSED), cardOf(timeline).id, boxOf);
+    expect(again).toEqual(timeline);
+  });
+
+  it('goes by every built-in plate under a card in another style', async () => {
+    const project = fromStart(await vertical(horizontal(PASSED), PASSED));
+    const timeline = structuredClone(project.timeline);
+    cardOf(timeline).styleId = 'sample:beatmapCard.own';
+    const boxOf = (clip: Readonly<ElementClip>) => styleDefaultBox(clip, 'vertical');
+    const after = handedOver(timeline, editContext(PASSED), cardOf(timeline).id, boxOf);
+    expect(
+      openingElements(after)
+        .later.map(({ type }) => type)
+        .sort(),
+    ).toEqual(UNDER);
+  });
+
+  it('adds no way in for the card when no element has one', async () => {
+    const project = fromStart(await vertical(horizontal(PASSED), PASSED));
+    const timeline = structuredClone(project.timeline);
+    for (const track of timeline.video) {
+      track.transitions = track.transitions.filter(({ at }) => at.edge !== 'start');
+    }
+    const boxOf = (clip: Readonly<ElementClip>) => styleDefaultBox(clip, 'vertical');
+    const after = handedOver(timeline, editContext(PASSED), cardOf(timeline).id, boxOf);
+    expect(wayIn(after, cardOf(after).id)).toBeUndefined();
+    expect(
+      openingElements(after)
+        .later.map(({ type }) => type)
+        .sort(),
+    ).toEqual(UNDER);
+  });
+
+  it('moves no element that is off, locked, too short to move, or the user’s own', async () => {
+    const project = fromStart(await vertical(horizontal(PASSED), PASSED));
+    const added = withElement(project.timeline, 'text');
+    const { timeline } = added;
+    const trackOf = (type: string) =>
+      timeline.video.find((track) =>
+        track.clips.some((clip) => clip.kind === 'element' && clip.type === type),
+      )!;
+    const clipOf = (type: string) => elementClipsOf(timeline).find((clip) => clip.type === type)!;
+    clipOf('text').transform.rect = { x: 300, y: 1300, width: 400, height: 100 };
+    clipOf('combo').disabled = true;
+    clipOf('accuracy').duration = AFTER + 50;
+    trackOf('pp').locked = true;
+    const boxOf = (clip: Readonly<ElementClip>) => styleDefaultBox(clip, 'vertical');
+    const after = handedOver(timeline, editContext(PASSED), cardOf(timeline).id, boxOf);
+    const moved = elementClipsOf(after).filter((clip) => clip.start > 0);
+    expect(moved.map(({ type }) => type).sort()).toEqual(['hitError', 'leaderboard']);
+  });
+
+  it('goes by where a moved or smaller element is drawn', async () => {
+    const project = fromStart(await vertical(horizontal(PASSED), PASSED));
+    const timeline = structuredClone(project.timeline);
+    const clipOf = (type: string) => elementClipsOf(timeline).find((clip) => clip.type === type)!;
+    // Out from under the card, and in under it.
+    clipOf('combo').transform.position.value = [0, -600];
+    clipOf('health').transform.position.value = [0, 900];
+    // Its box reaches 6 px in from the card's side, which hides nothing.
+    clipOf('judgements').transform.position.value = [198 - 176, 0];
+    const boxOf = (clip: Readonly<ElementClip>) => styleDefaultBox(clip, 'vertical');
+    const after = handedOver(timeline, editContext(PASSED), cardOf(timeline).id, boxOf);
+    const moved = elementClipsOf(after).filter((clip) => clip.start > 0);
+    expect(moved.map(({ type }) => type).sort()).toEqual(
+      ['accuracy', 'health', 'hitError', 'leaderboard', 'pp'].sort(),
+    );
+  });
+
+  const cardEdit = (edit: (card: string) => TimelineEdit) => {
+    const was = horizontal(PASSED);
+    return edited(was, PASSED, edit(cardOf(was.timeline).id));
+  };
+
+  it.each<[string, (card: string) => TimelineEdit]>([
+    ['deleted', (card) => ({ op: 'delete', clips: [card], alone: false })],
+    ['switched off', (card) => ({ op: 'setEnabled', clips: [card], enabled: false, alone: false })],
+  ])('leaves every element at the start with the card %s', async (_case, edit) => {
+    const { timeline } = await vertical(cardEdit(edit), PASSED);
+    expect(openingElements(timeline).later).toEqual([]);
+  });
+
+  it('cuts to the elements under a card that cuts away', async () => {
+    const was = structuredClone(horizontal(PASSED));
+    const id = cardOf(was.timeline).id;
+    for (const track of was.timeline.video) {
+      track.transitions = track.transitions.filter(
+        ({ at }) => !(at.edge === 'end' && at.clip === id),
+      );
+    }
+    const { timeline } = await vertical(was, PASSED);
+    const { later } = openingElements(timeline);
+    expect(later.map(({ type }) => type).sort()).toEqual(UNDER);
+    for (const clip of later) {
+      expect(clip.start, clip.type).toBeCloseTo(2000, 6);
+      expect(wayIn(timeline, clip.id), clip.type).toBeUndefined();
+    }
+  });
+});
+
+/** `project` with every element from the video's start again, as it was before the handover. */
+function fromStart(project: StudioProject): StudioProject {
+  const changed = structuredClone(project);
+  for (const clip of elementClipsOf(changed.timeline)) {
+    if (clip.start === 0) continue;
+    clip.duration += clip.start;
+    clip.replay!.inPoint -= clip.start * changed.timeline.clockRate;
+    clip.start = 0;
+  }
+  return changed;
+}
+
+/** `project` saved as a layout preset, as `Save as…` does. */
+function savedFrom(project: StudioProject): LayoutPreset {
+  const parts = currentParts({
+    project,
+    prefs: DEFAULT_PREFS,
+    rules: { base: LONG_INTRO_RULES, failed: false },
+    frameMs: 1000 / 60,
+    skinName: null,
+    skinNameOf: () => null,
+  });
+  return layoutPresetOfShape(newLayoutPreset('Tall sample', parts, '1.0.0', null), 'vertical');
+}
+
+describe('a layout preset saved from a vertical version', () => {
+  const longer: PlayFacts = {
+    ...DOUBLE_TIME,
+    play: { ...DOUBLE_TIME.play, end: 60_000 },
+    decidedAt: 57_000,
+  };
+
+  it.each(TALL.map((preset) => [preset.name, preset.name] as const))(
+    'opens another replay the same way (%s)',
+    async (_, name) => {
+      const preset = savedFrom(await vertical(horizontal(PASSED), PASSED, name));
+      const project = await made(horizontal(longer), longer, { preset });
+      expectHandsOver({ project, facts: longer });
+    },
+  );
+
+  it('is handed over too when it has every element from the start', async () => {
+    const preset = savedFrom(fromStart(await vertical(horizontal(PASSED), PASSED)));
+    const project = await made(horizontal(longer), longer, { preset });
+    expectHandsOver({ project, facts: longer });
+  });
+});
+
+describe('what a new vertical version still does', () => {
+  it('takes no element away when another vertical layout preset is applied', async () => {
+    const first = await vertical(horizontal(PASSED), PASSED);
+    const types = (timeline: EditTimeline) =>
+      elementClipsOf(timeline)
+        .filter((clip) => !clip.disabled)
+        .map(({ type }) => type)
+        .sort();
+    for (const preset of TALL) {
+      const { tracks, scenes } = preset.parts;
+      const { timeline } = withPreset({ shape: 'vertical', parts: { tracks, scenes } }, first, {
+        skins: [],
+        prefs: DEFAULT_PREFS,
+        context: editContext(PASSED),
+      });
+      expect(types(timeline), preset.name).toEqual(types(first.timeline));
+      // The clips keep their times and their way in.
+      const { later } = openingElements(timeline);
+      expect(later.map(({ type }) => type).sort(), preset.name).toEqual(UNDER);
+      for (const clip of later) {
+        expect(clip.start, clip.type).toBeCloseTo(AFTER, 6);
+        expect(wayIn(timeline, clip.id), clip.type).toMatchObject({ durationMs: WAY });
+      }
+    }
+  });
+
+  it.each([1000, 1800, 5000])('starts the video at %i ms', async (at) => {
+    const first = await vertical(horizontal(PASSED), PASSED);
+    const { timeline } = edited(first, PASSED, { op: 'startVideoAt', at });
+    expect(elementClipsOf(timeline).map(({ type }) => type)).toEqual(expect.arrayContaining(UNDER));
+    for (const clip of elementClipsOf(timeline)) {
+      if (UNDER.includes(clip.type)) {
+        expect(clip.start, clip.type).toBeCloseTo(Math.max(0, AFTER - at), 3);
+      }
+    }
+  });
+
+  it('ends where End here puts it', async () => {
+    const first = await vertical(horizontal(PASSED), PASSED);
+    const { timeline } = edited(first, PASSED, { op: 'endVideoAt', at: 10_000 });
+    expect(cardsOf(timeline, 'results')[0]!.start).toBeCloseTo(10_000, 3);
+    const under = elementClipsOf(timeline).filter(({ type }) => UNDER.includes(type));
+    expect(under).toHaveLength(UNDER.length);
+    for (const clip of under) {
+      expect(clip.start + clip.duration).toBeCloseTo(timelineEnd(timeline), 3);
+    }
+  });
+});

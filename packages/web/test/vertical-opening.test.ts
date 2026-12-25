@@ -51,7 +51,9 @@ describe.each(HORIZONTAL.map((preset) => [preset.name, preset] as const))(
       expect(card!.styleId).toBe('builtin:beatmapCard.arc-vertical');
       const cards = timeline.video.find((track) => track.clips.some(({ id }) => id === card!.id))!;
       const ways = cards.transitions.filter(({ at }) => at.edge !== 'join' && at.clip === card!.id);
-      expect(ways).toMatchObject([{ kind: 'crossDissolve', durationMs: 500, at: { edge: 'end' } }]);
+      expect(ways).toMatchObject(
+        ['start', 'end'].map((edge) => ({ kind: 'crossDissolve', durationMs: 500, at: { edge } })),
+      );
       // No sound but the play's until the results.
       const [results] = cardsOf(timeline, 'results');
       const early = timeline.audio.flatMap((t) => t.clips).filter((c) => c.start < results!.start);
