@@ -76,8 +76,9 @@ class FrameBuilder {
   readonly #measurer: TextMeasurer;
   /** The rooms texts that end before a node have in the drawing under way (see `node`). */
   #rooms: ReadonlyMap<CompiledNode, number> = new Map();
-  /** The nodes drawn so far in this frame. */
+  /** The nodes drawn so far in this frame, and the points of its polygons. */
   #nodesDrawn = 0;
+  #pointsDrawn = 0;
 
   constructor(
     program: PackProgram,
@@ -335,6 +336,12 @@ class FrameBuilder {
         // (`strokePoints` is only valid on a closed polygon, which the checks of a pack make sure of).
         if (values.get('strokePoints') === true && made.line.length !== drawn.length) {
           frame.linePoints = made.line;
+        }
+        this.#pointsDrawn += (points.length + (frame.linePoints?.length ?? 0)) / 2;
+        if (this.#pointsDrawn > STYLE_PACK_LIMITS.framePoints) {
+          throw new FrameLimitError(
+            `The style would draw polygons of more than ${STYLE_PACK_LIMITS.framePoints} points in one frame, so it is not drawn`,
+          );
         }
         return this.#edged(node, frame);
       }

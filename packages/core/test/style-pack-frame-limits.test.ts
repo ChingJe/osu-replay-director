@@ -7,7 +7,7 @@ import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { FrameLimitError } from '../src/style-packs/run/frame.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
-import { frameOf } from './style-pack-run-fixtures.ts';
+import { frameOf, packWith } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
 type Json = Record<string, unknown>;
@@ -59,5 +59,47 @@ describe('a frame that would draw too many nodes', () => {
 
   it('leaves a pack that nests a few texts that end before a node drawn as before', () => {
     expect(frameOf(sound({ root: [level(1, 3, 5)] })).length).toBe(1);
+  });
+});
+
+describe('a frame that would draw polygons of too many points', () => {
+  /** `polygons` polygons, each drawn over the list `strains`. */
+  const graphs = (polygons: number) =>
+    packWith(
+      {
+        root: [
+          {
+            type: 'repeat',
+            count: polygons,
+            max: polygons,
+            item: {
+              type: 'polygon',
+              each: 'strains',
+              pointX: 'item.x * box.width',
+              pointY: '50 - item.aim * 20',
+              fill: '#ffffff',
+            },
+          },
+        ],
+      },
+      'strainGraph',
+    );
+  const strains = Array.from({ length: 4000 }, (_, i) => ({ x: i / 4000, aim: 0.5 }));
+
+  it('is not drawn, saying why, though each polygon counts as one shape of the pack', () => {
+    const manifest = graphs(200);
+    expect(() => frameOf(manifest, { values: { strains } })).toThrow(FrameLimitError);
+    expect(() => frameOf(manifest, { values: { strains } })).toThrow(
+      `more than ${STYLE_PACK_LIMITS.framePoints} points in one frame`,
+    );
+  });
+
+  it('leaves a few graphs over the longest list of strain sections drawn', () => {
+    const longest = Array.from({ length: STYLE_PACK_LIMITS.strainSections }, (_, i) => ({
+      x: i / STYLE_PACK_LIMITS.strainSections,
+      aim: 0.5,
+    }));
+    const [drawn] = frameOf(graphs(8), { values: { strains: longest } });
+    expect((drawn as { children: unknown[] }).children).toHaveLength(8);
   });
 });
