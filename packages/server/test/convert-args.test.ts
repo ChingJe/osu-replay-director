@@ -239,7 +239,9 @@ describe('video conversion arguments', () => {
       [480, '240', '240'],
     ] as const) {
       const rates = { average, min: 12, max: 480, variable: average < 100 };
-      const args = convertArguments(request({ facts: facts({ video: video({ frameRate: rates }) }) }));
+      const args = convertArguments(
+        request({ facts: facts({ video: video({ frameRate: rates }) }) }),
+      );
       expect([after(args, '-fps_mode'), after(args, '-r'), after(args, '-g')]).toEqual([
         'passthrough',
         undefined,
@@ -247,7 +249,10 @@ describe('video conversion arguments', () => {
       ]);
       expect(filterOf(args)[0]).toBe(`fps=${fraction}`);
     }
-    const interlaced = video({ progressive: false, frameRate: { ...video().frameRate!, variable: true } });
+    const interlaced = video({
+      progressive: false,
+      frameRate: { ...video().frameRate!, variable: true },
+    });
     const args = convertArguments(request({ facts: facts({ video: interlaced }) }));
     expect(filterOf(args).slice(0, 2)).toEqual(['bwdif=mode=send_frame', 'fps=30']);
   });

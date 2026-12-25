@@ -1,4 +1,4 @@
-/** A converted copy plays its sound and its first picture where ffmpeg plays them in the original. */
+/** A converted copy plays its sound and first picture where ffmpeg plays them in the original. */
 
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -118,7 +118,14 @@ describeWithFfmpeg('the times of a converted copy', () => {
   );
 
   it('adds no pictures before a changing frame rate that starts late', async () => {
-    const file = made('late.mkv', [...VARIABLE, ...HEVC, '-c:a', 'aac', '-output_ts_offset', '600']);
+    const file = made('late.mkv', [
+      ...VARIABLE,
+      ...HEVC,
+      '-c:a',
+      'aac',
+      '-output_ts_offset',
+      '600',
+    ]);
     expect(ffmpegStart(file)).toBeGreaterThan(599);
     const copy = await converted(file);
     expect(Math.abs(pictures(copy) - pictures(file))).toBeLessThanOrEqual(2);

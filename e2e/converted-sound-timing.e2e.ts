@@ -1,5 +1,5 @@
-// Where the page plays the sound of imported files, against where ffmpeg plays the original: files
-// it converts (several containers and codecs) and files it reads as they are, with marks at known times.
+// Where the page plays the sound of imported files, against where ffmpeg plays the original:
+// files it converts and files it reads as they are, of several containers, with marks at set times.
 import { appendFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -107,7 +107,10 @@ function make(entry: Case): string {
   return copied;
 }
 
-/** Imports `file` as a copy (converted when it has to be) and answers the library's key of what was kept. */
+/**
+ * Imports `file` as a copy (converted when it has to be) and answers the library's key of what was
+ * kept.
+ */
 async function imported(file: string, converted: boolean): Promise<string> {
   const before = new Set((await invoke(page, 'assets.list', {})).map((asset) => asset.sha256));
   await openImportPanel(launched, [file]);
@@ -149,7 +152,7 @@ describeWithFfmpeg('the sound of imported files plays where the original has it'
     it(`${entry.name} (${entry.converted ? 'converted' : 'read as it is'})`, async () => {
       try {
         const file = make(entry);
-        // A copy of a container the application does not read starts at that file's first timestamp.
+        // A copy of a container the application does not read starts at that file's first time.
         const start = ['ts', 'flv', 'avi'].includes(entry.ext) ? ffmpegStart(file) : 0;
         const original = ffmpegMarks(file, start).map((time) => time - start);
         const played = await pageMarks(await imported(file, entry.converted), original[0]! - 1);
