@@ -12,6 +12,7 @@ import {
   elementClipsOf,
   framePlanAt,
   handedOver,
+  onePlay,
   playfieldClipsOf,
   timelineEnd,
 } from '@ord/core/edit';
@@ -88,7 +89,13 @@ function ownFade(timeline: EditTimeline, sceneTime: number, duration: number): n
 
 /** How opaque the card and each element are in the frame at `time`. */
 function opacities(timeline: EditTimeline, facts: PlayFacts, frameMs: number, time: number) {
-  const input = { timeline, facts, frameMs, offline: new Map(), resolvedRects: new Map() };
+  const input = {
+    timeline,
+    facts: onePlay(facts),
+    frameMs,
+    offline: new Map(),
+    resolvedRects: new Map(),
+  };
   const elements = new Map<string, number>();
   let card = 0;
   for (const layer of framePlanAt(input, time, time).layers) {
