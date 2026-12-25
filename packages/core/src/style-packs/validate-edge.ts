@@ -56,10 +56,12 @@ export function checkNoTextEndsAtEdge(context: PackContext, root: readonly unkno
     if (node.type === 'text' && typeof target === 'string') ends.push({ path, target });
     if (node.type === 'repeat') walk(node.item, `${path}.item`);
     else if (Array.isArray(node.children)) {
-      node.children.forEach((child, index) => walk(child, `${path}.children[${index}]`));
+      for (const [index, child] of node.children.entries()) {
+        walk(child, `${path}.children[${index}]`);
+      }
     }
   };
-  root.forEach((node, index) => walk(node, `root[${index}]`));
+  for (const [index, node] of root.entries()) walk(node, `root[${index}]`);
   for (const { path, target } of ends) {
     if (!edges.has(target) || others.has(target)) continue;
     context.report(
