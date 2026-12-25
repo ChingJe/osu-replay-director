@@ -38,13 +38,7 @@ import { hashFile } from '../fs/file-hash.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import type { FileAccess } from '../fs/failures.ts';
 import { isRecord } from '../fs/json-guards.ts';
-import {
-  existingFile,
-  openZip,
-  readDirectory,
-  readEntryBytes,
-  streamEntry,
-} from '../fs/zip.ts';
+import { existingFile, openZip, readDirectory, readEntryBytes, streamEntry } from '../fs/zip.ts';
 import type { Streamed } from '../fs/zip.ts';
 
 /** What reading a `.ordstyle` file gave. */

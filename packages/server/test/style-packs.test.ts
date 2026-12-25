@@ -423,7 +423,10 @@ describe('versions and replacing', () => {
   it('installs and lists a pack whose style.json starts with a byte order mark', async () => {
     const packs = service();
     const manifest = exampleManifest('combo-pop');
-    const file = await write('a.ordstyle', stylePackZip(manifest, [], `\uFEFF${JSON.stringify(manifest)}`));
+    const file = await write(
+      'a.ordstyle',
+      stylePackZip(manifest, [], `\uFEFF${JSON.stringify(manifest)}`),
+    );
     expect((await installFile(packs, file)).manifest.id).toBe(manifest.id);
     expect((await service().list()).map((pack) => pack.manifest.id)).toEqual([manifest.id]);
     expect(warnings).toEqual([]);

@@ -175,12 +175,15 @@ describe('the track an element of a look folder names', () => {
     return { layout: read.layout!, type: type! };
   };
 
-  it.each(Object.values(STRUCTURE_IDS))('cannot be "%s", a track the application makes', (track) => {
-    const { layout, type } = withTrack(track);
-    expect(checkFolderLayout(layout, new Map(), new Set()).map(({ path }) => path)).toEqual([
-      `elements.${type}.track`,
-    ]);
-  });
+  it.each(Object.values(STRUCTURE_IDS))(
+    'cannot be "%s", a track the application makes',
+    (track) => {
+      const { layout, type } = withTrack(track);
+      expect(checkFolderLayout(layout, new Map(), new Set()).map(({ path }) => path)).toEqual([
+        `elements.${type}.track`,
+      ]);
+    },
+  );
 
   it('may be a name of its own, and the look then makes a usable layout preset', () => {
     const { layout } = withTrack('my-element');

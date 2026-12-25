@@ -54,12 +54,22 @@ function link() {
     styles: { '': idOf(0) },
     layout: { sha256: 'a', text: '{}' },
   });
-  const runner = new LinkRunner(model, env, () => 1_000_000, () => {});
+  const runner = new LinkRunner(
+    model,
+    env,
+    () => 1_000_000,
+    () => {},
+  );
   /** Saves the layout of version `n`; `answer` is what it was told, `never` until then. */
   const save = (n: number) => {
     const seen: { answer: UseResult['status'] | 'refused' | 'never' } = { answer: 'never' };
     void runner
-      .saveVersion(idOf(0), { styles: { '': idOf(0) }, layout: { sha256: String(n), text: '{}' } }, false, true)
+      .saveVersion(
+        idOf(0),
+        { styles: { '': idOf(0) }, layout: { sha256: String(n), text: '{}' } },
+        false,
+        true,
+      )
       .then((result) => {
         seen.answer = result.status;
       });
