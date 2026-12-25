@@ -517,7 +517,7 @@ export function themeItemSamples(
         item.group !== undefined
           ? [0.07, 0.05]
           : item.optional === true
-            ? [0.02, 0.07]
+            ? [0.07, 0.03]
             : [0, 0.07, item.max];
       break;
     case 'spacing':
