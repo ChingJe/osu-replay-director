@@ -162,6 +162,20 @@ describe('a board of both', () => {
     expect(rows.map((r) => r.username)).not.toContain('W49');
   });
 
+  it('has a place below the rows where every row is listed, the replays left out not counted', () => {
+    const website = Array.from({ length: 49 }, (_, i) => score(`W${i}`, 150 - i, 100_000 + i));
+    const twin = local('Twin', 150, 100_000, { scoreId: website[0]!.scoreId });
+    const unticked = local('Unticked', 10, 1);
+    const source: LeaderboardSource = {
+      scores: website,
+      order: 'pp',
+      size: 50,
+      local: [twin, unticked],
+      rows: { edits: { [unticked.id]: { shown: false } }, added: [] },
+    };
+    expect(livePlaceKnown(source, sources(), 1)).toBe(true);
+  });
+
   it('lists a replay downloaded for a score the website lists once, as the website’s row', () => {
     const twin = local('Alpha again', 100, 900_000, { scoreId: SCORES[0]!.scoreId });
     const source: LeaderboardSource = { scores: SCORES, order: 'pp', local: [twin] };
