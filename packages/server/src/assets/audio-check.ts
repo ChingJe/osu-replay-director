@@ -1,10 +1,5 @@
-/**
- * The check a sound file passes before the library keeps it, whether the user added it or a
- * layout preset brought it: core's `readAudio` reads its container (its kind by its first bytes,
- * never its name), finds that it holds sound and how long it plays, and applies the limits. The
- * file is read a part at a time, never held whole. Nothing decodes it here: the page decodes it
- * once (`decodeAudioData`) when it is chosen, which also measures its length.
- */
+// The check a sound file passes before the library keeps it. Nothing decodes it here: the page
+// decodes it once when it is chosen (`decodeAudioData`), which also measures its length.
 
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs';
 import { AudioProblem, readAudio } from '@ord/core';
