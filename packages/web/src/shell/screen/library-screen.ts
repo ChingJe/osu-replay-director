@@ -8,12 +8,7 @@ import type { LibraryLocation, LibraryProblem, LocalSourceStatus } from '@ord/co
 import { audibleVolume } from '../../audio/volume.ts';
 import { currentMutes } from '../../audio/volume-sync.ts';
 import { el } from '../../dom.ts';
-import {
-  IpcCallError,
-  call,
-  onEvent,
-  onLibraryChanged,
-} from '../../ipc.ts';
+import { IpcCallError, call, onEvent, onLibraryChanged } from '../../ipc.ts';
 import { DifficultyLoader } from '../../library/difficulty-loader.ts';
 import { describeError, importSummary } from '../../messages.ts';
 import type { Prefs } from '../../prefs/prefs.ts';

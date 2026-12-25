@@ -130,9 +130,8 @@ export function newProblemNotices(
 
 /**
  * The notice when a rescan ends: `Scan finished: stable 8 sets, lazer 6 sets,
- * nothing new`, counting the sets of the sources that are read, and how many
- * sets were added (or removed) since `before`; that is left out when `before`
- * does not tell what there was.
+ * nothing new`, counting the sets of the sources that are read, and how many were
+ * added (or removed) since `before`, left out when `before` does not tell that.
  */
 export function scanSummary(
   before: readonly LocalSourceStatus[],

@@ -82,15 +82,15 @@ describe('files imported while the library folder moves', () => {
   it('says to try again after the move', async () => {
     data.moving = true;
     await data.importFiles(['token']);
-    expect(toasts).toEqual([
-      'The library is being moved. Try again when the move has finished.',
-    ]);
+    expect(toasts).toEqual(['The library is being moved. Try again when the move has finished.']);
   });
 });
 
 describe('the selection after an import', () => {
   it('goes to the new set when the list arrives after the answer', async () => {
-    await (await startImport())();
+    await (
+      await startImport()
+    )();
     sets = [ALPHA, BETA, ADDED];
     await data.refresh();
     expect(selected).toEqual([NEW_ID]);
@@ -106,7 +106,9 @@ describe('the selection after an import', () => {
 
   it('stays when the search hid the new set, also after the search is cleared', async () => {
     search('Alpha');
-    await (await startImport())();
+    await (
+      await startImport()
+    )();
     sets = [ALPHA, BETA, ADDED];
     await data.refresh();
     search('');
@@ -115,7 +117,9 @@ describe('the selection after an import', () => {
   });
 
   it('stays on a set the user selected while the list was on its way', async () => {
-    await (await startImport())();
+    await (
+      await startImport()
+    )();
     select(BETA.id);
     sets = [ALPHA, BETA, ADDED];
     await data.refresh();
@@ -132,7 +136,9 @@ describe('the selection after an import', () => {
   });
 
   it('is not taken by a set that comes only after the first list since the import', async () => {
-    await (await startImport())();
+    await (
+      await startImport()
+    )();
     await data.refresh();
     sets = [ALPHA, BETA, ADDED];
     await data.refresh();
