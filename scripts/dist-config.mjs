@@ -3,9 +3,9 @@
 // that tests can check it without building anything.
 //
 // Targets: Windows x64 as a zip of the unpacked application (no installer: nothing is written
-// outside its folder), Linux x64 as a tar.gz. Both archives hold one top-level folder named like
-// the archive without its extension, so that extracting one never spreads files over the
-// folder it is extracted into. The application's own folders are
+// outside its folder), Linux x64 as a tar.gz. Both archives hold one top-level folder, so that
+// extracting one never spreads files over the folder it is extracted into; its name has the
+// version, the archive's has not. The application's own folders are
 // found by the packaged app in `resources/` (packages/desktop/src/app/app-paths.ts).
 import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';

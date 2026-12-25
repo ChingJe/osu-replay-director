@@ -35,12 +35,12 @@ jobs:
             os: windows-latest
             # One path per line: upload-artifact reads a space as part of the path.
             files: |
-              out/release/*-win-x64.zip
+              out/release/osu-replay-director-win-x64.zip
               out/release/SHA256SUMS-win.txt
           - name: linux
             os: ubuntu-latest
             files: |
-              out/release/*-linux-x64.tar.gz
+              out/release/osu-replay-director-linux-x64.tar.gz
               out/release/SHA256SUMS-linux.txt
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -80,7 +80,8 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           mkdir smoke
-          7z x -y out/release/*-win-x64.zip -osmoke > /dev/null
+          (cd out/release && sha256sum -c SHA256SUMS-win.txt)
+          7z x -y out/release/osu-replay-director-win-x64.zip -osmoke > /dev/null
           node scripts/smoke-package.mjs "smoke/osu-replay-director-$VERSION-win-x64" --version "$VERSION"
       - name: Start the Linux package once and check it
         if: matrix.name == 'linux'
@@ -91,7 +92,8 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           mkdir smoke
-          tar -xzf out/release/*-linux-x64.tar.gz -C smoke
+          (cd out/release && sha256sum -c SHA256SUMS-linux.txt)
+          tar -xzf out/release/osu-replay-director-linux-x64.tar.gz -C smoke
           node scripts/smoke-package.mjs "smoke/osu-replay-director-$VERSION-linux-x64" --version "$VERSION"
       - if: inputs.upload-artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
