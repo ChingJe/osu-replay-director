@@ -107,6 +107,7 @@ export class LibraryScreen {
       onImported: (results) => {
         for (const message of importSummary(results)) showToast(message.text, message.kind);
       },
+      choices: () => this.selection.choices,
       selectSet: (setId) => this.selection.selectSet(setId),
       reading: () => this.reading,
       chooseVideos: (tokens) => this.#chooseVideos(tokens),

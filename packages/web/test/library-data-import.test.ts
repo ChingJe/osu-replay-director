@@ -9,14 +9,14 @@ import type { ScreenState } from '../src/shell/screen/library-state.ts';
 import { beatmapSet, md5 } from './library-fixtures.ts';
 
 let sets: BeatmapSetInfo[];
-let answerImport: () => void;
+let answerImport: (setId: string) => void;
 
 vi.mock('../src/ipc.ts', () => ({
   call: vi.fn(async (channel: string) => {
     if (channel === 'library.listBeatmapSets') return sets;
     if (channel !== 'library.import') return [];
-    await new Promise<void>((resolve) => (answerImport = resolve));
-    return [{ ok: true, type: 'beatmapset', id: NEW_ID }];
+    const id = await new Promise<string>((resolve) => (answerImport = resolve));
+    return [{ ok: true, type: 'beatmapset', id }];
   }),
 }));
 
@@ -32,11 +32,16 @@ const ALPHA = set('stable:a', 'Alpha');
 const BETA = set('stable:b', 'Beta');
 const ADDED = set(NEW_ID, 'Delta');
 
+const OTHER = set('imported:other', 'Epsilon');
+
 let state: ScreenState;
 let selected: string[];
+let choices: number;
 let data: LibraryData;
 
+/** The user clicks a set. */
 const select = (setId: string): void => {
+  choices++;
   state = { ...state, selection: { setId, md5: md5(setId === ALPHA.id ? 'a' : 'b') } };
 };
 const search = (text: string): void => {
@@ -45,11 +50,12 @@ const search = (text: string): void => {
 };
 
 /** Starts an import; the returned function lets the main process answer it. */
-async function startImport(): Promise<() => Promise<void>> {
+async function startImport(setId = NEW_ID): Promise<() => Promise<void>> {
   const imported = data.importFiles(['token']);
   await new Promise((resolve) => setImmediate(resolve));
+  const answer = answerImport;
   return () => {
-    answerImport();
+    answer(setId);
     return imported;
   };
 }
@@ -58,6 +64,7 @@ beforeEach(async () => {
   sets = [ALPHA, BETA];
   state = initialState(DEFAULT_LIBRARY_PREFS);
   selected = [];
+  choices = 0;
   const host: LibraryDataHost = {
     state: () => state,
     setState: (next) => {
@@ -68,8 +75,10 @@ beforeEach(async () => {
     onListed: () => {},
     onImported: () => {},
     chooseVideos: async () => false,
+    choices: () => choices,
     selectSet: (setId) => {
       selected.push(setId);
+      state = { ...state, selection: { setId, md5: md5(setId === NEW_ID ? 'd' : 'e') } };
     },
     reading: () => false,
   };
@@ -133,6 +142,87 @@ describe('the selection after an import', () => {
     sets = [ALPHA, BETA, ADDED];
     await data.refresh();
     expect(selected).toEqual([]);
+  });
+
+  it('stays on a set the user selected when nothing was selected before', async () => {
+    search('nothing like this');
+    expect(state.selection).toBeNull();
+    const answer = await startImport();
+    search('');
+    select(BETA.id);
+    await answer();
+    sets = [ALPHA, BETA, ADDED];
+    await data.refresh();
+    expect(selected).toEqual([]);
+  });
+
+  it('stays when the user went to another set and back while the import ran', async () => {
+    select(ALPHA.id);
+    const answer = await startImport();
+    select(BETA.id);
+    select(ALPHA.id);
+    await answer();
+    sets = [ALPHA, BETA, ADDED];
+    await data.refresh();
+    expect(selected).toEqual([]);
+  });
+
+  it('goes to the new set when the list without the selected set moved the selection', async () => {
+    select(BETA.id);
+    const answer = await startImport();
+    sets = [ALPHA];
+    await data.refresh();
+    expect(state.selection?.setId).toBe(ALPHA.id);
+    await answer();
+    sets = [ALPHA, ADDED];
+    await data.refresh();
+    expect(selected).toEqual([NEW_ID]);
+  });
+
+  it('waits past a list asked for before the answer and shown after it', async () => {
+    const answer = await startImport();
+    const early = data.refresh();
+    await answer();
+    sets = [ALPHA, BETA, ADDED];
+    await early;
+    expect(selected).toEqual([]);
+    await data.refresh();
+    expect(selected).toEqual([NEW_ID]);
+  });
+
+  it('goes to the set of each of two imports as they end', async () => {
+    const answerFirst = await startImport(OTHER.id);
+    const answerSecond = await startImport();
+    await answerFirst();
+    sets = [ALPHA, BETA, OTHER];
+    await data.refresh();
+    await answerSecond();
+    sets = [ALPHA, BETA, OTHER, ADDED];
+    await data.refresh();
+    expect(selected).toEqual([OTHER.id, NEW_ID]);
+  });
+
+  it('goes to the set of the import that ends last, not of the one started last', async () => {
+    const answerFirst = await startImport(OTHER.id);
+    const answerSecond = await startImport();
+    await answerSecond();
+    await answerFirst();
+    sets = [ALPHA, BETA, OTHER, ADDED];
+    await data.refresh();
+    expect(selected).toEqual([OTHER.id]);
+  });
+
+  it('stays on a set the user selected between the ends of two imports', async () => {
+    const answerFirst = await startImport(OTHER.id);
+    const answerSecond = await startImport();
+    await answerFirst();
+    sets = [ALPHA, BETA, OTHER];
+    await data.refresh();
+    select(BETA.id);
+    await answerSecond();
+    sets = [ALPHA, BETA, OTHER, ADDED];
+    await data.refresh();
+    expect(selected).toEqual([OTHER.id]);
   });
 
   it('is not taken by a set that comes only after the first list since the import', async () => {

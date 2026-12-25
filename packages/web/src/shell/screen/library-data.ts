@@ -33,6 +33,8 @@ export interface LibraryDataHost {
    * null when the user cancels the import.
    */
   chooseVideos(tokens: readonly string[]): Promise<boolean | null>;
+  /** How many times the user selected a beatmap (see `LibrarySelection.choices`). */
+  choices(): number;
   /** Selects a beatmap set that the results list. */
   selectSet(setId: string): void;
   /**
@@ -71,8 +73,8 @@ export class LibraryData {
   /** The set an import brought that no shown list has had yet; null when there is none. */
   private imported: {
     readonly setId: string;
-    /** What was selected when the import was asked for. */
-    readonly selection: Selection | null;
+    /** The host's `choices` when the import was asked for. */
+    readonly choices: number;
     /** The number of the last refresh started before the import answered. */
     readonly refreshes: number;
   } | null = null;
@@ -106,7 +108,6 @@ export class LibraryData {
       const { selection, replayId } = this.host.state();
       this.remembered = { selection, replayId, chosen: null };
     }
-    const { selection: selectedBefore } = this.host.state();
     if (!reading && this.remembered !== null) this.restoreRemembered();
     const firstShow = !this.restored && !reading;
     if (firstShow) this.restored = true;
@@ -116,22 +117,22 @@ export class LibraryData {
       const { selection, replayId } = this.host.state();
       this.remembered.chosen = { selection, replayId };
     }
-    this.selectImported(selectedBefore);
+    this.selectImported();
     this.host.onListed(firstShow);
   }
 
   /**
-   * Selects the imported set once the shown list has it. A selection made since the import was
-   * asked for wins, and so does the first list asked for after it answered.
+   * Selects the imported set once the shown list has it, unless the user selected something since
+   * the import was asked for. The first list asked for after the answer ends the wait.
    */
-  private selectImported(selection: Selection | null): void {
+  private selectImported(): void {
     const { imported } = this;
     if (imported === null) return;
-    const moved = imported.selection !== null && !sameSelection(selection, imported.selection);
+    const chosen = this.host.choices() !== imported.choices;
     const known = this.index.sets.some((set) => set.id === imported.setId);
-    if (!moved && !known && this.refreshShown <= imported.refreshes) return;
+    if (!chosen && !known && this.refreshShown <= imported.refreshes) return;
     this.imported = null;
-    if (!moved && setIndexOf(this.beatmaps, imported.setId) >= 0) {
+    if (!chosen && setIndexOf(this.beatmaps, imported.setId) >= 0) {
       this.host.selectSet(imported.setId);
     }
   }
@@ -162,19 +163,19 @@ export class LibraryData {
       showToast(describeIpcError({ code: 'LIBRARY_MOVING', message: '' }), 'info');
       return;
     }
+    const choices = this.host.choices();
     const videos = await this.host.chooseVideos(tokens);
     if (videos === null || this.disposed) return;
     const refreshesBefore = this.refreshesStarted;
-    const { selection } = this.host.state();
     const results: ImportResult[] = await call('library.import', { tokens, videos });
     if (this.disposed) return;
     this.host.onImported(results);
     const firstSet = results.find((result) => result.ok && result.type === 'beatmapset');
     if (!firstSet?.ok) return;
-    this.imported = { setId: firstSet.id, selection, refreshes: this.refreshesStarted };
+    this.imported = { setId: firstSet.id, choices, refreshes: this.refreshesStarted };
     // The main process announces the change, and the refresh that follows selects the new
     // set. When that refresh has already been shown, select it now.
-    if (this.refreshShown > refreshesBefore) this.selectImported(this.host.state().selection);
+    if (this.refreshShown > refreshesBefore) this.selectImported();
   }
 
   /**
