@@ -1,5 +1,5 @@
 import { shapeOfLayoutPreset } from '@ord/core';
-import type { SkinInfo } from '@ord/core';
+import type { MadeChanges, SkinInfo } from '@ord/core';
 import {
   LayoutPresetApplyError,
   prefsFromParts,
@@ -7,6 +7,8 @@ import {
   skinFromParts,
   withSkinGiven,
 } from '../../layout-presets/layout-preset-look.ts';
+import { layoutPresetIdOf } from '../../layout-presets/layout-preset-library.ts';
+import { lookMadeChanges } from '../../layout-presets/look-changes.ts';
 import type { ToastKind } from '../../messages.ts';
 import { rememberAppliedLayoutPreset } from '../../prefs/prefs-store.ts';
 import type { Prefs } from '../../prefs/prefs.ts';
@@ -28,6 +30,15 @@ export interface Applied {
   /** What could not be done as the layout preset has it. */
   readonly notes: readonly string[];
   readonly said: readonly string[];
+}
+
+/** The entries of a record whose part `keep` keeps; null when none is left. */
+function entriesOf(
+  record: MadeChanges | null,
+  keep: (part: string) => boolean,
+): MadeChanges | null {
+  const kept = Object.entries(record ?? {}).filter(([key]) => keep(key.split(':')[0]!));
+  return kept.length === 0 ? null : Object.fromEntries(kept);
 }
 
 export class LayoutsApply {
@@ -72,23 +83,45 @@ export class LayoutsApply {
       toast(error.message, 'error');
       return null;
     }
-    const change: Partial<StudioProject> = { ...given, ...project };
-    const made = state.commit(
-      {
-        ...change,
-        ...(layoutPresetId === null ? {} : { layoutPresetId }),
-        // The look is the layout preset's now: what was there when the project was made is gone.
-        ...(state.project.madeChanges && { madeChanges: null }),
-      },
-      label,
-    );
+    const change: Partial<StudioProject> = {
+      ...given,
+      ...project,
+      ...(layoutPresetId === null ? {} : { layoutPresetId }),
+    };
+    const next = prefsFromParts(parts, prefs);
+    if (layoutPresetId !== null && state.project.timeline.shape === 'vertical') {
+      // Applying moves no clip: a later start stays. Anything else left different is still listed.
+      const left = this.leftDifferent(preset, { ...state.project, ...change }, next);
+      change.madeChanges = entriesOf(left, (part) => part === 'tracks');
+    } else if (state.project.madeChanges) {
+      // A whole layout preset gives every part; some parts leave the others as they were made.
+      const others = (part: string): boolean => !Object.hasOwn(preset.parts, part);
+      change.madeChanges =
+        layoutPresetId === null ? entriesOf(state.project.madeChanges, others) : null;
+    }
+    const made = state.commit(change, label);
     if (!made.ok) {
       toast(made.reason, 'error');
       return null;
     }
-    const next = prefsFromParts(parts, prefs);
     if (next !== prefs) this.source.applyPrefs(next);
     return { missingSkin: skin?.missingSkin ?? null, notes, said };
+  }
+
+  private leftDifferent(
+    preset: ShapedParts,
+    project: StudioProject,
+    prefs: Prefs,
+  ): MadeChanges | null {
+    return lookMadeChanges(preset.parts, {
+      project,
+      prefs,
+      skins: this.source.skins(),
+      context: this.source.state.editContext(),
+      layoutPresets: {
+        find: (id) => (layoutPresetIdOf(id) === null ? null : { layoutPreset: preset }),
+      },
+    });
   }
 
   tellWhole(name: string, applied: Applied, more = ''): void {
