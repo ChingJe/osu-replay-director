@@ -388,6 +388,20 @@ describe('the handlers of a whole look', () => {
     expect(await readdir(taken)).toEqual(['x']);
   });
 
+  it('answer cancelled for a style or a look folder made when the page left its project', async () => {
+    const { handlers, showSaveDialog, service } = setup();
+    service.open.mockResolvedValue({ status: 'cancelled' } as never);
+    showSaveDialog.mockResolvedValueOnce(path.join(root, 'my-combo'));
+    expect(await handlers['styleFolders.create']({ from: 'builtin:combo.arc' })).toEqual({
+      status: 'cancelled',
+    });
+    showSaveDialog.mockResolvedValueOnce(path.join(root, 'my-look'));
+    expect(
+      await handlers['styleFolders.createLook']({ from: { kind: 'builtin', id: 'arc' } }),
+    ).toEqual({ status: 'cancelled' });
+    expect(service.open).toHaveBeenCalledTimes(2);
+  });
+
   it('pass what the page applied, and what the studio changed, to the service', async () => {
     const { handlers, service } = setup();
     expect(
