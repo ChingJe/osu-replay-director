@@ -7,7 +7,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForInspector } from './inspector.ts';
 import { saveShot } from './shots.ts';
 import { clickClip, openAutoStudio } from './studio-elements.ts';
-import { INSPECTOR, undoNames } from './theme-section.ts';
+import { INSPECTOR, undo, undoNames } from './theme-section.ts';
 import { savedTimeline } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
@@ -83,6 +83,11 @@ describe('Gem facets of two pp counters', () => {
 
     expect(await monitorHash()).not.toBe(firstBefore);
     await saveShot(page, 'gem-facets-off');
+    await undo(page);
+    expect(await monitorHash()).toBe(firstBefore);
+    expect(await page.getAttribute(gem, 'aria-checked')).toBe('true');
+    await page.click(gem);
+    await undoNames(page, 'Option of pp');
     expect(await alone(second!.track)).toBe(secondBefore);
     const after = await ppClips();
     expect(after.find((clip) => clip.id === first!.id)!.options).toMatchObject({
