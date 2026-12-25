@@ -34,7 +34,7 @@ import { TEMPORARY_PREFIX } from '../assets/asset-files.ts';
 import { untilAborted } from '../assets/file-io.ts';
 import { isNetworkPath } from '../fs/local-path.ts';
 import { requireSpace } from './disk-space.ts';
-import { convertArguments, convertedKind, convertedSounds } from './convert-args.ts';
+import { convertArguments, convertedKind, convertedSounds, keepsClock } from './convert-args.ts';
 import type { ConversionEncoder } from './convert-args.ts';
 import { PROGRESS_INTERVAL_MS, runConversion } from './convert.ts';
 import { judgingFfmpeg } from './inspector.ts';
@@ -397,8 +397,10 @@ export class ImportJobs {
     const { signal } = job.controller;
     const { facts, info } = work;
     const { assets } = this.#options;
-    // The same file converted the same way before is kept: it is not converted again.
-    const options = `${request.quality}|${request.size}|${JSON.stringify(request.sounds)}`;
+    // The same file converted the same way before is kept: it is not converted again. A copy
+    // made before copies kept the original's times is not the same way.
+    const clock = keepsClock(facts) ? '|clock' : '';
+    const options = `${request.quality}|${request.size}|${JSON.stringify(request.sounds)}${clock}`;
     const print = await fingerprintOf(request.file);
     const source = { bytes: print.bytes, head: print.head, tail: print.tail, options };
     const before = await assets.links.convertedFrom(source);

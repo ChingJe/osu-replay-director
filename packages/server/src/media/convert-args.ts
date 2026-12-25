@@ -313,7 +313,7 @@ const OWN_CLOCK: ReadonlySet<string> = new Set([
  * Without `-copyts` ffmpeg moves the earliest time of the input to 0, which is often a codec's
  * delay before 0 (https://ffmpeg.org/ffmpeg.html#Advanced-options).
  */
-function keepsClock(facts: MediaFacts): boolean {
+export function keepsClock(facts: MediaFacts): boolean {
   return OWN_CLOCK.has(facts.container);
 }
 
