@@ -95,8 +95,8 @@ const NUMBERS: Readonly<Partial<Record<SceneField, (data: SceneData) => number |
   'online.totalPp': (d) => shownTopPlays(d).totalAfter,
 };
 
-const shownBeatmap = ({ beatmap }: SceneData): BeatmapValues =>
-  beatmapValues(beatmap.overrides, beatmap.online);
+const shownBeatmap = ({ beatmap, player }: SceneData): BeatmapValues =>
+  beatmapValues(beatmap.overrides, beatmap.online, player.utcOffset ?? null);
 
 /** The player as the card shows them: the data's values with the card's own on top. */
 function shownPlayer(data: SceneData): PlayerValues {

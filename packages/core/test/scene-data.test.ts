@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SCENE_FIELDS, sceneText } from '../src/index.ts';
 import type { SceneData, SceneField } from '../src/index.ts';
+import { sceneValues } from '../src/style-packs/run/scene-values.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 
 const ONLINE = sampleSceneData({ online: true, failed: false });
@@ -103,6 +104,23 @@ describe('sceneText', () => {
       if (online.includes(field)) expect([field, text]).toEqual([field, null]);
       else if (!field.startsWith('play.failed'))
         expect([field, text]).toEqual([field, EXPECTED[field]]);
+    }
+  });
+
+  it('writes the ranked date in the same zone as the date of the play', () => {
+    const at = Date.UTC(2024, 0, 15, 11);
+    for (const [utcOffset, date] of [
+      [14 * 60, '2024-01-16'],
+      [-12 * 60, '2024-01-14'],
+    ] as const) {
+      const data = edited(ONLINE, (copy) => {
+        copy.player.utcOffset = utcOffset;
+        copy.player.playedAt = at;
+        copy.beatmap.online!.rankedDate = at;
+      });
+      expect(sceneText(data, 'player.playedAt')).toBe(date);
+      expect(sceneText(data, 'beatmap.rankedDate')).toBe(date);
+      expect(sceneValues(data).get('beatmap.rankedDate')).toBe(date);
     }
   });
 
