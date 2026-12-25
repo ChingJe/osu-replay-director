@@ -145,6 +145,22 @@ export function polygonReads(exprs: {
   return known ? [...reads.values()] : null;
 }
 
+/** The calls of `expr` and its `+` (which joins texts): the parts whose work grows with a text or a list. */
+export function costlyParts(expr: Expr): number {
+  switch (expr.kind) {
+    case 'unary':
+      return costlyParts(expr.arg);
+    case 'binary':
+      return (expr.op === '+' ? 1 : 0) + costlyParts(expr.left) + costlyParts(expr.right);
+    case 'cond':
+      return costlyParts(expr.test) + costlyParts(expr.then) + costlyParts(expr.otherwise);
+    case 'call':
+      return expr.args.reduce((sum, arg) => sum + costlyParts(arg), 1);
+    default:
+      return 0;
+  }
+}
+
 /** Whether `expr` gives the same value in every frame. */
 function isStatic(expr: Expr): boolean {
   switch (expr.kind) {

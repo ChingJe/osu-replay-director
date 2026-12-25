@@ -1,11 +1,7 @@
 /**
- * The limits of a style pack: what an archive, its `style.json` and the picture a frame draws
- * may hold. A pack beyond a limit of its files is refused whole at install, never cut; a frame
- * beyond `frameNodes` or `framePoints` is not drawn, and only that element is left out.
- *
- * Names: a limit on how many there may be is the plural of what is counted (`images`,
- * `keyPresses`); a limit on a size is the thing and its unit (`imageBytes`, `nameChars`,
- * `boxWidth`) or, for a size in pixels, the thing alone (`shadowBlur`, `boxWidth`).
+ * The limits of a style pack. Beyond a limit of its files a pack is refused whole at install;
+ * beyond `frameNodes` or `framePoints` a frame leaves out the element, which is not drawn.
+ * Names: a count is the plural of what it counts; a size is the thing and its unit, or alone in px.
  */
 
 /** One limit: its value, the unit of a size (none for a count), and what it limits. */
@@ -55,7 +51,7 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   ),
   framePoints: count(
     200_000,
-    'The points of all the polygons one frame draws; an element that would draw more is not drawn.',
+    'The points of all the polygons one frame draws, each point of a list counting one more for each call and `+` of its `pointX` and `pointY`; an element that would draw more is not drawn.',
   ),
   params: count(32, 'Parameters of the pack.'),
   vars: count(64, 'Variables of the pack.'),

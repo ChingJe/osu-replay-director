@@ -581,7 +581,7 @@ class FrameBuilder {
     let ok = true;
     try {
       for (let at = 0; at < items.length && ok; at++) {
-        this.#countPoints(1);
+        this.#countPoints(points.pointCost);
         scope.item = items[at]!;
         scope.index = at;
         scope.count = items.length;

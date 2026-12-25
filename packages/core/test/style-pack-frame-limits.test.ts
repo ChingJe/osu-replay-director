@@ -122,10 +122,10 @@ describe('whether a frame of many polygons is drawn', () => {
     packWith(
       {
         formatVersion: 5,
-        root: Array.from({ length: polygons }, (_, k) => ({
+        root: Array.from({ length: polygons }, () => ({
           type: 'polygon',
           each: 'strains',
-          pointX: `item.x * box.width + ${k}`,
+          pointX: 'item.x * box.width',
           pointY: '50 - item.aim * 20',
           fill: '#ffffff',
           ...extra,
@@ -154,6 +154,14 @@ describe('whether a frame of many polygons is drawn', () => {
 
   it('does not depend on the frames drawn before it, for stepped lines of 120,000 items', () => {
     expect(threeFrames(graphs(30, { stepped: true }))).toEqual([true, true, true]);
+  });
+
+  it('counts a point once more for each call and join of its pointX and pointY', () => {
+    expect(threeFrames(graphs(20, {}))).toEqual([true, true, true]);
+    // 80,000 items, each costing 1 and 3 more for `max`, `min` and the `+`.
+    const costly = { pointY: 'max(0, 50 - item.aim * 20) + min(1, item.aim)' };
+    expect(threeFrames(graphs(20, costly))).toEqual([false, false, false]);
+    expect(threeFrames(graphs(12, costly))).toEqual([true, true, true]);
   });
 
   it('does not depend on the frames drawn before it, for 240,000 items cut in half', () => {
