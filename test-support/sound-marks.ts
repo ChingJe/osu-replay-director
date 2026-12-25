@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process';
 import { FFMPEG, FFPROBE } from './ffmpeg.ts';
 
-const MARK_RATE = 48_000;
+export const MARK_RATE = 48_000;
 /** Where the marks start on the sound's clock, seconds. */
 const MARK_TIMES = [1, 2.5] as const;
 const MARK_SECONDS = 0.03;
@@ -36,7 +36,7 @@ function mark(): Float32Array {
  * Where each mark is in `samples` (at {@link MARK_RATE}, sample 0 at `firstSeconds`), seconds,
  * each looked for within 0.2 s of where it was put plus `shift`.
  */
-function findMarks(samples: Float32Array, firstSeconds: number, shift = 0): number[] {
+export function findMarks(samples: Float32Array, firstSeconds: number, shift = 0): number[] {
   const wanted = mark();
   const score = (at: number): number => {
     let sum = 0;
