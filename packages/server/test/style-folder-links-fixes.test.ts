@@ -380,6 +380,22 @@ describe('links made and ended', () => {
     await reach(() => latest(outcome.state.link).versions.length === 2, 'the version');
   });
 
+  it.each([1, 2, 5])(
+    'makes one link of a folder opened again right after its project got its file (%i ms)',
+    async (ms) => {
+      await writeStyleFiles(folder(), comboManifest(1));
+      service.follow(null, false);
+      const first = service.open(folder(), 'combo');
+      await quietFor(ms);
+      service.follow('abcdef123456', true);
+      const second = service.open(folder(), 'combo');
+      const [a, b] = await Promise.all([first, second]);
+      if (a.status !== 'linked' || b.status !== 'linked') throw new Error('not linked');
+      expect(b.state.link).toBe(a.state.link);
+      expect(service.states().map((state) => state.link)).toEqual([a.state.link]);
+    },
+  );
+
   it('gives every link an id of its own that cannot be guessed from the others', async () => {
     const ids = new Set<string>();
     for (let n = 0; n < 12; n++) {

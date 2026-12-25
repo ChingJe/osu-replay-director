@@ -196,26 +196,10 @@ export class StyleLinkService {
     opening: { readonly project: string | null },
     type: StyledType | 'look' | null,
   ): Promise<LinkOutcome> {
-    const { project } = opening;
     const name = path.basename(root);
     const look = type === 'look';
-    const same = [...this.#links.values()].find(
-      (link) => link.root === root && link.project === project,
-    );
-    if (same !== undefined) {
-      if (same.runner.model.kind !== (look ? 'look' : 'style')) {
-        return {
-          status: 'refused',
-          name,
-          problems: [look ? ONE_STYLE_PROBLEM : WHOLE_LOOK_PROBLEM],
-          omitted: 0,
-        };
-      }
-      if (type !== null && !look && same.runner.model.type !== type) {
-        return { status: 'wrongType', name, type: same.runner.model.type as StyledType };
-      }
-      return { status: 'linked', state: this.#stateOf(same) };
-    }
+    const same = this.#sameLink(root, opening.project, type);
+    if (same !== null) return same;
     const read = look ? await readLook(root) : await readFolder(root);
     const { outcome } = read;
     if (outcome.kind === 'problems') {
@@ -246,12 +230,41 @@ export class StyleLinkService {
     );
     if (look && link.project !== null) await this.#restoreApplied(link);
     link.project = opening.project;
+    // Linked meanwhile by another asker, for the project this one's went on as.
+    const linked = this.#sameLink(root, link.project, type);
+    if (linked !== null) return linked;
     this.#links.set(link.id, link);
     // The project may have been left while the folder was read: the link waits for its project.
     if (link.project === this.#current) this.#active.add(link.id);
     else link.runner.pause();
     this.#begin(link);
     return { status: 'linked', state: this.#stateOf(link) };
+  }
+
+  /** What linking `root` comes to when the project has a link of it already; null when not. */
+  #sameLink(
+    root: string,
+    project: string | null,
+    type: StyledType | 'look' | null,
+  ): LinkOutcome | null {
+    const same = [...this.#links.values()].find(
+      (link) => link.root === root && link.project === project,
+    );
+    if (same === undefined) return null;
+    const name = path.basename(root);
+    const look = type === 'look';
+    if (same.runner.model.kind !== (look ? 'look' : 'style')) {
+      return {
+        status: 'refused',
+        name,
+        problems: [look ? ONE_STYLE_PROBLEM : WHOLE_LOOK_PROBLEM],
+        omitted: 0,
+      };
+    }
+    if (type !== null && !look && same.runner.model.type !== type) {
+      return { status: 'wrongType', name, type: same.runner.model.type as StyledType };
+    }
+    return { status: 'linked', state: this.#stateOf(same) };
   }
 
   /** Writes the record of what `link` applied last when it is not in its file yet and the library is not moving. */
