@@ -147,7 +147,6 @@ vi.mock('../src/studio/preview/card-looks.ts', () => ({
         },
       ]),
     ),
-  failLooks: () => [],
 }));
 vi.mock('@ord/core', async (original) => ({
   ...(await original<typeof import('@ord/core')>()),

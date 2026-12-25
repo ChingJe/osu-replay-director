@@ -90,7 +90,6 @@ vi.mock('../src/scenes/create-scene-view.ts', () => ({
 }));
 vi.mock('../src/studio/preview/card-looks.ts', () => ({
   cardLooks: () => fakes.looks,
-  failLooks: () => [],
 }));
 vi.mock('@ord/core', async (original) => ({
   ...(await original<typeof import('@ord/core')>()),

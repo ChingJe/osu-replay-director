@@ -1,5 +1,5 @@
 // Screenshots of the scenes (player card, beatmap card, results, failed and passed) and of
-// the failure effects, drawn with made-up data (`test-support/scene-data.ts`) on a page of their
+// the failure effect, drawn with made-up data (`test-support/scene-data.ts`) on a page of their
 // own (`packages/web/test/scene-harness/`), built with Vite and opened in Electron. A card of each
 // kind is drawn in one look, with and without the osu! API and for a passed and a failed play; the
 // pictures are kept in `test-results/e2e/scenes/` to be looked at. The checks here are what can be
@@ -179,19 +179,15 @@ describe('scenes', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  it('draws the failure effects over the gameplay', async () => {
-    for (const style of ['classic', 'freeze'] as const) {
-      const pictures: string[] = [];
-      for (const progress of [0, 0.15, 0.5, 1]) {
-        const picture = await failure({ style, progress, effectMs: 1500, ...FULL_HD });
-        await save(`effect-${style}-${Math.round(progress * 100)}`, picture);
-        pictures.push(picture);
-      }
-      // Each step changes the picture; the freeze effect is still once the stamp has landed.
-      const moving = style === 'freeze' ? pictures.slice(0, 3) : pictures;
-      expect(new Set(moving).size, style).toBe(moving.length);
-      if (style === 'freeze') expect(pictures[3]).toBe(pictures[2]);
+  it('draws the failure effect over the gameplay', async () => {
+    const pictures: string[] = [];
+    for (const progress of [0, 0.15, 0.5, 1]) {
+      const picture = await failure({ progress, ...FULL_HD });
+      await save(`effect-${Math.round(progress * 100)}`, picture);
+      pictures.push(picture);
     }
+    // Each step changes the picture.
+    expect(new Set(pictures).size).toBe(pictures.length);
     expect(pageErrors).toEqual([]);
   });
 });

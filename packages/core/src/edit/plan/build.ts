@@ -180,7 +180,6 @@ export function planOfSelection(
           kind: 'fail',
           clipId: clip.id,
           track: index,
-          style: clip.style,
           progress: fraction(time - clip.start, clip.duration),
           placement: place(clip),
         };

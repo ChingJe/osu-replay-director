@@ -9,13 +9,12 @@
  *   the clock passes its time, and not when it is over 100 ms late).
  * - **How fast**: at the play's rate, the pitch moving with it (osu!lazer's rate mods add the
  *   speed change to every storyboard sample's frequency, `ModRateAdjust.ApplyToSample`), also while
- *   a classic failure slows the clock down.
+ *   a failure effect slows the clock down.
  * - **How loud**: the sample's volume (0–100, linear, held within 0–1 as osu!framework's volume is)
  *   × the clip's level (track, gain, fades, volume line, master); no stems.
  * - **Where it stops**: a sample plays to its own end, but not past the end of the clip it belongs
- *   to, nor past where a freeze stops the clock: a 40 ms ramp brings it to silence there (the
- *   mixer ends a sound where its level reaches 0). None starts inside a freeze, also where a clip
- *   starts inside one. Clips of one track that touch and carry on one
+ *   to: a 40 ms ramp brings it to silence there (the mixer ends a sound where its level reaches
+ *   0). Clips of one track that touch and carry on one
  *   another's time (a split that changed nothing) are one stretch: only its end cuts a sample.
  */
 
@@ -30,7 +29,7 @@ import { rampDown } from './gain-curve.ts';
 import { partitionPoint } from '../math.ts';
 import { playedSamples } from '../storyboard/parts.ts';
 
-/** How long a sample that is cut (at the end of its clip, or by a freeze) takes to fall silent, ms. */
+/** How long a sample that is cut at the end of its clip takes to fall silent, ms. */
 const STORYBOARD_CUT_MS = 40;
 
 /** Where the sounds of a storyboard sound clip stop: its end, or that of the stretch it starts. */
@@ -107,18 +106,11 @@ export function addStoryboardSounds(
   const plain = clipLevel(ctx, track, clip, { start, end: stop, at: start, last: stop }, toVideo, [
     rampDown(stretch.end - STORYBOARD_CUT_MS, stretch.end),
   ]);
-  const freezes = spans.filter((span) => span.style === 'freeze');
   for (let index = first; index < samples.length; index++) {
     const sample = samples[index]!;
     if (!(sample.time < stretch.until)) break;
     const at = Math.min(stop, Math.max(start, toVideo(sample.time)));
     if (!(at < stop)) continue;
-    // A freeze stops what still sounds where it starts; nothing starts in it, as no time passes:
-    // not even the sample at the in-point of a clip that starts inside it.
-    if (freezes.some((span) => span.from < at && at < span.to)) continue;
-    const stops = freezes
-      .filter((span) => span.from >= at && span.from < stretch.end)
-      .map((span) => rampDown(span.from, span.from + STORYBOARD_CUT_MS));
     out.oneShots.push({
       track: track.id,
       at,
@@ -128,7 +120,7 @@ export function addStoryboardSounds(
       rate,
       level: {
         constant: plain.constant * (Math.min(100, Math.max(0, sample.volume)) / 100),
-        curves: [...plain.curves, ...stops],
+        curves: plain.curves,
       },
       ignoreBeatmapHitsounds: false,
       skinId: clip.skinId,

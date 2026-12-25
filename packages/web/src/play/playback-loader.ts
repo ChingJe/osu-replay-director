@@ -4,7 +4,7 @@
  * showing the playback once it is there.
  */
 
-import { classicThemeWithAccent, skipTargetTime } from '@ord/core';
+import { skipTargetTime } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
 import type { SkinEnvironment } from '@ord/core/edit';
 import { mediaLengths } from '../assets/asset-catalogue.ts';
@@ -437,12 +437,7 @@ function playerFailure(ctx: PlayContext, time: number, clockRate: number): Playe
     time,
     clockRate,
     timeline: () => ctx.project.state?.timeline ?? null,
-    withoutProject: () => {
-      const { timeline, accent } = loadPrefs().export;
-      const { style, effectMs } = timeline.failure;
-      return { style, duration: effectMs, theme: classicThemeWithAccent(accent) };
-    },
-    sources: () => ctx.controller.current?.session.widgetSources ?? null,
+    withoutProject: () => ({ duration: loadPrefs().export.timeline.failure.effectMs }),
     boxes: () => studioBoxes(ctx),
     failing: (moment) => ctx.timing.failing(moment),
   });

@@ -108,7 +108,7 @@ export async function expectThemes(page: Page, expected: ExpectedTheme): Promise
   const { video } = project.timeline as { video: { clips: { kind: string; theme?: unknown }[] }[] };
   for (const track of video) {
     for (const clip of track.clips) {
-      if (['element', 'scene', 'fail'].includes(clip.kind)) add(`${clip.kind} clips`, clip.theme);
+      if (['element', 'scene'].includes(clip.kind)) add(`${clip.kind} clips`, clip.theme);
     }
   }
   const { scenes, thumbnail } = project as unknown as {

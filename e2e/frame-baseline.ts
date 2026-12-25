@@ -99,8 +99,6 @@ export interface FrameCase {
   readonly introMusic?: 'preview';
   /** The accent colour of the export settings the app runs with, which the classic theme follows. */
   readonly exportAccent?: string;
-  /** The failure effect the time line has instead of the project's. */
-  readonly failureStyle?: 'classic' | 'freeze';
   /**
    * Video time cut out of the project in the studio before exporting, as the user would:
    * the razor at both ends and a delete of what lies between.

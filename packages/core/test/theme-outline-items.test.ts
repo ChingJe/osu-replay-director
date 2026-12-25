@@ -88,16 +88,13 @@ describe('the outline of a theme’s text', () => {
     }
   });
 
-  it('can be changed on a style of a pack and on Freeze, and on nothing else', () => {
+  it('can be changed on a style of a pack, and on nothing else', () => {
     const items = (clip: Parameters<typeof themeItemsUsedBy>[0]) =>
       [...themeItemsUsedBy(clip, BUILTIN_STYLES)].filter((id) => /^textOutline(Colour)?$/.test(id));
     const both = ['textOutline', 'textOutlineColour'];
     expect(items(element('a', 'combo', 0, 1000, { styleId: 'builtin:combo.arc' }))).toEqual(both);
     // The skip button of the skin is drawn by no style pack.
     expect(items(element('b', 'skip', 0, 1000))).toEqual([]);
-    const fail = { id: 'f', kind: 'fail', theme: ARC } as never;
-    expect(items({ ...(fail as object), style: 'freeze' } as never)).toEqual(both);
-    expect(items({ ...(fail as object), style: 'classic' } as never)).toEqual([]);
   });
 });
 

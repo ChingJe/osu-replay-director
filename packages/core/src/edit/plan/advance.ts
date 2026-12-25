@@ -6,7 +6,6 @@
  */
 
 import type { VideoClip } from '../edit-timeline.ts';
-import type { FailureStyle } from '../play-facts.ts';
 import type { LayoutRect } from '../../styles/reference-frame.ts';
 import {
   needsPlayback,
@@ -32,7 +31,6 @@ export interface PlayStage {
 export interface FailStage {
   kind: 'fail';
   clipId: string;
-  style: FailureStyle;
   progress: number;
   rect: LayoutRect | null;
 }
@@ -124,7 +122,6 @@ export function advanceTemplate(
         stages.push({
           kind: 'fail',
           clipId: clip.id,
-          style: clip.style,
           start: clip.start,
           duration: clip.duration,
           rect: clip.transform.rect,
@@ -149,7 +146,6 @@ export function advanceAt(template: AdvanceTemplate, time: number): FrameAdvance
         : {
             kind: 'fail',
             clipId: stage.clipId,
-            style: stage.style,
             progress: fraction(time - stage.start, stage.duration),
             rect: stage.rect,
           },

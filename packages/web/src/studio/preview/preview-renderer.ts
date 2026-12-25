@@ -43,7 +43,7 @@ import type { GameRenderer } from '../../render/renderer.ts';
 import type { HudState } from '../../render/types.ts';
 import { createSceneView, scenePackOf } from '../../scenes/create-scene-view.ts';
 import { withOwnCovers } from '../../scenes/own-covers.ts';
-import { cardLooks, failLooks } from './card-looks.ts';
+import { cardLooks } from './card-looks.ts';
 import type { Making } from './make-once.ts';
 import { windowAssetMedia } from '../../render/media/asset-media.ts';
 import { mediaMemory } from '../../render/media/media-memory.ts';
@@ -553,7 +553,7 @@ export class PreviewRenderer {
     // The scene data (the website's answers) is asked for when a frame first shows a scene; until it
     // and the views made from it are there, the frame shows a card as missing: it is not final.
     const shown = clipLayers(plan.planAt((index * 1000) / this.input.fps).layers);
-    const showsScene = shown.some((layer) => layer.kind === 'scene' || layer.kind === 'fail');
+    const showsScene = shown.some((layer) => layer.kind === 'scene');
     this.showsScene = showsScene;
     this.shownCards = shown.flatMap((layer) => (layer.kind === 'scene' ? [layer.look] : []));
     this.waitingForScenes = showsScene && (this.currentScenes === null || this.making.size > 0);
@@ -593,12 +593,11 @@ export class PreviewRenderer {
 
 /**
  * What the parts and the compositor of a project depend on besides its clips, as a string to
- * compare: the style and theme of each failure effect and the files (which a project made again
- * from the studio's state holds in new objects, so they are compared by what they say).
+ * compare: the files (which a project made again from the studio's state holds in new objects, so
+ * they are compared by what they say).
  */
 function planKey(project: PreviewProject): string {
   return JSON.stringify([
-    failLooks(project.timeline),
     project.assets.map((asset) => asset.sha256),
     [...project.absent],
     [...project.offline],

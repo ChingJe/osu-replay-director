@@ -126,7 +126,6 @@ export function legacyFramePlan(
           kind: 'fail',
           clipId: clip.id,
           track: index,
-          style: clip.style,
           progress: fraction(time - clip.start, clip.duration),
           placement: place(clip),
         };
@@ -261,8 +260,8 @@ export function legacyAdvance(plan: FramePlan): FrameAdvance {
         rect: layer.placement.rect,
       });
     } else if (layer.kind === 'fail') {
-      const { clipId, style, progress } = layer;
-      stages.push({ kind: 'fail', clipId, style, progress, rect: layer.placement.rect });
+      const { clipId, progress } = layer;
+      stages.push({ kind: 'fail', clipId, progress, rect: layer.placement.rect });
     }
   }
   return { reads, stages };

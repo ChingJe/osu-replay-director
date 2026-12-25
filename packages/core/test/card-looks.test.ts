@@ -432,7 +432,6 @@ describe('a new time line and cards put in later', () => {
         gameplayBackground: { dim: 0.5, blur: 0, colour: null },
       },
       200_000,
-      CLASSIC_THEME,
       DEFAULT_PLAYFIELD_SEED,
     );
     const clip = placed!.video[0] as SceneClip;

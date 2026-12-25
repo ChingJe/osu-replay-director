@@ -1,7 +1,7 @@
 /**
  * What upgrading a project that 0.2.x saved does to the component theme. Version 1 kept one theme
  * for the video (the project's `theme`, or none for the classic theme in the accent of the export
- * settings) and drew every element, card, failure effect and the thumbnail with it; version 2 keeps
+ * settings) and drew every element, card and the thumbnail with it; version 2 keeps
  * a theme on each of them. Every frame must be drawn as it was, so each takes the theme the video
  * had, and the project keeps none of its own. The samples are made from the project of
  * `fixtures/v0.2.2` (made-up data) with the theme set as 0.2.3 stored it.
@@ -40,9 +40,9 @@ const upgrade = (project: unknown, accent = CLASSIC_THEME.accent): Json =>
 const clipsOf = (project: Json): Json[] =>
   (project.timeline.video as Json[]).flatMap((track) => track.clips as Json[]);
 
-/** The clips that have a theme in a video: its elements, cards and failure effects. */
+/** The clips that have a theme in a video: its elements and cards. */
 const themedOf = (project: Json): Json[] =>
-  clipsOf(project).filter((c) => ['element', 'scene', 'fail'].includes(c.kind as string));
+  clipsOf(project).filter((c) => ['element', 'scene'].includes(c.kind as string));
 
 /** Every look of a new card, by kind. */
 const looksOf = (project: Json): Json[] => Object.values(project.scenes as Json).flat() as Json[];
@@ -85,14 +85,10 @@ describe('upgrading the theme of a project written by 0.2.x', () => {
           const before = stored(name, own);
           const after = upgrade(before, accent);
 
-          it('writes the theme the video drew with into every element, card, failure effect, look of new cards and the thumbnail', () => {
+          it('writes the theme the video drew with into every element, card, look of new cards and the thumbnail', () => {
             const themes = themesOf(after);
-            // Elements and cards at least, a failure effect, three kinds of card look, a thumbnail.
+            // Elements and cards at least, three kinds of card look, a thumbnail.
             expect(themedOf(after).length).toBeGreaterThan(10);
-            // The first sample has a failure effect, which is drawn in the theme too.
-            if (name === PROJECTS[0]) {
-              expect(themedOf(after).filter((clip) => clip.kind === 'fail')).toHaveLength(1);
-            }
             expect(looksOf(after)).toHaveLength(3);
             for (const theme of themes) expect(theme).toEqual(expected);
             // The thumbnail's is that, with what its style drew with written into it.
@@ -104,7 +100,7 @@ describe('upgrading the theme of a project written by 0.2.x', () => {
           it('leaves the project no theme of its own, and clips with no theme none', () => {
             expect(after).not.toHaveProperty('theme');
             for (const clip of clipsOf(after)) {
-              if (['element', 'scene', 'fail'].includes(clip.kind as string)) continue;
+              if (['element', 'scene'].includes(clip.kind as string)) continue;
               expect(clip, clip.id).not.toHaveProperty('theme');
             }
           });

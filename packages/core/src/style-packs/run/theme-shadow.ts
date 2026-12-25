@@ -4,19 +4,9 @@
  */
 
 import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
-import type { ComponentTheme } from '../../theme/theme.ts';
-import type { FrameShadow, Mutable, TextFrame } from './frame-types.ts';
-import { colourOfHex, isColour } from './values.ts';
+import type { Mutable, TextFrame } from './frame-types.ts';
+import { isColour } from './values.ts';
 import type { Value } from './values.ts';
-
-/**
- * The soft shadow the Freeze effect draws under the line below its stamp while the theme sets no
- * text shadow, in px of the stamp's 1920 × 1080 frame; null at a strength of 0.
- */
-export function freezeLineShadow(theme: Readonly<ComponentTheme>): FrameShadow | null {
-  const a = theme.text.shadow;
-  return a > 0 ? { x: 0, y: 2, blur: 8, colour: { ...colourOfHex('#000000')!, a } } : null;
-}
 
 /**
  * Gives `frame` the shadow of `theme`, if it sets one. Letters on something the style colours

@@ -1,18 +1,16 @@
 /**
- * The failure effect's clock, and the storyboard's time that follows it. In the classic effect
- * the play slows to a stop (its speed falls linearly from the play's rate to 0 over the effect);
- * in the freeze it stops at once. A storyboard runs on the same clock, as the game's storyboard
- * runs on the game's clock: through a failure effect drawn on the time line it slows (or stops)
- * with the play, and after the effect it goes on at the play's rate from where it stopped.
+ * The failure effect's clock, and the storyboard's time that follows it. In the effect the play
+ * slows to a stop (its speed falls linearly from the play's rate to 0). A storyboard runs on the
+ * same clock, as the game's storyboard runs on the game's clock: through a failure effect drawn on
+ * the time line it slows with the play, and after it goes on at the play's rate from there.
  */
 
 import { clampUnit } from '../math.ts';
 import { clipEnd } from './clips.ts';
 import type { EditTimeline, VideoClip } from './edit-timeline.ts';
-import type { FailureStyle } from './play-facts.ts';
 
 /**
- * The beatmap time of the classic effect at `progress` (0 to 1) into it, from `at`: the play's
+ * The beatmap time of the failure effect at `progress` (0 to 1) into it, from `at`: the play's
  * rate falling linearly to 0 over `effectMs` of video, so `at + effectMs × rate × (p − p² / 2)`.
  * The picture of the play and the storyboard both take their time from it.
  */
@@ -28,17 +26,11 @@ export function slowedTime(
 
 /**
  * How far (0 to 1) a failure effect is when `gone` beatmap ms of the song have played since the
- * fail: in the classic effect the song slows with the play (the inverse of `slowedTime`), in the
- * freeze it plays on at its own speed.
+ * fail: the song slows with the play (the inverse of `slowedTime`).
  */
-export function failureProgress(
-  style: FailureStyle,
-  gone: number,
-  effectMs: number,
-  clockRate: number,
-): number {
+export function failureProgress(gone: number, effectMs: number, clockRate: number): number {
   const share = clampUnit(gone / (effectMs * clockRate));
-  return style === 'classic' ? 1 - Math.sqrt(Math.max(0, 1 - 2 * share)) : share;
+  return 1 - Math.sqrt(Math.max(0, 1 - 2 * share));
 }
 
 /** A failure effect drawn on the time line, as the storyboard's clock sees it. */
@@ -49,7 +41,6 @@ export interface FailSpan {
   /** The clip's own start and length, video ms, which its progress is measured by. */
   readonly start: number;
   readonly duration: number;
-  readonly style: FailureStyle;
 }
 
 /**
@@ -71,7 +62,7 @@ export function failSpans(timeline: Readonly<Pick<EditTimeline, 'video'>>): Fail
     const end = clipEnd(clip, 1);
     const from = Math.max(clip.start, covered);
     if (end > from) {
-      spans.push({ from, to: end, start: clip.start, duration: clip.duration, style: clip.style });
+      spans.push({ from, to: end, start: clip.start, duration: clip.duration });
     }
     covered = Math.max(covered, end);
   }
@@ -80,7 +71,6 @@ export function failSpans(timeline: Readonly<Pick<EditTimeline, 'video'>>): Fail
 
 /** How far the clock moves through `span` from video time `a` to `b` (inside it, `a ≤ b`). */
 function throughEffect(span: FailSpan, a: number, b: number, rate: number): number {
-  if (span.style === 'freeze') return 0;
   const { start, duration } = span;
   return (
     slowedTime(0, (b - start) / duration, duration, rate) -
@@ -109,7 +99,7 @@ function advance(a: number, b: number, rate: number, spans: readonly FailSpan[])
 
 /**
  * The beatmap time a storyboard clip shows at video time `time`: its in-point at its start, then
- * the play's rate per video ms, slowed or stopped inside the failure effects of `spans`
+ * the play's rate per video ms, slowed inside the failure effects of `spans`
  * (`failSpans`). Before the clip's start (a trim that makes it start earlier) it runs backwards
  * the same way. With no effect in between it is `inPoint + (time − start) × rate`, exactly.
  */
@@ -127,9 +117,8 @@ export function storyboardTime(
 /**
  * The first video time at or after the clip's start at which the beatmap time a storyboard clip
  * shows (`storyboardTime`) reaches `time`: its start for a time at or before its in-point, and
- * after it the inverse of the clock, steady at `rate` and, inside a classic effect, solved on its
- * falling speed; a freeze moves no beatmap time, so a time beyond where it stopped is reached
- * after it. With no effect in between it is `start + (time − inPoint) / rate`, exactly.
+ * after it the inverse of the clock, steady at `rate` and, inside a failure effect, solved on its
+ * falling speed. With no effect in between it is `start + (time − inPoint) / rate`, exactly.
  */
 export function storyboardTimeReached(
   clip: Readonly<{ start: number; inPoint: number }>,
@@ -149,7 +138,7 @@ export function storyboardTimeReached(
       at = span.from;
     }
     const gained = throughEffect(span, at, span.to, rate);
-    if (span.style === 'classic' && time <= shown + gained) {
+    if (time <= shown + gained) {
       // `slowedTime` from the effect's start is `duration × rate × (p − p² / 2)`: solved for `p`.
       const { start, duration } = span;
       const from = clampUnit((at - start) / duration);

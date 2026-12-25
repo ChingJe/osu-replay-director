@@ -24,7 +24,7 @@ import {
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { defaultOptions } from '../src/styles/option-schema.ts';
 import { clipOf, CTX, ok } from './edit-ops-fixtures.ts';
-import { element, fail, scene, timeline, videoTrack } from './edit-fixtures.ts';
+import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
 
 /** A time line of results cards (the ids), each with the theme given. */
 function cards(
@@ -175,12 +175,6 @@ describe('a card changed to a style of a set', () => {
       const { timeline: next } = ok(base, switchTo(['res'], 'builtin:results.arc'));
       expect(themeOf(next, 'res')).toEqual(theme);
     }
-  });
-
-  it('keeps the theme of the failure effect when its style changes (it is no set)', () => {
-    const base = timeline({ video: [videoTrack('effects', [fail('fx', 0)])] });
-    const next = ok(base, { op: 'setClip', clip: 'fx', patch: { style: 'classic' }, alone: true });
-    expect((clipOf(next.timeline, 'fx') as { theme: ComponentTheme }).theme).toEqual(CLASSIC_THEME);
   });
 
   it('keeps the theme when the options are reset, edited or not', () => {

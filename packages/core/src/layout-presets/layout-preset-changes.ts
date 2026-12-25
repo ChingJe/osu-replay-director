@@ -278,13 +278,6 @@ function compare(
     );
     push('timeline', 'timeline:introMusic', 'Intro music', before.intro.music, after.intro.music);
     push('timeline', 'timeline:outroMusic', 'Outro music', before.outro.music, after.outro.music);
-    push(
-      'timeline',
-      'timeline:failureScreen',
-      'Failure screen',
-      before.failure.style,
-      after.failure.style,
-    );
     // The failure effect's length and the transition at its end are told together, and so are
     // the four transitions of the cards: each is a kind and a length, too much for a line each.
     if (

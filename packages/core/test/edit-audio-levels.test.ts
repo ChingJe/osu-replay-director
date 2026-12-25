@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { dbGain, volumeLineGain } from '../src/edit/audio-levels.ts';
 import type { SongClip } from '../src/edit/edit-timeline.ts';
 import { failAudio, levelAt, playTimeline, schedule } from './edit-audio-fixtures.ts';
@@ -136,8 +135,6 @@ describe('audioSchedule: volume line', () => {
       name: null,
       fadeInMs: 0,
       fadeOutMs: 0,
-      style: 'classic',
-      theme: CLASSIC_THEME,
       duration: 1500,
       transform: value.video[0]!.clips[0]!.transform,
     });
@@ -219,7 +216,7 @@ describe('audioSchedule: range', () => {
 
   it('keeps the failsound that starts in the range and the rest of one that started before it', () => {
     const value = playTimeline([[0, 5000]]);
-    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'classic' });
+    value.video[0]!.clips.push(fail('f', 5000));
     value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
     const at = schedule(value).oneShots[0]!.at;
     expect(at).toBe(5000);
@@ -276,24 +273,20 @@ describe('audioSchedule: details that numbers pin down', () => {
     expect(a!.at + a!.duration).toBe(2000);
   });
 
-  it('winds a classic failure in and out over 40 ms and takes its style from the picture at the same time without a link', () => {
+  it('winds a failure in and out over 40 ms and finds its effect at the same time without a link', () => {
     const value = playTimeline([[0, 5000]]);
-    value.video[0]!.clips.push({ ...fail('f', 5000), style: 'classic' });
+    value.video[0]!.clips.push(fail('f', 5000));
     value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
     const unlinked = schedule(value).gameplay.find((s) => s.kind === 'fail')!;
     near(levelAt(unlinked.level, 5020), 0.5);
     near(levelAt(unlinked.level, 6480), 0.5);
-    const freezing = playTimeline([[0, 5000]]);
-    freezing.video[0]!.clips.push({ ...fail('f', 5000), style: 'freeze' });
-    freezing.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
     // A failure effect of another time is not the one this sound goes with.
     const other = playTimeline([[0, 5000]]);
-    other.video[0]!.clips.push({ ...fail('g', 5000), style: 'classic' });
-    other.video.unshift(videoTrack('early', [{ ...fail('h', 100), style: 'freeze' }]));
+    other.video.unshift(videoTrack('early', [fail('h', 100)]));
     other.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
-    expect(levelAt(schedule(other).gameplay.find((s) => s.kind === 'fail')!.level, 5500)).toBe(1);
-    const frozen = schedule(freezing).gameplay.find((s) => s.kind === 'fail')!;
-    expect(levelAt(frozen.level, 5500)).toBe(0);
+    const apart = schedule(other).gameplay.find((s) => s.kind === 'fail')!;
+    near(levelAt(apart.level, 5010), 0.5);
+    expect(apart.windDown).toBeNull();
     // A failure sound with no failure effect at its start gets short fades only.
     const alone = playTimeline([[0, 5000]]);
     alone.audio[0]!.clips.push(failAudio('fs', 5000, 1500));

@@ -25,6 +25,7 @@ import { projectFromParts } from '../src/layout-presets/layout-preset-look.ts';
 import { startNewProject } from '../src/layout-presets/project-start.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
 import { PLAYER_DIM, loadProject, newState } from './project-fixtures.ts';
+import { withoutStoredFailStyle } from '../../../test-support/stored-failure.ts';
 import { SAMPLE_FACTS, SAMPLE_PROJECT_ID, SAMPLE_SKINS } from './format-sample.ts';
 import { expectOpensAsStored, sampleJson, sampleText } from './format-sample-read.ts';
 import type { Json } from './format-sample-read.ts';
@@ -120,8 +121,9 @@ describe('the format 2 sample layout preset', () => {
       expect(options).not.toHaveProperty('scoresFrom');
       Object.assign(options, { scoresFrom: 'website' });
     }
-    expect(read).toEqual(JSON.parse(layoutText));
-    expect(`${JSON.stringify(read, null, 2)}\n`).toBe(layoutText);
+    const kept = withoutStoredFailStyle(JSON.parse(layoutText) as unknown);
+    expect(read).toEqual(kept);
+    expect(`${JSON.stringify(read, null, 2)}\n`).toBe(`${JSON.stringify(kept, null, 2)}\n`);
   });
 
   it('starts a new project with no notice, the clips and cards with their skins', async () => {

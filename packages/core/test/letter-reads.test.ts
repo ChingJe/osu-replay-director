@@ -7,7 +7,7 @@ import { letterFactsOf } from '../src/style-packs/letter-reads.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { withThemeItem } from '../src/theme/theme-items.ts';
-import { element, fail } from './edit-fixtures.ts';
+import { element } from './edit-fixtures.ts';
 import { packWith } from './style-pack-run-fixtures.ts';
 
 const ARC = BUILTIN_THEMES.arc;
@@ -139,12 +139,9 @@ describe('the built-in styles', () => {
     expect(own('builtin:combo.visor')).toBe(0.04);
   });
 
-  it('give a results card all four groups, and the stamp of Freeze two', () => {
+  it('give a results card all four groups', () => {
     const card = letterFactsOf(BUILTIN_STYLES.get('builtin:results.arc')!, {}, ARC);
     expect([...card.groups].sort()).toEqual(['accent', 'muted', 'others', 'text']);
-    const freeze = fail('f', 0);
-    expect([...letterFactsOfClip(freeze, BUILTIN_STYLES).groups]).toEqual(['text', 'others']);
-    expect(letterFactsOfClip({ ...freeze, style: 'classic' }, BUILTIN_STYLES).groups.size).toBe(0);
     const skip = element('k', 'skip', 0, 1000);
     expect(letterFactsOfClip(skip, BUILTIN_STYLES).groups.size).toBe(0);
     const set = withThemeItem(ARC, 'textOutline.muted', 0.02);

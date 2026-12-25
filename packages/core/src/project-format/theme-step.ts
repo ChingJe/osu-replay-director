@@ -1,7 +1,7 @@
 /**
  * The upgrade step of the component theme. Version 1 kept one theme for the whole video (the
  * project's `theme`, or none for the classic theme in the accent of the export settings), drawn
- * into every element, card and failure effect and the thumbnail; version 2 keeps a theme on each
+ * into every element and card and the thumbnail; version 2 keeps a theme on each
  * of them, so every clip has its own. The clips take what the video had, so every frame is drawn
  * as it was, and the project keeps none of its own.
  */
@@ -56,7 +56,7 @@ function themedScenes(scenes: unknown, theme: unknown): unknown {
 }
 
 /** The kinds of clip a project's time line draws with a theme. */
-const PROJECT_THEMED_KINDS = ['element', 'scene', 'fail'];
+const PROJECT_THEMED_KINDS = ['element', 'scene'];
 
 /**
  * The project `stored` (version 1) with its theme written into each clip, the looks of new cards

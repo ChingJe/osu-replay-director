@@ -157,9 +157,7 @@ describe('the Inspector of a failure effect', () => {
         name: null,
         fadeInMs: 0,
         fadeOutMs: 0,
-        style: 'classic',
         duration: 1500,
-        theme: elementClipsOf(timeline)[0]!.theme,
         transform: {
           rect: null,
           position: { value: [0, 0], keys: [] },

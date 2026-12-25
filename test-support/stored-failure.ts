@@ -12,7 +12,7 @@ export function withStoredFailStyle<T>(value: T, style: string): T {
     if (clip.kind === 'fail') return { ...clip, style, theme: CLASSIC_THEME };
     const rules = clip.failure as Record<string, unknown> | null | undefined;
     return typeof rules === 'object' && rules !== null && 'effectMs' in rules
-      ? { ...clip, failure: { style, ...rules } }
+      ? { ...clip, failure: { ...rules, style } }
       : clip;
   }) as T;
 }

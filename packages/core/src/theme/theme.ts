@@ -128,7 +128,7 @@ export interface ComponentTheme {
     shadow: number;
   };
   text: {
-    /** Strength of the soft shadow of the Classic styles and the Freeze effect, 0–1. */
+    /** Strength of the soft shadow of the Classic styles, 0–1. */
     shadow: number;
     /** Extra space between letters of labels, in ems (-0.1–0.5). */
     letterSpacing: number;

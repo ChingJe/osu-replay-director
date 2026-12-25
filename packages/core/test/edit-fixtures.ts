@@ -123,8 +123,6 @@ export function fail(id: string, start: number, duration = 1500): FailClip {
     kind: 'fail',
     start,
     ...CLIP,
-    style: 'freeze',
-    theme: CLASSIC_THEME,
     duration,
     transform: transform(),
   };

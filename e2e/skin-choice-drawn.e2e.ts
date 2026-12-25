@@ -231,7 +231,7 @@ describe('the playback screen', () => {
 });
 
 describe('the look of a failure effect', () => {
-  it('draws the frozen play in the effect’s own look, not the gameplay clip’s', async () => {
+  it('draws the slowed play in the effect’s own look, not the gameplay clip’s', async () => {
     const timeline = await timelineNow();
     await edit({ op: 'addTrack', kind: 'video', index: timeline.video.length, group: null });
     const track = (await timelineNow()).video.at(-1)!;
@@ -245,9 +245,7 @@ describe('the look of a failure effect', () => {
         name: null,
         fadeInMs: 0,
         fadeOutMs: 0,
-        style: 'classic',
         duration: FAIL_MS,
-        theme: elementClipsOf(timeline)[0]!.theme,
         transform: {
           rect: null,
           position: { value: [0, 0], keys: [] },

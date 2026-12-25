@@ -29,10 +29,10 @@ export type PresetSceneLookOf = (clip: Readonly<VideoClip>) => VideoClip | null;
  * clip under each card (see `backgroundsOfCards`) takes the dimming, blur and colour `backgroundOf`
  * gives for the card's scene and new look. The dimming and blur the look itself says go to what
  * darkens the picture under the card (see `darkeningBackgrounds`): that clip, else the card, which
- * keeps its own when the look does not say. The failure effect takes the theme of the first look of the results card.
+ * keeps its own when the look does not say.
  *
- * Told one clip at a time (see `PresetSceneLookOf`): a card, the background clip under a card, or
- * the failure effect. `applyLayoutPresetScenes` puts these on the time line.
+ * Told one clip at a time (see `PresetSceneLookOf`): a card or the background clip under a card.
+ * `applyLayoutPresetScenes` puts these on the time line.
  */
 export function presetScenesLookOf(
   timeline: Readonly<EditTimeline>,
@@ -63,17 +63,6 @@ export function presetScenesLookOf(
       const under = { own: twin, darkens: darkening.has(card.id), shape: shapeOf(timeline) };
       layBehind(card, under, choice.behind, () => backgroundOf(kind, choice));
       if (twin !== undefined) changed.set(twin.id, twin);
-    }
-  }
-  // The failure effect is drawn with the theme of the results card, as a new time line has it.
-  const stamp = scenes.results[0]?.theme;
-  if (stamp !== undefined) {
-    for (const track of work.video) {
-      for (const clip of track.clips) {
-        if (clip.kind !== 'fail') continue;
-        clip.theme = copyData(stamp);
-        changed.set(clip.id, clip);
-      }
     }
   }
   return (clip) => {

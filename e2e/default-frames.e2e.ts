@@ -222,11 +222,6 @@ function caseJob(job: ExportJob, c: FrameCase): ExportJob {
       : { ...copy.video.motionBlur, enabled: false },
   };
   copy.output = { folder: videos, fileNameTemplate: c.id, range: null };
-  if (c.failureStyle) {
-    for (const track of copy.timeline.video) {
-      for (const clip of track.clips) if (clip.kind === 'fail') clip.style = c.failureStyle;
-    }
-  }
   return copy;
 }
 

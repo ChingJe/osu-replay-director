@@ -309,20 +309,6 @@ describe('a layout preset the user saved', () => {
     expect(timelineEnd(project.timeline)).toBeCloseTo(results!.start + 5000, 3);
   });
 
-  it('gives the failure effect the colours of its results, else those of the horizontal project', async () => {
-    const was = structuredClone(horizontal(FAILED));
-    for (const clip of clipsOf(was.timeline)) {
-      if ('theme' in clip) clip.theme = { ...clip.theme, accent: '#2468ac' } as never;
-    }
-    const { tracks, scenes } = await tallParts();
-    const failureOf = async (parts: LayoutPresetParts) => {
-      const { project } = await madeFrom(saved(parts), was, FAILED);
-      return clipsOf(project.timeline).find((clip) => clip.kind === 'fail')!;
-    };
-    expect(accentOf(await failureOf({ tracks: tracks!, scenes: scenes! }))).toBe(ACCENT);
-    expect(accentOf(await failureOf({ tracks: tracks! }))).toBe('#2468ac');
-  });
-
   it('opens on the play and ends with its results when a track of it is locked', async () => {
     const own = withText(
       () => 0,

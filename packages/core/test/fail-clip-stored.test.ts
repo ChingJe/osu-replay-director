@@ -66,8 +66,8 @@ describe('a layout preset with a failure effect style', () => {
       const found = read(withStoredFailStyle(preset, style));
       expect(found).toEqual(read(withoutStoredFailStyle(preset)));
       expect(found).not.toHaveProperty('error');
-      const { timeline } = (found as { layoutPreset: { parts: { timeline: object } } })
-        .layoutPreset.parts;
+      const { timeline } = (found as { layoutPreset: { parts: { timeline: object } } }).layoutPreset
+        .parts;
       expect(timeline).toMatchObject({ failure: { effectMs: 1500 } });
       expect(timeline).not.toHaveProperty('failure.style');
     });

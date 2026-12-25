@@ -129,9 +129,8 @@ function sequenceClips(
   at += (outPoint - inPoint) / rate;
   const failed = play.failTime !== null;
   if (failed) {
-    const { style, effectMs } = rules.failure;
-    // The stamp is drawn with the theme of the results card that follows it.
-    clips.push({ id: 'fail', ...failClip(at, style, effectMs, cards.results.theme, seed.look) });
+    const { effectMs } = rules.failure;
+    clips.push({ id: 'fail', ...failClip(at, effectMs, seed.look) });
     at += effectMs;
   }
   card('results', 'results', rules.outro.results);

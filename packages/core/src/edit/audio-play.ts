@@ -108,7 +108,7 @@ export function addPlay(
     ? tailEdge(soundEnd, soundEnd - clip.start, 'none', 0)
     : failing === undefined
       ? tailEdge(end, length, outOf, roomAfter)
-      : failTailEdge(end, failing.style, failing.edge);
+      : failTailEdge(end, failing.edge);
   if (!(tail.at - lead.at > TIME_EPSILON)) return;
   const span = { start: clip.start, end, at: lead.at, last: tail.at };
   const toVideo = (time: number): number => clip.start + (time - clip.inPoint) / rate;

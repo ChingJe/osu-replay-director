@@ -155,7 +155,6 @@ describeWithLocalData(
           rules.intro.playerCard = { enabled: false, duration: 7000 };
           // Unlike the default (continue): a play that failed has no such music to read it from.
           rules.outro.music = 'none';
-          rules.failure.style = 'freeze';
           rules.failure.effectMs = 2000;
         });
       }, 300_000);
@@ -183,10 +182,10 @@ describeWithLocalData(
         expect(await page.textContent('[data-studio="status"]')).toContain(NAME);
         expect(await markedModified()).toBe(false);
         expect(await page.locator(MODIFIED).count()).toBe(0);
-        // The failure effect is the layout preset's: frozen, for 2 s.
+        // The failure effect is the layout preset's: 2 s long.
         const { timeline } = (await savedProject(page)).project;
         const fail = timeline.video.flatMap((track) => track.clips).find((c) => c.kind === 'fail');
-        expect(fail).toMatchObject({ style: 'freeze', duration: 2000 });
+        expect(fail).toMatchObject({ duration: 2000 });
       });
 
       it('keeps every rule of the layout preset when only a HUD element moved and was saved back', async () => {

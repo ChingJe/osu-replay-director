@@ -40,15 +40,3 @@ export function cardLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): Map<
   }
   return looks;
 }
-
-/**
- * The style and theme of each failure effect of `timeline`, by clip: what the effects are made
- * from, which the preview makes again when it changes.
- */
-export function failLooks(timeline: Readonly<Pick<EditTimeline, 'video'>>): unknown[] {
-  return timeline.video.flatMap((track) =>
-    track.clips.flatMap((clip) =>
-      clip.kind === 'fail' ? [[clip.id, clip.style, clip.theme]] : [],
-    ),
-  );
-}

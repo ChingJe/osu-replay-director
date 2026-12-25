@@ -6,6 +6,7 @@
 
 import { withClipSkins } from '../edit/clip-skins.ts';
 import { jobTracksWithAddedOptions } from '../stored-looks/added-options.ts';
+import { withoutFailureStyle } from '../stored-looks/failure-style.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { jobStyles } from './job-packs.ts';
@@ -53,7 +54,7 @@ export function parseExportJob(value: unknown): { job: ExportJob } | { error: st
   }
   // A look that lacks an option its style gained since the job was made is drawn as it was then;
   // the check asks for every option, so the looks are completed first.
-  const complete = withAddedOptions(value);
+  const complete = withAddedOptions(withoutFailureStyle(value));
   const problem = checkExportJob(complete);
   if (problem !== null) return { error: problem };
   // Every list and text of a valid job is bounded, but their product is large: the whole is

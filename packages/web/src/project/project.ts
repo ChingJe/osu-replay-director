@@ -26,6 +26,7 @@ import {
   parseLibraryId,
   readExportLoudness,
   readMadeChanges,
+  withoutFailureStyle,
   readKeptWebsite,
   savedElementClips,
   checkStoredScenes,
@@ -283,7 +284,8 @@ function readWebsite(value: unknown): { website?: KeptWebsite; notice: string | 
  */
 function readKept(value: unknown): KeptProject | null {
   if (typeof value !== 'object' || value === null) return null;
-  const { timeline, inOut, loudness, media, madeChanges } = value as Record<string, unknown>;
+  const read = withoutFailureStyle(value) as Record<string, unknown>;
+  const { timeline, inOut, loudness, media, madeChanges } = read;
   const list = readMedia(media);
   if (list === null) return null;
   return {
