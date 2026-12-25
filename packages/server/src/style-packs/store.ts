@@ -17,6 +17,7 @@ import { formatStylePackError, validateStylePack } from '@ord/core';
 import type { InstalledStylePack } from '@ord/core';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
+import { packJsonValue } from './pack-files.ts';
 import { packFileNames } from './pack-walk.ts';
 
 /** What a pack's hash looks like: the name of its folder. */
@@ -69,7 +70,7 @@ export class PackStore {
     try {
       const directory = this.directory(sha256);
       names = await packFileNames(directory);
-      json = JSON.parse(await readFile(path.join(directory, 'style.json'), 'utf-8'));
+      json = packJsonValue(await readFile(path.join(directory, 'style.json')));
     } catch (error) {
       this.#options.warn(
         `The style pack ${sha256.slice(0, 12)} could not be read; it is not used.`,

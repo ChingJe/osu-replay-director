@@ -6,7 +6,7 @@ import { layoutPresetWithPack } from '../../../test-support/layout-presets.ts';
 import { DraftStore, LayoutPresetService, StylePackService } from '../src/index.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
 import type { OrdRoots } from '../src/ord-url.ts';
-import { draftContentHash } from '../src/style-packs/drafts.ts';
+import { draftContentHash, packIdIn } from '../src/style-packs/drafts.ts';
 import {
   comboManifest,
   readPack,
@@ -129,6 +129,18 @@ describe('keeping a version of a folder as a draft', () => {
     // The archive is kept beside, for the layout presets that carry it.
     expect(await exists(drafts.archiveFile(kept.sha256))).toBe(true);
     expect(draftHashOf(kept.id)).toBe(draftContentHash(folder, pack.files).slice(0, 16));
+  });
+
+  it('keeps and finds a folder whose style.json starts with a byte order mark', async () => {
+    const drafts = store();
+    const folder = path.join(root, 'mine');
+    await writeStyleFiles(folder, comboManifest());
+    const file = path.join(folder, 'style.json');
+    await writeFile(file, `\uFEFF${await readFile(file, 'utf-8')}`);
+    const pack = await readPack(folder);
+    const kept = await drafts.keep(pack, folder);
+    expect(await packIdIn(folder)).toBe(comboManifest().id);
+    expect((await drafts.find(kept.id))?.pack.manifest.id).toBe(kept.id);
   });
 
   it('keeps the same content once, whoever asks and however often', async () => {
