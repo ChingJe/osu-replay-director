@@ -110,6 +110,12 @@ function backgroundsOfFirstPlay(timeline: Readonly<EditTimeline>, held: Shift): 
   });
 }
 
+function playLayers(plan: FramePlan | null): LayerOf<'play' | 'fail'>[] {
+  return clipLayers(plan?.layers ?? []).filter(
+    (layer) => layer.kind === 'play' || layer.kind === 'fail',
+  );
+}
+
 /** What is around the play at a beatmap time that no clip of the video has. */
 function sceneCutAway(timeline: Readonly<EditTimeline>, held: Shift): SceneShown {
   return {
@@ -125,9 +131,7 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
   const playOf = (moment: Moment | null): LayerOf<'play' | 'fail'> | null => {
     if (moment === null || moment.clip === null) return null;
     const { id } = moment.clip;
-    const plays = clipLayers(plans.at(moment.at)?.layers ?? []).filter(
-      (layer) => layer.kind === 'play' || layer.kind === 'fail',
-    );
+    const plays = playLayers(plans.at(moment.at));
     const own = plays.find(({ clipId }) => clipId === id);
     if (own !== undefined) return own;
     const track = state.timeline.video.findIndex(({ clips }) =>
@@ -169,7 +173,8 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
       if (moment === null) return sceneCutAway(state.timeline, held());
       const plan = plans.at(moment.at);
       const layer = playOf(moment);
-      const kept = moment.clip === null ? held() : null;
+      const showsPlay = playLayers(plan).length > 0;
+      const kept = moment.clip === null && !showsPlay ? held() : null;
       if (kept === null) heldAt = moment.at;
       // The failure effect fades its play itself, from the fail on.
       const byEffect = layer?.kind === 'fail' && moment.clip?.kind === 'fail';

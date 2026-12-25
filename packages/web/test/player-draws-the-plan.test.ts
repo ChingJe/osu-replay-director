@@ -538,6 +538,10 @@ describe('a background that follows the cursor', () => {
       [gameplay('a', 500, 0, 1000), gameplay('b', 1500, 2000, FAIL_AT)],
     );
 
+  /** Where the picture is sampled, without the play drawn over it. */
+  const picture = (shown: Shown): string[] =>
+    shown.flatMap((pixel) => [...pixel.keys()].filter((part) => part.startsWith('picture')));
+
   it.each([
     { time: 500, when: 'over the play' },
     { time: 1500, when: 'at a time of the play that the video does not have' },
@@ -561,13 +565,27 @@ describe('a background that follows the cursor', () => {
           ],
         ),
       );
-      // Where the picture is sampled, without the play the player draws over a part it cuts out.
-      const picture = (shown: Shown): string[] =>
-        shown.flatMap((pixel) => [...pixel.keys()].filter((part) => part.startsWith('picture')));
+      const first = picture(draw(300));
       const last = picture(draw(999));
+      expect(last).not.toEqual(first);
       expect(picture(draw(1500))).toEqual(last);
     },
   );
+
+  it('is where the export has it while the clip played is disabled under another play', () => {
+    const unseen = transform();
+    unseen.opacity.value = 0;
+    const line = project(
+      [background('bg', 0, 5000, { follow: 0.1 })],
+      [gameplay('off', 500, 0, 1000, { disabled: true })],
+      [gameplay('on', 500, 1200, FAIL_AT, { transform: unseen })],
+    );
+    const { draw } = player(line);
+    const before = picture(draw(2800));
+    const shown = picture(draw(200));
+    expect(shown).toEqual(picture(exported(line, 700, 'on')));
+    expect(shown).not.toEqual(before);
+  });
 });
 
 describe('the player with the UI hidden', () => {

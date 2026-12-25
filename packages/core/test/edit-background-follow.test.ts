@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipProperties } from '../src/edit/clip-properties.ts';
 import { cursorAt, cursorPathOf } from '../src/edit/cursor-path.ts';
+import type { CursorPath } from '../src/edit/cursor-path.ts';
 import type { BackgroundClip, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
@@ -42,6 +43,19 @@ const playFacts = (cursor: PlayFacts['cursor'], failTime: number | null = null):
   factsOfOne(playWith(cursor, failTime));
 
 const FOLLOW = 0.05;
+
+/** The average of `path` around the video time `time`, summed up in small steps. */
+function summed(path: CursorPath, beatmapAt: (video: number) => number, time: number): number {
+  const step = 0.02;
+  let sum = 0;
+  let total = 0;
+  for (let s = -350 + step / 2; s < 350; s += step) {
+    const weight = 1 + Math.cos((Math.PI * s) / 350);
+    sum += weight * cursorAt(path, beatmapAt(time + s))!.x;
+    total += weight;
+  }
+  return (FOLLOW * sum) / total;
+}
 
 /** A background under one play, on screen from 2000 to 6000 ms of the video (beatmap 1000 on). */
 const onePlay = (follow: number | null = FOLLOW): EditTimeline =>
@@ -179,10 +193,11 @@ describe('framePlanAt: a background that follows the cursor', () => {
     expect(x).toBeCloseTo(FOLLOW * (0.5 + 1 / Math.PI), 9);
   });
 
+  const wave = cursorPathOf(
+    Array.from({ length: 2001 }, (_, i) => at(i * 37, 256 + 256 * Math.sin(i / 3))),
+  );
+
   it('is the integral of the window over the path, across a cut in the play and at any rate', () => {
-    const wave = cursorPathOf(
-      Array.from({ length: 2001 }, (_, i) => at(i * 37, 256 + 256 * Math.sin(i / 3))),
-    );
     const value = timeline({
       playExtent: { start: 0, end: 100_000 },
       video: [
@@ -191,22 +206,35 @@ describe('framePlanAt: a background that follows the cursor', () => {
       ],
     });
     value.clockRate = 1.5;
-    /** The average summed up in small steps. */
-    const summed = (time: number) => {
-      const step = 0.02;
-      let sum = 0;
-      let total = 0;
-      for (let s = -350 + step / 2; s < 350; s += step) {
-        const video = time + s;
-        const beatmap = video < 4000 ? 1000 + video * 1.5 : 40_000 + (video - 4000) * 1.5;
-        const weight = 1 + Math.cos((Math.PI * s) / 350);
-        sum += weight * cursorAt(wave, beatmap)!.x;
-        total += weight;
-      }
-      return (FOLLOW * sum) / total;
-    };
+    const beatmapAt = (video: number) =>
+      video < 4000 ? 1000 + video * 1.5 : 40_000 + (video - 4000) * 1.5;
     for (const t of [1234.5, 3800, 4000, 4321]) {
-      expect(followAt(value, playFacts(wave), t).x).toBeCloseTo(summed(t), 6);
+      expect(followAt(value, playFacts(wave), t).x).toBeCloseTo(summed(wave, beatmapAt, t), 6);
+    }
+  });
+
+  it.each([
+    { held: 'the end of the replay', end: 4000, failTime: null },
+    { held: 'the fail', end: 100_000, failTime: 4000 },
+  ])('holds the cursor at $held of the play the clip reads', ({ end, failTime }) => {
+    // Beatmap 4000 is at video 3000.
+    const clip = gameplay('g', 0, 1000, 10_000);
+    const line = (own: boolean): EditTimeline =>
+      timeline({
+        playExtent: { start: 0, end: own ? end : 100_000 },
+        ...(own ? {} : { others: second(0, end) }),
+        video: [
+          videoTrack('background', [background('b', 0, 9000, { follow: FOLLOW })]),
+          videoTrack('main', [own ? clip : ofSecond(clip)]),
+        ],
+      });
+    const beatmapAt = (video: number) => Math.min(1000 + video, 4000);
+    const whole = playWith(still(512));
+    for (const t of [2500, 2800, 3000, 3200, 5000]) {
+      const expected = summed(wave, beatmapAt, t);
+      const held = playWith(wave, failTime);
+      expect(followAt(line(true), factsOfOne(held), t).x).toBeCloseTo(expected, 6);
+      expect(followAt(line(false), twoPlays(whole, held), t).x).toBeCloseTo(expected, 6);
     }
   });
 
