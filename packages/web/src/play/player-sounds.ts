@@ -133,7 +133,7 @@ export class PlayerSounds {
         offline: NOTHING_OFFLINE,
         frameMs: this.input.frameMs(),
       });
-      this.heardOf = { timeline, index: gameSoundIndex(schedule, timeline) };
+      this.heardOf = { timeline, index: gameSoundIndex(schedule, timeline, 1) };
     }
     return this.heardOf.index;
   }
