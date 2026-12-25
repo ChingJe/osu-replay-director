@@ -7,8 +7,6 @@ import { boolean, number, object, oneOf } from '../field-checks.ts';
 import { checkMasterBus } from './check-edit-timeline.ts';
 import type { MasterBus, TransitionKind } from './edit-timeline.ts';
 import { CARD_RULE_LIMITS, FAIL_CLIP_LIMITS, TRANSITION_LIMITS, VOLUME_LIMITS } from './limits.ts';
-import { FAILURE_STYLES } from './play-facts.ts';
-import type { FailureStyle } from './play-facts.ts';
 
 /** A card: whether a new time line has it, and for how long (`CARD_RULE_LIMITS`). */
 export interface CardRule {
@@ -46,10 +44,10 @@ export interface TimelineRules {
    */
   outro: { results: CardRule; music: 'continue' | 'none' };
   /**
-   * A failed play: the failure effect (`style`, `effectMs` within `FAIL_CLIP_LIMITS`), then the
-   * results. `out`: the transition at the end of the effect (null: none).
+   * A failed play: the failure effect (`effectMs` within `FAIL_CLIP_LIMITS`), then the results.
+   * `out`: the transition at the end of the effect (null: none).
    */
-  failure: { style: FailureStyle; effectMs: number; out: TransitionSpec | null };
+  failure: { effectMs: number; out: TransitionSpec | null };
   /**
    * The transitions of the cards of a new time line (null: none). `intro.in` is on the start of
    * the first intro card and `intro.out` on the end of the last (the background changes with
@@ -93,7 +91,6 @@ export const DEFAULT_TIMELINE_RULES: Readonly<TimelineRules> = Object.freeze({
     music: 'continue',
   }),
   failure: Object.freeze({
-    style: 'classic',
     effectMs: 1500,
     out: Object.freeze({ kind: 'crossDissolve', durationMs: 500 }),
   }),
@@ -167,8 +164,7 @@ export function checkTimelineRules(value: unknown, path: string): void {
   const outro = object(fields.outro, `${path}.outro`, ['results', 'music']);
   checkCard(outro.results, `${path}.outro.results`);
   oneOf(outro.music, `${path}.outro.music`, ['continue', 'none']);
-  const failure = object(fields.failure, `${path}.failure`, ['style', 'effectMs', 'out']);
-  oneOf(failure.style, `${path}.failure.style`, FAILURE_STYLES);
+  const failure = object(fields.failure, `${path}.failure`, ['effectMs', 'out']);
   number(failure.effectMs, `${path}.failure.effectMs`, FAIL_CLIP_LIMITS.min, FAIL_CLIP_LIMITS.max);
   checkSpec(failure.out, `${path}.failure.out`);
   const transitions = object(fields.transitions, `${path}.transitions`, ['intro', 'results']);

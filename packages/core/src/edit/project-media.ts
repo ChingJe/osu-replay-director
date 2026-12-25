@@ -16,7 +16,6 @@ import type { SceneKind } from '../scene-kinds.ts';
 import { playedSamples } from '../storyboard/parts.ts';
 import type { StoryboardPart } from '../storyboard/parts.ts';
 import type { SceneChoice } from '../style-packs/scene-styles.ts';
-import type { ComponentTheme } from '../theme/theme.ts';
 import type { BackgroundLook } from './build-timeline.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type {
@@ -81,7 +80,7 @@ export const PROJECT_MEDIA_NAMES: Readonly<Record<ProjectMedia, string>> = Objec
 
 /** What a new clip of an item takes besides the play: the time line rules, and the gameplay's background. */
 export interface ProjectMediaParams {
-  /** The cards' lengths, the failure effect's style and length. */
+  /** The cards' lengths, the failure effect's length. */
   rules: Readonly<TimelineRules>;
   /** The look a new card of each kind takes (see `cardLooksOf`). */
   cards: Readonly<Record<SceneKind, Readonly<SceneChoice>>>;
@@ -303,8 +302,7 @@ function storyboardStart(
  * - a card as long as the rules say;
  * - the failure effect as long as the rules say, with its sound (which a link joins to it).
  *
- * A card takes its look from `params`; the failure effect is drawn with a copy of `theme`; the
- * playfield and the game sound take `seed`.
+ * A card takes its look from `params`; the playfield and the game sound take `seed`.
  *
  * `null` when the play has nothing for the item (no failure).
  */
@@ -314,7 +312,6 @@ export function projectMediaClips(
   facts: Readonly<PlayFacts>,
   params: Readonly<ProjectMediaParams>,
   at: number,
-  theme: Readonly<ComponentTheme>,
   seed: Readonly<PlayfieldSeed>,
 ): ProjectMediaClips | null {
   if (!projectMediaAvailable(item, facts)) return null;
@@ -407,11 +404,11 @@ export function projectMediaClips(
       return { video, audio };
     }
     default: {
-      const { style, effectMs } = rules.failure;
-      // The effect holds the play of the playfield clip it follows still, drawn as that clip is.
+      const { effectMs } = rules.failure;
+      // The effect draws its play as the playfield clip it follows does.
       const look = followedLook(timeline, at) ?? seed.look;
       return {
-        video: [failClip(at, style, effectMs, theme, look)],
+        video: [failClip(at, effectMs, look)],
         audio: [
           gameplayAudioClip(
             at,

@@ -73,7 +73,7 @@ function themesOf(timeline: EditTimeline): Record<string, ComponentTheme> {
   const themes: Record<string, ComponentTheme> = {};
   for (const track of timeline.video) {
     for (const clip of track.clips) {
-      if (clip.kind === 'element' || clip.kind === 'scene' || clip.kind === 'fail') {
+      if (clip.kind === 'element' || clip.kind === 'scene') {
         themes[clip.id] = clip.theme;
       }
     }

@@ -97,7 +97,7 @@ export function gameSoundIndex(
       musicStem: levelGainAt(item.stems.music, 0),
     });
   }
-  // The song after a failure: the failure items (the classic wind-down, the freeze's fade out).
+  // The song after a failure: the failure items.
   const ends: {
     readonly heard: Heard;
     readonly total: number;
@@ -134,11 +134,11 @@ export function gameSoundIndex(
   };
   /**
    * Video ms into a failure item at beatmap time `time`, or null once it is over: the wind-down's
-   * clock slows to a stop (`failureProgress`), the freeze's goes on at `rate`.
+   * clock slows to a stop (`failureProgress`); without one it goes on at `rate`.
    */
   const intoEnd = (each: (typeof ends)[number], time: number): number | null => {
     const { from, rate } = each.heard;
-    if (each.wind) return each.total * failureProgress('classic', time - from, each.total, rate);
+    if (each.wind) return each.total * failureProgress(time - from, each.total, rate);
     const gone = (time - from) / rate;
     return gone < each.total ? gone : null;
   };

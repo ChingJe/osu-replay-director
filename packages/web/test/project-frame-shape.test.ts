@@ -8,6 +8,7 @@ import { openProject, projectOf } from '../src/project/project.ts';
 import type { StudioProject } from '../src/project/project.ts';
 import { FACTS, PLAYER_DIM, loadProject } from './project-fixtures.ts';
 import { SAMPLE_FACTS } from './format-sample.ts';
+import { withoutStoredFailStyle } from '../../../test-support/stored-failure.ts';
 
 const read = (name: string) =>
   JSON.parse(
@@ -38,9 +39,10 @@ describe('a project stored before videos had a shape', () => {
     const { project, origin } = open(stored(), facts);
     expect(origin).toBe('kept');
     expect(project.timeline).not.toHaveProperty('shape');
-    // The skins a clip without one is given when it is read are the only thing added.
+    // The skins a clip without one is given when it is read are the only thing added, and the
+    // style and theme of a failure effect the only thing dropped.
     expect(JSON.stringify(project.timeline)).toBe(
-      JSON.stringify(withClipSkins(before, BUILTIN_STYLES)),
+      JSON.stringify(withClipSkins(withoutStoredFailStyle(before), BUILTIN_STYLES)),
     );
   });
 

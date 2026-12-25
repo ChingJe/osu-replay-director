@@ -168,7 +168,7 @@ function inLook(
   const warn = (note: string): void => void notes.push(note);
   const made = withPreset({ shape: 'vertical', parts }, project, { ...on, warn });
   const theme = newClipTheme(project.timeline, on.context.fallbackTheme);
-  const coloured = withClipTheme(made.timeline, theme, ['element', 'scene', 'fail']);
+  const coloured = withClipTheme(made.timeline, theme, ['element', 'scene']);
   const timeline = withOwnOf(horizontal, coloured);
   return {
     project: {

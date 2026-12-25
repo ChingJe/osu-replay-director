@@ -12,7 +12,7 @@
  * 3. the board each clip ranks the play among is written into it (`board-data-upgrade.ts`);
  * 4. the levels of the game sound that a sound track kept are written into its game sound clips
  *    (`sound-levels-step.ts`);
- * 5. the component theme of the video is written into every element, card and failure clip, the
+ * 5. the component theme of the video is written into every element and card clip, the
  *    looks of new cards and the thumbnail (`theme-step.ts`);
  * 6. the skin and the gameplay look of the video are written into every playfield clip, and the
  *    choice of the beatmap's hit sounds into every game sound clip (`skin-step.ts`); "Skip intro"
@@ -33,6 +33,7 @@ import type { AutoPlay } from '../auto/auto-play.ts';
 import { upgradedStoredYoutube } from './youtube-step.ts';
 import { projectWithAuto } from './auto-step.ts';
 import { addedOptionsStep } from '../stored-looks/added-options.ts';
+import { withoutFailureStyle } from '../stored-looks/failure-style.ts';
 import { boardDataStep, firstBoardQuery, onLeaderboardClips } from './board-data-upgrade.ts';
 import { upgradedSoundTracks } from './sound-levels-step.ts';
 import { stepScenes, stepThumbnail, stepTracks } from '../stored-looks/stored-owners.ts';
@@ -90,5 +91,5 @@ export function upgradeStoredProject(
     projectWithPlayfieldLooks(projectWithThemes(project, accent)),
     auto,
   );
-  return projectWithThumbnailValues(played);
+  return withoutFailureStyle(projectWithThumbnailValues(played));
 }

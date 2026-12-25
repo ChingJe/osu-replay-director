@@ -91,9 +91,7 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
   // The Theme section of the clips' own themes is written to each of them, whatever they are (a
   // style section has the section when the clips share one).
   const themed = found.flatMap((place) =>
-    place.clip.kind === 'element' || place.clip.kind === 'scene' || place.clip.kind === 'fail'
-      ? [place.clip]
-      : [],
+    place.clip.kind === 'element' || place.clip.kind === 'scene' ? [place.clip] : [],
   );
   if (!styled && themed.length > 0) rows.push(themeSectionOf(state, themed, ctx.styleFolds));
   // The skin of the mod icons: written to each selected clip that draws them, whatever they are

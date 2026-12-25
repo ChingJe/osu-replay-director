@@ -88,8 +88,6 @@ function withOwnerClip(
       name: null,
       fadeInMs: 0,
       fadeOutMs: 0,
-      style: 'classic',
-      theme: CLASSIC_THEME,
       duration: 1500,
       transform: {
         rect: null,

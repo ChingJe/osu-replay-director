@@ -354,15 +354,7 @@ function groupsOf(
   }
   if (item.kind !== 'project') return fileGroups([item], at, theme);
   const seed = newPlayfieldSeed(draft.tl, draft.ctx.fallbackSkin);
-  const made = projectMediaClips(
-    item.item,
-    draft.tl,
-    draft.ctx.facts,
-    edit.params,
-    at,
-    theme,
-    seed,
-  );
+  const made = projectMediaClips(item.item, draft.tl, draft.ctx.facts, edit.params, at, seed);
   if (made === null) return null;
   const groups: PlaceGroup[] = [];
   const group = (lane: 'video' | 'audio', clips: readonly NewClip[]): PlaceGroup => ({

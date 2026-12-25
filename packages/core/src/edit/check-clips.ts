@@ -49,7 +49,7 @@ import {
   TRANSFORM_LIMITS,
   VOLUME_LIMITS,
 } from './limits.ts';
-import { FAILURE_STYLES, MIN_SEGMENT_MS } from './play-facts.ts';
+import { MIN_SEGMENT_MS } from './play-facts.ts';
 
 /** What the checks of one time line count across its parts. */
 export interface CheckCounts {
@@ -168,7 +168,7 @@ const VIDEO_CLIP_KEYS = {
   storyboard: ['duration', 'inPoint', 'dim', 'frame', 'transform'],
   playfield: ['inPoint', 'outPoint', 'look', 'transform'],
   scene: ['scene', 'styleId', 'options', 'theme', 'duration', 'inPoint', 'transform'],
-  fail: ['style', 'theme', 'duration', 'transform'],
+  fail: ['duration', 'transform'],
   element: [
     'type',
     'styleId',
@@ -345,8 +345,6 @@ export function checkVideoClip(
       break;
     }
     case 'fail':
-      oneOf(fields.style, `${path}.style`, FAILURE_STYLES);
-      checkComponentTheme(fields.theme, `${path}.theme`);
       length = number(
         fields.duration,
         `${path}.duration`,

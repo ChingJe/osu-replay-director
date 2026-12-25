@@ -1,9 +1,8 @@
 /**
  * What the preview's frame renderer has to do when the project it was made for changes: nothing
- * (the same parts), take the new scene views and data in place (they only draw cards and the
- * failure effect, which the playbacks do not go on from, so a warm-up under way is not touched;
- * a failure effect made from other data is made again from the new data), or be made again (a
- * part changed: the layout, the theme, the files, the result).
+ * (the same parts), take the new scene views and data in place (they only draw cards, which the
+ * playbacks do not go on from, so a warm-up under way is not touched), or be made again (a part
+ * changed: the layout, the theme, the files, the result).
  */
 
 /** What a frame renderer was made from. */

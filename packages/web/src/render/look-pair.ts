@@ -1,19 +1,13 @@
-/**
- * Two renderers' picture as one {@link StageLook}. While the player shows a failure effect over a
- * play drawn by a renderer of another skin, the effect has to change both pictures alike: the
- * host's (the background, what is behind the playfield) and the other's (the play). It is given
- * this pair as the picture; whatever it sets goes to both, and what it reads is the host's.
- */
+// While a failure effect shows over a play that a renderer of another skin draws, the effect has to
+// change both plays alike: it writes to both and reads the host's.
 
-import type { Filter } from 'pixi.js';
-import type { LookTarget, StageLook } from './types.ts';
+import type { LookTarget } from './types.ts';
 
-/** `a` and `b` as one target: read from `a`, written to both (to `b` while it is not destroyed). */
-class Pair<T extends LookTarget> implements LookTarget {
-  protected readonly a: T;
-  protected readonly b: T;
+class Pair implements LookTarget {
+  private readonly a: LookTarget;
+  private readonly b: LookTarget;
 
-  constructor(a: T, b: T) {
+  constructor(a: LookTarget, b: LookTarget) {
     this.a = a;
     this.b = b;
   }
@@ -41,21 +35,7 @@ class Pair<T extends LookTarget> implements LookTarget {
   }
 }
 
-class StagePair extends Pair<StageLook['stage']> {
-  get filters(): readonly Filter[] {
-    return this.a.filters;
-  }
-
-  set filters(value: Filter[] | null) {
-    this.a.filters = value;
-    if (!this.b.destroyed) this.b.filters = value;
-  }
-}
-
-/** The picture of `host` and of `other` as one. */
-export function lookPair(host: StageLook, other: StageLook): StageLook {
-  return {
-    stage: new StagePair(host.stage, other.stage),
-    play: new Pair(host.play, other.play),
-  };
+/** The play of `host` and of `other` as one. */
+export function lookPair(host: LookTarget, other: LookTarget): LookTarget {
+  return new Pair(host, other);
 }

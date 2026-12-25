@@ -143,7 +143,7 @@ export * from './export/job.ts';
 export { readExportLoudness } from './export/loudness.ts';
 export type { ExportLoudness } from './export/loudness.ts';
 export { PLAY_TAIL_MS } from './edit/play-facts.ts';
-export type { FailureStyle, PlayExtent } from './edit/play-facts.ts';
+export type { PlayExtent } from './edit/play-facts.ts';
 export { fillLevel } from './edit/audio-levels.ts';
 export { fillGains, gainAt, minCurve, rampDown, rampUp } from './edit/gain-curve.ts';
 export type { GainCurve } from './edit/gain-curve.ts';
@@ -328,6 +328,7 @@ export { NO_CARD_PLACES } from './export/job-boards.ts';
 export type { CardPlaceJudge } from './export/job-boards.ts';
 export { upgradeStoredProject } from './project-format/upgrade.ts';
 export { projectWithAddedOptions } from './stored-looks/added-options.ts';
+export { withoutFailureStyle } from './stored-looks/failure-style.ts';
 export { DEFAULT_AUTO_PLAY } from './auto/auto-play.ts';
 export type { AutoPlay } from './auto/auto-play.ts';
 export {
@@ -452,8 +453,6 @@ export { radialLayout, stopPositions } from './style-packs/run/gradient-geometry
 export { sceneClock, sceneTimingOf } from './style-packs/scene-timing.ts';
 export type { ResolvedSceneTiming, SceneClock } from './style-packs/scene-timing.ts';
 export { paramValues } from './style-packs/run/param-values.ts';
-export { themeOutline } from './style-packs/run/theme-outline.ts';
-export { freezeLineShadow } from './style-packs/run/theme-shadow.ts';
 export { letterItemShown } from './style-packs/letter-defaults.ts';
 export { roleColour, themeValues } from './style-packs/run/theme-values.ts';
 export { colourNumber, colourOfHex } from './style-packs/run/values.ts';
@@ -510,9 +509,10 @@ export {
   OUTLINE_GROUP_NAMES,
   groupOutline,
   isBuiltinThemeId,
+  /** @internal Read by the tests of the stored samples. */
   themeShadow,
 } from './theme/theme.ts';
-export type { BuiltinThemeId, OutlineGroup, ThemeShadow } from './theme/theme.ts';
+export type { BuiltinThemeId, OutlineGroup } from './theme/theme.ts';
 export {
   themeAfterStyleChange,
   /** @internal Not used by another package yet. */

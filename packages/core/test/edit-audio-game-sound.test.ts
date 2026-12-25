@@ -6,7 +6,7 @@ import type { GameSoundIndex } from '../src/edit/audio-game-sound.ts';
 import type { AudioSchedule } from '../src/edit/audio-schedule.ts';
 import type { EditTimeline, GameplayAudioClip } from '../src/edit/edit-timeline.ts';
 import { failAudio, link, playTimeline, schedule } from './edit-audio-fixtures.ts';
-import { audioTrack, facts, fail, playAudio, timeline, videoTrack } from './edit-fixtures.ts';
+import { audioTrack, facts, fail, playAudio, timeline } from './edit-fixtures.ts';
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -275,27 +275,23 @@ describe('the song’s gain in the video’s mix', () => {
 });
 
 describe('the song after a failure', () => {
-  function failing(style: 'classic' | 'freeze') {
-    const value = playTimeline([[0, 5000]], 1, { video: [videoTrack('v', [fail('f', 5000)])] });
-    value.video[0]!.clips = [
-      ...playTimeline([[0, 5000]]).video[0]!.clips,
-      { ...fail('f', 5000), style },
-    ];
+  function failing(effect = true) {
+    const value = playTimeline([[0, 5000]]);
+    if (effect) value.video[0]!.clips.push(fail('f', 5000));
     value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
-    value.links.push(link('f', 'fs'));
+    if (effect) value.links.push(link('f', 'fs'));
     const plan = schedule(value, {}, facts({ start: 0, end: 100_000, failTime: 5000 }));
     return gameSoundIndex(plan, value);
   }
 
-  it('fades out over 500 ms from the failure in a freeze', () => {
-    const index = failing('freeze');
-    expect(index.musicAt(4900)).toBeCloseTo(1, 4);
-    expect(index.musicAt(5250)).toBeCloseTo(0.5, 2);
-    expect(index.musicAt(5600)).toBe(0);
+  it('goes on at the play’s rate to the end of its sound without a failure effect', () => {
+    const index = failing(false);
+    expect(index.musicAt(5750)).toBeCloseTo(1, 4);
+    expect(index.musicAt(6600)).toBe(0);
   });
 
-  it('is silent once a classic failure has slowed it to a stop, the gain following the video time', () => {
-    const index = failing('classic');
+  it('is silent once a failure effect has slowed it to a stop, the gain following the video time', () => {
+    const index = failing();
     // Half of the beatmap time the wind-down covers (1500 / 2) is the end.
     expect(index.musicAt(5750)).toBe(0);
     expect(index.musicAt(5200)).toBeGreaterThan(0.5);

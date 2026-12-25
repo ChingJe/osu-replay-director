@@ -420,7 +420,6 @@ describe('layoutPresetChanges', () => {
     now.scenes!.playerCard[0]!.theme.accent = '#00ff00';
     now.scenes!.results = [{ ...saved.scenes!.playerCard[0]!, styleId: 'builtin:results.block' }];
     now.timeline!.intro.beatmapCard = { enabled: true, duration: 6000 };
-    now.timeline!.failure.style = 'freeze';
     now.skin!.name = 'Another';
     now.skin!.gameplay.cursorSize = 1.5;
     now.skin!.gameplay.automaticCursorSize = !saved.skin!.gameplay.automaticCursorSize;
@@ -438,7 +437,6 @@ describe('layoutPresetChanges', () => {
       { part: 'scenes', label: 'Player card theme', from: '', to: 'changed' },
       { part: 'scenes', label: 'Results', from: 'Arc', to: 'Block' },
       { part: 'timeline', label: 'Beatmap card', from: 'off', to: '6 s' },
-      { part: 'timeline', label: 'Failure screen', from: 'classic', to: 'freeze' },
       { part: 'timeline', label: 'Hit sounds level', from: '0 dB', to: '-2 dB' },
       { part: 'timeline', label: 'Master volume', from: '0 dB', to: '-3 dB' },
       {

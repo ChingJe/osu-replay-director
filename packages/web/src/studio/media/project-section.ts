@@ -73,7 +73,7 @@ function detailOf(
     case 'storyboard':
       return formatLength(play);
     case 'failure':
-      return `${rules.failure.style} · ${formatLength(rules.failure.effectMs)}`;
+      return formatLength(rules.failure.effectMs);
     case 'playerCard':
       return formatLength(rules.intro.playerCard.duration);
     case 'beatmapCard':

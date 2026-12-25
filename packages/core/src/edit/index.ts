@@ -45,7 +45,7 @@ export {
 } from './clip-skins.ts';
 export type { SkinClip } from './clip-skins.ts';
 export { withSceneSkinIds, withSceneSkinNames } from './preset-scenes-skins.ts';
-export { timelineRulesOf, withCardsWithinRules, withFailureStyleAndMix } from './apply-rules.ts';
+export { timelineRulesOf, withCardsWithinRules, withRulesMix } from './apply-rules.ts';
 export { withPlaySideOnTracks } from './play-side.ts';
 export { applyLayoutPresetScenes } from './preset-scenes-apply.ts';
 export {

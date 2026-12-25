@@ -3,13 +3,15 @@
  * them: each store reads its sample as it is (a project of format 2 is not upgraded, a layout
  * preset is not rewritten in another format and keeps no backup), and saving what it read writes
  * the same bytes (a layout preset's beatmap card, which the sample stores without `Show mods`, is
- * written with it off, and its leaderboard without the source nobody chose). The samples are never
+ * written with it off, its leaderboard without the source nobody chose, and its failure effect
+ * without the style it no longer has). The samples are never
  * made again after the release that first writes format 2 (see the README next to them).
  */
 import { copyFile, mkdir, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { withoutStoredFailStyle } from '../../../test-support/stored-failure.ts';
 import { LayoutPresetStore } from '../src/layout-presets/store.ts';
 import { describeSampleProject, useTempStore } from './format-sample-stores.ts';
 
@@ -68,6 +70,7 @@ describe('the format 2 sample layout preset in the layout preset store', () => {
         options.scoresFrom = 'website';
       }
     }
-    expect(written).toEqual(JSON.parse(await readFile(fixture('layout-preset.json'), 'utf-8')));
+    const file = await readFile(fixture('layout-preset.json'), 'utf-8');
+    expect(written).toEqual(withoutStoredFailStyle(JSON.parse(file) as unknown));
   });
 });

@@ -17,7 +17,7 @@ import type {
   Vec2,
 } from './edit-timeline.ts';
 import type { StoryboardPart } from '../storyboard/parts.ts';
-import type { FailureStyle, PlayFacts } from './play-facts.ts';
+import type { PlayFacts } from './play-facts.ts';
 import { buildFramePlan } from './plan/build.ts';
 
 export interface PlanInput {
@@ -127,7 +127,6 @@ export type ClipLayer =
       kind: 'fail';
       clipId: string;
       track: number;
-      style: FailureStyle;
       progress: number;
       placement: Placement;
     }

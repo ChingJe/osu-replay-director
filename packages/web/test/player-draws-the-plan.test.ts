@@ -46,13 +46,6 @@ vi.mock('../src/export/play-games.ts', () => ({
     of = (look: { skinId: string }) => renderers.of(look.skinId);
   },
 }));
-// The letters of the stamp need a canvas that measures text.
-vi.mock('../src/scenes/failure-stamp.ts', () => ({
-  stampPalette: () => null,
-  stampNote: () => null,
-  drawStamp: () => new Container({ label: 'stamp' }),
-}));
-
 /** The skins the elements were told the play is drawn in, in the last frame. */
 const named = new Set<string | undefined>();
 beforeAll(() => {
@@ -115,8 +108,7 @@ function player(line: EditTimeline) {
     time: FAIL_AT,
     clockRate: 1,
     timeline: () => line,
-    withoutProject: () => ({ style: 'freeze', duration: 600, theme: {} as never }),
-    sources: () => null,
+    withoutProject: () => ({ duration: 600 }),
     boxes: () => new Map([['playfield', PLAYFIELD]]),
     failing: timing.failing,
   });
@@ -152,7 +144,7 @@ function player(line: EditTimeline) {
       renderer.setOverlay(run.display);
       for (const progress of steps) {
         const time = run.moveTo(progress);
-        run.draw(renderer.stageLook, renderer.frameSize);
+        run.draw(renderer.playPicture, renderer.frameSize);
         see(draw(time));
       }
       renderer.setOverlay(null);
@@ -228,7 +220,6 @@ function exported(line: EditTimeline, at: number, shown: string | undefined): Sh
       };
     },
     scenes: new Map(),
-    sceneData: {} as never,
     storyboard: null,
     elements: {
       has: () => true,
@@ -544,7 +535,7 @@ describe('the player with the UI hidden', () => {
   });
 });
 
-describe.each(['freeze', 'classic'] as const)('every moment of a %s failure effect', (style) => {
+describe('every moment of a failure effect', () => {
   const LENGTH = 1500;
   const failed = (look = skin('builtin:clean')): EditTimeline =>
     project(
@@ -552,7 +543,7 @@ describe.each(['freeze', 'classic'] as const)('every moment of a %s failure effe
       [mark('under', 500, 6000, false)],
       [
         gameplay('main', 500, 0, FAIL_AT, look),
-        { ...fail('fail', 500 + FAIL_AT, LENGTH), style, ...look },
+        { ...fail('fail', 500 + FAIL_AT, LENGTH), ...look },
       ],
       [mark('watermark', 0, 6000, false)],
     );
@@ -570,15 +561,6 @@ describe.each(['freeze', 'classic'] as const)('every moment of a %s failure effe
       });
     },
   );
-
-  it('changes the whole frame, with what a blurred background spreads past its bounds', () => {
-    const { renderer, failing } = player(failed());
-    failing([0.5], () => {
-      const { width, height } = REFERENCE_FRAMES.horizontal;
-      const stage = renderer.stageLook.stage as Container;
-      expect(stage.filterArea).toMatchObject({ x: 0, y: 0, width, height });
-    });
-  });
 
   const dippedIn = (align: Align): EditTimeline => {
     const line = failed();

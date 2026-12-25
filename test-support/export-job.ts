@@ -94,6 +94,24 @@ export function sampleExportJob(): ExportJob {
   });
 }
 
+/** {@link sampleExportJob} of a play that failed: it ends in the failure effect. */
+export function failedExportJob(): ExportJob {
+  const job = sampleExportJob();
+  job.timeline = copy(
+    withScoresFrom(
+      buildEditTimeline({
+        cards: builtinSceneChoices(),
+        rules: LONG_INTRO_RULES,
+        tracks: defaultPresetTracks(CLASSIC_THEME),
+        facts: { ...SAMPLE_FACTS, play: { ...SAMPLE_FACTS.play, failTime: 40_000 } },
+        seed: SAMPLE_SEED,
+      }),
+      WEBSITE_SCORES,
+    ),
+  );
+  return job;
+}
+
 /** A replay job, encoded with ffmpeg. */
 export function sampleReplayJob(): ExportJob {
   const job = sampleExportJob();

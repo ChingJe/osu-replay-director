@@ -22,10 +22,8 @@ export interface Context {
   places: ReturnType<typeof clipPlaces>;
   /** Whether the preview's solo is on (some soloed track exists). */
   soloOn: boolean;
-  /** The mixed failure sounds of a known style: where the gameplay sound that ends there joins them. */
+  /** The mixed failure sounds of an effect: where the gameplay sound that ends there joins them. */
   failJoins: FailJoin[];
-  /** Where the mixed gameplay sounds end (video ms): a failure sound that starts there follows one. */
-  playEnds: number[];
   /** The mixed songs that start with no fade in, to carry on a gameplay sound: where, and from where in the beatmap. */
   songStarts: { at: number; from: number }[];
 }
@@ -33,8 +31,7 @@ export interface Context {
 /** A failure sound that the gameplay sound before it flows into. */
 export interface FailJoin {
   start: number;
-  style: 'classic' | 'freeze';
-  /** The length of the classic effect's crossfade, ms (unused by a freeze). */
+  /** The length of the crossfade, ms. */
   edge: number;
 }
 

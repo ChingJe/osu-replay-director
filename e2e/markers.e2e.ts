@@ -216,7 +216,7 @@ describe('timeline markers', () => {
     await waitForPlayback(page, (now) => !now.playing);
   });
 
-  it('ends with the failure effect of the project: held at the fail in Freeze, none without a clip', async () => {
+  it('stops at the fail when the project has no failure effect clip', async () => {
     const edit = async (change: (clip: string) => TimelineEdit): Promise<void> => {
       const id = await page.evaluate(() => {
         const project = window.__ordTestProject!()!.project as { timeline: EditTimeline };
@@ -235,12 +235,6 @@ describe('timeline markers', () => {
       await waitForPlayback(page, (now) => now.playing);
       return waitForPlayback(page, (now) => !now.playing && now.time > failTime - 1);
     };
-    await edit((clip) => ({ op: 'setClip', clip, patch: { style: 'freeze' }, alone: false }));
-    const frozen = await playToEnd();
-    expect(frozen.hudTime).toBeCloseTo(failTime, 0);
-    expect(frozen.time).toBeGreaterThan(failTime + 1499);
-    await saveShot(page, 'player-fail-freeze', { stable: ['.playback-stage canvas'] });
-
     await edit((clip) => ({ op: 'delete', clips: [clip], alone: false }));
     const cut = await playToEnd();
     expect(cut.hudTime).toBeCloseTo(failTime, 0);

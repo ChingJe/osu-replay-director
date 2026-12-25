@@ -3,7 +3,7 @@
  * rules back against the layout preset it is made with (so a new project of a layout preset is
  * not modified, and saving back keeps what the project cannot say), the Modified box lists the
  * layout preset's value and the project's, and applying a layout preset to an open project gives
- * it the failure effect's style and the mix without moving a clip.
+ * it the mix without moving a clip.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks, checkLayoutPreset } from '@ord/core';
@@ -163,8 +163,8 @@ afterEach(() => {
 /** Rules that differ from the program's wherever a project of some play cannot say them. */
 const RULES: Readonly<Record<string, TimelineRules>> = {
   'the player card off': rules((r) => (r.intro.playerCard = { enabled: false, duration: 7000 })),
-  'a freeze failure of two seconds': rules((r) => {
-    r.failure = { style: 'freeze', effectMs: 2000, out: { kind: 'dipToBlack', durationMs: 800 } };
+  'a failure of two seconds that dips to black': rules((r) => {
+    r.failure = { effectMs: 2000, out: { kind: 'dipToBlack', durationMs: 800 } };
   }),
   'no music under the results': rules((r) => (r.outro.music = 'none')),
   'the song going on under the results': rules((r) => (r.outro.music = 'continue')),
@@ -202,7 +202,7 @@ describe('a new project of a layout preset', () => {
   it('saved back after an element was moved keeps the rules the layout preset had', async () => {
     const rule = rules((r) => {
       r.intro.playerCard = { enabled: false, duration: 7000 };
-      r.failure = { style: 'freeze', effectMs: 2000, out: null };
+      r.failure = { effectMs: 2000, out: null };
     });
     const mine = stored(rule);
     const { tab, saved, state } = setup(await startedFrom(mine, FACTS), [mine]);
@@ -359,7 +359,7 @@ describe('saving the look as a new layout preset', () => {
     r.intro.playerCard = { enabled: false, duration: 7000 };
     r.intro.beatmapCard = { enabled: false, duration: 4000 };
     r.intro.music = 'preview';
-    r.failure = { style: 'freeze', effectMs: 2000, out: null };
+    r.failure = { effectMs: 2000, out: null };
   });
   /** Settings whose two rows for new projects are not the program's. */
   const prefs: Prefs = {
@@ -525,7 +525,7 @@ describe('a layout preset with rules applied to an open project', () => {
     r.outro.results = { enabled: true, duration: 12_000 };
     r.intro.music = 'none';
     r.outro.music = 'none';
-    r.failure = { style: 'freeze', effectMs: 2500, out: null };
+    r.failure = { effectMs: 2500, out: null };
     r.transitions.intro = { in: null, out: { kind: 'dipToBlack', durationMs: 640 } };
     r.transitions.results = { in: null, out: { kind: 'crossDissolve', durationMs: 300 } };
     r.mix.gameplay = { volumeDb: -3, stems: { musicDb: -6, hitsoundsDb: -2, effectsDb: 1.5 } };
@@ -570,14 +570,14 @@ describe('a layout preset with rules applied to an open project', () => {
     }
   }
 
-  it('gives the failure effect the style, and the tracks, game sound clips and master the mix', async () => {
+  it('gives the tracks, game sound clips and master the mix, and leaves the failure effect', async () => {
     const mine = stored(own, '1', 'Own');
     const preset = stored(other, '2', 'Other');
     const { tab, state } = setup(await startedFrom(mine, FAILED), [mine, preset], FAILED);
     await tab.applyLayoutPreset(preset);
     const { timeline } = state.project;
     const fail = timeline.video.flatMap((track) => track.clips).filter((c) => c.kind === 'fail');
-    expect(fail.map((clip) => [clip.style, clip.duration])).toEqual([['freeze', 1500]]);
+    expect(fail.map((clip) => clip.duration)).toEqual([1500]);
     const fader = (id: string) => timeline.audio.find((track) => track.id === id)!.volumeDb;
     expect(fader('gameplay-audio')).toBe(-3);
     expect(fader('card-music')).toBe(-9);
@@ -598,7 +598,7 @@ describe('a layout preset with rules applied to an open project', () => {
     ]);
   });
 
-  it('gets the mix and the failure style back on Revert, and not the length of a card', async () => {
+  it('gets the mix back on Revert, and not the length of a card', async () => {
     const mine = stored(own);
     const { tab, state } = setup(await startedFrom(mine, FAILED), [mine], FAILED);
     const results = state.project.timeline.video
@@ -612,10 +612,8 @@ describe('a layout preset with rules applied to an open project', () => {
       alone: false,
     });
     state.edit({ op: 'setMaster', patch: { normalize: false } });
-    state.edit({ op: 'setClip', clip: 'fail', patch: { style: 'freeze' }, alone: false });
     expect(tab.applied()!.changes.map((change) => change.label)).toEqual([
       'Results',
-      'Failure screen',
       'Normalise loudness',
     ]);
     const before = places(state.project.timeline);

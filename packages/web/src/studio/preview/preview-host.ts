@@ -113,7 +113,7 @@ export class PreviewHost {
   private scenesArrived = false;
   /** Waits to ask for the scene data once the project is shown (see `prepareScenes`). */
   private preparing: ReturnType<typeof setTimeout> | null = null;
-  /** Whether the clips of the project last looked at have a card or a failure effect. */
+  /** Whether the clips of the project last looked at have a card. */
   private needsScenes = false;
   /** The installed packs the picture was last made for: a pack installed or removed makes it again. */
   private packs = installedPacks();
@@ -647,10 +647,10 @@ export class PreviewHost {
   }
 
   /**
-   * Asks for the scene data soon after the project is shown, when its clips have a card or a
-   * failure effect, so that the data and the views made from it are there before the playhead
-   * gets to one: making them while the video plays into a card would stop the picture for as
-   * long as it takes. (A frame that shows one before that still asks, see `SceneAsks.first`.)
+   * Asks for the scene data soon after the project is shown, when its clips have a card, so that
+   * the data and the views made from it are there before the playhead gets to one: making them
+   * while the video plays into a card would stop the picture for as long as it takes. (A frame
+   * that shows one before that still asks, see `SceneAsks.first`.)
    */
   private prepareScenes(timeline: EditTimeline): void {
     this.needsScenes = needsSceneData(timeline);
@@ -683,7 +683,7 @@ export class PreviewHost {
       avatarUrl: made.avatarUrl,
       covers: made.covers,
     };
-    // Not an edit of the project: only cards and the failure effect read it.
+    // Not an edit of the project: only cards read it.
     this.scenesArrived = true;
     if (!unchanged) this.config.sceneDataMade?.();
   }

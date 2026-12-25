@@ -9,7 +9,7 @@
 
 import type { GameFrame } from '@ord/core';
 import type { GameRenderer } from '../render/renderer.ts';
-import type { StageLook } from '../render/types.ts';
+import type { LookTarget } from '../render/types.ts';
 import type { FailureEffect } from '../scenes/failure-effect.ts';
 import type { AudioOutput } from '../audio/output.ts';
 import type { ToastKind } from '../messages.ts';
@@ -46,10 +46,10 @@ const STALL_WATCH_GAP_MS = 250;
 
 /**
  * What the controller uses of a renderer. A renderer that can show the failure effect also gives
- * its stage, its size and an overlay to put the effect on.
+ * its play, its size and an overlay to put the effect on.
  */
 export type ControlledRenderer = SessionRenderer & { setHudShown(shown: boolean): void } & Partial<
-    Pick<GameRenderer, 'stageLook' | 'frameSize' | 'setOverlay'>
+    Pick<GameRenderer, 'playPicture' | 'frameSize' | 'setOverlay'>
   >;
 
 /**
@@ -67,7 +67,7 @@ export interface FailingPlay {
   progressAt(time: number): number;
   /** Shows the moment `progress` into the effect; returns the beatmap time its play is drawn at. */
   moveTo(progress: number): number;
-  draw(picture: StageLook, frame: { width: number; height: number }): void;
+  draw(play: LookTarget, frame: { width: number; height: number }): void;
   end(): void;
 }
 
@@ -637,8 +637,8 @@ export class PlaybackController<
   private driveFail(playback: OwnedPlayback<S, R>): number {
     const { session, renderer, fail } = playback;
     if (fail === undefined) return Number.POSITIVE_INFINITY;
-    const { stageLook, frameSize, setOverlay } = renderer;
-    if (stageLook === undefined || frameSize === undefined || setOverlay === undefined) {
+    const { playPicture, frameSize, setOverlay } = renderer;
+    if (playPicture === undefined || frameSize === undefined || setOverlay === undefined) {
       return Number.POSITIVE_INFINITY;
     }
     if (this.failRun === null) {
@@ -657,7 +657,7 @@ export class PlaybackController<
     // The play stops, the fail sound plays to its own end: the user's pause or move stops it.
     if (session.playing && progress >= 1) session.pause({ keepSounds: true });
     const picture = run.moveTo(progress);
-    run.draw(renderer.stageLook!, renderer.frameSize!);
+    run.draw(renderer.playPicture!, renderer.frameSize!);
     return picture;
   }
 

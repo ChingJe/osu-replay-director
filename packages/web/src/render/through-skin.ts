@@ -11,7 +11,7 @@ import { DrawerSet } from './drawer-set.ts';
 import { lookPair } from './look-pair.ts';
 import type { PlayRoute } from './play-route.ts';
 import type { GameRenderer } from './renderer.ts';
-import type { Moment, RenderFrame, StageLook } from './types.ts';
+import type { LookTarget, Moment, RenderFrame } from './types.ts';
 
 /** What the host lends for drawing a frame through another renderer. */
 export interface ThroughHost {
@@ -34,8 +34,8 @@ export class ThroughSkins {
   private readonly host: ThroughHost;
   /** What a live frame is drawn with at each moment; null: the host's own skin and `setLook`. */
   private routing: ((moment: Moment | null) => PlayRoute | null) | null = null;
-  /** The picture of the host and the failure's, as the effect is given it. */
-  private pair: { readonly game: GameRenderer; readonly look: StageLook } | null = null;
+  /** The play of the host and the failure's, as the effect is given it. */
+  private pair: { readonly game: GameRenderer; readonly play: LookTarget } | null = null;
   /** Who drew the last frame, so that the cursor's trail starts over when another one does. */
   private lastDrawer: GameRenderer | null = null;
   /** The renderers that drew a frame for the host, for `reset`. */
@@ -75,16 +75,16 @@ export class ThroughSkins {
   }
 
   /**
-   * The gameplay picture at `moment` as an effect drawn over it may change it: the
-   * host's own `look`, or, where another renderer draws the play, the two as one.
+   * The play at `moment` as an effect drawn over it may change it: the host's own `play`, or,
+   * where another renderer draws it, the two as one.
    */
-  stageLook(look: StageLook, moment: Moment | null): StageLook {
+  playPicture(play: LookTarget, moment: Moment | null): LookTarget {
     const other = this.routeAt(moment)?.game ?? null;
-    if (other === null) return look;
+    if (other === null) return play;
     if (this.pair?.game !== other) {
-      this.pair = { game: other, look: lookPair(look, other.stageLook) };
+      this.pair = { game: other, play: lookPair(play, other.playPicture) };
     }
-    return this.pair.look;
+    return this.pair.play;
   }
 
   /**

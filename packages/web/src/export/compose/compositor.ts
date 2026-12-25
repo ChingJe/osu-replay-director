@@ -9,8 +9,7 @@
  *   with no transform is drawn straight onto what is there; any other (a picture in
  *   picture) is drawn into a transparent texture of its own and laid on the target after its map,
  *   crop and opacity.
- * - **Failure effects** are drawn like the play; the one that takes the colour out (freeze) takes
- *   it from everything drawn so far (`DrawKit.filterBelow`). **Cards** are transparent.
+ * - **Failure effects** are drawn like the play, slowing down. **Cards** are transparent.
  * - **A clip's own fade** is in its placement's opacity; a dip to black is a `cover` layer.
  * - **An element** is a part of the layout (`ElementLayers`) brought to the state of the play it
  *   reads or of the play's result, and drawn under its clip's transform. An element whose file is missing is
@@ -22,9 +21,9 @@
  *   starts in the middle of a video comes to draw the same frames.
  */
 
-import { passingAt, referenceFrameOf, referenceScale, sameData } from '@ord/core';
-import type { ComponentTheme, LayoutRect, SceneData } from '@ord/core';
-import { clipLayers, drawnPlayfieldLook, playEnd } from '@ord/core/edit';
+import { passingAt, referenceFrameOf, referenceScale } from '@ord/core';
+import type { LayoutRect } from '@ord/core';
+import { clipLayers, drawnPlayfieldLook, playEnd, slowedTime } from '@ord/core/edit';
 import { playIsDecided, primaryPlayfieldLook } from '@ord/core/edit';
 import type {
   ClipLayer,
@@ -83,8 +82,6 @@ export interface CompositorInput {
   /** The cards' views by look (`lookKey`; none without scene data). */
   readonly scenes: ReadonlyMap<string, SceneView>;
   readonly heldScenes?: HeldScenes | undefined;
-  /** What the failure effect reads; null without it (a failure shows the play only). */
-  readonly sceneData: SceneData | null;
   /** The beatmap's storyboard; null when it has none. */
   readonly storyboard: StoryboardSource | null;
   readonly elements: ElementLayers;
@@ -120,7 +117,7 @@ export class Compositor {
   /** The views of the beatmap's storyboard and when its triggers fire. */
   private readonly storyboard = new StoryboardViews();
   /** The failure effects, by the id of their clip. */
-  private readonly effects = new Map<string, { effect: FailureEffect; theme: ComponentTheme }>();
+  private readonly effects = new Map<string, FailureEffect>();
   private readonly failClips = new Map<string, FailClip>();
   /** The playbacks the plan being composed reads, by session. */
   private shotsOfSession = new Map<string, Shot>();
@@ -156,9 +153,9 @@ export class Compositor {
       for (const clip of track.clips) if (clip.kind === 'fail') this.failClips.set(clip.id, clip);
     }
     // The effect of a clip that is gone goes with it.
-    for (const [id, made] of this.effects) {
+    for (const [id, effect] of this.effects) {
       if (this.failClips.has(id)) continue;
-      made.effect.destroy();
+      effect.destroy();
       this.effects.delete(id);
     }
   }
@@ -170,21 +167,11 @@ export class Compositor {
   }
 
   /**
-   * The scenes' views and data changed (they were made after the compositor, or made again when a
-   * board answered): cards and the failure effect are drawn from them from now on. A failure
-   * effect made from other data is made again from the new data when next drawn. Nothing the
-   * playbacks go on from changes.
+   * The scenes' views changed (they were made after the compositor, or made again when a board
+   * answered): cards are drawn from them from now on. Nothing the playbacks go on from changes.
    */
-  setScenes(
-    scenes: ReadonlyMap<string, SceneView>,
-    sceneData: SceneData | null,
-    heldScenes?: HeldScenes,
-  ): void {
-    if (sceneData !== this.input.sceneData) {
-      for (const { effect } of this.effects.values()) effect.destroy();
-      this.effects.clear();
-    }
-    this.input = { ...this.input, scenes, heldScenes, sceneData };
+  setScenes(scenes: ReadonlyMap<string, SceneView>, heldScenes?: HeldScenes): void {
+    this.input = { ...this.input, scenes, heldScenes };
   }
 
   /** How many playbacks the compositor made so far (see `ShotPool.size`). */
@@ -234,11 +221,9 @@ export class Compositor {
     this.plan = plan;
     const { layers } = plan;
     const clips = clipLayers(layers);
-    // A filter on everything drawn so far (a freeze's grey, the blur under a card) needs a texture
-    // to read it from, which the canvas is not: the frame is composed in one and copied over.
-    const filtered =
-      clips.some((layer) => layer.kind === 'fail' && layer.style === 'freeze') ||
-      layers.some((layer) => layer.kind === 'behind' && layer.blur > 0);
+    // The blur under a card reads what is drawn so far from a texture, which the canvas is not:
+    // the frame is composed in one and copied over.
+    const filtered = layers.some((layer) => layer.kind === 'behind' && layer.blur > 0);
     const target = output === null && filtered ? this.kit.texture('canvas') : output;
     // Every session the plan reads goes to its time once, whether a playfield or only a HUD
     // reads it (the layers of one session show the same time).
@@ -342,10 +327,6 @@ export class Compositor {
   /**
    * A cross dissolve on a join: both clips are drawn on a transparent picture of their own, the
    * two mixed, and the result laid over what is under the track.
-   *
-   * Limit: a clip that reads what is below it (a freeze failure effect, which takes the colour out
-   * of the frame so far) sees only its own transparent picture here, so a dissolve between such a
-   * clip and another loses that effect on what lies under the track.
    */
   private drawDissolve(
     layer: Extract<Layer, { kind: 'dissolve' }>,
@@ -573,34 +554,21 @@ export class Compositor {
 
   // ---- the failure effect ------------------------------------------------------------------------
 
-  /** The failure effect of the clip of `layer`, made in the clip's own theme; null without scene data (or the clip). */
-  private effectFor(layer: Pick<FailLayer, 'style' | 'clipId'>): FailureEffect | null {
-    const { sceneData } = this.input;
-    const clip = this.failClips.get(layer.clipId);
-    if (sceneData === null || clip === undefined) return null;
-    const made = this.effects.get(clip.id);
-    // An effect is drawn in its clip's theme: a clip given another theme gets another effect.
-    if (made !== undefined && (made.theme === clip.theme || sameData(made.theme, clip.theme))) {
-      return made.effect;
+  private effectFor(clipId: string): FailureEffect {
+    let effect = this.effects.get(clipId);
+    if (effect === undefined) {
+      effect = createFailureEffect();
+      this.effects.set(clipId, effect);
     }
-    made?.effect.destroy();
-    const effect = createFailureEffect(layer.style, {
-      data: sceneData,
-      theme: clip.theme,
-      colour: 'below',
-    });
-    this.effects.set(clip.id, { effect, theme: clip.theme });
     return effect;
   }
 
   /** The beatmap time the playback of a failure effect's clip shows at the layer's progress. */
-  private failTimeOf(layer: Pick<FailLayer, 'style' | 'clipId' | 'progress'>): number {
+  private failTimeOf(layer: Pick<FailLayer, 'clipId' | 'progress'>): number {
     const { facts } = this.input;
-    const effect = this.effectFor(layer);
     const failAt = facts.play.failTime ?? playEnd(facts.play);
-    if (effect === null) return failAt;
     const effectMs = this.failClips.get(layer.clipId)?.duration ?? 1;
-    return effect.gameplayTime(failAt, layer.progress, effectMs, facts.play.clockRate);
+    return slowedTime(failAt, layer.progress, effectMs, facts.play.clockRate);
   }
 
   private drawFail(
@@ -615,32 +583,24 @@ export class Compositor {
     const failLook = this.failLookOf(layer.clipId);
     const game = games.of(failLook);
     const { placement } = layer;
-    const effect = this.effectFor(layer);
+    const effect = this.effectFor(layer.clipId);
     const shot = this.bring(this.pool.use(`fail:${layer.clipId}`), this.failTimeOf(layer));
     shot.session.update();
-    const look = game.stageLook;
-    const { stage, play } = look;
-    // The renderer gives no filters as null, though its type says a list.
-    const before = {
-      stage: { y: stage.y, alpha: stage.alpha, filters: [...(stage.filters ?? [])] },
-      play: { y: play.y, alpha: play.alpha },
-    };
-    // The effect changes the gameplay picture (the play sinks and fades, the colour goes).
-    effect?.update(look, layer.progress, size);
+    const play = game.playPicture;
+    const before = { y: play.y, alpha: play.alpha };
+    // The effect changes the gameplay picture: the play sinks and fades.
+    effect.update(play, layer.progress, size);
     try {
       this.ensureBase(target, canvas);
-      // The colour the effect takes away is that of everything drawn so far, the play included.
-      const below = effect?.filterBelow ?? null;
       if (placement.opacity === 1 && isRest(placement)) {
         this.drawStage(shot, failLook, placement.rect, time, target);
-        if (below !== null && target !== null) this.kit.filterBelow(target, below);
-        if (effect !== null) this.kit.draw(effect.display, target);
+        this.kit.draw(effect.display, target);
         return;
       }
       const picture = this.kit.texture(`play:${shot.index}`);
       this.kit.clearTransparent(picture);
       this.drawStage(shot, failLook, placement.rect, time, picture);
-      if (effect !== null && below === null) this.kit.draw(effect.display, picture);
+      this.kit.draw(effect.display, picture);
       const map = placementMap(
         placement,
         centreOf(this.boxOfPlay(placement.rect)),
@@ -649,19 +609,9 @@ export class Compositor {
       // The whole frame, as for a play (see `drawPlay`).
       const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
       this.kit.drawTexture(picture, map, placement.opacity, crop, target);
-      if (below !== null && target !== null) {
-        // The colour fades with the layer (the failure effect's end dissolve).
-        this.kit.filterBelow(target, below, placement.opacity);
-        if (effect !== null) {
-          this.kit.drawMapped([effect.display], map, placement.opacity, crop, target);
-        }
-      }
     } finally {
-      stage.y = before.stage.y;
-      stage.alpha = before.stage.alpha;
-      stage.filters = before.stage.filters.length === 0 ? null : before.stage.filters;
-      play.y = before.play.y;
-      play.alpha = before.play.alpha;
+      play.y = before.y;
+      play.alpha = before.alpha;
     }
   }
 
@@ -770,7 +720,7 @@ export class Compositor {
     if (this.disposed) return;
     this.disposed = true;
     for (const shot of this.pool.shots()) shot.session.stop();
-    for (const { effect } of this.effects.values()) effect.destroy();
+    for (const effect of this.effects.values()) effect.destroy();
     this.effects.clear();
     this.offline.destroy();
     this.black.destroy();

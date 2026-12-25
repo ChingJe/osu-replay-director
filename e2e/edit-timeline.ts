@@ -34,7 +34,6 @@ import type { PlayFacts } from '../packages/core/src/edit/play-facts.ts';
 import { DEFAULT_TIMELINE_RULES } from '../packages/core/src/edit/rules.ts';
 import { timelineOfPlan } from '../test-support/timeline-plan.ts';
 import type { TimelinePlan } from '../test-support/timeline-plan.ts';
-import type { FailureStyle } from '../packages/core/src/edit/play-facts.ts';
 import type { SceneKind } from '../packages/core/src/scene-kinds.ts';
 
 /**
@@ -115,7 +114,7 @@ export type ProgramClip =
       to: number;
       segment: number;
     }
-  | { kind: 'failEffect'; style: FailureStyle; start: number; duration: number; at: number };
+  | { kind: 'failEffect'; start: number; duration: number; at: number };
 
 /** The cards and the play (and its failure effect) of `timeline`, in the order of the video. */
 function structureClipsOf(timeline: Readonly<EditTimeline>): VideoClip[] {
@@ -155,7 +154,6 @@ export function programClipsOf(timeline: Readonly<EditTimeline>): ProgramClip[] 
       case 'fail':
         clips.push({
           kind: 'failEffect',
-          style: clip.style,
           start: clip.start,
           duration: clip.duration,
           at:

@@ -1,6 +1,6 @@
 /**
  * What the elements the renderer draws itself, outside the skin's looks and the style packs
- * (the user's picture, the skin key overlay's labels and the failure stamp), share: their look
+ * (the user's picture and the skin key overlay's labels), share: their look
  * (white text with a soft shadow, the theme's accent and judgement colours, Inter) and how
  * they are drawn.
  *
@@ -31,7 +31,7 @@ export interface WidgetColours {
 }
 
 /** `#rrggbb` as a Pixi colour number. */
-export function pixiColourOf(hex: string): number {
+function pixiColourOf(hex: string): number {
   return Number.parseInt(hex.slice(1), 16);
 }
 

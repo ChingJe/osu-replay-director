@@ -24,7 +24,6 @@ import type { BoardRows } from '../widgets/board-rows.ts';
 import type { CardBehind } from '../scenes/card-behind.ts';
 import type { TopPlays } from '../scenes/top-plays.ts';
 import type { StoryboardPart } from '../storyboard/parts.ts';
-import type { FailureStyle } from './play-facts.ts';
 
 /**
  * The form of every id of a time line: groups, tracks, clips, links, keyframes and volume points.
@@ -393,17 +392,14 @@ export interface SceneClip extends ClipBase {
 }
 
 /**
- * The failure effect: the replay stops (or winds down) at the fail, the picture sinks or freezes
- * (`style`). Without a fail in the play facts it stops at the end of the replay. It draws the
- * whole replay's state at the fail, whatever clip is left of it.
+ * The failure effect: the replay winds down at the fail, the play sinks and fades. Without a fail
+ * in the play facts it stops at the end of the replay. It draws the whole replay's state at the
+ * fail, whatever clip is left of it.
  */
 export interface FailClip extends ClipBase {
   kind: 'fail';
-  style: FailureStyle;
-  /** The component theme the stamp and its line are drawn with (the clip's own). */
-  theme: ComponentTheme;
   /**
-   * How the play it holds still is drawn: the clip's own skin and gameplay look (it starts as a
+   * How its play is drawn: the clip's own skin and gameplay look (it starts as a
    * copy of the look of the playfield clip it follows), as a playfield clip has. Absent in a
    * project or layout preset an earlier version stored: it is then read as the look of the
    * playfield clip that starts first (`withClipSkins`), which is how it was drawn.
@@ -607,7 +603,7 @@ export type GameplayAudioClip = AudioClipBase & {
         outPoint: number;
       }
     | {
-        /** The failure effect's sound: the classic wind-down or the freeze's fade, and the skin's failsound. */
+        /** The failure effect's sound: the wind-down, and the skin's failsound. */
         part: 'fail';
         /** As the failure effect's: 500–3,000 ms. */
         duration: number;
