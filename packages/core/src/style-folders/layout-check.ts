@@ -5,6 +5,7 @@
  * (or at the folder) that is wrong.
  */
 
+import { STRUCTURE_IDS } from '../edit/structure-tracks.ts';
 import { Invalid } from '../field-checks.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../layout-presets/builtin-layout-presets.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
@@ -19,6 +20,9 @@ import { trackIdOf } from './layout-convert.ts';
 import { allRoles, roleFolder, roleType } from './names.ts';
 import type { FolderRole } from './names.ts';
 import { mergeTheme } from './theme-merge.ts';
+
+/** The ids of the tracks every time line starts with, which an element's track cannot take. */
+const APP_TRACKS: ReadonlySet<string> = new Set(Object.values(STRUCTURE_IDS));
 
 /** The place in `layout.json` of the entry of `role`. */
 function entryPath(role: FolderRole): string {
@@ -58,7 +62,12 @@ export function checkFolderLayout(
   for (const [type, element] of Object.entries(layout.elements)) {
     const id = element.track ?? trackIdOf(type);
     const other = tracks.get(id);
-    if (other === undefined) tracks.set(id, type);
+    if (APP_TRACKS.has(id)) {
+      problems.push({
+        path: `elements.${type}.track`,
+        message: `is the id of a track the application makes itself ("${id}"); give the element another track`,
+      });
+    } else if (other === undefined) tracks.set(id, type);
     else {
       problems.push({
         path: `elements.${type}.track`,

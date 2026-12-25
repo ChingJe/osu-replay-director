@@ -9,6 +9,8 @@ import { readLayoutFile } from '../src/style-folders/layout-file.ts';
 import { unheldSentence } from '../src/style-folders/unheld-names.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { sceneStyleTiming } from '../src/style-packs/scene-style-timing.ts';
+import { STRUCTURE_IDS } from '../src/edit/structure-tracks.ts';
+import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
 import { checkFolderLayout } from '../src/style-folders/layout-check.ts';
 
 const MADE = { appVersion: 'test', createdAt: '2026-01-01T00:00:00.000Z' };
@@ -158,5 +160,31 @@ describe('a layout preset as a look folder and back', () => {
     expect(presetToLookFolder(other).unheld).toEqual([
       expect.stringMatching(/^a style that is not built in \(/),
     ]);
+  });
+});
+
+describe('the track an element of a look folder names', () => {
+  /** The first built-in look as a folder whose first element is on `track`. */
+  const withTrack = (track: string) => {
+    const { layout } = presetToLookFolder(builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!));
+    const [type] = Object.keys(layout.elements);
+    const read = readLayoutFile({
+      ...JSON.parse(JSON.stringify(layout)),
+      elements: { ...layout.elements, [type!]: { ...layout.elements[type!], track } },
+    });
+    return { layout: read.layout!, type: type! };
+  };
+
+  it.each(Object.values(STRUCTURE_IDS))('cannot be "%s", a track the application makes', (track) => {
+    const { layout, type } = withTrack(track);
+    expect(checkFolderLayout(layout, new Map(), new Set()).map(({ path }) => path)).toEqual([
+      `elements.${type}.track`,
+    ]);
+  });
+
+  it('may be a name of its own, and the look then makes a usable layout preset', () => {
+    const { layout } = withTrack('my-element');
+    expect(checkFolderLayout(layout, new Map(), new Set())).toEqual([]);
+    expect(checkLayoutPreset(lookFolderToPreset({ layout, styles: new Map() }, MADE))).toBeNull();
   });
 });
