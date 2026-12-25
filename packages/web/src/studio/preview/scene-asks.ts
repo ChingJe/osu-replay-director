@@ -27,6 +27,7 @@ export class SceneAsks {
   private again = false;
   /** The boards changed while the preview was not shown: it is asked again when it is. */
   private missed = false;
+  /** Kept while a card's frames ask again: the panel that tells of it is not drawn at each. */
   private failed = false;
 
   constructor(config: SceneAsksConfig) {
@@ -39,8 +40,8 @@ export class SceneAsks {
 
   get load(): ScenesLoad {
     if (this.taken !== null) return null;
-    if (this.running) return 'loading';
-    return this.failed ? 'failed' : null;
+    if (this.failed) return 'failed';
+    return this.running ? 'loading' : null;
   }
 
   first(): void {
@@ -66,13 +67,13 @@ export class SceneAsks {
   private start(): void {
     this.running = true;
     this.again = false;
-    this.failed = false;
     const answered = (made: PlayScenes | null): void => {
       this.running = false;
       if (this.config.disposed()) return;
-      this.failed = made === null && this.taken === null;
+      if (made === null && this.taken === null) this.failed = true;
       if (made !== null && made !== this.taken) {
         this.taken = made;
+        this.failed = false;
         this.config.took(made);
       }
       if (this.again) {
