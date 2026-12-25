@@ -212,9 +212,9 @@ export class LayoutPresetStore {
   }
 
   /**
-   * Writes `upgraded` (the preset `id` upgraded by the page) over the file of the format before,
-   * keeping the file's save time. Resolves false, writing nothing, when the file is gone or no
-   * longer of the format before; BAD_REQUEST when `upgraded` is not the file's preset.
+   * Writes `upgraded` (the preset `id` upgraded by the page) over the old-format file, keeping its
+   * save time (the list shows it: no edit). Resolves false, writing nothing, when the file is gone
+   * or no longer old-format; BAD_REQUEST when `upgraded` is not the file's preset.
    */
   writeUpgraded(id: string, upgraded: Readonly<LayoutPreset>): Promise<boolean> {
     return this.#serial(async () => {

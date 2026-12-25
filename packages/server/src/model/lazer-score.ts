@@ -1,7 +1,8 @@
 /**
  * The grade and accuracy of a play from an osu!lazer replay's score data, as lazer computes them
- * (`ScoreProcessor.ComputeAccuracy`, `GetBaseScoreForResult` and `AffectsAccuracy` of
- * `HitResultExtensions`; ppy/osu, MIT licence, Copyright (c) ppy Pty Ltd <contact@ppy.sh>).
+ * (`ScoreProcessor.ComputeAccuracy` and `GetBaseScoreForResult`,
+ * `HitResultExtensions.AffectsAccuracy`; ppy/osu, MIT licence,
+ * Copyright (c) ppy Pty Ltd <contact@ppy.sh>).
  */
 
 import { isReplayGrade } from '@ord/core';

@@ -313,9 +313,9 @@ export class SongLibrary {
   }
 
   /**
-   * Loads every set folder, from `meta.json` when it is valid, else rescanned (and rewritten). A
-   * set that cannot be read is left out, one whose `meta.json` cannot be written is served from
-   * memory; of names that differ only in case, the first in sort order is used. All are reported.
+   * Loads every set folder, from `meta.json` when valid, else rescanned (and rewritten). Reported:
+   * an unreadable set (left out), an unsaved `meta.json` (served from memory), a case-only twin
+   * (the first in sort order wins). A set with no osu!standard difficulty is left out silently.
    */
   async load(): Promise<SetLoadProblem[]> {
     // Read into a new map, which then replaces the old one: until then, the old one is listed.
