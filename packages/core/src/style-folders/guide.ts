@@ -306,12 +306,10 @@ function table(head: string[], rows: string[][]): string {
   return [line(head), line(head.map(() => '---')), ...rows.map(line)].join('\n');
 }
 
-/** The ids of the tracks and folders of tracks that a look makes itself, as the guide lists them. */
-const MADE_TRACKS = [
-  ...Object.values(STRUCTURE_IDS),
-  ...Object.values(CATEGORY_GROUPS).map(({ id }) => id),
-]
-  .map(code)
+/** The ids of the tracks a look always makes, and of the folders of tracks it may make. */
+const MADE_TRACKS = Object.values(STRUCTURE_IDS).map(code).join(', ');
+const MADE_FOLDERS = Object.values(CATEGORY_GROUPS)
+  .map(({ id }) => code(id))
   .join(', ');
 
 /** The size limits a person meets, from the tables the check reads. */
@@ -681,7 +679,7 @@ export function guideText(kind: GuideKind): string {
           ],
           [
             code('track'),
-            `Elements only: the name of the track the element’s clip has in the studio’s time line (a track is one row of the time line, and each element sits on its own). Letters, digits and dashes, starting with a letter, at most 30 characters (its clip is named after it, with ${code('-1')} added). No two elements may have the same, and none may be named like the clip of another (${code('combo-1')} beside an element on ${code('combo')}). An element on a track or a folder of tracks that a look makes itself (${MADE_TRACKS}) is warned of and put on a track of its own. Left out, it is the element type in kebab-case (${code('hit-error')} for ${code('hitError')}).`,
+            `Elements only: the name of the track the element’s clip has in the studio’s time line (a track is one row of the time line, and each element sits on its own). Letters, digits and dashes, starting with a letter, at most 30 characters (its clip is named after it, with ${code('-1')} added). No two elements may have the same, and none may be named like the clip of another (${code('combo-1')} beside an element on ${code('combo')}). An element on a track that a look makes itself (${MADE_TRACKS}), or on a folder of tracks (${MADE_FOLDERS}) when the look makes that folder, is warned of and put on a track of its own. Left out, it is the element type in kebab-case (${code('hit-error')} for ${code('hitError')}).`,
           ],
         ],
       ),
