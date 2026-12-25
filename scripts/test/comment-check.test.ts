@@ -551,10 +551,10 @@ describe('the exceptions in the config', () => {
       'config: gone.ts: listed under "words" in comment-check.config.json but not checked.',
     ]);
     expect(check('', { headers: { 'gone.ts': 13 } })).toEqual([
-      'config: gone.ts: listed under "headers" in comment-check.config.json but its comments are not limited.',
+      'config: gone.ts: no such file is checked; remove it from "headers" in comment-check.config.json, or give its entry the file\'s new name.',
     ]);
     expect(check('', { comments: { 'gone.ts': 4 } })).toEqual([
-      'config: gone.ts: listed under "comments" in comment-check.config.json but its comments are not limited.',
+      'config: gone.ts: no such file is checked; remove it from "comments" in comment-check.config.json, or give its entry the file\'s new name.',
     ]);
     // A file whose comments are not limited cannot be listed for them.
     expect(check(longHeader, { headers: { 'a.ts': 15 } }, false)).toEqual([

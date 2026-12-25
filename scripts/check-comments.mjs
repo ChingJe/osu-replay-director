@@ -23,7 +23,7 @@ const DIRECTIVE_REASON = 60;
 
 const EXCUSE_ADVICE =
   'Fix the root cause, or leave the code as it is without an excuse and raise the problem separately. A workaround for an external bug or constraint is allowed when the same comment links its source (an https:// address with a host, anywhere in the comment).';
-const LENGTH_ADVICE = `By default code has no comments. A comment is kept only for an osu! rule or an odd behaviour of an external program (with its source), a place that breaks if changed or looks like a mistake, or a unit, range or meaning of null that names and types cannot say; a header says in at most ${HEADER_LINES} lines what the file is for. A comment that links its external source (an https:// address with a host) may have ${LINKED_LINES} lines; the lines of a licence notice are not counted.`;
+const LENGTH_ADVICE = `By default code has no comments. A comment is kept only for an osu! rule or an odd behaviour of an external program (with its source), a place that breaks if changed or looks like a mistake, or a unit, range or meaning of null that names and types cannot say; a header says in at most ${HEADER_LINES} lines what the file is for. A comment that links its external source (an https:// address with a host) may have ${LINKED_LINES} lines; the lines of a licence notice are not counted. A file listed in ${CONFIG} may keep its count but not raise it.`;
 
 // Between two words of a phrase a comment may break the line, so the line marker is skipped too;
 // a hyphen joins them as well. A phrase that is only the start or the end of a
@@ -82,11 +82,15 @@ function commentSpans(text, file) {
   return comments.map(({ start, end }) => ({ start, end }));
 }
 
+/** The file read last: each is asked about several times in a row, and parsing it is the slow part. */
+let parsed = { text: '', file: '', runs: [] };
+
 /**
  * The comments of a file as runs: one block comment, or `//` comments on consecutive lines with
  * nothing before them.
  */
 function commentRuns(text, file) {
+  if (parsed.text === text && parsed.file === file) return parsed.runs;
   const runs = [];
   for (const span of commentSpans(text, file)) {
     const line = text.startsWith('//', span.start);
@@ -97,6 +101,7 @@ function commentRuns(text, file) {
       runs.push({ ...span, line });
     }
   }
+  parsed = { text, file, runs };
   return runs;
 }
 
@@ -251,8 +256,6 @@ export function longComments(text, file = 'file.ts') {
     .map(({ line, lines }) => ({ line, lines }));
 }
 
-const longTotal = (text, file) =>
-  longComments(text, file).reduce((sum, { lines }) => sum + lines, 0);
 const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 /**
@@ -265,6 +268,7 @@ export function checkComments({ checked, config }) {
   const problems = [];
   const add = (kind, message) => problems.push({ kind, message });
   const words = new Map();
+  const counts = new Map();
   for (const [file, { text, limited }] of checked) {
     const excuses = findExcuses(text, file);
     words.set(file, excuses.length);
@@ -283,7 +287,8 @@ export function checkComments({ checked, config }) {
       add('length', `${file}: the header is ${lines} lines; ${allowed} allowed.`);
     }
     const long = longComments(text, file);
-    const total = longTotal(text, file);
+    const total = long.reduce((sum, comment) => sum + comment.lines, 0);
+    counts.set(file, { header: lines, long: total });
     const allowedLong = config.comments[file] ?? 0;
     if (total > allowedLong) {
       const where = long.map(({ line, lines }) => `line ${line}: ${lines}`).join(', ');
@@ -305,19 +310,20 @@ export function checkComments({ checked, config }) {
       );
     }
   }
-  const limitedText = (file, section) => {
-    const entry = checked.get(file);
-    if (entry?.limited) return entry.text;
+  const countsOf = (file, section) => {
+    const found = counts.get(file);
+    if (found) return found;
     add(
       'config',
-      `${file}: listed under "${section}" in ${CONFIG} but its comments are not limited.`,
+      checked.has(file)
+        ? `${file}: listed under "${section}" in ${CONFIG} but its comments are not limited.`
+        : `${file}: no such file is checked; remove it from "${section}" in ${CONFIG}, or give its entry the file's new name.`,
     );
     return undefined;
   };
   for (const [file, count] of Object.entries(config.headers)) {
-    const text = limitedText(file, 'headers');
-    if (text === undefined) continue;
-    const lines = headerLength(text, file);
+    const lines = countsOf(file, 'headers')?.header;
+    if (lines === undefined) continue;
     if (count <= HEADER_LINES) {
       add(
         'config',
@@ -332,9 +338,8 @@ export function checkComments({ checked, config }) {
     }
   }
   for (const [file, count] of Object.entries(config.comments)) {
-    const text = limitedText(file, 'comments');
-    if (text === undefined) continue;
-    const total = longTotal(text, file);
+    const total = countsOf(file, 'comments')?.long;
+    if (total === undefined) continue;
     if (total < count) {
       const fix = total === 0 ? 'remove it from' : `lower it to ${total} in`;
       add(
