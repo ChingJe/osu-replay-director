@@ -1,5 +1,6 @@
 /** The frame plan of the studio is made once for the same project and time, and a failure is said once. */
 import type { LayoutRect } from '@ord/core';
+import { cursorPathOf } from '@ord/core/edit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PlanSource } from '../src/studio/preview/plan-source.ts';
 import type { StudioProject } from '../src/project/project.ts';
@@ -54,6 +55,22 @@ describe('the plan the studio draws from', () => {
     expect(shifting.at(12_000)).toBe(own);
     moved = true;
     expect(shifting.at(12_000)).not.toBe(own);
+  });
+
+  it('is made again for the cursor of a new play, with the same facts', () => {
+    let cursor = cursorPathOf([]);
+    const facts = {
+      ...FACTS,
+      get cursor() {
+        return cursor;
+      },
+    };
+    const state = newState(project());
+    const plans = new PlanSource({ state, facts, frameMs: () => 1000 / 60, boxes: BOXES });
+    const first = plans.at(12_000);
+    expect(plans.at(12_000)).toBe(first);
+    cursor = cursorPathOf([]);
+    expect(plans.at(12_000)).not.toBe(first);
   });
 
   it('says a failure once, however often it is asked again', () => {

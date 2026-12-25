@@ -7,7 +7,7 @@
 import { Container } from 'pixi.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REFERENCE_FRAMES } from '@ord/core';
-import { DEFAULT_PLAYFIELD_LOOK, clipLayers } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_LOOK, clipLayers, cursorPathOf } from '@ord/core/edit';
 import type {
   EditTimeline,
   ElementClip,
@@ -71,7 +71,15 @@ afterAll(() => {
 beforeEach(() => named.clear());
 
 const FAIL_AT = 3000;
-const PLAYED: PlayFacts = { ...FACTS, play: { ...FACTS.play, start: 0, failTime: FAIL_AT } };
+/** The cursor crosses the field over the play: only a background that follows it reads it. */
+const PLAYED: PlayFacts = {
+  ...FACTS,
+  play: { ...FACTS.play, start: 0, failTime: FAIL_AT },
+  cursor: cursorPathOf([
+    { time: 0, position: { x: 0, y: 0 }, keys: [] },
+    { time: FAIL_AT, position: { x: 512, y: 384 }, keys: [] },
+  ]),
+};
 const PLAYFIELD = { x: 320, y: 90, width: 1280, height: 900 };
 const NO_OBJECTS = createObjectPlayStates(makeMap([]));
 const HUD: HudState = {
@@ -352,6 +360,11 @@ describe('every moment of a play', () => {
       line.video[0]!.clips = [background('bg', 0, 5000, { transform: faded })];
       return line;
     },
+    'over a background that follows the cursor': () => {
+      const line = plain();
+      line.video[0]!.clips = [background('bg', 0, 5000, { dim: 0.3, blur: 6, follow: 0.1 })];
+      return line;
+    },
     'over two backgrounds, one on the other': () => {
       const line = plain();
       line.video.splice(
@@ -525,6 +538,21 @@ describe('a time of the play that the video does not have', () => {
       }
     },
   );
+});
+
+describe('a background that follows the cursor', () => {
+  const line = (follow: number): EditTimeline =>
+    project(
+      [background('bg', 0, 5000, { follow })],
+      [gameplay('a', 500, 0, 1000), gameplay('b', 1500, 2000, FAIL_AT)],
+    );
+
+  it.each([
+    { time: 500, when: 'over the play' },
+    { time: 1500, when: 'at a time of the play that the video does not have' },
+  ])('is not where a still one is $when', ({ time }) => {
+    expect(player(line(0.1)).draw(time)).not.toEqual(player(line(0)).draw(time));
+  });
 });
 
 describe('the player with the UI hidden', () => {
