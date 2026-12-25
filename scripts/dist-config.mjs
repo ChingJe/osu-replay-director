@@ -39,10 +39,15 @@ export function hostPlatform(nodePlatform = process.platform, arch = process.arc
   return Object.keys(PLATFORMS).find((key) => PLATFORMS[key].nodePlatform === nodePlatform) ?? null;
 }
 
-/** The file name of a release artifact of `version` on `platform`; `ext` as electron-builder says it. */
+/** The file name electron-builder gives an archive, and the name of the folder in it. */
 // biome-ignore lint/suspicious/noTemplateCurlyInString: `${ext}` is electron-builder's own macro
 export function artifactName(platform, version, ext = '${ext}') {
   return `${PRODUCT_NAME}-${version}-${platform}-x64.${ext}`;
+}
+
+/** The file name of an archive in a release: the same in every version, for links to the newest. */
+export function downloadName(platform, ext) {
+  return `${PRODUCT_NAME}-${platform}-x64.${ext}`;
 }
 
 /**

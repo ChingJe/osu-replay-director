@@ -42,6 +42,7 @@ const config = (await import(new URL('../dist-config.mjs', import.meta.url).href
   hostPlatform(platform: string, arch: string): string | null;
   stagedPackageJson(desktop: Record<string, unknown>): Record<string, unknown>;
   artifactName(platform: string, version: string, ext?: string): string;
+  downloadName(platform: string, ext: string): string;
   nestInFolder(appOutDir: string, folder: string): Promise<void>;
   distConfig(options: Record<string, unknown>): Config;
   distOptions(args: string[]): { dir: boolean; skipBuild: boolean; allowTestHooks: boolean };
@@ -105,6 +106,11 @@ describe('the release targets', () => {
       `osu-replay-director-${desktopPackage.version}-win-x64.\${ext}`,
     );
     expect(build('linux').linux.artifactName).toContain('-linux-x64.');
+  });
+
+  it('are released under names that stay the same in every version', () => {
+    expect(config.downloadName('win', 'zip')).toBe('osu-replay-director-win-x64.zip');
+    expect(config.downloadName('linux', 'tar.gz')).toBe('osu-replay-director-linux-x64.tar.gz');
   });
 });
 
