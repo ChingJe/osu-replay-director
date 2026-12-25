@@ -23,7 +23,13 @@ export interface PolygonPoints {
 
 export type PointsMemos = Map<
   object,
-  { readonly list: Value; readonly read: readonly Value[]; readonly points: PolygonPoints }
+  {
+    readonly list: Value;
+    readonly read: readonly Value[];
+    readonly points: PolygonPoints;
+    /** What working the points out counted towards `framePoints`, counted again when they are used. */
+    readonly charged: number;
+  }
 >;
 
 /** A point of a polygon. */

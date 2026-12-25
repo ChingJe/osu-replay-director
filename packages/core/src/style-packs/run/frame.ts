@@ -547,15 +547,17 @@ class FrameBuilder {
       memo?.list === list &&
       reads.every((read, at) => sameValue(read(scope), memo.read[at]!))
     ) {
-      this.#countPoints(memo.points.outline.length / 2);
+      this.#countPoints(memo.charged);
       return memo.points;
     }
+    const before = this.#pointsDrawn;
     const made = this.#pointsOf(points, list);
     if (reads !== null && made !== null) {
       scope.pointsMemos?.set(points, {
         list,
         read: reads.map((read) => read(scope)),
         points: made,
+        charged: this.#pointsDrawn - before,
       });
     }
     return made;

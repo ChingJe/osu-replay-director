@@ -4,11 +4,13 @@
  */
 import { describe, expect, it } from 'vitest';
 import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
-import { FrameLimitError } from '../src/style-packs/run/frame.ts';
+import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
+import { FrameLimitError, evaluateFrame } from '../src/style-packs/run/frame.ts';
 import type { GroupFrame } from '../src/style-packs/run/frame-types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
-import { frameOf, packWith } from './style-pack-run-fixtures.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
+import { MEASURER, frameOf, packWith, programOf } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
 type Json = Record<string, unknown>;
@@ -110,5 +112,51 @@ describe('a frame that would draw polygons of too many points', () => {
     const [drawn] = frameOf(graphs(8), { values: { strains: longest } });
     expect(drawn?.type).toBe('group');
     expect((drawn as GroupFrame).children).toHaveLength(8);
+  });
+});
+
+describe('whether a frame of many polygons is drawn', () => {
+  const strains = Array.from({ length: 4000 }, (_, i) => ({ x: i / 4000, aim: 0.5 }));
+  /** `polygons` polygons over `strains`, each with `extra`. */
+  const graphs = (polygons: number, extra: Json) =>
+    packWith(
+      {
+        formatVersion: 5,
+        root: Array.from({ length: polygons }, (_, k) => ({
+          type: 'polygon',
+          each: 'strains',
+          pointX: `item.x * box.width + ${k}`,
+          pointY: '50 - item.aim * 20',
+          fill: '#ffffff',
+          ...extra,
+        })),
+      },
+      'strainGraph',
+    );
+  /** Whether each of three frames drawn one after the other, as the preview draws them, is drawn. */
+  const threeFrames = (manifest: StylePackManifest): boolean[] => {
+    const program = programOf(manifest);
+    const scope = new FrameScope(program.vars);
+    scope.values = new Map([['strains', strains]]);
+    scope.box = { width: manifest.box.width, height: manifest.box.height };
+    const inherited = { colour: colourOfHex('#ffffff')!, font: 'body', size: 16, weight: 400 };
+    return [1, 2, 3].map(() => {
+      scope.beginFrame();
+      try {
+        evaluateFrame(program, scope, MEASURER, inherited);
+        return true;
+      } catch (error) {
+        if (!(error instanceof FrameLimitError)) throw error;
+        return false;
+      }
+    });
+  };
+
+  it('does not depend on the frames drawn before it, for stepped lines of 120,000 items', () => {
+    expect(threeFrames(graphs(30, { stepped: true }))).toEqual([true, true, true]);
+  });
+
+  it('does not depend on the frames drawn before it, for 240,000 items cut in half', () => {
+    expect(threeFrames(graphs(60, { untilX: 'box.width / 2' }))).toEqual([false, false, false]);
   });
 });
