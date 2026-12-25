@@ -460,6 +460,20 @@ describe('the keys of a saved vertical layout', () => {
   });
 });
 
+describe('the keys of a layout applied to a horizontal video', () => {
+  it('count from the start of a clip the user trimmed, as Paste Attributes does', () => {
+    const saved = keyed(horizontal(PASSED), [10_000, 10_300]);
+    const was = horizontal(PASSED);
+    const combo = elementClipsOf(was.timeline).find(({ type }) => type === 'combo')!;
+    expect(combo.start).toBe(10_000);
+    const trim = { op: 'trim', clips: [combo.id], edge: 'start', to: 15_000, alone: true } as const;
+    const trimmed = edited(was, PASSED, trim);
+    const on = { skins: [], prefs: DEFAULT_PREFS, context: editContext(PASSED) };
+    const { timeline } = withPreset({ parts: partsOf(saved) }, trimmed, on);
+    expect(keyedAt(timeline).map(Math.round)).toEqual([15_000, 15_300]);
+  });
+});
+
 describe('what a new vertical version still does', () => {
   it('takes no element away when another vertical layout preset is applied', async () => {
     const first = await vertical(horizontal(PASSED), PASSED);

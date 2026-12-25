@@ -272,8 +272,9 @@ function lookOfPrepared(
     if (taken === null) return null;
     const copy = copyData(clip) as ElementClip;
     const transform = copyData(taken.saved.transform);
-    // Keys count from their clip's start, which need not be where the saved clip started.
-    shiftKeys(transform, taken.start - clip.start);
+    // A vertical video starts the elements under its card late on its own: their keys stay where
+    // they are in the play. Elsewhere they count from the clip's start, as Paste Attributes does.
+    if (timeline.shape === 'vertical') shiftKeys(transform, taken.start - clip.start);
     return { clip: copy, keptKeyframes: takeLook(copy, { ...taken.saved, transform }) };
   };
 }
