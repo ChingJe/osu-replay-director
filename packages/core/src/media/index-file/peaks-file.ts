@@ -19,7 +19,7 @@ export const PEAKS_PER_WINDOW = 1024;
 export const PEAK_FRAMES = SOUND_WINDOW_FRAMES / PEAKS_PER_WINDOW;
 
 const MAGIC = 0x5044524f;
-const VERSION = 3;
+const VERSION = 4;
 const HEAD_BYTES = 20;
 
 /** The most windows a file may have (12 hours at 48 kHz is 3,955). */

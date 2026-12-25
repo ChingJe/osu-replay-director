@@ -153,6 +153,27 @@ export interface Mp4Sound {
   /** The bytes of one packet ({@link SOUND_PACKET_BYTES} by default), and what the sample table says they are. */
   packetBytes?: number;
   statedBytes?: number;
+  /** Opus: writes a whole `dOps` with this pre-skip. */
+  preSkip?: number;
+  /** An edit list that starts the media at this sample. */
+  edit?: { start: number };
+}
+
+/** An `edts` box of an empty edit of `delay` movie ticks, then the media from `start`. */
+function editBox(edit: { delay?: number; start?: number } | undefined): Uint8Array | null {
+  if (edit === undefined) return null;
+  return box(
+    'edts',
+    fullBox(
+      'elst',
+      0,
+      u32(edit.delay ? 2 : 1),
+      ...(edit.delay ? [u32(edit.delay), i32(-1), u32(0x10000)] : []),
+      u32(0),
+      i32(edit.start ?? 0),
+      u32(0x10000),
+    ),
+  );
 }
 
 /** The bytes of one packet of a sound track made by {@link makeMp4} that says no other. */
@@ -312,7 +333,11 @@ function soundEntry(sound: Mp4Sound): Uint8Array {
     const es = concat([u16(0), u8(0), u8(0x04, decoder.length), decoder]);
     children.push(fullBox('esds', 0, u8(0x03, es.length), es));
   }
-  if (sound.entry === 'Opus') children.push(box('dOps', u8(0, channels), new Uint8Array(8)));
+  if (sound.entry === 'Opus' && sound.preSkip !== undefined) {
+    children.push(box('dOps', u8(0, channels), u16(sound.preSkip), u32(48000), u16(0), u8(0)));
+  } else if (sound.entry === 'Opus') {
+    children.push(box('dOps', u8(0, channels), new Uint8Array(8)));
+  }
   return box(sound.entry, ...common, ...fields, ...children);
 }
 
@@ -416,22 +441,7 @@ function mp4Parts(options: Mp4Options): {
     const spacer =
       options.spreadTables === undefined ? [] : [box('free', new Uint8Array(options.spreadTables))];
     const stco = fullBox('stco', 0, u32(chunks.length), concat(chunks.map(u32)));
-    const edit = options.edit;
-    const elst =
-      edit === undefined
-        ? null
-        : box(
-            'edts',
-            fullBox(
-              'elst',
-              0,
-              u32(edit.delay ? 2 : 1),
-              ...(edit.delay ? [u32(edit.delay), i32(-1), u32(0x10000)] : []),
-              u32(0),
-              i32(edit.start ?? 0),
-              u32(0x10000),
-            ),
-          );
+    const elst = editBox(options.edit);
     const video = options.videoless
       ? []
       : [
@@ -467,7 +477,7 @@ function mp4Parts(options: Mp4Options): {
               fullBox('stsc', 0, u32(1), u32(1), u32(packets), u32(1)),
               fullBox('stco', 0, u32(1), u32(at)),
             ];
-      return track('soun', 48000, soundEntry(sound), table, null, {
+      return track('soun', 48000, soundEntry(sound), table, editBox(sound.edit), {
         id: index + 3,
         name: sound.name,
         udtaName: sound.udtaName,
