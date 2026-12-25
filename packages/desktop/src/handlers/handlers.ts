@@ -1,9 +1,5 @@
-/**
- * What each IPC channel does. The handlers only receive requests the
- * dispatcher has already validated; everything they need from Electron or the
- * library comes in through {@link HandlerContext}, so they can be tested
- * without either.
- */
+// What each IPC channel does, on requests the dispatcher has validated. What the handlers need
+// from Electron or the library comes through `HandlerContext`, so they are tested without either.
 import type {
   AppInfo,
   DifficultyPerformance,
@@ -70,7 +66,6 @@ import type { UpdateHandlerContext } from './update-handlers.ts';
 /** Sends an event to the app's page (if it is open); never throws. */
 export type EmitEvent = <E extends IpcEventName>(event: E, payload: IpcEvents[E]) => void;
 
-/** The parts of Electron's open dialog the handlers use. */
 export interface OpenDialogOptions {
   title: string;
   properties: Array<'openFile' | 'openDirectory' | 'multiSelections'>;
@@ -100,7 +95,6 @@ export interface HandlerContext
     SettingsHandlerContext,
     UpdateHandlerContext {
   library: LibraryService;
-  /** Where the library folder is, and moving it. */
   libraryLocation: Pick<
     LibraryLocationService,
     | 'path'
@@ -116,42 +110,28 @@ export interface HandlerContext
     | 'leftBehind'
     | 'refuseWrites'
   >;
-  /** Moves a file or folder to the system's trash (Electron's `shell.trashItem`). */
   trashItem: TrashItem;
   /** Opens a folder in the system's file manager; rejects when it cannot. */
   openFolder(folder: string): Promise<void>;
-  /** The app's cache folder (`shell.openFolder`'s `cache`). */
   cacheDir: string;
-  /** The app's log folder (`shell.openFolder`'s `logs`) and where an entry from a page is written. */
   log: {
     readonly folder: string;
     write(level: 'warn' | 'error', message: string, detail?: unknown): void;
   };
   performance: PerformanceRequests;
-  /** Whether this is a test build, which may write audio captures (`app.saveCapture`). */
   captureEnabled?: boolean;
-  /** Answered by `app.info`. */
   appInfo: AppInfo;
   /** Logs a problem that fails no request (on this machine only). */
   warn(message: string, error: unknown): void;
-  /**
-   * Shows the open dialog, which starts in the folder last used for `purpose`; resolves to the
-   * chosen paths, empty when cancelled.
-   */
   showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
-  /** The user's ffmpeg: where it is and which of its encoders work. */
   ffmpeg: FfmpegService;
   emit: EmitEvent;
-  /** The osu! API (`osuApi.*`). */
   osuApi: OsuApiService;
-  /** The website's pictures (`osuApi.pictures`). */
   pictures: Pick<PictureStore, 'download'>;
-  /** The players looked up before (`osuApi.knownPlayers`, `osuApi.copyPlayer`). */
   knownPlayers: Pick<KnownPlayers, 'list' | 'copy'>;
   /** The app window's full screen (`window.*`); false and nothing while there is no window. */
   isFullScreen(): boolean;
   setFullScreen(on: boolean): void;
-  /** The page's answer to a request to close the window (`window.closeAnswer`). */
   answerClose(answer: CloseAnswer): void;
   /**
    * Keeps the page's background colour, and the text colour on it when given, for the next start
@@ -170,7 +150,6 @@ export const IMPORT_DIALOG_OPTIONS: OpenDialogOptions = {
   ],
 };
 
-/** The open dialog of `dialog.pickExecutable`: one file, programs first on Windows. */
 export function executableDialogOptions(
   title: string,
   platform: NodeJS.Platform = process.platform,
@@ -183,7 +162,6 @@ export function executableDialogOptions(
   };
 }
 
-/** The kinds of library lists that the successful imports among `results` changed, in a fixed order. */
 export function changedKinds(results: readonly ImportResult[]): LibraryKind[] {
   const kinds: LibraryKind[] = [];
   if (results.some((result) => result.ok && result.type === 'beatmapset')) kinds.push('songs');
@@ -276,7 +254,6 @@ export const REFUSED_WHILE_MOVING = [
   'settings.exportFile',
 ] as const satisfies readonly (keyof IpcHandlers)[];
 
-/** `handlers` with the channels of {@link REFUSED_WHILE_MOVING} refused while `moving()`. */
 function refuseWhileMoving(handlers: IpcHandlers, moving: () => boolean): IpcHandlers {
   const guarded = { ...handlers };
   for (const channel of REFUSED_WHILE_MOVING) {
@@ -304,7 +281,6 @@ const MAX_OFFERED_MOVE_TARGETS = 8;
 const MAX_OFFERED_USE_TARGETS = 8;
 const MAX_OFFERED_EXECUTABLES = 8;
 
-/** The file name at the end of `file`, either platform's separators, for the user. */
 function fileName(file: string): string {
   return (
     file
@@ -314,7 +290,6 @@ function fileName(file: string): string {
   );
 }
 
-/** A token for the dropped `file` from `offered`, or why it is refused. */
 function droppedFile(offered: OfferedPaths, file: string): DroppedFile {
   if (isLocalPath(file)) return { ok: true, token: offered.offer(file) };
   const message = /^[\\/]{2}/.test(file)
@@ -343,7 +318,6 @@ async function currentFolder(context: HandlerContext, source: LocalSource): Prom
 export function createHandlers(context: HandlerContext): IpcHandlers {
   const { library, libraryLocation } = context;
   // The page names the files, folders and programs the user chose or dropped by tokens.
-  // The files offered for install: those picked, and those made from a watched folder.
   const stylePackOffers = createStylePackOffers();
   const layoutPresetOffers = createLayoutPresetOffers();
   const imports = createOfferedPaths(
@@ -543,9 +517,7 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       await context.setBackground(color, text, system);
       return null;
     },
-    // Video export, storage and the render window (ExportChannels).
     ...createExportHandlers(context),
-    // ffmpeg.
     'ffmpeg.status': () => context.ffmpeg.status(),
     'ffmpeg.refresh': () => context.ffmpeg.refresh(),
     'ffmpeg.configure': ({ token }) =>
@@ -555,25 +527,15 @@ export function createHandlers(context: HandlerContext): IpcHandlers {
       const [file] = await context.showOpenDialog(executableDialogOptions(title), 'choose-ffmpeg');
       return file === undefined ? null : executables.offer(file);
     },
-    // The osu! API (OsuApiChannels).
     ...createOsuApiHandlers(context),
-    // Layout presets (LayoutPresetChannels).
     ...createLayoutPresetHandlers(context, layoutPresetOffers),
-    // Style packs (StylePackChannels).
     ...createStylePackHandlers(context, stylePackOffers),
-    // Folders of styles being edited (StyleFolderChannels).
     ...createStyleFolderHandlers(context, stylePackOffers, layoutPresetOffers),
-    // The studio's projects (ProjectChannels).
     ...createProjectHandlers(context),
-    // The library's asset folder (AssetChannels).
     ...createAssetHandlers(context),
-    // The media files of the library (MediaChannels).
     ...createMediaHandlers(context, imports),
-    // The settings (SettingsChannels).
     ...createSettingsHandlers(context),
-    // Thumbnails (ThumbnailChannels).
     ...createThumbnailHandlers(context),
-    // The check for a newer version (UpdateChannels).
     ...createUpdateHandlers(context),
   };
   return refuseWhileMoving(

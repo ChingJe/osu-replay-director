@@ -1,7 +1,5 @@
-/**
- * The `settings.*` channels: the settings store answers them; the main process adds the open and
- * save dialogs for taking the portable settings to another computer.
- */
+// The `settings.*` channels, with the open and save dialogs that take the portable settings to
+// another computer.
 import path from 'node:path';
 import type { SettingsChannels } from '@ord/core';
 import type { SettingsStore } from '@ord/server';
@@ -11,7 +9,6 @@ import type { DialogPurpose } from '../files/dialog-folders.ts';
 import { withExtension } from '../files/save-files.ts';
 import type { SaveDialogOptions } from '../files/save-files.ts';
 
-/** The extension of a settings file the user takes along. */
 const SETTINGS_FILE_EXTENSION = '.ordsettings';
 
 export interface SettingsHandlerContext {

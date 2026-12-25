@@ -1,10 +1,5 @@
-/**
- * The `layoutPresets.*` channels: the layout preset service answers them; the main process adds the open and
- * save dialogs. The page never sees a path: a file to import is named by a random token the main
- * process gave for it, for a file the user picked in the open dialog or dropped on the page (whose
- * path the preload gave the page, as for any dropped file; only absolute paths on this computer
- * are taken). A layout preset is exported under its own name, made safe for a file name.
- */
+// The `layoutPresets.*` channels. The page never sees a path: a file to import is named by the
+// token the main process gave for the file the user picked or dropped.
 import path from 'node:path';
 import { LAYOUT_PRESET_FILE_EXTENSION } from '@ord/core';
 import type { LayoutPresetChannels } from '@ord/core';
@@ -38,7 +33,6 @@ export const LAYOUT_PRESET_OPEN_DIALOG: OpenDialogOptions = {
   filters: LAYOUT_PRESET_FILTERS,
 };
 
-/** The file name a layout preset called `name` is offered under. */
 export function layoutPresetFileName(name: string): string {
   return offeredFileName(name, LAYOUT_PRESET_FILE_EXTENSION, 'layoutPreset');
 }
