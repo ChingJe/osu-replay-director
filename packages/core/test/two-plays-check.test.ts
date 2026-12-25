@@ -3,6 +3,7 @@ import { sampleReplayJob } from '../../../test-support/export-job.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import { layoutPresetTracksOf } from '../src/edit/preset-tracks-save.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import { parseExportJob } from '../src/index.ts';
 import { checkLayoutPresetTracks } from '../src/layout-presets/check-layout-preset-tracks.ts';
@@ -22,7 +23,7 @@ import {
 } from './edit-fixtures.ts';
 import type { Damaged } from './edit-fixtures.ts';
 import { failAudio } from './edit-audio-fixtures.ts';
-import { ofSecond, second } from './two-plays-fixtures.ts';
+import { ofSecond, second, sideBySide } from './two-plays-fixtures.ts';
 
 function valid(): EditTimeline {
   return timeline({
@@ -163,5 +164,15 @@ describe('the readers of stored data', () => {
     const track = tracks.video.find((entry: Damaged) => entry.clips?.length > 0);
     track.clips[0].play = 2;
     expect(check()).toMatch(/clips\[0\] must be an object with the fields/);
+  });
+
+  it('take a layout saved from a time line with two plays', () => {
+    const saved = layoutPresetTracksOf(sideBySide(), 20);
+    const clips = saved.video.flatMap((track) => ('clips' in track ? track.clips : []));
+    expect(clips.map((clip) => clip.id)).toEqual(expect.arrayContaining(['e1', 'e2']));
+    expect(JSON.stringify(saved)).not.toContain('"play":');
+    expect(
+      firstProblem(() => checkLayoutPresetTracks(saved, 'tracks', { looks: 'stored', assets: [] })),
+    ).toBeNull();
   });
 });

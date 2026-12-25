@@ -138,11 +138,12 @@ export function layoutPresetTracksOf(
         wholePlay.add(clip.type);
       }
       savedIds.add(clip.id);
-      // The player and beatmap values and the rows are the clip's own, for this play: a layout preset does not
-      // keep them.
+      // The play it reads, the player and beatmap values and the rows are the clip's own: a layout
+      // preset does not keep them.
       const {
         start: _start,
         duration: _duration,
+        play: _play,
         player: _player,
         beatmap: _beatmap,
         rows: _rows,
