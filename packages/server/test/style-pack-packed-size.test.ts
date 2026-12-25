@@ -1,7 +1,4 @@
-/**
- * The size a style's files take packed, as the check of a folder works it out: the size of the
- * file the writer makes of them, also when the writer stores a file instead of deflating it.
- */
+/** The packed size a folder check works out is that of the file the writer makes, stored or not. */
 import { randomBytes } from 'node:crypto';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';

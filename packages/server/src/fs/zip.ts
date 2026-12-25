@@ -317,7 +317,6 @@ interface Written {
   offset: number;
 }
 
-/** Writes a zip archive to `handle`, entry by entry (no Zip64: a layout preset is at most ~1 GB). */
 /**
  * What {@link ZipStream.addDeflated} writes of `data`: deflated, or with `storeOverRatio` stored
  * when it would deflate to less than the share of its size that the readers of style packs accept.
@@ -332,6 +331,7 @@ export function packedData(
   return { packed: stored ? data : deflated, stored };
 }
 
+/** Writes a zip archive to `handle`, entry by entry (no Zip64: a layout preset is at most ~1 GB). */
 export class ZipStream {
   readonly #handle: FileHandle;
   readonly #written: Written[] = [];

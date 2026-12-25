@@ -162,10 +162,9 @@ export class PackStore {
   }
 
   /**
-   * Moves the file itself and the staged files into place unless the pack is already kept; gives
-   * the function that takes away what this call made again. When the files cannot be placed,
-   * what was made is taken away at once, so that a failed install leaves nothing the index does
-   * not name. The file is kept first, so that the folder can always be unpacked again from it.
+   * Moves the file and the staged files into place unless the pack is kept already; gives what
+   * takes away what this call made. A failure takes that away at once, leaving nothing the index
+   * does not name. The file is kept first, so that the folder can always be unpacked again.
    */
   async place(stage: string, file: string, sha256: string): Promise<() => Promise<void>> {
     const target = this.directory(sha256);
