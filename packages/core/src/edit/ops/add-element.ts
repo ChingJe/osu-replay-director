@@ -41,14 +41,15 @@ function playfieldClips(draft: Draft): PlayfieldClip[] {
     .sort((a, b) => a.start - b.start);
 }
 
-/** The enabled clip of the structure (a card or the playfield) that is on at `at`; null for none. */
+/** The enabled clip of the structure (a card or a play's playfield) that is on at `at`; null for none. */
 function structureClipAt(draft: Draft, at: number): VideoClip | null {
   const { playfield, cards } = structureTracks(draft.tl);
   const rate = draft.tl.clockRate;
   for (const track of draft.tl.video) {
-    if (track.id !== playfield && track.id !== cards) continue;
+    const structure = track.id === playfield || track.id === cards;
     for (const clip of track.clips) {
       if (clip.disabled) continue;
+      if (!structure && !(clip.kind === 'playfield' && playOf(clip) !== 1)) continue;
       if (clip.start <= at + TIME_EPSILON && at < clipEnd(clip, rate) - TIME_EPSILON) return clip;
     }
   }
