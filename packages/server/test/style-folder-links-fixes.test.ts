@@ -396,6 +396,29 @@ describe('links made and ended', () => {
     },
   );
 
+  it('links nothing for a project with no file that the page left while the folder was read', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const linking = service.open(folder(), 'combo');
+    service.follow('abcdef123456', false);
+    expect(await linking).toEqual({ status: 'cancelled' });
+    expect(service.follow(null, false)).toEqual([]);
+    // Opened in another project with no file, it is a link of its own, watched.
+    const state = await link();
+    expect(service.states().map(({ link }) => link)).toEqual([state.link]);
+    await writeStyleFiles(folder(), comboManifest(2));
+    await reach(() => latest(state.link).versions.length === 2, 'the version');
+  });
+
+  it('links nothing for a project with no file left for another with no file', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const linking = service.open(folder(), 'combo');
+    service.follow(null, false);
+    expect(await linking).toEqual({ status: 'cancelled' });
+    expect(service.states()).toEqual([]);
+  });
+
   it('gives every link an id of its own that cannot be guessed from the others', async () => {
     const ids = new Set<string>();
     for (let n = 0; n < 12; n++) {

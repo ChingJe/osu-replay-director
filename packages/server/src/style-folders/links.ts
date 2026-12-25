@@ -81,8 +81,16 @@ export interface StyleLinkServiceOptions {
 /** What linking a folder came to. */
 export type LinkOutcome =
   | { status: 'linked'; state: StyleFolderState }
+  /** The page left the project with no file the folder was asked for in: nothing is linked. */
+  | { status: 'cancelled' }
   | { status: 'refused'; name: string; problems: string[]; omitted: number }
   | { status: 'wrongType'; name: string; type: StyledType };
+
+/** A linking under way: the project it is for, and whether the page left that project, which had no file. */
+interface Opening {
+  project: string | null;
+  left: boolean;
+}
 
 /** How long a link that has nothing to do (its project is not open) waits before it looks again, ms. */
 const IDLE_MS = 60_000;
@@ -99,7 +107,7 @@ export class StyleLinkService {
   /** The folders being linked now, by project and real path: a folder is linked once however often it is asked for. */
   readonly #opening = new Map<string, Promise<LinkOutcome>>();
   /** The project each linking under way is for; a project that goes on as another carries them. */
-  readonly #openingFor = new Set<{ project: string | null }>();
+  readonly #openingFor = new Set<Opening>();
   #closed = false;
 
   constructor(options: StyleLinkServiceOptions) {
@@ -139,7 +147,7 @@ export class StyleLinkService {
   async open(chosen: string, type: StyledType | 'look' | null): Promise<LinkOutcome> {
     // The project the page has open when it asks: not the one it may go to while this is done,
     // unless that project goes on as another (see `follow`).
-    const opening = { project: this.#current };
+    const opening: Opening = { project: this.#current, left: false };
     this.#openingFor.add(opening);
     try {
       return await this.#open(chosen, type, opening);
@@ -151,7 +159,7 @@ export class StyleLinkService {
   async #open(
     chosen: string,
     type: StyledType | 'look' | null,
-    opening: { readonly project: string | null },
+    opening: Readonly<Opening>,
   ): Promise<LinkOutcome> {
     let root: string;
     try {
@@ -193,7 +201,7 @@ export class StyleLinkService {
 
   async #linkRoot(
     root: string,
-    opening: { readonly project: string | null },
+    opening: Readonly<Opening>,
     type: StyledType | 'look' | null,
   ): Promise<LinkOutcome> {
     const name = path.basename(root);
@@ -230,6 +238,7 @@ export class StyleLinkService {
     );
     if (look && link.project !== null) await this.#restoreApplied(link);
     link.project = opening.project;
+    if (opening.left) return { status: 'cancelled' };
     // Linked meanwhile by another asker, for the project this one's went on as.
     const linked = this.#sameLink(root, link.project, type);
     if (linked !== null) return linked;
@@ -331,6 +340,8 @@ export class StyleLinkService {
       this.#current = project;
       return this.states();
     }
+    // A project with no file is left for good: what is being linked for it is not kept.
+    for (const opening of this.#openingFor) if (opening.project === null) opening.left = true;
     for (const id of [...this.#active]) {
       const link = this.#links.get(id)!;
       if (link.project === null) void this.#end(link);
