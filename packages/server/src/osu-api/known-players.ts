@@ -1,7 +1,5 @@
-/**
- * The players the API cache holds and the one a project keeps, to fill a clip from one of them.
- * Everything comes from what is on disk, however old: nothing is asked of the website.
- */
+// The players the API cache holds and the one a project keeps, to fill a clip from one of them.
+// Everything comes from what is on disk, however old: nothing is asked of the website.
 
 import { PLAYER_PICTURE_TYPES, checkOsuUser } from '@ord/core';
 import type {

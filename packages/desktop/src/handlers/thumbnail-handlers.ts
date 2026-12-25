@@ -1,8 +1,5 @@
-/**
- * `thumbnail.save`: the page sends the PNG it drew and the name to offer; the main process
- * checks the bytes are a sound PNG of one of the thumbnail sizes, shows the save dialog and
- * writes the file. The page never names a path.
- */
+// `thumbnail.save`: the main process checks that the page's PNG is a sound one of a thumbnail
+// size, shows the save dialog and writes the file. The page never names a path.
 import path from 'node:path';
 import {
   ImageProblem,

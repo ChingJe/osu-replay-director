@@ -1,22 +1,13 @@
-/**
- * The scratch folder of a style command: Chromium keeps its caches and logs of the run in a folder
- * of its own (the command must not use the application's), which is removed when the command
- * ends. Removing it must never decide the command's result: on Windows a file that another
- * process still holds cannot be removed, and that is no reason to fail a command that worked.
- * What Chromium writes after the command has ended stays until a later command sweeps it
- * ({@link sweepStaleScratch}). No process is started to do it: a packaged executable cannot run
- * as a plain Node (its `RunAsNode` fuse is off), so it would start the whole application again.
- */
+// Removing a style command's scratch folder never decides its result: on Windows a file that
+// another process still holds cannot be removed.
 
 import { readdirSync, rmSync, statSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-/** The folder every scratch folder is made in, under the system's temporary folder. */
 const PARENT = 'ord-style-run';
 
-/** A scratch folder older than this was left by a run that did not end properly. */
 const STALE_MS = 24 * 60 * 60 * 1000;
 
 /** The path a run uses (the folder is made by Chromium when it needs it, not here). */
@@ -27,9 +18,7 @@ export function scratchPath(): string {
 export interface RemoveOptions {
   /** Removes the folder; throws when it cannot. */
   remove?: (folder: string) => Promise<void>;
-  /** How many times removing is tried. */
   tries?: number;
-  /** How long to wait between tries, ms. */
   waitMs?: number;
 }
 
@@ -54,7 +43,6 @@ export async function removeScratch(folder: string, options: RemoveOptions = {})
   return false;
 }
 
-/** Removes `folder` at once, without waiting (for the moment a signal ends the process). */
 export function removeScratchNow(folder: string): void {
   try {
     rmSync(folder, { recursive: true, force: true });
@@ -63,7 +51,10 @@ export function removeScratchNow(folder: string): void {
   }
 }
 
-/** Removes the scratch folders under `parent` that are older than a day. Never throws. */
+/**
+ * Removes the scratch folders under `parent` that are older than a day. Never throws. No process
+ * is started for it: a packaged executable cannot run as plain Node (its `RunAsNode` fuse is off).
+ */
 export function sweepStaleScratch(
   parent: string = path.join(os.tmpdir(), PARENT),
   now: number = Date.now(),

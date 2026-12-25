@@ -130,7 +130,6 @@ export class SkinRecord {
     });
   }
 
-  /** The skin `id` was deleted from `folder`. */
   deleted(folder: string, id: string): void {
     this.change(() => this.takeAway(foldName(id), folder));
   }

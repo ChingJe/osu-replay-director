@@ -1,10 +1,5 @@
-/**
- * osu!lazer's library as the helper describes it (`lazer-index.ndjson`, see
- * `helper/protocol.ts`): its beatmap sets, skins and scores, ready to list
- * and to look files up in. lazer keeps every file in `files/` under its
- * SHA-256, so a file of an item is found through the item's own list of
- * names and hashes.
- */
+// osu!lazer's library as the helper describes it in `lazer-index.ndjson`, ready to list and to look
+// files up in: a file of an item is found through the item's own list of names and hashes.
 
 import { createReadStream } from 'node:fs';
 import path from 'node:path';
@@ -45,7 +40,6 @@ interface LazerSkin {
   files: NamedFiles;
 }
 
-/** A score of osu!standard with a replay file, before its header is read. */
 export interface LazerScore {
   /** The replay file's SHA-256. */
   hash: string;
@@ -55,7 +49,6 @@ export interface LazerScore {
   beatmapMd5: string | null;
 }
 
-/** What the index file lists, before replay headers are read. */
 export interface LazerIndexContents {
   helperVersion: string;
   sets: Map<string, LazerSet>;
@@ -204,10 +197,9 @@ function scoreOf(value: Record<string, unknown>): LazerScore | null {
 }
 
 /**
- * Reads the index file at `file`, line by line. Entries that are malformed,
- * being deleted, of other game modes or without files are left out (counted
- * in `skippedLines` when malformed). Throws {@link LazerIndexFormatError}
- * when the file does not start with a header of the known format.
+ * Reads the index file at `file`, line by line, leaving out entries that are malformed (counted in
+ * `skippedLines`), being deleted, of other game modes or without files. Throws
+ * {@link LazerIndexFormatError} when the file does not start with a header of the known format.
  */
 export async function readLazerIndexFile(
   file: string,
@@ -274,7 +266,6 @@ export async function readLazerIndexFile(
   return contents;
 }
 
-/** The library id of the lazer item `id`. */
 function lazerId(id: string): string {
   return formatLibraryId({ source: 'lazer', id });
 }
@@ -299,7 +290,6 @@ export class LazerIndex {
   readonly root: string;
   private readonly sets: ReadonlyMap<string, LazerSet>;
   private readonly skins: ReadonlyMap<string, LazerSkin>;
-  /** See `SourceItems.heldSkins`. */
   readonly heldSkins: ReadonlySet<string> | null;
   /** By replay id: the file's hash and its header. */
   private readonly replays: ReadonlyMap<string, { hash: string; info: StoredReplay }>;

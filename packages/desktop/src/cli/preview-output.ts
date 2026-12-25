@@ -1,16 +1,10 @@
-/**
- * Where `--style-preview` writes its pictures, and what it may touch there. The folder is the
- * command's own: it is new or empty, or it holds only what an earlier run of the command made
- * (a list of those files is kept in it). The command never writes through a link, never replaces
- * a file it did not make, and takes away the pictures of an earlier run that this run does not
- * draw again, so that what is in the folder is what the last run drew.
- */
+// The output folder of `--style-preview` is new, empty or made by an earlier run, which it lists.
+// Nothing is written through a link or over a file the command did not make.
 
 import { lstat, mkdir, readFile, readdir, rmdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { folderContains, writeFileAtomic } from '@ord/server';
 
-/** The list of what the command made, kept in its folder. */
 const MARKER = '.ord-style-preview.json';
 
 /** A problem with the folder that is the caller's to fix: wrong arguments, not a failed run. */

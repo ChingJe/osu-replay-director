@@ -1,9 +1,5 @@
-/**
- * The user's choices for the local osu! installations, kept in
- * `local-sources.json` (in the application's settings folder, which the
- * caller passes in): per installation, detect it automatically, use a folder
- * the user picked, or leave it alone.
- */
+// The user's choices for the local osu! installations, kept in `local-sources.json` in the settings
+// folder: per installation, detect it, use a folder the user picked, or leave it alone.
 
 import path from 'node:path';
 import { madeByNewer } from '@ord/core';
@@ -44,7 +40,6 @@ export interface LocalSourceSettings {
   newerFile?: true;
 }
 
-/** How the user is told of the file. */
 const FILE_WORDS = 'The file with your osu! folders';
 
 export const newerSources = (): OrdError => new OrdError('NEWER_VERSION', madeByNewer(FILE_WORDS));
@@ -105,9 +100,9 @@ export function localSourceSettingsFromJson(value: unknown): LocalSourceSettings
 }
 
 /**
- * Reads the settings file. A missing file gives {@link defaultLocalSourceSettings}; for a malformed
- * one `onDamaged` is called, and both installations have to be chosen again; one of a newer version
- * is told by `newerFile`. Throws when the file is there and cannot be read (another program holds it).
+ * Reads the settings file: a missing file gives the defaults, a malformed one calls `onDamaged` and
+ * both installations are chosen again, and a newer version's sets `newerFile`. Throws when the file
+ * is there and cannot be read (another program holds it).
  */
 export async function readLocalSourceSettings(
   file: string,
@@ -122,12 +117,9 @@ export async function readLocalSourceSettings(
 }
 
 /**
- * Writes the settings file through a temporary file and a rename, so that a
- * crash never leaves half a file. What is written is the settings as
- * {@link localSourceSettingsFromJson} reads them, nothing else. A damaged file
- * is kept beside it (`.damaged`). Throws when the settings are malformed (for
- * example a manual mode without an absolute path), when the file is there
- * and cannot be read, and when a newer version wrote it.
+ * Writes the settings file through a temporary file and a rename, keeping a damaged one beside it
+ * (`.damaged`). Throws when the settings are malformed (a manual mode without an absolute path),
+ * when the file is there and cannot be read, and when a newer version wrote it.
  */
 export async function writeLocalSourceSettings(
   file: string,

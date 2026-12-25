@@ -1,9 +1,5 @@
-/**
- * The layout presets of the library (`layoutPresets.*`): listing and changing the user's layout presets,
- * writing `.ordlayout` files of them, and importing such files in two steps: a preview that
- * reads and checks the whole file and writes nothing, and the import itself, which reads and
- * checks it again before it writes the files the chosen parts use and the new layout preset.
- */
+// The library's layout presets (`layoutPresets.*`): the user's presets, `.ordlayout` export, and an
+// import in two steps: a preview that writes nothing, then the import, which reads the file again.
 
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -51,7 +47,6 @@ import type { DraftStore } from '../style-packs/drafts.ts';
 import type { StylePackService } from '../style-packs/service.ts';
 
 export interface LayoutPresetServiceOptions {
-  /** The installed style packs: layout presets carry the packs their elements use. */
   stylePacks: StylePackService;
   /**
    * The drafts of folders of styles being edited: a project may name one, so a layout preset
@@ -61,11 +56,8 @@ export interface LayoutPresetServiceOptions {
   /** The library folder (it can move): layout presets go in `layoutPresets`, their files in `assets`. */
   libraryDir(): string;
   refuseWrites?(places: readonly (keyof DataPaths)[]): Promise<void>;
-  /** The library's skins (a layout preset names its skin). */
   skins(): Promise<SkinInfo[]>;
-  /** Whether ffmpeg is set up. */
   ffmpegReady(): Promise<boolean>;
-  /** A layout preset was saved, renamed, added or deleted. */
   onChange(): void;
   warn(message: string, error?: unknown): void;
   /**
@@ -102,12 +94,10 @@ function refuseNothing(layoutPreset: Readonly<LayoutPreset>): void {
   }
 }
 
-/** Where the file of a style pack read from an archive is kept while the archive is handled. */
 function packFile(scratch: string, pack: Pick<LayoutPresetStylePack, 'sha256'>): string {
   return path.join(scratch, `${pack.sha256}.ordstyle`);
 }
 
-/** `name` as a layout preset's name: trimmed, 1–80 characters. */
 function layoutPresetName(name: string): string {
   const trimmed = name.trim();
   if (trimmed === '' || trimmed.length > LAYOUT_PRESET_LIMITS.name) {
@@ -151,12 +141,10 @@ export class LayoutPresetService {
     return this.#store.get(id);
   }
 
-  /** The presets of the format before that use style packs, for the page to upgrade (see the store). */
   pendingUpgrades(): Promise<PendingLayoutPresetUpgrade[]> {
     return this.#store.pendingUpgrades();
   }
 
-  /** Writes the preset `id` upgraded by the page (see the store); the lists are told when it was. */
   async writeUpgraded(id: string, upgraded: LayoutPreset): Promise<boolean> {
     const problem = checkLayoutPreset(upgraded);
     if (problem !== null)
@@ -291,16 +279,11 @@ export class LayoutPresetService {
     return saved;
   }
 
-  /** Moves the layout preset `id` to the system's trash (`trash`). */
   async delete(id: string, trash: TrashItem): Promise<void> {
     await this.#store.delete(id, trash);
     this.#options.onChange();
   }
 
-  /**
-   * Writes the layout preset `id` with only `parts` (and the files they use) as the `.ordlayout` file
-   * `file`, by `author`.
-   */
   async exportFile(
     id: string,
     parts: readonly LayoutPresetPart[],
@@ -368,10 +351,6 @@ export class LayoutPresetService {
     };
   }
 
-  /**
-   * The style packs of a layout preset read from a file (their files in `scratch`), each checked
-   * as an install checks it and compared with what is installed.
-   */
   async #packStatuses(
     packs: readonly LayoutPresetStylePack[],
     scratch: string,
@@ -420,10 +399,9 @@ export class LayoutPresetService {
   }
 
   /**
-   * Installs the style packs of `chosen` (read from a file whose packs are in `scratch`) that
-   * the user does not have, and resolves the ones installed in another version by `choices`;
-   * the layout preset's list then names what is installed. BAD_REQUEST when a pack in conflict
-   * has no choice, nothing installed for it.
+   * Installs the packs of `chosen` (their files in `scratch`) that the user does not have, and
+   * resolves those installed in another version by `choices`; `chosen` then names what is
+   * installed. BAD_REQUEST, installing nothing, when a pack in conflict has no choice.
    */
   async #installPacks(
     chosen: LayoutPreset,
@@ -538,10 +516,9 @@ export class LayoutPresetService {
   }
 
   /**
-   * Reads and checks `file`, streaming the packed files `wanted` takes into the asset folder,
-   * where they take their place only once the whole file passed (and, when `sha256` is given,
-   * the file still has that hash: it was read as it is now). Called within the asset folder's
-   * `exclusive`.
+   * Reads and checks `file`, streaming the packed files `wanted` takes into the asset folder, where
+   * they take their place only once the whole file passed (and, when `sha256` is given, still has
+   * that hash). Called within the asset folder's `exclusive`.
    */
   async #readAdding(
     file: string,
@@ -572,11 +549,8 @@ export class LayoutPresetService {
   }
 
   /**
-   * The layout preset the command line's `--layout-preset` names: an `.ordlayout` file (whose files are
-   * then added to the library, for the export to draw), or else the name of one of the
-   * library's or of a built-in one (the user's own first; the same name in another case when no
-   * name matches exactly). NOT_FOUND when
-   * there is no such file or no layout preset of that name, BAD_REQUEST when there are several.
+   * The layout preset `--layout-preset` names: an `.ordlayout` file (its files then added to the
+   * library, for the export to draw) or a name; NOT_FOUND when none, BAD_REQUEST when several do.
    * `accept` sees the layout preset first and may throw to refuse it: then nothing is written.
    */
   async forCommandLine(

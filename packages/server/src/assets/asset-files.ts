@@ -1,11 +1,5 @@
-/**
- * The library's asset folder: the files a look uses (pictures and videos of elements the user
- * adds), each kept once as `<sha256>.<ext>` under the hash of its content. Layout presets pack
- * them by that hash, and an import adds those it brings. Only checked files take their place:
- * an import streams each file to a temporary file in the folder, which is renamed to its name
- * only once the whole layout preset passed (and removed otherwise). Names are made from the hash and
- * the kind, never from anything the user typed.
- */
+// Each file a look uses is kept once, as `<sha256>.<ext>`: names come from the hash and the kind,
+// never from anything the user typed.
 
 import { randomBytes } from 'node:crypto';
 import { mkdir, rename, rm, rmdir, stat, utimes } from 'node:fs/promises';
@@ -15,16 +9,11 @@ import type { AssetRef, LayoutPresetAsset } from '@ord/core';
 
 type AssetKey = Pick<AssetRef, 'sha256' | 'type'>;
 
-/** The prefix of the temporary files of imports in progress. */
 export const TEMPORARY_PREFIX = '.ord-import-';
 
-/** Files being added to the folder: written to temporary files, then kept or dropped. */
 export interface AssetImport {
-  /** Where to write `asset` while it is checked (a file that does not exist yet). */
   target(asset: LayoutPresetAsset): string;
-  /** Gives each file written its name (one the folder already had is left as it was). */
   keep(): Promise<void>;
-  /** Removes the files written. */
   drop(): Promise<void>;
 }
 
@@ -38,12 +27,10 @@ export class AssetFiles {
     this.#refuseWrites = refuseWrites;
   }
 
-  /** The file `asset` is kept in (whether or not the folder has it). */
   file(asset: AssetKey): string {
     return path.join(this.#folder(), path.posix.basename(assetEntryName(asset)));
   }
 
-  /** Whether the folder has `asset`, of `bytes` bytes. */
   async has(asset: AssetKey, bytes: number): Promise<boolean> {
     try {
       return (await stat(this.file(asset))).size === bytes;
@@ -53,9 +40,8 @@ export class AssetFiles {
   }
 
   /**
-   * Whether the folder has `asset`, of `bytes` bytes, marking it as just used when it does: a
-   * file is never removed as unused for a while after it was last claimed (see
-   * `AssetLibrary.removeUnused`), so that a file about to be referred to is kept.
+   * Whether the folder has `asset` of `bytes` bytes; marks it as just used so that it is not
+   * removed as unused for a while (see `AssetLibrary.removeUnused`).
    */
   async claim(asset: AssetKey, bytes: number): Promise<boolean> {
     if (!(await this.has(asset, bytes))) return false;
@@ -74,7 +60,6 @@ export class AssetFiles {
     }
   }
 
-  /** Starts adding files (the folder is made if needed). */
   async begin(): Promise<AssetImport> {
     await this.#refuseWrites();
     const folder = this.#folder();

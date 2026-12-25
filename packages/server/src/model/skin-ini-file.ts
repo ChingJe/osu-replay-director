@@ -1,5 +1,3 @@
-/** Reading the `skin.ini` of a skin folder. */
-
 import { OrdError } from '../errors.ts';
 import { readFileWithin } from './capped-read.ts';
 import { MAX_SKIN_INI_BYTES } from './limits.ts';

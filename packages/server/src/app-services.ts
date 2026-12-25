@@ -1,10 +1,5 @@
-/**
- * Everything the main process runs, built in one place (the desktop shell and the command line
- * use the same): the library and the local osu! installations, the .NET helper and the star
- * ratings and pp it computes, the osu! API, ffmpeg and the export queue, wired to each other and
- * to the events the shell sends. The shell keeps only what needs Electron (windows, dialogs, the
- * keychain, the `ord://` protocol).
- */
+// Everything the main process runs, built and wired in one place for the desktop shell and the
+// command line; the shell keeps only what needs Electron (windows, dialogs, keychain, `ord://`).
 
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -87,10 +82,8 @@ export interface AppServicesOptions {
   dataDir: string;
   /** `dataDir` is fixed by `ORD_DATA_DIR` (`isDataDirFixed`): the library cannot move. */
   dataDirFixed?: boolean;
-  /** The cache folder (`resolveCacheDir`): local installations' indexes, the API cache, export temp files. */
   cacheDir: string;
   cacheDirFixed?: boolean;
-  /** The application's settings folder (Electron's `userData`): local sources, ffmpeg, credentials, the queue. */
   settingsDir: string;
   /**
    * Names of the files the shell itself writes in `settingsDir`, so that the leftovers of those
@@ -99,7 +92,6 @@ export interface AppServicesOptions {
   shellSettingsFiles?: readonly string[];
   /** The .NET helper's executable; null when there is no build for this platform. */
   helperExecutable: string | null;
-  /** The built-in skins' folder. */
   builtinSkins: string;
   /** The built page served under `ord://app/`; null when a development server serves it. */
   webDist?: string | null;
@@ -107,14 +99,10 @@ export interface AppServicesOptions {
   pathOverrides: boolean;
   /** The application's version, written to the files it exports. */
   appVersion: string;
-  /** The keychain (Electron's `safeStorage`). */
   encryption: Encryption;
   askLinks?: EntryOptions['askLinks'];
-  /** `<Videos>/osu-replay-director`. */
   defaultVideoFolder: string;
-  /** The script of the worker thread that inspects media files (`media/inspect-worker.ts`, bundled). */
   mediaWorker: string | URL;
-  /** The script of the worker thread that makes media indexes (`media/index-worker.ts`, bundled). */
   indexWorker: string | URL;
   /**
    * The measuring mode of exports (`ORD_EXPORT_PROFILE=1`): the folder each export's profile is
@@ -140,56 +128,35 @@ export interface AppServicesOptions {
 
 export interface AppServices {
   library: LibraryService;
-  /** Where the library folder is, and moving it. */
   libraryLocation: LibraryLocationService;
   local: LocalSources;
   helper: HelperClient;
   /** Directory listings of `ord://` lookups; cleared whenever the library changes. */
   listings: DirectoryListings;
-  /** The folders `ord://` URLs are served from. */
   roots: OrdRoots;
-  /** Star ratings and pp, computed by the helper in the background and kept in the cache folder. */
   performance: PerformanceService;
   osuApi: OsuApiService;
-  /** The website's pictures (profile pictures, covers, badges), downloaded from its image hosts (`osuApi.pictures`). */
   pictures: PictureStore;
-  /** The website pictures projects keep, in the library (`projects.keepPictures`). */
   websitePictures: WebsitePictures;
-  /** The players the API cache holds, to fill a clip from one (`osuApi.knownPlayers`). */
   knownPlayers: KnownPlayers;
   ffmpeg: FfmpegService;
-  /** Reads the structure of media files in a worker thread and judges them with the user's ffmpeg. */
   media: MediaInspector;
-  /** Makes the indexes of the media files of the asset folder (`ord://media-index/`). */
   mediaIndexer: MediaIndexer;
-  /** Keeps the waveform peaks of media files (`ord://media-peaks/`). */
   peaks: PeaksStore;
-  /** The files being brought into the library (copied, converted or linked). */
   imports: ImportJobs;
-  /** What importing a file would do, and how the files the library points to are now (`media.*`). */
   mediaFiles: MediaService;
   exports: ExportQueue;
   /** The osu! API's answers on disk; the one instance the API client and `storage` share. */
   apiCache: ApiCache;
-  /** What the application stores on disk, and its clean-ups (`storage.*`). */
   storage: StorageService;
-  /** The layout presets of the library (`layoutPresets.*`). */
   layoutPresets: LayoutPresetService;
-  /** The installed style packs (`stylePacks.*`). */
   stylePacks: StylePackService;
-  /** The drafts of the folders of styles being edited, kept in the library like installed packs. */
   drafts: DraftStore;
-  /** The folders of styles being edited and watched (`styleFolders.*`). */
   styleFolders: StyleLinkService;
-  /** The studio's projects (`projects.*`). */
   projects: ProjectService;
-  /** The files of the elements the user adds (`assets.*`). */
   assets: AssetLibrary;
-  /** Who uses the files of the asset folder (`assets.usage`). */
   assetUsage(sha256: readonly string[] | null, places: boolean): Promise<AssetUsage[]>;
-  /** The settings: the portable ones in the library folder, those of this computer beside it. */
   settings: SettingsStore;
-  /** The check for a newer version (`updates.*`). */
   updates: UpdateService;
   /**
    * Sends an event to the page, as `options.emit`; a changed library also starts computing what
@@ -206,7 +173,6 @@ export interface AppServices {
   close(): Promise<void>;
 }
 
-/** The files of the application's settings folder. */
 const SETTINGS_FILES = Object.freeze({
   localSources: LOCAL_SOURCES_FILE,
   ffmpeg: 'ffmpeg.json',
@@ -225,9 +191,7 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     path.join(settingsDir, SETTINGS_FILES[name]);
   const listings = new DirectoryListings();
 
-  /** Whether the library's pp are computed in the background (`start`'s choice). */
   let libraryPerformance = true;
-  /** Tells the page that lists changed, and computes what the new items need. */
   const libraryChanged = (kinds: LibraryKind[]) => {
     options.emit('library.changed', { kinds });
     if (libraryPerformance && (kinds.includes('songs') || kinds.includes('replays'))) {
@@ -411,10 +375,8 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
       await libraryLocation.refuseWrites(['websitePictures']);
     },
   });
-  // The user's own ffmpeg (never shipped with the app), for exports with hardware encoders.
   const ffmpeg = createFfmpegService({ settingsFile: settingsFile('ffmpeg') });
   const media = createMediaInspector({ workerFile: options.mediaWorker });
-  // The indexes of the media files that windows read by range: made on first use, kept in the cache.
   const mediaIndexer = createMediaIndexer({
     folder: mediaIndexDir(cacheDir),
     resolveFile: async (key) => {
@@ -733,7 +695,6 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
             : 0,
         )
         .catch((error: unknown) => log.warn('The kept pictures could not be tidied.', error));
-      // Temporary files of writes a crash cut short.
       void projects
         .removeStaleTemporaries()
         .catch((error: unknown) => log.warn('The projects folder could not be tidied.', error));

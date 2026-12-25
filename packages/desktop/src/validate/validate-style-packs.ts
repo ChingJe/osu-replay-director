@@ -1,7 +1,3 @@
-/**
- * Request checks of the style pack channels (`StylePackChannels` in `@ord/core`): tokens of files
- * offered for install, hashes, style ids.
- */
 import { STYLE_ID } from '@ord/core';
 import type { StylePackChannels } from '@ord/core';
 import { isOfferToken } from './offered-paths.ts';

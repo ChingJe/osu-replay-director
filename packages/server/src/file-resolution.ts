@@ -1,9 +1,5 @@
-/**
- * Resolving untrusted relative paths to files below a root folder, as the
- * `ord://` protocol does: each name is looked up in the real directory
- * listing (case-insensitively), and the real path of the result (symbolic
- * links resolved) must still lie inside the real path of the root.
- */
+// Resolves untrusted relative paths below a root folder through the real directory listings; the
+// real path of the result (symbolic links resolved) must stay inside the real path of the root.
 
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -28,10 +24,6 @@ export function fail(status: 400 | 403 | 404 | 409 | 422, reason: string): OrdRe
   return { ok: false, status, reason };
 }
 
-/**
- * Resolves `segments` below `root` through the real directory listings and
- * checks the result is a regular file whose real path stays inside `root`.
- */
 export async function resolveBelow(
   root: string,
   segments: readonly string[],

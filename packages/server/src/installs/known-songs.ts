@@ -32,7 +32,6 @@ async function libraryWritesTo(library: string, songs: string): Promise<boolean>
 
 export interface SongsHolders {
   library: string | undefined;
-  /** See {@link personalFolders}. */
   personal: readonly string[];
 }
 

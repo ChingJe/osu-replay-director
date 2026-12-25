@@ -1,9 +1,5 @@
-/**
- * Builds the `window.ord` object (see `OrdBridge` in `@ord/core`) on top of
- * Electron's `ipcRenderer`. The page only ever sees these functions: never
- * `ipcRenderer` itself, and never Electron's event objects, which would give
- * it a way to send arbitrary IPC messages.
- */
+// The page only ever sees the functions of `window.ord`: never `ipcRenderer` itself, and never
+// Electron's event objects, which would give it a way to send arbitrary IPC messages.
 import { DROP_CHANNELS, isIpcEventName } from '@ord/core/bridge';
 import type {
   ApiErrorCode,
@@ -17,24 +13,18 @@ import { DROP_CHANNEL, EVENT_CHANNEL, FRAME_PORT_CHANNEL, INVOKE_CHANNEL } from 
 
 type IpcListener = (event: unknown, ...args: unknown[]) => void;
 
-/** The parts of Electron's `ipcRenderer` the bridge uses. */
 export interface RendererIpc {
   invoke(channel: string, ...args: unknown[]): Promise<unknown>;
-  /** Sends `message` and hands over the message ports in `transfer`. */
   postMessage(channel: string, message: unknown, transfer: MessagePort[]): void;
   on(channel: string, listener: IpcListener): unknown;
   removeListener(channel: string, listener: IpcListener): unknown;
 }
 
-/** What the bridge needs to make a message channel and hand one end to the page. */
 export interface FramePorts {
-  /** Makes a channel: `main` goes to the main process, `page` to the page. */
   create(): { main: MessagePort; page: MessagePort };
-  /** Posts `token` to the page itself, with `port` among the transferred ports. */
   toPage(token: string, port: MessagePort): void;
 }
 
-/** The longest token the page may name a frame channel by. */
 const MAX_TOKEN_LENGTH = 100;
 
 const DROP_ONLY: ReadonlySet<unknown> = new Set(DROP_CHANNELS);

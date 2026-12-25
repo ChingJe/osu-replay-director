@@ -1,5 +1,3 @@
-/** Where the programs that ship with Windows are. */
-
 import path from 'node:path';
 
 /**

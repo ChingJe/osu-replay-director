@@ -1,9 +1,5 @@
-/**
- * The access token of the osu! API client: asked for with the client-credentials grant, kept in
- * memory only (never on disk, never logged) until a minute before it expires, and asked for once
- * for everyone who waits. The client owns the credentials and the status; this reports what
- * became of each request for the token through {@link TokenKeeperOptions.record}.
- */
+// The osu! API's access token (client-credentials grant): kept in memory only, never on disk or in
+// the log, and asked for once for everyone who waits.
 
 import type { OsuApiCredentials, OsuApiState } from '@ord/core';
 import { OrdError } from '../errors.ts';
@@ -13,7 +9,6 @@ import type { Answer, FetchLike } from '../net/http.ts';
 import { unexpectedAnswer } from './mapping.ts';
 import type { RateLimiter } from './rate-limit.ts';
 
-/** The outcome of the latest contact with the website, for the status. */
 export type Contact = Extract<OsuApiState, 'connected' | 'invalidCredentials' | 'unreachable'>;
 
 /** A token is replaced this long before it expires. */
@@ -24,7 +19,6 @@ interface Token {
   expiresAt: number;
 }
 
-/** The error of credentials the website refused. */
 function unauthorized(): OrdError {
   return new OrdError(
     'API_UNAUTHORIZED',
@@ -46,9 +40,7 @@ export interface TokenKeeperOptions {
   requireCredentials(): Promise<OsuApiCredentials>;
   /** Changes whenever the credentials do, so that late answers for old ones are dropped. */
   generation(): number;
-  /** The latest contact with the website. */
   contact(): Contact | null;
-  /** Notes the time of a request for a token and what it showed of the website. */
   record(contact: Contact): void;
 }
 
@@ -61,7 +53,6 @@ export class TokenKeeper {
     this.#options = options;
   }
 
-  /** Keeps `token`, which a request for the new credentials in `connect` has just brought. */
   adopt(token: Token): void {
     this.#token = token;
     this.#request = null;
@@ -83,7 +74,6 @@ export class TokenKeeper {
     if (this.#token?.value === value) this.#token = null;
   }
 
-  /** Asks the website for a token with `credentials` (the client-credentials grant). */
   async request(credentials: OsuApiCredentials): Promise<Token> {
     const { baseUrl, limiter, fetch, log, now, check } = this.#options;
     const label = 'POST /oauth/token';
@@ -119,7 +109,6 @@ export class TokenKeeper {
     return { value, expiresAt: now() + expiresIn * 1000 };
   }
 
-  /** The token kept for the stored credentials, or a new one. */
   async current(): Promise<string> {
     await this.#options.requireCredentials();
     if (this.#token !== null && this.#token.expiresAt - TOKEN_MARGIN_MS > this.#options.now()) {

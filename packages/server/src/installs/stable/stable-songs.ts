@@ -1,13 +1,5 @@
-/**
- * The beatmap sets of a stable installation: the folders of its Songs folder,
- * described by `osu!.db` where it lists them and by scanning the `.osu` files
- * of the others.
- *
- * Stable writes `osu!.db` when it exits, so beatmaps added while it runs are
- * not in it yet and folders deleted since may still be. The Songs folder is
- * therefore listed once (names only) to drop entries whose folder is gone and
- * to find the folders the database does not know.
- */
+// The beatmap sets of a stable installation. Stable writes `osu!.db` when it exits, so the Songs
+// folder is listed too: to drop entries whose folder is gone and find those the database lacks.
 
 import type { Dirent } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
@@ -151,14 +143,9 @@ export class SongsListing {
 }
 
 /**
- * One set from two `osu!.db` folder names that are one folder on disk (they
- * differ only in case): the difficulties of both, sorted by file name, with
- * the set's title, artist and creator taken from the first, as for any set.
- *
- * `osu!.db` does not say which of the two names is current, so when both list
- * a file (in any case) the choice is only made stable: the entry of `second`,
- * the folder name that comes later in code-unit order (the order
- * {@link setsFromOsuDb} returns sets in), is kept.
+ * One set from two `osu!.db` folder names that differ only in case (one folder on disk), titled
+ * as the first. `osu!.db` does not say which name is current, so a file both list keeps the entry
+ * of `second`, later in code-unit order: that only makes the choice stable.
  */
 function mergeSets(first: BeatmapSetMeta, second: BeatmapSetMeta): BeatmapSetMeta {
   const byFile = new Map<string, DifficultyInfo>();
@@ -190,11 +177,9 @@ export async function listSongs(songsPath: string): Promise<SongsListing | null>
 }
 
 /**
- * Whether the Songs folder looks wrong for `osu!.db`: more than half of up
- * to {@link SONGS_SAMPLE_SIZE} of its folders, spread evenly over the
- * database, are missing. Stable can keep its beatmaps elsewhere (a setting in
- * its configuration file, which is not read because it also holds account
- * data); then the user names the folder instead.
+ * Whether more than half of up to {@link SONGS_SAMPLE_SIZE} of `osu!.db`'s folders, spread evenly,
+ * are missing. Stable can keep its beatmaps elsewhere, set in its configuration file, which is not
+ * read because it also holds account data: then the user names the folder.
  */
 export function songsFolderLooksWrong(sets: readonly StableSet[], listing: SongsListing): boolean {
   if (sets.length === 0) return false;
@@ -207,7 +192,6 @@ export function songsFolderLooksWrong(sets: readonly StableSet[], listing: Songs
   return missing * 2 > sampleSize;
 }
 
-/** A beatmap set ready to list: the folder on disk and what it holds. */
 export interface FoundSet {
   folder: string;
   meta: BeatmapSetMeta;
@@ -256,7 +240,6 @@ export interface SongsOptions {
   readConcurrency?: number;
 }
 
-/** Scans one folder that `osu!.db` does not list. */
 async function scanFolder(dir: string, mtimeMs: number): Promise<ScannedFolder> {
   const files = await buildFileIndex(dir);
   const stored = await scanBeatmapSet(dir, files);
@@ -267,16 +250,14 @@ async function scanFolder(dir: string, mtimeMs: number): Promise<ScannedFolder> 
   return { mtimeMs, set, nested };
 }
 
-/** What looking at one folder found: its scan result (cached or made now), or its error. */
 type FolderRead =
   | { kind: 'scanned'; result: ScannedFolder; scannedNow: boolean }
   | { kind: 'unreadable'; error: unknown };
 
 /**
- * Looks at one folder that `osu!.db` does not list: the cached result while
- * its modification time is unchanged, otherwise a scan now. Reports nothing
- * itself (folders are read several at once, and warnings must come in folder
- * order): a folder that cannot be read is returned with its error.
+ * Looks at one folder that `osu!.db` does not list: the cached result while its time is unchanged,
+ * else a scan now. Reports nothing itself (folders are read several at once and warnings come in
+ * folder order): an unreadable folder comes back with its error.
  */
 async function readFolder(dir: string, cached: ScannedFolder | undefined): Promise<FolderRead> {
   try {

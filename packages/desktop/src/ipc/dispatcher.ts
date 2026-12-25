@@ -1,9 +1,5 @@
-/**
- * Routes `window.ord.invoke` calls to their handlers. The renderer is not
- * trusted: the channel must be one of the contract's channels and the request
- * must have exactly the expected shape, otherwise the call fails with
- * `INVALID_CALL` without reaching any handler.
- */
+// The renderer is not trusted: a call on an unknown channel, or with a request not of exactly the
+// expected shape, fails with `INVALID_CALL` without reaching any handler.
 import { isIpcChannel } from '@ord/core';
 import type { IpcChannel, IpcError, IpcRequest, IpcResponse, IpcResult } from '@ord/core';
 import { toIpcError } from '@ord/server';
@@ -43,7 +39,6 @@ const VALIDATORS: { readonly [C in IpcChannel]: (request: unknown) => boolean } 
   ...UPDATE_VALIDATORS,
 };
 
-/** True when `request` has the shape `channel` expects. */
 export function isValidRequest(channel: IpcChannel, request: unknown): boolean {
   return VALIDATORS[channel](request);
 }

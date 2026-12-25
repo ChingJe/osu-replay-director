@@ -1,13 +1,5 @@
-/**
- * The file an export writes. The video is written to `<name>.mp4.part` beside its final place and
- * renamed to `<name>.mp4` only when complete, so that a half-written file never looks finished
- * and an interrupted export leaves only a `.part` file (deleted with the job, or by "Clear
- * temporary files"). A complete video whose renaming is refused stays in its `.part` file until
- * its job is removed ({@link UnnamedVideoError}). Names are unique: when `<name>.mp4` (or its `.part`) exists,
- * ` (2)`, ` (3)`, … is added before the extension; the `.part` file is created exclusively, so
- * two exports never pick the same name. The files that go beside the video have its name too, so a
- * name is free only when theirs are.
- */
+// The file an export writes: `<name>.mp4.part` beside its final place, renamed to `<name>.mp4` only
+// when complete, so that a half-written file never looks finished.
 
 import { constants, copyFile, lstat, mkdir, open, rename, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
@@ -22,7 +14,6 @@ const PART_EXTENSION = '.part';
 /** Waits before retrying a rename refused because a file is in use (Windows: a scanner, an indexer). */
 const RENAME_RETRY_DELAYS_MS = [50, 100, 200, 400, 800, 1000, 1000];
 
-/** A file that goes beside the video under its name: its extension, and where it is until then. */
 export interface BesideFile {
   readonly extension: string;
   readonly file: string;
@@ -91,7 +82,6 @@ export class UnnamedVideoError extends OrdError {
 }
 
 export class OutputFile {
-  /** The `.part` file's path, for ffmpeg to write to; the video is in it until it is finished. */
   readonly partPath: string;
   private readonly folder: string;
   private readonly name: string;
@@ -103,7 +93,6 @@ export class OutputFile {
    * that writes made while it opens, and a close meanwhile, all share the one handle.
    */
   private opening: Promise<FileHandle> | null = null;
-  /** Set once finished or aborted: no more writes. */
   private ended = false;
 
   private constructor(
@@ -122,9 +111,8 @@ export class OutputFile {
   }
 
   /**
-   * Reserves a unique name in `folder` (absolute; created when missing) for `name` (already a
-   * valid file name, see `formatFileName`) and creates its `.part` file; `beside` are the extensions
-   * of the files that go beside the video.
+   * `folder` is absolute and made when missing; `name` is already a valid file name (see
+   * `formatFileName`).
    */
   static async create(
     folder: string,
@@ -141,12 +129,10 @@ export class OutputFile {
     }
   }
 
-  /** The final file name (no folder), e.g. `title (2).mp4`. */
   get fileName(): string {
     return this.base + VIDEO_EXTENSION;
   }
 
-  /** The final file's path (where `finish` puts the video). */
   get finalPath(): string {
     return path.join(this.folder, this.fileName);
   }

@@ -1,13 +1,5 @@
-/**
- * Reading one file of the asset folder out of a zip archive that takes it along (a style
- * layout preset, a project). The file is only believed after it passed everything: it is the size the
- * archive lists, its content has the hash its name says and the leading bytes of its kind, and
- * a picture, video or sound passes the check the files the user adds pass (`checkImage`: its
- * structure and the picture limits; `checkMediaFile`: its container, tracks and limits;
- * `checkAudioFile`: its container and the sound limits). A video or sound is checked in a file
- * (the place it is written to, or one of its own that is removed after), read a part at a time;
- * a picture in memory.
- */
+// Reading one file of the asset folder out of a zip archive that takes it along. It is only
+// believed after it passed everything: size, hash, leading bytes and the check user files pass.
 
 import { open } from 'node:fs/promises';
 import {
@@ -31,14 +23,11 @@ import type { Refuse, Streamed } from '../fs/zip.ts';
 
 export interface PackedAssetRead {
   zip: yauzl.ZipFile;
-  /** The archive's entry of the file (`assets/<sha256>.<ext>`). */
   entry: yauzl.Entry;
   asset: LayoutPresetAsset;
   /** Where to write the file (one that does not exist yet); null to only check it. */
   place: string | null;
-  /** The most bytes one file may have in this kind of archive. */
   maxBytes: number;
-  /** The prefix of the temporary folder a video or sound is checked in when it is not written. */
   scratchPrefix: string;
   refused: Refuse;
   /** What reads a video or sound; its index is kept only when the file is written (`place`). */

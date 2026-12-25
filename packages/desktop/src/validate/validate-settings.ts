@@ -1,7 +1,3 @@
-/**
- * Request checks of the settings channels (`SettingsChannels` in `@ord/core`): the settings a
- * request carries are plain JSON within the size a settings file may have.
- */
 import { MAX_SETTINGS_BYTES } from '@ord/core';
 import type { SettingsChannels } from '@ord/core';
 import { hasExactKeys, isEmptyRequest, isJsonObject } from './request-shapes.ts';

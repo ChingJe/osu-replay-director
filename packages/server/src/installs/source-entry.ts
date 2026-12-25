@@ -1,23 +1,5 @@
-/**
- * One local osu! installation as `LocalSources` keeps it: where it was found,
- * its state, and the scans that read it. What depends on the kind of
- * installation (finding it, reading it, its index) is its `SourceAdapter`.
- *
- * Finding the folder (a detection) follows one rule: every detection is
- * numbered when it starts, and its result (a folder, none, or an error) is
- * installed only if no detection started after it; any other result is
- * dropped. A new setting drops the old folder at once (nothing of it is
- * listed, served or read any more) and starts its own detection, so that
- * one begun before it (a check still waiting on a slow disk, say) installs
- * nothing. A request waits for the first result installed from a detection
- * that started after it was made (or for a new setting, or closing), so it
- * never acts on an older answer.
- *
- * Each installation is read by one scan at a time (scans of one share a
- * cache folder): a new scan waits for the previous one, which is cancelled
- * first when the new one supersedes it (new settings, or a full rescan
- * replacing a light check).
- */
+// One local osu! installation as `LocalSources` keeps it: where it was found, its state and the
+// scans that read it, one at a time. Only the result of the newest detection is installed.
 
 import type { LibraryKind, LocalSource, LocalSourceProblem, LocalSourceStatus } from '@ord/core';
 import { provenHeld } from '../model/skin-record.ts';
@@ -25,7 +7,6 @@ import { overlapsAny } from './folder-overlap.ts';
 import type { ScanProgress } from './scan-progress.ts';
 import type { ScanOutcome, SourceAdapter, SourceItems, SourcesContext } from './source-adapter.ts';
 
-/** What an entry needs from the `LocalSources` that holds it. */
 export interface EntryContext extends SourcesContext {
   /** True once the sources are closed: nothing is found or scanned any more. */
   closed(): boolean;
@@ -52,7 +33,6 @@ interface Running {
 /** How long a check of a listed installation runs before it is shown as scanning. */
 const QUIET_SCAN_MS = 500;
 
-/** A request waiting for a detection's result (see {@link SourceEntry.redetect}). */
 interface DetectionWaiter {
   /** Answered by the first result installed from a detection numbered this or later. */
   from: number;
@@ -80,12 +60,14 @@ export class SourceEntry {
    * no scan gets that far.
    */
   #partial = false;
-  /** The scans of this installation, one after the other. */
+  /**
+   * Scans of one entry share a cache folder, so they run one at a time: a new one waits for the
+   * last, which is cancelled first when the new one supersedes it (a new setting, a full rescan).
+   */
   #queue: Promise<void> = Promise.resolve();
   /**
-   * Raised by every new setting, so that the start can tell that one came
-   * while it read the cached index (the new setting then reads its folder
-   * itself). Detections do not need it: see the module comment.
+   * Raised by every new setting, so that the start can tell that one came while it read the cached
+   * index (the new setting then reads its folder itself).
    */
   #generation = 0;
   /** Whether a detection of the current setting was installed (see {@link reconfigure}). */
@@ -94,7 +76,6 @@ export class SourceEntry {
   #started = 0;
   /** The newest detection while it runs (the next one queued waits for it). */
   #detecting: Promise<void> | null = null;
-  /** The requests waiting for a result. */
   #waiters: DetectionWaiter[] = [];
 
   readonly source: LocalSource;
@@ -107,7 +88,6 @@ export class SourceEntry {
     this.#context = context;
   }
 
-  /** What sets this installation apart (see `SourceAdapter`). */
   get adapter(): SourceAdapter {
     return this.#adapter;
   }
@@ -142,7 +122,6 @@ export class SourceEntry {
     return provenHeld(items.counts.skins, items.heldSkins());
   }
 
-  /** See {@link reconfigure}. */
   get generation(): number {
     return this.#generation;
   }
@@ -153,10 +132,9 @@ export class SourceEntry {
   }
 
   /**
-   * A new setting: the requests waiting are answered false, the old folder
-   * is dropped (its scan cancelled, its index and listings forgotten), and
-   * the new setting's detection starts, which drops those begun before.
-   * Resolves like {@link redetect} for that detection.
+   * A new setting: the requests waiting are answered false, the old folder is dropped (its scan
+   * cancelled, its index and listings forgotten) and its own detection starts. Resolves like
+   * {@link redetect} for that detection.
    */
   reconfigure(): Promise<boolean> {
     this.#generation++;
@@ -179,7 +157,6 @@ export class SourceEntry {
     this.#settingFound = true;
   }
 
-  /** Whether the installation was found and may be read. */
   readable(): boolean {
     return this.#path !== null && !this.#blocked && !this.#detectionFailed;
   }
@@ -194,16 +171,9 @@ export class SourceEntry {
   }
 
   /**
-   * Finds the installation again and installs what it finds (see the module
-   * comment for which result is installed). Resolves true once a result
-   * from a detection started after this request is installed, so the
-   * caller may act on the entry as it is then; false when a new setting
-   * came first (its own request answers it) or the entry was closed.
-   *
-   * A `fresh` request (a new setting, a rescan the user asked for) starts a
-   * detection at once. Any other request starts one only when none runs;
-   * otherwise one detection is queued to start when the newest running one
-   * ends, so that requests do not pile up detections while one hangs.
+   * Finds the installation again; true once a result from a detection started after this request
+   * is installed, false when a new setting came first or the entry closed. Only a `fresh` request
+   * starts one at once; others share one queued behind the newest, so none pile up on a hang.
    */
   redetect(options: { fresh?: boolean } = {}): Promise<boolean> {
     if (this.#context.closed()) return Promise.resolve(false);
@@ -336,7 +306,6 @@ export class SourceEntry {
     return overlapsAny(this.#adapter.readFolders(root), this.#context.cacheDir);
   }
 
-  /** Finds the installation and takes its cached index, if any. */
   async loadCached(): Promise<void> {
     const { generation } = this;
     if (!(await this.redetect()) || !this.readable() || this.#path === null) return;
@@ -408,7 +377,6 @@ export class SourceEntry {
     }
   }
 
-  /** Reads the installation at `root` for {@link scan}. */
   private async read(
     running: Running,
     root: string,
