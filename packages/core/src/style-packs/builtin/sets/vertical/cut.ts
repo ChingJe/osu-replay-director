@@ -271,10 +271,8 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
 
 const FOOT = 52;
 
-/** How far the pp's stone stands inside the edge of its setting, and over its foot. */
 const PP_STONE = { gap: 6, footGap: 3, figuresRoom: 281 } as const;
 
-/** The pp's gem: a stone in the accent over the foot that holds the second number. */
 function ppStone(cut: number, width: number, height: number, footed: string): StyleNode[] {
   const { gap, footGap } = PP_STONE;
   const setting = {
@@ -299,7 +297,6 @@ function ppStone(cut: number, width: number, height: number, footed: string): St
   ];
 }
 
-/** The foot under the stone, inside the setting. */
 function stoneFoot(cut: number, width: number, height: number): (number | string)[][] {
   const { gap, footGap } = PP_STONE;
   const top = height - FOOT + footGap;
@@ -394,10 +391,8 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
   ];
 }
 
-/** The accent part of the place: its right edge runs from `top` at the top to `bottom`. */
 const PLACE = { top: 134, bottom: 114 } as const;
 
-/** The place's gem: the same slanted part, set in a thin line, with faces of its own at the right. */
 function placeStone(cut: number, height: number): StyleNode[] {
   const slope = (PLACE.top - PLACE.bottom) / height;
   const tenths = (value: number): number => Math.round(value * 10) / 10;

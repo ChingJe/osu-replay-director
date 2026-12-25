@@ -103,7 +103,6 @@ function chosenStyle(
   return builtin === undefined ? null : { styleId: builtin.id, schema: builtin.options };
 }
 
-/** The options the file gives `choice`, a style of `schema`. */
 export function readOptions(
   schema: OptionSchema,
   choice: FolderStyleChoice | undefined,

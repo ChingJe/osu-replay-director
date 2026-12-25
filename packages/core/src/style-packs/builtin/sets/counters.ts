@@ -137,7 +137,6 @@ function counterRoot(
     readonly numbers?: Partial<StyleNode>;
     /** Nodes drawn over the numbers (the red frame of a break). */
     readonly over?: readonly StyleNode[];
-    /** What stands in place of the backing with the option of a gem on. */
     readonly stone?: readonly StyleNode[];
   },
 ): StyleNode[] {
@@ -417,10 +416,8 @@ export function onFlashingPlate(breakFlash: unknown, nodes: StyleNode[]): StyleN
 
 /** The pp so far and the pp the play would have as a full combo from here, both gliding. */
 
-/** How far the stone stands inside the edge of the box of its setting. */
 const PP_STONE_GAP = 4;
 
-/** The pp's gem: a stone in the accent in a dark setting, cut at the right as the plate is. */
 function ppStone(cut: number, width: number, height: number): StyleNode[] {
   const setting = {
     x0: CUT_INSET,

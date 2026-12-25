@@ -159,11 +159,9 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
   };
 }
 
-/** How far the row's gem stands inside its plate, and how much further in its rank stands. */
 const ROW_STONE_GAP = 1.5;
 const ROW_RANK_SHIFT = 4;
 
-/** The faces of the gem of the play's row, over the plate that is its table. */
 function rowStone(cut: number, y: number, height: number): StyleNode[] {
   const inner = insetCut(cut, ROW_STONE_GAP);
   const box = {

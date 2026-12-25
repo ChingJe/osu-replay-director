@@ -19,7 +19,6 @@ export const GEM_FACETS_PARAM: StyleParam = {
 
 const GEM = `var(--${GEM_FACETS_PARAM.key})`;
 
-/** An expression that gives `gem` with the option on and `flat` with it off. */
 export const gemOr = (gem: Size, flat: Size): string => `${GEM} ? ${gem} : ${flat}`;
 
 const shownWhen = (node: StyleNode, condition: string): StyleNode => ({
@@ -30,17 +29,14 @@ const shownWhen = (node: StyleNode, condition: string): StyleNode => ({
 export const whenGem = (node: StyleNode): StyleNode => shownWhen(node, GEM);
 export const whenFlat = (node: StyleNode): StyleNode => shownWhen(node, `not ${GEM}`);
 
-/** `text` as it is written on a stone: in the gem's ink, with no edge or shadow of the theme's. */
 export const onGem = (text: StyleNode, accent: string): StyleNode => ({
   ...text,
   colour: gemOr(gemInk(accent), String(text.colour)),
   onChip: GEM,
 });
 
-/** The dark between a setting and its stone. */
 const DARK = 'theme.surfaceSolid';
 
-/** Which way a face looks on the screen. */
 const FACING = {
   upperLeft: [-1, -1],
   top: [0, -1],
@@ -91,7 +87,6 @@ export const settingStroke = (
 });
 
 // The middle step is for accents of middling light, where near black falls short of 4.5:1.
-/** Dark or white ink, whichever reads on a stone in `accent`. */
 export const gemInk = (accent: string): string =>
   `(luma(${accent}) > 0.201 ? #111111 : luma(${accent}) > 0.18 ? #000000 : #ffffff)`;
 
@@ -139,7 +134,6 @@ const polygon = (
   more: Record<string, unknown> = {},
 ): StyleNode => ({ type: 'polygon', id, points, fill, ...more });
 
-/** The dark plate a stone is set in, with its thin line. */
 export const gemSetting = (id: string, box: GemBox, accent: string): StyleNode =>
   polygon(id, gemOutline(box), DARK, { stroke: settingStroke(accent) });
 
@@ -244,7 +238,6 @@ export interface GemSizes {
   readonly dark: number;
 }
 
-/** A rectangular stone: a table in the accent and the faces round it, unlike at its two ends. */
 export function gemStone(id: string, box: GemBox, accent: string, size: GemSizes): StyleNode[] {
   return [
     polygon(`${id}-table`, gemOutline(box), accent),
@@ -434,10 +427,6 @@ export interface GemBezel {
   readonly glint: readonly [number, number];
 }
 
-/**
- * A diamond setting with two faces along each side and a claw at each tip: `under` goes below what
- * it holds, `over` above it.
- */
 export function gemBezel(
   id: string,
   spec: GemBezel,

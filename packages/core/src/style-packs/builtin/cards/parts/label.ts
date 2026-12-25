@@ -170,7 +170,6 @@ export function gemLabel(context: PartContext, spec: LabelSpec): StyleNode {
     out: GEM_SETTING_OUT,
     accent: spec.fill,
     pad,
-    // The end, less the overlap, the padding and the room of the triangle.
     origin: cut - 1 + pad + cut - 1,
     body: [
       air,

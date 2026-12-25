@@ -27,10 +27,8 @@ export interface GradeFrameSpec {
   readonly letter: Timing;
 }
 
-/** Whether a look can draw its grade's frame and its pp as gems. */
 export const drawsGems = (tokens: CardTokens): boolean => tokens.grade.kind === 'diamond';
 
-/** The gem's setting round a diamond of half diagonal `middle`, its centre that far in. */
 const bezelOf = (middle: number) => ({
   middle,
   line: middle + 14,

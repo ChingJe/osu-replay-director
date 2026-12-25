@@ -27,7 +27,6 @@ import { isPlainObject } from '../field-checks.ts';
 import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
 import type { LookStep } from './stored-owners.ts';
 
-/** The key of the option that draws a cut style as a gem. */
 const GEM_FACETS_KEY = 'gemFacets';
 
 /** Under it, a project keeps the value its looks stored before `option` existed hold of it. */

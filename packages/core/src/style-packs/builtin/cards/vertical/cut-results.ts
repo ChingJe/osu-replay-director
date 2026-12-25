@@ -62,10 +62,8 @@ function song(context: PartContext): StyleNode {
   );
 }
 
-/** How far the pp's stone stands inside its setting. */
 const PP_STONE_GAP = 5;
 
-/** The pp's gem, cut at the left as the flat plate is. */
 function ppStone(): StyleNode[] {
   const { width, height, cut } = HALF;
   const setting = {

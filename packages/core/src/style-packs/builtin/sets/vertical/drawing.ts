@@ -29,7 +29,6 @@ export interface VerticalDrawing {
   readonly boxes: VerticalBoxes;
   readonly describes: Readonly<Record<keyof VerticalBoxes, string>>;
   readonly playerParams?: readonly StyleParam[];
-  /** Its pp and its place can be drawn as gems, which their styles offer as an option. */
   readonly gems?: true;
   /** `playerFitVars` of the look's player. */
   readonly playerVars: Readonly<Record<string, string>>;
