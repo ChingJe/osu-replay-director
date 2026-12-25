@@ -408,7 +408,15 @@ function inkBounds(shape: RasterShape): { x0: number; y0: number; x1: number; y1
   return box;
 }
 
-/** A hash of the numbers of a long list, for a key (two lists with one hash are taken as equal). */
+/** Lists up to this long are named by their numbers, longer ones by {@link hashNumbers}. */
+const SPELLED_NUMBERS = 64;
+
+/** The numbers of a list for a key (two long lists with one hash are taken as equal). */
+function numbersKey(numbers: readonly number[]): string {
+  return numbers.length <= SPELLED_NUMBERS ? numbers.join(',') : hashNumbers(numbers);
+}
+
+/** A hash of the numbers of a long list, mixed after every word so that no change cancels out. */
 function hashNumbers(numbers: readonly number[]): string {
   let a = 0xdeadbeef;
   let b = 0x41c6ce57;
@@ -418,7 +426,9 @@ function hashNumbers(numbers: readonly number[]): string {
     view[0] = number;
     for (const word of words) {
       a = Math.imul(a ^ word, 2654435761);
+      a ^= a >>> 15;
       b = Math.imul(b ^ word, 1597334677);
+      b ^= b >>> 13;
     }
   }
   a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
@@ -443,8 +453,8 @@ function keyOf(shape: RasterShape, density: number, sliced: boolean): string {
   if (shape.kind === 'polygon') {
     return JSON.stringify({
       ...common,
-      p: hashNumbers(shape.points),
-      l: shape.linePoints === undefined ? null : hashNumbers(shape.linePoints),
+      p: numbersKey(shape.points),
+      l: shape.linePoints === undefined ? null : numbersKey(shape.linePoints),
       c: shape.closed,
       sl: shape.slant ?? null,
     });
