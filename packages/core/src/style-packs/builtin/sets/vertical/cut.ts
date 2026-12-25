@@ -83,7 +83,7 @@ function song(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const { margin, second, height } = ROWS;
   const room = ROWS.width - 2 * margin;
   const star = { side: 26, numberX: 33, size: 31, gap: 10 } as const;
-  const starsWidth = `(${STARS_SHOWN} ? ${star.numberX + star.gap} + ${starsRoom(star.size, 0.5)} : 0)`;
+  const starsWidth = `(${STARS_SHOWN} ? ${star.numberX + star.gap} + ${starsRoom(tokens, star.size, 0.5)} : 0)`;
   const baseline = second + 36;
   return [
     ...rowPlate('title-plate', shape, 'left', 0),
