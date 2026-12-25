@@ -211,20 +211,19 @@ function checkOthers(
   if (others === undefined) {
     fail('timeline.others', `present in a job of version ${NEWEST_EXPORT_JOB_VERSION}`);
   }
+  if (first.kind !== 'replay') fail('source.kind', 'replay beside another play');
   const entries = list(value, 'others', others.length);
   if (entries.length !== others.length) fail('others', 'every play the timeline names');
   // The part after the library names the file: a replay is the same one in whichever it is.
   const fileOf = (replayId: string): string => parseLibraryId(replayId)?.id ?? replayId;
-  const replays = new Set(first.kind === 'replay' ? [fileOf(first.replayId)] : []);
+  const replays = new Set([fileOf(first.replayId)]);
   others.forEach((named, index) => {
     const at = `others[${index}]`;
     const fields = object(entries[index], at, ['play', 'source', 'online'], ['local']);
     if (fields.play !== named.play) fail(`${at}.play`, `${named.play}, as in the timeline`);
     checkSource(fields.source, `${at}.source`);
     const source = fields.source as ExportSource;
-    if (source.kind !== 'replay' || named.replay.kind !== 'replay') {
-      fail(`${at}.source.kind`, 'replay');
-    }
+    if (source.kind !== 'replay') fail(`${at}.source.kind`, 'replay');
     if (source.beatmap.md5 !== first.beatmap.md5) {
       fail(`${at}.source.beatmap.md5`, 'that of the first play');
     }

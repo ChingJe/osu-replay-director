@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { sampleReplayJob } from '../../../test-support/export-job.ts';
 import { EMPTY_ONLINE, sampleOnline } from '../../../test-support/scene-data.ts';
 import { sampleTwoPlayJob } from '../../../test-support/two-play-job.ts';
+import { normalizeNaturalTuning } from '../src/auto/natural/tuning.ts';
 import { PerPlay } from '../src/edit/plays.ts';
 import type { ElementClip } from '../src/edit/edit-timeline.ts';
 import { jobPlays, messageOfPlay, parseExportJob } from '../src/index.ts';
@@ -70,24 +71,24 @@ describe('an export job of two plays', () => {
         (second.source as { beatmap: { md5: string } }).beatmap.md5 = 'c'.repeat(32);
       }),
     ).toBe('others[0].source.beatmap.md5 must be that of the first play');
-    expect(
-      problemOf((job, second) => {
-        second.source = {
-          kind: 'auto',
-          beatmap: job.source.beatmap,
-          mods: [],
-          cursor: { style: 'natural', keys: 'hybrid', seed: 1, tuning: {} },
-          playedAt: 1,
-          utcOffset: null,
-          skipIntro: true,
-        };
-      }),
-    ).toBe('others[0].source.kind must be replay');
-    expect(
-      problemOf((job) => {
-        job.timeline.others![0]!.replay = { kind: 'auto', md5: 'a'.repeat(32) };
-      }),
-    ).toBe('others[0].source.kind must be replay');
+  });
+
+  it('compares two replays, not one with Auto', () => {
+    const autoOf = ({ source }: ExportJob): ExportJob['source'] => ({
+      kind: 'auto',
+      beatmap: source.beatmap,
+      mods: [],
+      cursor: { style: 'natural', keys: 'hybrid', seed: 1, tuning: normalizeNaturalTuning({}) },
+      playedAt: 1,
+      utcOffset: null,
+      skipIntro: true,
+    });
+    expect(problemOf((job, second) => (second.source = autoOf(job)))).toBe(
+      'others[0].source.kind must be replay',
+    );
+    expect(problemOf((job) => (job.source = autoOf(job)))).toBe(
+      'source.kind must be replay beside another play',
+    );
   });
 
   it('keeps for each play the boards and the local rows of its own clips', () => {
