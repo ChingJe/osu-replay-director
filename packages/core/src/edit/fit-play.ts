@@ -272,8 +272,8 @@ export function fitTimelineToPlayWithMap(
         }),
   };
   if (timeline.others === undefined) return refit(timeline, now, rate, 'together');
-  // A map for each play leaves the others where they are; at a new rate they have to move together
-  // first, or they would no longer show the same moment at the same time.
+  // A map for each play leaves the others where they are. A new rate goes through one map first:
+  // clips that overlap one of those that set it keep showing the moment it does.
   if (timeline.clockRate === rate) return refit(timeline, now, rate, 'apart');
   const retimed = refit(timeline, timeline, rate, 'together');
   return { ...refit(retimed.timeline, now, rate, 'apart'), map: retimed.map };
