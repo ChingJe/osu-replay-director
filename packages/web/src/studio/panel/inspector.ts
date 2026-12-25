@@ -84,6 +84,7 @@ export interface InspectorConfig {
   sceneData(): SceneData | null;
   /** The play's scene data ranked among the board `query` names. */
   sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
+  wantScenes(): void;
   /** The playhead, video ms. */
   playhead(): number;
   /** Moves the playhead to video time `ms`. */
@@ -341,6 +342,7 @@ export class Inspector {
       boxes: this.config.boxes(),
       sceneData: this.config.sceneData(),
       sceneDataFor: (query) => this.config.sceneDataFor(query),
+      wantScenes: () => this.config.wantScenes(),
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),

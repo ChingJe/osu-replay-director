@@ -55,6 +55,8 @@ export interface PanelContext {
   readonly sceneData: SceneData | null;
   /** The play's scene data ranked among the board `query` names (what a card with that Data draws); null before. */
   sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
+  /** Asks for the play's scene data, which the preview has not asked for when no card needs it. */
+  wantScenes(): void;
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
   boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
   /**

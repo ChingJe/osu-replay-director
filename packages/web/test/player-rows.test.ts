@@ -58,6 +58,7 @@ function panel(player?: SceneClip['player']) {
       state,
       sceneData: null,
       sceneDataFor: () => null,
+      wantScenes: () => undefined,
       files: {},
       monthYear,
       websiteLine: () => null,
@@ -147,6 +148,7 @@ describe('filling in from the section’s heading', () => {
           state,
           sceneData: null,
           sceneDataFor: () => null,
+          wantScenes: () => undefined,
           files: {},
           monthYear,
           websiteLine: () => null,
@@ -268,6 +270,7 @@ describe('the tip of a row the data has no value for', () => {
         state,
         sceneData,
         sceneDataFor: () => sceneData,
+        wantScenes: () => undefined,
         files: {},
         monthYear,
         websiteLine: () => null,
@@ -284,5 +287,39 @@ describe('the tip of a row the data has no value for', () => {
   it('says the website gives none once the play is loaded without one', () => {
     const none = { ...SAMPLE_SCENE_DATA, player: { ...SAMPLE_SCENE_DATA.player, online: null } };
     expect(tipOf(none)).toBe('The website gives none: the look leaves it out until one is typed.');
+  });
+});
+
+describe('the play’s values the section shows', () => {
+  function asksFor(sceneData: SceneData | null, text?: string): number {
+    const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+    const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'playerCard')!;
+    state.edit({ op: 'addElement', type: 'text', at: 0 });
+    const added = elementClipsOf(state.timeline).find((clip) => clip.type === 'text')!;
+    const clip = text === undefined ? card : { ...added, options: { ...added.options, text } };
+    const wantScenes = vi.fn();
+    clipPlayerRows(
+      {
+        state,
+        sceneData,
+        sceneDataFor: () => sceneData,
+        wantScenes,
+        files: {},
+        monthYear,
+        websiteLine: () => null,
+      } as unknown as PanelContext,
+      [clip],
+    );
+    return wantScenes.mock.calls.length;
+  }
+
+  it('are asked for when the section is drawn without them', () => {
+    expect(asksFor(null)).toBe(1);
+    expect(asksFor(null, '{rank}')).toBe(1);
+  });
+
+  it('are not asked for once they are there, or by a clip that shows no player', () => {
+    expect(asksFor(SAMPLE_SCENE_DATA)).toBe(0);
+    expect(asksFor(null, 'Hello')).toBe(0);
   });
 });

@@ -173,6 +173,7 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
     return fields.length === 0 ? [] : [{ clip, fields }];
   });
   if (shown.length === 0) return [];
+  if (ctx.sceneData === null) ctx.wantScenes();
   const data =
     ctx.sceneData === null
       ? null

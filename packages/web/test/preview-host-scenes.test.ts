@@ -51,7 +51,7 @@ vi.mock('../src/playback/result-hud.ts', () => ({
 vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
 
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
-const { asksForSceneData, needsSceneData } = await import('../src/studio/preview/scene-need.ts');
+const { needsSceneData } = await import('../src/studio/preview/scene-need.ts');
 
 /** A time line with the clips of the given kinds, or the clips given, on its main track. */
 function timelineOf(...kinds: (string | object)[]): unknown {
@@ -170,14 +170,25 @@ describe('the scene data of the preview', () => {
     expect(scenes).toHaveBeenCalledTimes(1);
   });
 
-  it('is asked for when a clip’s style shows the player, which the inspector shows', async () => {
-    expect(asksForSceneData(timelineOf('gameplay', PLAYER_INFO) as never)).toBe(true);
-    expect(asksForSceneData(timelineOf('gameplay', 'element') as never)).toBe(false);
-    const { host, scenes } = await started(['gameplay', PLAYER_INFO]);
+  it('is asked for by a project with no card only when a panel wants it, and once', async () => {
+    const made = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
+    const { host, scenes } = await started(['gameplay', PLAYER_INFO], made);
     vi.useFakeTimers();
     host.tick();
     await vi.advanceTimersByTimeAsync(5000);
+    expect(scenes).not.toHaveBeenCalled();
+    host.wantScenes();
+    host.wantScenes();
+    await vi.advanceTimersByTimeAsync(0);
+    host.wantScenes();
     expect(scenes).toHaveBeenCalledTimes(1);
+  });
+
+  it('is not asked for by a panel while the preview is not shown', async () => {
+    const { host, scenes } = await started(['gameplay', PLAYER_INFO]);
+    host.setVisible(false);
+    host.wantScenes();
+    expect(scenes).not.toHaveBeenCalled();
   });
 
   it('is not asked for by a project with no card, which asks the website for nothing', async () => {

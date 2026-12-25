@@ -184,6 +184,10 @@ export class StudioPreview {
     return this.host.ready ? this.host.sceneDataFor(query) : null;
   }
 
+  wantScenes(): void {
+    this.host.wantScenes();
+  }
+
   /**
    * Whether a card draws the play's place, from the play's scene data once the preview has made
    * it, and until then as it was worked out when the playback loaded its boards; undefined when
