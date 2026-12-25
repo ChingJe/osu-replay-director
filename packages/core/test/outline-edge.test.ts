@@ -203,6 +203,11 @@ describe('the checks of an outlineEdge', () => {
       'root[0].children[1].endBefore.node: "end" is an outline edge, which takes no room: name what it is under',
     ]);
     expect(before(end)).toEqual([]);
+    const repeated = (item: Json) => ({ type: 'repeat', id: 'end', count: 2, max: 2, item });
+    expect(before(repeated({ ...edged, x: 60 }))).toEqual([
+      expect.stringContaining('is an outline edge'),
+    ]);
+    expect(before(repeated({ type: 'rect', x: 60, width: 4, height: 4 }))).toEqual([]);
   });
 
   it('needs format version 5 for opacity(), which makes an edge as faint as its line', () => {
