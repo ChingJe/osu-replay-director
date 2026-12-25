@@ -11,12 +11,14 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import { copyFile, readFile, rename, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { formatStylePackError, validateStylePack } from '@ord/core';
 import type { InstalledStylePack } from '@ord/core';
 import { OrdError } from '../errors.ts';
+import { renameWithRetry } from '../fs/atomic-write.ts';
 import { hashFile } from '../fs/file-hash.ts';
+import { readStylePackArchive } from './archive.ts';
 import { packJsonValue } from './pack-files.ts';
 import { packFileNames, readPackFiles } from './pack-walk.ts';
 
@@ -85,7 +87,10 @@ export class PackStore {
     let names: string[];
     try {
       const directory = this.directory(sha256);
-      names = await packFileNames(directory);
+      names = await packFileNames(directory).catch(async (error: unknown) => {
+        if (!(await this.#unpackAgain(sha256, error))) throw error;
+        return packFileNames(directory);
+      });
       json = packJsonValue(await readFile(path.join(directory, 'style.json')));
     } catch (error) {
       this.#options.warn(
@@ -110,6 +115,32 @@ export class PackStore {
     return { kind: 'unsound' };
   }
 
+  /**
+   * Unpacks the kept file of the pack `sha256` again when its folder is gone (`missing` is why it
+   * could not be listed), as a crash in the middle of a repair leaves it; true when it did.
+   */
+  async #unpackAgain(sha256: string, missing: unknown): Promise<boolean> {
+    if ((missing as NodeJS.ErrnoException).code !== 'ENOENT') return false;
+    const stage = path.join(this.folder, `${SCRATCH_PREFIX}${randomBytes(6).toString('hex')}`);
+    try {
+      await mkdir(stage);
+      const read = await readStylePackArchive(this.archiveFile(sha256), stage);
+      if (!read.ok || read.sha256 !== sha256) return false;
+      await renameWithRetry(stage, this.directory(sha256));
+      this.#options.warn(
+        `The style pack ${sha256.slice(0, 12)} had lost its files; they were unpacked again from the file it was installed from.`,
+      );
+      return true;
+    } catch {
+      return stat(this.directory(sha256)).then(
+        (info) => info.isDirectory(),
+        () => false,
+      );
+    } finally {
+      await rm(stage, { recursive: true, force: true }).catch(() => {});
+    }
+  }
+
   /** The pack `sha256`, checked again as it is read; null when it is not usable. */
   async load(sha256: string): Promise<InstalledStylePack | null> {
     const found = await this.inspect(sha256);
@@ -117,32 +148,33 @@ export class PackStore {
   }
 
   /**
-   * Moves the staged files and the file itself into place unless the pack is already kept; gives
-   * the function that takes away what this call made again. When the file cannot be kept, what
-   * was made is taken away at once, so that a failed install leaves nothing the index does not
-   * name.
+   * Moves the file itself and the staged files into place unless the pack is already kept; gives
+   * the function that takes away what this call made again. When the files cannot be placed,
+   * what was made is taken away at once, so that a failed install leaves nothing the index does
+   * not name. The file is kept first, so that the folder can always be unpacked again from it.
    */
   async place(stage: string, file: string, sha256: string): Promise<() => Promise<void>> {
     const target = this.directory(sha256);
-    const kept = await stat(target).then(
-      (info) => info.isDirectory(),
-      () => false,
-    );
-    if (!kept) await rename(stage, target);
-    else if (!(await sameFiles(stage, target))) await this.#replace(target, stage);
-    const undo = async (): Promise<void> => {
-      if (!kept) await rm(target, { recursive: true, force: true });
+    const archiveMade = await this.#keepArchive(file, sha256);
+    const unmake = async (): Promise<void> => {
+      if (archiveMade) await rm(this.archiveFile(sha256), { force: true });
     };
+    let kept: boolean;
     try {
-      const archiveMade = await this.#keepArchive(file, sha256);
-      return async () => {
-        await undo();
-        if (archiveMade) await rm(this.archiveFile(sha256), { force: true });
-      };
+      kept = await stat(target).then(
+        (info) => info.isDirectory(),
+        () => false,
+      );
+      if (!kept) await renameWithRetry(stage, target);
+      else if (!(await sameFiles(stage, target))) await this.#replace(target, stage);
     } catch (error) {
-      await undo();
+      await unmake();
       throw error;
     }
+    return async () => {
+      if (!kept) await rm(target, { recursive: true, force: true });
+      await unmake();
+    };
   }
 
   async #replace(target: string, stage: string): Promise<void> {
@@ -150,11 +182,11 @@ export class PackStore {
       path.dirname(target),
       `${SCRATCH_PREFIX}${randomBytes(6).toString('hex')}`,
     );
-    await rename(target, aside);
+    await renameWithRetry(target, aside);
     try {
-      await rename(stage, target);
+      await renameWithRetry(stage, target);
     } catch (error) {
-      await rename(aside, target).catch(() => {});
+      await renameWithRetry(aside, target).catch(() => {});
       throw error;
     }
     await rm(aside, { recursive: true, force: true }).catch(() => {});
@@ -178,7 +210,7 @@ export class PackStore {
           'That style pack file changed while it was installed; install it again.',
         );
       }
-      await rename(temporary, archive);
+      await renameWithRetry(temporary, archive);
       return true;
     } catch (error) {
       await rm(temporary, { force: true });

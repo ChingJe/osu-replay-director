@@ -1,0 +1,123 @@
+/** A kept pack is never lost to a repair: a failed step puts it back, and a lost folder is unpacked again. */
+import { readdir, rename, stat, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { exampleManifest, stylePackZip } from '../../../test-support/style-packs.ts';
+import { StylePackService } from '../src/index.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+type Fail = (op: string, target: string, to?: string) => string | null;
+
+const hooks = vi.hoisted(() => ({ fail: null as Fail | null }));
+
+vi.mock('node:fs/promises', async (original) => {
+  const actual = await original<typeof import('node:fs/promises')>();
+  const failing =
+    <A extends unknown[], R>(op: string, run: (...args: A) => Promise<R>) =>
+    async (...args: A): Promise<R> => {
+      const to = typeof args[1] === 'string' ? args[1] : undefined;
+      const code = hooks.fail?.(op, String(args[0]), to) ?? null;
+      if (code !== null) throw Object.assign(new Error(`${code}: ${op}`), { code });
+      return run(...args);
+    };
+  return {
+    ...actual,
+    readFile: failing('readFile', actual.readFile),
+    rename: failing('rename', actual.rename),
+    copyFile: failing('copyFile', actual.copyFile),
+  };
+});
+
+let root: string;
+let warnings: string[];
+
+beforeEach(async () => {
+  hooks.fail = null;
+  root = await makeTempRoot();
+  warnings = [];
+});
+
+afterEach(async () => {
+  hooks.fail = null;
+  await removeTempRoot(root);
+});
+
+const styles = () => path.join(root, 'styles');
+
+function service(): StylePackService {
+  return new StylePackService({
+    folder: styles,
+    onChange: () => {},
+    warn: (message) => warnings.push(message),
+  });
+}
+
+async function put(name: string): Promise<string> {
+  const file = path.join(root, name);
+  await writeFile(file, stylePackZip(exampleManifest('combo-pop')));
+  return file;
+}
+
+async function install(packs: StylePackService, file: string) {
+  const preview = await packs.preview(file);
+  if (!preview.ok) throw new Error(preview.errors.join('; '));
+  return packs.install(file, preview.sha256, true);
+}
+
+const listed = async (packs = service()) => (await packs.list()).map(({ sha256 }) => sha256);
+
+const isFolder = (folder: string) =>
+  stat(folder).then(
+    (info) => info.isDirectory(),
+    () => false,
+  );
+
+/** A pack installed whose kept folder holds a file the pack has not, so that installing it again repairs it. */
+async function keptWithStrayFile() {
+  const file = await put('a.ordstyle');
+  const installed = await install(service(), file);
+  const folder = path.join(styles(), installed.sha256);
+  await writeFile(path.join(folder, 'stray.txt'), 'x');
+  return { file, sha256: installed.sha256, folder };
+}
+
+describe('repairing a kept pack', () => {
+  it('puts the kept folder back when the repaired one cannot take its place', async () => {
+    const { file, folder } = await keptWithStrayFile();
+    let failed = false;
+    hooks.fail = (op, from, to) => {
+      if (failed || op !== 'rename' || to !== folder) return null;
+      if (!path.basename(from).startsWith('.tmp-')) return null;
+      failed = true;
+      return 'EPERM';
+    };
+    await expect(install(service(), file)).rejects.toBeDefined();
+    expect(await readdir(folder)).toContain('stray.txt');
+  });
+
+  it('unpacks the pack again from its file when its folder could not be put back', async () => {
+    const { file, sha256, folder } = await keptWithStrayFile();
+    hooks.fail = (op, _from, to) => (op === 'rename' && to === folder ? 'EPERM' : null);
+    await expect(install(service(), file)).rejects.toBeDefined();
+    hooks.fail = null;
+    expect(await isFolder(folder)).toBe(false);
+    expect(await listed()).toEqual([sha256]);
+    expect(await isFolder(folder)).toBe(true);
+    expect(warnings.some((message) => message.includes('unpacked again'))).toBe(true);
+  });
+
+  it('unpacks the pack again when a crash left its folder aside', async () => {
+    const { sha256, folder } = await keptWithStrayFile();
+    await rename(folder, path.join(styles(), '.tmp-000000000000'));
+    expect(await listed()).toEqual([sha256]);
+    expect(await readdir(folder)).not.toContain('stray.txt');
+  });
+
+  it('leaves a pack whose folder and file are both gone out of the list', async () => {
+    const { sha256, folder } = await keptWithStrayFile();
+    await rename(folder, path.join(styles(), '.tmp-000000000000'));
+    await writeFile(path.join(styles(), `${sha256}.ordstyle`), 'not a style pack');
+    expect(await listed()).toEqual([]);
+    expect(await isFolder(folder)).toBe(false);
+  });
+});
