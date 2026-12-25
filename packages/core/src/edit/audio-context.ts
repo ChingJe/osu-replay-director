@@ -5,12 +5,10 @@
 
 import { constantLevel, dbGain, levelOf, masterGain, volumeLineGain } from './audio-levels.ts';
 import type { AudioScheduleOptions } from './audio-schedule.ts';
-import { TIME_EPSILON } from './clips.ts';
 import type { clipPlaces } from './clips.ts';
 import type { AudioClip, AudioTrack, EditTimeline, GameplayAudioClip } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
 import { rampDown, rampUp } from './gain-curve.ts';
-import { playOf } from './plays.ts';
 import type { PlayNumber, PlaysFacts } from './plays.ts';
 
 export type PlayAudio = Extract<GameplayAudioClip, { part: 'play' }>;
@@ -28,6 +26,15 @@ export interface Context {
   failJoins: FailJoin[];
   /** The mixed songs that start with no fade in, to carry on a gameplay sound: where, and from where in the beatmap. */
   songStarts: { at: number; from: number }[];
+  /** Beside another play: where the game sounds of the first play have the song. */
+  songStretches: SongStretch[];
+}
+
+/** Video time `at` to `last`, shaped by the product of `curves`. */
+export interface SongStretch {
+  at: number;
+  last: number;
+  curves: readonly GainCurve[];
 }
 
 /** A failure sound that the gameplay sound before it flows into. */
@@ -74,24 +81,6 @@ export function clipLevel(
     line.curve,
     ...extra,
   ]);
-}
-
-/** Whether a game sound clip of the first play sounds the song across video time `time`. */
-export function songGoesOnAt(ctx: Context, time: number): boolean {
-  const { audio, clockRate } = ctx.timeline;
-  return audio.some(
-    (track) =>
-      audible(ctx, track) &&
-      track.clips.some(
-        (clip) =>
-          clip.kind === 'gameplayAudio' &&
-          clip.part === 'play' &&
-          !clip.disabled &&
-          playOf(clip) === 1 &&
-          clip.start < time + TIME_EPSILON &&
-          clip.start + (clip.outPoint - clip.inPoint) / clockRate > time + TIME_EPSILON,
-      ),
-  );
 }
 
 /** The levels of a game sound clip's song, hit sounds and skin sounds. */

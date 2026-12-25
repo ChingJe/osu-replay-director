@@ -7,7 +7,7 @@
 import type { AssetRef } from '../asset-refs.ts';
 import { audible } from './audio-context.ts';
 import type { Context } from './audio-context.ts';
-import { collectFailJoins, addFail } from './audio-fail.ts';
+import { addFail, collectFailJoins, leaveSongOutOfFailures } from './audio-fail.ts';
 import { addMedia } from './audio-media.ts';
 import { addPlay, collectSongStarts, playNeighbours } from './audio-play.ts';
 import { cutSchedule } from './audio-range.ts';
@@ -147,6 +147,8 @@ export interface AudioSchedule {
  *   fades in and out over 20 ms and does not wind down. The skin's failsound plays to its own end:
  *   the failure clip's fade out does not cut it off, so it goes on past the failure effect, into
  *   the results.
+ *   Beside another play the song keeps its time and plays once: a failure's sound of the first play
+ *   leaves it out for as long as a game sound of that play has it.
  * - **Levels** multiply: the track, the clip's gain, its fades, its volume line,
  *   the master volume (not while the master normalises: its target sets the level, except at
  *   the silence setting) and the shapes above; 0 dB is exactly 1 and makes no curve.
@@ -180,6 +182,7 @@ export function audioSchedule(
     soloOn: options.preview && timeline.audio.some((track) => options.solo.has(track.id)),
     failJoins: [],
     songStarts: [],
+    songStretches: [],
   };
   collectFailJoins(ctx);
   collectSongStarts(ctx);
@@ -222,6 +225,7 @@ export function audioSchedule(
       }
     }
   }
+  leaveSongOutOfFailures(ctx, out);
   // `sort` is stable: sounds that start together keep the order of their tracks.
   out.gameplay.sort((a, b) => a.at - b.at);
   out.oneShots.sort((a, b) => a.at - b.at);

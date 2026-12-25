@@ -118,9 +118,21 @@ export function addPlay(
       ? tailEdge(end, length, outOf, roomAfter)
       : failTailEdge(end, failing.edge);
   if (!(tail.at - lead.at > TIME_EPSILON)) return;
+  const once = play === 1 && ctx.timeline.others !== undefined;
   const span = { start: clip.start, end, at: lead.at, last: tail.at };
   const toVideo = (time: number): number => clip.start + (time - clip.inPoint) / rate;
   const stems = stemsOf(clip);
+  // How the song ends: with the sound, but where a failure starts it is the next sound's, or the
+  // failure's.
+  let songTail = tail;
+  if (once && !over && failing !== undefined) {
+    songTail = { at: end, curves: [] };
+    if (neighbours.outOf !== 'none') {
+      songTail = tailEdge(end, length, neighbours.outOf, roomAfter);
+      const stop = [1, 0].map((gain) => ({ at: songTail.at, gain }));
+      stems.music.curves.push(...songTail.curves, stop);
+    }
+  }
   if (replayEnd > ownEnd && clip.outPoint > ownEnd + TIME_EPSILON * rate) {
     // The song runs on alone: the play's own sounds end as they do in a clip that ends there.
     const last = toVideo(ownEnd);
@@ -137,6 +149,11 @@ export function addPlay(
       stems.effects.curves.push(...curves);
     }
   }
+  const level = clipLevel(ctx, track, clip, span, toVideo, [...lead.curves, ...tail.curves]);
+  if (once && level.constant * stems.music.constant > 0) {
+    const curves = [...lead.curves, ...songTail.curves];
+    ctx.songStretches.push({ at: lead.at, last: songTail.at, curves });
+  }
   out.gameplay.push({
     clipId: clip.id,
     ...playField(play),
@@ -146,7 +163,7 @@ export function addPlay(
     source: { from: clip.inPoint + (lead.at - clip.start) * rate, rate },
     kind: 'play',
     windDown: null,
-    level: clipLevel(ctx, track, clip, span, toVideo, [...lead.curves, ...tail.curves]),
+    level,
     stems,
     ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
     skinId: clip.skinId ?? null,

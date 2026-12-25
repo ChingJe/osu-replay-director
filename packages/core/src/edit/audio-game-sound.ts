@@ -8,7 +8,7 @@
 
 import type { AudioSchedule, Level } from './audio-schedule.ts';
 import type { EditTimeline } from './edit-timeline.ts';
-import { levelGainAt } from './audio-levels.ts';
+import { constantLevel, levelGainAt } from './audio-levels.ts';
 import { playOf } from './plays.ts';
 import type { PlayNumber } from './plays.ts';
 import { failureProgress } from './fail-clock.ts';
@@ -64,10 +64,8 @@ interface Heard {
   readonly videoAt: number;
   readonly rate: number;
   readonly level: Readonly<Level>;
-  /** The stems' constants: Hit sounds and Effects (a failsound has its Effects in `level`). */
-  readonly hitStem: number;
-  readonly effectStem: number;
-  readonly musicStem: number;
+  /** The stems (a failsound has its Effects in `level`). */
+  readonly stems: Readonly<AudioSchedule['gameplay'][number]['stems']>;
 }
 
 /**
@@ -96,9 +94,7 @@ export function gameSoundIndex(
       videoAt: item.at,
       rate: item.source.rate,
       level: item.level,
-      hitStem: levelGainAt(item.stems.hitsounds, 0),
-      effectStem: levelGainAt(item.stems.effects, 0),
-      musicStem: levelGainAt(item.stems.music, 0),
+      stems: item.stems,
     });
   }
   // The song after a failure: the failure items.
@@ -118,9 +114,7 @@ export function gameSoundIndex(
         videoAt: item.at,
         rate: item.source.rate,
         level: item.level,
-        hitStem: 1,
-        effectStem: 1,
-        musicStem: levelGainAt(item.stems.music, 0),
+        stems: item.stems,
       },
       total: item.duration,
       wind: item.windDown !== null,
@@ -157,9 +151,7 @@ export function gameSoundIndex(
       videoAt: shot.at,
       rate: 1,
       level: shot.level,
-      hitStem: 1,
-      effectStem: 1,
-      musicStem: 0,
+      stems: { hitsounds: constantLevel(1), effects: constantLevel(1), music: constantLevel(0) },
     });
   }
   const find = (time: number, part: 'play' | 'fail'): Heard | null => {
@@ -172,20 +164,18 @@ export function gameSoundIndex(
     }
     return found;
   };
+  const musicOf = ({ level, stems }: Heard, video: number): number =>
+    levelGainAt(level, video) * levelGainAt(stems.music, video);
   return {
     all: [...played, ...fail].map((each) => each.sound),
     at: (time, part) => find(time, part)?.sound ?? null,
     musicAt(time) {
       const found = find(time, 'play');
-      if (found === null) {
-        const each = ending(time);
-        const inside = each === null ? null : intoEnd(each, time);
-        if (each === null || inside === null) return 0;
-        return levelGainAt(each.heard.level, each.heard.videoAt + inside) * each.heard.musicStem;
-      }
-      return (
-        levelGainAt(found.level, found.videoAt + (time - found.from) / found.rate) * found.musicStem
-      );
+      if (found !== null) return musicOf(found, found.videoAt + (time - found.from) / found.rate);
+      const each = ending(time);
+      const inside = each === null ? null : intoEnd(each, time);
+      if (each === null || inside === null) return 0;
+      return musicOf(each.heard, each.heard.videoAt + inside);
     },
     levelAt(time, part, out) {
       const found = find(time, part);
@@ -194,8 +184,8 @@ export function gameSoundIndex(
       const video =
         part === 'fail' ? found.videoAt : found.videoAt + (time - found.from) / found.rate;
       const level = levelGainAt(found.level, video);
-      out.hit = level * found.hitStem;
-      out.effect = level * found.effectStem;
+      out.hit = level * levelGainAt(found.stems.hitsounds, video);
+      out.effect = level * levelGainAt(found.stems.effects, video);
       return true;
     },
   };

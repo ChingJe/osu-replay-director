@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { gameSoundIndex } from '../src/edit/audio-game-sound.ts';
 import { levelGainAt } from '../src/edit/audio-levels.ts';
 import { audioSchedule } from '../src/edit/audio-schedule.ts';
 import type { AudioClip, EditTimeline } from '../src/edit/edit-timeline.ts';
@@ -36,14 +37,15 @@ function withSounds(clips: AudioClip[], more: AudioClip[] = []): EditTimeline {
   });
 }
 
-const heard = (value: EditTimeline, played: PlaysFacts = FACTS) =>
+const scheduled = (value: EditTimeline, played: PlaysFacts = FACTS) =>
   audioSchedule(value, played, {
     preview: false,
     solo: new Set(),
     range: null,
     offline: new Set(),
     frameMs: 1000 / 60,
-  }).gameplay;
+  });
+const heard = (...of: Parameters<typeof scheduled>) => scheduled(...of).gameplay;
 
 describe('the song under two plays', () => {
   it('goes on to the end of the longer play in a sound of the first, and no further', () => {
@@ -81,7 +83,7 @@ describe('the song under two plays', () => {
     for (const at of [18_990, 19_010, 19_030]) expect(hits(on, at)).toBeCloseTo(hits(cut, at), 9);
     // The song is in the sound that goes on, so the failure does not play it again.
     const music = (list: typeof on) =>
-      list.find((each) => each.kind === 'fail')!.stems.music.constant;
+      levelGainAt(list.find((each) => each.kind === 'fail')!.stems.music, 19_500);
     expect(music(on)).toBe(0);
     expect(music(cut)).toBe(1);
   });
@@ -128,5 +130,75 @@ describe('the song under two plays', () => {
     // One that ends with its play goes with that play's end.
     expect(outOf(playAudio('s1', 0, 1000, 20_000), later).outPoint).toBe(22_000);
     expect(outOf(playAudio('s1', 0, 1000, 50_000), later).outPoint).toBe(50_000);
+  });
+
+  describe('across the failure of the first', () => {
+    const songAt = (list: ReturnType<typeof heard>, at: number): number =>
+      list
+        .filter((item) => item.play === undefined && at > item.at && at < item.at + item.duration)
+        .reduce(
+          (sum, { level, stems }) => sum + levelGainAt(level, at) * levelGainAt(stems.music, at),
+          0,
+        );
+    const cutAt = (at: number, resumed = at) => [
+      playAudio('s1', 0, 1000, at + 1000),
+      playAudio('s2', resumed, resumed + 1000, 50_000),
+    ];
+    const muted = playAudio('s1', 0, 1000, 50_000);
+    muted.stems.musicDb = -60;
+
+    // The failure's own fade in is over at 19 040 ms: a song that does not lead into it has a dip.
+    it.each<[string, AudioClip[], number, number]>([
+      ['pulled past all it can play', [playAudio('s1', 0, 1000, 30_000)], 15_000, 19_040],
+      ['cut at the failure', cutAt(19_000), 50_000, 18_900],
+      ['cut in the failure', cutAt(20_000), 50_000, 18_900],
+      ['ending in the failure', [playAudio('s1', 0, 1000, 21_000)], 50_000, 18_900],
+      ['gone for a part of the failure', cutAt(19_400, 20_100), 50_000, 18_900],
+      ['starting in the failure', [playAudio('s1', 19_500, 20_500, 50_000)], 50_000, 19_040],
+      [
+        'beside a play that ends in the failure',
+        [playAudio('s1', 0, 1000, 50_000)],
+        20_500,
+        18_900,
+      ],
+      ['without the song', [muted], 50_000, 19_040],
+      ['going on', [playAudio('s1', 0, 1000, 50_000)], 50_000, 18_900],
+      ['ending with the play', [playAudio('s1', 0, 1000, 20_000)], 50_000, 18_900],
+    ])('sounds once, all through it, with a sound %s', (_, clips, otherEnd, from) => {
+      const value = withSounds(clips, [failAudio('fs', 19_000, 1500)]);
+      value.others = second(1000, otherEnd);
+      const list = heard(value, twoPlays(FACTS.first, facts({ start: 1000, end: otherEnd })));
+      for (let at = from + 0.5; at < 20_460; at += 1) {
+        expect(songAt(list, at), `at ${at}`).toBeCloseTo(1, 6);
+      }
+    });
+
+    it('crosses over to another part of the song without the failure', () => {
+      const clips = [playAudio('s1', 0, 1000, 20_000), playAudio('s2', 19_000, 30_000, 50_000)];
+      const list = heard(withSounds(clips, [failAudio('fs', 19_000, 1500)]));
+      const failure = list.find(({ kind }) => kind === 'fail')!;
+      for (let at = 19_000.5; at < 20_500; at += 1) {
+        expect(levelGainAt(failure.stems.music, at), `at ${at}`).toBe(0);
+      }
+      expect(songAt(list, 19_021)).toBeCloseTo(1, 6);
+    });
+
+    it('leaves the hit sounds of a sound cut there as the failure ends them', () => {
+      const failing = [failAudio('fs', 19_000, 1500)];
+      const [next] = heard(withSounds(cutAt(19_000), failing));
+      const [alone] = heard(withSounds([playAudio('s1', 0, 1000, 20_000)], failing));
+      const hits = ({ level, stems }: typeof next & object, at: number) =>
+        levelGainAt(level, at) * levelGainAt(stems.hitsounds, at);
+      expect(next!.duration).toBe(alone!.duration);
+      for (const at of [18_990, 19_010, 19_030]) expect(hits(next!, at)).toBe(hits(alone!, at));
+    });
+
+    it('is known to be heard again where the sound that had it ends', () => {
+      const clips = [playAudio('s1', 0, 1000, 21_000)];
+      const value = withSounds(clips, [failAudio('fs', 19_000, 1500)]);
+      const index = gameSoundIndex(scheduled(value), value, 1);
+      expect(index.musicAt(20_500)).toBe(1);
+      expect(index.musicAt(21_200)).toBe(1);
+    });
   });
 });

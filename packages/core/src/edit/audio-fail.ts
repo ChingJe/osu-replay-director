@@ -4,13 +4,14 @@
  */
 
 import { ALONE_FADE_MS } from './audio-edges.ts';
-import { audible, clipLevel, songGoesOnAt, stemsOf } from './audio-context.ts';
-import type { Context, FailAudio } from './audio-context.ts';
-import { constantLevel, dbGain } from './audio-levels.ts';
+import { audible, clipLevel, stemsOf } from './audio-context.ts';
+import type { Context, FailAudio, SongStretch } from './audio-context.ts';
+import { dbGain } from './audio-levels.ts';
 import type { AudioSchedule } from './audio-schedule.ts';
 import { TIME_EPSILON } from './clips.ts';
 import type { AudioTrack, VideoClip } from './edit-timeline.ts';
-import { rampDown, rampUp } from './gain-curve.ts';
+import { gainAt, rampDown, rampUp } from './gain-curve.ts';
+import type { GainCurve } from './gain-curve.ts';
 import { linkOf } from './links.ts';
 import { playEnd } from './play-facts.ts';
 import { factsOf, playField, playOf } from './plays.ts';
@@ -59,11 +60,6 @@ export function addFail(
   clip: Readonly<FailAudio>,
 ): void {
   const { play } = factsOf(ctx.facts, playOf(clip));
-  const stems = stemsOf(clip);
-  // Beside another play the song may run on through the failure, and it plays once.
-  if (ctx.timeline.others !== undefined && playOf(clip) === 1 && songGoesOnAt(ctx, clip.start)) {
-    stems.music = constantLevel(0);
-  }
   const end = clip.start + clip.duration;
   const effect = hasEffect(ctx, clip);
   const edge = Math.min(effect ? FAIL_EDGE_MS : ALONE_FADE_MS, clip.duration / 2);
@@ -83,7 +79,7 @@ export function addFail(
     windDown:
       effect && ctx.timeline.others === undefined ? { elapsed: 0, total: clip.duration } : null,
     level: clipLevel(ctx, track, clip, span, toVideo, shape),
-    stems,
+    stems: stemsOf(clip),
     ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
     skinId: clip.skinId ?? null,
   });
@@ -102,4 +98,45 @@ export function addFail(
     ignoreBeatmapHitsounds: clip.ignoreBeatmapHitsounds,
     skinId: clip.skinId ?? null,
   });
+}
+
+/** What `stretches` leave of a gain of 1 over `from`–`to`; empty where they leave all of it. */
+function leftBy(stretches: readonly SongStretch[], from: number, to: number): GainCurve {
+  const over = stretches.filter(
+    ({ at, last }) => at < to - TIME_EPSILON && last > from + TIME_EPSILON,
+  );
+  if (over.length === 0) return [];
+  const bends = over.flatMap(({ at, last, curves }) => [
+    at,
+    last,
+    ...curves.flat().map((p) => p.at),
+  ]);
+  const times = [...new Set([from, ...bends, to])]
+    .filter((time) => time >= from && time <= to)
+    .sort((a, b) => a - b);
+  const left = (time: number, sounding: readonly SongStretch[]): number =>
+    Math.max(
+      0,
+      sounding.reduce(
+        (rest, { curves }) => rest - curves.reduce((gain, curve) => gain * gainAt(curve, time), 1),
+        1,
+      ),
+    );
+  return times.flatMap((at) => {
+    const before = over.filter((each) => each.at < at && at <= each.last);
+    const after = over.filter((each) => each.at <= at && at < each.last);
+    return [
+      { at, gain: left(at, before) },
+      { at, gain: left(at, after) },
+    ];
+  });
+}
+
+/** Beside another play, takes the song out of the first play's failures where its game sounds have it. */
+export function leaveSongOutOfFailures(ctx: Context, out: AudioSchedule): void {
+  for (const item of out.gameplay) {
+    if (item.kind !== 'fail' || playOf(item) !== 1) continue;
+    const left = leftBy(ctx.songStretches, item.at, item.at + item.duration);
+    if (left.length > 0) item.stems.music.curves.push(left);
+  }
 }
