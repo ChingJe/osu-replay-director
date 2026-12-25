@@ -109,6 +109,27 @@ class TimeMap implements VideoTimeMap {
     return t + shift;
   }
 
+  /**
+   * Where a clip that will read from `from` starts, to show what the clip of the map beside it that
+   * it was in step with shows; null when it was in step with none.
+   */
+  startInStep(
+    clip: Readonly<{ start: number; end: number; inPoint: number }>,
+    from: number,
+  ): number | null {
+    const rate = this.rates.from;
+    const origin = originOf(clip.start, clip.inPoint, rate);
+    const same = this.refits.filter((refit) =>
+      near(originOf(refit.from.start, refit.from.in, rate), origin),
+    );
+    const beside =
+      same.find(({ from: old }) => from >= old.in - TIME_EPSILON && from < old.out) ??
+      same.find(({ from: old }) => old.start < clip.end && old.end > clip.start);
+    if (beside === undefined) return null;
+    const start = beside.to.start + (from - beside.to.in) / this.rates.to;
+    return start >= 0 ? start : null;
+  }
+
   readIn(start: number, end: number): { at: number; mapped: number; shift: number } | null {
     for (const { from, to } of this.refits) {
       if (from.end <= start + TIME_EPSILON || from.start >= end - TIME_EPSILON) continue;
@@ -274,10 +295,60 @@ export function fitTimelineToPlayWithMap(
   if (timeline.others === undefined) return refit(timeline, now, rate, 'together');
   // A map for each play leaves the others where they are. A new rate goes through one map first:
   // clips that overlap one of those that set it keep showing the moment it does.
-  if (timeline.clockRate === rate) return refit(timeline, now, rate, 'apart');
+  if (timeline.clockRate === rate) return refitPlays(timeline, now);
   const retimed = refit(timeline, timeline, rate, 'together');
-  return { ...refit(retimed.timeline, now, rate, 'apart'), map: retimed.map };
+  return { ...refitPlays(retimed.timeline, now), map: retimed.map };
 }
+
+/** Fits each play to its extent of `now`, once what all starts move by is done for all at once. */
+function refitPlays(timeline: Readonly<EditTimeline>, now: PlayExtents): PlayFit {
+  const rate = timeline.clockRate;
+  const common = commonStart(timeline, now);
+  const from = common === null ? timeline : refit(timeline, common, rate, 'inStep').timeline;
+  return refit(from, now, rate, 'apart');
+}
+
+/**
+ * The extents of `timeline` with every start moved by what the starts have in common on the way to
+ * `now`; null when that is nothing, or the plays show no moment at the same time.
+ */
+function commonStart(timeline: Readonly<EditTimeline>, now: PlayExtents): PlayExtents | null {
+  const moves = playsOf(timeline).map(
+    (play) => extentOf(now, play).start - extentOf(timeline, play).start,
+  );
+  const later = Math.max(0, Math.min(...moves));
+  const by = later > 0 ? later : Math.min(0, Math.max(...moves));
+  const moved = ({ start, end }: Readonly<ReplayRange>) => ({ start: start + by, end });
+  const extents = {
+    playExtent: moved(timeline.playExtent),
+    others: timeline.others!.map((other) => ({ ...other, playExtent: moved(other.playExtent) })),
+  };
+  const fits = playsOf(timeline).every((play) => {
+    const { start, end } = extentOf(extents, play);
+    return end - start >= MIN_SEGMENT_MS;
+  });
+  return by !== 0 && fits && playsAreInStep(timeline) ? extents : null;
+}
+
+/** Whether each other play has a clip that shows the same moment at the same time as one of the first. */
+function playsAreInStep(timeline: Readonly<EditTimeline>): boolean {
+  const origins = new Map<PlayNumber, number[]>(playsOf(timeline).map((play) => [play, []]));
+  for (const track of [...timeline.video, ...timeline.audio]) {
+    for (const clip of track.clips as (VideoClip | AudioClip)[]) {
+      const reader = readerOf(clip);
+      if (reader === null) continue;
+      const range = rangeOf(reader, timeline.clockRate);
+      origins.get(playOf(clip))!.push(originOf(clip.start, range.in, timeline.clockRate));
+    }
+  }
+  const [first, ...others] = [...origins.values()];
+  return others.every((other) => other.some((one) => first!.some((origin) => near(one, origin))));
+}
+
+/** The beatmap time that is at video time 0 for a clip that reads from `inPoint` at `start`. */
+const originOf = (start: number, inPoint: number, rate: number): number => inPoint - start * rate;
+
+const near = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
 
 function rangeNow(facts: PlaysFacts, play: PlayNumber, rate: number): ReplayRange {
   const own = factsOf(facts, play).play;
@@ -293,7 +364,7 @@ function refit(
   before: Readonly<EditTimeline>,
   now: PlayExtents,
   rate: number,
-  plays: 'together' | 'apart',
+  plays: 'together' | 'inStep' | 'apart',
 ): PlayFit {
   const rates = { from: before.clockRate, to: rate };
   const after = copyData(before) as EditTimeline;
@@ -332,7 +403,15 @@ function refit(
       if (oldRanges.has(clip.id)) candidates.push({ clip, order: candidates.length });
     }
   }
-  candidates.sort((a, b) => rank(a.clip) - rank(b.clip) || a.order - b.order);
+  // Between plays in step, a clip whose range changes says how the time of both moves.
+  const unchanged = ({ id }: { id: string }): number => {
+    const [old, range] = [oldRanges.get(id)!, ranges.get(id)!];
+    return plays === 'inStep' && near(old.in, range.in) && near(old.out, range.out) ? 1 : 0;
+  };
+  candidates.sort(
+    (a, b) =>
+      unchanged(a.clip) - unchanged(b.clip) || rank(a.clip) - rank(b.clip) || a.order - b.order,
+  );
   const mapOf = (readers: readonly { clip: VideoClip | AudioClip }[]): TimeMap => {
     const accepted: Refit[] = [];
     for (const { clip } of readers) {
@@ -367,8 +446,8 @@ function refit(
       maps.set(play, mapOf(candidates.filter(({ clip }) => playOf(clip) === play)));
     }
   }
-  const map: VideoTimeMap =
-    plays === 'together' ? mapOf(candidates) : new SharedMap([...maps.values()]);
+  const all = plays === 'apart' ? null : mapOf(candidates);
+  const map: VideoTimeMap = all ?? new SharedMap([...maps.values()]);
   const mapFor = (clip: Readonly<VideoClip | AudioClip>): VideoTimeMap =>
     (readsAPlay(clip) ? maps.get(playOf(clip)) : undefined) ?? map;
 
@@ -379,7 +458,13 @@ function refit(
     list.forEach((track, index) => {
       track.clips.forEach((clip: VideoClip | AudioClip, n: number) => {
         const old = olds[index]!.clips[n]! as VideoClip | AudioClip;
-        fitClip(clip, old, ranges.get(clip.id), mapFor(clip), rates);
+        const range = ranges.get(clip.id);
+        fitClip(clip, old, range, mapFor(clip), rates);
+        if (plays === 'inStep' && range?.fits === true) {
+          const { in: inPoint } = oldRanges.get(clip.id)!;
+          const end = clipEnd(old, rates.from);
+          clip.start = all!.startInStep({ start: old.start, end, inPoint }, range.in) ?? clip.start;
+        }
         if (clip.kind === 'scene' && clip.replay !== undefined) {
           const play = playOf(clip);
           clip.replay.inPoint = refitCardStart(

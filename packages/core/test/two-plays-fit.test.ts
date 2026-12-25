@@ -1,13 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
+import type {
+  AudioClip,
+  EditTimeline,
+  PlayfieldClip,
+  VideoClip,
+} from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay, fitTimelineToPlayWithMap } from '../src/edit/fit-play.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { onePlay, playsDuration } from '../src/edit/plays.ts';
 import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
 import { replayClipOrigin } from '../src/edit/replay.ts';
 import type { ReplayClip } from '../src/edit/replay.ts';
-import { element, facts, gameplay, song, videoTrack } from './edit-fixtures.ts';
-import { clipOf } from './edit-ops-fixtures.ts';
+import { random } from '../../../test-support/random.ts';
+import { element, facts, gameplay, playAudio, song, videoTrack } from './edit-fixtures.ts';
+import { clipOf, CTX } from './edit-ops-fixtures.ts';
 import {
   alone,
   BOTH,
@@ -95,6 +102,119 @@ describe('fitting a time line with two plays', () => {
       );
     expect(songAt(9000, 5000)).toBe(40_000);
     expect(songAt(1000, 9000)).toBe(36_000);
+  });
+
+  describe('when the starts of both plays move', () => {
+    /** Both plays from 1 s to 61 s, the second trimmed to begin 9 s later, in step with the first. */
+    function trimmed(lower: 'first' | 'second' = 'first'): EditTimeline {
+      const value = sideBySide();
+      value.others![0]!.playExtent = { start: 1000, end: 61_000 };
+      value.video[2]!.clips = [ofSecond(gameplay('g2', 12_000, 10_000, 61_000))];
+      value.audio[1]!.clips = [ofSecond(playAudio('s2', 12_000, 10_000, 61_000))];
+      value.links = value.links.filter((link) => link.id !== 'link-f2');
+      if (lower === 'second') value.video.splice(1, 2, value.video[2]!, value.video[1]!);
+      return value;
+    }
+    const from = (first: number, second = first) =>
+      twoPlays(played(BOTH.first, { start: first }), played(BOTH.first, { start: second }));
+    const originsOf = (value: EditTimeline): number[] =>
+      ['g1', 'g1b', 'e1', 'g2', 'e2'].map((id) =>
+        replayClipOrigin(clipOf(value, id) as ReplayClip, 1),
+      );
+
+    it.each(['first', 'second'] as const)('keeps them in step, the %s lower', (lower) => {
+      const value = trimmed(lower);
+      expect(new Set(originsOf(value))).toEqual(new Set([-2000]));
+      const later = fitTimelineToPlay(value, from(6000));
+      expect(new Set(originsOf(later))).toEqual(new Set([3000]));
+      expect(['g1', 'g2', 's2', 'card'].map((id) => startOf(later, id))).toEqual([
+        3000, 7000, 7000, 58_000,
+      ]);
+      const back = fitTimelineToPlay(later, from(1000));
+      expect(new Set(originsOf(back))).toEqual(new Set([-2000]));
+      expect(startOf(back, 'card')).toBe(63_000);
+    });
+
+    it('keeps them in step when one starts later than the other', () => {
+      const now = twoPlays(played(BOTH.first, { start: 6000 }), played(SECOND, { start: 10_000 }));
+      const fitted = fitTimelineToPlay(sideBySide(), now);
+      expect(new Set(originsOf(fitted))).toEqual(new Set([3000]));
+      expect(clipOf(fitted, 'g2')).toMatchObject({ start: 7000, inPoint: 10_000 });
+      expect(startOf(fitted, 'f2')).toBe(37_000);
+    });
+
+    it('keeps them in step when the first is cut inside what goes', () => {
+      const value = trimmed();
+      value.video[1]!.clips = [
+        gameplay('g1', 3000, 1000, 3000),
+        gameplay('g1b', 5000, 3000, 61_000),
+      ];
+      value.video[1]!.transitions = [];
+      value.video[2]!.clips = [ofSecond(gameplay('g2', 3000, 1000, 61_000))];
+      const fitted = fitTimelineToPlay(value, from(6000));
+      expect(clipOf(fitted, 'g1')).toMatchObject({ disabled: true });
+      expect(clipOf(fitted, 'g1b')).toMatchObject({ inPoint: 6000 });
+      expect(clipOf(fitted, 'g2')).toMatchObject({
+        inPoint: 6000,
+        start: startOf(fitted, 'g1b'),
+      });
+    });
+
+    it('keeps every clip that shows something in step, however the plays are cut', () => {
+      const r = random(812);
+      const context = { ...CTX, facts: from(6000) };
+      let moved = 0;
+      for (let round = 0; round < 300; round++) {
+        let value = trimmed(r() < 0.5 ? 'first' : 'second');
+        const start = 5000 + Math.round(r() * 10) * 500;
+        value = fitTimelineToPlay(value, from(start));
+        for (let step = 0; step < 6; step++) {
+          const readers = [...FIRST_TRACKS, ...SECOND_TRACKS].flatMap((id) => clipsOf(value, [id]));
+          const clip = readers[Math.floor(r() * readers.length)]!;
+          const to = clip.start + Math.round(r() * 400) * 20;
+          const edit =
+            r() < 0.5
+              ? ({ op: 'split', at: to } as const)
+              : { op: 'trim' as const, edge: 'start' as const, to };
+          const result = applyEdit(value, { ...edit, clips: [clip.id], alone: r() < 0.5 }, context);
+          if (result.ok) value = result.timeline;
+        }
+        const now = 1000 + Math.round(r() * 20) * 500;
+        const fitted = fitTimelineToPlay(value, from(now));
+        const clips = [...FIRST_TRACKS, ...SECOND_TRACKS].flatMap((id) => clipsOf(fitted, [id]));
+        // A piece with too little left is kept, off, and pushes what follows it on its track.
+        if (now === start || clips.some((clip) => clip.disabled)) continue;
+        const origins = clips.map((clip) => {
+          const inPoint =
+            clip.kind === 'element' ? clip.replay!.inPoint : (clip as PlayfieldClip).inPoint;
+          return Math.round(inPoint - clip.start);
+        });
+        expect(new Set(origins).size, `round ${round}: ${start} to ${now}`).toBe(1);
+        moved++;
+      }
+      expect(moved).toBeGreaterThan(200);
+    });
+
+    it('fits what is left over for one play to that play alone', () => {
+      const value = trimmed();
+      const fitted = fitTimelineToPlay(value, from(6000, 3000));
+      const common = fitTimelineToPlay(value, from(3000));
+      expect(clipsOf(fitted, SECOND_TRACKS)).toEqual(clipsOf(common, SECOND_TRACKS));
+      expect(startOf(fitted, 'g2')).toBe(10_000);
+      expect(clipOf(fitted, 'g1')).toMatchObject({ start: 3000, inPoint: 6000 });
+    });
+
+    it('fits each alone when they are not in step', () => {
+      const value = trimmed();
+      for (const id of ['g2', 's2', 'e2']) clipOf(value, id)!.start += 20_000;
+      const now = from(6000);
+      const fitted = fitTimelineToPlay(value, now);
+      for (const play of [1, 2] as const) {
+        expect(alone(fitted, play)).toEqual(
+          fitTimelineToPlay(alone(value, play), factsAlone(now, play)),
+        );
+      }
+    });
   });
 
   it('leaves a caption with the card it lies on', () => {
