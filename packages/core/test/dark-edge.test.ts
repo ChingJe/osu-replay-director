@@ -79,7 +79,6 @@ const LINED = {
     'mods',
     'leaderboard-chase',
     'combo-track',
-    'hitError-histogram',
   ],
   visor: [
     'health',
@@ -97,7 +96,6 @@ const LINED = {
     'stars-badge',
     'leaderboard-chase',
     'combo-track',
-    'hitError-histogram',
   ],
 };
 const HORIZONTAL_LINED = Object.entries(LINED).flatMap(([look, types]) =>
@@ -254,9 +252,11 @@ describe('the edges under the thin lines of the horizontal styles', () => {
 
   it('are none in a graph, which only its letters follow', () => {
     const graphs = MANIFESTS.filter(
-      ({ orientation, type }) => orientation === undefined && type === 'strainGraph',
+      ({ id, orientation, type }) =>
+        orientation === undefined && (type === 'strainGraph' || id.endsWith('-histogram')),
     );
-    expect(graphs.length).toBeGreaterThan(5);
+    expect(graphs.filter(({ type }) => type === 'hitError').length).toBeGreaterThan(5);
+    expect(graphs.filter(({ type }) => type === 'strainGraph').length).toBeGreaterThan(5);
     for (const manifest of graphs) {
       const name = manifest.id.replace('builtin:', '');
       const look = lookOf(name) in BUILTIN_THEMES ? BUILTIN_THEMES[lookOf(name)] : CLASSIC_THEME;

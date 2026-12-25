@@ -281,8 +281,9 @@ The same rows govern the dark edges under thin lines and small marks that have n
 of the built-in vertical layout presets that need them have them with no width set, as do Visor's
 health bar and combo track in any video. With a width set, every style that has such lines draws
 them, as wide as the style made them; at 0 there are none. **Outline colour** gives them its colour.
-In the styles for horizontal videos the edge under a faint line is as faint as the line, and a graph
-such as the strain graph has no edges: only its letters follow **Text outline**.
+In the styles for horizontal videos the edge under a faint line is as faint as the line, and graphs
+such as the strain graph and the hit error histogram have no edges: only their letters follow
+**Text outline**.
 
 **Outline colour** shows the colour of the style's own outline until you set a width,
 and the theme's surface colour for a style without one. With a width set, the outline takes the
