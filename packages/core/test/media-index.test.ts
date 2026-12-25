@@ -306,7 +306,9 @@ describe('the index of a file', () => {
         makeMp4({
           samples: [],
           videoless: true,
-          sounds: [{ entry: 'mp4a', packets: 40, edit: { start: 1024 }, durations }],
+          sounds: [
+            { entry: 'mp4a', packets: 40, edit: { start: 1024 }, ...(durations && { durations }) },
+          ],
         }),
       ).header.sounds[0]!;
     const placed = (track: SoundIndexTrack) => ({
