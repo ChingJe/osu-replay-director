@@ -202,10 +202,33 @@ describe('whether a frame of many polygons is drawn', () => {
         'leaderboard',
       );
 
-    it('counts one more for every 100 characters of it, so a long one stops the frame', () => {
+    it('counts one more for every 50 characters of its length, so a long one stops the frame', () => {
       const long = Array.from({ length: 20 }, () => 'var(--u)').join(' + ');
       expect(threeFrames(lengths(long), rows)).toEqual([false, false, false]);
-      expect(threeFrames(lengths('var(--u)'), rows)).toEqual([true, true, true]);
+      expect(threeFrames(lengths('slice(var(--u), 0, 50)'), rows)).toEqual([true, true, true]);
+      expect(threeFrames(lengths('var(--u)'), rows)).toEqual([false, false, false]);
+    });
+
+    it.each([
+      ['countUp', 'length(countUp(var(--t), 0.5))'],
+      ['initials', 'length(initials(var(--t), 3))'],
+      ['slice', 'length(slice(var(--t), 1, 1999))'],
+    ])('counts more for each character %s reads, so a long text stops the frame', (_, pointY) => {
+      /** One polygon over the 3,232 mods, `--t` being `--u` joined `times` times. */
+      const one = (times: number) =>
+        packWith(
+          {
+            formatVersion: 5,
+            vars: {
+              u: `'${'1 '.repeat(50)}'`,
+              t: Array.from({ length: times }, () => 'var(--u)').join(' + '),
+            },
+            root: [{ type: 'polygon', each: 'leaderboard.rowMods', pointX: 'index', pointY }],
+          },
+          'leaderboard',
+        );
+      expect(threeFrames(one(20), rows)).toEqual([false, false, false]);
+      expect(threeFrames(one(1), rows)).toEqual([true, true, true]);
     });
 
     it('counts one more for every 100 characters in a point a polygon lists itself', () => {

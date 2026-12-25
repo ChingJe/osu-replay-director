@@ -332,8 +332,7 @@ function compileCall(expr: Extract<Expr, { kind: 'call' }>): Evaluator {
   const numeric = NUMERIC[name];
   if (numeric !== undefined) return numberCall(compiled, (numbers) => finite(numeric(...numbers)));
   const text = TEXT_FUNCTIONS[name];
-  // `length` of a list reads only how long it is.
-  if (text !== undefined) return valueCall(compiled, text, name === 'length' ? textCost : readCost);
+  if (text !== undefined) return valueCall(compiled, text, (value) => readCost(name, value));
   if (name === 'pick') return compilePick(compiled);
   const textual = TEXTUAL[name];
   if (textual !== undefined) return numberCall(compiled, (numbers) => textual(...numbers));
@@ -407,13 +406,27 @@ function valueCall(
   };
 }
 
-/** What a call adds to `work` to read `value`: 1 per 100 characters of a text, 1 per list item. */
-function readCost(value: Value): number {
-  return Array.isArray(value) ? value.length : textCost(value);
+/** The characters of a text one unit of `work` stands for, by function (100 for the rest). */
+const CHARS_PER_WORK: Readonly<Record<string, number>> = Object.freeze(
+  Object.assign(Object.create(null) as Record<string, number>, {
+    countUp: 3,
+    initials: 15,
+    ellipsis: 15,
+    slice: 20,
+    length: 50,
+    initial: 50,
+  }),
+);
+
+/** What a call of `name` adds to `work` to read `value`: a text by its length, a list 1 per item. */
+function readCost(name: string, value: Value): number {
+  // `length` of a list reads only how long it is.
+  if (Array.isArray(value)) return name === 'length' ? 0 : value.length;
+  return textCost(value, CHARS_PER_WORK[name]);
 }
 
-function textCost(value: Value): number {
-  return typeof value === 'string' ? Math.ceil(value.length / 100) : 0;
+function textCost(value: Value, chars = 100): number {
+  return typeof value === 'string' ? Math.ceil(value.length / chars) : 0;
 }
 
 /** `pick(i, a, b, …)`: only the chosen candidate is worked out; none for an index out of range. */
