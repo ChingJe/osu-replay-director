@@ -331,7 +331,7 @@ export function packedData(
   return { packed: stored ? data : deflated, stored };
 }
 
-/** Writes a zip archive to `handle`, entry by entry (no Zip64: a layout preset is at most ~1 GB). */
+/** Writes a zip archive to `handle` entry by entry (no Zip64: a layout preset is at most ~1 GB). */
 export class ZipStream {
   readonly #handle: FileHandle;
   readonly #written: Written[] = [];

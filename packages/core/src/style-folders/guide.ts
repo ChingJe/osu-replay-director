@@ -306,8 +306,9 @@ function table(head: string[], rows: string[][]): string {
   return [line(head), line(head.map(() => '---')), ...rows.map(line)].join('\n');
 }
 
-/** The ids of the tracks a look always makes, and of the folders of tracks it may make. */
+/** The ids of the tracks a look always makes. */
 const MADE_TRACKS = Object.values(STRUCTURE_IDS).map(code).join(', ');
+/** The ids of the folders of tracks a look may make. */
 const MADE_FOLDERS = Object.values(CATEGORY_GROUPS)
   .map(({ id }) => code(id))
   .join(', ');
