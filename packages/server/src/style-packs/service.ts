@@ -141,8 +141,9 @@ export class StylePackService {
     }
     try {
       const parsed = packJsonValue(bytes) as Index;
+      // A newer version's folder is only read: nothing is unpacked into it.
       if (isLaterVersion(parsed.version, 1))
-        return { ...(await this.#indexOfFolder()), newer: true };
+        return { ...(await this.#indexOfFolder(true)), newer: true };
       const valid =
         parsed.version === 1 &&
         typeof parsed.installed === 'object' &&
@@ -213,7 +214,7 @@ export class StylePackService {
   }
 
   /** The list made from the packs the folder holds: the newest version of each id. */
-  async #indexOfFolder(): Promise<Index> {
+  async #indexOfFolder(readOnly = false): Promise<Index> {
     const index: Index = { version: 1, installed: {} };
     const newest = new Map<string, InstalledStylePack>();
     let names: string[];
@@ -230,7 +231,7 @@ export class StylePackService {
       if (hash !== undefined) hashes.add(hash);
     }
     for (const hash of hashes) {
-      const found = await this.#store.inspect(hash);
+      const found = await this.#store.inspect(hash, { readOnly });
       if (found.kind === 'unreadable') {
         // Unpacking a pack again words its failure as an install's; the list says it again.
         const { error } = found;

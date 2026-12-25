@@ -85,10 +85,12 @@ export class PackStore {
   /**
    * The pack `sha256`, checked again as it is read: the pack, or why there is none. `unsound`
    * says the files can never make a pack (they are what they are); `unreadable` says they could
-   * not be read now, which may pass (a lock, too many open files).
+   * not be read now, which may pass (a lock, too many open files). With `readOnly` a pack whose
+   * folder is gone is not unpacked again from its file.
    */
   async inspect(
     sha256: string,
+    { readOnly = false }: { readOnly?: boolean } = {},
   ): Promise<
     | { kind: 'ok'; pack: InstalledStylePack }
     | { kind: 'unsound' }
@@ -99,7 +101,7 @@ export class PackStore {
     try {
       const directory = this.directory(sha256);
       names = await packFileNames(directory).catch(async (error: unknown) => {
-        if (!(await this.#unpackAgain(sha256, error))) throw error;
+        if (readOnly || !(await this.#unpackAgain(sha256, error))) throw error;
         return packFileNames(directory);
       });
       json = packJsonValue(await readFile(path.join(directory, 'style.json')));

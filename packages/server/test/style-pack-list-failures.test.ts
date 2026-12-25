@@ -126,6 +126,21 @@ describe('a read of the list that fails', () => {
   });
 });
 
+describe('a list a newer version wrote', () => {
+  it('is made from the packs kept without unpacking one whose folder is gone', async () => {
+    const packs = service();
+    const a = await install(packs, await put('a.ordstyle'));
+    await install(packs, await put('h.ordstyle', '1.0.0', 'hit-error-game'));
+    await rm(path.join(styles(), a.sha256), { recursive: true });
+    await writeFile(indexFile(), JSON.stringify({ version: 2, installed: {} }));
+    expect(await listed()).toEqual(['example:hitError.game@1.0.0']);
+    expect(await exists(path.join(styles(), a.sha256))).toBe(false);
+    expect(await readFile(indexFile(), 'utf-8')).toBe(
+      JSON.stringify({ version: 2, installed: {} }),
+    );
+  });
+});
+
 describe('making a list that is not a list again', () => {
   it.each([
     ['the folder cannot be read', 'readdir', styles],
