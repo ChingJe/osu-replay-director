@@ -555,7 +555,7 @@ function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
             size: 46,
             weight: 700,
             colour: gemOr(gemInk('theme.accent'), CUT_ON_ACCENT),
-            room: gemOr(88, 104),
+            room: gemOr(90, 104),
           }),
         ),
       ],
