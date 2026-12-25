@@ -4,17 +4,21 @@
  * styles with each choice of the `Accent` option and each of a few themes, read as the program
  * reads a file of that version, and drawn in every state the thumbnails are looked at in; a
  * digest of every frame tree is kept in a snapshot file. A frame that changes shows as a change
- * to how an old file draws. The record is drawn again only when the sets' thumbnails are redrawn
+ * to how an old file draws. One change is meant and is taken back before the comparison: the
+ * misses of the Hairline thumbnail are in the accent of the design. The record is drawn again only when the sets' thumbnails are redrawn
  * on purpose: nothing but the commit that says so changes it, and the loops below make it
  * (`vitest -u` does not touch it).
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { readLayoutPresetJson } from '../src/layout-presets/read-layout-preset.ts';
 import { upgradeStoredProject } from '../src/project-format/upgrade.ts';
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { ThumbnailDesign } from '../src/thumbnail/design.ts';
 import {
   ARC_THEME,
@@ -26,7 +30,7 @@ import {
 } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { outline } from './set-pack-outline.ts';
-import { designFrame } from './thumbnail-design-frame.ts';
+import { colourOption, designFrame } from './thumbnail-design-frame.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
 import { LEGACY_THUMBNAIL_LOOKS } from '../src/thumbnail/set-values.ts';
 
@@ -111,10 +115,34 @@ function presetThumbnail(
 
 const STATES = thumbnailStates().filter((state) => state.extreme !== true);
 
+/** The colour the released Hairline thumbnail wrote the misses in, whatever the design's accent. */
+const RELEASED_MISS = colourOfHex('#ff4f1f')!;
+
+/**
+ * `frame` with the misses of a Hairline thumbnail as the releases drew them, where they are now in
+ * the accent of the design; a miss in any other colour stays, and shows as a difference.
+ */
+function asReleased(frame: readonly FrameNode[], accent: unknown): FrameNode[] {
+  return frame.map((node): FrameNode => {
+    if (node.type === 'group') return { ...node, children: asReleased(node.children, accent) };
+    const isMiss =
+      node.type === 'text' && node.id === 'result-text' && isDeepStrictEqual(node.colour, accent);
+    return isMiss ? { ...node, colour: RELEASED_MISS } : node;
+  });
+}
+
 /** A digest of the frame trees of `design` in every state. */
 function digestOf(design: ThumbnailDesign): string {
   const hash = createHash('sha256');
-  for (const state of STATES) hash.update(`${state.name}\n${outline(designFrame(design, state))}`);
+  const accent =
+    design.styleId === 'builtin:thumbnail.hairline'
+      ? colourOption(String(design.options.accent), design.theme)
+      : null;
+  for (const state of STATES) {
+    const drawn = designFrame(design, state);
+    const missed = accent !== null && state.facts.status.misses! > 0;
+    hash.update(`${state.name}\n${outline(missed ? asReleased(drawn, accent) : drawn)}`);
+  }
   return hash.digest('hex').slice(0, 16);
 }
 
