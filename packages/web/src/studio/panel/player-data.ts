@@ -22,7 +22,7 @@ import {
   sceneDataForCard,
   shownTopPlays,
 } from '@ord/core';
-import type { BoardQuery, FramedPicture, PlayerField, PlayerOverrides, SceneData } from '@ord/core';
+import type { FramedPicture, PlayerField, PlayerOverrides } from '@ord/core';
 import { clipsShowingPlayer, styledLookKey } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -86,6 +86,7 @@ const TIPS: Readonly<Partial<Record<PlayerField, string>>> = {
 const MONTHS_FOLLOW = 'Empty follows the website.';
 
 const NOT_LOADED = 'The play is still loading: its values are not known yet.';
+const LOAD_FAILED = 'The play’s values could not be loaded.';
 
 /** Where the data's value of a field comes from, for the tip of a row. */
 const SOURCES: Partial<Record<PlayerField, string>> = {
@@ -284,13 +285,21 @@ function heading(
   );
 }
 
-/** The place the clip's own board gives the play, whatever place was typed; null when it is not known. */
-function placeOf(
-  dataFor: (query: Readonly<BoardQuery>) => SceneData | null,
-  clip: StyledClip,
-): number | null {
-  const owner = { ...ownerOf(clip), rows: clip.kind === 'element' ? clip.rows : undefined };
-  return dataFor(boardQueryOf(currentStyles(), owner))?.online?.leaderboardRank ?? null;
+export type PlaceSources = Pick<PanelContext, 'sceneDataFor' | 'playEndPlace'>;
+
+/**
+ * The place the clip's own board gives the play, whatever place was typed; null when it is not
+ * known. An element also draws one for a failed play or a player the website does not know; a card
+ * does not.
+ */
+function placeOf(sources: PlaceSources, clip: StyledClip): number | null {
+  const query = boardQueryOf(currentStyles(), {
+    ...ownerOf(clip),
+    rows: clip.kind === 'element' ? clip.rows : undefined,
+  });
+  return clip.kind === 'element'
+    ? sources.playEndPlace(query)
+    : (sources.sceneDataFor(query)?.online?.leaderboardRank ?? null);
 }
 
 export function clipsShowingPlace(clips: readonly StyledClip[]): StyledClip[] {
@@ -298,11 +307,8 @@ export function clipsShowingPlace(clips: readonly StyledClip[]): StyledClip[] {
   return clips.filter((clip) => playerFieldsOf(styles, ownerOf(clip)).includes('place'));
 }
 
-export function placeHints(
-  clips: readonly StyledClip[],
-  dataFor: (query: Readonly<BoardQuery>) => SceneData | null,
-): (number | null)[] {
-  return clips.map((clip) => placeOf(dataFor, clip));
+export function placeHints(clips: readonly StyledClip[], sources: PlaceSources): (number | null)[] {
+  return clips.map((clip) => placeOf(sources, clip));
 }
 
 /** What `hintOf` gives for every clip of `those`; null when they differ. */
@@ -350,22 +356,28 @@ function fieldRow(
   const dataValue = dataText(
     field,
     data,
-    field === 'place'
-      ? sharedHint(those, (clip) => placeOf((query) => ctx.sceneDataFor(query), clip))
-      : null,
+    field === 'place' ? sharedHint(those, (clip) => placeOf(ctx, clip)) : null,
     field === 'ppGain' ? sharedHint(those, (clip) => gainOf(ctx, clip)) : null,
   );
   const from = SOURCES[field] ?? 'website';
-  const loading = ctx.sceneData === null && ctx.scenesLoad() === 'loading';
+  const missing =
+    ctx.sceneData !== null ? null : ctx.scenesLoad() === 'failed' ? 'failed' : 'loading';
   let tip = TIPS[field] === undefined ? '' : `${TIPS[field]} `;
   if (follows) tip += `${MONTHS_FOLLOW} `;
   if (selected > 1) {
     tip += `Shown by ${those.length} of the ${selected} selected clips.`;
   } else if (anyTyped) {
-    const given = loading ? 'not known yet' : 'none';
+    const given = { loading: 'not known yet', failed: 'not loaded', none: 'none' }[
+      missing ?? 'none'
+    ];
     tip += `Typed in. The ${from}: ${dataValue === '' ? given : dataValue}.`;
   } else if (dataValue === '' && !isPictureField(field) && field !== 'country' && !list) {
-    tip += loading ? NOT_LOADED : `${noneFrom(field)}: the look leaves it out until one is typed.`;
+    tip +=
+      missing === null
+        ? `${noneFrom(field)}: the look leaves it out until one is typed.`
+        : missing === 'failed'
+          ? LOAD_FAILED
+          : NOT_LOADED;
   } else {
     tip += `From the ${from}.`;
   }

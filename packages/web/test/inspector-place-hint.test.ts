@@ -1,11 +1,11 @@
 /**
- * The inspector is drawn again when the place a selected card's own board gives the play changes
+ * The inspector is drawn again when the place a selected clip's own board gives the play changes
  * (the Place row hints it), and when the play's data stops being on its way (the Player tips).
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SAMPLE_SCENE_DATA, builtinSceneLooks } from '@ord/core';
-import type { SceneData } from '@ord/core';
-import { cardClipsOf } from '@ord/core/edit';
+import type { BoardQuery, SceneData } from '@ord/core';
+import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { Inspector as InspectorType } from '../src/studio/panel/inspector.ts';
 import type { ScenesLoad } from '../src/studio/preview/scene-asks.ts';
 import { installFakeDom } from './fake-dom.ts';
@@ -42,9 +42,10 @@ const placed = (rank: number): SceneData => ({
 
 function inspector(
   state: ReturnType<typeof newState>,
-  sceneDataFor: () => SceneData,
+  sceneDataFor: (query: Readonly<BoardQuery>) => SceneData,
   scenesLoad: () => ScenesLoad = () => null,
   data: SceneData | null = placed(7),
+  playEndPlace: () => number | null = () => null,
 ) {
   const noRows: readonly unknown[] = [];
   const config = {
@@ -58,7 +59,7 @@ function inspector(
     drawnMods: () => [],
     boardRows: () => null,
     boardOrder: () => null,
-    playEndPlace: () => null,
+    playEndPlace,
     newRow: () => null,
     boardsVersion: () => 0,
     rowSelection: { subscribe: () => () => undefined, rowsFor: () => noRows },
@@ -93,6 +94,52 @@ it('is drawn again when the place of the selected card’s own board changes', (
   own.place = 3;
   made.update();
   expect(drawn.times).toBe(first + 1);
+});
+
+it('is drawn again when the live place of a selected text that shows it changes', async () => {
+  const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+  await state.edit({ op: 'addElement', type: 'text', at: 0 });
+  const text = elementClipsOf(state.timeline).find((clip) => clip.type === 'text')!;
+  await state.edit({
+    op: 'setLook',
+    clips: [text.id],
+    option: { key: 'text', value: '{rank}' },
+  });
+  state.selectClip(text.id);
+  const live = { place: 7 };
+  const made = inspector(
+    state,
+    () => placed(1),
+    () => null,
+    placed(1),
+    () => live.place,
+  );
+  made.update();
+  const first = drawn.times;
+  live.place = 3;
+  made.update();
+  expect(drawn.times).toBe(first + 1);
+});
+
+it('asks for the board the card names after its Data changed', async () => {
+  const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+  const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'results')!;
+  state.selectClip(card.id);
+  const asked: (string | undefined)[] = [];
+  const made = inspector(state, (query) => {
+    asked.push(query.order);
+    return placed(7);
+  });
+  made.update();
+  expect(new Set(asked)).toEqual(new Set(['pp']));
+  asked.length = 0;
+  await state.edit({
+    op: 'setLook',
+    clips: [card.id],
+    option: { key: 'order', value: 'score' },
+  });
+  made.update();
+  expect(new Set(asked)).toEqual(new Set(['score']));
 });
 
 it('asks for no board for a selected clip that shows no place', () => {

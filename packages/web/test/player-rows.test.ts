@@ -59,6 +59,7 @@ function panel(player?: SceneClip['player']) {
       state,
       sceneData: null,
       sceneDataFor: () => null,
+      playEndPlace: () => null,
       wantScenes: () => undefined,
       scenesLoad: () => null,
       files: {},
@@ -150,6 +151,7 @@ describe('filling in from the section’s heading', () => {
           state,
           sceneData: null,
           sceneDataFor: () => null,
+          playEndPlace: () => null,
           wantScenes: () => undefined,
           scenesLoad: () => null,
           files: {},
@@ -195,6 +197,7 @@ describe('the hints of the place and the pp gain', () => {
         state,
         sceneData: dataFor(DEFAULT_BOARD_QUERY),
         sceneDataFor: dataFor,
+        playEndPlace: () => 9,
         files: {},
         monthYear,
         websiteLine: () => null,
@@ -236,19 +239,15 @@ it('hints the place a leaderboard’s own rows give', () => {
     options: {},
     ...(rows === undefined ? {} : { rows }),
   });
-  const dataFor = (query: Readonly<BoardQuery>): SceneData => ({
-    ...SAMPLE_SCENE_DATA,
-    online: {
-      ...SAMPLE_SCENE_DATA.online!,
-      leaderboardRank: query.rows?.edits['s:1']?.shown === false ? 6 : 7,
-    },
-  });
   const hint = (clip: ElementClip) => {
     const rows = clipPlayerRows(
       {
         state,
-        sceneData: dataFor(DEFAULT_BOARD_QUERY),
-        sceneDataFor: dataFor,
+        // As for a failed play or a player the website does not know: a card would have no place.
+        sceneData: { ...SAMPLE_SCENE_DATA, online: null },
+        sceneDataFor: () => ({ ...SAMPLE_SCENE_DATA, online: null }),
+        playEndPlace: (query: Readonly<BoardQuery>) =>
+          query.rows?.edits['s:1']?.shown === false ? 6 : 7,
         files: {},
         monthYear,
         websiteLine: () => null,
@@ -269,6 +268,7 @@ describe('the tip of a row the data has no value for', () => {
     sceneData: SceneData | null,
     load: ScenesLoad = 'loading',
     player?: SceneClip['player'],
+    field = 'globalRank',
   ): string | undefined {
     const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
     const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'playerCard')!;
@@ -278,6 +278,7 @@ describe('the tip of a row the data has no value for', () => {
         state,
         sceneData,
         sceneDataFor: () => sceneData,
+        playEndPlace: () => null,
         wantScenes: () => undefined,
         scenesLoad: () => load,
         files: {},
@@ -286,7 +287,7 @@ describe('the tip of a row the data has no value for', () => {
       } as unknown as PanelContext,
       [card],
     ) as unknown as FakeElement[];
-    return rows.find((row) => row.dataset.prop === 'player:globalRank')?.dataset.tip;
+    return rows.find((row) => row.dataset.prop === `player:${field}`)?.dataset.tip;
   }
 
   it('says the values are not known yet while the play is loading', () => {
@@ -298,16 +299,20 @@ describe('the tip of a row the data has no value for', () => {
     expect(tipOf(none)).toBe('The website gives none: the look leaves it out until one is typed.');
   });
 
-  it('says the website gives none when the play could not be loaded, or is not asked for', () => {
-    const none = 'The website gives none: the look leaves it out until one is typed.';
-    expect(tipOf(null, 'failed')).toBe(none);
-    expect(tipOf(null, null)).toBe(none);
+  it('says so when the play could not be loaded, and never that the website or the replay gives none', () => {
+    const failed = 'The play’s values could not be loaded.';
+    expect(tipOf(null, 'failed')).toBe(failed);
+    expect(tipOf(null, 'failed', undefined, 'name')).toBe(failed);
+  });
+
+  it('says the play is loading while the data is there but the preview is not made yet', () => {
+    expect(tipOf(null, null)).toBe('The play is still loading: its values are not known yet.');
   });
 
   it('says of a value typed in that the website’s is not known only while the play loads', () => {
     const typed = { globalRank: 12 };
     expect(tipOf(null, 'loading', typed)).toBe('Typed in. The website: not known yet.');
-    expect(tipOf(null, 'failed', typed)).toBe('Typed in. The website: none.');
+    expect(tipOf(null, 'failed', typed)).toBe('Typed in. The website: not loaded.');
   });
 });
 
@@ -324,6 +329,7 @@ describe('the play’s values the section shows', () => {
         state,
         sceneData,
         sceneDataFor: () => sceneData,
+        playEndPlace: () => null,
         wantScenes,
         scenesLoad: () => null,
         files: {},

@@ -226,7 +226,7 @@ export class Inspector {
       this.config.sceneData(),
       // `sceneData()` stays the same object when only a card's own board changes: without this
       // the Place hint goes stale.
-      placeHints(this.placeClips(), (query) => this.config.sceneDataFor(query)).join(),
+      placeHints(this.placeClips(), this.config).join(),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
       framedSitesVersion(),
       // The project panel's Skip intro.
