@@ -339,6 +339,16 @@ describe('a layout preset applied whole to a vertical version', () => {
     expect(state.project.madeChanges).toEqual(project.madeChanges);
   });
 
+  it('still lists a card’s length the user changed, after Revert', async () => {
+    const saved = await savedPreset();
+    const { project } = await made(ownProject(), SAVED, saved);
+    const changed = structuredClone(project);
+    cardsOf(changed.timeline, 'results')[0]!.duration -= 2000;
+    expect(told(await changesOf(changed, saved))).toEqual(['Results: 3 s']);
+    const { project: now } = applied(changed, saved, SAVED);
+    expect(told(await changesOf(now, saved))).toEqual(['Results: 3 s']);
+  });
+
   it('records nothing on a project that has no record', () => {
     const { project } = applied(ownProject(), WIDE[1]!, WIDE[1]!.id);
     expect(project.madeChanges ?? null).toBeNull();

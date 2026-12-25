@@ -32,6 +32,15 @@ export interface Applied {
   readonly said: readonly string[];
 }
 
+/** The entries of a record whose part `keep` keeps; null when none is left. */
+function entriesOf(
+  record: MadeChanges | null,
+  keep: (part: string) => boolean,
+): MadeChanges | null {
+  const kept = Object.entries(record ?? {}).filter(([key]) => keep(key.split(':')[0]!));
+  return kept.length === 0 ? null : Object.fromEntries(kept);
+}
+
 export class LayoutsApply {
   private readonly source: LayoutsApplySource;
 
@@ -81,8 +90,9 @@ export class LayoutsApply {
     };
     const next = prefsFromParts(parts, prefs);
     if (layoutPresetId !== null && state.project.timeline.shape === 'vertical') {
-      // Applying moves no clip: what a whole layout preset leaves different is not a change.
-      change.madeChanges = this.leftDifferent(preset, { ...state.project, ...change }, next);
+      // Applying moves no clip: a later start stays. Anything else left different is still listed.
+      const left = this.leftDifferent(preset, { ...state.project, ...change }, next);
+      change.madeChanges = entriesOf(left, (part) => part === 'tracks');
     } else if (state.project.madeChanges) {
       // The look is the layout preset's now: what was there when the project was made is gone.
       change.madeChanges = null;
