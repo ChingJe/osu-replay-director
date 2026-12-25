@@ -244,6 +244,82 @@ describe('the handover', () => {
     );
   });
 
+  /** The opening as it is before the handover, with `change` made to it, handed over. */
+  async function handedOverAfter(change: (timeline: EditTimeline) => void): Promise<EditTimeline> {
+    const project = fromStart(await vertical(horizontal(PASSED), PASSED));
+    const timeline = structuredClone(project.timeline);
+    change(timeline);
+    const boxOf = (clip: Readonly<ElementClip>) => styleDefaultBox(clip, 'vertical');
+    return handedOver(timeline, editContext(PASSED), cardOf(timeline).id, boxOf);
+  }
+  const laterTypes = (timeline: EditTimeline) =>
+    openingElements(timeline)
+      .later.map(({ type }) => type)
+      .sort();
+
+  it('keeps a Cross Dissolve the card starts with', async () => {
+    const after = await handedOverAfter((timeline) => {
+      wayIn(timeline, cardOf(timeline).id)!.durationMs = 800;
+    });
+    expect(wayIn(after, cardOf(after).id)).toMatchObject({ durationMs: 800 });
+  });
+
+  it('gives the card the longest way in an element has', async () => {
+    const after = await handedOverAfter((timeline) => {
+      const card = cardOf(timeline).id;
+      for (const track of timeline.video) {
+        track.transitions = track.transitions.filter(
+          ({ at }) => at.edge !== 'start' || at.clip !== card,
+        );
+      }
+      const health = elementClipsOf(timeline).find(({ type }) => type === 'health')!;
+      wayIn(timeline, health.id)!.durationMs = 800;
+    });
+    expect(wayIn(after, cardOf(after).id)).toMatchObject({ durationMs: 800 });
+  });
+
+  it.each<[string, [number, number], number, string[]]>([
+    ['moved off them', [0, -700], 1, []],
+    ['made half the size', [0, 0], 0.5, ['hitError']],
+  ])('goes by where a card %s is', async (_case, position, scale, under) => {
+    const after = await handedOverAfter((timeline) => {
+      cardOf(timeline).transform.position.value = position;
+      cardOf(timeline).transform.scale.value = scale;
+    });
+    expect(laterTypes(after)).toEqual(under);
+  });
+
+  it.each([
+    [1000, [...UNDER, 'health'].sort()],
+    [5000, UNDER],
+  ])('takes what is keyed onto the card at %i ms', async (at, under) => {
+    const after = await handedOverAfter((timeline) => {
+      const health = elementClipsOf(timeline).find(({ type }) => type === 'health')!;
+      health.transform.position.keys = [
+        { id: 'away', at: 0, value: [0, 0], curve: 'hold' },
+        { id: 'there', at, value: [0, 900], curve: 'hold' },
+      ];
+    });
+    expect(laterTypes(after)).toEqual(under);
+  });
+
+  it('goes by the card’s own fade when no transition ends it', async () => {
+    const after = await handedOverAfter((timeline) => {
+      const card = cardOf(timeline);
+      card.fadeOutMs = WAY;
+      for (const track of timeline.video) {
+        track.transitions = track.transitions.filter(
+          ({ at }) => at.edge !== 'end' || at.clip !== card.id,
+        );
+      }
+    });
+    expect(laterTypes(after)).toEqual(UNDER);
+    for (const clip of openingElements(after).later) {
+      expect(clip.start, clip.type).toBeCloseTo(AFTER, 6);
+      expect(wayIn(after, clip.id), clip.type).toMatchObject({ durationMs: WAY });
+    }
+  });
+
   const cardEdit = (edit: (card: string) => TimelineEdit) => {
     const was = horizontal(PASSED);
     return edited(was, PASSED, edit(cardOf(was.timeline).id));
