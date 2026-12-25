@@ -5,8 +5,6 @@
  * project without a notice. The fixtures were made once and are never made again after the
  * release that first writes format 2 (see the README next to them).
  */
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_STYLES,
@@ -20,7 +18,7 @@ import {
   upgradeStoredProject,
 } from '@ord/core';
 import type { LayoutPreset, ProjectMeta } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES, elementClipsOf, withClipSkins } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, elementClipsOf } from '@ord/core/edit';
 import type { LayoutPresetTracks } from '@ord/core/edit';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { projectFromParts } from '../src/layout-presets/layout-preset-look.ts';
@@ -28,19 +26,11 @@ import { startNewProject } from '../src/layout-presets/project-start.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
 import { PLAYER_DIM, loadProject, newState } from './project-fixtures.ts';
 import { SAMPLE_FACTS, SAMPLE_PROJECT_ID, SAMPLE_SKINS } from './format-sample.ts';
+import { expectOpensAsStored, sampleJson, sampleText } from './format-sample-read.ts';
+import type { Json } from './format-sample-read.ts';
 
-const text = (name: string): string =>
-  readFileSync(
-    fileURLToPath(new URL(`../../core/test/fixtures/format-2/${name}`, import.meta.url)),
-    'utf-8',
-  );
-
-// The fixtures are read from outside the types: a clip's fields are what the test looks at by name.
-// biome-ignore lint/suspicious/noExplicitAny: parsed JSON of the sample files.
-type Json = Record<string, any>;
-
-const file = JSON.parse(text('project.json')) as Json;
-const layoutText = text('layout-preset.json');
+const file = sampleJson('format-2', 'project.json');
+const layoutText = sampleText('format-2', 'layout-preset.json');
 
 describe('the format 2 sample project', () => {
   it('is a project file of format 2 with the facts of its play', () => {
@@ -54,42 +44,7 @@ describe('the format 2 sample project', () => {
   });
 
   it('opens with its time line kept, no notice, and is saved as it was read', () => {
-    const opened = openProject(builtinSceneLooks(), file.project);
-    expect(opened.kept).not.toBeNull();
-    expect(opened.notice).toBeNull();
-    const { project, origin, notes } = projectOf(
-      opened,
-      DEFAULT_TIMELINE_RULES,
-      SAMPLE_FACTS,
-      PLAYER_DIM,
-    );
-    expect({ origin, notes }).toEqual({ origin: 'kept', notes: [] });
-    // The same keys in the same order, the same values: not a key more or less, except the skin the
-    // clips that had none are given as the time line is read (it is not written back unless an
-    // edit makes a step: reading never rewrites a file).
-    const filled = withClipSkins(file.project.timeline, BUILTIN_STYLES);
-    expect(JSON.stringify(project)).toBe(JSON.stringify({ ...file.project, timeline: filled }));
-    const strip = (clip: Json): Json => {
-      const { look: _look, skinId: _skin, ignoreBeatmapSkin: _ignore, ...rest } = clip;
-      return rest;
-    };
-    const clipsOf = (timeline: Json): Json[] =>
-      [...timeline.video, ...timeline.audio].flatMap((track: Json) => track.clips as Json[]);
-    const before = clipsOf(file.project.timeline);
-    const after = clipsOf(filled);
-    expect(after.map((clip) => clip.id)).toEqual(before.map((clip) => clip.id));
-    // Nothing but the skin values differs, and a clip that had them keeps them.
-    for (const [index, clip] of after.entries()) {
-      const was = before[index]!;
-      if (clip.kind === 'playfield' || !['element', 'fail', 'gameplayAudio'].includes(clip.kind)) {
-        expect(clip).toEqual(was);
-      } else {
-        expect(strip(clip)).toEqual(strip(was));
-        for (const key of ['look', 'skinId', 'ignoreBeatmapSkin']) {
-          if (key in was) expect(clip[key]).toEqual(was[key]);
-        }
-      }
-    }
+    expectOpensAsStored(file.project, SAMPLE_FACTS);
   });
 
   it('has the fields of what the studio gives a clip since the first release', () => {

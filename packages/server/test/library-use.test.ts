@@ -1,6 +1,6 @@
 /** Pointing the application at an existing library folder (`library.checkUse`, `library.use`). */
 import { existsSync } from 'node:fs';
-import { chmod, mkdir, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { chmod, mkdir, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { DataPaths } from '../src/data-dir.ts';
@@ -20,6 +20,7 @@ import {
   sampleOsuFile,
 } from './helpers.ts';
 import { until } from '../../../test-support/timing.ts';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 
 let root: string;
 let defaultDir: string;
@@ -143,7 +144,7 @@ describe('library.checkUse', () => {
 
   it('accepts a library whose folder is a link to another disk', async () => {
     const disk = path.join(root, 'big disk');
-    await rename(path.join(otherDir, 'songs'), disk);
+    await moveFolder(path.join(otherDir, 'songs'), disk);
     await symlink(disk, path.join(otherDir, 'songs'), 'junction');
     expect(await service().checkUse(otherDir)).toMatchObject({
       problem: null,

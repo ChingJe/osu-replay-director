@@ -1,0 +1,16 @@
+group#board 0,0 416x76
+  rect#plate 0,0 416x76 fill #14171f@0.62
+  group#flashes 0,0 0x0
+  group#strip 0,0 416x76 clip
+    group#place 0,0 0x0
+      text#rank 18,55 0x0 "#3" numbers 48 w800 left/baseline #7cc4ff shadow 1,2 blur 0 #000000
+    rect#divider 136,15 2x48 fill #ffffff@0.18
+    group#rows 0,0 0x0
+      group#row 0,3 0x0
+        group#gap-part 0,0 0x0
+          polygon#arrow 152,13 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #f3f5f9
+          group#gap-fit 180,6.4 82.24x32
+            text#gap 0,25.6 0x0 "1.83M" numbers 32 w700 left/baseline #f3f5f9 shadow 1,2 blur 0 #000000
+        text#rival 152,62 0x0 "Rival 2" body 28 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+## outlines
+

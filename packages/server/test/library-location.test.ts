@@ -1,20 +1,12 @@
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import {
-  chmod,
-  mkdir,
-  readdir,
-  readFile,
-  rename,
-  stat,
-  symlink,
-  writeFile,
-} from 'node:fs/promises';
+import { chmod, mkdir, readdir, readFile, stat, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { MoveProgress } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { osrFile } from '../../../test-support/osr.ts';
 import { snapshotTree } from '../../../test-support/stable-install.ts';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import type { DataPaths } from '../src/data-dir.ts';
 import { OrdError } from '../src/errors.ts';
 import { spaceMargin } from '../src/fs/free-space.ts';
@@ -453,12 +445,12 @@ describe('library.move', () => {
   it('does not move a library that holds a link to a folder, and names it', async () => {
     const disk = path.join(root, 'big disk');
     const songs = path.join(defaultDir, 'songs');
-    await rename(songs, disk);
+    await moveFolder(songs, disk);
     await symlink(disk, songs, 'junction');
     const before = await snapshotTree(disk);
     const target = path.join(root, 'target');
     for (const there of [true, false]) {
-      if (!there) await rename(disk, `${disk} away`);
+      if (!there) await moveFolder(disk, `${disk} away`);
       expect(await service().checkMove(target)).toMatchObject({
         problem: 'linkedFolder',
         place: songs,
@@ -855,14 +847,14 @@ describe('resolveLibraryDir', () => {
     await service().move(chosen);
     const before = await contents(chosen);
     const aside = `${chosen}.ord-moved-89abcdef`;
-    await rename(chosen, aside);
+    await moveFolder(chosen, aside);
     expect(await resolve()).toBe(chosen);
     expect(await contents(chosen)).toEqual(before);
     expect(existsSync(aside)).toBe(false);
     expect(warnings.at(-1)).toMatch(/^The library folder was restored from /);
     // The default folder too, when the setting names none.
     await service().resetLocation();
-    await rename(defaultDir, `${defaultDir}.ord-moved-01234567`);
+    await moveFolder(defaultDir, `${defaultDir}.ord-moved-01234567`);
     expect(await resolve()).toBe(defaultDir);
     expect(await contents(defaultDir)).toEqual(before);
   });
@@ -870,7 +862,7 @@ describe('resolveLibraryDir', () => {
   it('renames the library back in place of the empty folders a run made', async () => {
     const before = await contents(defaultDir);
     const aside = `${defaultDir}.ord-moved-0a1b2c3d`;
-    await rename(defaultDir, aside);
+    await moveFolder(defaultDir, aside);
     // A run opened the default folder meanwhile, which made its empty folders.
     await openTestLibrary(defaultDir);
     expect(await readdir(defaultDir)).not.toEqual([]);
@@ -881,7 +873,7 @@ describe('resolveLibraryDir', () => {
 
   it('keeps a library folder that holds anything, beside the folder set aside', async () => {
     const aside = `${defaultDir}.ord-moved-0a1b2c3d`;
-    await rename(defaultDir, aside);
+    await moveFolder(defaultDir, aside);
     await openTestLibrary(defaultDir);
     await writeFile(path.join(defaultDir, 'songs', 'new'), 'x');
     expect(await resolve()).toBe(defaultDir);
@@ -892,7 +884,7 @@ describe('resolveLibraryDir', () => {
   it('restores nothing when more than one folder could be the library', async () => {
     const chosen = path.join(root, 'chosen');
     await service().move(chosen);
-    await rename(chosen, `${chosen}.ord-moved-00000001`);
+    await moveFolder(chosen, `${chosen}.ord-moved-00000001`);
     await mkdir(`${chosen}.ord-moved-00000002`);
     expect(await resolve()).toBe(defaultDir);
     expect(existsSync(chosen)).toBe(false);

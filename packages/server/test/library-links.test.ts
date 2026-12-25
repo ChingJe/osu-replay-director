@@ -1,8 +1,9 @@
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { LinkWait } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFakeStableInstall } from '../../../test-support/stable-install.ts';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import type { AppServices } from '../src/app-services.ts';
 import type { LinkQuestion } from '../src/library/library-entry.ts';
 import { autoStableFolder, makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -109,9 +110,9 @@ const WAYS: Record<string, () => Promise<AppServices>> = {
   },
   'by Try again': async () => {
     await rig.choose(await kept());
-    await rename(rig.chosen, `${rig.chosen} away`);
+    await moveFolder(rig.chosen, `${rig.chosen} away`);
     const app = await start();
-    await rename(`${rig.chosen} away`, rig.chosen);
+    await moveFolder(`${rig.chosen} away`, rig.chosen);
     await app.libraryLocation.openChosen().catch(() => {});
     return app;
   },
@@ -238,11 +239,11 @@ describe('the question about links', () => {
     const songs = path.join(autoStableFolder(rig.home), 'Songs');
     const link = await rig.link('songs', songs);
     await mkdir(songs, { recursive: true });
-    await rename(songs, `${songs} away`);
+    await moveFolder(songs, `${songs} away`);
     await mkdir(songs);
     answer = async () => {
       await rm(autoStableFolder(rig.home), { recursive: true });
-      await rename(osu, autoStableFolder(rig.home));
+      await moveFolder(osu, autoStableFolder(rig.home));
       return true;
     };
     const app = await start();

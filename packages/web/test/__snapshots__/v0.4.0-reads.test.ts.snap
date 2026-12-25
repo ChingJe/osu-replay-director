@@ -1,0 +1,81 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`what the application reads from the 0.4.0 horizontal sample > counts the first results card along with the play, and says the second is final 1`] = `
+{
+  "kind": "replay",
+  "session": "replay:-11000",
+  "time": 21000,
+}
+`;
+
+exports[`what the application reads from the 0.4.0 horizontal sample > shows the filled-in player, with that player’s own badges and months only 1`] = `
+[
+  "Invented Player",
+  4321,
+  2599200,
+  [
+    {
+      "description": "A made-up cup",
+      "image": {
+        "id": "408a1666ac454acd5c9afaa2640d3ec005cde54d296a1caaa123f2e3c916d6eb",
+        "kind": "image",
+        "source": "library",
+      },
+    },
+    {
+      "description": "A made-up moving ribbon",
+      "image": {
+        "id": "f382ec6781f08b50d46fb74d37092b5a9a6e6ed3042341310b6def119c8e0222",
+        "kind": "image",
+        "source": "library",
+      },
+    },
+  ],
+  [
+    {
+      "count": 120,
+      "month": "Aug 2026",
+      "peak": false,
+      "x": 0,
+      "y": 0.3,
+      "year": "2026",
+      "yearLabel": null,
+    },
+    {
+      "count": 0,
+      "month": "Sep 2026",
+      "peak": false,
+      "x": 0.5,
+      "y": 0,
+      "year": "2026",
+      "yearLabel": null,
+    },
+    {
+      "count": 340,
+      "month": "Oct 2026",
+      "peak": true,
+      "x": 1,
+      "y": 0.85,
+      "year": "2026",
+      "yearLabel": null,
+    },
+  ],
+]
+`;
+
+exports[`what the application reads from the 0.4.0 horizontal sample > shows the values typed for the beatmap card 1`] = `
+[
+  "Loved",
+  1234,
+  56789,
+  "2020-02-02",
+]
+`;
+
+exports[`what the application reads from the 0.4.0 vertical sample > remembers what it was made with: only the edits since are told as modified 1`] = `
+[
+  "Results hidden mods: changed",
+  "Results dimming and blur: changed",
+  "Elements & tracks: 3 tracks changed",
+]
+`;

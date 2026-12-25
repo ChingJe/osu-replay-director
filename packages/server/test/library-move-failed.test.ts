@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
-import { link, mkdir, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { snapshotTree } from '../../../test-support/stable-install.ts';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import type { LibraryLocationService, MoveStep } from '../src/library/library-location.ts';
 import { readLibrarySettings } from '../src/library/library-setting.ts';
 import type { LibraryService } from '../src/library/library.ts';
@@ -71,7 +72,7 @@ describe.each(['verify', 'settings', 'switch', 'reopen'] as const)(
     it('removes nothing through a link to the old files', async () => {
       const before = await snapshotTree(old);
       await failedAt(step, target(), async () => {
-        await rename(path.join(target(), 'songs'), path.join(root, 'moved off'));
+        await moveFolder(path.join(target(), 'songs'), path.join(root, 'moved off'));
         await symlink(path.join(old, 'songs'), path.join(target(), 'songs'), 'junction');
       });
       expect(await snapshotTree(old)).toEqual(before);
@@ -80,7 +81,7 @@ describe.each(['verify', 'settings', 'switch', 'reopen'] as const)(
     it('removes nothing through a link to another copy of them', async () => {
       const other = path.join(root, 'other');
       await failedAt(step, target(), async () => {
-        await rename(path.join(target(), 'songs'), other);
+        await moveFolder(path.join(target(), 'songs'), other);
         await symlink(other, path.join(target(), 'songs'), 'junction');
       });
       expect(existsSync(path.join(other, 'mine', 'a.osu'))).toBe(true);
@@ -90,7 +91,7 @@ describe.each(['verify', 'settings', 'switch', 'reopen'] as const)(
       const before = await snapshotTree(old);
       const above = path.join(root, 'above');
       await failedAt(step, path.join(above, 'old'), async () => {
-        await rename(above, path.join(root, 'moved off'));
+        await moveFolder(above, path.join(root, 'moved off'));
         await symlink(root, above, 'junction');
       });
       expect(await snapshotTree(old)).toEqual(before);
@@ -142,7 +143,7 @@ it('goes on to the new folder when the old one is gone at the moment of failing'
   const before = await textsIn([old]);
   const beforeStep = async (step: MoveStep) => {
     if (step !== 'switch') return;
-    await rename(old, path.join(root, 'moved off'));
+    await moveFolder(old, path.join(root, 'moved off'));
     throw new Error('the step failed');
   };
   await moveService({ library, settingsFile, defaultDir: old }, { beforeStep }).move(target);
@@ -169,7 +170,7 @@ describe('a reset while the new place of a move is away', () => {
       };
       moveService(places, { beforeStep }).move(path.join(root, 'new')).catch(reject);
     });
-    await rename(path.join(root, 'new'), path.join(root, 'taken out'));
+    await moveFolder(path.join(root, 'new'), path.join(root, 'taken out'));
     library = await openAtStart(settingsFile, old);
     const started = moveService({ library, settingsFile, defaultDir: old });
     await started.removeLeftover();
@@ -190,7 +191,7 @@ describe('a reset while the new place of a move is away', () => {
     expect(await snapshotTree(left!.folder)).toEqual(before);
   });
 
-  const backAgain = () => rename(path.join(root, 'taken out'), path.join(root, 'new'));
+  const backAgain = () => moveFolder(path.join(root, 'taken out'), path.join(root, 'new'));
 
   it('says where all of it is when the old folder holds only a part', async () => {
     const from = path.join(root, 'x');
@@ -291,7 +292,7 @@ describe('a reset while the new place of a move is away', () => {
   it('says where the library is when nothing is left in the old folder', async () => {
     const started = await interrupted(old, 'reopen');
     const { movedFrom } = await readLibrarySettings(settingsFile);
-    await rename(movedFrom!, path.join(root, 'gone'));
+    await moveFolder(movedFrom!, path.join(root, 'gone'));
     await started.resetLocation();
     expect(await started.leftBehind(false)).toMatchObject([
       { what: 'part', count: 0, complete: path.join(root, 'new') },
