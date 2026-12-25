@@ -12,6 +12,11 @@ import { shownPictures } from './shown-pictures.ts';
 import type { ShownPictures } from './shown-pictures.ts';
 import type { SourceData } from './source-data.ts';
 
+/** How what is told of a `ThumbnailLack` begins, or all of it. */
+export const DATA_UNREAD = 'The thumbnail’s data could not be read:';
+export const PICTURE_UNREAD =
+  'A picture of the thumbnail could not be read: the thumbnail was drawn without it.';
+
 export interface SourcesConfig {
   /** The data of the project's own play, with the place on the board `query` names. */
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
@@ -135,7 +140,7 @@ export class ThumbnailSources {
       data = await this.config.projectData(query);
     } catch (error) {
       console.error(error);
-      this.config.toast(`The thumbnail’s data could not be read: ${describeError(error)}`, 'error');
+      this.config.toast(`${DATA_UNREAD} ${describeError(error)}`, 'error');
     }
     if (stale()) return;
     if (data === null) {

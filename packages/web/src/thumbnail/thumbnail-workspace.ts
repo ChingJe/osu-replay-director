@@ -732,7 +732,7 @@ export class ThumbnailWorkspace {
     try {
       const saved = await this.config.save(async (design) => {
         await Promise.all([loadThumbnailFonts(), this.sources.ready()]);
-        return exportThumbnail({ ...this.scene(), design }, this.size);
+        return exportThumbnail({ ...this.scene(), design }, this.size, this.sources.lacking);
       });
       if (saved !== null) toast(saved.told, saved.kind);
     } catch (error) {
