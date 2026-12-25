@@ -367,6 +367,19 @@ describe('links made and ended', () => {
     await reach(() => latest(outcome.state.link).versions.length === 2, 'the version');
   });
 
+  it('goes with the project when the project gets its file while the folder is being linked', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const linking = service.open(folder(), 'combo');
+    // The project the page has open gets its file before the folder has been read.
+    service.follow('abcdef123456', true);
+    const outcome = await linking;
+    if (outcome.status !== 'linked') throw new Error('not linked');
+    expect(service.states().map((state) => state.link)).toEqual([outcome.state.link]);
+    await writeStyleFiles(folder(), comboManifest(2));
+    await reach(() => latest(outcome.state.link).versions.length === 2, 'the version');
+  });
+
   it('gives every link an id of its own that cannot be guessed from the others', async () => {
     const ids = new Set<string>();
     for (let n = 0; n < 12; n++) {
