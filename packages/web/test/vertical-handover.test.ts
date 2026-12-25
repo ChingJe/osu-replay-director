@@ -460,6 +460,15 @@ describe('the keys of a saved vertical layout', () => {
   });
 });
 
+it('leaves the saved layout itself as it was when it is applied', async () => {
+  const project = await vertical(horizontal(PASSED), PASSED);
+  const { parts } = savedFrom(keyed(fromStart(project)));
+  const before = JSON.stringify(parts);
+  const on = { skins: [], prefs: DEFAULT_PREFS, context: editContext(PASSED) };
+  withPreset({ shape: 'vertical', parts }, project, on);
+  expect(JSON.stringify(parts)).toBe(before);
+});
+
 describe('the keys of a layout applied to a horizontal video', () => {
   it('count from the start of a clip the user trimmed, as Paste Attributes does', () => {
     const saved = keyed(horizontal(PASSED), [10_000, 10_300]);
