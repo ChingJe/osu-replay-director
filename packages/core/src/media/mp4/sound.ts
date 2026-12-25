@@ -77,9 +77,7 @@ function opusHead(dops: Uint8Array): Uint8Array {
   return head;
 }
 
-/** The largest `esds` box read. */
 const ESDS_BYTES = 65_536;
-/** The object type of an `esds` that is too large to read: no codec's. */
 const UNREAD_OBJECT_TYPE = 0;
 
 /** What `esds` holds: the object type indication and the decoder's configuration. */

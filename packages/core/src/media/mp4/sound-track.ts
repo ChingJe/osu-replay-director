@@ -221,7 +221,6 @@ function packetSamples(
   return endingAt(samples, durations);
 }
 
-/** `samples`, the last packet's cut to where the track ends. */
 function endingAt(samples: Uint32Array, durations: Float64Array): Uint32Array {
   const last = samples.length - 1;
   const end = Math.round(durations[last] ?? 0);
