@@ -113,7 +113,7 @@ export class PreviewHost {
   private scenesArrived = false;
   /** Waits to ask for the scene data once the project is shown (see `prepareScenes`). */
   private preparing: ReturnType<typeof setTimeout> | null = null;
-  /** Whether the clips of the project last looked at have a card or a failure effect. */
+  /** Whether the clips of the project last looked at have a card. */
   private needsScenes = false;
   /** The installed packs the picture was last made for: a pack installed or removed makes it again. */
   private packs = installedPacks();
@@ -683,7 +683,7 @@ export class PreviewHost {
       avatarUrl: made.avatarUrl,
       covers: made.covers,
     };
-    // Not an edit of the project: only cards and the failure effect read it.
+    // Not an edit of the project: only cards read it.
     this.scenesArrived = true;
     if (!unchanged) this.config.sceneDataMade?.();
   }

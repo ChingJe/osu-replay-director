@@ -2,8 +2,8 @@
  * Loads what an export draws (`loadExport`): the job's pictures (the files of its elements and
  * the website's pictures it lists), the job's play and the facts its time line is drawn
  * from, what the information widgets show, and the scene data and the player's avatar when the
- * time line shows scenes or a failure effect. What the osu! website told of the play is the
- * job's (`ExportJob.online`): the export asks the website nothing.
+ * time line shows scenes. What the osu! website told of the play is the job's (`ExportJob.online`):
+ * the export asks the website nothing.
  *
  * A file of the job that is not in the library is not a failure: the video draws a placeholder
  * where it would show and its sound is silent (`findOfflineMedia`).

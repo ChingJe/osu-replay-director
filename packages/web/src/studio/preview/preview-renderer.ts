@@ -79,7 +79,7 @@ interface CardShown {
   readonly own: OwnValues | undefined;
 }
 
-/** What the cards and the failure effect are drawn from, once it is made. */
+/** What the cards are drawn from, once it is made. */
 export interface PreviewScenes {
   readonly data: SceneData;
   /** The scene data of a card that ranks the play among the board `query` names (each card's own Data). */
@@ -147,12 +147,12 @@ export class PreviewRenderer {
   /** Draws under way, and whether views were made that the plan has not taken yet. */
   private drawing = 0;
   private viewsReady = false;
-  /** Whether the frame drawn last shows a card or the failure effect. */
+  /** Whether the frame drawn last shows a card. */
   private showsScene = false;
   private shownCards: readonly string[] = [];
   /** Called when a scene's view has been made, so that the frame is drawn again with it. */
   onViews: () => void = () => {};
-  /** Called when a frame to draw shows a card or a failure effect and the scene data is not there yet. */
+  /** Called when a frame to draw shows a card and the scene data is not there yet. */
   onNeedScenes: () => void = () => {};
   /** Called when the renderer of a skin was made or let go of, so that the frame is drawn again with it. */
   onSkins: () => void = () => {};
@@ -190,7 +190,7 @@ export class PreviewRenderer {
     return this.plan?.textLines(id) ?? null;
   }
 
-  /** Whether the frame drawn last shows a card or a failure effect whose data or views are still on their way. */
+  /** Whether the frame drawn last shows a card whose data or views are still on their way. */
   get waiting(): boolean {
     return this.waitingForScenes;
   }
@@ -308,8 +308,8 @@ export class PreviewRenderer {
           // The plan takes the view now (when no draw is under way, else when it ends), not at the
           // next draw, which would be whenever the user next edits and would make the cards (a good
           // part of a second on a slow card) in the middle of that. The frame on show is drawn
-          // again with it only if it shows a card or the failure effect: nothing else changes, and a
-          // warm-up under way for another frame is left alone.
+          // again with it only if it shows a card: nothing else changes, and a warm-up under way for
+          // another frame is left alone.
           this.pending ??= { project: this.current, scenes: this.currentScenes };
           this.viewsReady = true;
           this.takeViews();
@@ -428,7 +428,7 @@ export class PreviewRenderer {
       return;
     }
     if (change === 'scenes') {
-      // Cards and the failure effect are drawn from the new views and data; nothing else changes.
+      // Cards are drawn from the new views and data; nothing else changes.
       this.plan!.setScenes(looks, built.scenes?.data ?? null, held);
       this.made = built;
       this.dropUnusedViews(views);
