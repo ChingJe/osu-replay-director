@@ -555,6 +555,36 @@ describe('the input of a conversion', () => {
   });
 });
 
+describe('the clock of a conversion', () => {
+  const of = (container: string, kind: MediaFacts['kind'] = 'video') =>
+    convertArguments(request({ facts: facts({ kind, container }) }));
+  const sound = (container: string) =>
+    convertArguments(
+      request({ facts: facts({ kind: 'audio', container, video: null }), output: 'out.m4a' }),
+    );
+
+  it.each(['mp4', 'm4v', 'mov', 'matroska', 'webm'])(
+    'keeps the times of the original for a video in %s, which the application reads itself',
+    (container) => {
+      const args = of(container);
+      expect(args.indexOf('-copyts')).toBeGreaterThan(-1);
+      expect(args.indexOf('-copyts')).toBeLessThan(args.indexOf('-i'));
+    },
+  );
+
+  it('keeps them for a sound alone in Matroska or MP4', () => {
+    expect(sound('mka')).toContain('-copyts');
+    expect(sound('m4a')).toContain('-copyts');
+  });
+
+  it('starts a file only ffmpeg reads, and a plain sound file, at its first time', () => {
+    for (const container of ['avi', 'mpegts', 'flv', 'asf'])
+      expect(of(container, 'other')).not.toContain('-copyts');
+    for (const container of ['wav', 'mp3', 'ogg', 'flac'])
+      expect(sound(container)).not.toContain('-copyts');
+  });
+});
+
 describe('the demuxer of a conversion', () => {
   const other = (container: string) =>
     request({ facts: facts({ kind: 'other', container, video: video() }) });

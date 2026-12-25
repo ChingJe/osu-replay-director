@@ -289,12 +289,32 @@ export function convertedKind(facts: MediaFacts): ConvertedKind {
 function inputArguments(request: ConvertRequest): string[] {
   const demuxer = demuxerOf(request.facts);
   return [
+    ...(keepsClock(request.facts) ? ['-copyts'] : []),
     '-protocol_whitelist',
     'file',
     ...(demuxer === null ? [] : ['-f', demuxer]),
     '-i',
     request.input,
   ];
+}
+
+/** The containers whose times this application reads as they are, so that a copy keeps them. */
+const OWN_CLOCK: ReadonlySet<string> = new Set([
+  'mp4',
+  'm4v',
+  'mov',
+  'm4a',
+  'webm',
+  'matroska',
+  'mka',
+]);
+
+/**
+ * Without `-copyts` ffmpeg moves the earliest time of the input to 0, which is often a codec's
+ * delay before 0 (https://ffmpeg.org/ffmpeg.html#Advanced-options).
+ */
+function keepsClock(facts: MediaFacts): boolean {
+  return OWN_CLOCK.has(facts.container);
 }
 
 /**
