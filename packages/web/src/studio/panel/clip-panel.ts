@@ -55,7 +55,7 @@ import { styleRows } from './element-rows.ts';
 import { clipRowRows } from './board-rows.ts';
 import { elementSkinRows, gameSoundSkinRow, hitsoundsRow, skinRows } from './skin-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
-import { actions, button, note, withTip } from './parts.ts';
+import { actions, button, head, note } from './parts.ts';
 import { pictureRows } from './picture-rows.ts';
 import { transformRows } from './transform-rows.ts';
 
