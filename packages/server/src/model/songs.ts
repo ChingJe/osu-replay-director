@@ -20,7 +20,6 @@ import { buildFileIndex, resolveInIndex } from './file-index.ts';
 import { DUPLICATE_ID_MESSAGE, IdMap } from './id-map.ts';
 import { MAX_BEATMAP_FILE_BYTES } from './limits.ts';
 
-/** File in each set folder that caches the scan result. */
 const META_FILENAME = 'meta.json';
 
 /**
@@ -40,7 +39,6 @@ export const META_VERSION = 1;
 /** Scan result of one beatmap set folder; the set id is the folder name and is not stored. */
 export type BeatmapSetMeta = Omit<BeatmapSetInfo, 'id'>;
 
-/** Everything kept in memory about one stored beatmap set. */
 export interface StoredBeatmapSet {
   meta: BeatmapSetMeta;
   /** Files of the set folder, without `meta.json`. */
@@ -171,10 +169,6 @@ export async function scanBeatmapSet(
   };
 }
 
-/**
- * Saves the set's `meta.json`. It is replaced in one step, so a crash while it is rewritten
- * (after an update of the stored format) never leaves a damaged file.
- */
 export async function writeMeta(dir: string, meta: BeatmapSetMeta): Promise<void> {
   // The star rating is computed apart and added when the list is made, so it is not stored.
   const difficulties = meta.difficulties.map(({ starRating: _stars, ...rest }) => rest);
@@ -251,10 +245,9 @@ export function difficultyFromJson(
 }
 
 /**
- * Reads `meta.json` of the set folder `dir` whose files are `files`. Returns
- * null, so that the set is rescanned, when the file is missing, unreadable,
- * not valid JSON, of another version, not shaped like a scan result, or
- * refers to files that are no longer there. Only known fields are kept.
+ * Reads `meta.json` of the set folder `dir` whose files are `files`; null, so that the set is
+ * rescanned, when it is missing, unreadable, of another version, not shaped like a scan result,
+ * or names files that are no longer there. Only known fields are kept.
  */
 async function readMeta(dir: string, files: FileIndex): Promise<BeatmapSetMeta | null> {
   let parsed: unknown;
@@ -280,9 +273,9 @@ async function readMeta(dir: string, files: FileIndex): Promise<BeatmapSetMeta |
 }
 
 /**
- * When the set in `dir` was imported, for a set whose `meta.json` is rescanned: the date an
- * `meta.json` recorded (even one of another `metaVersion`, which is why it is rescanned), else
- * the folder's modification time (the import moved the folder into place just after writing it). Read before anything is written there.
+ * When the set in `dir` was imported, for a set whose `meta.json` is rescanned: the date that a
+ * `meta.json` of any `metaVersion` recorded, else the folder's modification time (the import moved
+ * the folder into place just after writing it). Read before anything is written there.
  */
 async function importDate(dir: string): Promise<number | null> {
   try {
@@ -296,7 +289,6 @@ async function importDate(dir: string): Promise<number | null> {
   }
 }
 
-/** Something that went wrong with one set folder while loading the library. */
 export interface SetLoadProblem {
   setId: string;
   /**
@@ -321,15 +313,9 @@ export class SongLibrary {
   }
 
   /**
-   * Loads every set folder, using `meta.json` when it is valid and rescanning
-   * (and rewriting it) otherwise.
-   *
-   * One bad folder never keeps the others from loading: a set that cannot be
-   * read is left out, and a rescanned set whose `meta.json` cannot be written
-   * is served from memory. Both are reported in the returned list. Folders
-   * without any osu!standard difficulty are left out silently. Of folders
-   * whose names differ only in case (possible on case-sensitive file
-   * systems), the first in sort order is used and the others are reported.
+   * Loads every set folder, from `meta.json` when valid, else rescanned (and rewritten). Reported:
+   * an unreadable set (left out), an unsaved `meta.json` (served from memory), a case-only twin
+   * (the first in sort order wins). A set with no osu!standard difficulty is left out silently.
    */
   async load(): Promise<SetLoadProblem[]> {
     // Read into a new map, which then replaces the old one: until then, the old one is listed.

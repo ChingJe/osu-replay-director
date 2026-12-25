@@ -1,27 +1,5 @@
-/**
- * Reading and writing `.ordlayout` files (zip archives of `layout-preset.json` and the files a layout preset
- * packs, see core's `layout-presets/archive.ts`).
- *
- * A file to read comes from anyone, so it is read strictly: the directory is checked before
- * anything is unpacked (only `layout-preset.json` and `assets/<sha256>.<ext>`, plain files, no name
- * twice, sizes and compression ratios within the limits), every entry is unpacked counting the
- * bytes it actually gives (an entry that gives more or fewer than its header claims fails),
- * `layout-preset.json` is checked as a whole, and each packed file must be one the layout preset
- * lists, of the size listed, with the hash its name gives and the leading bytes of its kind; a
- * picture, video or sound must also pass the check the files the user adds pass (`checkImage`:
- * its structure and the picture limits, 20 MB at most; `checkMediaFile`: its container and
- * tracks, which must be read as they are; `checkAudioFile`: its container and the sound limit).
- * Any problem refuses the whole file. Packed files are streamed (only a picture is held
- * in memory, to be checked; a video or sound is checked in the file it is written to, or in a
- * temporary file of its own when it is only checked): they are only checked, or written to
- * the places a reader gives (temporary files the importer renames into place once the
- * whole file passed).
- *
- * Writing streams the archive (`layout-preset.json` deflated, the packed files, which are compressed
- * already, stored, with their size and checksum after their data) to a temporary file beside the
- * target, which then takes the target's place at once. Entries have fixed times, so that the same
- * layout preset always gives the same bytes.
- */
+// Reading and writing `.ordlayout` files: zip archives of `layout-preset.json` and the files the
+// preset packs. A file to read comes from anyone, so any problem refuses the whole file.
 
 import { rename } from 'node:fs/promises';
 import path from 'node:path';
@@ -167,7 +145,6 @@ export async function readLayoutPresetArchive(
   }
 }
 
-/** Streams a style pack's file out of the archive, checking it is the file its hash names. */
 async function readStylePackFile(
   zip: yauzl.ZipFile,
   entry: yauzl.Entry,
@@ -194,10 +171,9 @@ export async function fileSha256(file: string): Promise<string> {
 }
 
 /**
- * Writes `layoutPreset` and the files it packs (`source` names each one's file) as the `.ordlayout`
- * file `file`: streamed to a temporary file beside it, which then takes its place; nothing is left
- * behind on a failure (one that cannot be removed is reported through `warn`). NOT_FOUND when a
- * file it packs is missing. `comment` (ASCII) is kept in the archive as its comment.
+ * Writes `layoutPreset` and the files it packs (`source` names each one's file) as `file`, through
+ * a temporary file beside it; nothing is left behind on a failure (`warn` reports one that cannot
+ * be removed). NOT_FOUND when a file it packs is missing. `comment` (ASCII) is the archive's own.
  */
 export async function writeLayoutPresetArchive(
   file: string,

@@ -1,5 +1,3 @@
-/** Reading a whole file that must not be larger than a limit. */
-
 import { open } from 'node:fs/promises';
 import { OrdError } from '../errors.ts';
 

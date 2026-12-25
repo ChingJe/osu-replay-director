@@ -1,12 +1,5 @@
-/**
- * The application's settings, in two files (see `SettingsChannels` in `@ord/core`): the portable
- * ones in `settings.json` of the library folder, and those of this computer in a file of the
- * application's settings folder. Both hold `{ format, version, kind, settings }`, the settings
- * being a plain JSON object the page defines. A file that cannot be read (damaged, larger than
- * a settings file may be) is set aside as `<name>.damaged`, so that the settings after it can be
- * written without losing what the user might want to recover. One a newer version made stays as it
- * is: reading fails, and so does a write.
- */
+// The settings in two files, the portable ones in the library folder and this computer's own. One
+// that cannot be read is set aside as `<name>.damaged`; one a newer version made is left as it is.
 
 import { mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -24,7 +17,6 @@ import { WriteTracker } from '../fs/write-tracker.ts';
 import { guardedCalls } from '../logging/guarded.ts';
 import type { Guarded } from '../logging/guarded.ts';
 
-/** The portable settings' file in the library folder. */
 export const PORTABLE_SETTINGS_FILE = 'settings.json';
 
 /**
@@ -40,20 +32,16 @@ export type SettingsKind = 'portable' | 'machine';
 export interface SettingsStoreOptions {
   /** The portable settings' file (in the library folder, which can move). */
   portableFile(): string;
-  /** The file of this computer's settings. */
   machineFile: string;
   refuseWrites?(): Promise<void>;
-  /** Called after the settings were written. */
   onWritten?(): void;
   warn(message: string, error?: unknown): void;
 }
 
-/** The text of a settings file holding `settings`. */
 function settingsFileText(kind: SettingsKind, settings: SettingsObject): string {
   return `${JSON.stringify({ format: SETTINGS_FORMAT, version: SETTINGS_VERSION, kind, settings }, null, 2)}\n`;
 }
 
-/** Why `text` is not a settings file of `kind`; null when it is. */
 function parseSettingsFile(
   text: string,
   kind: SettingsKind,
@@ -166,7 +154,10 @@ export class SettingsStore {
     return null;
   }
 
-  /** Both files; `peek` leaves a file that cannot be read where it is (a window that changes nothing). */
+  /**
+   * Both files; `peek` leaves a file that cannot be read where it is (a window changing nothing).
+   * Rejects (INVALID_ARCHIVE) when a newer version made one, unless `peek`; that file stays as is.
+   */
   async read(peek = false): Promise<StoredSettings> {
     const notices: string[] = [];
     const portable = await this.#read('portable', notices, peek);
@@ -232,7 +223,6 @@ export class SettingsStore {
     );
   }
 
-  /** Writes `settings` as a settings file `file` the user can take to another computer. */
   async exportTo(file: string, settings: SettingsObject): Promise<void> {
     const text = checkedText('portable', settings);
     try {

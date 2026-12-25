@@ -1,9 +1,5 @@
-/**
- * The osu! API's JSON (v2, `x-api-version: 20240529`) mapped to the application's own types.
- * Everything from the website is checked: a field of the wrong type fails the whole answer
- * with API_ERROR rather than reaching the renderer half-formed. Optional fields the website
- * leaves out get their documented defaults (0 counts, null dates).
- */
+// The osu! API's JSON (`x-api-version: 20240529`) mapped to the application's types: a field of the
+// wrong type fails the whole answer with API_ERROR; an optional one left out gets 0 or null.
 
 import {
   MAX_BADGE_LIST,
@@ -29,7 +25,6 @@ import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
 
 type Json = Record<string, unknown>;
 
-/** The error of an answer that is not shaped as documented. */
 export function unexpectedAnswer(detail: string): OrdError {
   return new OrdError(
     'API_ERROR',

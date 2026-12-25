@@ -1,17 +1,5 @@
-// Electron main process: creates the window, serves `ord://` files, answers
-// the renderer's IPC calls (handlers.ts) and sends it events. The services
-// themselves (library, local installations, helper, pp, osu! API, ffmpeg,
-// export queue) are built by the server's `createAppServices`; this file keeps
-// what needs Electron. Exports render in a hidden window of their own (the
-// render window, render-window.ts), made while the export queue has work.
-// Started with `--export`, it runs the command line instead (cli.ts) and shows
-// no window.
-//
-// Security model (see https://www.electronjs.org/docs/latest/tutorial/security):
-// the page runs sandboxed with context isolation and no Node integration, may
-// only load the app itself, and talks to this process exclusively through the
-// validated `window.ord.invoke` channel, of which each window may call only its
-// share (window-access.ts).
+// The page runs sandboxed with context isolation and no Node integration, may only load the app
+// itself, and calls only its window's share of the validated `window.ord.invoke` channel.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -103,9 +91,7 @@ function loadStyleCommands(): Promise<typeof StyleCommands> {
   >;
 }
 
-/** The folder of the bundled main script (`packages/desktop/dist` in the repository). */
 const here = path.dirname(fileURLToPath(import.meta.url));
-/** A packaged build; false when run from the repository, even by a renamed Electron. */
 const packaged = isPackagedBuild(app.isPackaged, process.defaultApp);
 const appPaths = resolveAppPaths({
   isPackaged: packaged,
@@ -113,11 +99,9 @@ const appPaths = resolveAppPaths({
   repoRoot: path.resolve(here, '..', '..', '..'),
 });
 
-/** Test runs on a desktop keep their windows from taking the focus (see background-windows.ts). */
 const backgroundWindows = backgroundWindowsRequested(packaged, process.env);
 const overrides = developmentOverrides(packaged);
 const devServer = parseDevServerUrl(overrides.devServerUrl);
-/** Whether the developer tools exist: in development, or with `--devtools`. */
 const devTools = devToolsEnabled(process.argv, devServer);
 
 // Windows groups the taskbar button and names notifications by this id.
@@ -171,20 +155,16 @@ if (styleCommand !== null && process.platform === 'linux') {
   }
 }
 
-/** The application's log (Electron's `logs` folder); what went wrong is written here. */
 const appLog = createAppLog(app.getPath('logs'));
 logUncaught(appLog);
 logPageCrashes(appLog, app);
 app.on('will-quit', () => appLog.flush());
-/** The steps of the start, each written to the log with the time since the process began. */
 const startupTimeline = createStartupTimeline(appLog);
 watchChildProcesses(app, startupTimeline);
 startupTimeline.mark('main script running');
 
-// One instance per profile (the lock is tied to the userData folder): two
-// instances would share and overwrite each other's library state. A second
-// launch hands over to the running instance, which brings its window forward.
-// The command line needs the library to itself as well.
+// One instance per profile (the lock is tied to the userData folder): two instances would share
+// and overwrite each other's library state. The command line needs the library to itself as well.
 const isPrimaryInstance = styleCommand !== null || app.requestSingleInstanceLock();
 startupTimeline.mark(
   styleCommand !== null
@@ -245,18 +225,14 @@ function leave(code: number): void {
 }
 app.on('second-instance', (_event, argv) => secondInstance.requested(argv));
 
-// Recent Chromium versions no longer fall back to software WebGL by
-// themselves when no usable GPU is found (virtual machines, WSL, test
-// machines without a GPU), and the gameplay renderer needs WebGL 2. With this
-// switch a hardware GPU is still used whenever one works; SwiftShader only
-// stands in when none does. The page only ever loads the app's own content.
+// Recent Chromium versions no longer fall back to software WebGL when no usable GPU is found
+// (virtual machines, WSL), and the gameplay renderer needs WebGL 2; a GPU that works is still
+// used. The page only ever loads the app's own content.
 app.commandLine.appendSwitch('enable-unsafe-swiftshader');
 
-// Automated runs (end-to-end tests, scripted checks) set ORD_MUTE_AUDIO=1: the audio still runs
-// as usual (decoding, the audio clock, offline rendering), only nothing reaches the speakers.
 // Chromium's fake audio output consumes the sound on a timer without opening the host's audio
-// device, so such a run does not depend on that device: audio stacks differ between machines
-// and can leave the audio clock stalled or slow, which would fail timing-dependent checks.
+// device, whose audio stack can leave the audio clock stalled or slow and fail timing-dependent
+// checks. The audio still runs as usual; only nothing reaches the speakers.
 if (process.env.ORD_MUTE_AUDIO === '1') {
   app.commandLine.appendSwitch('mute-audio');
   app.commandLine.appendSwitch('disable-audio-output');
@@ -268,10 +244,9 @@ if (backgroundWindows) {
     app.commandLine.appendSwitch(name, value);
 }
 
-// Must run before the app is ready. `standard` and `secure` give ord:// URLs
-// normal origins and a secure context; `supportFetchAPI` allows fetch();
-// `stream` lets media elements play responses progressively; `corsEnabled`
-// allows the cross-origin fetch() from the app's page (a different origin).
+// Must run before the app is ready. `standard` and `secure` give ord:// URLs normal origins and a
+// secure context; `stream` lets media elements play responses progressively; `corsEnabled` allows
+// the cross-origin fetch() from the app's page (a different origin).
 protocol.registerSchemesAsPrivileged([
   {
     scheme: 'ord',
@@ -291,10 +266,8 @@ const cacheDir = resolveCacheDir();
 let mainWindow: BrowserWindow | null = null;
 let services: AppServices | null = null;
 /**
- * How long the services may take to be built, ms: a cold disk or a big library can take long, and
- * the window shows its loading page meanwhile, so the limit is only for a start that is stuck.
- * End-to-end tests shorten it (`ORD_TEST_STARTUP_LIMIT_MS`, never in a packaged build), and then
- * a failed start is reported on stderr instead of in a message box.
+ * A cold disk or a big library can take long, so the limit is only for a start that is stuck.
+ * End-to-end tests shorten it, and a failed start is then reported on stderr, not in a message box.
  */
 const testStartupLimit = packaged
   ? NaN
@@ -305,13 +278,7 @@ const STARTUP_LIMIT_MS = limitIsTest ? testStartupLimit : 10 * 60 * 1000;
 /** The gates wait a little longer than the limit, so that a stuck start ends as a failed start, not as errors in the page. */
 const GATE_SLACK_MS = 10_000;
 const testQuitWait = packaged ? NaN : Number.parseInt(process.env.ORD_TEST_QUIT_WAIT_MS ?? '', 10);
-/** How long a quit waits for services that are still being built, ms. */
 const QUIT_WAIT_MS = testQuitWait > 0 ? testQuitWait : 10_000;
-/**
- * The window is shown before the services are built, so what depends on them waits at these
- * gates: the page's IPC calls for the dispatcher, its `ord://` requests for the file server's
- * options. A wait that runs out answers with an error saying so (see startup-gate.ts).
- */
 const startupClock = new StartupClock();
 const dispatchGate = createStartupGate<Dispatch>(
   'The application',
@@ -323,37 +290,25 @@ const filesGate = createStartupGate<OrdRequestOptions>(
   STARTUP_LIMIT_MS + GATE_SLACK_MS,
   startupClock,
 );
-/** The background colour of the last run, for the window and the loading page (read before the window is made). */
 let bootBackground: BootBackground | null = null;
 /** The services being built, until they are; the window may be closed meanwhile (see `before-quit`). */
 let starting: Promise<unknown> | null = null;
 /** A quit is waiting for the services that are still being built; nothing more is started then. */
 let quitWaiting = false;
-/**
- * End-to-end tests hold the services back (never in a packaged build) to look at the window
- * while they are not there yet; `ordTestReleaseServices()` lets them start.
- */
 const holdServices = !packaged && process.env.ORD_TEST_HOLD_SERVICES === '1';
-/**
- * End-to-end tests set the system's light or dark setting the app sees (never in a packaged
- * build), to start the app under the setting that the last run did not have.
- */
 const testSystemTheme = packaged ? undefined : process.env.ORD_TEST_SYSTEM_THEME;
 if (testSystemTheme === 'dark' || testSystemTheme === 'light') {
   nativeTheme.themeSource = testSystemTheme;
 }
-/** The command line's run, when started with `--export`. */
 let cliExport: CliExport | null = null;
 /** The render window while the export queue has work; null when tests stand in for it. */
 let renderWindows: RenderWindowKeeper<BrowserWindow> | null = null;
 const exportSignals = new ExportSignals(powerSaveBlocker, (text, error) =>
   appLog.warn(text, error),
 );
-/** Who wants to know that a file is being brought into the library (the wait for a command line job's page). */
 const importSigns = new Set<() => void>();
 /** What the loading page was told last: a page that loads later is told again. */
 let linkWait: IpcEvents['library.linkWait'] = { wait: null };
-/** The pages the windows load. */
 const pages = appPages(devServer);
 
 /**
@@ -390,7 +345,6 @@ function sendEvent<E extends IpcEventName>(event: E, payload: IpcEvents[E]): voi
   }
 }
 
-/** How long the page has to write what it holds when the window is closed, ms. */
 const CLOSE_TIMEOUT_MS = 8000;
 /** How long the page has to put its question on the screen once it says that it asks, ms. */
 const CLOSE_ASKING_TIMEOUT_MS = 30_000;
@@ -436,13 +390,10 @@ function createWindow(): BrowserWindow {
     WINDOW_WIDTH,
     WINDOW_HEIGHT,
   );
-  // Shown at once, with the loading page the page's HTML starts with (index.html).
   showNow(window, backgroundWindows);
   if (backgroundWindows) emulateFullScreen(window);
   startupTimeline.mark('window created and shown');
 
-  // The page follows the window's full screen (the player's fullscreen button shows it, and its
-  // Esc leaves it), whether F11 or the page itself changed it.
   window.on('enter-full-screen', () => sendEvent('window.fullScreenChanged', { on: true }));
   window.on('leave-full-screen', () => sendEvent('window.fullScreenChanged', { on: false }));
 
@@ -450,7 +401,6 @@ function createWindow(): BrowserWindow {
 
   window.webContents.on('did-finish-load', () => sendEvent('library.linkWait', linkWait));
 
-  // The keys the default menu gave (see app-menu.ts).
   window.webContents.on('before-input-event', (event, input) => {
     const action = windowKeyAction(input, devTools);
     if (!action) return;
@@ -458,7 +408,6 @@ function createWindow(): BrowserWindow {
     if (action === 'toggleFullScreen') window.setFullScreen(!window.isFullScreen());
     else window.webContents.toggleDevTools();
   });
-  // Whoever opens the developer tools first reads why pasting there is dangerous.
   window.webContents.on('devtools-opened', () => {
     window.webContents.executeJavaScript(stopWarningScript()).catch(() => {});
   });
@@ -476,7 +425,6 @@ function createWindow(): BrowserWindow {
     return { action: 'deny' };
   });
 
-  // Closing waits for the page to write what it still holds.
   window.on('close', (event) => closeGuard.onClose(event, () => window.close()));
   watchPage(window.webContents, closeGuard);
   window.on('session-end', () => closeGuard.sessionEnds());
@@ -500,7 +448,6 @@ app.on('window-all-closed', () => {
   if (!cliExport && styleCommand === null) app.quit();
 });
 
-/** How long quitting waits for the export queue, the scans and the helper to end. */
 const SHUTDOWN_TIMEOUT_MS = 3000;
 
 // The running export is cancelled, scans are cancelled and the helper is asked
@@ -535,7 +482,6 @@ app.on('before-quit', (event) => {
     event.preventDefault();
     return;
   }
-  // The page writes what it holds first.
   beforeQuit(
     event,
     closeGuard,
@@ -563,7 +509,6 @@ async function closeServices(started: AppServices): Promise<void> {
   clearTimeout(timer);
 }
 
-/** Whether the render window may take the next queued job: on the command line, only its own. */
 function allowsNextJob(): boolean {
   return cliExport === null || cliExport.allowsNext();
 }
@@ -574,7 +519,6 @@ function renderer(): RenderWindowKeeper<BrowserWindow> {
   return renderWindows;
 }
 
-/** Runs the command line's exports, then exits with their code. */
 async function runCommandLine(
   started: AppServices,
   exportCommand: Extract<typeof command, { kind: 'export' }>,
@@ -629,7 +573,6 @@ async function showMessageBox(options: Electron.MessageBoxOptions): Promise<numb
   return response;
 }
 
-/** Builds the services and what stands on them (see build-services.ts), and lets the waiting calls of the page through. */
 async function startServices(): Promise<AppServices> {
   const { started, dispatch, files } = await buildServices({
     packaged,
@@ -767,7 +710,6 @@ app
       await runCommandLine(started, command);
       return;
     }
-    // The window is shown while the services are built, with the loading page.
     mainWindow = createWindow();
     secondInstance.windowCreated();
     // The scratch folders style commands leave behind are removed by whichever start comes next.

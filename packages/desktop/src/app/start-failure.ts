@@ -1,12 +1,8 @@
-/**
- * When the application cannot start: what it was, written to the log (the window is already
- * showing, so the person must be told, and the console is not read), then a message box and the
- * exit. The log is flushed first: `app.exit` ends the process without the usual `will-quit`.
- */
+// When the application cannot start: the log, a message box, the exit. The log is flushed first:
+// `app.exit` ends the process without the usual `will-quit`.
 
 import { LinksUnconfirmed, OrdError } from '@ord/server';
 
-/** The title of the message box. */
 const START_FAILURE_TITLE = 'osu-replay-director could not start';
 
 export interface StartFailureDeps {
@@ -26,7 +22,6 @@ const NOT_ALLOWED =
 const NOT_THERE =
   'osu-replay-director could not open its folders. Check that their drive is connected, then start the app again.';
 
-/** What to do about a failure of the file system, by the system's code for it. */
 const BY_CODE: Readonly<Record<string, string>> = {
   ENOSPC: FULL,
   EDQUOT: FULL,
@@ -46,7 +41,6 @@ function adviceFor(error: unknown): string | undefined {
   return BY_CODE[String((error as NodeJS.ErrnoException | null)?.code)];
 }
 
-/** What went wrong for the person: the error's own message when it has one, and where the log is. */
 function startFailureMessage(error: unknown, logs: string): string {
   const message = error instanceof Error ? error.message : String(error);
   const advice = adviceFor(error);

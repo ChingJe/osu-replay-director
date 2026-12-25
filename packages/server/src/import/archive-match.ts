@@ -45,7 +45,6 @@ class WindowedReader extends yauzl.RandomAccessReader {
 /** How many files are looked at at once: the file system answers many small requests faster in parallel. */
 const PARALLEL_FILES = 16;
 
-/** Whether `test` holds for every item; runs up to {@link PARALLEL_FILES} at once and stops at the first false. */
 async function everyInParallel<T>(
   items: readonly T[],
   test: (item: T) => Promise<boolean>,
@@ -78,7 +77,6 @@ async function folderFiles(
   );
 }
 
-/** The archive's entries that extraction writes, under the paths they are written to. */
 async function extractedEntries(
   handle: FileHandle,
   limits: ImportLimits,
@@ -111,10 +109,8 @@ async function extractedEntries(
   return doubtful || !withinLimits ? null : entries;
 }
 
-/** An archive entry under the path it has once extracted, and whether it is a kept video. */
 interface ArchivedFile {
   entry: yauzl.Entry;
-  /** The path of the entry in the archive. */
   archivePath: string;
   video: boolean;
 }
@@ -155,20 +151,9 @@ export interface MissingFile {
 }
 
 /**
- * Whether extracting the archive `zipPath` would give the files below `dir` (apart from those
- * `ignore` names), without extracting it: an archive imported again is recognised quickly. The
- * folder may lack some of the videos in `kept` and, with `storyboards`, any storyboard (`.osb`,
- * which a beatmap set imported by an earlier version lacks); they are the answer (empty when it
- * holds exactly what extraction gives). Null when it differs in any other way, or when there is
- * any doubt. Mirrors `extractArchive` followed by unwrapping a single top-level folder.
- *
- * Only the archive's directory is read. Every file must be there under the same name and
- * size, and the CRC-32 of the stored file must equal the one the archive records for it. A
- * file that differs in content but matches both size and CRC-32 would be missed; that does not
- * happen by accident, and the import would only keep the stored copy of the user's own item.
- *
- * Any doubt (an unsafe name, an entry spelt twice, the limits exceeded, a read error) answers
- * null, so the caller falls back to the full import, which reports the problem.
+ * The kept videos, and with `storyboards` the storyboards, that `dir` lacks of what extracting
+ * `zipPath` and unwrapping its one top-level folder would give, from the directory's names, sizes
+ * and CRC-32s alone. Null when anything else differs or is in doubt; the full import reports it.
  */
 export async function compareArchiveToFolder(
   zipPath: string,
@@ -198,6 +183,8 @@ export async function compareArchiveToFolder(
     }
     const same = await everyInParallel(present, async ({ file, entry }) => {
       const data = await readFile(file);
+      // A file that differs but matches both size and CRC-32 is missed; that does not happen by
+      // accident, and the import would keep the stored copy.
       return data.length === entry.uncompressedSize && crc32(data) === entry.crc32;
     });
     return same ? missing : null;

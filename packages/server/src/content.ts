@@ -34,7 +34,6 @@ const CONTENT_TYPES: Readonly<Record<string, string>> = {
   '.woff2': 'font/woff2',
 };
 
-/** Content type for a file name, by extension (case-insensitive); `application/octet-stream` when unknown. */
 export function contentTypeFor(fileName: string): string {
   return CONTENT_TYPES[path.extname(fileName).toLowerCase()] ?? 'application/octet-stream';
 }
@@ -45,15 +44,12 @@ export interface ByteRange {
   end: number;
 }
 
-/** The longest `Range` header that is looked at. */
 const MAX_RANGE_HEADER_CHARS = 200;
 
 /**
- * Parses an HTTP `Range` header for a file of `size` bytes. Only a single
- * `bytes=` range is supported (what media elements send).
- *
- * @returns null when there is no usable header (serve the whole file),
- *   'unsatisfiable' when the range cannot be served (respond 416), or the range
+ * Parses an HTTP `Range` header for a file of `size` bytes: a single `bytes=` range only (what
+ * media elements send). Null when there is no usable header (serve the whole file),
+ * 'unsatisfiable' when the range cannot be served (respond 416).
  */
 export function parseRange(
   header: string | null | undefined,

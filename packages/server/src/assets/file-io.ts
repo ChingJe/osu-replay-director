@@ -1,15 +1,8 @@
-/**
- * Reading and copying the files an import takes: the first bytes that tell a file's kind, a copy
- * that hashes as it goes (and reports, and can be cancelled, and notices that its source changed),
- * a whole small file read within a limit, and cancelling work that lives in a worker.
- */
-
 import { createHash } from 'node:crypto';
 import { open } from 'node:fs/promises';
 import { OrdError } from '../errors.ts';
 import { unreadableFile } from '../fs/open-failure.ts';
 
-/** What watches and can stop the adding of a file that takes a while (a copy of a recording of hours). */
 export interface AddOptions {
   /** Aborted to cancel: the file is not added and what was written is removed (CANCELLED). */
   signal?: AbortSignal;
@@ -19,7 +12,6 @@ export interface AddOptions {
   existed?: () => void;
 }
 
-/** How many leading bytes tell a file's kind. */
 const HEAD_BYTES = 12;
 
 /** The first bytes of `file` (fewer for a shorter file); NOT_FOUND when it cannot be read, IN_USE when another program holds it. */
@@ -40,17 +32,14 @@ export async function readHead(file: string): Promise<Uint8Array> {
   }
 }
 
-/** The larger-than-the-limit refusal. */
 function tooLarge(limit: number): OrdError {
   return new OrdError('UNSUPPORTED_TYPE', `The file is larger than ${limit / 1024 / 1024} MB.`);
 }
 
-/** The error of a cancelled import. */
 export function cancelled(): OrdError {
   return new OrdError('CANCELLED', 'The import was cancelled.');
 }
 
-/** Throws CANCELLED when `signal` was aborted. */
 export function throwIfAborted(signal: AbortSignal | undefined): void {
   if (signal?.aborted) throw cancelled();
 }
@@ -72,14 +61,11 @@ export function untilAborted<T>(task: Promise<T>, signal: AbortSignal | undefine
   });
 }
 
-/** How often the copy tells how far it is, ms. */
 const COPY_PROGRESS_MS = 250;
 
 /**
- * Copies `file` to `target` (a new file), hashing it on the way: its SHA-256 and size. The copy
- * stops with CANCELLED when `options.signal` is aborted; one whose source changed meanwhile (its
- * size or modification time is not what it was when the copy began: another program is writing
- * to it) fails with IN_USE, since what was copied is not one state of the file.
+ * CANCELLED when `options.signal` is aborted; IN_USE when the source's size or modification time
+ * changed meanwhile (another program writes to it), since what was copied is not one state of it.
  */
 export async function copyHashed(
   file: string,
@@ -132,7 +118,6 @@ export async function copyHashed(
   }
 }
 
-/** The whole file `file`, of at most `limit` bytes. */
 export async function readLimited(file: string, limit: number): Promise<Uint8Array> {
   let handle: Awaited<ReturnType<typeof open>>;
   try {

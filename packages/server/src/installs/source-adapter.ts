@@ -1,10 +1,5 @@
-/**
- * What sets one kind of local osu! installation apart from another: how it
- * is found, read and cached, and how its items and files are looked up.
- * `SourceEntry` does what every kind shares (finding the folder again,
- * scheduling the scans, the state), through a `SourceAdapter`; each kind
- * keeps its own index and whatever else it remembers between scans.
- */
+// What sets one kind of local osu! installation apart: how it is found, read and cached, and how
+// its items are looked up. `SourceEntry` does what every kind shares, through a `SourceAdapter`.
 
 import type {
   BeatmapSetInfo,
@@ -24,16 +19,13 @@ import type { DetectHost } from './detect.ts';
 import type { ProgressListener } from './scan-progress.ts';
 import type { LocalSourceSettings } from './settings.ts';
 
-/** What both an adapter and its `SourceEntry` need from the `LocalSources` that holds them. */
 export interface SourcesContext {
-  /** The application's cache folder. */
   readonly cacheDir: string;
   readonly warn: (message: string, error?: unknown) => void;
   /** The current settings (they change with every configuration). */
   settings(): LocalSourceSettings;
 }
 
-/** What an adapter needs from the `LocalSources` that holds it. */
 export interface AdapterContext extends SourcesContext {
   readonly host: DetectHost;
   /** Told of the Songs folder that beatmap sets of the installation at `root` were just listed from. */
@@ -52,10 +44,8 @@ export interface SettingChange {
   songsPath?: string | null | undefined;
 }
 
-/** What an installation adds to its status: only fields that belong to one kind of source. */
 export type StatusDetails = Partial<Pick<LocalSourceStatus, 'songsPath'>>;
 
-/** The items of an installation's index, as the library lists and serves them. */
 export interface SourceItems {
   readonly counts: { beatmapSets: number; skins: number; replays: number };
   listBeatmapSets(): BeatmapSetInfo[];
@@ -95,7 +85,6 @@ export interface IndexRead {
   apply(): void;
 }
 
-/** What a scan found: an index read, and how the installation stands. */
 export interface ScanOutcome extends IndexRead {
   problem: LocalSourceProblem | null;
   state: Extract<LocalSourceStatus['state'], 'ready' | 'stale' | 'error'>;
@@ -107,15 +96,12 @@ export interface ScanOutcome extends IndexRead {
   refine?(context: RefineContext): Promise<void>;
 }
 
-/** What {@link ScanOutcome.refine} gets from the entry that runs it. */
 export interface RefineContext {
   signal: AbortSignal;
   onProgress: ProgressListener;
-  /** The index's lists changed. */
   changed(): void;
 }
 
-/** One scan of the installation at `root`. */
 export interface ScanRequest {
   root: string;
   /** A full read (a rescan) rather than a check for changes. */
@@ -127,11 +113,9 @@ export interface ScanRequest {
   signal: AbortSignal;
   onProgress: ProgressListener;
   /**
-   * Offers an index (`apply` makes it the one listed) that is only part of the scan's result (the beatmap sets found so far, which
-   * come well before the replays), to list while the scan goes on. The entry takes it only when
-   * the installation has no index yet, so a scan that has something to show keeps it until its
-   * own result replaces it. Called at a bounded rate; the scan's outcome still carries the whole
-   * index.
+   * Offers an index that is only part of the scan's result (the sets found so far), to list while
+   * the scan goes on; the entry takes it only when the installation has no index yet. Called at a
+   * bounded rate (`apply` lists it); the scan's outcome still carries the whole index.
    */
   partial?(apply: () => void): void;
 }
@@ -141,7 +125,6 @@ export interface SourceAdapter {
   /** The index taken up last; null when there is none. */
   readonly items: SourceItems | null;
   configured(settings: LocalSourceSettings, change: SettingChange): LocalSourceSettings;
-  /** What this installation adds to its status. */
   statusDetails(): StatusDetails;
   /** The folder to read (see `detect.ts`); null when there is none or the setting is off. */
   detect(): Promise<string | null>;

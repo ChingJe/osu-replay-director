@@ -1,17 +1,11 @@
-/**
- * The folder each kind of file dialog was last used in, so that choosing files of one purpose
- * (importing replays, saving a thumbnail, ...) starts where the user left off. Each purpose keeps
- * its own folder: the folder of a project file is not the folder of the pictures. The folders are
- * kept in a settings file of the main process; the video export's folder has a setting of its own.
- */
+// The folder each purpose of a file dialog was last used in, kept in a settings file of the main
+// process; the video export's folder has a setting of its own.
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { isFolder, writeFileAtomic } from '@ord/server';
 
-/** The settings file of the remembered folders, in the application's settings folder. */
 export const DIALOG_FOLDERS_FILE = 'dialog-folders.json';
 
-/** What a file dialog is for; each purpose remembers a folder of its own. */
 export type DialogPurpose =
   | 'import-library-files'
   | 'import-project'
@@ -39,7 +33,6 @@ export interface DialogFolders {
    * when there is neither, or the default cannot be made, so the system picks its default.
    */
   startPath(purpose: DialogPurpose, fileName?: string): Promise<string | undefined>;
-  /** Remembers the folder of `file`, which the user chose in a dialog of `purpose`. */
   remember(purpose: DialogPurpose, file: string): Promise<void>;
 }
 
@@ -92,7 +85,6 @@ export function createDialogFolders(
 ): DialogFolders {
   let folders: Promise<Record<string, string>> | null = null;
   const load = () => (folders ??= readFolders(file));
-  /** Saves run one after another, each with the folders as they then are. */
   let saving: Promise<void> = Promise.resolve();
   return {
     async startPath(purpose, fileName) {
@@ -117,16 +109,13 @@ export function createDialogFolders(
   };
 }
 
-/** The shape of both file dialogs' options that the folders act on. */
 interface WithDefaultPath {
   defaultPath?: string;
 }
 
 /**
- * The file dialogs `open` and `save` (as shown by the system), made to start in the folder last
- * used for the purpose they are shown for, and to remember the folder of the file chosen. A
- * remembered folder is joined with the file name the options suggest (a name only, not a path).
- * The folder is saved before the answer is returned; a failure to save it is ignored.
+ * The options' `defaultPath` is a file name only, joined with the remembered folder. The folder
+ * is saved before the answer is returned; a failure to save it is ignored.
  */
 export function rememberingDialogs<O extends WithDefaultPath, S extends WithDefaultPath>(
   folders: DialogFolders,

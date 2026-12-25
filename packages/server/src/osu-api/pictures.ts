@@ -1,27 +1,5 @@
-/**
- * The pictures of the osu! website the application shows (players' profile pictures, profile
- * covers, badges, beatmaps' cover images), downloaded from the website's image hosts for the
- * leaderboard, the player info and the scenes (`osuApi.pictures`). Their addresses come with
- * the data in the API's answers (`OsuUserSummary.avatarUrl`, `OsuUser.coverUrl`, a badge's
- * `imageUrl`, `OsuScoreBeatmap.coverUrl`), so a picture costs no API request: the downloads send
- * no token and do not count towards the API's limit, but are still kept few at a time
- * ({@link CONCURRENT_DOWNLOADS}) and never repeated while kept.
- *
- * An address is fetched only when it is one of the website's pictures (`isWebsitePictureUrl`),
- * and so is every redirect followed (at most {@link MAX_REDIRECTS}), so that an answer cannot
- * make the application fetch other addresses. What comes back is never trusted: at most 2 MB (a
- * profile cover 4 MB: `websitePictureMaxBytes`), all of it (redirects too) within the time of an
- * API answer ({@link PICTURE_TIMEOUT_MS}), so that a host that stops answering part way holds no
- * download for longer, and a picture by the library's own checks (`checkImage`: its kind by its
- * bytes, its structure, the size limits), whatever its address or `Content-Type` say.
- *
- * A picture is kept in `folder` by the SHA-256 of its bytes (`<sha256>.<ext>`, served as
- * `ord://picture/<sha256>`), which is what an export job refers to it by, so that a video drawn
- * later draws the very picture the preview showed. The address it came from is remembered in
- * the API cache (kind `picture`), and so is an address the host does not have (404). Pictures
- * no play has asked for in two months are deleted when the application starts (`prune`), but
- * those an export job still draws.
- */
+// The osu! website's pictures, downloaded from its image hosts without the token and kept by the
+// SHA-256 of their bytes: an export job names them so, to draw the very picture the preview showed.
 
 import { createHash } from 'node:crypto';
 import { mkdir, readdir, readFile, rm, stat, utimes } from 'node:fs/promises';
@@ -69,11 +47,9 @@ function pictureLimits(url: string, timeoutMs: number): AnswerLimits {
 const CONCURRENT_DOWNLOADS = 8;
 
 /**
- * Downloads started per minute, all requests together. The pictures come from the website's
- * image host, not the API, so this is no API limit: a leaderboard asks for up to 101
- * avatars, and a user changing its filter a few times in a minute must not wait for a
- * window to move. The number only stops a runaway storm of requests (a loop, a page asking for
- * thousands of addresses); over it, downloads wait for the window.
+ * Downloads started per minute, all requests together; no API limit (a leaderboard asks for up to
+ * 101 avatars, and changing its filter a few times must not wait). It only stops a runaway storm of
+ * requests (a loop, a page asking for thousands of addresses); over it, downloads wait.
  */
 const MAX_DOWNLOADS_PER_MINUTE = 600;
 
@@ -86,10 +62,8 @@ const MAX_DOWNLOAD_WAIT_MS = 120_000;
 /** Bytes downloaded in one session (until the application restarts), all pictures together. */
 const MAX_DOWNLOADED_BYTES = 512 * 1024 * 1024;
 
-/** How long a picture nothing has asked for is kept. */
 const UNUSED_PICTURE_DAYS = 60;
 
-/** A kept picture's file name: its SHA-256 and its kind's extension. */
 const PICTURE_FILE = /^([0-9a-f]{64})\.[a-z0-9]+$/;
 
 const IMAGE_TYPES: ReadonlySet<unknown> = new Set<ImageType>(['png', 'jpeg', 'gif', 'webp']);
@@ -101,7 +75,6 @@ const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]
 
 const LABEL = 'GET picture';
 
-/** A picture kept: its hash and kind (which name its file). */
 interface KeptPicture {
   sha256: string;
   type: ImageType;
@@ -146,7 +119,6 @@ export async function removeUnusedPictures(
   return removed;
 }
 
-/** The name of the file a picture is kept in, in the store's folder. */
 export function pictureFileName(picture: KeptPicture): string {
   return path.basename(assetEntryName(picture));
 }
@@ -173,9 +145,7 @@ export interface PictureStoreOptions {
   log?: (message: string) => void;
   /** Ms from any start; must never go back, as the clock of the computer can. */
   now?: () => number;
-  /** A timer by default. */
   sleep?: typeof defaultSleep;
-  /** Downloads per minute; {@link MAX_DOWNLOADS_PER_MINUTE} by default. */
   maxPerMinute?: number;
   /** Bytes per session; {@link MAX_DOWNLOADED_BYTES} by default. */
   maxBytes?: number;
@@ -214,11 +184,9 @@ export class PictureStore {
   }
 
   /**
-   * The SHA-256 of the picture at each of `urls`, in order: kept ones at once, the others
-   * downloaded; false for one the host has no picture at; null for an address not on the image host or
-   * one that failed (not remembered: asked again next time) or has not come within `withinMs`: a
-   * download that has started goes on, and is kept for the next request; the others are given up,
-   * so that they take none of its time.
+   * The SHA-256 of the picture at each of `urls`, in order; false where the host has none; null for
+   * an address off the image host, a failure (asked again next time) or one not come within
+   * `withinMs`: a download that has started goes on and is kept, the others are given up.
    */
   async download(urls: readonly string[], withinMs?: number): Promise<PictureAnswer[]> {
     // Never while pictures are being pruned: one found kept could be deleted after.
@@ -265,10 +233,9 @@ export class PictureStore {
   }
 
   /**
-   * Deletes the pictures no play has asked for in {@link UNUSED_PICTURE_DAYS} days (each use
-   * renews a picture's date), but those `inUse` names (the export jobs' pictures, by hash: a
-   * queued or running job draws them later); downloads wait until it is done. Resolves to how
-   * many were deleted.
+   * Deletes the pictures no play has asked for in {@link UNUSED_PICTURE_DAYS} days (a use renews
+   * the date), but those `inUse` names by hash (a queued or running export job draws them later);
+   * downloads wait until it is done. Resolves to how many were deleted.
    */
   prune(inUse: () => Promise<Iterable<string>>, now = Date.now()): Promise<number> {
     const done = this.pruning.then(() => this.removeUnused(inUse, now));
@@ -351,11 +318,9 @@ export class PictureStore {
   }
 
   /**
-   * Waits until one more download may start without passing the per-minute limit, and counts it;
-   * false when that would take longer than {@link MAX_DOWNLOAD_WAIT_MS} or the session's bytes
-   * are used up. Starts are reserved in order, each at least a minute after the one `maxPerMinute`
-   * places before it, so a request for more pictures than the limit is spread over the minutes,
-   * not cut off.
+   * Waits until one more download may start within the per-minute limit, and counts it; false
+   * when that would take over {@link MAX_DOWNLOAD_WAIT_MS} or the session's bytes are used up.
+   * Starts are reserved in order, so more pictures than the limit spread over the minutes.
    */
   private async mayDownload(): Promise<boolean> {
     if (this.downloadedBytes >= this.maxBytes) {
@@ -387,10 +352,9 @@ export class PictureStore {
   }
 
   /**
-   * Writes the file of `picture` unless a download of the same bytes is writing it already, and
-   * resolves when that write has ended: pictures are named by their bytes, and several addresses
-   * (a default avatar) can lead to the same ones. Each write waits for the one before it on
-   * the same file, and on Windows a rename can wait for a program holding the file open.
+   * Writes the file of `picture` unless a download of the same bytes is writing it already (several
+   * addresses, such as a default avatar, lead to the same bytes), and resolves when that write has
+   * ended. On Windows a rename can wait for a program holding the file open.
    */
   private keep(picture: KeptPicture, bytes: Uint8Array): Promise<void> {
     const name = pictureFileName(picture);
@@ -404,7 +368,10 @@ export class PictureStore {
     return write;
   }
 
-  /** Downloads, checks and keeps the picture at `url`; null when the host has none there. */
+  /**
+   * Downloads, checks (by its bytes, whatever its address or `Content-Type` say) and keeps the
+   * picture at `url`; null when the host has none there.
+   */
   private async fetchPicture(url: string): Promise<KeptPicture | null> {
     // One time limit for the picture, whatever redirects lead to it.
     const deadline = performance.now() + PICTURE_TIMEOUT_MS;

@@ -1,9 +1,5 @@
-/**
- * Request checks of the export channels (`ExportChannels` in `@ord/core`): the queue, ffmpeg,
- * storage and the render window's `exportWorker.*` channels. A job must pass `parseExportJob`
- * (only a job of the current version is read) and, when it names an output folder, that folder must be
- * absolute on this system.
- */
+// Request checks of the export channels: the queue, ffmpeg, storage and the render window's
+// `exportWorker.*`. A job must pass `parseExportJob`, which reads only jobs of the current version.
 import path from 'node:path';
 import {
   FRAME_RATES,
@@ -31,19 +27,12 @@ import { isOfferToken } from './offered-paths.ts';
 
 /** Longest queue item id; the queue's ids are far shorter. */
 const MAX_JOB_ID_LENGTH = 64;
-/** Most ids in one `export.remove`. */
 const MAX_REMOVE_IDS = 1000;
-/** Most bytes in one write from the render window. */
 const MAX_WRITE_BYTES = 256 * 1024 * 1024;
-/** Largest file position a write may reach (64 GiB). */
 const MAX_FILE_BYTES = 64 * 1024 ** 3;
-/** Longest failure message from the render window. */
 const MAX_MESSAGE_LENGTH = 1000;
-/** The longest line the render window may write to the log. */
 const MAX_NOTE_LENGTH = 500;
-/** Largest raw frame side accepted (8K). */
 const MAX_FRAME_SIDE = 8192;
-/** The most encoder threads a job may ask ffmpeg for. */
 const MAX_FFMPEG_THREADS = 64;
 const PROGRESS_PHASES: readonly unknown[] = ['preparing', 'audio', 'video', 'finishing'];
 
@@ -105,7 +94,6 @@ function isNullOrNonNegative(value: unknown): boolean {
   return value === null || (typeof value === 'number' && Number.isFinite(value) && value >= 0);
 }
 
-/** An `ExportProgress`: a known phase, `frame <= frames`, and optional rates. */
 function isProgress(value: unknown): boolean {
   const keys = ['phase', 'frame', 'frames', 'renderFps', 'etaSeconds'];
   // Set only after the hardware encoder stopped answering.
@@ -122,7 +110,6 @@ function isProgress(value: unknown): boolean {
   );
 }
 
-/** `{ id, position, data }`: bytes to write at a position, within 64 GiB. */
 function isWriteAtRequest(value: unknown): boolean {
   if (!hasExactKeys(value, ['id', 'position', 'data'])) return false;
   const { id, position, data } = value;
@@ -131,7 +118,6 @@ function isWriteAtRequest(value: unknown): boolean {
   return position + length <= MAX_FILE_BYTES;
 }
 
-/** A `RawFrameFormat`: even sides up to 8K, a frame rate of the settings, a known pixel format. */
 function isRawFrameFormat(value: unknown): boolean {
   if (!hasExactKeys(value, ['width', 'height', 'fps', 'pixelFormat'])) return false;
   const { width, height, fps, pixelFormat } = value;
@@ -145,10 +131,8 @@ function isRawFrameFormat(value: unknown): boolean {
   );
 }
 
-/** A name in a profile: letters and digits, starting with a letter. */
 const PROFILE_NAME = /^[a-zA-Z][a-zA-Z0-9]{0,31}$/;
 
-/** A `ProfileSide`: a few named series of finite, non-negative numbers, and named counters. */
 function isProfileSide(value: unknown): boolean {
   if (!hasExactKeys(value, ['series', 'counters'])) return false;
   const { series, counters } = value;

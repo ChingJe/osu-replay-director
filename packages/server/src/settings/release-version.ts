@@ -1,8 +1,5 @@
-/**
- * Release versions as the project tags them (`v0.2.0`, `0.3.0-beta.1`): reading a tag and
- * ordering two versions by the rules of semantic versioning (<https://semver.org>), which the
- * update check needs to tell whether a release is newer than the running application.
- */
+// Release versions as the project tags them (`v0.2.0`, `0.3.0-beta.1`), ordered by the rules of
+// semantic versioning (https://semver.org).
 
 export interface ReleaseVersion {
   major: number;

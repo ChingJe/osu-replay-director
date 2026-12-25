@@ -1,20 +1,5 @@
-/**
- * The library's asset folder as the application uses it: the files of the elements the user adds
- * (pictures now, videos later), each kept once as `<sha256>.<ext>` (see `asset-files.ts`), with
- * the name each had when it was added (`names.json`, only for showing; a file without a name
- * there is shown by its hash).
- *
- * A file is added only once it passed the checks (`image-check.ts` for a picture, `video-check.ts`
- * for a video, `audio-check.ts` for a sound): a picture is read whole (within the limit of its
- * kind, never more), checked, hashed and written under a temporary name that then takes its
- * place; a video or sound is copied to a temporary file, checked there and renamed, so that the folder never holds a file cut short. A file is removed only when nothing
- * uses it: no file the caller keeps (the page's projects), no layout preset and no job of the
- * export queue (see {@link AssetLibraryOptions.inUse}), and only when it was not added or used
- * in the last minutes: what is about to refer to it (a layout preset being saved, an import the page
- * applies, a command line export) is not counted yet. Adding files and removing them run one
- * at a time ({@link AssetLibrary.exclusive}), so that a removal never sees a file half added.
- * Temporary files left behind by a crash are removed a day later.
- */
+// The library's asset folder as the application uses it: a file is added only once it passed its
+// checks, and removed only when nothing uses it and it was not added or used in the last minutes.
 
 import { createHash, randomBytes } from 'node:crypto';
 import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises';
@@ -66,12 +51,8 @@ const STALE_TEMPORARY_MS = 24 * 60 * 60 * 1000;
 const UNREAD_USES = 'What uses the files could not be read, so any file may be in use.';
 
 export interface AssetLibraryOptions {
-  /** The asset folder (the library's, which can move). */
   folder(): string;
-  /**
-   * The hashes of the files the library's layout presets and the export queue use; it throws when it
-   * cannot tell (then nothing is removed).
-   */
+  /** Fails when it cannot tell which files are used; then nothing is removed. */
   inUse(): Promise<Iterable<string>>;
   /**
    * A number that is another one after each write to what `inUse` reads; without it a removal
@@ -84,30 +65,23 @@ export interface AssetLibraryOptions {
    */
   reading?(): Iterable<string>;
   refuseWrites?(): Promise<void>;
-  /** The time now, ms since 1970 (the system's by default; tests pass their own). */
   now?: () => number;
   /** What reads the movies and sounds that are added: the application's workers (in the calling thread when not given). */
   media?: MediaChecks;
-  /** Removes what was made for the linked file `key` (its media index and peaks) when its registration is removed or the file behind it is another. */
   forgetCaches?: (key: string) => Promise<void>;
   warn?: (message: string, error?: unknown) => void;
-  /** The path of a file as the system spells it, for the linked files (tests pass their own). */
   realpath?: (file: string) => Promise<string>;
 }
 
 export class AssetLibrary {
-  /** The files by hash, for layout presets. */
   readonly files: AssetFiles;
   readonly #options: AssetLibraryOptions;
   readonly #names: AssetNames;
   readonly #uses: AssetUseReader;
-  /** The last of the additions and removals, which run one at a time. */
   #turn: Promise<unknown> = Promise.resolve();
   /** How long each file plays, by hash: a file's content never changes under its hash. */
   readonly #lengths = new Map<string, number | null>();
-  /** What reads the movies and sounds; also for what imports files (layout presets, projects). */
   readonly media: MediaChecks;
-  /** The files the library points to instead of holding them, and what it records of the files it holds (`media.json`). */
   readonly links: LinkRegistry;
 
   constructor(options: AssetLibraryOptions) {
@@ -165,10 +139,9 @@ export class AssetLibrary {
   }
 
   /**
-   * Forgets the link `key`, and moves the copy "Copy into library" made of it to the system's
-   * trash (through `trash`) when that copy was the link's own (a copy the library held already,
-   * which something else may use, stays). The original is not touched. IN_USE, with the link
-   * kept, when an export is reading the copy or the system cannot move it.
+   * The link's own copy goes to the system's trash (a copy the library held already stays); the
+   * original is not touched. IN_USE, with the link kept, when an export is reading the copy or the
+   * system cannot move it.
    */
   removeLink(key: string, trash: TrashItem): Promise<void> {
     return this.exclusive(async () => {
@@ -213,7 +186,6 @@ export class AssetLibrary {
     return found;
   }
 
-  /** Every file of the folder, by name. */
   async list(): Promise<AssetInfo[]> {
     const folder = this.#options.folder();
     let entries: string[];
@@ -278,10 +250,9 @@ export class AssetLibrary {
   }
 
   /**
-   * Adds the picture, video or sound `file` (one of `types`) to the folder once it passed the checks; a
-   * file the folder already has is kept as it was (its name too). UNSUPPORTED_TYPE when it is not
-   * a file of those kinds, is damaged or is beyond the limits; NOT_FOUND when it cannot be read;
-   * NO_SPACE or WRITE_FAILED when the folder cannot take it.
+   * A file the folder already has is kept as it was, its name too. UNSUPPORTED_TYPE when it is not
+   * one of `types`, is damaged or is beyond the limits; NOT_FOUND when it cannot be read; NO_SPACE
+   * or WRITE_FAILED when the folder cannot take it.
    */
   async addFile(
     file: string,
@@ -300,7 +271,6 @@ export class AssetLibrary {
     types: readonly AssetType[],
     options: AddOptions,
   ): Promise<AssetInfo> {
-    // The kind by the first bytes decides which check reads it (and the limits of that kind).
     const kind = assetTypeOfBytes(await readHead(file));
     if (kind !== null && isVideoType(kind)) {
       // The file's tracks tell which of its family it is (the first bytes of an MP4 are those of an M4A).
@@ -330,12 +300,10 @@ export class AssetLibrary {
     return this.#addPicture(await readLimited(file, IMAGE_LIMITS.bytes), file, types);
   }
 
-  /** Adds the PNG picture `bytes` the application drew, shown as `name` (see `addFile`). */
   addPng(bytes: Uint8Array, name: string): Promise<AssetInfo> {
     return this.addPicture(bytes, name, ['png']);
   }
 
-  /** Adds the picture `bytes`, shown as `name`, when its kind is one of `types` (see `addFile`). */
   async addPicture(
     bytes: Uint8Array,
     name: string,
@@ -369,10 +337,8 @@ export class AssetLibrary {
   }
 
   /**
-   * Adds `temporary`, a file the application made in the folder (the output of a conversion):
-   * hashed, checked like any file of its kind (so that what a conversion made is read as it is,
-   * or the conversion failed) and renamed to its place, or removed when the folder already has the
-   * same file. `name` is the name shown for it. CANCELLED when `options.signal` is aborted.
+   * Checked like any file of its kind, so that a faulty conversion fails here; removed when the
+   * folder already has the same file. CANCELLED when `options.signal` is aborted.
    */
   async addConverted(
     temporary: string,
@@ -419,9 +385,8 @@ export class AssetLibrary {
   }
 
   /**
-   * Adds a video or sound: copied (hashed on the way) to a temporary file of the folder, which
-   * `check` reads there (and tells its kind) before it takes its name, so that it is never held
-   * whole in memory. `kinds` are the kinds the file may turn out to be; at least one must be asked for.
+   * Copied to a temporary file of the folder that `check` reads there, so that it is never held
+   * whole in memory. At least one of `kinds` must be asked for.
    */
   async #addStreamed(
     file: string,
@@ -456,7 +421,6 @@ export class AssetLibrary {
     }
   }
 
-  /** `asset`, added from `file`, with its name (the one it was first added with). */
   async #named(
     asset: { sha256: string; type: AssetType },
     file: string,
@@ -494,10 +458,7 @@ export class AssetLibrary {
     return length;
   }
 
-  /**
-   * Starts adding the files of a layout preset (see `AssetFiles.begin`); kept files keep their
-   * names. Called within {@link exclusive}, with what then refers to the files.
-   */
+  /** Call within {@link exclusive}, with what then refers to the files. */
   async begin(): Promise<AssetImport> {
     const adding = await this.files.begin();
     const assets: LayoutPresetAsset[] = [];
@@ -515,10 +476,8 @@ export class AssetLibrary {
   }
 
   /**
-   * Moves to the system's trash every file of the folder that neither `keep` nor the library's layout presets nor the export
-   * queue use, nor was added or used in the last minutes (see the module's notes), and the
-   * temporary files a crash left behind. With `only`, just the files of it (what the user was shown);
-   * a file of it that is in use now stays. One that cannot be moved stays, and the others still go.
+   * With `only`, just those files (what the user was shown); one of them that is in use now stays.
+   * A file that cannot be moved stays, and the others still go.
    */
   removeUnused(
     keep: Iterable<string>,
@@ -594,7 +553,6 @@ export class AssetLibrary {
     }
   }
 
-  /** The files `gone` were moved to the trash now: what is recorded of them is kept from now on. */
   async #restartMissing(gone: readonly string[]): Promise<void> {
     await this.links
       .restartMissing(gone)
@@ -604,11 +562,9 @@ export class AssetLibrary {
   }
 
   /**
-   * Forgets the names and file records of files that have been missing from the folder for 30 days
-   * or more (the first time a file is seen missing is kept, so that restoring it from the system's
-   * trash within that time still finds its name). Only records change, never a file. Does
-   * nothing when the folder cannot be read (a drive that is not there now), or the records cannot
-   * be relied on.
+   * Only records change, never a file. Does nothing when the folder cannot be read (a drive that is
+   * not there now) or the records cannot be relied on. `MISSING_KEEP_MS` counts from when a file
+   * was first seen missing, so that a file restored from the system's trash keeps its name.
    */
   forgetLongMissing(): Promise<void> {
     return this.exclusive(() => this.#forgetMissing());
@@ -640,10 +596,9 @@ export class AssetLibrary {
   }
 
   /**
-   * Moves the file `sha256` to the system's trash with `trash` (its name in `names.json` stays,
-   * so that the file is named again when the user restores it). NOT_FOUND when the folder has
-   * no such file; IN_USE, the file staying, when an export is reading it or the system cannot
-   * move it because another program holds it open.
+   * Its name in `names.json` stays, so that the file is named again when the user restores it.
+   * NOT_FOUND when the folder has no such file; IN_USE, the file staying, when an export is reading
+   * it or another program holds it open.
    */
   trash(sha256: string, trash: TrashItem): Promise<void> {
     return this.exclusive(async () => {
@@ -661,10 +616,9 @@ export class AssetLibrary {
   }
 
   async #moveToTrash(sha256: string, file: string, trash: TrashItem): Promise<void> {
-    // An export that starts reading the file between this check and the move is safe: the
-    // move only takes the file away, so the job meets a file that is missing (it draws the
-    // Media offline card and ends with a warning, as for any file gone from the library), and
-    // a file held open by a reader that already has it is refused by the system (IN_USE).
+    // An export that starts reading the file after this check is safe: it meets a missing file (the
+    // Media offline card and a warning, as for any file gone from the library), and a file that a
+    // reader already holds open is refused by the system (IN_USE).
     if ([...(this.#options.reading?.() ?? [])].includes(sha256)) {
       throw new OrdError('IN_USE', 'An export is reading that file; it cannot be moved now.');
     }
@@ -692,9 +646,8 @@ export class AssetLibrary {
   }
 
   /**
-   * The files {@link removeUnused} would remove now with `keep` (without the temporary files it
-   * removes too), with what the library holds of each, and why each of the others is kept: the media
-   * library lists both from this one judgement.
+   * What {@link removeUnused} would remove now with `keep` (temporary files left out), and why each
+   * other file is kept: the media library lists both from this one judgement.
    */
   unusedFiles(keep: Iterable<string>): Promise<{
     files: { sha256: string; name: string; bytes: number; linked: boolean }[];
@@ -714,11 +667,6 @@ export class AssetLibrary {
     });
   }
 
-  /**
-   * The files of the folder that neither `keep` nor the layout presets nor the export queue use,
-   * and that were not added or used in the last minutes before `now` (`unused`), and for every
-   * other file why it stays (`kept`).
-   */
   async #judge(
     keep: Iterable<string>,
     now: number,
@@ -734,10 +682,6 @@ export class AssetLibrary {
     return { unused, kept, uses };
   }
 
-  /**
-   * Removes the temporary files a crash left behind that are at least `maxAgeMs` old (a day, as
-   * {@link removeUnused} does).
-   */
   removeStaleTemporaries(maxAgeMs: number = STALE_TEMPORARY_MS): Promise<void> {
     return this.exclusive(() => removeTemporaries(this.#options.folder(), this.#now(), maxAgeMs));
   }

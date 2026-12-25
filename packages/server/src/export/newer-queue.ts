@@ -23,12 +23,10 @@ export interface OpenedQueue extends StoredQueue {
   unsaved: boolean;
 }
 
-/** The files that name what exports still to be made need: the queue's own and the copies beside it. */
 export async function queueFiles(file: string): Promise<string[]> {
   return [file, ...(await keptCopies(file))];
 }
 
-/** The copies beside `file` of what a version could not read of it. */
 export async function keptCopies(file: string): Promise<string[]> {
   return [...(await copiesToTakeBack(file)), ...(await asideCopies(file, 'damaged'))];
 }
@@ -52,9 +50,8 @@ export async function keysInQueueFiles(file: string): Promise<Set<string>> {
 }
 
 /**
- * The exports in these files with the keys they name, without those of the queue that is open
- * (`queued`: their ids). A file that this version cannot read counts as one export that needs
- * everything it names. Throws when one of them cannot be read now.
+ * Without the jobs of the queue that is open (`queued`: their ids). A file that this version cannot
+ * read counts as one export that needs everything it names. Throws when one cannot be read now.
  */
 export async function keysOfKeptJobs(
   file: string,
@@ -86,7 +83,6 @@ const NOTHING_KEPT: KeptBeside = {
   unreadableJobs: null,
 };
 
-/** Keeps beside `file` what this version cannot read of it. */
 async function keepUnreadable(file: string, own: QueueFile): Promise<KeptBeside> {
   const { laterEntries, unknownEntries } = own;
   const keep = async (...args: ['newer' | 'unreadable', string?]): Promise<string> =>

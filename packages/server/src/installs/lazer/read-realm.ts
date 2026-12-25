@@ -1,9 +1,5 @@
-/**
- * Reads osu!lazer's database into the lazer index (`lazer-index.ndjson`, see
- * `helper/protocol.ts`): copies `client.realm` into the cache (`snapshot.ts`) and has the helper
- * read the copy. A copy the helper cannot open was probably taken while lazer wrote the file,
- * so it is copied and read once more before the read is reported as busy.
- */
+// Reads osu!lazer's database into the lazer index: copies `client.realm` into the cache and has the
+// helper read the copy, once more when it cannot open it (probably torn by a write of lazer's).
 import path from 'node:path';
 import { HelperError } from '../../helper/client.ts';
 import type { HelperClient } from '../../helper/client.ts';
@@ -11,7 +7,6 @@ import type { HelperMethods, HelperProgressParams } from '../../helper/protocol.
 import { removeSnapshots, snapshotLazerRealm } from './snapshot.ts';
 import type { SnapshotOptions } from './snapshot.ts';
 
-/** The index's file name in the cache folder. */
 export const LAZER_INDEX_FILE = 'lazer-index.ndjson';
 
 export type LazerRealmRead =
@@ -59,9 +54,7 @@ export interface ReadLazerRealmOptions {
   indexFile?: string;
   signal?: AbortSignal;
   onProgress?: (progress: HelperProgressParams) => void;
-  /** Receives notes for the log (retries, files that could not be removed). */
   log?: (message: string) => void;
-  /** Passed to `snapshotLazerRealm` (tests shorten the retry delay). */
   snapshot?: Pick<SnapshotOptions, 'attempts' | 'retryDelayMs' | 'copy'>;
 }
 
@@ -72,11 +65,9 @@ function missingOf(data: unknown): string[] {
 }
 
 /**
- * Copies and reads lazer's database. Cancelling (`signal`) rejects with the signal's reason or
- * a CANCELLED `HelperError`.
- *
- * One reader per cache folder: reads on the same `cacheDir` must not run at the same time (each
- * removes the copies it finds there and writes the same index). The caller serialises them.
+ * Copies and reads lazer's database. Cancelling rejects with the signal's reason or a CANCELLED
+ * `HelperError`. Reads on one `cacheDir` must not overlap (each removes the copies it finds there
+ * and writes the same index): the caller serialises them.
  */
 export async function readLazerRealm(options: ReadLazerRealmOptions): Promise<LazerRealmRead> {
   const indexPath = path.join(options.cacheDir, options.indexFile ?? LAZER_INDEX_FILE);

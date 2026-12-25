@@ -1,16 +1,11 @@
-/**
- * Who uses a file of the asset folder: the projects and layout presets whose files name its hash
- * and the unfinished jobs of the export queue that list it. The page asks before it moves a file
- * to the trash (to tell the user what would lose it) and when it offers the files of the library
- * to a project.
- */
+// Who uses a file of the asset folder: the projects and layout presets whose files name its hash,
+// and the unfinished jobs of the export queue that list it.
 
 import { isLinkKey } from '@ord/core';
 import type { AssetUsage, KeptCopies } from '@ord/core';
 import type { NamedKeys } from '../fs/used-keys.ts';
 
 export interface KeptJob {
-  /** The hashes it names. */
   readonly hashes: readonly string[];
   /** The name of the copy of the queue's file it is in; null for the file itself. */
   readonly copy: string | null;
@@ -19,26 +14,18 @@ export interface KeptJob {
 const COPIED_KINDS = ['projects', 'layoutPresets', 'settings'] as const;
 type CopiedKind = (typeof COPIED_KINDS)[number];
 
-/** Where the uses are read from. */
 export interface AssetUsageSources {
   /** The projects (the most recently changed first) with the hashes their files hold. */
   projects(): Promise<{ id: string; name: string; title: string; hashes: ReadonlySet<string> }[]>;
-  /** The layout presets (by name) with the hashes their files hold. */
   layoutPresets(): Promise<{ id: string; name: string; hashes: ReadonlySet<string> }[]>;
   /** The hashes in files that cannot be named: damaged projects and layout presets, the settings. */
   unreadable(): Promise<readonly ReadonlySet<string>[]>;
   /** Why any copy may be in use beyond what the others say (a sentence for the user); null when none can. */
   unsure?(): Promise<string | null>;
-  /** The hashes each unfinished job of the export queue lists. */
   queuedJobs(): readonly (readonly string[])[];
   /** The exports that this version cannot read. */
   keptJobs?(): Promise<readonly KeptJob[]>;
-  /** What the copies kept of these files name. */
   copies?(): Promise<Record<CopiedKind, readonly NamedKeys[]>>;
-  /**
-   * Where in the project or layout preset `id` each of the files `hashes` is used (reads its
-   * file once for all of them).
-   */
   places(
     kind: 'project' | 'layoutPreset',
     id: string,
@@ -78,13 +65,11 @@ export async function assetUsage(
       ...COPIED_KINDS.flatMap((kind) => copies[kind].flatMap((copy) => [...copy.keys])),
     ]),
   ];
-  // The hashes a file is named by: its own, and the library's copy of a link.
   const aliases = new Map<string, readonly string[]>();
   for (const sha256 of files) {
     aliases.set(sha256, [sha256, ...((await sources.alsoNamed?.(sha256)) ?? [])]);
   }
   const everyHash = [...new Set([...aliases.values()].flat())];
-  // Each project or layout preset is read once per call, whatever the number of files asked for.
   const read = new Map<string, Promise<Map<string, string[]>>>();
   const placesOf = async <T extends { id: string }>(
     kind: 'project' | 'layoutPreset',
