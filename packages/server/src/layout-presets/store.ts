@@ -1,7 +1,5 @@
-/**
- * The user's layout presets, one `<id>.json` each, in the format of `layout-preset.json` in an `.ordlayout`
- * file. A file that cannot be read as one stays as it is: it is not listed (see `listNewer`) or written over.
- */
+// The user's layout presets, one `<id>.json` each, as the `layout-preset.json` of an `.ordlayout`.
+// A file that cannot be read as one stays as it is: not listed (see `listNewer`), not written over.
 
 import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
@@ -38,7 +36,6 @@ const NOT_READ = 'the layout presets were not read';
 
 const FILE = /^([a-z0-9][a-z0-9-]{0,63})\.json$/;
 
-/** `name` ordered as people read lists: case and accents aside, then as written. */
 function byName(a: StoredLayoutPreset, b: StoredLayoutPreset): number {
   const nameA = a.layoutPreset.manifest.name;
   const nameB = b.layoutPreset.manifest.name;
@@ -56,7 +53,6 @@ export class LayoutPresetStore {
   readonly #folder: () => string;
   readonly #warn: (message: string, error?: unknown) => void;
   readonly #refuseWrites: () => Promise<void>;
-  /** The last change of the files asked for; each change waits for it (see {@link #serial}). */
   #lastChange: Promise<unknown> = Promise.resolve();
 
   /** `folder` gives the folder (in the library's, which can move). */
@@ -135,10 +131,9 @@ export class LayoutPresetStore {
       this.#warn(`The layout preset ${id} cannot be read (${read.error}); it is not listed.`);
       return null;
     }
-    // A preset that uses styles of installed packs is not written again here: the upgrade knows
-    // only the application's own styles, so those clips would not get their board data. The page
-    // upgrades it with the installed packs and has it written (`writeUpgraded`); until then it is
-    // upgraded as it is read.
+    // A preset using styles of installed packs is not written again here: the upgrade knows only
+    // the application's own styles, so its clips would lose their board data. The page upgrades it
+    // with the packs and has it written (`writeUpgraded`); until then it is upgraded as it is read.
     if (read.upgraded && read.layoutPreset.stylePacks.length === 0) {
       // The first time a file of the format before is read it is written again in the current one
       // (the same preset), and the file it replaces stays beside it.
@@ -217,14 +212,9 @@ export class LayoutPresetStore {
   }
 
   /**
-   * Writes `upgraded` (the preset `id` upgraded by the page, with the installed packs) in place
-   * of the file of the format before, which stays beside it as `<name>.v1-backup` (the first
-   * one's, as for any upgrade). It is no edit: the file keeps the time it was saved last, which is
-   * what the list shows and orders by (set on the new file before it replaces the old one).
-   * It runs in turn with every other change, and looks at the file again then: resolves false,
-   * writing nothing, when the file is not of the format before any more or is gone (it was
-   * written or deleted meanwhile, which stays); BAD_REQUEST when `upgraded` is not the file's
-   * preset (the page only changes what the upgrade changes).
+   * Writes `upgraded` (the preset `id` upgraded by the page) over the file of the format before,
+   * keeping the file's save time. Resolves false, writing nothing, when the file is gone or no
+   * longer of the format before; BAD_REQUEST when `upgraded` is not the file's preset.
    */
   writeUpgraded(id: string, upgraded: Readonly<LayoutPreset>): Promise<boolean> {
     return this.#serial(async () => {
@@ -241,7 +231,6 @@ export class LayoutPresetStore {
     });
   }
 
-  /** Every readable layout preset, by name. */
   async list(): Promise<StoredLayoutPreset[]> {
     const read = await Promise.all((await this.#ids()).map((id) => this.#read(id)));
     return read.filter((entry) => entry !== null).sort(byName);
@@ -280,10 +269,9 @@ export class LayoutPresetStore {
   }
 
   /**
-   * Every SHA-256 the layout presets' files hold, read as text: the files the layout presets pack, those of
-   * layout presets this version cannot read (made by a newer one, or larger than this one takes)
-   * included, and those of the copies kept. Throws when one of the files cannot be read, so that nothing is taken as unused
-   * because of it.
+   * Every SHA-256 the layout presets' files hold, read as text, those of presets this version
+   * cannot read (made by a newer one, or too large) and of the copies kept included. Throws when
+   * a file cannot be read, so that nothing is taken as unused because of it.
    */
   async hashes(): Promise<Set<string>> {
     const hashes = new Set<string>();
