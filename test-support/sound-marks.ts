@@ -80,7 +80,7 @@ export function ffmpegPictureStart(file: string): number | null {
 }
 
 /** Where ffmpeg plays the first sample of the first sound track of `file`, seconds. */
-function ffmpegSoundStart(file: string): number {
+export function ffmpegSoundStart(file: string): number {
   return (
     ffprobeNumber(file, [
       ...['-select_streams', 'a:0', '-show_frames', '-read_intervals', '%+#8'],

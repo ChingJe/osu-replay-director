@@ -62,8 +62,10 @@ describeWithFfmpeg('a sound that a codec delays', () => {
     );
     const { video, sounds } = parseHeader(header!);
     const track = sounds[0]!;
-    // Every sample the decoder gives, those of the codec's delay among them.
-    const decoded = ffmpeg(['-flags2', '+skip_manual', '-i', file, ...RAW]);
+    // Every sample the decoder gives, those of the codec's delay among them. A browser gives none
+    // for the first Vorbis packet, which ffmpeg gives and marks to be dropped.
+    const all = track.codec === 'vorbis' ? [] : ['-flags2', '+skip_manual'];
+    const decoded = ffmpeg([...all, '-i', file, ...RAW]);
     const picture = (video!.pages[0]!.minUs * RATE) / 1e6;
     return (
       placeOf(burst, decoded) - track.primingFrames + soundFirstFrame(track) - picture - BURST_AT
