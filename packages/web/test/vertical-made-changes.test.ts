@@ -275,27 +275,73 @@ describe('what is changed after a vertical version is made', () => {
     expect(await changesOf(read)).not.toEqual([]);
   });
 
-  it('is forgotten when a layout preset is applied, and comes back with an undo', async () => {
-    const project = await make();
-    const preset = builtinLayoutPresetById(`${WIDE[0]!.id}-vertical`)!;
-    const state = new StudioState(project, () => editContext(PASSED));
-    const apply = new LayoutsApply({
-      state,
-      prefs: () => DEFAULT_PREFS,
-      applyPrefs: () => {},
-      toast: () => {},
-      skins: () => [],
-    });
-    expect(apply.put(preset, preset.id, 'Apply')).not.toBeNull();
-    expect(state.project.madeChanges).toBeNull();
-    state.undo();
-    expect(state.project.madeChanges).toEqual(project.madeChanges);
-  });
-
   it('is forgotten when the look is saved as a layout preset', async () => {
     const project = await make();
     const change = followingSaved(project, {}, SAVED);
     expect(change).toEqual({ layoutPresetId: SAVED, madeChanges: null });
+  });
+});
+
+/** `project` with `preset` applied to it whole, from the Layouts tab. */
+function applied(
+  project: StudioProject,
+  preset: Parameters<LayoutsApply['put']>[0],
+  id: string,
+): StudioState {
+  const state = new StudioState(project, () => editContext(PASSED));
+  const apply = new LayoutsApply({
+    state,
+    prefs: () => DEFAULT_PREFS,
+    applyPrefs: () => {},
+    toast: () => {},
+    skins: () => [],
+  });
+  expect(apply.put(preset, id, 'Apply')).not.toBeNull();
+  return state;
+}
+
+describe('a layout preset applied whole to a vertical version', () => {
+  const tall = (preset: (typeof WIDE)[number]) => builtinLayoutPresetById(`${preset.id}-vertical`)!;
+
+  it.each(WIDE.map((preset, n) => [preset.name, preset, n] as const))(
+    'leaves nothing listed of a %s version, with its own layout or another',
+    async (_, preset, n) => {
+      const { project } = await made(ownProject(preset), null);
+      for (const next of [tall(preset), tall(WIDE[(n + 1) % WIDE.length]!)]) {
+        const { project: now } = applied(project, next, next.id);
+        expect(told(await changesOf(now))).toEqual([]);
+        expect(told(await changesOf(moved(now, 40)))).toEqual([
+          'Elements & tracks: 1 track changed',
+        ]);
+      }
+    },
+  );
+
+  it('leaves nothing listed with a layout preset of the user’s', async () => {
+    const saved = await savedPreset();
+    const { project } = await made(ownProject(), null);
+    const { project: now } = applied(project, saved, SAVED);
+    expect(told(await changesOf(now, saved))).toEqual([]);
+  });
+
+  it('leaves nothing listed once the record is gone, as after Save as…', async () => {
+    const { project } = await made(ownProject(), null);
+    const saved = { ...project, madeChanges: null };
+    const { project: now } = applied(saved, tall(WIDE[1]!), tall(WIDE[1]!).id);
+    expect(told(await changesOf(now))).toEqual([]);
+  });
+
+  it('gets the record it had back with an undo', async () => {
+    const { project } = await made(ownProject(), null);
+    const state = applied(project, tall(WIDE[1]!), tall(WIDE[1]!).id);
+    expect(state.project.madeChanges).not.toEqual(project.madeChanges);
+    state.undo();
+    expect(state.project.madeChanges).toEqual(project.madeChanges);
+  });
+
+  it('records nothing on a project that has no record', () => {
+    const { project } = applied(ownProject(), WIDE[1]!, WIDE[1]!.id);
+    expect(project.madeChanges ?? null).toBeNull();
   });
 });
 
