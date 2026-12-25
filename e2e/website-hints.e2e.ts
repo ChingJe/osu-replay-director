@@ -151,16 +151,23 @@ describe('a studio with the osu! API not set up', () => {
     for (const { id } of [...elements, ...cards]) {
       await clickClip(page, id);
       await waitForInspector(page, [id]);
-      await page.waitForSelector(lineOf('clips'));
-      const place = await page.locator(lineOf('clips')).evaluate((line) => {
-        const panel = line.closest('[data-studio="inspector"]')!.getBoundingClientRect();
-        const box = line.getBoundingClientRect();
-        const name = document.querySelector('[data-studio="inspector"] .studio-insp__head')!;
-        return {
-          inside: box.top >= panel.top && box.bottom <= panel.bottom && box.right <= panel.right,
-          underName: name.nextElementSibling === line,
-        };
-      });
+      // Found and measured in one step: the inspector may be drawn again between two steps.
+      const place = await untilValue(
+        () =>
+          page.evaluate((selector) => {
+            const line = document.querySelector(selector);
+            const panel = line?.closest('[data-studio="inspector"]')?.getBoundingClientRect();
+            if (!line || !panel) return null;
+            const box = line.getBoundingClientRect();
+            const name = document.querySelector('[data-studio="inspector"] .studio-insp__head')!;
+            return {
+              inside:
+                box.top >= panel.top && box.bottom <= panel.bottom && box.right <= panel.right,
+              underName: name.nextElementSibling === line,
+            };
+          }, lineOf('clips')),
+        (found) => found !== null,
+      );
       expect(place, id).toEqual({ inside: true, underName: true });
       expect(await overflow(page, INSPECTOR)).toBeLessThanOrEqual(0);
     }
