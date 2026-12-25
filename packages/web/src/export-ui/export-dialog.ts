@@ -97,6 +97,12 @@ function helpRow(label: string, help: HTMLElement, ...controls: Node[]): HTMLEle
 const RANGE_HELP =
   'Writes the whole video, or only the part between In and Out. Set In and Out in the studio (I and O) to write only a part.';
 
+/** The text of the "?" beside the summary's file size. */
+const SIZE_HELP: readonly string[] = [
+  'For a smaller file, most effective first: a lower Quality, a smaller Size, only a part with Range, a lower Frame rate.',
+  'The size is an estimate: a picture that moves little comes out smaller.',
+];
+
 /** What the library tells of the job's play, for the file name preview. */
 async function libraryLists(
   job: ExportJob,
@@ -519,7 +525,11 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
     const range = rangeSection(context, host);
     const youtube = youtubeRow(host.youtube.on, host.youtube.maker, () => update());
     const output = outputSection(context);
-    const summary = el('p', { class: 'export-summary', attrs: { 'data-export-summary': '' } });
+    const summary = el('span', { attrs: { 'data-export-summary': '' } });
+    const summaryLine = el('p', { class: 'export-summary' }, [
+      summary,
+      helpButton('export-size', 'File size', SIZE_HELP, 'export-video'),
+    ]);
     const shortNote = el('p', {
       class: 'export-note export-warning',
       text: 'Longer than 3 minutes: YouTube will not treat it as a Short',
@@ -540,7 +550,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       ...range.rows,
       ...youtube.rows,
       ...output.rows,
-      summary,
+      summaryLine,
       shortNote,
       rateNote,
       errorText,
@@ -591,6 +601,7 @@ export function openExportDialog(job: ExportJob, host: ExportDialogHost): Promis
       picture.refresh();
       const named = output.refresh(fileName(), values === null, youtube.on);
       summary.textContent = videoSummary(draft, play);
+      summaryLine.hidden = play === null;
       shortNote.hidden = !tooLongForShort(draft);
       rateNote.hidden = !tooFastForReelsAndThreads(draft);
       form.inert = busy;

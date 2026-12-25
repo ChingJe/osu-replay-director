@@ -112,6 +112,34 @@ describeWithFfmpeg('exporting a part of the video', () => {
     await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
   });
 
+  it('says about how large the file will be, and what makes it smaller', async () => {
+    await page.keyboard.press('Control+KeyE');
+    await page.waitForSelector('dialog[data-dialog="export"][open]');
+    const size = async (): Promise<string> =>
+      / about [\d.]+ [KMG]B/.exec((await page.textContent('[data-export-summary]'))!)![0];
+    const before = await size();
+    await page.click('[data-select="export-quality"] .select__btn');
+    await page.click('[data-select="export-quality"] [role="option"][data-value="draft"]');
+    expect(await size()).not.toBe(before);
+    await waitForStableLayout(page, ['[data-help="export-size"]', 'dialog[data-dialog="export"]']);
+    await page.mouse.move(0, 0);
+    await page.hover('[data-help="export-size"]');
+    await page.waitForSelector('.popover.is-open');
+    expect(await page.textContent('.popover.is-open')).toContain('a lower Quality');
+    await page.mouse.move(0, 0);
+    await page.waitForSelector('.popover', { state: 'detached' });
+    // By the keyboard: the focus arrives with Tab.
+    await page.focus('[data-help="export-size"]');
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await page.waitForSelector('.popover.is-open');
+    expect(await page.textContent('.popover.is-open')).toContain('a lower Quality');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.popover', { state: 'detached' });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  });
+
   it('writes the frames of the range with the range in the file name', async () => {
     await page.keyboard.press('Control+KeyE');
     await page.waitForSelector('dialog[data-dialog="export"][open]');

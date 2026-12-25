@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { isFinishedItem, progressShare } from '@ord/core';
-import type { BeatmapSetInfo, ExportQueueItem, ExportUnfinishedItem, ReplayInfo } from '@ord/core';
+import type {
+  BeatmapSetInfo,
+  ExportJob,
+  ExportQueueItem,
+  ExportUnfinishedItem,
+  ReplayInfo,
+} from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
 import { fileNameValues } from '../src/export-ui/job-names.ts';
 import { formatBytes } from '../src/text-format.ts';
 import {
@@ -12,7 +19,7 @@ import {
   runningItem,
   withProgress,
 } from '../src/export-ui/queue-model.ts';
-import { playEstimate, videoSummary } from '../src/export-ui/video-summary.ts';
+import { estimatedBytes, playEstimate, videoSummary } from '../src/export-ui/video-summary.ts';
 import {
   SAMPLE_BEATMAP,
   sampleExportJob,
@@ -208,13 +215,53 @@ describe('fileNameValues', () => {
 });
 
 describe('videoSummary', () => {
+  const PLAY = { lengthMs: 60_000, clockRate: 1 };
+
+  /** A job at 1080p60, High, with the built-in encoder, of a video one minute long. */
+  const longJob = (): ExportJob => {
+    const job = sampleExportJob();
+    const last = cardClipsOf(job.timeline).at(-1)!;
+    last.duration = 60_000 - last.start;
+    job.output.range = { start: 0, end: 60_000 };
+    return job;
+  };
+
   it('gives the length of the time line, or of the range the job exports', () => {
     const job = sampleExportJob();
     const play = { lengthMs: 60_000, clockRate: 1.2 };
     const whole = videoSummary(job, play);
-    expect(whole).toMatch(/^About \d+:\d\d · [\d,]+ frames$/);
+    expect(whole).toMatch(/^About \d+:\d\d · [\d,]+ frames · about [\d.]+ MB$/);
     job.output.range = { start: 0, end: 10_000 };
-    expect(videoSummary(job, play)).toBe('About 0:10 · 600 frames');
+    expect(videoSummary(job, play)).toBe('About 0:10 · 600 frames · about 34 MB');
+  });
+
+  it('says about how large the file will be, written as a finished export writes it', () => {
+    const job = longJob();
+    expect(estimatedBytes(job)).toBe(211_440_000);
+    expect(videoSummary(job, PLAY)).toBe(
+      `About 1:00 · 3,600 frames · about ${formatBytes(211_440_000)}`,
+    );
+    job.video.motionBlur = { ...job.video.motionBlur, enabled: true, frames: 8 };
+    expect(videoSummary(job, PLAY)).toMatch(/ frames · about 202 MB · rendering takes about ×8$/);
+  });
+
+  it.each([
+    ['Quality', { quality: 'balanced' }, 121_440_000],
+    ['Size', { width: 1280, height: 720 }, 94_440_000],
+    ['Frame rate', { fps: 30 }, 149_940_000],
+  ] as const)('follows the %s', (_setting, change, bytes) => {
+    const job = longJob();
+    Object.assign(job.video, change);
+    expect(estimatedBytes(job)).toBe(bytes);
+  });
+
+  it('follows the range, and the audio bitrate chosen for ffmpeg', () => {
+    const job = longJob();
+    job.output.range = { start: 0, end: 30_000 };
+    expect(estimatedBytes(job)).toBe(105_720_000);
+    job.output.range = { start: 0, end: 60_000 };
+    job.video.encoder = { kind: 'ffmpeg', encoder: 'libx264', audioBitrate: 320_000 };
+    expect(estimatedBytes(job)).toBe(212_400_000);
   });
 
   it('says nothing until the play is known', () => {
