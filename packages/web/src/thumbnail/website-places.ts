@@ -1,6 +1,6 @@
 /** What the thumbnail and the YouTube text of a video draw of the osu! website. */
 
-import { boardQueryOf, packReads, writesToken } from '@ord/core';
+import { boardQueryOf, packMatches, writesToken } from '@ord/core';
 import type { ThumbnailDesign, TextToken, YoutubeTemplates } from '@ord/core';
 import { boardNeeds, NO_NEEDS } from '../project/website-needs.ts';
 import type { WebsiteNeeds } from '../project/website-needs.ts';
@@ -29,7 +29,7 @@ function drawsCountry(design: Readonly<ThumbnailDesign>): boolean {
   const manifest = thumbnailPackOf(styleId)?.manifest;
   if (manifest === undefined) return false;
   return (
-    packReads(manifest, /(?<![\w.])token\.country(?![\w])/g).length > 0 ||
+    packMatches(manifest, /(?<![\w.])token\.country(?![\w])/g).length > 0 ||
     writesToken(currentStyles(), { type: 'thumbnail', styleId, options }, 'country')
   );
 }

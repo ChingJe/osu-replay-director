@@ -2,7 +2,7 @@
 
 import { BEATMAP_FIELDS } from '../styles/beatmap-overrides.ts';
 import type { BeatmapField } from '../styles/beatmap-overrides.ts';
-import { packReads } from './pack-reads.ts';
+import { packMatches } from './pack-matches.ts';
 import type { StylePackManifest } from './types.ts';
 
 // A name compared with null only asks whether the website knows the beatmap: a pack that does
@@ -14,10 +14,10 @@ const PASS_RATE = /(?<![\w.])beatmap\.passRate(?!\w)/g;
 
 /** Whether a pack reads the pass rate, which only the website gives: no clip has one of its own. */
 export function readsPassRate(manifest: Readonly<StylePackManifest>): boolean {
-  return packReads(manifest, PASS_RATE).length > 0;
+  return packMatches(manifest, PASS_RATE).length > 0;
 }
 
 export function packBeatmapFields(manifest: Readonly<StylePackManifest>): BeatmapField[] {
-  const found = new Set(packReads(manifest, SHOWN_NAME).map((match) => match[1]));
+  const found = new Set(packMatches(manifest, SHOWN_NAME).map((match) => match[1]));
   return BEATMAP_FIELDS.filter((field) => found.has(field));
 }

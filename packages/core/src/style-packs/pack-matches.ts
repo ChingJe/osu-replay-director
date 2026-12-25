@@ -1,7 +1,7 @@
 import type { StylePackManifest } from './types.ts';
 
 /** The matches of `pattern`, which is global, in every part of a pack that can hold expressions. */
-export function packReads(
+export function packMatches(
   manifest: Readonly<StylePackManifest>,
   pattern: RegExp,
 ): RegExpExecArray[] {
