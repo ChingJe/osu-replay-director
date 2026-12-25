@@ -15,6 +15,7 @@ import type { FileHandle } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { MAX_COMPRESSION_RATIO } from '@ord/core';
 import type { ArchiveEntry } from '@ord/core';
 import yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
@@ -345,13 +346,18 @@ export class ZipStream {
     return header;
   }
 
-  /** Adds `data` deflated (small data, in memory). */
+  /**
+   * Adds `data` deflated (small data, in memory), or stored when it would deflate to less than
+   * the share of its size that the readers of our archives accept.
+   */
   async addDeflated(name: string, data: Uint8Array): Promise<void> {
-    const packed = zlib.deflateRawSync(data);
+    const deflated = zlib.deflateRawSync(data);
+    const stored = data.length > MAX_COMPRESSION_RATIO * Math.max(1, deflated.length);
+    const packed = stored ? data : deflated;
     const entry = {
       name: Buffer.from(name, 'utf-8'),
       flags: UTF8_FLAG,
-      method: 8,
+      method: stored ? 0 : 8,
       crc: zlib.crc32(data),
       packed: packed.length,
       size: data.length,
