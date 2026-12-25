@@ -347,12 +347,18 @@ export class ZipStream {
   }
 
   /**
-   * Adds `data` deflated (small data, in memory), or stored when it would deflate to less than
-   * the share of its size that the readers of our archives accept.
+   * Adds `data` deflated (small data, in memory). With `storeOverRatio`, it is stored instead when
+   * it would deflate to less than the share of its size that the readers of style packs accept.
    */
-  async addDeflated(name: string, data: Uint8Array): Promise<void> {
+  async addDeflated(
+    name: string,
+    data: Uint8Array,
+    options: { storeOverRatio?: boolean } = {},
+  ): Promise<void> {
     const deflated = zlib.deflateRawSync(data);
-    const stored = data.length > MAX_COMPRESSION_RATIO * Math.max(1, deflated.length);
+    const stored =
+      options.storeOverRatio === true &&
+      data.length > MAX_COMPRESSION_RATIO * Math.max(1, deflated.length);
     const packed = stored ? data : deflated;
     const entry = {
       name: Buffer.from(name, 'utf-8'),

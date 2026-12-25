@@ -26,7 +26,9 @@ export async function writeArchiveOf(
     const names = [...files.keys()].sort((a, b) =>
       a === 'style.json' ? -1 : b === 'style.json' ? 1 : a < b ? -1 : 1,
     );
-    for (const name of names) await zip.addDeflated(name, files.get(name)!);
+    for (const name of names) {
+      await zip.addDeflated(name, files.get(name)!, { storeOverRatio: true });
+    }
     await zip.finish(MADE_BY);
     await handle.close();
   } catch (error) {
