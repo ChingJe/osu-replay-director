@@ -119,10 +119,12 @@ export interface HandlerContext
     write(level: 'warn' | 'error', message: string, detail?: unknown): void;
   };
   performance: PerformanceRequests;
+  /** Whether this is a test build, which may write audio captures (`app.saveCapture`). */
   captureEnabled?: boolean;
   appInfo: AppInfo;
   /** Logs a problem that fails no request (on this machine only). */
   warn(message: string, error: unknown): void;
+  /** Resolves to the chosen paths; empty when the dialog was cancelled. */
   showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
   ffmpeg: FfmpegService;
   emit: EmitEvent;

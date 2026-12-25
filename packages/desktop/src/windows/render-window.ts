@@ -47,9 +47,9 @@ export interface PageActivity {
 }
 
 /**
+ * Asks the page for a library replay's job with the user's settings: the settings are the page's.
  * The answer is unchecked. Rejects when the page fails to load, its process goes away, or it does
- * not answer in time; a sign of life from `activity` restarts the wait, since a video converted
- * for the job takes as long as it takes.
+ * not answer in time; a sign of life from `activity` restarts the wait (converting takes a while).
  */
 export async function pageReplayJob(
   window: BrowserWindow,

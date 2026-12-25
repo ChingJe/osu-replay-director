@@ -139,9 +139,9 @@ export function showNow(window: BrowserWindow, background: boolean): void {
 }
 
 /**
- * Windows' occlusion tracking would treat a covered window as hidden and stop its animation frames.
- * `backgroundThrottling` stays on, so that a window hidden on purpose behaves as hidden, which the
- * resume-after-hidden behaviour depends on. `disable-features` takes one list: `existing` is kept.
+ * Occlusion tracking on Windows would stop a covered window's animation frames. `disable-features`
+ * takes one list: `existing` is kept. `backgroundThrottling` is left to each window: turning it off
+ * makes a window hidden on purpose behave as shown; pausing while hidden needs it to stay hidden.
  */
 export function backgroundSwitches(existing: string): Array<[string, string]> {
   const features = [...existing.split(',').filter(Boolean), 'CalculateNativeWinOcclusion'];

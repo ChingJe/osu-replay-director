@@ -1,7 +1,10 @@
 // Ending the application waits for the page to write what it still holds. A page that is loading,
 // does not answer in time, does not respond or whose renderer is gone does not keep it open.
 
-/** `asking`: the page is about to ask the user; `shown`: the user has as long as they like. */
+/**
+ * `ready`: the page can be asked; `close`: saved; `asking`: about to ask the user; `shown`: the
+ * question is up, with no time limit; `stay`: the user chose to stay.
+ */
 export type CloseAnswer = 'ready' | 'close' | 'asking' | 'shown' | 'stay';
 
 export interface CloseGuardOptions {
