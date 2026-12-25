@@ -216,16 +216,17 @@ A pack that does not say it works as before.
 
 A thin line or a small mark on no plate can have a dark edge that follows the same setting. Draw
 the edge as a rectangle, ellipse or polygon under the line, a little wider, and give it
-`"outlineEdge": {}` (format version 5). It is drawn while the **Text outline** has a width, never at
-0, and with `"auto": true` also while no width is set. It is written in the colour you give it; a
-chosen **Outline colour** replaces that, and with only a width set it takes the theme's surface
+`"outlineEdge": {}` (format version 5). It is drawn while the **Text outline** has a width, never
+at 0, and with `"auto": true` also while no width is set. It is written in the colour you give it;
+a chosen **Outline colour** replaces that, and with only a width set it takes the theme's surface
 colour, or black or white where `ink`, the colour of the line (`theme.text` when left out), is too
 close to it. An edge is as solid as you write it: under a faint line, write it as faint, with
 `opacity(colour)`, the opacity of a colour (also new in format version 5), as in
-`"fill": "alpha(#000000, opacity(theme.faint))"`. The horizontal styles of the built-in looks do so, and give graphs such as the strain graph and the
-hit error histogram no edges: a graph is many shapes side by side, which edges would turn into a dark
-block. An edge takes no room, cannot stand directly in a row or column layout, and does not
-count among the shapes of a frame: edges have a limit of their own.
+`"fill": "alpha(#000000, opacity(theme.faint))"`. The horizontal styles of the built-in looks do
+so, and give graphs such as the strain graph and the hit error histogram no edges: a graph is many
+shapes side by side, which edges would turn into a dark block. An edge takes no room: it cannot
+stand directly in a row or column layout, no `endBefore` can name it or a `repeat` of it, and it
+does not count among the shapes of a frame, as edges have a limit of their own.
 
 **Text shadow** in the Theme section takes the place of every text's own `shadow`, and a text with
 `onChip` or a plate then has none; where a `shadow` draws a second ink of the letters rather than a

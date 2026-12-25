@@ -281,10 +281,13 @@ is, and 0 takes them off.
 
 The same rows govern the dark edges under thin lines and small marks that have no plate. The styles
 of the built-in vertical layout presets that need them have them with no width set, as do Visor's
-health bar and combo track in any video. With a width set, every element style that has such lines
-draws them, as wide as the style made them; at 0 there are none, though a hit error histogram still
-edges its mean line where the line would be lost. The results and player cards of horizontal videos
-gain no edges. **Outline colour** gives the edges its colour.
+health bar and combo track in any video. With a width set, the built-in element styles that draw
+them are those of Hairline and Visor wherever a thin line or a small mark has no plate, and the
+vertical ones that have them already, Arc's Map info and Player info among them. No other built-in
+style does: the Classic hit error bar, for one, has none. The edges are as wide as the style made
+them, and at 0 there are none, though a hit error histogram still edges its mean line where the line
+would be lost. The results and player cards of horizontal videos gain no edges. **Outline colour**
+gives the edges its colour.
 In the styles for horizontal videos the edge under a faint line is as faint as the line, and graphs
 such as the strain graph and the hit error histogram have no edges: only their letters follow
 **Text outline**.
