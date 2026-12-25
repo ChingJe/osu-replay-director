@@ -732,10 +732,4 @@ export class LinkModel {
       }
     });
   }
-
-  /** The draft ids of the places of the version `number`; undefined when it is not listed. */
-  stylesOf(number: number): Record<string, string> | undefined {
-    const version = this.#versions.find((entry) => entry.number === number);
-    return version === undefined ? undefined : { ...version.styles };
-  }
 }

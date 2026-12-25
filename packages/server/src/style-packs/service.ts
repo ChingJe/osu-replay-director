@@ -88,7 +88,7 @@ export class StylePackService {
     return run;
   }
 
-  /** The folder of a pack's unpacked files; null for a hash that is not one. */
+  /** The folder of a pack's unpacked files; BAD_REQUEST for a hash that is not one. */
   directory(sha256: string): string {
     return this.#store.directory(sha256);
   }
