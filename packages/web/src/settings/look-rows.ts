@@ -30,7 +30,7 @@ import type {
   ThemeId,
 } from '../prefs/appearance-prefs.ts';
 import { slider } from '../ui/slider.ts';
-import { actionButton } from './settings-context.ts';
+import { actionButton, failureNote } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 import { ownCursorReason, ownSkinReason } from './start-rows.ts';
 
@@ -178,7 +178,10 @@ export function skinControl(ctx: SettingsContext): HTMLElement {
   });
   // The layout preset new projects start from has its own skin: this one is not used.
   select.disable(ownSkinReason(ctx));
-  return select.element;
+  const failure = ctx.data.failures.get('skins');
+  return failure === undefined
+    ? select.element
+    : el('div', { class: 'setting-stack' }, [select.element, failureNote(failure)]);
 }
 
 export function autoCursorControl(ctx: SettingsContext): HTMLElement {

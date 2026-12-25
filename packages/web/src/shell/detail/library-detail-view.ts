@@ -54,7 +54,7 @@ export class LibraryDetail {
       replayMenu: (replay) => lib.actions.replayMenu(replay),
       auto: () => lib.prefs.auto,
       reading: () => lib.reading,
-      onSelect: (selection) => lib.selection.select(selection, { reveal: true }),
+      onSelect: (selection) => lib.selection.choose(selection),
       onPlay: (difficulty, replay) => lib.selection.play(difficulty, replay),
       onAutoChange: (auto: AutoSettings) => {
         lib.update({ auto });

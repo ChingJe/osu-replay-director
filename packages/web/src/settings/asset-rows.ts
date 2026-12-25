@@ -9,22 +9,17 @@ import { el } from '../dom.ts';
 import { formatBytes } from '../text-format.ts';
 import { libraryFiles, libraryTotals } from '../studio/media-library/model.ts';
 import { openMediaLibrary } from '../studio/media-library/media-library-window.ts';
-import { actionButton } from './settings-context.ts';
+import { actionButton, pending } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 
 /** Reads the library's files again, for the row's summary. */
-export function refreshMediaLibrary(ctx: SettingsContext): void {
-  refreshAssets()
-    .then((assets) => {
-      ctx.data.mediaLibrary = libraryTotals(libraryFiles(assets.values(), [], () => null));
-      ctx.refreshRow('media-library');
-    })
-    .catch((error: unknown) => ctx.report(error));
+export async function readMediaLibrary(): Promise<{ files: number; bytes: number }> {
+  return libraryTotals(libraryFiles((await refreshAssets()).values(), [], () => null));
 }
 
 export function mediaLibraryControl(ctx: SettingsContext): HTMLElement {
   const totals = ctx.data.mediaLibrary;
-  if (totals === null && knownAssets().size === 0) return el('span', { class: 'spinner' });
+  if (totals === null && knownAssets().size === 0) return pending(ctx, 'media-library');
   const summary = totals ?? libraryTotals(libraryFiles(knownAssets().values(), [], () => null));
   const open = actionButton('Manage media library…', 'manage-media-library', () => {
     openMediaLibrary({ project: null });

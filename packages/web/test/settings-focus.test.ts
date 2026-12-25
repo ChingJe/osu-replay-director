@@ -51,7 +51,7 @@ function mediaPage(): SettingsPage {
     signal: new AbortController().signal,
     update: () => {},
     refreshRow: () => {},
-    data: { mediaLibrary: null, api: null },
+    data: { failures: new Map(), mediaLibrary: null, api: null },
   } as unknown as SettingsContext;
   const page = new SettingsPage(
     ctx,

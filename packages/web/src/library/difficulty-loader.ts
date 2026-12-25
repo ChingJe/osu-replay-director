@@ -29,17 +29,22 @@ export class DifficultyLoader {
    * The parsed difficulty, or null when its file is missing or unreadable. Rejects only when
    * `stop` was called meanwhile.
    */
-  load(setId: string, filename: string): Promise<Beatmap | null> {
-    const key = `${setId}\n${filename}`;
+  load(setId: string, filename: string, md5: string): Promise<Beatmap | null> {
+    const key = `${setId}\n${filename}\n${md5}`;
     const known = this.parsed.get(key);
     if (known !== undefined) return known;
     const signal = this.controller.signal;
-    const loading = this.read(setId, filename, signal).catch((error: unknown) => {
-      // Stopped: the cache was cleared meanwhile, and the next load reads the file again.
-      if (signal.aborted) throw error;
-      console.error(error);
-      return null;
-    });
+    const loading: Promise<Beatmap | null> = this.read(setId, filename, signal)
+      .catch((error: unknown) => {
+        // Stopped: the cache was cleared meanwhile, and the next load reads the file again.
+        if (signal.aborted) throw error;
+        console.error(error);
+        return null;
+      })
+      .then((beatmap) => {
+        if (beatmap === null && this.parsed.get(key) === loading) this.parsed.delete(key);
+        return beatmap;
+      });
     this.parsed.set(key, loading);
     return loading;
   }
@@ -53,6 +58,19 @@ export class DifficultyLoader {
   }
 
   private async read(
+    setId: string,
+    filename: string,
+    signal: AbortSignal,
+  ): Promise<Beatmap | null> {
+    const listedBefore = this.manifests.get(setId) !== undefined;
+    const beatmap = await this.readListed(setId, filename, signal);
+    if (beatmap !== null || !listedBefore) return beatmap;
+    // The set's files may have changed since they were listed.
+    this.manifests.delete(setId);
+    return this.readListed(setId, filename, signal);
+  }
+
+  private async readListed(
     setId: string,
     filename: string,
     signal: AbortSignal,
