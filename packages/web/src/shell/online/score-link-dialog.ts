@@ -66,9 +66,7 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
       'aria-label': 'Score link',
     },
   });
-  input.disabled = !usable;
   const lookUp = lookUpButton();
-  lookUp.disabled = !usable;
   const result = el('div', { class: 'score-link__result', attrs: { id: 'score-link-result' } });
   const primary = el('button', {
     class: 'btn btn--primary',
@@ -97,6 +95,8 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
   /** The link last asked about; asked again only after a failure. */
   let askedText: string | null = null;
   const ask = (): void => {
+    // Another look-up would be replaced by how the download under way ends.
+    if (stage.kind === 'downloading') return;
     const text = input.value.trim();
     if (text === askedText && stage.kind !== 'failed') return;
     askedText = null;
@@ -154,6 +154,7 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
           : downloadLabel()),
     );
     primary.disabled = !(playable || (stage.kind === 'preview' && stage.preview.score.hasReplay));
+    input.disabled = lookUp.disabled = !usable || stage.kind === 'downloading';
     result.dataset.state = stage.kind;
     result.replaceChildren(...stageBody(stage));
   }
