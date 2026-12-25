@@ -64,7 +64,7 @@ export function startSettingsLoader(
           ctx.report(error);
         });
     };
-    // Video export only takes the platform for its FFmpeg hint, and does not show that it failed.
+    // Video export only takes the platform for its FFmpeg hint, and no row there says that it failed.
     if (next === 'general' || (next === 'video' && !loaded.has('app')))
       once('app', () =>
         fetch('app', call('app.info', {}), (app) => (data.app = app), [

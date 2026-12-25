@@ -19,14 +19,16 @@ const failed = (message: string): Answer => ({ ok: false, error: { code: 'NO_SPA
 /** A page whose library folder answers a write only when `answer` is called. */
 async function slowPage() {
   const machine: Array<Record<string, unknown>> = [];
+  const portable: Array<Record<string, unknown>> = [];
   const waiting: Array<(answer: Answer) => void> = [];
-  const state = { machine: WRITTEN };
+  const state: { machine: Answer | Promise<Answer> } = { machine: WRITTEN };
   const hidden: Array<() => void> = [];
   (globalThis as unknown as { window: unknown }).window = {
     ord: {
       invoke: async (channel: string, request: { settings: Record<string, unknown> }) => {
         if (channel === 'settings.read') return { ok: true, value: NONE };
         if (channel === 'settings.writePortable') {
+          portable.push(request.settings);
           return new Promise<Answer>((resolve) => waiting.push(resolve));
         }
         machine.push(request.settings);
@@ -38,6 +40,7 @@ async function slowPage() {
   await initPrefs();
   return {
     machine,
+    portable,
     waiting,
     state,
     hide: () => {
@@ -97,6 +100,34 @@ describe('the prefs while the library folder does not answer', () => {
     stuck.hide();
     await vi.advanceTimersByTimeAsync(0);
     expect(stuck.machine).toEqual([{ volume: volume(6) }, { volume: volume(7) }]);
+  });
+
+  it('writes a half once at a time, and what it holds by then last', async () => {
+    for (const skinId of ['builtin:neon', 'builtin:classic', 'stable:Plain']) {
+      savePrefs({ ...loadPrefs(), skinId });
+      void flushPrefs();
+      await vi.advanceTimersByTimeAsync(0);
+    }
+    expect(stuck.portable.map((settings) => settings.skinId)).toEqual(['builtin:neon']);
+    stuck.answer(WRITTEN);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(stuck.portable.map((settings) => settings.skinId)).toEqual([
+      'builtin:neon',
+      'stable:Plain',
+    ]);
+  });
+
+  it('is not settled before this computer’s settings are written', async () => {
+    let written!: (answer: Answer) => void;
+    stuck.state.machine = new Promise((resolve) => (written = resolve));
+    savePrefs({ ...loadPrefs(), volume: volume(9) });
+    let settled: boolean | undefined;
+    void settleSaves().then((saved) => (settled = saved));
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(settled).toBeUndefined();
+    written(WRITTEN);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(true);
   });
 
   it('shows the portable problem once when both halves fail, until both are written', async () => {
