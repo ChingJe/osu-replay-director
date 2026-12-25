@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
-import { link, mkdir, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import {
   placeAt,
   placeRenamed,
@@ -47,7 +48,7 @@ describe('removeTwin', () => {
   });
 
   it.each(sides)('keeps it when the %s side is a link to another folder', async (side) => {
-    await rename(at(side), at('moved off'));
+    await moveFolder(at(side), at('moved off'));
     await symlink(at('elsewhere'), at(side), 'junction');
     expect(await remove()).toMatch(/not where it was made/);
     expect(existsSync(at('doomed', NAME))).toBe(true);

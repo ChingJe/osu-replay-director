@@ -3,7 +3,6 @@ import {
   mkdir,
   readFile,
   readdir,
-  rename,
   rm,
   symlink,
   utimes,
@@ -79,7 +78,7 @@ async function osuWithSongsElsewhere(folder: string): Promise<string> {
   const { root: stable } = await makeFakeStableInstall(folder);
   const songs = path.join(root, 'disk', 'Songs');
   await mkdir(path.dirname(songs));
-  await rename(path.join(stable, 'Songs'), songs);
+  await moveFolder(path.join(stable, 'Songs'), songs);
   return songs;
 }
 
@@ -136,7 +135,7 @@ describe('osu! that is named or found while the library is open', () => {
     expect(await libraryLocation.problem()).toBeNull();
 
     await mkdir(path.dirname(osu), { recursive: true });
-    await rename(path.join(root, 'not here yet'), osu);
+    await moveFolder(path.join(root, 'not here yet'), osu);
     await symlink(songs, path.join(osu, 'Songs'), 'junction');
     const before = await namesIn(songs);
     await local.check();
@@ -177,7 +176,7 @@ describe('osu! that is named or found while the library is open', () => {
     const link = await linkedLibrary('songs', songs);
     const { local, library, libraryLocation } = await start();
     await mkdir(path.dirname(osu), { recursive: true });
-    await rename(path.join(root, 'not here yet'), osu);
+    await moveFolder(path.join(root, 'not here yet'), osu);
     await symlink(songs, path.join(osu, 'Songs'), 'junction');
     await local.start();
     await local.idle();
@@ -295,7 +294,7 @@ describe('an open library', () => {
     await writeFile(path.join(folders.projects, '111111111111.json'), '{');
     await writeFile(path.join(real, 'settings.json'), '{');
     const songs = path.join(osu, 'Songs');
-    await rename(songs, `${songs} before`);
+    await moveFolder(songs, `${songs} before`);
     await symlink(real, songs, 'junction');
     await libraryLocation.osuFoldersChanged();
     const held = { kind: 'writesOsu', folder: rig.chosen };
@@ -358,17 +357,17 @@ describe('a folder of the library that is a link to a drive that is not there', 
     const usb = path.join(root, 'usb');
     await mkdir(usb);
     await rig.makeLibrary();
-    await rename(path.join(rig.chosen, 'songs'), path.join(usb, 'songs'));
+    await moveFolder(path.join(rig.chosen, 'songs'), path.join(usb, 'songs'));
     await symlink(path.join(usb, 'songs'), path.join(rig.chosen, 'songs'), 'junction');
     await rig.choose();
-    await rename(usb, path.join(root, 'unplugged'));
+    await moveFolder(usb, path.join(root, 'unplugged'));
     const { library, libraryLocation } = await start();
     expect(await libraryLocation.location()).toMatchObject({
       isDefault: true,
       problem: { kind: 'missing', folder: path.join(rig.chosen, 'songs') },
     });
     await expect(libraryLocation.openChosen()).rejects.toMatchObject({ code: 'NOT_FOUND' });
-    await rename(path.join(root, 'unplugged'), usb);
+    await moveFolder(path.join(root, 'unplugged'), usb);
     expect(await libraryLocation.openChosen()).toMatchObject({ path: rig.chosen, problem: null });
     expect(await library.listBeatmapSets()).toHaveLength(1);
   });

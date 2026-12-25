@@ -1,8 +1,9 @@
-import { mkdir, readFile, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { makeFakeStableInstall, snapshotTree } from '../../../test-support/stable-install.ts';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import { nodeDetectHost } from '../src/installs/detect.ts';
 import { LocalSources } from '../src/installs/sources.ts';
 import { LibraryLocationService } from '../src/library/library-location.ts';
@@ -251,11 +252,11 @@ describe('a library that would write among the files of osu!', () => {
   it('is known where Songs is named by hand, in the letter case of the file system', async () => {
     const stable = await makeStable(path.join(root, 'games', 'osu!'));
     const disk = path.join(root, 'disk');
-    await rename(path.join(stable, 'Songs'), path.join(root, 'songs before'));
+    await moveFolder(path.join(stable, 'Songs'), path.join(root, 'songs before'));
     await mkdir(disk);
     const sensitive = await isCaseSensitiveDir(disk);
     const songs = path.join(disk, 'Songs');
-    await rename(path.join(root, 'songs before'), songs);
+    await moveFolder(path.join(root, 'songs before'), songs);
     const manual = { source: 'stable', mode: 'manual', path: stable, songsPath: songs } as const;
     await sources.configure(manual);
     await sources.idle();

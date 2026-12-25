@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
-import { mkdir, open, readdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, open, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import {
   deadProcessId,
   importBytes,
@@ -128,7 +129,7 @@ describe('the import scratch folder', () => {
     // A crashed import that had parked "kept" and never put a replacement in place.
     const crashed = path.join(scratch, workDirName(await deadProcessId()));
     await mkdir(path.join(crashed, 'previous', 'songs'), { recursive: true });
-    await rename(
+    await moveFolder(
       path.join(dataDir, 'songs', 'kept'),
       path.join(crashed, 'previous', 'songs', 'kept'),
     );

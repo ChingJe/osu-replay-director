@@ -1,8 +1,9 @@
 import { existsSync } from 'node:fs';
-import { mkdir, rename, symlink, writeFile } from 'node:fs/promises';
+import { mkdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { snapshotTree } from '../../../test-support/stable-install.ts';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import type {
   LibraryLocationOptions,
   LibraryLocationService,
@@ -69,7 +70,7 @@ afterEach(async () => {
 });
 
 async function linked(): Promise<void> {
-  await rename(path.join(at('new'), 'songs'), at('moved off'));
+  await moveFolder(path.join(at('new'), 'songs'), at('moved off'));
   await symlink(path.join(at('old'), 'songs'), path.join(at('new'), 'songs'), 'junction');
 }
 
@@ -111,7 +112,7 @@ const opensAll = async () => {
  */
 async function findsTheLibrary(atOnce: boolean): Promise<void> {
   const taken = existsSync(at('new'));
-  if (taken) await rename(at('new'), at('taken out'));
+  if (taken) await moveFolder(at('new'), at('taken out'));
   let started = await startAgain();
   if ((await started.problem())?.kind === 'missing') await started.resetLocation();
   const [note] = await started.leftBehind(false);
@@ -120,7 +121,7 @@ async function findsTheLibrary(atOnce: boolean): Promise<void> {
     started = await startAgain();
   }
   if (await opensAll()) return;
-  if (taken) await rename(at('taken out'), at('new'));
+  if (taken) await moveFolder(at('taken out'), at('new'));
   expect(note?.what).toMatch(/^(?:library|part)$/);
   await started.use(note!.what === 'part' ? note!.complete : note!.folder);
 }

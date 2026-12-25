@@ -5,7 +5,6 @@ import {
   mkdir,
   readFile,
   readdir,
-  rename,
   rm,
   stat,
   symlink,
@@ -15,6 +14,7 @@ import {
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeFakeStableInstall, snapshotTree } from '../../../test-support/stable-install.ts';
+import { moveFolder } from '../../../test-support/move-folder.ts';
 import { spaceMargin } from '../src/fs/free-space.ts';
 import type { LibraryLocationService } from '../src/library/library-location.ts';
 import type { LibraryLocationOptions, MoveStep } from '../src/library/library-location.ts';
@@ -267,7 +267,7 @@ describe('a move that the application ended in', () => {
       await killedAt('reopen');
       // A version that took everything along renamed the folder whatever it held.
       const { movedFrom } = await readLibrarySettings(settingsFile);
-      await rename(old, movedFrom!);
+      await moveFolder(old, movedFrom!);
       if (record === 'none') await rm(recordFile());
       else await writeFile(recordFile(), '{');
       const same = await stat(path.join(movedFrom!, 'songs', 'mine', 'b.txt'));
@@ -364,7 +364,7 @@ describe('a move whose old folder is the library again', () => {
   ])('is never cleaned for it, %s, though another is chosen', async (_what, step, notes) => {
     if (notes) await writeFile(path.join(old, 'notes.txt'), 'x');
     await killedAt(step);
-    await rename(target, awayFrom());
+    await moveFolder(target, awayFrom());
     let started = await restart();
     expect(library.dataDir()).toBe(old);
     const before = await snapshotTree(old);
@@ -380,10 +380,10 @@ describe('a move whose old folder is the library again', () => {
 
   it('is not cleaned when the new place is there again', async () => {
     await killedAt('switch');
-    await rename(target, awayFrom());
+    await moveFolder(target, awayFrom());
     await restart();
     const before = await snapshotTree(old);
-    await rename(awayFrom(), target);
+    await moveFolder(awayFrom(), target);
     await restart();
     expect(library.dataDir()).toBe(target);
     expect(await snapshotTree(old)).toEqual(before);
@@ -665,11 +665,11 @@ describe('an old file', () => {
 
 it('cleans only the folder set aside once a library was opened in the old place', async () => {
   await killedAt('reopen');
-  await rename(target, awayFrom());
+  await moveFolder(target, awayFrom());
   await restart();
   await importBytes(library, root, 'mine.osz', oneSet);
   const before = await snapshotTree(old);
-  await rename(awayFrom(), target);
+  await moveFolder(awayFrom(), target);
   await restart();
   expect(library.dataDir()).toBe(target);
   expect(await placeOfOld()).toEqual(['old']);
@@ -727,14 +727,14 @@ it('does not look into a folder that was never copied', async () => {
 it('tells later of what was out of reach when the rest was told', async () => {
   await writeFile(path.join(old, 'notes.txt'), 'x');
   await service().move(target);
-  await rename(old, awayFrom());
+  await moveFolder(old, awayFrom());
   await writeFile(path.join(target, 'more.txt'), 'x');
   const location = service();
   await location.move(path.join(root, 'third'));
   const [shown, ...more] = await location.leftBehind(false);
   expect(more).toEqual([]);
   expect(shown).toMatchObject({ folder: target, names: ['more.txt'] });
-  await rename(awayFrom(), old);
+  await moveFolder(awayFrom(), old);
   await location.leftBehind(true);
   expect(await location.leftBehind(false)).toMatchObject([{ folder: old, names: ['notes.txt'] }]);
   await location.leftBehind(true);
@@ -773,7 +773,7 @@ it('tells of the other things in an old folder that kept its name, without a rec
 it('names the place that is away, until the user goes back to the old folder', async () => {
   const listed = await library.listBeatmapSets();
   await killedAt('reopen');
-  await rename(target, awayFrom());
+  await moveFolder(target, awayFrom());
   const started = await restart();
   await expect(started.move(path.join(root, 'third'))).rejects.toMatchObject({
     code: 'FOLDER_UNREACHABLE',
