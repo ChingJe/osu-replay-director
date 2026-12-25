@@ -1,6 +1,6 @@
 /**
  * Where a clip reads the replay: the beatmap time it shows at a video time, and the **session** it
- * reads. A session is one simulation of the play; every clip that reads the replay with the same
+ * reads. A session is one simulation of a play; every clip that reads the same replay with the same
  * **origin** (the beatmap time the replay would be at video time 0) reads the same one, so a
  * playfield and the HUD over it cost one simulation, while a HUD clip moved alone, away from its
  * playfield partner, is a second.
@@ -9,6 +9,7 @@
 import type { EditTimeline, ElementClip, PlayfieldClip, SceneClip } from './edit-timeline.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
 import type { PlayFacts } from './play-facts.ts';
+import { playOf } from './plays.ts';
 
 /** A clip that reads the replay. */
 export type ReplayClip =
@@ -26,11 +27,6 @@ export interface ReplayRange {
  */
 function replayOrigin(inPoint: number, start: number, clockRate: number): number {
   return Math.round((inPoint - start * clockRate) * 1000) / 1000;
-}
-
-/** The session key of the clips with origin `origin`. */
-export function replaySession(origin: number): string {
-  return `replay:${origin}`;
 }
 
 /** The beatmap time a clip reading from `inPoint` shows at video time `t`, held at the ends of `range`. */
@@ -80,6 +76,13 @@ export function readsReplay(clip: Readonly<{ kind: string }>): clip is ReplayCli
 /** The origin of a clip that reads the replay. */
 export function replayClipOrigin(clip: Readonly<ReplayClip>, clockRate: number): number {
   return replayOrigin(replayInPoint(clip), clip.start, clockRate);
+}
+
+/** The session key of the clips that read the same play with the same origin. */
+export function replaySession(clip: Readonly<ReplayClip>, clockRate: number): string {
+  const play = playOf(clip);
+  const origin = replayClipOrigin(clip, clockRate);
+  return play === 1 ? `replay:${origin}` : `replay:${play}:${origin}`;
 }
 
 /**

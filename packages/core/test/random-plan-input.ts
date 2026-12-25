@@ -200,12 +200,7 @@ export function changeTimes(input: PlanInput): number[] {
   const times: number[] = [];
   for (const track of timeline.video) {
     for (const clip of track.clips) times.push(clip.start, clipEnd(clip, timeline.clockRate));
-    for (const window of trackTransitions(
-      track,
-      timeline.clockRate,
-      frameMs,
-      timeline.playExtent,
-    )) {
+    for (const window of trackTransitions(track, timeline.clockRate, frameMs, timeline)) {
       times.push(window.start, window.end, window.start + (window.end - window.start) / 2);
     }
   }

@@ -27,12 +27,12 @@ import {
   finalFromOf,
   needsPlayback,
   readsReplay,
-  replayClipOrigin,
   replayInPoint,
   replaySession,
   replayTime,
 } from '../replay.ts';
 import type { ReplayClip } from '../replay.ts';
+import { extentOf, playField, playOf } from '../plays.ts';
 import { showsFinalTag } from '../final-tag.ts';
 import { behindLayers } from './card-behind.ts';
 import { placementOf } from './placement.ts';
@@ -59,9 +59,7 @@ export function planOfSelection(
 ): FramePlan {
   const { timeline } = input;
   const rate = timeline.clockRate;
-  // The replay's extent: one source for what a clip reads and what a transition holds at.
-  const range = timeline.playExtent;
-  const finalFrom = finalFromOf(input.facts, range);
+  const finalFrom = finalFromOf(input.facts, timeline.playExtent);
 
   // The failure effects a storyboard's clock follows, worked out for the first storyboard layer.
   let spans: FailSpan[] | null = null;
@@ -86,7 +84,8 @@ export function planOfSelection(
 
   /** What a clip over the plays reads of the replay at the frame's time. */
   const readAt = (clip: Readonly<ReplayClip>): ReplayData => {
-    const session = replaySession(replayClipOrigin(clip, rate));
+    const session = replaySession(clip, rate);
+    const range = extentOf(timeline, playOf(clip));
     const own = replayTime(replayInPoint(clip), clip.start, time, rate, range);
     return { kind: 'replay', time: sessionTime(session, own), session };
   };
@@ -147,11 +146,13 @@ export function planOfSelection(
               }),
         };
       case 'playfield': {
-        const session = replaySession(replayClipOrigin(clip, rate));
+        const session = replaySession(clip, rate);
+        const range = extentOf(timeline, playOf(clip));
         const layer: PlayLayer = {
           kind: 'play',
           clipId: clip.id,
           session,
+          ...playField(playOf(clip)),
           track: index,
           time: sessionTime(session, replayTime(clip.inPoint, clip.start, time, rate, range)),
           look: clip.look,
@@ -179,6 +180,7 @@ export function planOfSelection(
         return {
           kind: 'fail',
           clipId: clip.id,
+          ...playField(playOf(clip)),
           track: index,
           progress: fraction(time - clip.start, clip.duration),
           placement: place(clip),
@@ -191,6 +193,7 @@ export function planOfSelection(
         return {
           kind: 'element',
           clipId: clip.id,
+          ...playField(playOf(clip)),
           track: index,
           type: clip.type,
           look: lookKey(clip),

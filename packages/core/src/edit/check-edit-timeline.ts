@@ -17,13 +17,7 @@ import type { CheckCounts } from './check-clips.ts';
 import { checkTransitions } from './check-transitions.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { clipEnd, TIME_EPSILON } from './clips.ts';
-import {
-  needsPlayback,
-  readsReplay,
-  replayClipOrigin,
-  replayInPoint,
-  replaySession,
-} from './replay.ts';
+import { needsPlayback, readsReplay, replayInPoint, replaySession } from './replay.ts';
 import { OTHER_PLAYS } from './edit-timeline.ts';
 import type { AudioClip, EditTimeline, OtherPlay, VideoClip, VideoTrack } from './edit-timeline.ts';
 import {
@@ -312,20 +306,21 @@ function checkReplayRanges(timeline: EditTimeline, path: string): void {
 
 /**
  * At most `MAX_SIMULTANEOUS_PLAYS` playbacks of the replay at once over the enabled tracks
- * `video`: the playfield clips and the element clips that read the replay count by session (the
- * origin they read the replay by, see `replaySession`), so a playfield and the HUD over it are one.
+ * `video`: the playfield clips and the element clips that read the replay count by session (see
+ * `replaySession`), so a playfield and the HUD over it are one.
  */
 function checkSimultaneousPlays(
   video: readonly VideoTrack[],
   path: string,
-  { clockRate, playExtent }: Readonly<EditTimeline>,
+  timeline: Readonly<EditTimeline>,
 ): void {
+  const { clockRate, playExtent } = timeline;
   const events: { at: number; change: number; session: string }[] = [];
   /** `clip` is drawn from `from` to `to` (video ms): its own span, or a handle of a transition. */
   const draws = (clip: VideoClip, from: number, to: number): void => {
     // The play's end stands for the last judgement, which the time line does not know.
     if (clip.disabled || !needsPlayback(clip, playExtent.end) || !(to > from)) return;
-    const session = replaySession(replayClipOrigin(clip, clockRate));
+    const session = replaySession(clip, clockRate);
     events.push({ at: from, change: 1, session });
     // Touching clips (within the tolerance) are not drawn together.
     events.push({ at: to - TIME_EPSILON, change: -1, session });
@@ -333,7 +328,7 @@ function checkSimultaneousPlays(
   for (const track of video) {
     for (const clip of track.clips) draws(clip, clip.start, clipEnd(clip, clockRate));
     // A transition on a join draws each clip past its own span: its handle.
-    for (const window of trackTransitions(track, clockRate, 0, playExtent)) {
+    for (const window of trackTransitions(track, clockRate, 0, timeline)) {
       if (!window.plays || window.left === null || window.right === null) continue;
       draws(window.left, clipEnd(window.left, clockRate), window.end);
       draws(window.right, window.start, window.right.start);

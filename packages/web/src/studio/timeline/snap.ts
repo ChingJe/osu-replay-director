@@ -70,12 +70,7 @@ export function snapTargets(sources: SnapSources): SnapTarget[] {
   // The ends of the transitions' windows, except those of a transition being dragged or of one
   // whose clips move (it moves with them).
   for (const track of timeline.video) {
-    for (const window of trackTransitions(
-      track,
-      timeline.clockRate,
-      sources.frameMs,
-      timeline.playExtent,
-    )) {
+    for (const window of trackTransitions(track, timeline.clockRate, sources.frameMs, timeline)) {
       const moving = [window.left, window.right].some(
         (clip) => clip !== null && exclude.has(clip.id),
       );

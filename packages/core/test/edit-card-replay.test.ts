@@ -410,7 +410,7 @@ describe('the frame plan and the checks', () => {
         align: 'center',
       }),
     ];
-    expect(trackTransitions(track, 1, 20, base.playExtent)[0]!.plays).toBe(true);
+    expect(trackTransitions(track, 1, 20, base)[0]!.plays).toBe(true);
     const mixed = layerOf(base, 's', 24_900);
     expect(mixed).toMatchObject({ data: { time: 22_900 } });
   });
