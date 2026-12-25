@@ -1,6 +1,6 @@
 /**
  * The limits of a style pack. Beyond a limit of its files a pack is refused whole at install;
- * beyond `frameNodes` or `framePoints` a frame leaves out the element, which is not drawn.
+ * beyond `frameNodes`, `framePoints` or `frameWork` the element is left out of that frame.
  * Names: a count is the plural of what it counts; a size is the thing and its unit, or alone in px.
  */
 
@@ -52,6 +52,10 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   framePoints: count(
     200_000,
     'The points of all the polygons one frame draws, each counting one more for every 100 characters of a text and every item of a list its calls and `+` read; an element that would draw more is not drawn.',
+  ),
+  frameWork: count(
+    200_000,
+    'What the properties and variables of one frame read, counted as for `framePoints`; a frame that would read more is not drawn.',
   ),
   params: count(32, 'Parameters of the pack.'),
   vars: count(64, 'Variables of the pack.'),

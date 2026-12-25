@@ -54,6 +54,25 @@ function sound(json: Json): StylePackManifest {
   return result.pack.manifest;
 }
 
+/** Whether each of three frames drawn one after the other, as the preview draws them, is drawn. */
+function framesDrawn(manifest: StylePackManifest, values: [string, unknown][]): boolean[] {
+  const program = programOf(manifest);
+  const scope = new FrameScope(program.vars);
+  scope.values = new Map(values as [string, Value][]);
+  scope.box = { width: manifest.box.width, height: manifest.box.height };
+  const inherited = { colour: colourOfHex('#ffffff')!, font: 'body', size: 16, weight: 400 };
+  return [1, 2, 3].map(() => {
+    scope.beginFrame();
+    try {
+      evaluateFrame(program, scope, MEASURER, inherited);
+      return true;
+    } catch (error) {
+      if (!(error instanceof FrameLimitError)) throw error;
+      return false;
+    }
+  });
+}
+
 describe('a frame that would draw too many nodes', () => {
   it('is not drawn, saying why, though the pack is sound', () => {
     const manifest = sound({ root: [level(1, 3, 40)] });
@@ -150,27 +169,10 @@ describe('whether a frame of many polygons is drawn', () => {
       },
       'strainGraph',
     );
-  /** Whether each of three frames drawn one after the other, as the preview draws them, is drawn. */
   const threeFrames = (
     manifest: StylePackManifest,
     values: [string, unknown][] = [['strains', strains]],
-  ): boolean[] => {
-    const program = programOf(manifest);
-    const scope = new FrameScope(program.vars);
-    scope.values = new Map(values as [string, Value][]);
-    scope.box = { width: manifest.box.width, height: manifest.box.height };
-    const inherited = { colour: colourOfHex('#ffffff')!, font: 'body', size: 16, weight: 400 };
-    return [1, 2, 3].map(() => {
-      scope.beginFrame();
-      try {
-        evaluateFrame(program, scope, MEASURER, inherited);
-        return true;
-      } catch (error) {
-        if (!(error instanceof FrameLimitError)) throw error;
-        return false;
-      }
-    });
-  };
+  ): boolean[] => framesDrawn(manifest, values);
 
   it('does not depend on the frames drawn before it, for stepped lines of 120,000 items', () => {
     expect(threeFrames(graphs(30, { stepped: true }))).toEqual([true, true, true]);
@@ -287,5 +289,74 @@ describe('whether a frame of many polygons is drawn', () => {
 
   it('does not depend on the frames drawn before it, for 240,000 items cut in half', () => {
     expect(threeFrames(graphs(60, { untilX: 'box.width / 2' }))).toEqual([false, false, false]);
+  });
+});
+
+describe('a frame whose properties and variables read too much', () => {
+  const mods = Array.from({ length: 3232 }, () => ({ acronym: 'HD' }));
+  const values: [string, unknown][] = [['leaderboard.rowMods', mods]];
+  const counted = 'length(countUp(var(--t), 0.5))';
+  /** `--t` is `--u` (100 characters) joined `times` times. */
+  const texts = (times: number) => ({
+    u: `'${'1 '.repeat(50)}'`,
+    t: Array.from({ length: times }, () => 'var(--u)').join(' + '),
+  });
+  const rects = (count: number, props: Json) =>
+    Array.from({ length: count }, () => ({
+      type: 'rect',
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+      fill: '#ffffff',
+      ...props,
+    }));
+  const board = (json: Json) => packWith({ formatVersion: 5, ...json }, 'leaderboard');
+  const threeFrames = (manifest: StylePackManifest): boolean[] => framesDrawn(manifest, values);
+
+  it('is not drawn when its properties read long texts, saying why', () => {
+    const props = { x: counted, y: counted, width: counted, height: counted };
+    const manifest = board({ vars: texts(20), root: rects(200, props) });
+    expect(() => frameOf(manifest, { values: Object.fromEntries(values) as never })).toThrow(
+      `more than ${STYLE_PACK_LIMITS.frameWork} units`,
+    );
+    expect(threeFrames(manifest)).toEqual([false, false, false]);
+    expect(threeFrames(board({ vars: texts(1), root: rects(200, props) }))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  it('is not drawn when its variables read long texts', () => {
+    const thirteen = Array.from({ length: 13 }, () => counted).join(' + ');
+    const heavy = (times: number) => {
+      const vars: Json = texts(times);
+      for (let k = 0; k < 40; k++) vars[`v${k}`] = thirteen;
+      return board({
+        vars,
+        root: rects(40, {}).map((rect, k) => ({ ...rect, x: `var(--v${k})` })),
+      });
+    };
+    expect(threeFrames(heavy(20))).toEqual([false, false, false]);
+    expect(threeFrames(heavy(1))).toEqual([true, true, true]);
+  });
+
+  it('leaves what the points of a polygon read to the limit of points, in every frame', () => {
+    // The points read 132,512 and the rectangles 106,050: each within its own limit.
+    const manifest = board({
+      vars: texts(20),
+      root: [
+        {
+          type: 'polygon',
+          each: 'leaderboard.rowMods',
+          pointX: 'index',
+          pointY: 'length(var(--t))',
+          fill: '#ffffff',
+        },
+        ...rects(150, { x: counted }),
+      ],
+    });
+    expect(threeFrames(manifest)).toEqual([true, true, true]);
   });
 });

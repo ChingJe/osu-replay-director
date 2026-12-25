@@ -77,6 +77,9 @@ class FrameBuilder {
   #rooms: ReadonlyMap<CompiledNode, number> = new Map();
   #nodesDrawn = 0;
   #pointsDrawn = 0;
+  readonly #workStart: number;
+  /** What the polygons' points read, which counts towards `framePoints` instead. */
+  #pointWork = 0;
 
   constructor(
     program: PackProgram,
@@ -91,6 +94,7 @@ class FrameBuilder {
     this.#program = program;
     this.#scope = scope;
     this.#measurer = measurer;
+    this.#workStart = (scope.work ?? 0) + (scope.variableWork ?? 0);
   }
 
   nodes(nodes: readonly CompiledNode[], parent: Parent): FrameNode[] {
@@ -205,7 +209,10 @@ class FrameBuilder {
     if (this.#edgeOff(node)) return null;
     // Each written property is evaluated once; the running animations then replace some.
     const values = new Map<string, Raw>();
-    for (const [name, evaluate] of node.props) values.set(name, evaluate(scope));
+    for (const [name, evaluate] of node.props) {
+      values.set(name, evaluate(scope));
+      this.countWork();
+    }
     const ownColour = paintOf(values.get('colour'));
     const ownTint = values.get('tint');
     this.#animate(node, parent, values);
@@ -311,7 +318,9 @@ class FrameBuilder {
           stroke: strokeOf(values.get('stroke')),
         });
       case 'polygon': {
+        const work = scope.work ?? 0;
         const made = this.#points(node);
+        this.#pointWork += (scope.work ?? 0) - work;
         if (made === null) return null;
         const drawn = made.outline;
         const closed = values.get('close') !== 'none';
@@ -574,6 +583,17 @@ class FrameBuilder {
     return pushPoint(into, x, y);
   }
 
+  /** Stops the frame once its properties and variables have read more than `frameWork`. */
+  countWork(): void {
+    const scope = this.#scope;
+    const read = (scope.work ?? 0) + (scope.variableWork ?? 0) - this.#workStart - this.#pointWork;
+    if (read > STYLE_PACK_LIMITS.frameWork) {
+      throw new FrameLimitError(
+        `The style would read more than ${STYLE_PACK_LIMITS.frameWork} units of texts and lists in the properties and variables of one frame, so it is not drawn`,
+      );
+    }
+  }
+
   #countPoints(count: number): void {
     this.#pointsDrawn += count;
     if (this.#pointsDrawn > STYLE_PACK_LIMITS.framePoints) {
@@ -610,7 +630,9 @@ class FrameBuilder {
     }
     if (!ok) return null;
     if (points.untilX !== null) {
+      const work = scope.work ?? 0;
       const until = points.untilX(scope);
+      this.#countPoints((scope.work ?? 0) - work);
       if (typeof until !== 'number' || Number.isNaN(until)) return null;
       cutAfter(flat, until);
     }
@@ -751,9 +773,9 @@ export function evaluateFrame(
   measurer: TextMeasurer,
   root: RootStyle,
 ): FrameNode[] {
-  scope.follow = frameOfFollow(program, scope);
   const builder = new FrameBuilder(program, scope, measurer);
-  return builder.nodes(program.root, {
+  scope.follow = frameOfFollow(program, scope);
+  const nodes = builder.nodes(program.root, {
     width: scope.box.width,
     height: scope.box.height,
     inherited: {
@@ -764,4 +786,6 @@ export function evaluateFrame(
       letterSpacing: 0,
     },
   });
+  builder.countWork();
+  return nodes;
 }

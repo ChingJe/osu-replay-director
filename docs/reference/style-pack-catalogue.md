@@ -715,8 +715,8 @@ A colour stop with a position inside `linear-gradient` or `radial-gradient` is w
 ## Limits
 
 A pack beyond any of them is refused whole when it is installed, never cut, but for
-`frameNodes` and `framePoints`: a frame beyond one of them leaves out the element, which is
-not drawn. A limit with no unit counts things.
+`frameNodes`, `framePoints` and `frameWork`: a frame beyond one of them leaves out the
+element, which is not drawn. A limit with no unit counts things.
 
 | Name | Value | Unit | Limits |
 | --- | --- | --- | --- |
@@ -738,6 +738,7 @@ not drawn. A limit with no unit counts things.
 | `edges` | 2000 | - | The edges (`outlineEdge`) one frame may expand to, counted apart from shapes. |
 | `frameNodes` | 50000 | - | The nodes one frame draws, each time it draws one (a group that holds texts with `endBefore` is drawn again for them); an element that would draw more is not drawn. |
 | `framePoints` | 200000 | - | The points of all the polygons one frame draws, each counting one more for every 100 characters of a text and every item of a list its calls and `+` read; an element that would draw more is not drawn. |
+| `frameWork` | 200000 | - | What the properties and variables of one frame read, counted as for `framePoints`; a frame that would read more is not drawn. |
 | `params` | 32 | - | Parameters of the pack. |
 | `vars` | 64 | - | Variables of the pack. |
 | `keyframeSets` | 32 | - | Sets of keyframes of the pack. |

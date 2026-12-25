@@ -69,6 +69,8 @@ export interface EvalScope {
   event: Item | null;
   /** What the calls and joins worked out so far have read (see `readCost` in `compile.ts`). */
   work?: number;
+  /** What the variables worked out so far have read, which `work` leaves out. */
+  variableWork?: number;
 }
 
 export type Evaluator = (scope: EvalScope) => Value;

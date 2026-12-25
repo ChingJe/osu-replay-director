@@ -708,7 +708,7 @@ export function guideText(kind: GuideKind): string {
     '',
     '## Limits',
     '',
-    `A style beyond one of these limits is refused whole, never cut. The rest are in ${code(VALUES_FILE_NAME)}, where a frame beyond ${code('frameNodes')} or ${code('framePoints')} is not drawn instead.`,
+    `A style beyond one of these limits is refused whole, never cut. The rest are in ${code(VALUES_FILE_NAME)}, where a frame beyond ${code('frameNodes')}, ${code('framePoints')} or ${code('frameWork')} is not drawn instead.`,
     '',
     table(['Limit', 'Value', 'What it limits'], limitRows()),
     '',

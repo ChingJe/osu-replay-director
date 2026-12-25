@@ -449,8 +449,8 @@ function limitsSection() {
     '## Limits',
     '',
     'A pack beyond any of them is refused whole when it is installed, never cut, but for',
-    '`frameNodes` and `framePoints`: a frame beyond one of them leaves out the element, which is',
-    'not drawn. A limit with no unit counts things.',
+    '`frameNodes`, `framePoints` and `frameWork`: a frame beyond one of them leaves out the',
+    'element, which is not drawn. A limit with no unit counts things.',
     '',
     table(['Name', 'Value', 'Unit', 'Limits'], rows),
   ].join('\n');

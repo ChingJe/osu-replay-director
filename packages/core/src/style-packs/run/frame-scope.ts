@@ -23,6 +23,7 @@ export class FrameScope implements EvalScope {
   follow: FollowFrame | null = null;
   ends: EvalScope['ends'] = null;
   work = 0;
+  variableWork = 0;
   readonly moveTables: MoveTables = new Map();
   readonly pointsMemos: PointsMemos = new Map();
   readonly #vars: ReadonlyMap<string, Evaluator>;
@@ -45,7 +46,7 @@ export class FrameScope implements EvalScope {
     if (evaluate === undefined || this.#working.has(name)) return null;
     this.#working.add(name);
     // A variable never reads the item or the event it is used in. It is worked out once a frame,
-    // wherever it is first read, so what it reads counts towards no polygon.
+    // wherever it is first read, so what it reads counts towards the frame, never a polygon.
     const { item, index, count, event, work } = this;
     this.item = null;
     this.event = null;
@@ -58,6 +59,7 @@ export class FrameScope implements EvalScope {
       this.index = index;
       this.count = count;
       this.event = event;
+      this.variableWork += this.work - work;
       this.work = work;
     }
     this.#cache.set(name, value);
