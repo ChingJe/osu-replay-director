@@ -714,8 +714,9 @@ A colour stop with a position inside `linear-gradient` or `radial-gradient` is w
 
 ## Limits
 
-A pack beyond any of them is refused whole when it is installed, never cut. A limit with no
-unit counts things.
+A pack beyond any of them is refused whole when it is installed, never cut, but for
+`frameNodes` and `framePoints`: a frame beyond one of them leaves out the element, which is
+not drawn. A limit with no unit counts things.
 
 | Name | Value | Unit | Limits |
 | --- | --- | --- | --- |
