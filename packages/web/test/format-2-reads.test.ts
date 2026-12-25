@@ -13,6 +13,7 @@ import {
   numberAt,
   primaryPlayfieldLook,
   vec2At,
+  onePlay,
 } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { loadLookOf } from '../src/project/project.ts';
@@ -92,7 +93,7 @@ describe('what the application reads from the format 2 sample project', () => {
   });
 
   it('plays the game sound at the levels the clips set, and lowers the first by its gain and volume line', () => {
-    const schedule = audioSchedule(timeline, SAMPLE_FACTS, {
+    const schedule = audioSchedule(timeline, onePlay(SAMPLE_FACTS), {
       preview: false,
       solo: new Set(),
       range: null,

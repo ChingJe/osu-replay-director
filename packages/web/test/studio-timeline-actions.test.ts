@@ -4,7 +4,7 @@
  */
 import { CLASSIC_THEME } from '@ord/core';
 import { describe, expect, it } from 'vitest';
-import { framePlanAt, linkOf } from '@ord/core/edit';
+import { framePlanAt, linkOf, onePlay } from '@ord/core/edit';
 import { frameCard, frameName, playTimeOf } from '../src/studio/monitor/frame-name.ts';
 import {
   deleteSelection,
@@ -341,7 +341,7 @@ describe('the picture of a frame', () => {
   const timeline = newTimeline();
   const input = {
     timeline,
-    facts: FACTS,
+    facts: onePlay(FACTS),
     preview: true,
     frameMs: 1000 / 60,
     offline: new Map<string, string>(),

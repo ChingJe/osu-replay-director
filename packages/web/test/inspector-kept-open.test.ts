@@ -82,6 +82,7 @@ function inspector() {
     rowPictures: () => ({}),
     boxes: () => new Map(),
     sceneData: () => null,
+    scenesLoad: () => null,
     playhead: () => clock.playhead,
     seek: () => undefined,
     play: () => undefined,

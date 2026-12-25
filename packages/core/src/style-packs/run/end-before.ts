@@ -1,11 +1,5 @@
-/**
- * `endBefore` of a text: the room it has is counted from the frame as drawn. The node that holds
- * the text and the node it names is drawn once without the limit, which tells where the named
- * node stands (after its own fitting and its group's layout); the room is the distance from the
- * text's left edge to that node's left edge, less the gap and, for a text in a row layout, the
- * texts that follow it in the row. The group is then drawn again with the room as the text's
- * `maxWidth` (the smaller one holds). See `FrameBuilder.node`.
- */
+// `endBefore` of a text: its group is drawn once without the limit to see where the named node
+// stands, then again with the room up to there as the text's `maxWidth` (see `FrameBuilder.node`).
 
 import type { CompiledNode } from './program.ts';
 import type { FrameNode, GroupFrame, TextFrame } from './frame-types.ts';

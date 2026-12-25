@@ -1,5 +1,6 @@
 // The frame plan over the time lines `buildEditTimeline` makes: every frame plans, every element
 // layer points at a play layer.
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices } from '../src/style-packs/scene-styles.ts';
 import { describe, expect, it } from 'vitest';
@@ -28,7 +29,7 @@ function built(playFacts = FACTS) {
     resolvedRects.set(lookKey(clip), clip.transform.rect ?? DEFAULT_BOX);
   }
   resolvedRects.set('playfield', { x: 480, y: 0, width: 960, height: 1080 });
-  return input(timeline, { facts: playFacts, resolvedRects });
+  return input(timeline, { facts: onePlay(playFacts), resolvedRects });
 }
 
 describe('framePlanAt over a built time line', () => {

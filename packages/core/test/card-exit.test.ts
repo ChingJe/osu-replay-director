@@ -47,7 +47,20 @@ describe('a card on its way out', () => {
     ]);
   });
 
-  for (const manifest of CARD_MANIFESTS) {
+  const inPlace = ({ type, orientation }: StylePackManifest): boolean =>
+    type === 'beatmapCard' && orientation === 'vertical';
+
+  for (const manifest of CARD_MANIFESTS.filter(inPlace)) {
+    it(`${manifest.id} does not move as it fades, however short its clip`, () => {
+      const card = outer(manifest);
+      expect(sceneTimingOf(card).out).toBe(400);
+      for (const length of [1000, 2000, card.scene.natural]) {
+        expect(exitOf(card, length)).toEqual(Array.from({ length: 24 }, () => 0));
+      }
+    });
+  }
+
+  for (const manifest of CARD_MANIFESTS.filter((each) => !inPlace(each))) {
     it(`${manifest.id} slides left until it is gone, however short its clip`, () => {
       const card = outer(manifest);
       const { natural } = card.scene;

@@ -1,8 +1,4 @@
-/**
- * Whether the clips of a time line need the play's scene data: a card (the intro cards, the
- * results). The preview asks for the data, and makes the views from it, before a frame shows one,
- * so that playing into a card does not stop to make them.
- */
+/** A card: the preview makes its views before a frame shows one. */
 
 import type { EditTimeline } from '@ord/core/edit';
 

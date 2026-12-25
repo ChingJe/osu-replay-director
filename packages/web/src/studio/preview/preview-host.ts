@@ -2,7 +2,7 @@
 
 import { installedPacks } from '../../render/pack/installed-packs.ts';
 import { shapedVideo } from '@ord/core';
-import type { CardPlaceJudge, LayoutRect, SceneData, VideoSettings } from '@ord/core';
+import type { BoardQuery, CardPlaceJudge, LayoutRect, SceneData, VideoSettings } from '@ord/core';
 import { primaryPlayfieldLook, shapeOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
@@ -32,6 +32,7 @@ import { PreviewResult } from './preview-result.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
 import { SceneAsks } from './scene-asks.ts';
+import type { ScenesLoad } from './scene-asks.ts';
 import { needsSceneData } from './scene-need.ts';
 import { PreviewTransport } from './preview-transport.ts';
 import { currentDisplayRate, previewRateOf } from './display-rate.ts';
@@ -103,6 +104,8 @@ export class PreviewHost {
   /** What the picture was made for: a change of any of these makes it again. */
   private made: { video: string; fps: number; session: unknown } | null = null;
   private scenes: PreviewScenes | null = null;
+  /** A panel wanted the scene data: the studio draws its panels before it shows the preview. */
+  private wanted = false;
   private readonly asks = new SceneAsks({
     ask: () => this.config.scenes(),
     visible: () => this.visible,
@@ -200,17 +203,12 @@ export class PreviewHost {
   }
 
   /**
-   * Whether the scene data and the views made from it are there, or the clips need none: what
-   * `prepareScenes` works towards. For the tests, which must not measure a run-up it lands in.
+   * Whether no ask for the scene data is under way and the views a card needs are there. For the
+   * tests, which must not measure a run-up one lands in.
    */
   get scenesPrepared(): boolean {
-    if (!this.needsScenes) return true;
-    return (
-      this.scenes !== null &&
-      !this.asks.asking &&
-      !this.scenesArrived &&
-      this.renderer?.scenesPrepared === true
-    );
+    if (this.asks.asking || this.scenesArrived) return false;
+    return !this.needsScenes || (this.scenes !== null && this.renderer?.scenesPrepared === true);
   }
 
   /** Whether the picture shows a card whose data is still on its way. */
@@ -266,6 +264,25 @@ export class PreviewHost {
     return this.scenes?.data ?? null;
   }
 
+  /** The play's scene data ranked among the board `query` names (a card's own Data); null before. */
+  sceneDataFor(query: Readonly<BoardQuery>): SceneData | null {
+    return this.scenes?.dataFor(query) ?? null;
+  }
+
+  wantScenes(): void {
+    this.wanted = true;
+    this.askWanted();
+  }
+
+  private askWanted(): void {
+    if (!this.wanted || !this.visible || this.scenes !== null || this.asks.load !== null) return;
+    if (this.config.playback() !== null) this.asks.first();
+  }
+
+  get scenesLoad(): ScenesLoad {
+    return this.asks.load;
+  }
+
   /** The lines of the text element `id` as the picture drew them; null for none. */
   textLines(id: string): LayoutRect[] | null {
     return this.renderer?.textLines(id) ?? null;
@@ -315,6 +332,7 @@ export class PreviewHost {
       // Asked for again if the studio was left before the data was, or before it was made again.
       if (this.needsScenes) this.armPrepare();
       this.asks.shown();
+      this.askWanted();
     } else {
       this.transport?.pause();
       windowAssetMedia().onScreen([]);
@@ -646,12 +664,7 @@ export class PreviewHost {
     transport.tick();
   }
 
-  /**
-   * Asks for the scene data soon after the project is shown, when its clips have a card, so that
-   * the data and the views made from it are there before the playhead gets to one: making them
-   * while the video plays into a card would stop the picture for as long as it takes. (A frame
-   * that shows one before that still asks, see `SceneAsks.first`.)
-   */
+  /** Asked for ahead: making the views while the video plays into a card would stop the picture. */
   private prepareScenes(timeline: EditTimeline): void {
     this.needsScenes = needsSceneData(timeline);
     if (this.needsScenes) this.armPrepare();
@@ -683,7 +696,7 @@ export class PreviewHost {
       avatarUrl: made.avatarUrl,
       covers: made.covers,
     };
-    // Not an edit of the project: only cards read it.
+    // Not an edit of the project: the picture takes it at the next frame.
     this.scenesArrived = true;
     if (!unchanged) this.config.sceneDataMade?.();
   }

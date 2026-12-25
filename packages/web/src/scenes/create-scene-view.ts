@@ -6,6 +6,7 @@
 import { boardQueryOf } from '@ord/core';
 import type { SceneChoice, SceneData } from '@ord/core';
 import { currentStyles, packSourceOf } from '../render/pack/installed-packs.ts';
+import type { PackSource } from '../render/pack/pack-resources.ts';
 import { createScenePackView } from './scene-pack-view.ts';
 import type { ScenePackSource } from './scene-pack-view.ts';
 import type { SceneView } from './scene-view.ts';
@@ -16,8 +17,12 @@ import type { SceneView } from './scene-view.ts';
  */
 export function scenePackOf(styleId: string): ScenePackSource | undefined {
   const pack = packSourceOf(styleId);
-  if (pack === undefined || pack.manifest.scene === undefined) return undefined;
-  return { sha256: pack.sha256, manifest: { ...pack.manifest, scene: pack.manifest.scene } };
+  return pack !== undefined && isScenePack(pack) ? pack : undefined;
+}
+
+// Narrowed, not copied: `programOf` keeps the compiled program by the manifest object.
+function isScenePack(pack: PackSource): pack is ScenePackSource {
+  return pack.manifest.scene !== undefined;
 }
 
 /**

@@ -1,5 +1,6 @@
 // The storyboard clip: its checks, its layer in the frame plan, how the edits treat it, where
 // Media puts it, and that every clip keeps its own dim and frame.
+import { onePlay } from '../src/edit/plays.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
@@ -21,7 +22,7 @@ const PARAMS: ProjectMediaParams = {
 };
 const WITH_STORYBOARD = {
   ...CTX,
-  facts: facts({}, { storyboard: { back: true, front: false, samples: [] } }),
+  facts: onePlay(facts({}, { storyboard: { back: true, front: false, samples: [] } })),
 };
 
 function storyboard(id: string, start: number, duration: number, inPoint = 0): StoryboardClip {
@@ -139,7 +140,9 @@ describe('placing the storyboard from Media', () => {
   it('lasts as long as the background, the failure effect included, for a failed play', () => {
     const failed = {
       ...CTX,
-      facts: facts({ failTime: 30_000 }, { storyboard: { back: true, front: false, samples: [] } }),
+      facts: onePlay(
+        facts({ failTime: 30_000 }, { storyboard: { back: true, front: false, samples: [] } }),
+      ),
     };
     const placed = (item: 'storyboard' | 'background') =>
       ok(
@@ -288,7 +291,7 @@ describe('the storyboard clip when the play is fitted again', () => {
   ] as const) {
     for (const lead of [0, 2000]) {
       it(`shows the play's time beside the play after ${name} (starting ${lead} ms before it)`, () => {
-        const fitted = fitTimelineToPlay(withStoryboard(lead), facts(change));
+        const fitted = fitTimelineToPlay(withStoryboard(lead), onePlay(facts(change)));
         for (const at of [12_000, 20_000, 30_000]) {
           const { play, storyboard: shown } = times(fitted, at);
           expect(shown).toBeCloseTo(play, 6);

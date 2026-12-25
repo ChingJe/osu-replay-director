@@ -3,6 +3,7 @@ import type { AssetRef } from '../src/asset-refs.ts';
 import type { Animated, EditTimeline, Keyframe } from '../src/edit/edit-timeline.ts';
 import { framePlanAt } from '../src/edit/frame-plan.ts';
 import type { FramePlan, Layer, PlanInput } from '../src/edit/frame-plan.ts';
+import { onePlay } from '../src/edit/plays.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import { facts } from './edit-fixtures.ts';
 
@@ -14,7 +15,7 @@ const PLAY = facts({ start: 0, end: 100_000 });
 export function input(timeline: EditTimeline, extra: Partial<PlanInput> = {}): PlanInput {
   return {
     timeline,
-    facts: PLAY,
+    facts: onePlay(PLAY),
     frameMs: FRAME,
     offline: new Map(),
     resolvedRects: new Map(),

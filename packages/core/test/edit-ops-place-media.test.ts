@@ -1,3 +1,4 @@
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
@@ -29,7 +30,7 @@ function context(play: PlayFacts): EditContext {
     keepsAspect: () => false,
     fallbackTheme: CLASSIC_THEME,
     fallbackSkin: DEFAULT_PLAYFIELD_SEED,
-    facts: play,
+    facts: onePlay(play),
     frameMs: 20,
     mediaLengths: new Map(),
     resolvedRects: new Map(),

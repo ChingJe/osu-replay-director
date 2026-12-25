@@ -93,7 +93,7 @@ export function windowsOf(
   track: Readonly<VideoTrack>,
   frameMs: number,
 ): TransitionWindow[] {
-  return trackTransitions(track, timeline.clockRate, frameMs, timeline.playExtent);
+  return trackTransitions(track, timeline.clockRate, frameMs, timeline);
 }
 
 /** The window of the transition `id` on any video track of `timeline`, with its track; null when there is none. */

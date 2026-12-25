@@ -60,7 +60,7 @@ export class LayoutsLook {
       project,
       rules: {
         base: rulesBaseOf(project, this.source.layoutPresets, this.source.prefs()),
-        failed: this.source.state.editContext().facts.play.failTime !== null,
+        failed: this.source.state.editContext().facts.first.play.failTime !== null,
       },
     });
   }

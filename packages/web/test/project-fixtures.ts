@@ -3,7 +3,7 @@
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { builtinSceneChoices, CLASSIC_THEME } from '@ord/core';
 import { BUILTIN_STYLES } from '@ord/core';
-import { applyEdit, buildEditTimeline } from '@ord/core/edit';
+import { applyEdit, buildEditTimeline, onePlay } from '@ord/core/edit';
 import type { EditTimeline, ElementClipType, PlayFacts } from '@ord/core/edit';
 import { playfieldSeed } from '../src/prefs/gameplay-look.ts';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
@@ -139,7 +139,7 @@ export const STYLE_CONTEXT = {
 export function editContext(facts: PlayFacts = FACTS) {
   return {
     ...STYLE_CONTEXT,
-    facts,
+    facts: onePlay(facts),
     frameMs: 1000 / 60,
     mediaLengths: new Map<string, number>(),
     resolvedRects: new Map(),
@@ -173,7 +173,7 @@ export function withElement(
 export function newState(project: StudioProject, facts: PlayFacts = FACTS): StudioState {
   return new StudioState(project, () => ({
     ...STYLE_CONTEXT,
-    facts,
+    facts: onePlay(facts),
     frameMs: 1000 / 60,
     mediaLengths: new Map(),
     resolvedRects: new Map(),

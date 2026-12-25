@@ -10,6 +10,7 @@ import type { ClipTransform } from '../edit-timeline.ts';
 import type { ElementType } from '../../styles/element-types.ts';
 import { lengthLimits } from '../length-limits.ts';
 import { MAX_SOURCE_MS } from '../limits.ts';
+import { extentOf, playOf } from '../plays.ts';
 import { endOf, placeOf, quoted, refuse, trackLabel } from './draft.ts';
 import type { AnyClip, Draft } from './draft.ts';
 
@@ -54,7 +55,7 @@ export function seconds(ms: number): string {
 }
 
 /** Moves every keyframe of a clip's properties by `delta` ms (their time counts from the clip's start). */
-function shiftKeys(transform: ClipTransform, delta: number): void {
+export function shiftKeys(transform: ClipTransform, delta: number): void {
   if (delta === 0) return;
   for (const animated of [
     transform.position,
@@ -106,7 +107,7 @@ export function trimClip(
   /** Where in the replay the clip starts once trimmed. */
   const replayFrom = (was: number): number => {
     const inPoint = was + dv * rate;
-    if (inPoint < draft.tl.playExtent.start - TIME_EPSILON)
+    if (inPoint < extentOf(draft.tl, playOf(clip)).start - TIME_EPSILON)
       fail('cannot start earlier: the replay begins there');
     return inPoint;
   };

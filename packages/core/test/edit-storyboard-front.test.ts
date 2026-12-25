@@ -1,6 +1,7 @@
 // The storyboard's front part: a storyboard clip that draws the Overlay, in front of the objects.
 // Its check, its layer in the frame plan, where Media puts it beside the clip behind the objects
 // and how the two stay linked.
+import { onePlay } from '../src/edit/plays.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { buildEditTimeline, DEFAULT_BACKGROUNDS } from '../src/edit/build-timeline.ts';
@@ -68,7 +69,7 @@ function place(
   return ok(
     value,
     { op: 'placeMedia', item: { kind: 'project', item: 'storyboard' }, at, track, params: PARAMS },
-    { ...CTX, facts: storyboard },
+    { ...CTX, facts: onePlay(storyboard) },
   );
 }
 
@@ -322,7 +323,7 @@ describe('placing a storyboard with a front part from Media', () => {
         track: null,
         params: PARAMS,
       },
-      { ...CTX, facts: sounds },
+      { ...CTX, facts: onePlay(sounds) },
     );
     expect(reason).toContain('storyboard');
   });

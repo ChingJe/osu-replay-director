@@ -5,7 +5,7 @@
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { autoKeyFrames, createGame, framesFromInputs, generateAutoInputs } from '@ord/core';
-import { clipEnd, clipLayers, framePlanAt, slowedTime } from '@ord/core/edit';
+import { clipEnd, clipLayers, framePlanAt, slowedTime, onePlay } from '@ord/core/edit';
 import type {
   AudioClip,
   ClipLayer,
@@ -533,7 +533,7 @@ function exported(line: EditTimeline, at: number, clip: string): Picture & { opa
   const { layers } = framePlanAt(
     {
       timeline,
-      facts: FAILED,
+      facts: onePlay(FAILED),
       frameMs: FRAME,
       offline: new Map(),
       styles: currentStyles(),

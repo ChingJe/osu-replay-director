@@ -154,7 +154,7 @@ describe('a play that loads while the history moves', () => {
     // A redo before the playback is shown (it still loads sounds): the playback and the step are
     // the intro skipped, and no load follows.
     expect(state.redo()).toBe('Skip intro');
-    expect(state.editContext().facts).toBe(SKIPPED);
+    expect(state.editContext().facts.first).toBe(SKIPPED);
     // That play is what the project was last fitted to: the same look with another play is a play
     // that changed by itself, which starts the history anew.
     const longer = { ...SKIPPED, play: { ...SKIPPED.play, end: SKIPPED.play.end + 3000 } };

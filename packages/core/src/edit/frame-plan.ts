@@ -12,17 +12,18 @@ import type {
   Crop,
   EditTimeline,
   ElementClipType,
+  OtherPlay,
   PlayfieldLook,
   StoryboardFrameChoice,
   Vec2,
 } from './edit-timeline.ts';
 import type { StoryboardPart } from '../storyboard/parts.ts';
-import type { PlayFacts } from './play-facts.ts';
+import type { PlaysFacts } from './plays.ts';
 import { buildFramePlan } from './plan/build.ts';
 
 export interface PlanInput {
   timeline: EditTimeline;
-  facts: PlayFacts;
+  facts: PlaysFacts;
   /** The project's frame length, ms (`1000 / fps`). */
   frameMs: number;
   /**
@@ -86,6 +87,14 @@ export type Layer =
    */
   | { kind: 'behind'; track: number; dim: number; blur: number };
 
+/** How a background's picture is enlarged and then moved within its clip's box. */
+export interface PictureShift {
+  /** To the right and down, as shares of the box's width and height. */
+  x: number;
+  y: number;
+  zoom: number;
+}
+
 /** A layer of one clip. */
 export type ClipLayer =
   /** The beatmap's background picture covering the frame: how dark and how blurred (reference pixels), and the colour drawn without one. */
@@ -97,6 +106,8 @@ export type ClipLayer =
       dim: number;
       blur: number;
       colour: string | null;
+      /** Of a background that follows the cursor; absent: the picture only covers the box. */
+      follow?: PictureShift;
     }
   /** The beatmap's storyboard at beatmap time `time` (ms; not held within the replay), dimmed and framed as the clip says. */
   | {
@@ -117,6 +128,8 @@ export type ClipLayer =
       kind: 'play';
       clipId: string;
       session: string;
+      /** The play it draws, one of `EditTimeline.others`; absent: the first. */
+      play?: OtherPlay;
       track: number;
       time: number;
       /** How the clip draws the play (its skin, its cursor, its 300s). */
@@ -126,6 +139,8 @@ export type ClipLayer =
   | {
       kind: 'fail';
       clipId: string;
+      /** The play it draws, one of `EditTimeline.others`; absent: the first. */
+      play?: OtherPlay;
       track: number;
       progress: number;
       placement: Placement;
@@ -151,6 +166,8 @@ export type ClipLayer =
   | {
       kind: 'element';
       clipId: string;
+      /** The play whose data it shows, one of `EditTimeline.others`; absent: the first. */
+      play?: OtherPlay;
       track: number;
       /** What it draws, and how: the clip's type, the key of its look (`lookKey`) and its anchor. */
       type: ElementClipType;

@@ -3,7 +3,7 @@
 import { validateStylePack, builtinSceneLooks } from '@ord/core';
 import type { InstalledStylePack } from '@ord/core';
 import { nextTurn } from '../../../test-support/timing.ts';
-import { elementClipsOf } from '@ord/core/edit';
+import { elementClipsOf, onePlay } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import { StudioState } from '../src/project/studio-state.ts';
 import { currentStyles } from '../src/render/pack/installed-packs.ts';
@@ -57,7 +57,7 @@ export function stateWithClip() {
   const state = new StudioState(project, () => ({
     ...STYLE_CONTEXT,
     styles: currentStyles(),
-    facts: FACTS,
+    facts: onePlay(FACTS),
     frameMs: 1000 / 60,
     mediaLengths: new Map(),
     resolvedRects: new Map(),

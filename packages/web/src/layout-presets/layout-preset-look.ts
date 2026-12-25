@@ -396,7 +396,7 @@ export function projectFromParts(
         missingElementSkins = { names: named.missingElements, used: skinNameIn(skins, usedId) };
       }
       const applied = applyLayoutPresetTracks(timeline, named.tracks, {
-        appears: context.facts.appears,
+        appears: context.facts.first.appears,
         styles: context.styles,
         ...(given === null
           ? {}

@@ -16,6 +16,7 @@ import { cardMusicId, sceneBackgroundId } from '../build-timeline.ts';
 import { SCENE_CLIP_LIMITS } from '../limits.ts';
 import { PLAY_TAIL_MS, playEnd } from '../play-facts.ts';
 import { playfieldClipsOf } from '../playfield-look.ts';
+import { factsOf, playOf } from '../plays.ts';
 import { specAt } from '../rule-transitions.ts';
 import type { TransitionSpec } from '../rules.ts';
 import { slotsOf } from '../settle-transitions.ts';
@@ -189,13 +190,13 @@ function fadeCard(draft: Draft, { clip: was, track: from }: PlacedCard, out: Ope
 }
 
 /**
- * `timeline` from the play's first frame, the beatmap card over it; `taken` is the time that went,
- * ms. Null when it has to open as it does.
+ * `timeline` from the play's first frame, the beatmap card `card` over it; `taken` is the time that
+ * went, ms. Null when it has to open as it does.
  */
 export function openedOnPlay(
   timeline: Readonly<EditTimeline>,
   context: Readonly<EditContext>,
-): { timeline: EditTimeline; taken: number } | null {
+): { timeline: EditTimeline; taken: number; card: string | null } | null {
   const opening = openingOf(timeline);
   if (opening === null) return null;
   const { start, card, out, gone } = opening;
@@ -217,7 +218,7 @@ export function openedOnPlay(
       return { label };
     }),
   );
-  return opened && { timeline: opened, taken: start };
+  return opened && { timeline: opened, taken: start, card: card?.clip.id ?? null };
 }
 
 /** Where the last object is over and judged, video ms, on the frame grid; null when `play` is cut before its end. */
@@ -226,10 +227,11 @@ function lastObjectOver(
   play: Readonly<PlayfieldClip>,
   { facts, frameMs }: Readonly<EditContext>,
 ): number | null {
-  const end = playEnd(facts.play);
+  const own = factsOf(facts, playOf(play));
+  const end = playEnd(own.play);
   if (Math.abs(play.outPoint - end) > frameMs * timeline.clockRate) return null;
-  const objects = facts.play.end - PLAY_TAIL_MS * timeline.clockRate;
-  const over = Math.min(end, Math.max(objects, facts.decidedAt ?? objects, play.inPoint));
+  const objects = own.play.end - PLAY_TAIL_MS * timeline.clockRate;
+  const over = Math.min(end, Math.max(objects, own.decidedAt ?? objects, play.inPoint));
   const at = play.start + (over - play.inPoint) / timeline.clockRate;
   return Math.ceil(at / frameMs - 1e-6) * frameMs;
 }
@@ -355,7 +357,7 @@ export function resultsOverPlay(
     Math.abs(clipEnd(clip, rate) - card.start) <= frameMs + TIME_EPSILON;
   const play = shownPlays(timeline).find(follows);
   const at = play === undefined ? null : lastObjectOver(timeline, play, context);
-  if (context.facts.play.failTime !== null) {
+  if (context.facts.first.play.failTime !== null) {
     const effect = timeline.video
       .flatMap((track) => track.clips.filter((clip) => shown(track, clip)))
       .find((clip) => clip.kind === 'fail' && follows(clip));

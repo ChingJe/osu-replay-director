@@ -360,12 +360,12 @@ describe('the look the play of the failure effect is drawn with', () => {
         videoTrack('fail', [failing(5000, 'builtin:neon'), failing(4000, 'builtin:flat')]),
       ],
     });
-    expect(failureClip(value)?.look?.skinId).toBe('builtin:flat');
-    expect(failureClip(value)).toBe(value.video[1]!.clips[1]);
+    expect(failureClip(value, 1)?.look?.skinId).toBe('builtin:flat');
+    expect(failureClip(value, 1)).toBe(value.video[1]!.clips[1]);
     value.video[1]!.clips[1]!.disabled = true;
-    expect(failureClip(value)?.look?.skinId).toBe('builtin:neon');
+    expect(failureClip(value, 1)?.look?.skinId).toBe('builtin:neon');
     value.video[1]!.disabled = true;
-    expect(failureClip(value)).toBeNull();
+    expect(failureClip(value, 1)).toBeNull();
   });
 
   it('is the failure effect’s own, whatever the play before it draws with', () => {
@@ -379,11 +379,11 @@ describe('the look the play of the failure effect is drawn with', () => {
         ]),
       ],
     });
-    expect(failureClip(value)?.look).toMatchObject({ skinId: 'builtin:neon', cursorSize: 2 });
+    expect(failureClip(value, 1)?.look).toMatchObject({ skinId: 'builtin:neon', cursorSize: 2 });
   });
 
   it('is none for a time line with no failure effect', () => {
-    expect(failureClip(timeline())).toBeNull();
+    expect(failureClip(timeline(), 1)).toBeNull();
   });
 });
 

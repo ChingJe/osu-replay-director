@@ -3,6 +3,7 @@
  * time line is read as (`withClipSkins`), what a clip put in starts with, and that editing the
  * skin of one clip changes no other clip.
  */
+import { onePlay } from '../src/edit/plays.ts';
 import { describe, expect, it } from 'vitest';
 import { buildEditTimeline } from '../src/edit/build-timeline.ts';
 import {
@@ -250,7 +251,7 @@ describe('the failure effect and the game sound put back from the Media tab', ()
     const without = ok(
       made,
       { op: 'delete', clips: [failure.id, 'fail-audio'], alone: true },
-      { ...CTX, facts: failedFacts },
+      { ...CTX, facts: onePlay(failedFacts) },
     );
     const start = failure.start;
     const back = ok(
@@ -262,7 +263,7 @@ describe('the failure effect and the game sound put back from the Media tab', ()
         track: null,
         params: PARAMS,
       },
-      { ...CTX, facts: failedFacts },
+      { ...CTX, facts: onePlay(failedFacts) },
     );
     const put = back.timeline.video.flatMap((t) => t.clips).find((c) => c.kind === 'fail');
     expect(put?.kind === 'fail' && put.look?.skinId).toBe('builtin:neon');

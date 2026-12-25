@@ -26,7 +26,7 @@ import type {
   ReplayInfo,
 } from '@ord/core';
 import type { PlayFacts, PlayfieldLook } from '@ord/core/edit';
-import { playAppearances } from '@ord/core/edit';
+import { cursorPathOf, playAppearances } from '@ord/core/edit';
 import { call } from '../ipc.ts';
 import { autoRules } from '../playback/auto-play.ts';
 import { PlayLoadError, loadPlayData } from '../playback/load.ts';
@@ -131,5 +131,6 @@ export function exportPlayFacts(
     ...decidedAtOf(played.record),
     // As the studio's facts have them: a new project's storyboard clip is offered on them.
     ...storyboardFactsOf(play.data, played.record, played.events),
+    cursor: cursorPathOf(play.frames),
   };
 }

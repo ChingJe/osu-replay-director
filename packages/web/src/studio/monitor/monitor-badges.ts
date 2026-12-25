@@ -40,6 +40,7 @@ export function monitorBadges(plan: FramePlan | null, solo = false): Badge[] {
     badges.push({
       id: 'layers',
       text: `${plays} replays playing · ~${plays}× export work`,
+      more: ` playing · ~${plays}× export work`,
       tip: `${plays} replays are drawn at once, so the export takes about ${plays} times the work. Each replay playing on screen is a playback of its own, drawn every frame. A playfield and the HUD over it share one; a clip moved alone, away from its partner, is another.`,
       neutral: true,
     });
