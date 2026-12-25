@@ -36,6 +36,14 @@ import { readStylePackArchive } from './archive.ts';
 import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';
 
 const INDEX_NAME = 'index.json';
+const PASSING_READ_ERRORS: ReadonlySet<string> = new Set([
+  'EBUSY',
+  'EMFILE',
+  'ENFILE',
+  'EAGAIN',
+  'EACCES',
+  'EPERM',
+]);
 /** How old a half-installed folder must be before it is removed (a crash left it). */
 const STALE_MS = 60 * 60 * 1000;
 
@@ -107,15 +115,14 @@ export class StylePackService {
     return read === 'broken' ? this.#serial(() => this.#readIndex()) : read;
   }
 
-  /** The list of installed packs, as read in the queue. */
   async #readIndex(): Promise<Index> {
     const read = await this.#loadIndex();
     return read === 'broken' ? this.#rebuildIndex() : read;
   }
 
   /**
-   * The list of installed packs; `broken` when its text is not a list. Throws when the file
-   * could not be read (a lock, too many open files), which may pass.
+   * The list of installed packs; `broken` when it is not a list (or not a file). Throws when the
+   * file could not be read for a reason that may pass (a lock, too many open files, a permission).
    */
   async #loadIndex(): Promise<Index | 'broken'> {
     const file = path.join(this.#options.folder(), INDEX_NAME);
@@ -123,7 +130,9 @@ export class StylePackService {
     try {
       text = await readFile(file, 'utf-8');
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { version: 1, installed: {} };
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === 'ENOENT') return { version: 1, installed: {} };
+      if (code === undefined || !PASSING_READ_ERRORS.has(code)) return 'broken';
       throw filesystemFailure(error, 'the installed style packs were not read', 'read') ?? error;
     }
     try {

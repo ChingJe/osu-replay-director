@@ -494,6 +494,28 @@ describe('a damaged store', () => {
     },
   );
 
+  it('makes the list again when it is a folder', async () => {
+    const packs = service();
+    const file = await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop')));
+    const installed = await installFile(packs, file);
+    const index = path.join(root, 'styles', 'index.json');
+    await rm(index);
+    await mkdir(index);
+    expect((await packs.list()).map((pack) => pack.sha256)).toEqual([installed.sha256]);
+    expect((await stat(`${index}.bad`)).isDirectory()).toBe(true);
+    expect(JSON.parse(await readFile(index, 'utf-8')).installed).toEqual({
+      [installed.manifest.id]: installed.sha256,
+    });
+  });
+
+  it('makes the list again when a read of it fails with ENOTDIR', async () => {
+    const packs = service();
+    const file = await write('a.ordstyle', stylePackZip(exampleManifest('combo-pop')));
+    const installed = await installFile(packs, file);
+    hooks.indexReadFails = 'ENOTDIR';
+    expect((await packs.list()).map((pack) => pack.sha256)).toEqual([installed.sha256]);
+  });
+
   it('starts with no packs when the list is unreadable, and skips a pack whose files are gone', async () => {
     const packs = service();
     const installed = await installFile(
