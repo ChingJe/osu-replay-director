@@ -411,7 +411,7 @@ export function convertArguments(request: ConvertRequest): string[] {
   const fps = constant?.value ?? rates?.average ?? 30;
   const gop =
     rates === null
-      ? ['-force_key_frames', 'expr:gte(t,n_forced*1)']
+      ? ['-force_key_frames', 'expr:if(isnan(prev_forced_t),1,gte(t-prev_forced_t,1))']
       : [
           '-g',
           String(Math.max(1, Math.round(fps))),

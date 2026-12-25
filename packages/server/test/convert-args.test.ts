@@ -361,7 +361,10 @@ describe('video conversion arguments', () => {
     expect(after(args, '-vf')?.split(',format=')[0]).toBe(
       "scale=w='trunc(min(1,3840/max(iw,ih))*iw/2)*2':h='trunc(min(1,3840/max(iw,ih))*ih/2)*2'",
     );
-    expect(after(args, '-force_key_frames')).toBe('expr:gte(t,n_forced*1)');
+    // A second after the key frame before, from wherever the first picture is.
+    expect(after(args, '-force_key_frames')).toBe(
+      'expr:if(isnan(prev_forced_t),1,gte(t-prev_forced_t,1))',
+    );
     expect(args).not.toContain('-g');
     expect(args.flatMap((arg, index) => (arg === '-map' ? [args[index + 1]] : []))).toEqual([
       '0:v:0',
