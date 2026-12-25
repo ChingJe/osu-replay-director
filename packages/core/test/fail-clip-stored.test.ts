@@ -12,6 +12,7 @@ import {
   readLayoutPresetJson,
   upgradeStoredProject,
 } from '../src/index.ts';
+import type { FailClip } from '../src/index.ts';
 import { failedExportJob } from '../../../test-support/export-job.ts';
 import {
   withStoredFailStyle,
@@ -43,6 +44,16 @@ describe('an export job with a failure effect stored with a style', () => {
     expect(clip).not.toHaveProperty('theme');
     // The value that was read is not changed.
     expect(JSON.stringify(stored)).toBe(given);
+  });
+
+  it('keeps everything else of the clip', () => {
+    const job = failedExportJob();
+    const clip = failClips(job.timeline)[0] as FailClip;
+    clip.duration = 2300;
+    clip.transform.scale.value = 1.5;
+    expect(clip.look).toBeDefined();
+    const { job: read } = parseExportJob(withStoredFailStyle(job, 'freeze')) as { job: typeof job };
+    expect(failClips(read.timeline)).toEqual([clip]);
   });
 
   it('refuses a style no version had', () => {

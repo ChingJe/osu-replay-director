@@ -263,7 +263,7 @@ describe('the storyboard sound clip through a failure effect', () => {
     }
     // 7600 is past where the clock stopped: it plays after the effect, 100 beatmap ms on.
     expect(shots[3]!.at).toBeCloseTo(FAIL_AT + EFFECT_MS + 100 / 1.5, 6);
-    // Nothing is cut by the classic effect.
+    // Nothing is cut by the effect.
     expect(levelAt(shots[2]!.level, FAIL_AT + EFFECT_MS)).toBe(1);
   });
 });

@@ -101,6 +101,15 @@ describe('the rules of a layout preset on a time line that exists', () => {
     expect(after.master).toEqual(OTHER.mix.master);
   });
 
+  it('give the mix all the same while a video track is locked', () => {
+    const before = build();
+    const video = before.video.map((track) => ({ ...track, locked: true }));
+    const after = withRulesMix({ ...before, video }, OTHER);
+    expect(after.video).toEqual(video);
+    expect(after.audio).toEqual(withRulesMix(before, OTHER).audio);
+    expect(after.master).toEqual(OTHER.mix.master);
+  });
+
   it('change nothing but those, and not the time line given', () => {
     const before = build();
     const copy = structuredClone(before);

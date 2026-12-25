@@ -350,7 +350,7 @@ function rig({
 const near = <T extends { ms: number }>(steps: readonly T[], ms: number): T =>
   steps.reduce((best, each) => (Math.abs(each.ms - ms) < Math.abs(best.ms - ms) ? each : best));
 
-describe('a failed replay with a Classic failure effect in the project', () => {
+describe('a failed replay with a failure effect in the project', () => {
   it('winds the song down on one source, with no gap, over the length of the clip', () => {
     const { playOut, context } = rig({ project: failedProject() });
     const { lengthMs, silentMs, steps } = playOut();
