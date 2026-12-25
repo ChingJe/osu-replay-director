@@ -6,7 +6,7 @@ import { onePlay, playsDuration } from '../src/edit/plays.ts';
 import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
 import { replayClipOrigin } from '../src/edit/replay.ts';
 import type { ReplayClip } from '../src/edit/replay.ts';
-import { facts, gameplay, song } from './edit-fixtures.ts';
+import { element, facts, gameplay, song, videoTrack } from './edit-fixtures.ts';
 import { clipOf } from './edit-ops-fixtures.ts';
 import {
   alone,
@@ -95,6 +95,27 @@ describe('fitting a time line with two plays', () => {
       );
     expect(songAt(9000, 5000)).toBe(40_000);
     expect(songAt(1000, 9000)).toBe(36_000);
+  });
+
+  it('leaves a caption with the card it lies on', () => {
+    const value = sideBySide();
+    value.others![0]!.playExtent.end = 61_000;
+    value.video[2]!.clips = [ofSecond(gameplay('g2', 7000, 5000, 61_000))];
+    value.audio[1]!.clips = [];
+    value.links = value.links.filter((link) => !['link-f2', 'link-g2'].includes(link.id));
+    value.video.push(videoTrack('captions', [element('text', 'text', 63_000, 2000)]));
+    const startsWith = (first: number, other: number) => {
+      const fitted = fitTimelineToPlay(
+        value,
+        twoPlays(
+          played(BOTH.first, { end: first }),
+          played(SECOND, { end: other, failTime: null }),
+        ),
+      );
+      return [startOf(fitted, 'card'), startOf(fitted, 'text')];
+    };
+    expect(startsWith(51_000, 61_000)).toEqual([63_000, 63_000]);
+    expect(startsWith(51_000, 56_000)).toEqual([58_000, 58_000]);
   });
 
   it('takes the plays to a new rate together', () => {

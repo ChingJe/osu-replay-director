@@ -124,7 +124,7 @@ class TimeMap implements VideoTimeMap {
   }
 }
 
-/** The map of what no play owns: that of the play that ends last, and after every play the last end. */
+/** The map of what reads no play: that of the play that ends last, and after every play the last end. */
 class SharedMap implements VideoTimeMap {
   private readonly longest: TimeMap;
   private readonly end: { from: number; to: number } | null = null;

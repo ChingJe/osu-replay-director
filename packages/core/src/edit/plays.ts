@@ -17,9 +17,17 @@ export function playsOf(timeline: PlayExtents): PlayNumber[] {
   return [1, ...(timeline.others ?? []).map(({ play }) => play)];
 }
 
-/** Whether `clip` is of the kinds that belong to one play; the others belong to the video. */
-export function readsAPlay(clip: Readonly<{ kind: string }>): boolean {
-  return PLAY_KINDS.includes(clip.kind);
+/** Whether clips of `kind` can say which play they are of. */
+export function canNameAPlay(kind: string): boolean {
+  return PLAY_KINDS.includes(kind);
+}
+
+/**
+ * Whether `clip` keeps in time with one play; the others keep in time with the video, an element
+ * that does not read the replay (a caption, a picture) among them.
+ */
+export function readsAPlay(clip: Readonly<VideoClip | AudioClip>): boolean {
+  return canNameAPlay(clip.kind) && !(clip.kind === 'element' && clip.replay === null);
 }
 
 /** `play` as a clip or a layer names it. */

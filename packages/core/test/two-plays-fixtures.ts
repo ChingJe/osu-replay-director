@@ -9,7 +9,7 @@ import type {
   VideoClip,
 } from '../src/edit/edit-timeline.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
-import { extentOf, onePlay, playOf, readsAPlay } from '../src/edit/plays.ts';
+import { canNameAPlay, extentOf, onePlay, playOf } from '../src/edit/plays.ts';
 import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
 import { failAudio } from './edit-audio-fixtures.ts';
 import {
@@ -112,7 +112,7 @@ export function alone(value: Readonly<EditTimeline>, play: PlayNumber): EditTime
   delete kept.others;
   const ids = new Set<string>();
   const own = <C extends VideoClip | AudioClip>(clips: C[]): C[] => {
-    const left = clips.filter((clip) => readsAPlay(clip) && playOf(clip) === play);
+    const left = clips.filter((clip) => canNameAPlay(clip.kind) && playOf(clip) === play);
     for (const clip of left) {
       if ('play' in clip) delete clip.play;
       ids.add(clip.id);
