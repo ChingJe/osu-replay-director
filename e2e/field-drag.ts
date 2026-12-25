@@ -48,7 +48,7 @@ export async function allowPointerLock(page: Page, allowed: boolean): Promise<vo
  * down, so it is measured again until the field is under it. (Scrolled by the page itself: the
  * panel may draw its rows again while Playwright waits for the node to be still.)
  */
-async function pointOnField(page: Page, field: Locator): Promise<{ x: number; y: number }> {
+export async function pointOnField(page: Page, field: Locator): Promise<{ x: number; y: number }> {
   for (let attempt = 0; attempt < 20; attempt++) {
     await field.evaluate((node) => node.scrollIntoView({ block: 'nearest' }));
     await page.evaluate(

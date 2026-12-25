@@ -8,8 +8,9 @@ is about cutting, moving and trimming clips.
 
 From the bottom up:
 
-- **Background** holds the beatmap's picture, one clip under each scene. Select one to set its dim and
-  blur.
+- **Background** holds the beatmap's picture, one clip under each scene. Select one to set its dim,
+  its blur and **Follow cursor** (0 to 10 %): the picture is enlarged a little and drifts to the side
+  the cursor is on while the play shows. A picture that moves makes the exported file larger.
 - **Playfield** holds the play, and the failure effect after a failed one.
 - Every element of the game's HUD (the score, the combo and so on) and every widget has a track of its
   own.

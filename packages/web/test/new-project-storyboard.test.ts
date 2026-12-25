@@ -91,6 +91,7 @@ describe('the storyboard of a new project', () => {
       extent: FACTS.play,
       play: {
         data: { parsed, beatmap: processBeatmap(parsed, { mods: [] }), ...HAS_STORYBOARD },
+        frames: [],
         startTime: FACTS.play.start,
       },
     } as unknown as Parameters<typeof exportPlayFacts>[0];
@@ -141,6 +142,7 @@ describe('the storyboard of a new project', () => {
           beatmap: processBeatmap(parsed, { mods: [] }),
           storyboard: { contents: { back: true, front: false, samples } },
         },
+        frames: [],
         startTime: FACTS.play.start,
       },
     } as unknown as Parameters<typeof exportPlayFacts>[0];

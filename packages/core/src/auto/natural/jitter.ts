@@ -17,9 +17,8 @@
  * computed alone matches the whole map.
  */
 
-import { lerp, partitionPoint } from '../../math.ts';
+import { lerp, partitionPoint, smoothstep } from '../../math.ts';
 import { add, len, mul, sub } from './geometry.ts';
-import { smoothstep } from './interpolate.ts';
 import { P_JITTER, gauss } from './random.ts';
 import { streamShare } from './flow.ts';
 import type { Piece, Vec } from './types.ts';

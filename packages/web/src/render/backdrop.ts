@@ -1,7 +1,7 @@
 import { Container, Graphics, Matrix } from 'pixi.js';
 import type { Texture } from 'pixi.js';
 import { referenceFrameOf, referenceScale } from '@ord/core';
-import type { Placement } from '@ord/core/edit';
+import type { PictureShift, Placement } from '@ord/core/edit';
 import { croppedBox, placementMap } from '../geometry/affine.ts';
 import { centreOf } from '../geometry/layer-place.ts';
 import { BackgroundView } from './background-view.ts';
@@ -16,6 +16,7 @@ export interface BackgroundShown {
   readonly dim: number;
   /** Pixels of the reference frame. */
   readonly blur: number;
+  readonly follow?: PictureShift | undefined;
   /** What is drawn when the beatmap has no picture; null: nothing. */
   readonly colour: string | null;
 }
@@ -59,8 +60,8 @@ class BackgroundSlot {
   show(shown: BackgroundShown, frame: BackgroundFrame, canvasScale: number): void {
     const reference = referenceFrameOf(frame);
     const perReference = referenceScale(frame);
-    const { placement, dim, blur, colour } = shown;
-    this.view?.update(frame, { dim, blur: blur * perReference }, canvasScale);
+    const { placement, dim, blur, follow, colour } = shown;
+    this.view?.update(frame, { dim, blur: blur * perReference, follow }, canvasScale);
     if (this.view === null && colour !== this.colour) {
       this.colour = colour;
       this.solid.clear();
