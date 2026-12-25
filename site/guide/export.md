@@ -133,6 +133,10 @@ queue drops them when the app starts (it tells you how many unfinished jobs it d
 already made stay where they are) and a job file of that version is refused with a message to make it
 again: open the project and export it again.
 
+Closing the app while a video is being made asks first. **Quit anyway** stops that video and deletes
+the unfinished file, and the exports still waiting stay in the queue, which is paused when you open
+the app again; **Cancel** keeps the app open and the export running.
+
 #### While you do something else
 
 Three switches in **Settings → Video export**, under **Queue**, are for long exports. All are on to
