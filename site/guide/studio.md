@@ -275,7 +275,9 @@ instead of wider. Whether the section is open is remembered on this computer, no
 style's own, so that they read over a busy picture. It is a share of the letter height (up to 12%),
 grows with the element and takes no room. The field shows the width that is drawn: 0 for a style
 that has no outline of its own, and the style's own width where it has one; setting 0 takes every
-outline away.
+outline away. A style that draws edges under its lines and no words, such as Visor's health bar,
+shows 2 %: those edges are as wide as the style made them at any width, so 2 % is the style as it
+is, and 0 takes them off.
 
 The same rows govern the dark edges under thin lines and small marks that have no plate. The styles
 of the built-in vertical layout presets that need them have them with no width set, as do Visor's
@@ -285,8 +287,9 @@ In the styles for horizontal videos the edge under a faint line is as faint as t
 such as the strain graph and the hit error histogram have no edges: only their letters follow
 **Text outline**.
 
-**Outline colour** shows the colour of the style's own outline until you set a width,
-and the theme's surface colour for a style without one. With a width set, the outline takes the
+**Outline colour** shows the colour of the style's own outline until you set a width
+(of its edges, for a style that draws no words), and the theme's surface colour for a style without
+one. With a width set, the outline takes the
 surface colour, and letters too close to it take black or white, which the row's tip names.
 
 The arrow beside **Text outline** unfolds four groups by the colour the letters are drawn in:

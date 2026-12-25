@@ -9,6 +9,12 @@ import type { ThemeItem, ThemeItemValue } from '../theme/theme-items.ts';
 import type { LetterFacts } from './letter-reads.ts';
 import { automaticOutlineColour } from './run/theme-outline.ts';
 
+/**
+ * What `Text outline` shows for a style with edges under its lines and no letters: they are as wide
+ * as the style made them at any width, so a small one draws them as they are, and 0 takes them off.
+ */
+const LINES_SHARE = 0.02;
+
 /** The colour of the edge of `group`, which has none of its own and no row above to follow. */
 function groupColour(
   theme: Readonly<ComponentTheme>,
@@ -43,12 +49,14 @@ export function letterItemDefault(
   if (detail !== undefined) return detail;
   const { group } = item;
   if (item.kind === 'percent') {
-    if (group === undefined) return facts.own.all?.share ?? 0;
+    const lines = facts.lineColour === undefined ? 0 : LINES_SHARE;
+    if (group === undefined) return facts.own.all?.share ?? lines;
     return theme.text.outline ?? facts.own.groups[group]?.share ?? 0;
   }
   if (group !== undefined) return theme.text.outlineColour ?? groupColour(theme, facts, group);
   const { surface } = theme.colours;
-  return theme.text.outline === undefined ? (facts.own.all?.colour ?? surface) : surface;
+  if (theme.text.outline !== undefined) return surface;
+  return facts.own.all?.colour ?? facts.lineColour ?? surface;
 }
 
 /** The value `item` of `theme` shows: its own, else its default. */
