@@ -40,7 +40,7 @@ const WEBSITE_ROWS: readonly LeaderboardRow[] = [8_800_000, 8_200_000, 7_900_000
   (score, index): LeaderboardRow => ({
     rank: null,
     username: `Rival ${index + 1}`,
-    userId: 1000 + index,
+    userId: 4_200_000_101 + index,
     pp: 700 - index * 40,
     score,
     total: score,

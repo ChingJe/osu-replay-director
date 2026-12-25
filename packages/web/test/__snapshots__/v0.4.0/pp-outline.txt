@@ -1,0 +1,9 @@
+group#known 0,0 240x56
+  polygon#plate 0,0 0x0 4 points 0,0..14,56 #eaccf97318 closed fill #16181b@0.92
+  rect#rule 0,0 226x3 fill #4aa3df
+  group#numbers 0,0 240x0
+    text#value 46.76,29.5 0x0 "515" numbers 28 w700 left/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    text#rest 91,31.26 0x0 " / 1,477pp" numbers 20 w700 left/middle #9aa0a6 shadow 1,2 blur 0 #000000
+## outlines
+"515" {"width":1.68,"colour":{"kind":"colour","r":91,"g":35,"b":51,"a":1},"joined":true}
+" / 1,477pp" {"width":1.7999999999999998,"colour":{"kind":"colour","r":247,"g":201,"b":72,"a":1},"joined":true}

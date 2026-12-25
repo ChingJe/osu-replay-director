@@ -1,0 +1,14 @@
+group#known 0,0 335x182
+  polygon#plate 0,0 0x0 4 points 30,0..0,182 #b3ca604956 closed fill #14171f@0.62
+  rect#rule 30,0 305x6 fill #7cc4ff
+  group#numbers 0,0 335x182
+    group#main-line 0,0 335x182
+      group#main-fit 86.26,32.4 162.47x92
+        text#value 0,73.6 0x0 "412" numbers 92 w700 left/baseline #f3f5f9 shadow 1,2 blur 0 #000000
+        text#unit 144.24,73.6 0x0 "x" numbers 32 w700 left/baseline #a9b1c2 shadow 1,2 blur 0 #000000
+  group#second-line 0,0 335x182
+    group#second-fit 98.26,126.8 138.47x34
+      text#second-label 0,27.2 0x0 "best" body 28 w800 left/baseline #a9b1c2 shadow 1,2 blur 0 #000000
+      text#second-value 68.24,27.2 0x0 "520x" numbers 34 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
+## outlines
+

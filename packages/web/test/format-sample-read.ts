@@ -27,7 +27,7 @@ export function openSample(project: unknown, facts: PlayFacts) {
   return { opened, ...projectOf(opened, DEFAULT_TIMELINE_RULES, facts, PLAYER_DIM) };
 }
 
-export const clipsOfSample = (timeline: Json): Json[] =>
+const clipsOfSample = (timeline: Json): Json[] =>
   [...timeline.video, ...timeline.audio].flatMap((track: Json) => track.clips as Json[]);
 
 /** The stored project opens with its time line kept, without a notice, and is saved as it was. */

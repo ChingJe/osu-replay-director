@@ -24,7 +24,12 @@ export function useTempStore() {
 }
 
 /** The project store reads the sample at `fixture` as it is and writes the same bytes. */
-export function describeSampleProject(name: string, fixture: string, id: string): void {
+export function describeSampleProject(
+  name: string,
+  fixture: string,
+  id: string,
+  shape?: 'vertical',
+): void {
   describe(`${name} in the project store`, () => {
     const at = useTempStore();
 
@@ -43,6 +48,8 @@ export function describeSampleProject(name: string, fixture: string, id: string)
       expect(at.warnings).toEqual([]);
       const [summary] = await store.list();
       expect(summary).toMatchObject({ id, damaged: false });
+      // Listing takes the shape from the header alone.
+      expect(summary!.shape).toBe(shape);
     });
 
     it('is written back with the same bytes, and no backup is kept beside it', async () => {

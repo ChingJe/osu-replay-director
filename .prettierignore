@@ -17,6 +17,7 @@ test-results/
 # Written byte for byte by the project and layout preset stores (scripts/make-format-sample.mjs);
 # formatting them would make them a record of something else.
 packages/core/test/fixtures/format-2/*.json
+packages/core/test/fixtures/v0.4.0/*.json
 
 # Written by their tests with ORD_UPDATE_* set (JSON.stringify output); the tests compare what
 # the code gives with them, so formatting them would only make every update a formatting diff.

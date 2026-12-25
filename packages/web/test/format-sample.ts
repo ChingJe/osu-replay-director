@@ -26,7 +26,7 @@ import type { StudioState } from '../src/project/studio-state.ts';
  * The version of the application, where the application gets it: the version of the package
  * (the main process reads it from there). It is only shown with a layout preset.
  */
-const SAMPLE_APP_VERSION = (
+export const SAMPLE_APP_VERSION = (
   JSON.parse(
     readFileSync(fileURLToPath(new URL('../../../package.json', import.meta.url)), 'utf-8'),
   ) as {
@@ -58,7 +58,7 @@ export const SAMPLE_SKINS: SkinInfo[] = [
   },
 ];
 
-const FRAME_MS = 1000 / 60;
+export const FRAME_MS = 1000 / 60;
 /** When the sample was made, ms since 1970 (fixed, so that making it again gives the same file). */
 const MADE_AT = Date.UTC(2026, 11, 1, 12, 0, 0);
 
@@ -71,12 +71,12 @@ export interface FormatSample {
   readonly layoutPreset: LayoutPreset;
 }
 
-function must(outcome: { ok: boolean; reason?: string }, what: string): void {
+export function must(outcome: { ok: boolean; reason?: string }, what: string): void {
   if (!outcome.ok) throw new Error(`${what}: ${outcome.reason ?? 'refused'}`);
 }
 
 /** The id of the one clip of `type` (an element) or `kind` (a card) on the time line. */
-function clipOf(timeline: EditTimeline, key: string): string {
+export function clipOf(timeline: EditTimeline, key: string): string {
   const found = timeline.video
     .flatMap((track) => track.clips)
     .filter(

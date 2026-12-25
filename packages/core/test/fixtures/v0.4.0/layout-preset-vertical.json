@@ -1,0 +1,2068 @@
+{
+  "format": "osu-replay-director/layout-preset",
+  "version": 2,
+  "manifest": {
+    "name": "Vertical format sample",
+    "author": "Format sample",
+    "createdAt": "2026-12-24T12:00:00.000Z",
+    "appVersion": "0.3.0",
+    "description": "Every part of a layout preset of a vertical video, made up.",
+    "baseLayoutPreset": "builtin:arc-vertical"
+  },
+  "parts": {
+    "scenes": {
+      "playerCard": [
+        {
+          "styleId": "builtin:playerCard.arc",
+          "options": {
+            "accent": "accent",
+            "showMods": true,
+            "cover": true,
+            "badges": true,
+            "playCount": true,
+            "facts": true
+          },
+          "theme": {
+            "baseId": "arc",
+            "accent": "#4aa3df",
+            "colours": {
+              "text": "#f0f0f0",
+              "muted": "#9aa0a6",
+              "surface": "#16181b",
+              "surfaceAlpha": 0.92,
+              "border": "#2f2f35",
+              "borderAlpha": 1,
+              "judgement": {
+                "great": "#62b8ff",
+                "ok": "#7fdc8a",
+                "meh": "#e8c23a",
+                "miss": "#ff6b6b"
+              }
+            },
+            "fonts": {
+              "display": "nunito",
+              "body": "nunito",
+              "numbers": "nunito"
+            },
+            "plate": "solid",
+            "card": {
+              "radius": 4,
+              "plate": "solid",
+              "shadow": 0
+            },
+            "text": {
+              "shadow": 0,
+              "letterSpacing": 0.06,
+              "uppercaseLabels": false
+            },
+            "motion": {
+              "enterMs": 450,
+              "stagger": 1,
+              "easing": "out-cubic"
+            }
+          }
+        }
+      ],
+      "beatmapCard": [
+        {
+          "styleId": "builtin:beatmapCard.arc-vertical",
+          "options": {
+            "accent": "accent",
+            "showMods": true
+          },
+          "theme": {
+            "baseId": "classic",
+            "accent": "#7cc4ff",
+            "colours": {
+              "text": "#f3f5f9",
+              "muted": "#a9b1c2",
+              "surface": "#14171f",
+              "surfaceAlpha": 0.62,
+              "border": "#ffffff",
+              "borderAlpha": 0.1,
+              "judgement": {
+                "great": "#62b8ff",
+                "ok": "#7fdc8a",
+                "meh": "#efc659",
+                "miss": "#ff6b78"
+              }
+            },
+            "fonts": {
+              "display": "outfit",
+              "body": "inter",
+              "numbers": "inter"
+            },
+            "plate": "solid",
+            "card": {
+              "radius": 32,
+              "plate": "solid",
+              "shadow": 0.35
+            },
+            "text": {
+              "shadow": 0.35,
+              "letterSpacing": 0,
+              "uppercaseLabels": false
+            },
+            "motion": {
+              "enterMs": 450,
+              "stagger": 1,
+              "easing": "out-cubic"
+            }
+          },
+          "behind": {
+            "dim": 0,
+            "blur": 0
+          }
+        }
+      ],
+      "results": [
+        {
+          "styleId": "builtin:results.arc-vertical",
+          "options": {
+            "accent": "accent",
+            "showMods": true,
+            "credit": true,
+            "order": "pp",
+            "boardSize": "100",
+            "modsMode": "global",
+            "modsCombos": "",
+            "modsHd": true,
+            "modsSd": true,
+            "modsPf": true
+          },
+          "theme": {
+            "baseId": "classic",
+            "accent": "#7cc4ff",
+            "colours": {
+              "text": "#f3f5f9",
+              "muted": "#a9b1c2",
+              "surface": "#14171f",
+              "surfaceAlpha": 0.62,
+              "border": "#ffffff",
+              "borderAlpha": 0.1,
+              "judgement": {
+                "great": "#62b8ff",
+                "ok": "#7fdc8a",
+                "meh": "#efc659",
+                "miss": "#ff6b78"
+              }
+            },
+            "fonts": {
+              "display": "outfit",
+              "body": "inter",
+              "numbers": "inter"
+            },
+            "plate": "solid",
+            "card": {
+              "radius": 32,
+              "plate": "solid",
+              "shadow": 0.35
+            },
+            "text": {
+              "shadow": 0.35,
+              "letterSpacing": 0,
+              "uppercaseLabels": false
+            },
+            "motion": {
+              "enterMs": 450,
+              "stagger": 1,
+              "easing": "out-cubic"
+            }
+          },
+          "hiddenMods": [
+            "HD"
+          ],
+          "behind": {
+            "dim": 0.25,
+            "blur": 18
+          }
+        }
+      ]
+    },
+    "timeline": {
+      "intro": {
+        "playerCard": {
+          "enabled": false,
+          "duration": 3000
+        },
+        "beatmapCard": {
+          "enabled": true,
+          "duration": 2000
+        },
+        "music": "none"
+      },
+      "outro": {
+        "results": {
+          "enabled": true,
+          "duration": 5000
+        },
+        "music": "continue"
+      },
+      "failure": {
+        "style": "classic",
+        "effectMs": 1500,
+        "out": {
+          "kind": "crossDissolve",
+          "durationMs": 500
+        }
+      },
+      "transitions": {
+        "intro": {
+          "in": null,
+          "out": {
+            "kind": "crossDissolve",
+            "durationMs": 500
+          }
+        },
+        "results": {
+          "in": {
+            "kind": "crossDissolve",
+            "durationMs": 500
+          },
+          "out": {
+            "kind": "dipToBlack",
+            "durationMs": 1000
+          }
+        }
+      },
+      "mix": {
+        "gameplay": {
+          "volumeDb": 0,
+          "stems": {
+            "musicDb": 0,
+            "hitsoundsDb": 0,
+            "effectsDb": 0
+          }
+        },
+        "cardMusic": {
+          "volumeDb": 0
+        },
+        "master": {
+          "volumeDb": 0,
+          "normalize": true,
+          "targetLufs": -14
+        }
+      }
+    },
+    "tracks": {
+      "video": [
+        {
+          "role": "background",
+          "id": "background"
+        },
+        {
+          "role": "playfield",
+          "id": "playfield",
+          "transform": {
+            "rect": {
+              "x": 108,
+              "y": 467,
+              "width": 864,
+              "height": 648
+            },
+            "position": {
+              "value": [
+                0,
+                0
+              ],
+              "keys": []
+            },
+            "scale": {
+              "value": 1,
+              "keys": []
+            },
+            "rotation": {
+              "value": 0,
+              "keys": []
+            },
+            "opacity": {
+              "value": 1,
+              "keys": []
+            },
+            "crop": {
+              "value": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "keys": []
+            }
+          }
+        },
+        {
+          "id": "skip",
+          "name": "Skip button",
+          "group": null,
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "skip-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "skip",
+              "styleId": "builtin:skip.skin",
+              "options": {},
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "ignoreBeatmapSkin": true,
+              "replay": {
+                "offset": 0
+              },
+              "skinName": "Clean",
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "countdown",
+          "name": "Countdown",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "countdown-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "countdown",
+              "styleId": "builtin:countdown.classic",
+              "options": {},
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "ignoreBeatmapSkin": true,
+              "replay": {
+                "offset": 0
+              },
+              "skinName": "Clean",
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "map-info",
+          "name": "Map info bar",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "map-info-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "mapInfo",
+              "styleId": "builtin:mapInfo.arc-vertical",
+              "options": {
+                "accent": "accent",
+                "stars": true,
+                "difficulty": true
+              },
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "player-info",
+          "name": "Player info",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "player-info-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "playerInfo",
+              "styleId": "builtin:playerInfo.arc-vertical",
+              "options": {
+                "avatar": true,
+                "name": true,
+                "ranks": true,
+                "showMods": true,
+                "shake": true
+              },
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "health",
+          "name": "Health bar",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "health-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "health",
+              "styleId": "builtin:health.hairline-vertical",
+              "options": {
+                "ink": "text",
+                "danger": "#ff4f1f",
+                "dangerAt": 30,
+                "gap": 100
+              },
+              "theme": {
+                "baseId": "hairline",
+                "accent": "#ff4f1f",
+                "colours": {
+                  "text": "#f2efe8",
+                  "muted": "#a8a59f",
+                  "surface": "#000000",
+                  "surfaceAlpha": 0,
+                  "border": "#2f2f35",
+                  "borderAlpha": 1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#e8c23a",
+                    "miss": "#ff6b6b"
+                  }
+                },
+                "fonts": {
+                  "display": "newsreader",
+                  "body": "outfit",
+                  "numbers": "outfit"
+                },
+                "plate": "none",
+                "card": {
+                  "radius": 0,
+                  "plate": "solid",
+                  "shadow": 0
+                },
+                "text": {
+                  "shadow": 0,
+                  "letterSpacing": 0.2,
+                  "uppercaseLabels": true,
+                  "outlineColour": "#123a5c"
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 72,
+                  "y": 327.5,
+                  "width": 936,
+                  "height": 59.904
+                },
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "hit-error",
+          "name": "Hit error",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "hit-error-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "hitError",
+              "styleId": "builtin:hitError.arc-vertical",
+              "options": {
+                "panel": true,
+                "ur": true,
+                "average": true,
+                "counts": false,
+                "sliderBreaks": true
+              },
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "judgements",
+          "name": "Judgement counts",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "judgements-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "judgements",
+              "styleId": "builtin:judgements.arc-vertical",
+              "options": {},
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "keys",
+          "name": "Key overlay",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "keys-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "keys",
+              "styleId": "builtin:keys.arc-vertical",
+              "options": {
+                "speed": 420
+              },
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "combo",
+          "name": "Combo",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "combo-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "combo",
+              "styleId": "builtin:combo.arc-vertical",
+              "options": {
+                "max": true,
+                "labels": true
+              },
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "pp",
+          "name": "pp counter",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "pp-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "pp",
+              "styleId": "builtin:pp.arc-vertical",
+              "options": {
+                "fc": true,
+                "labels": false
+              },
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "accuracy",
+          "name": "Accuracy",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "accuracy-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "accuracy",
+              "styleId": "builtin:accuracy.arc-vertical",
+              "options": {
+                "grade": true,
+                "shadow": true
+              },
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 186,
+                  "y": 1516,
+                  "width": 260,
+                  "height": 72
+                },
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "leaderboard",
+          "name": "Leaderboard",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "leaderboard-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "leaderboard",
+              "styleId": "builtin:leaderboard.arc-vertical",
+              "options": {
+                "order": "pp",
+                "boardSize": "100",
+                "progress": false,
+                "modsMode": "global",
+                "modsCombos": "",
+                "modsHd": true,
+                "modsSd": true,
+                "modsPf": true
+              },
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": null,
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "id": "strain-graph",
+          "name": "Strain graph",
+          "group": "widgets",
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "strain-graph-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "strainGraph",
+              "styleId": "builtin:strainGraph.arc",
+              "options": {
+                "aim": "#7fdc8a",
+                "speed": "#c97a6c",
+                "reading": "#ff6b6b",
+                "legend": false,
+                "dim": true,
+                "dimPlayed": true,
+                "showReading": true
+              },
+              "theme": {
+                "baseId": "classic",
+                "accent": "#7cc4ff",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "auto",
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 72,
+                  "y": 1650,
+                  "width": 936,
+                  "height": 130
+                },
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 1,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "replay": {
+                "offset": 0
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 0
+                },
+                "end": {
+                  "to": "playEnd",
+                  "offset": 0
+                }
+              }
+            }
+          ],
+          "transitions": []
+        },
+        {
+          "role": "cards",
+          "id": "cards"
+        },
+        {
+          "id": "text",
+          "name": "Text",
+          "group": null,
+          "locked": false,
+          "kind": "video",
+          "disabled": false,
+          "clips": [
+            {
+              "id": "text-1",
+              "kind": "element",
+              "disabled": false,
+              "name": null,
+              "fadeInMs": 0,
+              "fadeOutMs": 0,
+              "type": "text",
+              "styleId": "builtin:text.plain",
+              "options": {
+                "text": "A made-up vertical caption",
+                "size": 40,
+                "colour": "text",
+                "weight": "bold",
+                "align": "center",
+                "font": "display",
+                "order": "pp",
+                "boardSize": "100",
+                "modsMode": "global",
+                "modsCombos": "",
+                "modsHd": true,
+                "modsSd": true,
+                "modsPf": true
+              },
+              "theme": {
+                "baseId": "classic",
+                "accent": "#2bb0a6",
+                "colours": {
+                  "text": "#f3f5f9",
+                  "muted": "#a9b1c2",
+                  "surface": "#14171f",
+                  "surfaceAlpha": 0.62,
+                  "border": "#ffffff",
+                  "borderAlpha": 0.1,
+                  "judgement": {
+                    "great": "#62b8ff",
+                    "ok": "#7fdc8a",
+                    "meh": "#efc659",
+                    "miss": "#ff6b78"
+                  }
+                },
+                "fonts": {
+                  "display": "outfit",
+                  "body": "inter",
+                  "numbers": "inter"
+                },
+                "plate": "solid",
+                "card": {
+                  "radius": 32,
+                  "plate": "solid",
+                  "shadow": 0.35
+                },
+                "text": {
+                  "shadow": 0.35,
+                  "letterSpacing": 0,
+                  "uppercaseLabels": false
+                },
+                "motion": {
+                  "enterMs": 450,
+                  "stagger": 1,
+                  "easing": "out-cubic"
+                }
+              },
+              "anchor": "center",
+              "replay": {
+                "offset": 0
+              },
+              "media": {
+                "inPoint": 0,
+                "speed": 1
+              },
+              "transform": {
+                "rect": {
+                  "x": 340,
+                  "y": 860,
+                  "width": 400,
+                  "height": 200
+                },
+                "position": {
+                  "value": [
+                    0,
+                    0
+                  ],
+                  "keys": []
+                },
+                "scale": {
+                  "value": 0.5625,
+                  "keys": []
+                },
+                "rotation": {
+                  "value": 0,
+                  "keys": []
+                },
+                "opacity": {
+                  "value": 1,
+                  "keys": []
+                },
+                "crop": {
+                  "value": [
+                    0,
+                    0,
+                    0,
+                    0
+                  ],
+                  "keys": []
+                }
+              },
+              "timing": {
+                "start": {
+                  "to": "gameplayStart",
+                  "offset": 2000
+                },
+                "end": {
+                  "duration": 28000
+                }
+              }
+            }
+          ],
+          "transitions": []
+        }
+      ],
+      "audio": [
+        {
+          "role": "gameplayAudio",
+          "id": "gameplay-audio"
+        },
+        {
+          "role": "cardMusic",
+          "id": "card-music"
+        }
+      ],
+      "groups": [
+        {
+          "id": "widgets",
+          "kind": "video",
+          "name": "Widgets",
+          "collapsed": true
+        }
+      ],
+      "links": []
+    },
+    "skin": {
+      "name": "Sample Skin",
+      "gameplay": {
+        "cursorSize": 1,
+        "automaticCursorSize": false,
+        "hideHit300": true,
+        "skipIntro": true,
+        "ignoreBeatmapHitsounds": true,
+        "ignoreBeatmapColours": true,
+        "ignoreBeatmapSkin": true
+      }
+    },
+    "cursor": {
+      "auto": {
+        "style": "natural",
+        "keys": "hybrid",
+        "seed": 1,
+        "tuning": {
+          "progressCap": 0.6,
+          "nearAway": 0,
+          "jumpArc": 0,
+          "departureSpread": 1,
+          "waitActivity": 1,
+          "followSlack": 1,
+          "kindBias": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "restMotion": 1,
+          "restlessRange": 1,
+          "arriveSpeed": 1,
+          "departSpeed": 1,
+          "scatter": 1,
+          "streamJitter": 1,
+          "streamScatter": 1,
+          "leanTime": 40
+        }
+      }
+    },
+    "export": {
+      "video": {
+        "width": 1920,
+        "height": 1080,
+        "fps": 60,
+        "quality": "high",
+        "motionBlur": {
+          "enabled": false,
+          "frames": 8,
+          "shutter": 1
+        },
+        "encoder": {
+          "kind": "webcodecs",
+          "codec": "h264"
+        }
+      },
+      "fileNameTemplate": "{player} - {artist} - {title} [{diff}] {mods} {acc}%"
+    },
+    "thumb": {
+      "styleId": "builtin:thumbnail.arc",
+      "options": {
+        "accent": "accent",
+        "modsSize": 72,
+        "order": "pp",
+        "boardSize": "100",
+        "modsMode": "global",
+        "modsCombos": "",
+        "modsHd": true,
+        "modsSd": true,
+        "modsPf": true
+      },
+      "theme": {
+        "baseId": "arc",
+        "accent": "#4aa3df",
+        "colours": {
+          "text": "#f0f0f0",
+          "muted": "#9aa0a6",
+          "surface": "#16181b",
+          "surfaceAlpha": 0.92,
+          "border": "#2f2f35",
+          "borderAlpha": 1,
+          "judgement": {
+            "great": "#62b8ff",
+            "ok": "#7fdc8a",
+            "meh": "#e8c23a",
+            "miss": "#ff6b6b"
+          }
+        },
+        "fonts": {
+          "display": "nunito",
+          "body": "nunito",
+          "numbers": "nunito"
+        },
+        "plate": "solid",
+        "card": {
+          "radius": 4,
+          "plate": "solid",
+          "shadow": 0
+        },
+        "text": {
+          "shadow": 0,
+          "letterSpacing": 0.06,
+          "uppercaseLabels": false
+        },
+        "motion": {
+          "enterMs": 450,
+          "stagger": 1,
+          "easing": "out-cubic"
+        }
+      },
+      "styleHidden": false,
+      "layers": [],
+      "fields": {}
+    },
+    "youtube": {
+      "title": "{?{player} | ?}{?{artist} - {title} [{diff}]?}{? +{mods}?}{? {acc}%?}{? {pp}pp?}{? {status}?}",
+      "description": "{?{player} plays {artist} - {title} [{diff}]?}{? ({stars}★)?}{? +{mods}?}\n{?{acc}%?}{? · {pp}pp?}{? · {combo}/{maxcombo}x?}{? · {status}?}\n\n{?Beatmap: {beatmap_url}\n?}{?Mapped by {mapper}\n?}{?Skin: {skin}\n?}\nMade with osu-replay-director: https://github.com/ChingJe/osu-replay-director"
+    }
+  },
+  "assets": [],
+  "stylePacks": [],
+  "shape": "vertical"
+}

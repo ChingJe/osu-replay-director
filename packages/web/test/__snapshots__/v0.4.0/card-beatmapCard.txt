@@ -1,0 +1,135 @@
+group#card 0,0 1920x1080
+  group#stack 300,202 0x0
+    group#banner-box 0,0 1320x226
+      rect#banner-box-strut 0,0 1320x226 fill none
+      group#banner-fill 0,0 1320x226
+        group#banner 0,0 1320x226 clip
+          rect#banner-base 0,0 1320x226 fill #14171f
+          rect#banner-tint 0,0 1320x226 fill #14171f@0.58
+          rect#banner-rule 0,226 1320x5 fill #7cc4ff translate 0,-5
+      group#thumb-slot 0,0 1320x226
+        group#thumb 28,37 250x152
+          rect#thumb-base 0,0 250x152 fill #14171f shadow 0,3 blur 0 #000000@0.45
+        rect#thumb-slot-span 0,37 1x152 fill none
+      group#titles 312,22 618.88x182
+        group#title-block 0,0 618.88x82
+          rect#title-block-strut 0,0 1x82 fill none
+          text#title 0,4 618.88x0 "Velvet Horizon" display 64 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+        group#artist-row 0,82 0x42
+          rect#artist-row-strut 0,0 1x42 fill none
+          text#artist 0,0 0x0 "Lumen Drift" body 30 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+        group#mapper-slot 0,124 0x36
+          rect#mapper-slot-strut 0,0 1x36 fill none
+          group#mapper-row 0,0 0x0
+            text#version 0,28 0x0 "[Crimson Insane]" body 28 w700 left/baseline #7cc4ff shadow 0,2 blur 0 #000000@0.55
+            text#mapped-by 236,28 0x0 "mapped by" body 28 w700 left/baseline #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+            text#creator 374,28 0x0 "Kaelin" body 28 w700 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+      group#stars-slot 0,0 1320x226
+        group#stars -300,26 0x0
+          text#stars-plate 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #000000@0
+          text#stars-text 1562,0 0x0 "★ 7.21" numbers 72 w900 right/top #ffd966
+        rect#stars-slot-span 0,26 1x174 fill none
+      group#mods-slot 0,0 1320x226
+        group#mods-row 984,131.9 300x36
+          group#beatmap-mods-fit 202.4,-0.2 97.6x36.4
+            group#beatmap-mods -202.4,0.2 300x36
+              group#beatmap-mods-chip 202.4,-0.2 46.8x36.4
+                rect#beatmap-mods-plate 0,0 46.8x36.4 fill #ffd36e
+                rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
+                text#beatmap-mods-text 10.4,18.2 0x0 "HD" body 26 w900 left/middle #141414
+              group#beatmap-mods-chip 253.2,-0.2 46.8x36.4
+                rect#beatmap-mods-plate 0,0 46.8x36.4 fill #c79cff
+                rect#beatmap-mods-strut 10.4,0 0x36.4 fill none
+                text#beatmap-mods-text 10.4,18.2 0x0 "DT" body 26 w900 left/middle #141414
+        rect#mods-slot-span 0,57.9 1x110 fill none
+      group#ranked-slot 0,0 1320x226
+        group#ranked 784,172 0x0
+          group#ranked-row 0,0 500x30
+            group#ranked-icon 276,0 34x30
+              polygon#ranked-top 0,0 0x0 3 points 4,11..30,11 #7d8bf4d4b9 open fill none stroke 5 #7cc4ff cap round join round
+              polygon#ranked-bottom 0,0 0x0 3 points 4,22..30,22 #30191eaf0c open fill none stroke 5 #7cc4ff cap round join round
+            text#ranked-text 322,2 0x0 "Loved 2020-02-02" body 22 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+        rect#ranked-slot-span 0,22 1x182 fill none
+    group#panel-clip 0,226 1320x450 clip
+      group#panel 0,0 1320x450
+        rect#panel-plate 0,0 1320x450 fill #14171f
+        group#bars-row 0,34 1320x142
+          rect#bars-row-strut 0,0 1320x142 fill none
+          group#bar-ar 30,0 0x0
+            text#bar-ar-name 0,21 0x0 "AR" body 28 w700 left/middle #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+            group#bar-ar-track 64,0 526x42 clip
+              rect#bar-ar-empty 0,0 526x42 fill #7ee07a@0.22
+              rect#bar-ar-fill 0,0 494.11x42 fill #7ee07a
+              rect#bar-ar-base 428.36,0 4x42 fill #ffffff
+              text#bar-ar-detail 14,21 0x0 "400 ms" body 22 w800 left/middle #14171f
+              rect#bar-ar-figure-plate 429,5 91x32 fill #14171f@0.82
+              text#bar-ar-figure 512,21 0x0 "10.33" numbers 24 w900 right/middle #f3f5f9
+          group#bar-od 660,0 0x0
+            text#bar-od-name 0,21 0x0 "OD" body 28 w700 left/middle #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+            group#bar-od-track 64,0 526x42 clip
+              rect#bar-od-empty 0,0 526x42 fill #b98cff@0.22
+              rect#bar-od-fill 0,0 467.57x42 fill #b98cff
+              rect#bar-od-base 380.55,0 4x42 fill #ffffff
+              text#bar-od-detail 14,21 0x0 "±21 ms" body 22 w800 left/middle #14171f
+              rect#bar-od-figure-plate 444,5 76x32 fill #14171f@0.82
+              text#bar-od-figure 512,21 0x0 "9.78" numbers 24 w900 right/middle #f3f5f9
+          group#bar-cs 30,62 0x0
+            text#bar-cs-name 0,21 0x0 "CS" body 28 w700 left/middle #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+            group#bar-cs-track 64,0 526x42 clip
+              rect#bar-cs-empty 0,0 526x42 fill #ff7d7d@0.22
+              rect#bar-cs-fill 0,0 210.4x42 fill #ff7d7d
+              text#bar-cs-detail 14,21 0x0 "36 px" body 22 w800 left/middle #14171f
+              rect#bar-cs-figure-plate 459,5 61x32 fill #14171f@0.82
+              text#bar-cs-figure 512,21 0x0 "4.0" numbers 24 w900 right/middle #f3f5f9
+          group#bar-hp 660,62 0x0
+            text#bar-hp-name 0,21 0x0 "HP" body 28 w700 left/middle #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+            group#bar-hp-track 64,0 526x42 clip
+              rect#bar-hp-empty 0,0 526x42 fill #6f9bff@0.22
+              rect#bar-hp-fill 0,0 315.6x42 fill #6f9bff
+              rect#bar-hp-figure-plate 459,5 61x32 fill #14171f@0.82
+              text#bar-hp-figure 512,21 0x0 "6.0" numbers 24 w900 right/middle #f3f5f9
+        group#chart-row 0,176 1320x214
+          rect#chart-row-strut 0,0 1320x214 fill none
+          text#chart-title 30,0 0x0 "Difficulty over time" body 22 w700 italic left/top #a9b1c2
+          group#chart 30,38 0x0
+            group#strain-reveal 0,-20 1260x172 clip
+              group#strain-series 0,20 1260x132
+                polygon#strain-layer0 0,0 0x0 323 points 0,132..1260,132 #0d52819168 closed fill #7cc4ff@0.18 stroke 3 #7cc4ff cap round join round
+            rect#strain-axis 0,132 1260x1 fill #a9b1c2@0.24
+            group#strain-times-first 0,0 0x0
+              text#strain-time-first 0,142 0x0 "0:00" body 20 w700 left/top #a9b1c2
+            group#strain-times-rest 0,0 0x0
+              text#strain-time-rest 295.31,142 0x0 "0:30" body 20 w700 center/top #a9b1c2
+              text#strain-time-rest 590.63,142 0x0 "1:00" body 20 w700 center/top #a9b1c2
+              text#strain-time-rest 885.94,142 0x0 "1:30" body 20 w700 center/top #a9b1c2
+              text#strain-time-rest 1181.25,142 0x0 "2:00" body 20 w700 center/top #a9b1c2
+        group#facts-row 0,390 1320x48
+          rect#facts-row-strut 0,0 1320x48 fill none
+          rect#facts-line 30,0 1260x1 fill #a9b1c2@0.24
+          group#facts-at 30,14 0x0
+            group#facts 0,2 1057.5x29.2
+              group#facts-bpm 0,3.2 128x26
+                text#facts-bpm-0 0,20.8 0x0 "270" numbers 26 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+                text#facts-bpm-1 49,20.8 0x0 "(180)" numbers 17 w900 left/baseline #f3f5f9 opacity 0.6
+                text#facts-bpm-2 99.5,20.8 0x0 "bpm" body 19 w700 left/baseline #a9b1c2
+              rect#facts-line1 154,0 1x26 fill #a9b1c2@0.24
+              group#facts-length 181,3.2 113x26
+                text#facts-length-0 0,20.8 0x0 "2:08" numbers 26 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+                text#facts-length-1 62,20.8 0x0 "(3:12)" numbers 17 w900 left/baseline #f3f5f9 opacity 0.6
+              rect#facts-line2 320,0 1x26 fill #a9b1c2@0.24
+              group#facts-combo 347,3.2 135.5x26
+                text#facts-combo-0 0,20.8 0x0 "1,284x" numbers 26 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+                text#facts-combo-1 88,20.8 0x0 "combo" body 19 w700 left/baseline #a9b1c2
+              rect#facts-line3 508.5,0 1x26 fill #a9b1c2@0.24
+              group#facts-favourites 535.5,3.2 93x26
+                text#facts-favourites-0 0,20.8 0x0 "♥ 1,234" numbers 26 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+              rect#facts-line4 654.5,0 1x26 fill #a9b1c2@0.24
+              group#facts-plays 681.5,3.2 135.5x26
+                text#facts-plays-0 0,20.8 0x0 "56,789" numbers 26 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+                text#facts-plays-1 88,20.8 0x0 "plays" body 19 w700 left/baseline #a9b1c2
+              rect#facts-line5 843,0 1x26 fill #a9b1c2@0.24
+              group#facts-ranked 870,3.2 187.5x26
+                text#facts-ranked-0 0,20.8 0x0 "2020-02-02" numbers 26 w900 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+                text#facts-ranked-2 140,20.8 0x0 "loved" body 19 w700 left/baseline #a9b1c2
+## outlines
+

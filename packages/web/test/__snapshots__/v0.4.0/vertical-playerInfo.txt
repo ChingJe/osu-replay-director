@@ -1,0 +1,28 @@
+group#known 0,0 541x140
+  group#avatar 12,10 116x116
+    rect#stand-in 0,0 116x116 fill #3c4148
+    text#initial 58,58 0x0 "P" numbers 62 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
+    rect#hurt 0,0 116x116 fill none stroke 6 #ff6b78 opacity 0
+  text#name 535,56 0x0 "Player" display 44 w700 right/baseline #f3f5f9 shadow 1,2 blur 0 #000000
+  group#line 0,77 535x34
+    group#line-fit 332.26,0 202.74x34.4
+      group#mods 0,0 100x34
+        group#mods-list 0,0 0x34
+          group#mod 0,0 48x34
+            rect#mod-plate 0,0 48x34 fill #2a2d31
+            text#mod-acronym 24,17 0x0 "HD" numbers 28 w800 center/middle #dddddd cap 19.6 shift 0,1.4
+          group#mod 52,0 48x34
+            rect#mod-plate 0,0 48x34 fill #2a2d31
+            text#mod-acronym 24,17 0x0 "DT" numbers 28 w800 center/middle #dddddd cap 19.6 shift 0,1.4
+      group#global-rank 118,2.4 84.74x32
+        ellipse#globe-ring-edge 0,0.1 29x29 fill none stroke 10 #000000
+        ellipse#globe-dot-edge 7.5,7.6 14x14 fill #000000 stroke 6 #000000
+        ellipse#globe-ring 3,3.1 23x23 fill none stroke 4 #f3f5f9
+        ellipse#globe-dot 10.5,10.6 8x8 fill #f3f5f9
+        text#global-number 34.5,25.6 0x0 "#12" numbers 32 w700 left/baseline #f3f5f9 shadow 1,2 blur 0 #000000
+## outlines
+"P" {"width":5,"colour":{"kind":"colour","r":0,"g":0,"b":0,"a":1}}
+"Player" {"width":4,"colour":{"kind":"colour","r":0,"g":0,"b":0,"a":1}}
+"HD" {"width":3,"colour":{"kind":"colour","r":0,"g":0,"b":0,"a":1}}
+"DT" {"width":3,"colour":{"kind":"colour","r":0,"g":0,"b":0,"a":1}}
+"#12" {"width":3,"colour":{"kind":"colour","r":0,"g":0,"b":0,"a":1}}

@@ -1,0 +1,231 @@
+group#card 0,0 1920x1080
+  group#head 80,38 0x0
+    group#head-title 0,0 847.52x48.3
+      text#title 0,0 847.52x0 "Velvet Horizon" display 46 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    group#head-rows 0,54.3 429x61.2
+      group#head-artist 0,0 0x26
+        rect#head-artist-strut 0,0 1x26 fill none
+        text#artist 0,0 0x0 "Lumen Drift" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+      group#head-mapper 0,30 0x29
+        rect#head-mapper-strut 0,0 1x29 fill none
+        group#mapper-row 0,0 0x0
+          text#version 0,26 0x0 "[Crimson Insane]" body 26 w700 left/baseline #7cc4ff shadow 0,2 blur 0 #000000@0.55
+          text#mapped-by 220,26 0x0 "mapped by" body 26 w700 left/baseline #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+          text#creator 349,26 0x0 "Kaelin" body 26 w700 left/baseline #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+  group#difficulty 0,0 0x0
+    text#stars-plate 1134,62 0x0 "★ 7.21" numbers 38 w900 right/top #ffd966
+    group#diff-cs 1190,54 0x0
+      text#diff-cs-name 0,0 0x0 "CS" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+      text#diff-cs-value 36,0 0x0 "4.0" body 26 w700 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    rect#diff-cs-track 1190,92 146x10 fill #ff7d7d@0.22
+    rect#diff-cs-fill 1190,92 58.4x10 fill #ff7d7d
+    group#diff-ar 1356,54 0x0
+      text#diff-ar-name 0,0 0x0 "AR" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+      text#diff-ar-value 36,0 0x0 "10.33" body 26 w700 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    rect#diff-ar-track 1356,92 146x10 fill #7ee07a@0.22
+    rect#diff-ar-fill 1356,92 137.15x10 fill #7ee07a
+    group#diff-od 1522,54 0x0
+      text#diff-od-name 0,0 0x0 "OD" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+      text#diff-od-value 36,0 0x0 "9.78" body 26 w700 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    rect#diff-od-track 1522,92 146x10 fill #b98cff@0.22
+    rect#diff-od-fill 1522,92 129.78x10 fill #b98cff
+    group#diff-hp 1688,54 0x0
+      text#diff-hp-name 0,0 0x0 "HP" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+      text#diff-hp-value 36,0 0x0 "6.0" body 26 w700 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    rect#diff-hp-track 1688,92 146x10 fill #6f9bff@0.22
+    rect#diff-hp-fill 1688,92 87.6x10 fill #6f9bff
+  group#player-row 0,200 0x0
+    group#player-picture 80,0 84x84
+      rect#result-avatar-base 0,0 84x84 fill #14171f shadow 0,3 blur 0 #000000@0.45
+      image#result-avatar-picture 0,0 84x84 avatar:4242 cover
+    text#player-name 190,2 0x0 "nightwhisk" display 44 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    text#player-line 190,52 0x0 "#1,284 · 9,872pp" body 26 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+  group#left-scores 0,0 0x0
+    group#left-difficulty 0,0 0x0
+      text#difficulty-title 80,330 0x0 "Difficulty" body 20 w700 left/top #a9b1c2
+      group#difficulty-chart 80,372 0x0
+        group#skills-reveal 0,-20 320x190 clip
+          group#skills-series 0,20 320x150
+            polygon#skills-layer1 0,0 0x0 323 points 0,150..320,150 #5a8c2c3dd7 closed fill #ff6b6b@0.55 stroke 3 #ff6b6b cap round join round
+            polygon#skills-layer2 0,0 0x0 323 points 0,150..320,150 #02e8e889c3 closed fill #7cc4ff@0.55 stroke 3 #7cc4ff cap round join round
+            polygon#skills-layer3 0,0 0x0 323 points 0,150..320,150 #15392129b8 closed fill #7ee07a@0.55 stroke 3 #7ee07a cap round join round
+        rect#skills-axis 0,150 320x1 fill #a9b1c2@0.24
+      group#difficulty-legend 80,536 0x0
+        group#legend 0,0 320x20
+          group#legend-aim 92.5,0 49.5x17
+            rect#legend-aim-swatch 0,5 18x10 fill #7ee07a
+            text#legend-aim-name 24,0 0x0 "aim" body 17 w700 left/top #a9b1c2
+          group#legend-speed 156,0 66.5x17
+            rect#legend-speed-swatch 0,5 18x10 fill #7cc4ff
+            text#legend-speed-name 24,0 0x0 "speed" body 17 w700 left/top #a9b1c2
+          group#legend-reading 236.5,0 83.5x17
+            rect#legend-reading-swatch 0,5 18x10 fill #ff6b6b
+            text#legend-reading-name 24,0 0x0 "reading" body 17 w700 left/top #a9b1c2
+    group#rank-block 0,0 0x0
+      text#rank-title 80,600 0x0 "This map" body 20 w700 left/top #a9b1c2
+      text#rank 80,626 0x0 "#1" numbers 96 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+  group#best-scores 446,330 0x0
+    text#best-title 0,0 0x0 "Top plays" body 20 w700 left/top #a9b1c2
+    text#best-this 368,0 0x0 "this play #4" body 20 w700 right/top #7cc4ff
+    group#best-rows 0,0 0x0
+      group#best-rows-row 0,42 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Made-up Song 1" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 146x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "3mo ago · #1" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "642pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,100 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Made-up Song 2" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 137.5x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            text#row-when 44,0 0x0 "1y ago · #2" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "611pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,158 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Made-up Song 3" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 125x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 23,0 0x0 "4mo ago · #3" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "598pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,274 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Made-up Song 4" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 146x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "8mo ago · #5" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "571pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,332 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Made-up Song 5" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 116.5x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "NM" body 17 w900 left/top #8d93a0
+            text#row-when 23,0 0x0 "2y ago · #6" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "566pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,390 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "S" display 26 w900 left/middle #f2c94c
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Made-up Song 6" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 125x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HR" body 17 w900 left/top #ff7a6e
+            text#row-when 23,0 0x0 "3mo ago · #7" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "559pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,448 368x58
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Made-up Song 7" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 137.5x17
+            group#row-modbox-plain 0,0 38x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#row-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 44,0 0x0 "1y ago · #8" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "552pp" numbers 26 w900 right/middle #f3f5f9
+      group#best-rows-row 0,506 368x58 opacity 0
+        group#row 0,0 368x58
+          text#row-grade 0,29 0x0 "A" display 26 w900 left/middle #5fd38a
+          rect#row-blank 40,11 64x36 fill #14171f
+          text#row-title 116,4 0x0 "Made-up Song 8" body 22 w800 left/top #f3f5f9
+          group#row-line 116,32 125x17
+            group#row-modbox-plain 0,0 17x17
+              group#row-mods-plain 0,0 0x20
+                text#row-mod-plain 0,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#row-when 23,0 0x0 "6mo ago · #9" body 17 w700 left/top #a9b1c2
+          text#row-pp 368,29 0x0 "548pp" numbers 26 w900 right/middle #f3f5f9
+    group#best-live 0,0 0x0
+      group#best-live-row 0,216 368x58
+        group#lit 0,0 368x58
+          rect#lit-tint -14,-2 396x62 fill #7cc4ff@0.18
+          rect#lit-bar -14,-2 6x62 fill #7cc4ff
+          text#lit-grade 0,29 0x0 "S" display 26 w900 left/middle #d5dbe6
+          rect#lit-blank 40,11 64x36 fill #14171f
+          text#lit-title 116,4 0x0 "Velvet Horizon" body 22 w800 left/top #f3f5f9
+          group#lit-line 116,32 163x17
+            group#lit-modbox-plain 0,0 38x17
+              group#lit-mods-plain 0,0 0x20
+                text#lit-mod-plain 0,0 0x0 "HD" body 17 w900 left/top #ffd36e
+                text#lit-mod-plain 21,0 0x0 "DT" body 17 w900 left/top #c79cff
+            text#lit-when 44,0 0x0 "this play · #4" body 17 w700 left/top #a9b1c2
+          text#lit-pp 368,29 0x0 "584pp" numbers 26 w900 right/middle #f3f5f9
+  group#grade-circle 858,308 584x584
+    ellipse#grade-shadow 0,6 584x584 fill #000000@0.35
+    ellipse#grade-ring 0,0 584x584 fill #f3f5f9@0.9
+    group#grade-inside 6,6 572x572 clip
+      rect#grade-base 0,0 572x572 fill #14171f
+      rect#grade-cover 0,0 572x572 fill #080a10@0.5
+  text#grade-letter 1150,600 0x0 "S" display 388.96 w900 center/middle #d5dbe6 shadow 0,2 blur 0 #000000@0.55
+  group#grade-mods 850,848 600x56
+    group#result-mods 0,0 600x56
+  group#right 0,0 0x0
+    group#final-tag-at 1490,272 0x0
+      group#final-tag -7,0 134x28
+        rect#final-tag-strut 7,0 0x28 fill none
+        text#final-tag-text 7,14 0x0 "Final result" body 20 w800 left/middle #f3f5f9 cap 14 shift 0,1 plate -7,-14 134x28 slant 7 fill #14171f
+    group#score-block 1490,312 0x0
+      group#score-tag -8,0 71x31
+        rect#score-tag-strut 8,0 0x31 fill none
+        text#score-tag-text 8,15.5 0x0 "Score" body 22 w800 left/middle #14171f cap 15.4 shift 0,1.1 plate -8,-15.5 71x31 slant 8 fill #f3f5f9
+      text#score 0,40 0x0 "52,418,270" numbers 64 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    group#combo-row 1490,444 400x50
+      group#combo-line 0,0 0x0
+        text#combo 0,0 0x0 "1,201x" numbers 40 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+        text#combo-full 132,0 0x0 "/ 1,284x" numbers 40 w900 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+    group#pp-row 1490,512 0x0
+      group#pp-line 0,0 0x0
+        group#pp-label 0,0 154x63
+          rect#pp-label-strut 17,0 0x63 fill none
+          text#pp-label-sizer 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #000000@0 cap 33.6 shift 0,2.4 plate -17,-31.5 154x63 slant 17 fill #7cc4ff
+          text#pp-label-text 17,31.5 0x0 "584pp" numbers 48 w900 left/middle #14171f cap 33.6 shift 0,2.4
+        text#pp-fc 176,10 0x0 "FC 597pp" body 30 w700 left/top #a9b1c2 shadow 0,2 blur 0 #000000@0.55
+    group#accuracy-row 1490,610 0x0
+      text#accuracy 0,0 0x0 "98.71%" numbers 58 w900 left/top #f3f5f9 shadow 0,2 blur 0 #000000@0.55
+    group#counts-at 1490,708 0x0
+      group#counts 0,0 400x84
+        group#counts-cell 0,0 94x84
+          polygon#counts-plate 0,0 0x0 4 points 16,0..0,84 #14f4664d82 closed fill #62b8ff
+          text#counts-name 22,6 0x0 "300" body 18 w800 left/top #14171f
+          text#counts-count 74,32 0x0 "912" numbers 36 w900 right/top #14171f
+        group#counts-cell 102,0 94x84
+          polygon#counts-plate 0,0 0x0 4 points 16,0..0,84 #14f4664d82 closed fill #7fdc8a
+          text#counts-name 22,6 0x0 "100" body 18 w800 left/top #14171f
+          text#counts-count 74,32 0x0 "18" numbers 36 w900 right/top #14171f
+        group#counts-cell 204,0 94x84
+          polygon#counts-plate 0,0 0x0 4 points 16,0..0,84 #14f4664d82 closed fill #efc659
+          text#counts-name 22,6 0x0 "50" body 18 w800 left/top #14171f
+          text#counts-count 74,32 0x0 "0" numbers 36 w900 right/top #14171f
+        group#counts-cell 306,0 94x84
+          polygon#counts-plate 0,0 0x0 4 points 16,0..0,84 #14f4664d82 closed fill #ff6b78
+          text#counts-name 22,6 0x0 "Miss" body 18 w800 left/top #14171f
+          text#counts-count 74,32 0x0 "0" numbers 36 w900 right/top #14171f
+    text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #a9b1c2
+    text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #a9b1c2
+## outlines
+
