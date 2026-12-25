@@ -12,6 +12,7 @@ import { sceneStyleTiming } from '../src/style-packs/scene-style-timing.ts';
 import { STRUCTURE_IDS } from '../src/edit/structure-tracks.ts';
 import { checkLayoutPreset } from '../src/layout-presets/check-layout-preset.ts';
 import { checkFolderLayout } from '../src/style-folders/layout-check.ts';
+import type { LookElementType } from '../src/style-folders/names.ts';
 
 const MADE = { appVersion: 'test', createdAt: '2026-01-01T00:00:00.000Z' };
 
@@ -167,7 +168,7 @@ describe('the track an element of a look folder names', () => {
   /** The first built-in look as a folder whose first element is on `track`. */
   const withTrack = (track: string) => {
     const { layout } = presetToLookFolder(builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!));
-    const [type] = Object.keys(layout.elements);
+    const [type] = Object.keys(layout.elements) as LookElementType[];
     const read = readLayoutFile({
       ...JSON.parse(JSON.stringify(layout)),
       elements: { ...layout.elements, [type!]: { ...layout.elements[type!], track } },

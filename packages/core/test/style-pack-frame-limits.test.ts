@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import { FrameLimitError } from '../src/style-packs/run/frame.ts';
+import type { GroupFrame } from '../src/style-packs/run/frame-types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { frameOf, packWith } from './style-pack-run-fixtures.ts';
@@ -100,6 +101,7 @@ describe('a frame that would draw polygons of too many points', () => {
       aim: 0.5,
     }));
     const [drawn] = frameOf(graphs(8), { values: { strains: longest } });
-    expect((drawn as { children: unknown[] }).children).toHaveLength(8);
+    expect(drawn?.type).toBe('group');
+    expect((drawn as GroupFrame).children).toHaveLength(8);
   });
 });
