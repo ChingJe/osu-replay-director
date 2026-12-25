@@ -1,4 +1,4 @@
-// The unit-test files that Vitest's sequencer treats apart.
+// The unit-test files that `scripts/run-tests.mjs` and Vitest's sequencer treat apart.
 import { globSync } from 'node:fs';
 import path from 'node:path';
 import { root } from './lib.mjs';
@@ -74,6 +74,27 @@ export const SLOW_REAL_DATA_FILES = [
   ['packages/web/test/pack-slider-breaks-real.test.ts', 21],
 ];
 
+/** Short tests that read the source tree as text: `check` runs them right after the lint. */
+export const EARLY_TEST_FILES = [
+  'packages/core/test/reference-frame-source.test.ts',
+  'packages/core/test/style-pack-schema.test.ts',
+  'packages/desktop/test/app-icon.test.ts',
+  'packages/desktop/test/default-skin.test.ts',
+  'packages/desktop/test/development-env-vars.test.ts',
+  'packages/desktop/test/third-party-notices.test.ts',
+  'packages/server/test/library-removals.test.ts',
+  'packages/web/test/font-files.test.ts',
+  'packages/web/test/font-ligatures.test.ts',
+  'packages/web/test/hard-coded-colours.test.ts',
+  'packages/web/test/help-site-links.test.ts',
+  'packages/web/test/help.test.ts',
+  'packages/web/test/hidden-styles.test.ts',
+  'scripts/test/dist-config.test.ts',
+  'scripts/test/site-maps.test.ts',
+  'scripts/test/site-screenshots.test.ts',
+  'scripts/test/style-pack-catalogue-reference.test.ts',
+];
+
 const slashed = (file) => file.split(path.sep).join('/');
 
 /** Every unit-test file under `folder`, relative to it, sorted. */
@@ -84,4 +105,10 @@ export function unitTestFiles(folder = root) {
   })
     .map(slashed)
     .sort();
+}
+
+export function setArguments(set) {
+  if (set === 'early') return [...EARLY_TEST_FILES];
+  if (set === 'rest') return EARLY_TEST_FILES.flatMap((file) => ['--exclude', file]);
+  throw new Error(`Unknown set of tests: ${JSON.stringify(set)} (early or rest).`);
 }

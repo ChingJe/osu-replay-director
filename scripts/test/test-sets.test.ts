@@ -4,16 +4,25 @@ import { describe, expect, it } from 'vitest';
 import type { TestSpecification, Vitest } from 'vitest/node';
 import { SlowFirstSequencer } from '../../test-support/slow-first-sequencer.ts';
 import { root } from '../lib.mjs';
-import { SLOW_REAL_DATA_FILES, SLOW_TEST_FILES, unitTestFiles } from '../test-sets.mjs';
+import {
+  EARLY_TEST_FILES,
+  SLOW_REAL_DATA_FILES,
+  SLOW_TEST_FILES,
+  setArguments,
+  unitTestFiles,
+} from '../test-sets.mjs';
 
 const all = unitTestFiles();
 const slow = SLOW_TEST_FILES.map(([file]) => file);
 const slowReal = SLOW_REAL_DATA_FILES.map(([file]) => file);
 
+const excluded = (args: string[]): string[] => args.filter((arg) => arg !== '--exclude');
+
 describe('the lists of unit-test files', () => {
   it.each([
     ['slow', slow],
     ['slow real-data', slowReal],
+    ['early', EARLY_TEST_FILES],
   ])('the %s list names files that exist, each once', (_list, files) => {
     expect(files.filter((file) => !existsSync(path.join(root, file)))).toEqual([]);
     expect(files.filter((file) => !all.includes(file))).toEqual([]);
@@ -25,6 +34,16 @@ describe('the lists of unit-test files', () => {
       const seconds = list.map(([, taken]) => taken);
       expect(seconds).toEqual([...seconds].sort((a, b) => b - a));
     }
+  });
+});
+
+describe('the sets of tests', () => {
+  it('leaves out of `rest` exactly what `early` runs', () => {
+    expect(excluded(setArguments('rest'))).toEqual(setArguments('early'));
+  });
+
+  it('refuses a set it does not know', () => {
+    expect(() => setArguments('slow' as 'early')).toThrow(/Unknown set/);
   });
 });
 
