@@ -114,8 +114,10 @@ function reference(file: string, rate: number, filter?: string): Float32Array {
   const decoded = new Float32Array(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
   );
-  // On the track's clock: a first Vorbis packet that gives no sound leaves the first sample later.
+  // On the track's clock: a first Vorbis packet that gives no sound leaves the first sample later,
+  // and what plays before 0 is not heard.
   const first = Math.round(ffmpegSoundStart(file) * rate);
+  if (first <= 0) return decoded.subarray(-first);
   const placed = new Float32Array(first + decoded.length);
   placed.set(decoded, first);
   return placed;
