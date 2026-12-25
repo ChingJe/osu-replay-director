@@ -2,10 +2,10 @@
 // still holds the single-instance lock) must not end with nothing on screen: the quitting
 // instance says so in its log and starts the application again when it has ended. The first
 // instance is held in its quitting state by a `before-quit` listener of the test, which the test
-// lifts when it is ready. The application that comes up afterwards is found by the temporary
-// settings folder in its environment and is ended by its process id.
+// lifts when it is ready. The application that comes up afterwards says its process id itself
+// and is ended by it.
 import { spawn } from 'node:child_process';
-import { readFile, readdir } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -18,18 +18,15 @@ import type { LaunchedApp } from './launch.ts';
 let launched: LaunchedApp;
 let userData = '';
 let logFile = '';
-let firstPid = 0;
+/** The process of the application that started again; null until it is known. */
+let againPid: number | null = null;
 
-/** The processes (other than `except`) that run with the test's settings folder in their environment. */
-async function processesOfTest(except: number): Promise<number[]> {
-  const marker = `ORD_USER_DATA_DIR=${userData}`;
-  const found: number[] = [];
-  for (const name of await readdir('/proc')) {
-    if (!/^\d+$/.test(name) || Number(name) === except) continue;
-    const environment = await readFile(`/proc/${name}/environ`, 'latin1').catch(() => '');
-    if (environment.split('\0').includes(marker)) found.push(Number(name));
+function isRunning(pid: number): boolean {
+  try {
+    return process.kill(pid, 0);
+  } catch {
+    return false;
   }
-  return found;
 }
 
 async function logLines(): Promise<string[]> {
@@ -61,7 +58,6 @@ const count = (lines: string[], text: string): number =>
 beforeAll(async () => {
   launched = await launchApp();
   await launched.page.waitForSelector('#beatmap-sets', { timeout: 60_000 });
-  firstPid = launched.app.process().pid ?? 0;
   userData = path.join(launched.tempDir, 'user-data');
   const logs = await launched.app.evaluate(({ app }) => app.getPath('logs'));
   logFile = path.join(logs, 'ord.log');
@@ -69,13 +65,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (launched === undefined) return;
-  for (const pid of await processesOfTest(firstPid)) {
-    try {
-      process.kill(pid, 'SIGKILL');
-    } catch {
-      // Gone already.
-    }
-  }
+  if (againPid !== null && isRunning(againPid)) process.kill(againPid, 'SIGKILL');
   await launched?.close();
 });
 
@@ -138,6 +128,9 @@ describe.skipIf(process.platform === 'win32')(
       );
       const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
       try {
+        const session = await browser.newBrowserCDPSession();
+        const { processInfo } = await session.send('SystemInfo.getProcessInfo');
+        againPid = processInfo.find(({ type }) => type === 'browser')?.id ?? null;
         const page = await untilValue(
           async () =>
             browser
@@ -151,7 +144,8 @@ describe.skipIf(process.platform === 'win32')(
       } finally {
         await browser.close().catch(() => undefined);
       }
-      expect(await processesOfTest(firstPid)).not.toEqual([]);
+      expect(againPid).not.toBeNull();
+      expect(isRunning(againPid!)).toBe(true);
     });
   },
 );
