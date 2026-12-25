@@ -126,6 +126,10 @@ asks again when the website could not be reached. **Don't show again**, behind t
 preview, hides both on this computer while the API is not set up, and
 [a setting](/guide/settings#osu-api) brings them back.
 
+When the website cannot be reached or does not answer, the preview and the export use the last
+answer the app got, and the mark above the preview reads **WEBSITE DATA OF** with its date. The
+library's leaderboard and lookups show the error instead.
+
 A skin can be out of reach for a while: its osu! folder is off in **Settings → osu! folders**, on a
 drive that is not plugged in, or not the one that is read now (you chose another one there). The
 studio then says so and uses the default skin (and text badges for **Mod icons**), while the project
@@ -354,6 +358,12 @@ Its **Credit** option draws a small "made with osu-replay-director" line in the 
 it is on for new cards; a card in a project saved before the option existed has it off. Switch it
 on or off in the card's options.
 
+A new results card counts with the play under it (**Source**: **Replay**), from the moment in
+**Starts at** (**Match the play** puts it in step), and shows the result once the play is over. With
+**Source** set to **Result**, as on cards made before 0.4.0, it shows the result of the whole play,
+however early it starts. Switch on **Final result** there to have the card say so; the tag shows
+only when the card starts before the play is over.
+
 A beatmap card has a **Beatmap** section with what the osu! website says of the beatmap: its
 **Status** (Ranked, Loved, Graveyard…), **Favourites**, **Plays** and **Ranked date** (typed as
 `2024-02-29`). Each field shows the website's value as a hint until you type your own over it, and
@@ -424,11 +434,15 @@ name and picture are the clip's Player values, and so are those of the player's 
 you type them in the row. The rows belong to the leaderboard clip: another leaderboard, a layout
 preset and a project that never touched them keep the website's scores, and a split copies them
 into both halves. Where the website has no leaderboard to give (the osu! API is not set up, the website
-cannot be reached, or the beatmap has none), a leaderboard of the website draws the rows you added and the
+cannot be reached and the app has no earlier answer, or the beatmap has none), a leaderboard of the website draws the rows you added and the
 replay's own, ranked among themselves; without added rows it draws the replay's row alone, with no place. With several leaderboards selected the list holds the rows of all of them and a
 change is written to the leaderboards that list the row.
 
-A results card has a **Top plays** section that lists the player's best scores the card shows, with this play among them in the place its pp gives it (its own line, **This play**, is always listed). It works like the leaderboard's Rows: untick a score to leave it off, select one (Ctrl or Shift for more) to change its beatmap name, difficulty, cover, grade, mods, accuracy, combo, pp and date (typed as `2024-02-29`), with the same greyed fields and reset buttons (the built-in cards draw no difficulty, accuracy or combo), and add a score of your own with the **+** button: it starts with this play's grade, mods, accuracy, combo and pp, right below this play, with no difficulty, cover or date until you give it one. The pp the play adds to the player's total is worked out from exactly the scores the card lists (the best first, each counting 95% of the one above it, up to the hundredth) and this play's pp, so leaving a score off or typing a pp changes it (the bonus pp, which osu! raises slightly with more scores, is left as it is: the figure is an approximation, by about 2 pp at most); a style that shows the player's total pp with this play also gets a **pp gain** row in the Player section, where you can type the gain yourself. No request is made for any of this: the best scores come from the one request the card already makes, and the covers of the scores in view are pictures downloaded from the website's picture host. The scores belong to the card, like a leaderboard's rows. A player card's Player section can also take a badge off (or add a picture of your own as a badge) and change the number of plays in each of the last twelve months; what you do not change follows the website.
+A results card has a **Top plays** section that lists the player's best scores the card shows, with this play among them in the place its pp gives it (its own line, **This play**, is always listed). It works like the leaderboard's Rows: untick a score to leave it off, select one (Ctrl or Shift for more) to change its beatmap name, difficulty, cover, grade, mods, accuracy, combo, pp and date (typed as `2024-02-29`), with the same greyed fields and reset buttons (the built-in cards draw no difficulty, accuracy or combo), and add a score of your own with the **+** button: it starts with this play's grade, mods, accuracy, combo and pp, right below this play, with no difficulty, cover or date until you give it one. The pp the play adds to the player's total is worked out from exactly the scores the card lists (the best first, each counting 95% of the one above it, up to the hundredth) and this play's pp, so leaving a score off or typing a pp changes it (the bonus pp, which osu! raises slightly with more scores, is left as it is: the figure is an approximation, by about 2 pp at most); a style that shows the player's total pp with this play also gets a **pp gain** row in the Player section, where you can type the gain yourself. No request is made for any of this: the best scores come from the one request the card already makes, and the covers of the scores in view are pictures downloaded from the website's picture host. The scores belong to the card, like a leaderboard's rows. A player card's Player section can also take a badge off (or add a picture of your own as a badge) and change the number of plays in a month under **Monthly plays**, which shows one year at a time and turns to any year from 2007 to this one; what you do not change follows the website.
+
+Pictures of a player (the avatar, the cover, badges), of a leaderboard row and the covers of best
+scores can be GIF files, as well as PNG, JPEG and WebP. A moving picture follows its own clip's
+time: it starts with the clip, not with the video.
 
 The leaderboards of the application's styles (Classic, Avatar + grade, Compact rows, Showcase cards
 and the Arc, Block, Hairline, Arcade, Riso, Visor and Facet styles) can follow the player. With **List**

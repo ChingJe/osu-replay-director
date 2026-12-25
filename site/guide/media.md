@@ -36,7 +36,8 @@ sound lasts as long as its file. Nothing is overwritten or pushed aside: the cli
 you dropped it on when there is room, and otherwise on a track that is free.
 
 **Library…** opens the files of the whole media library, to add one that another project already
-brought in.
+brought in. **Remove unused files…** there lists the files that nothing uses and, once you confirm,
+moves them to the system's trash; a linked file only loses its link.
 
 ## The sound of a video
 

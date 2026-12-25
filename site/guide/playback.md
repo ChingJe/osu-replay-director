@@ -53,16 +53,20 @@ Auto plays have no markers.
 
 The playback screen draws the project: each moment of the replay looks as the playfield clip that
 plays it looks, with that clip's skin, cursor size and 300s, over the Background clip with its
-dimming, blur, place and opacity, so the picture is the same after **Playback view** and in the
-studio, and matches the exported video. With the Playfield track hidden you see the background and
-the HUD alone, and an element on a track above the failure effect stays over it. The skin HUD
-elements, the failure effect and the hit sounds each use the skin of their own
-clip. The hit sounds follow the project's game sound as the export does: where a game sound clip is
-cut out, disabled or on a muted track, the playback screen plays no hit sounds there (nor the slider
-and spinner loops, the combo break or the failsound). The settings in
-**Settings → Playback** (the default skin, **Show 300s** and the rest) are only what a new project
-starts with; a project keeps its own, which you change on each playfield clip in the studio (see
-[the studio](/guide/studio#skin-gameplay)).
+dimming, blur, place and opacity. With the Playfield track hidden you see the background and the HUD
+alone, and an element on a track above the failure effect stays over it. The skin HUD elements, the
+failure effect and the hit sounds each use the skin of their own clip. The hit sounds follow the
+project's game sound as the export does: where a game sound clip is cut out, disabled or on a muted
+track, the playback screen plays no hit sounds there (nor the slider and spinner loops, the combo
+break or the failsound). The settings in **Settings → Playback** (the default skin, **Show 300s**
+and the rest) are only what a new project starts with; a project keeps its own, which you change on
+each playfield clip in the studio (see [the studio](/guide/studio#skin-gameplay)).
+
+The playback screen does not draw everything that is in the video: it leaves out the cards (and what
+**Behind the card** does), the storyboard, motion blur, the rotation and crop of the play, the crop
+of elements, the card shown for a missing file and the cross-fade at the end of a failure effect,
+and where two plays overlap it draws one. To see the picture as it is exported, open the
+[studio](/guide/studio) and pause.
 
 The **Skin** menu in the top bar shows the skin of the video's playfield clips (**Mixed** when they
 differ). Choose one and every clip that has a skin and is not on a locked track takes it (the playfield
