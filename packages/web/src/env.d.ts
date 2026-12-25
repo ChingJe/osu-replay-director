@@ -10,6 +10,7 @@ import type {
   WidgetFrame,
 } from '@ord/core';
 import type { AudioSchedule, TimelineEdit } from '@ord/core/edit';
+import type { HeaderMarks } from './studio/monitor/monitor-header.ts';
 
 /** State of the playback on screen, as the test build's hook reports it (see `play/test-hook.ts`). */
 interface OrdPlaybackSnapshot {
@@ -194,6 +195,8 @@ declare global {
   interface Window {
     /** Provided by the desktop app's preload script; missing in a plain browser. */
     ord?: OrdBridge;
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: what the studio monitor's header shows instead of the studio's own marks. */
+    __ordTestMonitorMarks?: Partial<HeaderMarks> & { readonly playing?: boolean };
     /** Only in builds made with `ORD_TEST_HOOKS=1`: read-only state for the end-to-end tests. */
     __ordTest?: { playback(): OrdPlaybackSnapshot | null };
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the studio's preview, and moving it to a frame. */

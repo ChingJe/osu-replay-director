@@ -22,7 +22,13 @@ const MARKS: HeaderMarks = {
 };
 const ICONS = 'studio-monhead--icons';
 const BARE = 'studio-monhead--bare';
-const SHORT = 'studio-monhead--short';
+const SOLO = '[data-badge="solo"]';
+const LOOP = '[data-studio="loop-range"]';
+const LAYERS = '[data-badge="layers"]';
+const SHARP = '[data-studio="zoom-hint"]';
+const LOUDNESS = '[data-studio="loudness-wait"]';
+const EXACT = '[data-studio="exact-progress"]';
+const DROPPED = '[data-studio="dropped"]';
 
 let resized = (): void => {};
 
@@ -40,7 +46,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-/** A header `room.width` wide whose words take 600, 530, 400 and 300 pixels, a loop range 150 more. */
+/** A header `room.width` wide whose words take 600, 530, 400 and 300 pixels, a loop range 150 or 50 more. */
 function headerIn(room: { width: number }) {
   const header = new MonitorHeader({
     zoom: {
@@ -65,14 +71,21 @@ function headerIn(room: { width: number }) {
   const element = header.element as unknown as FakeElement;
   const loop = element.querySelector('[data-studio="loop-range"]')!;
   const has = (name: string): boolean => element.classList.contains(name);
+  const short = (selector: string): boolean =>
+    element.querySelector(selector)?.hasAttribute('data-short') ?? false;
   Object.defineProperties(element, {
     clientWidth: { get: () => room.width },
     scrollWidth: {
       get: () =>
-        (has(SHORT) ? 300 : has(BARE) ? 400 : has(ICONS) ? 530 : 600) + (loop.hidden ? 0 : 150),
+        (short(SOLO) ? 300 : has(BARE) ? 400 : has(ICONS) ? 530 : 600) +
+        (loop.hidden ? 0 : short(LOOP) ? 50 : 150),
     },
   });
-  return { header, steps: () => [ICONS, BARE, SHORT].filter(has) };
+  const steps = () => [
+    ...[ICONS, BARE].filter(has),
+    ...[SOLO, LOOP, LAYERS, SHARP, LOUDNESS, EXACT, DROPPED].filter(short),
+  ];
+  return { header, steps };
 }
 
 it('shows every word while they fit, and gives them back when there is room again', () => {
@@ -82,6 +95,8 @@ it('shows every word while they fit, and gives them back when there is room agai
   expect(steps()).toEqual([]);
   header.update({ ...MARKS, looping: true });
   expect(steps()).toEqual([ICONS, BARE]);
+  const badges = header.element.querySelector('[data-studio="badges"]')!;
+  expect(badges.children).toHaveLength(0);
   header.update(MARKS);
   expect(steps()).toEqual([]);
 });
@@ -97,7 +112,7 @@ it('gives up words before it cuts a badge short', () => {
     for (const badge of badges.children) Object.assign(badge, cutShort);
   };
   header.update({ ...MARKS, solo: true });
-  expect(steps()).toEqual([ICONS, BARE, SHORT]);
+  expect(steps()).toEqual([ICONS, BARE, SOLO, LOOP, SHARP, LOUDNESS, EXACT, DROPPED]);
 });
 
 it('follows its own width, and gives up no more than it must', () => {
@@ -123,7 +138,7 @@ it('shortens the badges last, and gives their words back when there is room', ()
     resized();
     return steps();
   });
-  expect(seen).toEqual([[ICONS], [ICONS, BARE], [ICONS, BARE, SHORT], [ICONS, BARE], [ICONS], []]);
+  expect(seen).toEqual([[ICONS], [ICONS, BARE], [ICONS, BARE, SOLO], [ICONS, BARE], [ICONS], []]);
 });
 
 it('keeps all of what a badge says for a reader of the screen when it is short', () => {
@@ -131,7 +146,34 @@ it('keeps all of what a badge says for a reader of the screen when it is short',
   header.update({ ...MARKS, solo: true });
   const badge = header.element.querySelector('[data-badge="solo"]') as unknown as FakeElement;
   expect(badge.textContent).toBe('SOLO · PREVIEW ONLY');
-  expect(badge.querySelector('.studio-badge__more')!.textContent).toBe(' · PREVIEW ONLY');
+  expect(badge.querySelector('.studio-monhead__more')!.textContent).toBe(' · PREVIEW ONLY');
   expect(badge.getAttribute('aria-label')).toBe('SOLO · PREVIEW ONLY');
   expect(badge.getAttribute('data-tip')).toContain('in the preview. The export ignores solo');
+});
+
+it('shortens one label after another, and says all of a shortened one on hover', () => {
+  const room = { width: 400 };
+  const { header, steps } = headerIn(room);
+  const looping = { ...MARKS, looping: true, dropped: 12 };
+  header.update(looping);
+  // The range is short and the rest fits: nothing after it is shortened.
+  room.width = 450;
+  resized();
+  expect(steps()).toEqual([ICONS, BARE, LOOP]);
+  const loop = header.element.querySelector(LOOP)!;
+  expect(loop.textContent).toBe('Loop 0:00.0 – 0:01.0');
+  expect(loop.querySelector('.studio-monhead__more')!.textContent).toBe(' 0:00.0 – 0:01.0');
+  expect(loop.getAttribute('data-tip')).toBe('Loop 0:00.0 – 0:01.0');
+  const dropped = header.element.querySelector(DROPPED)!;
+  const whole = dropped.getAttribute('data-tip');
+  room.width = 350;
+  resized();
+  expect(dropped.textContent).toBe('Skipping 12 frames/s');
+  expect(dropped.querySelector('.studio-monhead__more')!.textContent).toBe(' frames');
+  expect(dropped.getAttribute('data-tip')).toBe(`Skipping 12 frames/s. ${whole}`);
+  room.width = 800;
+  resized();
+  expect(steps()).toEqual([]);
+  expect(loop.getAttribute('data-tip')).toBeNull();
+  expect(dropped.getAttribute('data-tip')).toBe(whole);
 });

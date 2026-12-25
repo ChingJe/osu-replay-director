@@ -7,7 +7,7 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { newProjectId } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
+import { cardClipsOf, elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { solidPng } from '../test-support/images.ts';
@@ -33,6 +33,58 @@ import { untilValue } from './timing.ts';
 const WIDTH = 1080;
 const HEIGHT = 1920;
 const GREEN = [20, 220, 60] as const;
+
+/** What the header over the monitor can say, as the studio would tell it. */
+const SAYINGS = {
+  'lower resolution': { playing: true },
+  'skipped frames': { dropped: 120 },
+  'exact frame': { exactProgress: 0.99 },
+  'loudness wait': { loudnessWait: { progress: 0.99 } },
+  'website data': {
+    website: { kind: 'old', text: 'WEBSITE DATA OF 20 DEC 2025', tip: 'Made-up data' },
+  },
+  solo: { solo: true },
+  // Said by the frame at the playhead itself.
+  'two replays': {},
+} as const;
+type Saying = keyof typeof SAYINGS;
+
+/** Makes the header say `sayings` with a loop on, and waits until it does. */
+async function sayInHeader(sayings: readonly Saying[]): Promise<void> {
+  const marks = {
+    looping: true,
+    playing: false,
+    dropped: 0,
+    exactProgress: null,
+    loudnessWait: null,
+    website: null,
+    solo: false,
+    ...(sayings.includes('two replays') ? {} : { plan: null }),
+    ...Object.assign({}, ...sayings.map((saying) => SAYINGS[saying])),
+  };
+  await page.evaluate((shown) => {
+    window.__ordTestMonitorMarks = shown;
+  }, marks);
+  const shownBy: Readonly<Record<Saying, string>> = {
+    'lower resolution': '[data-studio="zoom-hint"]',
+    'skipped frames': '[data-studio="dropped"]',
+    'exact frame': '[data-studio="exact-progress"]',
+    'loudness wait': '[data-studio="loudness-wait"]',
+    'website data': '[data-studio="website-mark"]',
+    solo: '[data-badge="solo"]',
+    'two replays': '[data-badge="layers"]',
+  };
+  await page.waitForFunction(
+    (labels) =>
+      labels.every(([selector, wanted]) => {
+        const label = document.querySelector<HTMLElement>(selector);
+        return (label !== null && !label.hidden) === wanted;
+      }),
+    Object.entries(shownBy).map(
+      ([saying, selector]) => [selector, sayings.includes(saying as Saying)] as const,
+    ),
+  );
+}
 
 /** Where the picture is put, each in a size of its own: the four corners and the middle. */
 const BOXES: readonly LayoutRect[] = [
@@ -377,6 +429,68 @@ describe('a vertical project', () => {
     await choosePlatform('all');
     await page.setViewportSize({ width: 1600, height: 900 });
   }, 120_000);
+
+  it('cuts off nothing the header says in a small window, one thing or two at a time', async () => {
+    const before = (await savedProject(page)).project.timeline;
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      ({ timeline }) => {
+        // An element that reads another part of the replay than the playfield under it.
+        elementClipsOf(timeline).find((clip) => clip.replay !== null)!.replay!.inPoint += 3000;
+      },
+    );
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await choosePlatform('shorts');
+    await waitForPreview(page, (now) => now.ready);
+    const { start } = playfieldClipsOf(before)[0]!;
+    await page.evaluate(
+      (frame) => window.__ordTestPreview!.seekFrame(frame),
+      Math.round((start + 5000) / FRAME_MS),
+    );
+    const names = Object.keys(SAYINGS) as Saying[];
+    const together: Saying[][] = names.flatMap((first, index) => [
+      [first],
+      ...names.slice(index + 1).map((second) => [first, second]),
+    ]);
+    // A frame is drawn exactly only while paused, the lower resolution is said only while playing.
+    const possible = together.filter(
+      (sayings) => !(sayings.includes('lower resolution') && sayings.includes('exact frame')),
+    );
+    // A picture can be of lower resolution only when zoomed past its own size.
+    for (const zoom of ['Fit', '200%']) {
+      await page.click('[data-select="monitor-zoom"] .select__btn');
+      await page.click(`[data-select="monitor-zoom"] .menu__item:has-text("${zoom}")`);
+      for (const sayings of possible) {
+        if (sayings.includes('lower resolution') !== (zoom === '200%')) continue;
+        await sayInHeader(sayings);
+        expect(await crampedInHeader(), sayings.join(' and ')).toEqual([]);
+      }
+    }
+    await sayInHeader(['lower resolution', 'skipped frames']);
+    const short = page.locator('[data-studio="zoom-hint"]');
+    expect(await short.getAttribute('data-short')).toBe('');
+    expect(await short.getAttribute('data-tip')).toMatch(/^Playing at lower resolution\. /);
+    await page
+      .locator('.studio-monhead')
+      .screenshot({ path: path.join(screenshotDir, 'vertical-monitor-header-short.png') });
+    await page.evaluate(() => {
+      delete window.__ordTestMonitorMarks;
+    });
+    await page.click('[data-select="monitor-zoom"] .select__btn');
+    await page.click('[data-select="monitor-zoom"] .menu__item:has-text("Fit")');
+    await choosePlatform('all');
+    await openStudioWith(
+      page,
+      false,
+      () => undefined,
+      (project) => {
+        project.timeline = before;
+      },
+    );
+    await page.setViewportSize({ width: 1600, height: 900 });
+  }, 300_000);
 
   it('gives way to a horizontal version of the play, and comes back', async () => {
     const upright = await savedProject(page);
