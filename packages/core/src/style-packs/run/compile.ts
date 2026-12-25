@@ -428,7 +428,7 @@ const CHARS_PER_WORK: Readonly<Record<string, number>> = Object.freeze(
   }),
 );
 
-/** What a call of `name` adds to `work`: 1 for each item of a list it reads, a text by its length. */
+/** What a call of `name` adds to `work`: 1 per item of a list it reads, a text by its length. */
 function readCost(name: string, values: readonly Value[], result: Value): number {
   const [first] = values;
   // `slice`, and `take` with no field, read only the items they give.

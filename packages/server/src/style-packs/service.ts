@@ -38,7 +38,10 @@ import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';
 
 const INDEX_NAME = 'index.json';
 const BAD_NAME = `${INDEX_NAME}.bad`;
-/** There only while the list is made again, so that a crash before the new list is told. */
+/**
+ * There only while the list is made again, so that a crash before the new list is written is told
+ * on next open.
+ */
 const REPAIR_NAME = `${INDEX_NAME}.repairing`;
 /** The file a pack was installed from, by its hash. */
 const ARCHIVE_NAME = /^([0-9a-f]{64})\.ordstyle$/;
