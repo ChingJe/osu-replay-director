@@ -1,4 +1,4 @@
-import { framePlanAt } from '@ord/core/edit';
+import { framePlanAt, onePlay } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline, FramePlan, VideoClip } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { hitsAt, pickTargets } from '../src/studio/monitor/monitor-pick.ts';
@@ -16,7 +16,7 @@ function planOf({ timeline }: World, at: number): FramePlan {
   return framePlanAt(
     {
       timeline,
-      facts: FACTS,
+      facts: onePlay(FACTS),
       frameMs: 1000 / 60,
       offline: new Map(),
       resolvedRects: rectsOf(timeline),

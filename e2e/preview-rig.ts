@@ -2,7 +2,7 @@
 // preview and the export are compared on (cuts between pieces of the play, a part cut out, a play
 // in a group over them), how the preview is read through its test hook, and the
 // comparison of what the preview draws with what an export of the same project draws.
-import { DEFAULT_PLAYFIELD_SEED } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_SEED, onePlay } from '@ord/core/edit';
 import { spawnSync } from 'node:child_process';
 import { BUILTIN_STYLES, CLASSIC_THEME } from '@ord/core';
 import type { ExportJob } from '@ord/core';
@@ -335,7 +335,7 @@ export function scenarioTimeline(base: EditTimeline): EditTimeline {
     keepsAspect: () => false,
     fallbackTheme: CLASSIC_THEME,
     fallbackSkin: DEFAULT_PLAYFIELD_SEED,
-    facts,
+    facts: onePlay(facts),
     frameMs: FRAME_MS,
     mediaLengths: new Map(),
     resolvedRects: new Map(),

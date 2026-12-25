@@ -87,7 +87,7 @@ function elementsOf(plan: FramePlan): Map<string, ElementShown> {
 
 function backgroundsOfFirstPlay(timeline: Readonly<EditTimeline>): BackgroundShown[] {
   const { clockRate, video } = timeline;
-  const at = Math.min(...enabledPlays(timeline).map((clip) => clip.start));
+  const at = Math.min(...enabledPlays(timeline, 'any').map((clip) => clip.start));
   if (!Number.isFinite(at)) return [];
   const all = video.flatMap((track, index) =>
     (track.disabled ? [] : track.clips)

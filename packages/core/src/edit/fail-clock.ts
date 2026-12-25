@@ -45,9 +45,11 @@ export interface FailSpan {
 
 /**
  * The failure effects a frame can draw (enabled clips on enabled tracks), by start. Where two
- * overlap, the earlier one's clock runs until it ends and the later one's after it.
+ * overlap, the earlier one's clock runs until it ends and the later one's after it. None beside
+ * another play, which goes on.
  */
-export function failSpans(timeline: Readonly<Pick<EditTimeline, 'video'>>): FailSpan[] {
+export function failSpans(timeline: Readonly<Pick<EditTimeline, 'video' | 'others'>>): FailSpan[] {
+  if (timeline.others !== undefined) return [];
   const clips: Extract<VideoClip, { kind: 'fail' }>[] = [];
   for (const track of timeline.video) {
     if (track.disabled) continue;

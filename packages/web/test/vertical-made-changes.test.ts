@@ -237,7 +237,7 @@ describe('what is changed after a vertical version is made', () => {
     for (const card of cardsOf(was.timeline, 'results')) delete card.replay;
     const { project } = await made(was, SAVED, await savedPreset());
     const [card] = cardsOf(project.timeline, 'results');
-    expect(card!.replay).toEqual({ inPoint: stepWithPlay(project.timeline, card!) });
+    expect(card!.replay).toEqual({ inPoint: stepWithPlay(project.timeline, card!.start, 1) });
   });
 
   it('leaves the other version as it was', async () => {

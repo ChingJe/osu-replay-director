@@ -32,7 +32,7 @@ function lineOf(
 ): { line: EditTimeline; index: GameSoundIndex; plan: AudioSchedule } {
   const line = timeline({ playExtent: WHOLE, audio, ...extra });
   const plan = schedule(line);
-  return { line, plan, index: gameSoundIndex(plan, line) };
+  return { line, plan, index: gameSoundIndex(plan, line, 1) };
 }
 
 describe('the game sound heard at a moment of the beatmap', () => {
@@ -281,7 +281,7 @@ describe('the song after a failure', () => {
     value.audio[0]!.clips.push(failAudio('fs', 5000, 1500));
     if (effect) value.links.push(link('f', 'fs'));
     const plan = schedule(value, {}, facts({ start: 0, end: 100_000, failTime: 5000 }));
-    return gameSoundIndex(plan, value);
+    return gameSoundIndex(plan, value, 1);
   }
 
   it('goes on at the play’s rate to the end of its sound without a failure effect', () => {
@@ -300,7 +300,7 @@ describe('the song after a failure', () => {
   it('is silent after a muted track’s failure', () => {
     const value = playTimeline([[0, 5000]]);
     value.audio[0]!.muted = true;
-    const index = gameSoundIndex(schedule(value), value);
+    const index = gameSoundIndex(schedule(value), value, 1);
     expect(index.musicAt(5100)).toBe(0);
   });
 });

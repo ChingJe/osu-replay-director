@@ -146,9 +146,11 @@ export function pushClip(draft: Draft, trackId: string, input: NewClip): AnyClip
   const taken = allIds(draft);
   const id = newId(draft, input.kind, taken);
   const clip = { ...copyData(input), id } as AnyClip;
+  const { clockRate, others = [] } = draft.tl;
+  const plays = new Set(others.map(({ play }) => play));
   const problem = firstProblem(() => {
-    if (track.kind === 'video') checkVideoClip(clip, 'clip', { keys: 0 }, draft.tl.clockRate);
-    else checkAudioClip(clip, 'clip', draft.tl.clockRate);
+    if (track.kind === 'video') checkVideoClip(clip, 'clip', { keys: 0 }, clockRate, plays);
+    else checkAudioClip(clip, 'clip', clockRate, plays);
   });
   if (problem !== null) refuse(`That clip is not valid: ${problem}`);
   touchTrack(draft, track);

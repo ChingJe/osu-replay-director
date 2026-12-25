@@ -16,6 +16,7 @@ export function timelineRefusal(
   const problem = editTimelineProblem(timeline, {
     looks: 'stored',
     assets: timelineAssets(timeline),
+    severalPlays: true,
   });
   return problem === null ? null : `That would make the time line invalid: ${problem}`;
 }

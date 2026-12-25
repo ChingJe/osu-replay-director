@@ -2,7 +2,7 @@
 // in, the layers the frame plan puts on the picture, and a studio state that knows where
 // everything is drawn.
 import type { LayoutRect } from '@ord/core';
-import { elementClipsOf, lookKey, framePlanAt } from '@ord/core/edit';
+import { elementClipsOf, lookKey, framePlanAt, onePlay } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { pickTargets } from '../src/studio/monitor/monitor-pick.ts';
 import type { PickTarget } from '../src/studio/monitor/monitor-pick.ts';
@@ -29,7 +29,13 @@ export function rectsOf(timeline: EditTimeline): Map<string, LayoutRect> {
 export function targetsOf(timeline: EditTimeline, at = T): PickTarget[] {
   const rects = rectsOf(timeline);
   const plan = framePlanAt(
-    { timeline, facts: FACTS, frameMs: 1000 / 60, offline: new Map(), resolvedRects: rects },
+    {
+      timeline,
+      facts: onePlay(FACTS),
+      frameMs: 1000 / 60,
+      offline: new Map(),
+      resolvedRects: rects,
+    },
     at,
     at,
   );
@@ -54,7 +60,7 @@ export function project(timeline: EditTimeline): StudioProject {
 export function newState(project: StudioProject): StudioState {
   return new StudioState(project, () => ({
     ...STYLE_CONTEXT,
-    facts: FACTS,
+    facts: onePlay(FACTS),
     frameMs: 1000 / 60,
     mediaLengths: new Map(),
     resolvedRects: rectsOf(project.timeline),

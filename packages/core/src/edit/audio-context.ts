@@ -9,7 +9,7 @@ import type { clipPlaces } from './clips.ts';
 import type { AudioClip, AudioTrack, EditTimeline, GameplayAudioClip } from './edit-timeline.ts';
 import type { GainCurve } from './gain-curve.ts';
 import { rampDown, rampUp } from './gain-curve.ts';
-import type { PlayFacts } from './play-facts.ts';
+import type { PlayNumber, PlaysFacts } from './plays.ts';
 
 export type PlayAudio = Extract<GameplayAudioClip, { part: 'play' }>;
 export type FailAudio = Extract<GameplayAudioClip, { part: 'fail' }>;
@@ -17,7 +17,7 @@ export type FailAudio = Extract<GameplayAudioClip, { part: 'fail' }>;
 /** What the entries of one schedule are made from. */
 export interface Context {
   timeline: Readonly<EditTimeline>;
-  facts: Readonly<PlayFacts>;
+  facts: PlaysFacts;
   options: Readonly<AudioScheduleOptions>;
   places: ReturnType<typeof clipPlaces>;
   /** Whether the preview's solo is on (some soloed track exists). */
@@ -30,6 +30,7 @@ export interface Context {
 
 /** A failure sound that the gameplay sound before it flows into. */
 export interface FailJoin {
+  play: PlayNumber;
   start: number;
   /** The length of the crossfade, ms. */
   edge: number;

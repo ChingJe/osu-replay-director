@@ -2,7 +2,14 @@
 
 import { findOfflineMedia, offlineWarning, subframePlans } from '@ord/core';
 import type { AssetRef, ExportOnline, WidgetSources } from '@ord/core';
-import { FramePlanner, cardClipsOf, clipLayers, styledClipsOf, timelineEnd } from '@ord/core/edit';
+import {
+  FramePlanner,
+  cardClipsOf,
+  clipLayers,
+  styledClipsOf,
+  timelineEnd,
+  onePlay,
+} from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
 import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { loadPictures } from '../../export/export-load.ts';
@@ -40,7 +47,7 @@ function shownIn({ project, facts, video }: FrameParts, index: number): EditTime
   const { timeline } = project;
   const planner = new FramePlanner({
     timeline,
-    facts,
+    facts: onePlay(facts),
     frameMs: 1000 / video.fps,
     offline: new Map(),
     styles: currentStyles(),

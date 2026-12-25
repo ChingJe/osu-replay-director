@@ -133,6 +133,8 @@ export {
 } from './replay.ts';
 export { canReadReplay, heldInReplay } from './ops/set-replay.ts';
 export { playEnd, playIsDecided } from './play-facts.ts';
+export { onePlay, playOf } from './plays.ts';
+export type { PlayNumber } from './plays.ts';
 export { startsBeforePlayIsOver } from './final-tag.ts';
 export { timelineAssets } from './media-assets.ts';
 export {

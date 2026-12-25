@@ -1,5 +1,6 @@
 // The shapes the later steps of the edit time line are written against: the frame plan, the audio
 // schedule, the edits and the new export job.
+import { onePlay } from '../src/edit/plays.ts';
 import { DEFAULT_PLAYFIELD_LOOK, DEFAULT_PLAYFIELD_SEED } from '../src/edit/playfield-look.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
@@ -61,7 +62,7 @@ describe('the shells of later steps', () => {
       frameMs: 1000 / 60,
       range: null,
     };
-    const built = audioSchedule(timeline(), FACTS, options);
+    const built = audioSchedule(timeline(), onePlay(FACTS), options);
     expect(built.gameplay.length).toBeGreaterThan(0);
     expect(JSON.parse(JSON.stringify(built))).toStrictEqual(built);
     const level = { constant: 1, curves: [] };
@@ -88,7 +89,7 @@ describe('the shells of later steps', () => {
 
   it('fix the edits’ shape; an edit never changes the time line it is given', () => {
     const context: EditContext = {
-      facts: FACTS,
+      facts: onePlay(FACTS),
       frameMs: 1000 / 60,
       styles: BUILTIN_STYLES,
       boxOnStyleChange: () => 'keep' as const,

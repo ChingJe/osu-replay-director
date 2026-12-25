@@ -6,10 +6,10 @@ import { firstProblem } from '../src/field-checks.ts';
 import { gameplay, scene, timeline, transition, videoTrack } from './edit-fixtures.ts';
 
 const FRAME = 1000 / 60;
-const EXTENT = { start: 1000, end: 61_000 };
+const EXTENTS = { playExtent: { start: 1000, end: 61_000 } };
 
 function windows(track: VideoTrack) {
-  return trackTransitions(track, 1, FRAME, EXTENT);
+  return trackTransitions(track, 1, FRAME, EXTENTS);
 }
 
 /** Two touching plays a [0, 10 s) and b [10 s, 20 s), both from the middle of the replay. */

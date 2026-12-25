@@ -11,7 +11,7 @@
  * of them are.
  */
 
-import { audioSchedule, gameSoundIndex } from '@ord/core/edit';
+import { audioSchedule, gameSoundIndex, onePlay } from '@ord/core/edit';
 import type { EditTimeline, GameSoundIndex, PlayFacts } from '@ord/core/edit';
 import { HitSoundPlayer } from '../audio/hitsound-player.ts';
 import { createSampleSources } from '../audio/hitsounds.ts';
@@ -126,14 +126,14 @@ export class PlayerSounds {
    */
   private heard(timeline: Readonly<EditTimeline>): GameSoundIndex {
     if (this.heardOf?.timeline !== timeline) {
-      const schedule = audioSchedule(timeline, this.input.facts, {
+      const schedule = audioSchedule(timeline, onePlay(this.input.facts), {
         preview: false,
         solo: NO_SOLO,
         range: null,
         offline: NOTHING_OFFLINE,
         frameMs: this.input.frameMs(),
       });
-      this.heardOf = { timeline, index: gameSoundIndex(schedule, timeline) };
+      this.heardOf = { timeline, index: gameSoundIndex(schedule, timeline, 1) };
     }
     return this.heardOf.index;
   }

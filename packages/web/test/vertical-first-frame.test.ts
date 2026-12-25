@@ -1,7 +1,7 @@
 /** What a vertical version shows before the plate of its card is over the elements. */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS, shapeOfLayoutPreset } from '@ord/core';
-import { clipLayers, framePlanAt } from '@ord/core/edit';
+import { clipLayers, framePlanAt, onePlay } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline, SceneClip } from '@ord/core/edit';
 import { CARD_MANIFESTS } from '../../core/src/style-packs/builtin/cards/index.ts';
 import { scenePlayData } from '../../core/src/style-packs/run/scene-play.ts';
@@ -23,7 +23,7 @@ const NAMES = BUILTIN_LAYOUT_PRESETS.filter(
 function layersAt(timeline: EditTimeline, time: number): ClipLayer[] {
   const input = {
     timeline,
-    facts: PASSED,
+    facts: onePlay(PASSED),
     frameMs: FRAME,
     offline: new Map(),
     resolvedRects: new Map(),

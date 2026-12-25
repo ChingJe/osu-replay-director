@@ -195,7 +195,7 @@ describe('the search over the frames of a time line', () => {
     it(`starts where the frame by frame search does, at ${fps} fps`, async () => {
       const input = {
         timeline,
-        facts: {},
+        facts: { first: {}, others: [] },
         frameMs: 1000 / fps,
         preview: false,
         elements: new Map([['score', { type: 'score', asset: null }]]),

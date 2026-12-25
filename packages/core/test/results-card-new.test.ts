@@ -1,5 +1,6 @@
 // A results card made new shows the replay. After the play it looks and costs what one showing the
 // result does.
+import { onePlay } from '../src/edit/plays.ts';
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_PRESET_TRACKS } from '../../../test-support/default-preset-tracks.ts';
 import { LONG_INTRO_RULES } from '../../../test-support/long-intro-rules.ts';
@@ -65,7 +66,7 @@ function asResult(value: EditTimeline): EditTimeline {
 
 const input = (value: EditTimeline, play: PlayFacts): PlanInput => ({
   timeline: value,
-  facts: play,
+  facts: onePlay(play),
   frameMs: 1000 / 60,
   offline: new Map(),
   resolvedRects: new Map(),
@@ -154,7 +155,7 @@ describe('a results card put in from Media', () => {
           gameplayBackground: DEFAULT_BACKGROUNDS.gameplay,
         },
       },
-      { ...CTX, facts: PASSED },
+      { ...CTX, facts: onePlay(PASSED) },
     );
     if (!made.ok) throw new Error(made.reason);
     const card = clipOf(made.timeline, made.select![0]!) as SceneClip;
