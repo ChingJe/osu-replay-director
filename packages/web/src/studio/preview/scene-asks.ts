@@ -1,7 +1,6 @@
 /**
- * When the studio's preview asks for the play's scene data: once a card first needs it, and again
- * whenever the boards the cards rank the play among change (a board answered, a replay of the
- * library was added). What the preview does with an answer is its own (`took`).
+ * When the preview asks for the play's scene data: once a card or a panel first needs it, and
+ * again whenever the boards the cards rank the play among change.
  */
 
 import type { PlayScenes } from './play-scenes.ts';
@@ -44,7 +43,6 @@ export class SceneAsks {
     return this.failed ? 'failed' : null;
   }
 
-  /** Asks for the scene data the first time a card needs it (nothing once it was asked or taken). */
   first(): void {
     if (this.running || this.taken !== null) return;
     this.start();
