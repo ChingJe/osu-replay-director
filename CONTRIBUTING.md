@@ -53,12 +53,14 @@ made.
 
 ## Rules for the code
 
-- Code, comments, documentation and commit messages are in English. A comment should make sense
-  on its own and say only what the code cannot: an external constraint with its source (a link to
-  the bug), the contract of an exported type or channel, or a trap that someone could fall into by
-  simplifying the code. Do not explain why a shortcut in our own code is acceptable: fix it, or
-  raise it as a problem of its own. Keep a module header to a few lines. `npm run lint` checks
-  the obvious cases.
+- Code, comments, documentation and commit messages are in English. By default write no
+  comments. A comment is kept only for an osu! rule (with its source), an odd behaviour of an
+  external program or system (with its source), a place that breaks if changed or looks like a
+  mistake (one or two sentences on why), or a unit, range or meaning of null that names and types
+  cannot say (rename or retype first when you can). A module header is at most two lines, and
+  none when the file name says it; any other comment is at most three, or six with a link to its
+  source. Do not explain why a shortcut in our own code is acceptable:
+  fix it, or raise it as a problem of its own. `npm run lint` checks the obvious cases.
 - Pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/):
   `<type>(<scope>): <subject>`, for example `fix(web): keep the volume after a restart`. Types:
   `feat`, `fix`, `refactor`, `perf`, `test`, `docs`, `build`, `chore`, `style`, `revert`. Scopes:
