@@ -90,6 +90,10 @@ export const settingStroke = (
 export const gemInk = (accent: string): string =>
   `(luma(${accent}) > 0.201 ? #111111 : luma(${accent}) > 0.18 ? #000000 : #ffffff)`;
 
+// White ink does not read on the lit corner, so long figures on such a stone have less room.
+export const gemRoom = (accent: string, darkInk: number, whiteInk: number): string =>
+  `(luma(${accent}) > 0.18 ? ${darkInk} : ${whiteInk})`;
+
 const plus = (a: Size, b: Size): Size =>
   typeof a === 'number' && typeof b === 'number' ? a + b : b === 0 ? a : `(${a}) + ${b}`;
 const minus = (a: Size, b: Size): Size =>

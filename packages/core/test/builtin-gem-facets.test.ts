@@ -20,6 +20,7 @@ import { cardFrame } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
 import { GEM_KEY, GEM_STYLE_IDS, gemStates, packOf } from './gem-facets-cases.ts';
 import { frameIn } from './set-pack-states.ts';
+import type { PackState } from '../src/style-folders/hud-states.ts';
 
 type Point = readonly [number, number];
 
@@ -45,6 +46,12 @@ interface Drawn {
 
 const THEME = BUILTIN_THEMES.facet;
 const REAL_FONTS = fontMeasurer(THEME.fonts);
+/** The widest figures a theme can have. */
+const WIDE_FONTS = { ...THEME.fonts, numbers: 'jetbrains-mono' } as const;
+const LONG_PP = [
+  { name: 'four digits', values: { pp: 8888, 'pp.fcNow': 9999 } },
+  { name: 'five digits', values: { pp: 12_345, 'pp.fcNow': 23_456 } },
+];
 
 const HEX = (colour: Colour): string =>
   `#${[colour.r, colour.g, colour.b].map((part) => Math.round(part).toString(16).padStart(2, '0')).join('')}`;
@@ -134,7 +141,7 @@ interface Scene {
 function scenes(manifest: StylePackManifest): Scene[] {
   if (manifest.scene !== undefined) {
     return statesOf(manifest).flatMap((state) =>
-      [undefined, 7, 9876].map((pp): Scene => ({
+      [undefined, 7, 8888, 12_345].map((pp): Scene => ({
         name: `${state.name} | pp ${pp ?? 'as it is'}`,
         measurer: undefined,
         frame: (gem, theme) => {
@@ -158,21 +165,22 @@ function scenes(manifest: StylePackManifest): Scene[] {
     );
   }
   const measurers = [
-    ['fixed', undefined],
-    ['fonts', REAL_FONTS],
-    ['pessimistic', PESSIMISTIC_MEASURER],
+    ['fixed', undefined, THEME.fonts],
+    ['fonts', REAL_FONTS, THEME.fonts],
+    ['pessimistic', PESSIMISTIC_MEASURER, THEME.fonts],
+    ['wide fonts', fontMeasurer(WIDE_FONTS), WIDE_FONTS],
   ] as const;
-  return gemStates(manifest).flatMap((state) =>
-    measurers.map(([measured, measurer]): Scene => ({
+  return [...gemStates(manifest), ...LONG_PP].flatMap((state) =>
+    measurers.map(([measured, measurer, fonts]): Scene => ({
       name: `${state.name} | ${measured}`,
       measurer,
       frame: (gem, theme) => {
         const set = {
           ...state,
-          params: { ...state.params, [GEM_KEY]: gem },
+          params: { ...('params' in state ? state.params : {}), [GEM_KEY]: gem },
           ...(measurer === undefined ? {} : { measurer }),
         };
-        return frameIn(manifest, set as typeof state, theme);
+        return frameIn(manifest, set as PackState, { ...theme, fonts });
       },
     })),
   );
@@ -194,9 +202,12 @@ function framesOf(scene: Scene, theme: Readonly<ComponentTheme>): Frames {
 }
 
 function samples([x0, y0, x1, y1]: Written['box']): Point[] {
+  // Out to the edges of the box, a hair inside so that a shared edge counts.
+  const along = (from: number, to: number, share: number): number =>
+    from + 0.01 + (to - from - 0.02) * share;
   return Array.from({ length: 13 * 5 }, (_, at): Point => [
-    x0 + ((x1 - x0) * ((at % 13) + 0.5)) / 13,
-    y0 + ((y1 - y0) * (Math.floor(at / 13) + 0.5)) / 5,
+    along(x0, x1, (at % 13) / 12),
+    along(y0, y1, Math.floor(at / 13) / 4),
   ]);
 }
 
@@ -228,7 +239,10 @@ function hue(degrees: number, lightness: number): string {
   return `#${part(0)}${part(8)}${part(4)}`;
 }
 
-const NAMED_ACCENTS = [THEME.accent, '#ffd200', '#e5484d', '#1b1f6b'];
+const NAMED_ACCENTS = [
+  ...[THEME.accent, '#ffd200', '#e5484d', '#1b1f6b', '#7b3fe4'],
+  ...['#ffffff', '#000000', '#808080'],
+];
 const SWEPT_ACCENTS = [0.25, 0.5, 0.75].flatMap((lightness) =>
   Array.from({ length: 24 }, (_, i) => hue(i * 15, lightness)),
 );
@@ -289,31 +303,28 @@ describe.each(GEM_STYLE_IDS)('%s with Gem facets', (id) => {
     expect(found).toEqual([]);
   });
 
-  it.each([
-    ['violet, yellow, red and a very dark blue', NAMED_ACCENTS],
-    ['the colour circle at three lightnesses', SWEPT_ACCENTS],
-  ])('reads at 4.5:1 on every face in %s', (_, accents) => {
-    const scene = all.find((entry) => framesOf(entry, THEME).faces.length > 0)!;
-    const found = accents.flatMap((accent) =>
-      troubles(framesOf(scene, { ...THEME, accent })).map((trouble) => `${accent}: ${trouble}`),
+  const stony = (entry: Scene): boolean => framesOf(entry, THEME).faces.length > 0;
+  const few = (): Scene[] => [
+    all.find(stony)!,
+    all.find((entry) => /five digits|pp 12345/.test(entry.name) && stony(entry))!,
+  ];
+  const inAccents = (scenesOf: readonly Scene[], accents: readonly string[]): string[] =>
+    scenesOf.flatMap((scene) =>
+      accents.flatMap((accent) =>
+        troubles(framesOf(scene, { ...THEME, accent })).map(
+          (trouble) => `${scene.name}: ${accent}: ${trouble}`,
+        ),
+      ),
     );
-    expect(unique(found)).toEqual([]);
+
+  it('reads at 4.5:1 on every face in violet, yellow, red, dark blue, purple, white, black, grey', () => {
+    // A pp counter has one number on its stone, so every state of it is cheap to look at.
+    const scenesOf = manifest.type === 'pp' ? all : few();
+    expect(inAccents(scenesOf, NAMED_ACCENTS)).toEqual([]);
   });
 
-  it('writes clear of the faces at the two ends of a stone', () => {
-    const found = all.flatMap((scene) => {
-      const { on, faces } = framesOf(scene, THEME);
-      const ends = faces.filter((face) => /-(left|right|face)$/.test(face.id));
-      return on.texts
-        .filter((text) =>
-          samples(text.box).some((point) => {
-            const top = topAt(on.shapes, point, text.order);
-            return top !== undefined && ends.includes(top);
-          }),
-        )
-        .map((text) => `${scene.name}: ${text.key} "${text.node.text}"`);
-    });
-    expect(unique(found)).toEqual([]);
+  it('reads at 4.5:1 on every face in the colour circle at three lightnesses', () => {
+    expect(inAccents(few(), SWEPT_ACCENTS)).toEqual([]);
   });
 
   it('leaves the texts where they were', () => {

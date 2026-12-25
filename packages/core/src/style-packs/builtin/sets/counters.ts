@@ -5,6 +5,7 @@ import { brackets } from '../bracket-draw.ts';
 import { CUT_INSET, cutEdge, cutPlate } from '../cut-draw.ts';
 import {
   GEM_FACETS_PARAM,
+  gemRoom,
   gemSetting,
   gemStone,
   insetCut,
@@ -138,6 +139,8 @@ function counterRoot(
     /** Nodes drawn over the numbers (the red frame of a break). */
     readonly over?: readonly StyleNode[];
     readonly stone?: readonly StyleNode[];
+    /** The width the line of numbers is kept to on the stone. */
+    readonly stoneRoom?: string;
   },
 ): StyleNode[] {
   const { backing } = tokens;
@@ -151,6 +154,20 @@ function counterRoot(
   const backed = counterBacking(tokens, spec);
   const under =
     spec.stone === undefined ? backed : [...backed.map(whenFlat), ...spec.stone.map(whenGem)];
+  const figures: StyleNode[] = [
+    { ...spec.primary, y: middle },
+    ...(spec.afterPrimary ?? []).map((node) => ({ ...node, y: middle })),
+    { ...spec.secondary, y: middle + secondaryOffset(tokens) },
+    ...(spec.after ?? []).map((node) => ({ ...node, y: middle + secondaryOffset(tokens) })),
+  ];
+  const held: StyleNode = {
+    type: 'group',
+    id: 'figures',
+    hug: true,
+    layout: { direction: 'row', align: 'center' },
+    fitWidth: spec.stoneRoom,
+    children: figures,
+  };
   return [
     {
       type: 'group',
@@ -166,12 +183,8 @@ function counterRoot(
           width,
           layout: { direction: 'row', align: 'center' },
           ...spec.numbers,
-          children: [
-            { ...spec.primary, y: middle },
-            ...(spec.afterPrimary ?? []).map((node) => ({ ...node, y: middle })),
-            { ...spec.secondary, y: middle + secondaryOffset(tokens) },
-            ...(spec.after ?? []).map((node) => ({ ...node, y: middle + secondaryOffset(tokens) })),
-          ],
+          children:
+            spec.stoneRoom === undefined ? figures : [...figures.map(whenFlat), whenGem(held)],
         },
         ...(spec.over ?? []),
       ],
@@ -483,7 +496,7 @@ export function ppSet(tokens: SetTokens): StylePackManifest {
           tabular: true,
         }),
       ),
-      ...(gem === undefined ? {} : { stone: gem }),
+      ...(gem === undefined ? {} : { stone: gem, stoneRoom: gemRoom('theme.accent', 216, 192) }),
       ...(tokens.counters.ppUnit === 'accent'
         ? {
             after: [

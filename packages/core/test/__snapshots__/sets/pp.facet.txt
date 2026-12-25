@@ -10,8 +10,9 @@ group#known 0,0 240x56
   polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
   polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
   group#numbers 0,0 240x0
-    text#value 49,28 0x0 "515" numbers 28 w600 left/middle #111111
-    text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
+    group#figures 49,14 142x28
+      text#value 0,14 0x0 "515" numbers 28 w600 left/middle #111111
+      text#rest 42,15.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
 
 ## low-health
 group#known 0,0 240x56
@@ -25,8 +26,9 @@ group#known 0,0 240x56
   polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
   polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
   group#numbers 0,0 240x0
-    text#value 49,28 0x0 "515" numbers 28 w600 left/middle #111111
-    text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
+    group#figures 49,14 142x28
+      text#value 0,14 0x0 "515" numbers 28 w600 left/middle #111111
+      text#rest 42,15.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
 
 ## after-break
 group#known 0,0 240x56
@@ -40,8 +42,9 @@ group#known 0,0 240x56
   polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
   polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
   group#numbers 0,0 240x0
-    text#value 49,28 0x0 "515" numbers 28 w600 left/middle #111111
-    text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
+    group#figures 49,14 142x28
+      text#value 0,14 0x0 "515" numbers 28 w600 left/middle #111111
+      text#rest 42,15.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
 
 ## kiai-beat
 group#known 0,0 240x56
@@ -55,8 +58,9 @@ group#known 0,0 240x56
   polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
   polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
   group#numbers 0,0 240x0
-    text#value 49,28 0x0 "515" numbers 28 w600 left/middle #111111
-    text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
+    group#figures 49,14 142x28
+      text#value 0,14 0x0 "515" numbers 28 w600 left/middle #111111
+      text#rest 42,15.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
 
 ## no-api
 group#known 0,0 240x56
@@ -70,8 +74,9 @@ group#known 0,0 240x56
   polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
   polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
   group#numbers 0,0 240x0
-    text#value 49,28 0x0 "515" numbers 28 w600 left/middle #111111
-    text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
+    group#figures 49,14 142x28
+      text#value 0,14 0x0 "515" numbers 28 w600 left/middle #111111
+      text#rest 42,15.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
 
 ## no-performance
 group#known 0,0 240x56
@@ -85,5 +90,6 @@ group#known 0,0 240x56
   polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
   polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
   group#numbers 0,0 240x0
-    text#value 103,28 0x0 "—" numbers 28 w600 left/middle #111111
-    text#rest 117,29.76 0x0 "pp" numbers 20 w600 left/middle #111111
+    group#figures 103,14 34x28
+      text#value 0,14 0x0 "—" numbers 28 w600 left/middle #111111
+      text#rest 14,15.76 0x0 "pp" numbers 20 w600 left/middle #111111

@@ -64,7 +64,7 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
           polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
             text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
@@ -225,7 +225,7 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
           polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
             text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
@@ -386,7 +386,7 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
           polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
             text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
@@ -547,7 +547,7 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
           polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
             text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
@@ -714,7 +714,7 @@ group#fit 0,0 0x0
         group#content 0,0 446.3x46 scale 0.68,0.68 origin 0,0
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #7c9d1bd311 closed fill #a47dff stroke 1.5 #af8dff
           polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-          polygon#own-dark 0,2 0x0 8 points 438.8,1.5..438.8,29.5 #0e1deb4b87 closed fill #906edf
+          polygon#own-dark 0,2 0x0 8 points 438.8,1.5..438.8,30.5 #ad2cbd7153 closed fill #906edf
           group#others 0,0 0x0
             text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
@@ -952,7 +952,7 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
           polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
             text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
@@ -1148,7 +1148,7 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
           polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
             text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
@@ -1362,7 +1362,7 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
           polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
             text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
@@ -1624,7 +1624,7 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
           polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
             text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
@@ -1979,7 +1979,7 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             polygon#body-block-follow 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
             polygon#own-bright-follow 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-            polygon#own-dark-follow 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+            polygon#own-dark-follow 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
             group#others-follow 0,0 0x0
               text#rank-follow 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
               group#picture-follow 34,6 34x34
@@ -2142,7 +2142,7 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             polygon#body-block-follow 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
             polygon#own-bright-follow 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-            polygon#own-dark-follow 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+            polygon#own-dark-follow 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
             group#others-follow 0,0 0x0
               text#rank-follow 19,23 0x0 "26" numbers 18 w800 center/middle #15111f
               group#picture-follow 34,6 34x34
@@ -2324,7 +2324,7 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             polygon#body-block-follow 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
             polygon#own-bright-follow 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-            polygon#own-dark-follow 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+            polygon#own-dark-follow 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
             group#others-follow 0,0 0x0
               text#rank-follow 19,23 0x0 "27" numbers 18 w800 center/middle #15111f
               group#picture-follow 34,6 34x34
@@ -2474,7 +2474,7 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             polygon#body-block-follow 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
             polygon#own-bright-follow 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-            polygon#own-dark-follow 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+            polygon#own-dark-follow 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
             group#others-follow 0,0 0x0
               text#rank-follow 19,23 0x0 "—" numbers 18 w800 center/middle #15111f
               group#picture-follow 34,6 34x34
@@ -2714,7 +2714,7 @@ group#fit 0,0 0x0
           group#content-follow 0,0 446.3x46 scale 0.68,0.68 origin 0,0
             polygon#body-block-follow 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #7c9d1bd311 closed fill #a47dff stroke 1.5 #af8dff
             polygon#own-bright-follow 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-            polygon#own-dark-follow 0,2 0x0 8 points 438.8,1.5..438.8,29.5 #0e1deb4b87 closed fill #906edf
+            polygon#own-dark-follow 0,2 0x0 8 points 438.8,1.5..438.8,30.5 #ad2cbd7153 closed fill #906edf
             group#others-follow 0,0 0x0
               text#rank-follow 19,23 0x0 "101" numbers 18 w800 center/middle #15111f
               group#picture-follow 34,6 34x34
@@ -2802,7 +2802,7 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             polygon#body-block-follow 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
             polygon#own-bright-follow 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
-            polygon#own-dark-follow 0,2 0x0 8 points 296.5,1.5..296.5,29.5 #0b89fd09d0 closed fill #906edf
+            polygon#own-dark-follow 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
             group#others-follow 0,0 0x0
               text#rank-follow 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
               group#picture-follow 34,6 34x34

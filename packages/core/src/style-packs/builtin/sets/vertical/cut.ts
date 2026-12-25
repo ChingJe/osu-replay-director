@@ -15,6 +15,7 @@ import {
   gemFaces,
   gemInk,
   gemOr,
+  gemRoom,
   gemSetting,
   gemStone,
   insetCut,
@@ -271,7 +272,7 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
 
 const FOOT = 52;
 
-const PP_STONE = { gap: 6, footGap: 3, figuresRoom: 281 } as const;
+const PP_STONE = { gap: 6, footGap: 3, figuresRoom: 281, whiteRoom: 252 } as const;
 
 function ppStone(cut: number, width: number, height: number, footed: string): StyleNode[] {
   const { gap, footGap } = PP_STONE;
@@ -366,7 +367,9 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
           fitId: 'main-fit',
           width,
           height,
-          room: isPp ? gemOr(PP_STONE.figuresRoom, width - 20) : width - 20,
+          room: isPp
+            ? gemOr(gemRoom('theme.accent', PP_STONE.figuresRoom, PP_STONE.whiteRoom), width - 20)
+            : width - 20,
           gap: 4,
           align: 'center',
           keeps: '40%',

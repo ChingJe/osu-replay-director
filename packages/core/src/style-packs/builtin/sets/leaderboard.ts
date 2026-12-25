@@ -171,7 +171,7 @@ function rowStone(cut: number, y: number, height: number): StyleNode[] {
     y1: height - ROW_STONE_GAP,
     cut: { tl: inner, br: inner },
   };
-  const sizes = { bright: 22, bottom: 3, right: 6, dark: 14 };
+  const sizes = { bright: 22, bottom: 3, right: 6, dark: 13 };
   return gemRow('own', box, 'theme.accent', sizes).map((node) =>
     whenGem({ ...node, y, visible: 'item.live' }),
   );
