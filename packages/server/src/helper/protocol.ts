@@ -165,6 +165,10 @@ export type PpItemResult<T> = ({ ok: true } & T) | { ok: false; error: HelperErr
 
 export type HelperMethod = keyof HelperMethods;
 
+/**
+ * Newline-delimited UTF-8 JSON on the helper's standard input and output, JSON-RPC 2.0 without
+ * `jsonrpc`; standard error carries diagnostics only.
+ */
 export interface HelperRequest<M extends HelperMethod = HelperMethod> {
   id: number;
   method: M;
@@ -316,5 +320,6 @@ export type LazerIndexLine =
       deletePending: boolean;
       /** Milliseconds since the Unix epoch. */
       date: number;
+      /** Usually one `.osr` file. */
       files: LazerFile[];
     };

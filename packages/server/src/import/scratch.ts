@@ -102,6 +102,8 @@ export async function recoverScratch(
   if (!existsSync(paths.scratch)) return;
   for (const name of await readdir(paths.scratch)) {
     const match = WORK_DIR_PATTERN.exec(name);
+    // A process id can be reused after a crash; such a leftover folder is then only kept until a
+    // later start.
     if (!match || isProcessAlive(Number(match[1]))) continue;
     const workDir = path.join(paths.scratch, name);
     try {

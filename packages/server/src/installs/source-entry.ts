@@ -60,6 +60,10 @@ export class SourceEntry {
    * no scan gets that far.
    */
   #partial = false;
+  /**
+   * Scans of one entry share a cache folder, so they run one at a time: a new one waits for the
+   * last, which is cancelled first when the new one supersedes it (a new setting, a full rescan).
+   */
   #queue: Promise<void> = Promise.resolve();
   /**
    * Raised by every new setting, so that the start can tell that one came while it read the cached

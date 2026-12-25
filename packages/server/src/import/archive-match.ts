@@ -183,6 +183,8 @@ export async function compareArchiveToFolder(
     }
     const same = await everyInParallel(present, async ({ file, entry }) => {
       const data = await readFile(file);
+      // A file that differs but matches both size and CRC-32 is missed; that does not happen by
+      // accident, and the import would keep the stored copy.
       return data.length === entry.uncompressedSize && crc32(data) === entry.crc32;
     });
     return same ? missing : null;

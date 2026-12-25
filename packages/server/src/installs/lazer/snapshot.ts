@@ -1,5 +1,5 @@
-// Copies osu!lazer's `client.realm` into the cache for the helper: Realm must never open lazer's
-// file (a read-only open is not coordinated with lazer's writes; a normal one writes into it).
+// Copies osu!lazer's `client.realm` into the cache: Realm must never open lazer's file (a read-only
+// open is not coordinated with lazer; a normal one writes lock files beside it and may upgrade it).
 import { createReadStream, createWriteStream } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { mkdir, open, readdir, realpath, rename, rm } from 'node:fs/promises';

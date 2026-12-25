@@ -6,8 +6,9 @@ import type { BeatmapSetInfo, ReplayInfo } from '@ord/core';
 import { compareCodeUnits } from '../ordering.ts';
 
 /**
- * Merges `sources` (in priority order): the first item of each key, with the
- * ids of the other sources' items of that key; never two items of one source.
+ * Merges `sources` (in priority order): the first item of each key, with the ids of the other
+ * sources' items of that key; never two items of one source: two folders of one installation are
+ * two rows, each keeping its own files.
  */
 function mergeBy<T extends { id: string; alsoIn?: string[] }>(
   sources: readonly (readonly T[])[],
@@ -46,7 +47,7 @@ function setKey(set: BeatmapSetInfo): string {
     .join(',');
 }
 
-/** The identity of a replay's file: its id without the source. */
+/** Every source names a replay by the start of its file's SHA-256. */
 function replayKey(replay: ReplayInfo): string {
   return parseLibraryId(replay.id)?.id ?? replay.id;
 }

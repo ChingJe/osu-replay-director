@@ -168,6 +168,7 @@ export interface ImportOptions {
    * the library already holds adds the videos it lacks and changes nothing else.
    */
   videos?: boolean;
+  /** Without it, `song.osz` after `Song.osz` replaces the set, which then has the id `song`. */
   ownName?: boolean;
 }
 

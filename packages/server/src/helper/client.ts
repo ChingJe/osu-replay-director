@@ -55,7 +55,9 @@ export class HelperError extends Error {
 }
 
 export interface HelperClientOptions extends HelperTimeouts {
+  /** The helper's executable, or null when there is none. */
   executable: string | null;
+  /** Extra arguments (the real helper takes none; tests run a script). */
   args?: readonly string[];
   /** The folder the helper may write in (`helper.configure`). */
   cacheDir: string;
@@ -141,6 +143,7 @@ export class HelperClient {
     return this.#unavailable;
   }
 
+  /** Allows another start after the helper was given up (the user asked to rescan). */
   resetAvailability(): void {
     if (this.#unavailable === 'closed') return;
     this.#unavailable = null;

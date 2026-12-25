@@ -239,9 +239,9 @@ export class LocalSources implements LocalFileResolver {
   }
 
   /**
-   * Saves one installation's settings and finds and scans it again, waiting only for the settings
-   * file. Rejects with `BAD_REQUEST`, `SOURCE_UNAVAILABLE` once closed, or `WRITE_FAILED` (nothing
-   * saved) when the library that is open would write among osu!'s own files in the folders named.
+   * Saves one installation's settings and scans it again; waits only for the settings file. Rejects
+   * with `BAD_REQUEST` for a manual mode without an absolute path, `SOURCE_UNAVAILABLE` once
+   * closed, or `WRITE_FAILED` (nothing saved) when the library writes into that osu!'s folders.
    */
   configure(configuration: SourceConfiguration): Promise<LocalSourceStatus> {
     return this.track(() => this.applyConfiguration(configuration));
@@ -259,6 +259,7 @@ export class LocalSources implements LocalFileResolver {
     }
     await this.readSettings();
     const entry = this.entries[source];
+    // Closed while it waits: nothing is saved, unless the settings file was being written already.
     await this.saveSettings(source, (settings) =>
       entry.adapter.configured(settings, { mode, path: folder, songsPath }),
     );

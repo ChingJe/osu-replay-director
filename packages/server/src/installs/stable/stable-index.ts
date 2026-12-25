@@ -216,7 +216,11 @@ async function readOsuDb(
   }
 }
 
-/** The `.osr` files of `Data/r` and `Replays`, as `/`-separated paths relative to the stable folder. */
+/**
+ * The `.osr` files of `Data/r` and `Replays`, as `/`-separated paths relative to the stable folder.
+ * `Data/r` holds the replay of every local score; `Replays` those the player exported. A score
+ * without its replay file cannot be played.
+ */
 async function replayFiles(root: string, rootEntries: readonly Dirent[]): Promise<string[]> {
   const folders: string[][] = [];
   const data = findEntry(rootEntries, 'Data');

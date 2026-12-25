@@ -15,6 +15,7 @@ const CACHE_FORMAT = 1;
 
 /** How much of a `.osu` is read at a time, and at most (a background event after that is ignored). */
 const CHUNK_BYTES = 16 * 1024;
+/** `[Events]` comes before the timing points and hit objects, so a few kilobytes are enough. */
 const MAX_HEAD_BYTES = 1024 * 1024;
 
 /** Files read at once: the Songs folder is often on a slow disk (or, in WSL, a Windows drive). */

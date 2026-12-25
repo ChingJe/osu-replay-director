@@ -64,8 +64,8 @@ export interface ExtractResult {
 
 /**
  * The path segments of an archive entry name (empty and `.` dropped). Throws `UNSAFE_PATH`, without
- * the name, for one that is absolute, escapes the destination or is no portable file name: refused,
- * not renamed, since beatmaps and skins name their files and a renamed one would go missing.
+ * the name (it may itself be an absolute path), for an absolute, escaping or unportable one:
+ * refused, not renamed, since beatmaps and skins name their files and would miss a renamed one.
  */
 export function safeEntrySegments(entryName: string): string[] {
   const normalized = entryName.replaceAll('\\', '/');
