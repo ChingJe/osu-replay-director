@@ -13,7 +13,6 @@
  * real path, taken once, when it is linked.
  */
 
-import { randomBytes } from 'node:crypto';
 import { mkdtemp, rename, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,7 +42,7 @@ import { removeFailedWrite } from '../fs/zip.ts';
 import { writeLayoutPresetArchive } from '../layout-presets/archive.ts';
 import type { DraftStore } from '../style-packs/drafts.ts';
 import { writeArchiveOf } from '../style-packs/write-archive.ts';
-import type { AppliedRecord, AppliedStore } from './applied-store.ts';
+import type { AppliedStore } from './applied-store.ts';
 import { FolderLink } from './folder-link.ts';
 import {
   ONE_STYLE_PROBLEM,
@@ -54,9 +53,10 @@ import {
 } from './link-folder.ts';
 import type { FolderPayload } from './link-folder.ts';
 import { LinkModel } from './link-state.ts';
-import { LinkRunner } from './link-watch.ts';
+import type { LinkRunner } from './link-watch.ts';
 import type { Seen } from './write-version.ts';
 import { systemClock } from './link-clock.ts';
+import { Link } from './watched-link.ts';
 import type { LinkClock } from './link-clock.ts';
 
 export type { LinkClock } from './link-clock.ts';
@@ -86,67 +86,6 @@ export type LinkOutcome =
 
 /** How long a link that has nothing to do (its project is not open) waits before it looks again, ms. */
 const IDLE_MS = 60_000;
-
-/** One watched folder. */
-class Link {
-  readonly id = randomBytes(16).toString('hex');
-  readonly root: string;
-  readonly name: string;
-  /** The project it belongs to; null while that project has no file. */
-  project: string | null;
-  readonly folder: FolderLink;
-  readonly runner: LinkRunner<FolderPayload, Seen>;
-  /** What the page said it applied last (a look), with what a record of it needs. */
-  applied: AppliedRecord | null = null;
-  /** The record of `applied` is not in its file yet (the file is written when the library is not moving). */
-  unkept = false;
-  /** The writes of records of this link, one after the other: the last one asked for is the last on disk. */
-  writing: Promise<unknown> = Promise.resolve();
-  /** The scratch folder of the file made for the install dialog, once there is one. */
-  offers: string | null = null;
-  #running = false;
-  #wake: (() => void) | null = null;
-
-  constructor(
-    root: string,
-    project: string | null,
-    folder: FolderLink,
-    model: LinkModel,
-    now: () => number,
-    changed: () => void,
-  ) {
-    this.root = root;
-    this.name = path.basename(root);
-    this.project = project;
-    this.folder = folder;
-    this.runner = new LinkRunner(model, folder, now, changed);
-  }
-
-  get running(): boolean {
-    return this.#running;
-  }
-
-  /** Runs `loop` for as long as the link lives; there is one at a time. */
-  start(loop: (link: Link) => Promise<void>): void {
-    if (this.#running) return;
-    this.#running = true;
-    void loop(this).finally(() => {
-      this.#running = false;
-    });
-  }
-
-  /** Lets the loop's wait end now. */
-  wake(): void {
-    this.#wake?.();
-  }
-
-  /** Waits for `done` (a clock's wait), ended early by {@link wake}. */
-  async waitFor(wait: { done: Promise<void>; cancel(): void }): Promise<void> {
-    this.#wake = wait.cancel;
-    await wait.done;
-    this.#wake = null;
-  }
-}
 
 export class StyleLinkService {
   readonly #options: StyleLinkServiceOptions;
