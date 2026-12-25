@@ -12,11 +12,8 @@ const { exportThumbnail } = await import('../src/thumbnail/export-png.ts');
 
 const SCENE: ThumbnailScene = {
   design: newThumbnailDesign(),
-  data: {
-    values: { player: 'Ann', title: 'Song', diff: 'Hard' },
-    mods: [],
-    status: { rank: null, topPlay: null, misses: null, sliderBreaks: null },
-  },
+  // The export reads only the values that name the file.
+  data: { values: { player: 'Ann', title: 'Song', diff: 'Hard' } } as ThumbnailScene['data'],
   pictures: { background: null, avatar: null, assets: new Map() },
 };
 
