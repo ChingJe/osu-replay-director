@@ -18,6 +18,13 @@
   color: var(--color-text);
   font-weight: var(--weight-medium);
 }
+/* With more labels than fit however short, they are cut off before a button leaves the header. */
+.studio-monhead > .studio-readout {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .studio-monhead .btn {
   margin-left: auto;
 }
@@ -85,7 +92,7 @@
 .studio-monhead--icons :is(.studio-save-frame, .studio-move-edges) > span:not(.spinner),
 .studio-monhead--mark .studio-webmark__words,
 .studio-monhead--bare > :is(.studio-panel__title, .studio-readout--scene),
-.studio-monhead--short .studio-badge__more {
+.studio-monhead [data-short] .studio-monhead__more {
   display: none;
 }
 .studio-save-frame .spinner {

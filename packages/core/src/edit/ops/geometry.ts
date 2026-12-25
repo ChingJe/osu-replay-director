@@ -55,7 +55,7 @@ export function seconds(ms: number): string {
 }
 
 /** Moves every keyframe of a clip's properties by `delta` ms (their time counts from the clip's start). */
-function shiftKeys(transform: ClipTransform, delta: number): void {
+export function shiftKeys(transform: ClipTransform, delta: number): void {
   if (delta === 0) return;
   for (const animated of [
     transform.position,

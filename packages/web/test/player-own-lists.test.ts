@@ -66,6 +66,8 @@ function studio(first?: PlayerOverrides, second?: PlayerOverrides) {
       {
         state,
         sceneData: data,
+        wantScenes: () => undefined,
+        scenesLoad: () => null,
         files,
         monthYear,
         websiteLine: () => null,

@@ -194,6 +194,8 @@ declare global {
   interface Window {
     /** Provided by the desktop app's preload script; missing in a plain browser. */
     ord?: OrdBridge;
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: what the studio monitor's header shows instead of the studio's own marks (`HeaderMarks`, `playing`). */
+    __ordTestMonitorMarks?: object;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: read-only state for the end-to-end tests. */
     __ordTest?: { playback(): OrdPlaybackSnapshot | null };
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the studio's preview, and moving it to a frame. */

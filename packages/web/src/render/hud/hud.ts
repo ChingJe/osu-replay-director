@@ -36,6 +36,8 @@ import type {
 } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
 import { windowAssetMedia } from '../media/asset-media.ts';
+import type { AssetMedia } from '../media/asset-media.ts';
+import { elementTime } from './custom-picture.ts';
 import { ownBoxOf, resolveHudStyle } from './hud-styles.ts';
 import type { FillingElement, HudStyle } from './hud-styles.ts';
 import { IDENTITY_PLACEMENT, placeAnchored, placeInBox } from './placement.ts';
@@ -102,6 +104,18 @@ function sameShown(a: Readonly<Shown> | null, b: Readonly<Shown> | null): boolea
   );
 }
 
+/** The state a part is updated with: `timed`, with what its clip says of it. */
+function stateOf({ clip, fileClock, own }: Readonly<PlacedPart>, timed: HudState): HudState {
+  if (clip === null && fileClock === null && own === undefined) return timed;
+  return {
+    ...timed,
+    ...(clip === null ? {} : { clipId: clip }),
+    // A moving picture plays from where its own clip starts.
+    ...(fileClock === null ? {} : { videoTime: fileClock }),
+    ...(own === undefined ? {} : { own }),
+  };
+}
+
 /** The box a part is drawn in when it has `rect` (null: its style's own place and size; see `Hud.boxes`). */
 function boxOf(
   { part, style }: Readonly<PlacedPart>,
@@ -146,6 +160,8 @@ interface PlacedPart {
   readonly holders: readonly Container[];
   /** What the time line shows of it now; null before the first `follow` (hidden). */
   shown: Shown | null;
+  /** The clip that shows it now; null while none does. */
+  clip: string | null;
   /** The time of the moving pictures of its clip (see `ElementShown.clock`); null while no clip shows it. */
   fileClock: number | null;
   /** The own values of its clip (see `ElementShown.own`). */
@@ -195,6 +211,8 @@ export class Hud {
   readonly warnings: readonly StyleWarning[];
   private readonly parts: readonly PlacedPart[];
   private readonly structure: string;
+  private readonly media: AssetMedia;
+  private readonly showsVideos: boolean;
   private shown = true;
   /** What the time line shows at a video time (replaced by `retarget`); null without. */
   private timeline: ElementsShown | null;
@@ -213,10 +231,11 @@ export class Hud {
     this.structure = structureOf(look);
     this.timeline = look.shown ?? null;
     const own = { textures, ini };
+    this.media = look.media ?? windowAssetMedia();
     const context = {
       skin: own,
       hitWindows,
-      media: look.media ?? windowAssetMedia(),
+      media: this.media,
       background,
     };
     const warnings: StyleWarning[] = [];
@@ -273,6 +292,7 @@ export class Hud {
         style,
         holders,
         shown: null,
+        clip: null,
         fileClock: null,
         own: undefined,
         visible: false,
@@ -285,6 +305,7 @@ export class Hud {
     for (const warning of warnings) console.warn(describeStyleWarning(warning));
     this.warnings = warnings;
     this.parts = parts;
+    this.showsVideos = parts.some(({ part }) => part.video != null);
   }
 
   /**
@@ -427,20 +448,27 @@ export class Hud {
     const timed: HudState = { ...state };
     if (moment !== null) timed.videoTime = moment;
     if (skinId !== null) timed.skinId = skinId;
-    for (const placed of this.parts) {
-      // A moving picture plays from where its own clip starts.
-      const { fileClock, own } = placed;
-      placed.part.update(
-        fileClock === null && own === undefined
-          ? timed
-          : {
-              ...timed,
-              ...(fileClock === null ? {} : { videoTime: fileClock }),
-              ...(own === undefined ? {} : { own }),
-            },
-        time,
-      );
-    }
+    const states = this.parts.map((placed) => ({ placed, state: stateOf(placed, timed) }));
+    if (this.showsVideos) this.tellMedia(states, time);
+    for (const { placed, state } of states) placed.part.update(state, time);
+  }
+
+  /**
+   * Tells the media which clips show videos, so that each keeps its own place in its file. Only
+   * for a HUD with videos: one of a renderer that draws a play alone would clear what another
+   * drawing from the same media shows.
+   */
+  private tellMedia(
+    states: readonly { placed: PlacedPart; state: HudState }[],
+    time: number,
+  ): void {
+    this.media.onScreen(
+      states.flatMap(({ placed: { part, clip, shown }, state }) =>
+        part.video == null || clip === null || shown?.visible !== true
+          ? []
+          : [{ ...part.video, clip, time: elementTime(state, time) }],
+      ),
+    );
   }
 
   /**
@@ -454,10 +482,11 @@ export class Hud {
     if (frame === null) return;
     const clips = this.timeline?.(at) ?? null;
     // Of the clips that show one look the last (the one in front) is drawn.
-    const byLook = new Map<string, ElementShown>();
-    for (const clip of clips?.values() ?? []) byLook.set(`${clip.look}@${clip.track}`, clip);
+    const byLook = new Map<string, [id: string, clip: ElementShown]>();
+    for (const [id, clip] of clips ?? []) byLook.set(`${clip.look}@${clip.track}`, [id, clip]);
     for (const placed of this.parts) {
-      const clip = byLook.get(placed.look.key);
+      const [id, clip] = byLook.get(placed.look.key) ?? [null, undefined];
+      placed.clip = id;
       placed.fileClock = clip?.clock ?? null;
       placed.own = clip?.own;
       for (const holder of placed.holders) this.stack.dissolve(holder, clip?.side ?? null);

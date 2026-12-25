@@ -5,7 +5,7 @@
  * video in video time. It also gives the boxes the elements are drawn in, and the range a loop plays.
  */
 
-import type { CardPlaceJudge, LayoutRect, SceneData } from '@ord/core';
+import type { BoardQuery, CardPlaceJudge, LayoutRect, SceneData } from '@ord/core';
 import { cardPlaceJudge } from '../../scenes/card-places.ts';
 import { timelineEnd } from '@ord/core/edit';
 import type { TransportDelegate } from '../../playback/transport.ts';
@@ -24,6 +24,7 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { soundSkinsOf } from '../../project/skin-replacement.ts';
 import { absentSkin } from '../../skin/absent-skins.ts';
 import { videoTimeOfBeatmap } from '../timeline/playhead.ts';
+import type { ScenesLoad } from '../preview/scene-asks.ts';
 
 /**
  * The range a loop plays for the marks `inOut` on a time line of `end` ms. A mark past the end (the
@@ -177,6 +178,19 @@ export class StudioPreview {
   /** The play's scene data, once the preview has it (the style tiles of the cards show it). */
   sceneData(): SceneData | null {
     return this.host.ready ? this.host.sceneData() : null;
+  }
+
+  /** The play's scene data ranked among the board `query` names (a card's own Data); null before. */
+  sceneDataFor(query: Readonly<BoardQuery>): SceneData | null {
+    return this.host.ready ? this.host.sceneDataFor(query) : null;
+  }
+
+  wantScenes(): void {
+    this.host.wantScenes();
+  }
+
+  scenesLoad(): ScenesLoad {
+    return this.host.scenesLoad;
   }
 
   /**

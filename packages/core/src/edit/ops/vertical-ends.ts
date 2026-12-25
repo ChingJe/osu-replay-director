@@ -190,13 +190,13 @@ function fadeCard(draft: Draft, { clip: was, track: from }: PlacedCard, out: Ope
 }
 
 /**
- * `timeline` from the play's first frame, the beatmap card over it; `taken` is the time that went,
- * ms. Null when it has to open as it does.
+ * `timeline` from the play's first frame, the beatmap card `card` over it; `taken` is the time that
+ * went, ms. Null when it has to open as it does.
  */
 export function openedOnPlay(
   timeline: Readonly<EditTimeline>,
   context: Readonly<EditContext>,
-): { timeline: EditTimeline; taken: number } | null {
+): { timeline: EditTimeline; taken: number; card: string | null } | null {
   const opening = openingOf(timeline);
   if (opening === null) return null;
   const { start, card, out, gone } = opening;
@@ -218,7 +218,7 @@ export function openedOnPlay(
       return { label };
     }),
   );
-  return opened && { timeline: opened, taken: start };
+  return opened && { timeline: opened, taken: start, card: card?.clip.id ?? null };
 }
 
 /** Where the last object is over and judged, video ms, on the frame grid; null when `play` is cut before its end. */

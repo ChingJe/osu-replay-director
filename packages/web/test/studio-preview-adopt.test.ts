@@ -1,5 +1,6 @@
 /** The studio's preview, when it is made: it takes the player's commands and hands the playhead the player's time. */
 import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_BOARD_QUERY } from '@ord/core';
 import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 import { StudioPreview } from '../src/studio/control/preview-control.ts';
 import type { PreviewOwner } from '../src/studio/control/preview-control.ts';
@@ -14,6 +15,9 @@ vi.mock('../src/studio/preview/preview-host.ts', () => ({
     }
     setVisible(): void {}
     dispose(): void {}
+    sceneDataFor(query: unknown): unknown {
+      return { of: query };
+    }
   },
 }));
 
@@ -56,6 +60,14 @@ describe('the preview taking the player’s commands', () => {
     calls.length = 0;
     host.config.changed();
     expect(calls).toEqual(['place']);
+  });
+
+  it('gives the scene data of the board asked for, once it is made', () => {
+    const { preview, becomeReady } = setUp(0);
+    const query = { ...DEFAULT_BOARD_QUERY, order: 'score' as const };
+    expect(preview.sceneDataFor(query)).toBeNull();
+    becomeReady();
+    expect(preview.sceneDataFor(query)).toEqual({ of: query });
   });
 
   it('uses time 0 when the player has no playback', () => {

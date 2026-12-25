@@ -60,6 +60,7 @@ function lists() {
     rowPictures: () => ({}),
     boxes: () => new Map(),
     sceneData: () => null,
+    scenesLoad: () => null,
     playhead: () => 0,
     keys: () => ({ selection: null }),
     website: { version: 0, hint: () => null, videoNeeds: () => ({ boards: [] }) },
