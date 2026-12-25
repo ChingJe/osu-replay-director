@@ -1,5 +1,5 @@
 // Runs one set of the unit tests (see `test-sets.mjs`); further arguments go to Vitest.
-// Usage: node scripts/run-tests.mjs early|rest [vitest options]
+// Usage: node scripts/run-tests.mjs early|rest|quick|real-data [vitest options]
 import path from 'node:path';
 import { resolveFrom, root, run } from './lib.mjs';
 import { setArguments } from './test-sets.mjs';

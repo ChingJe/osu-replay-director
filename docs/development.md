@@ -32,6 +32,8 @@ npm run lint        # formatting, lint rules, layering, unused code, file sizes,
 npm run format      # rewrite files in the project's formatting
 npm run audit:deps  # fail on known high or critical vulnerabilities in the dependencies (needs the npm registry; not part of check)
 npm run check       # typecheck, lint, site build, helper tests, all Vitest tests
+npm run check:quick # typecheck, lint and the unit tests without real data and the slowest files
+npm run test:real-data # only the test files that read the local data folder
 ```
 
 ### First steps on a fresh checkout
@@ -41,6 +43,21 @@ npm run check       # typecheck, lint, site build, helper tests, all Vitest test
    synthetic lazer databases that the helper tests read. Without the .NET SDK it is skipped with a
    warning, and so are the suites that need the helper (see below).
 3. `npm test` (or `npm run check`, which does all of it).
+
+### Which tests run when
+
+`npm run check` must pass before a pull request. While working on a change, `npm run check:quick`
+answers sooner: it leaves out the `*-real.test.ts` and `*-real-data.test.ts` files, the slowest
+files, the site build and the helper tests (the suites that need the helper run when it is built).
+`npm run test:real-data` runs every test file that reads the local data folder, found by what the
+file and its test helpers import, not by its name.
+
+The files these commands treat apart are listed in `scripts/test-sets.mjs`:
+
+- the short tests that read the source tree as text (environment variable names, notices,
+  generated pages, stylesheets), which `check` runs right after the lint;
+- the slow files, which start first when Vitest has no record of an earlier run (a fresh checkout,
+  CI) and are spread over the shards of `--shard`.
 
 Suites that skip are not failures. A real-data suite skips when the files it reads are not on
 your computer (see [Tests that need real data](#tests-that-need-real-data)), and a suite that

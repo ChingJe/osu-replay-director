@@ -1,18 +1,22 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { TestSpecification, Vitest } from 'vitest/node';
 import { SlowFirstSequencer } from '../../test-support/slow-first-sequencer.ts';
-import { root } from '../lib.mjs';
 import {
   EARLY_TEST_FILES,
+  HEAVY_SECONDS,
   SLOW_REAL_DATA_FILES,
   SLOW_TEST_FILES,
+  filesReadingLocalData,
   setArguments,
   unitTestFiles,
 } from '../test-sets.mjs';
 
+const root = path.resolve(import.meta.dirname, '../..');
 const all = unitTestFiles();
+const reading = filesReadingLocalData();
+const namedReal = (file: string): boolean => /-real(-data)?\.test\.ts$/.test(file);
 const slow = SLOW_TEST_FILES.map(([file]) => file);
 const slowReal = SLOW_REAL_DATA_FILES.map(([file]) => file);
 
@@ -35,11 +39,51 @@ describe('the lists of unit-test files', () => {
       expect(seconds).toEqual([...seconds].sort((a, b) => b - a));
     }
   });
+
+  it('lists as slow with real data only files that read it', () => {
+    expect(slowReal.filter((file) => !reading.includes(file))).toEqual([]);
+    expect(slow.filter((file) => slowReal.includes(file))).toEqual([]);
+  });
+});
+
+describe('the files that need real data', () => {
+  it('include every file that asks for local data by name, whatever it is called', () => {
+    const asking = all.filter(
+      (file) =>
+        file !== 'scripts/test/test-sets.test.ts' &&
+        /\b(describeWithLocalData\(|LOCAL_FILES\.)/.test(
+          readFileSync(path.join(root, file), 'utf8'),
+        ),
+    );
+    expect(asking.filter((file) => !namedReal(file)).length).toBeGreaterThan(0);
+    expect(asking.filter((file) => !reading.includes(file))).toEqual([]);
+  });
+
+  it('include a file that reads it through a helper', () => {
+    expect(reading).toContain('packages/web/test/variety-looks-real.test.ts');
+    expect(reading).toContain('e2e/frame-baseline.test.ts');
+  });
+
+  it('leave out a file that only needs a helper build or ffmpeg', () => {
+    expect(reading).not.toContain('packages/server/test/helper-client.test.ts');
+    expect(reading).not.toContain('packages/server/test/ffmpeg-real.test.ts');
+  });
 });
 
 describe('the sets of tests', () => {
   it('leaves out of `rest` exactly what `early` runs', () => {
     expect(excluded(setArguments('rest'))).toEqual(setArguments('early'));
+  });
+
+  it('leaves out of `quick` the early files, the heavy ones and those named for real data', () => {
+    const heavy = SLOW_TEST_FILES.filter(([, seconds]) => seconds >= HEAVY_SECONDS);
+    expect(heavy.length).toBeGreaterThan(0);
+    expect(excluded(setArguments('quick'))).toEqual([
+      ...EARLY_TEST_FILES,
+      ...heavy.map(([file]) => file),
+      '**/*-real.test.ts',
+      '**/*-real-data.test.ts',
+    ]);
   });
 
   it('refuses a set it does not know', () => {

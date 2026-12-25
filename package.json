@@ -27,6 +27,8 @@
     "test:unit": "vitest run --exclude \"**/*-real.test.ts\" --exclude \"**/*-real-data.test.ts\"",
     "test:early": "node scripts/run-tests.mjs early",
     "test:rest": "node scripts/run-tests.mjs rest",
+    "test:quick": "node scripts/run-tests.mjs quick",
+    "test:real-data": "node scripts/run-tests.mjs real-data",
     "test:helper": "node scripts/test-helper.mjs",
     "test:e2e": "node scripts/test-e2e.mjs",
     "typecheck": "npm run typecheck --workspaces --if-present && tsc --noEmit -p tsconfig.json",
@@ -51,7 +53,8 @@
     "site:publish": "node scripts/site-publish.mjs",
     "site:shots:missing": "node scripts/site-shots.mjs",
     "check": "npm run check:static && npm run test:rest",
-    "check:static": "npm run typecheck && npm run lint && npm run test:early && npm run site:build && npm run test:helper"
+    "check:static": "npm run typecheck && npm run lint && npm run test:early && npm run site:build && npm run test:helper",
+    "check:quick": "npm run typecheck && npm run lint && npm run test:early && npm run test:quick"
   },
   "overrides": {
     "plist": "^5.0.1",
