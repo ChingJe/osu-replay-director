@@ -12,6 +12,10 @@ export function playOf(clip: Readonly<VideoClip | AudioClip>): PlayNumber {
   return ('play' in clip ? clip.play : undefined) ?? 1;
 }
 
+export function playsOf(timeline: PlayExtents): PlayNumber[] {
+  return [1, ...(timeline.others ?? []).map(({ play }) => play)];
+}
+
 /** Whether `clip` is of the kinds that belong to one play; the others belong to the video. */
 export function readsAPlay(clip: Readonly<{ kind: string }>): boolean {
   return PLAY_KINDS.includes(clip.kind);

@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
+import { fitTimelineToPlay, fitTimelineToPlayWithMap } from '../src/edit/fit-play.ts';
+import type { PlayFacts } from '../src/edit/play-facts.ts';
+import { onePlay } from '../src/edit/plays.ts';
+import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
+import { replayClipOrigin } from '../src/edit/replay.ts';
+import type { ReplayClip } from '../src/edit/replay.ts';
+import { clipOf } from './edit-ops-fixtures.ts';
+import {
+  alone,
+  BOTH,
+  factsAlone,
+  FIRST_TRACKS,
+  SECOND_TRACKS,
+  sideBySide,
+  twoPlays,
+} from './two-plays-fixtures.ts';
+
+const SECOND = BOTH.others[0]!.facts;
+
+const played = (own: PlayFacts, change: Partial<PlayFacts['play']>): PlayFacts => ({
+  ...own,
+  play: { ...own.play, ...change },
+});
+
+const clipsOf = (value: EditTimeline, tracks: readonly string[]): (VideoClip | AudioClip)[] =>
+  [...value.video, ...value.audio]
+    .filter((track) => tracks.includes(track.id))
+    .flatMap((track) => track.clips as (VideoClip | AudioClip)[]);
+
+const startOf = (value: EditTimeline, id: string): number => clipOf(value, id)!.start;
+
+describe('fitting a time line with two plays', () => {
+  it.each<[string, PlayNumber, PlaysFacts]>([
+    ['the first ends sooner', 1, twoPlays(played(BOTH.first, { end: 51_000 }), SECOND)],
+    ['the first starts later', 1, twoPlays(played(BOTH.first, { start: 9000 }), SECOND)],
+    [
+      'the second fails sooner',
+      2,
+      twoPlays(BOTH.first, played(SECOND, { end: 30_000, failTime: 30_000 })),
+    ],
+    ['the second passes', 2, twoPlays(BOTH.first, played(SECOND, { end: 61_000, failTime: null }))],
+    ['the second starts later', 2, twoPlays(BOTH.first, played(SECOND, { start: 9000 }))],
+  ])('moves only the clips of the play that changed: %s', (_, play, now) => {
+    const value = sideBySide();
+    const before = JSON.stringify(value);
+    const fitted = fitTimelineToPlay(value, now);
+    expect(JSON.stringify(value)).toBe(before);
+    const [own, other] = play === 1 ? [FIRST_TRACKS, SECOND_TRACKS] : [SECOND_TRACKS, FIRST_TRACKS];
+    expect(clipsOf(fitted, other)).toEqual(clipsOf(value, other));
+    expect(clipsOf(fitted, own)).not.toEqual(clipsOf(value, own));
+    expect(alone(fitted, play)).toEqual(
+      fitTimelineToPlay(alone(value, play), factsAlone(now, play)),
+    );
+  });
+
+  it('keeps the card and its song after the play that ends last', () => {
+    const value = sideBySide();
+    const cardAt = (now: PlaysFacts) => {
+      const fitted = fitTimelineToPlay(value, now);
+      expect(startOf(fitted, 'm1')).toBe(startOf(fitted, 'card'));
+      return startOf(fitted, 'card');
+    };
+    expect(cardAt(twoPlays(BOTH.first, played(SECOND, { end: 30_000, failTime: 30_000 })))).toBe(
+      63_000,
+    );
+    expect(cardAt(twoPlays(played(BOTH.first, { end: 51_000 }), SECOND))).toBe(53_000);
+    // Now the second ends last, at 42 s.
+    expect(cardAt(twoPlays(played(BOTH.first, { end: 31_000 }), SECOND))).toBe(42_000);
+    expect(cardAt(twoPlays(BOTH.first, played(SECOND, { end: 71_000, failTime: null })))).toBe(
+      73_000,
+    );
+  });
+
+  it('takes the plays to a new rate together', () => {
+    const value = sideBySide();
+    const now = twoPlays(
+      played(BOTH.first, { clockRate: 1.5, end: 62_000 }),
+      played(SECOND, { clockRate: 1.5 }),
+    );
+    const { timeline, map } = fitTimelineToPlayWithMap(value, now);
+    expect(timeline.clockRate).toBe(1.5);
+    expect(timeline.playExtent).toEqual({ start: 1000, end: 62_000 });
+    expect(timeline.others![0]!.playExtent).toEqual({ start: 5000, end: 40_000 });
+    const origins = ['g1', 'g1b', 'g2', 'e1', 'e2'].map((id) =>
+      replayClipOrigin(clipOf(timeline, id) as ReplayClip, 1.5),
+    );
+    for (const origin of origins) expect(origin).toBeCloseTo(-3500, 3);
+    expect(map(33_000)).toBeCloseTo(23_000, 3);
+  });
+
+  it('refuses plays of two rates, and a play without facts', () => {
+    const two = twoPlays(BOTH.first, played(SECOND, { clockRate: 1.5 }));
+    expect(() => fitTimelineToPlay(sideBySide(), two)).toThrow('one clock rate');
+    expect(() => fitTimelineToPlay(sideBySide(), onePlay(BOTH.first))).toThrow('play 2');
+  });
+});

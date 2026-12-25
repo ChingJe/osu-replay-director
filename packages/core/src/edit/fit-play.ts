@@ -31,8 +31,8 @@ import { CLOCK_RATE_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from 
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { settleTimelineRounding } from './settle-rounding.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
-import { extentOf, playOf } from './plays.ts';
-import type { PlaysFacts } from './plays.ts';
+import { extentOf, factsOf, playOf, playsOf, readsAPlay } from './plays.ts';
+import type { PlayExtents, PlayNumber, PlaysFacts } from './plays.ts';
 
 type PlayAudio = Extract<AudioClip, { kind: 'gameplayAudio'; part: 'play' }>;
 type Reader = PlayfieldClip | (ElementClip & { replay: { inPoint: number } }) | PlayAudio;
@@ -59,8 +59,20 @@ interface Refit {
   to: { start: number; end: number; in: number; out: number };
 }
 
-/** How video times of the whole time line move: the refits that set it, in time order. */
-class TimeMap {
+/** How video times move. */
+interface VideoTimeMap {
+  /** Where video time `t` goes. */
+  map(t: number): number;
+  /**
+   * Where the first reading clip of the map that overlaps the old video span `[start, end)` begins
+   * to overlap it (`at`), where that goes (`mapped`), and how much later in beatmap time the
+   * replay is read there than it was (`shift`, as `map` keeps it); null when none overlaps.
+   */
+  readIn(start: number, end: number): { at: number; mapped: number; shift: number } | null;
+}
+
+/** The map of the refits that set it, in time order. */
+class TimeMap implements VideoTimeMap {
   private readonly refits: readonly Refit[];
   private readonly rates: { from: number; to: number };
 
@@ -69,7 +81,12 @@ class TimeMap {
     this.rates = rates;
   }
 
-  /** Where video time `t` goes. */
+  /** Where the last of its clips ended and ends, video ms; null without clips. */
+  get end(): { from: number; to: number } | null {
+    const last = this.refits.at(-1);
+    return last === undefined ? null : { from: last.from.end, to: last.to.end };
+  }
+
   map(t: number): number {
     let shift = 0;
     for (const { from, to } of this.refits) {
@@ -92,11 +109,6 @@ class TimeMap {
     return t + shift;
   }
 
-  /**
-   * Where the first reading clip of the map that overlaps the old video span `[start, end)` begins
-   * to overlap it (`at`), where that goes (`mapped`), and how much later in beatmap time the
-   * replay is read there than it was (`shift`, as `map` keeps it); null when none overlaps.
-   */
   readIn(start: number, end: number): { at: number; mapped: number; shift: number } | null {
     for (const { from, to } of this.refits) {
       if (from.end <= start + TIME_EPSILON || from.start >= end - TIME_EPSILON) continue;
@@ -109,6 +121,34 @@ class TimeMap {
       return { at, mapped: this.map(at), shift: kept - beatmap };
     }
     return null;
+  }
+}
+
+/** The map of what no play owns: that of the play that ends last, and after every play the last end. */
+class SharedMap implements VideoTimeMap {
+  private readonly longest: TimeMap;
+  private readonly end: { from: number; to: number } | null = null;
+
+  constructor(maps: readonly TimeMap[]) {
+    let longest = maps[0]!;
+    for (const map of maps) {
+      if (map.end === null) continue;
+      if (longest.end === null || map.end.from > longest.end.from + TIME_EPSILON) longest = map;
+      this.end = {
+        from: Math.max(map.end.from, this.end?.from ?? map.end.from),
+        to: Math.max(map.end.to, this.end?.to ?? map.end.to),
+      };
+    }
+    this.longest = longest;
+  }
+
+  map(t: number): number {
+    if (this.end === null || t < this.end.from - TIME_EPSILON) return this.longest.map(t);
+    return t + this.end.to - this.end.from;
+  }
+
+  readIn(start: number, end: number): ReturnType<VideoTimeMap['readIn']> {
+    return this.longest.readIn(start, end);
   }
 }
 
@@ -208,28 +248,62 @@ export function fitTimelineToPlay(
  * - Links keep their offsets: a natural pair's sync stays 0; any other pair's `sync` is set
  *   again (a card and its song at the play's rate, say).
  *
+ * With several plays the clips of each are fitted by a map of their own, so that a new extent of
+ * one leaves the others where they are; what no play owns goes with the play that ends last. A new
+ * rate is one map for all: the plays keep their places beside each other.
+ *
  * Throws a `RangeError` for facts without a play of at least `MIN_SEGMENT_MS`.
  */
 export function fitTimelineToPlayWithMap(
   timeline: Readonly<EditTimeline>,
-  { first: facts }: PlaysFacts,
+  facts: PlaysFacts,
 ): PlayFit {
-  const rate = facts.play.clockRate;
+  const rate = facts.first.play.clockRate;
   if (!(rate >= CLOCK_RATE_LIMITS.min && rate <= CLOCK_RATE_LIMITS.max)) {
     throw new RangeError(
       `The clock rate must be from ${CLOCK_RATE_LIMITS.min} to ${CLOCK_RATE_LIMITS.max}`,
     );
   }
-  const now: ReplayRange = { start: facts.play.start, end: playEnd(facts.play) };
-  if (!(now.end - now.start >= MIN_SEGMENT_MS)) {
+  const now: PlayExtents = {
+    playExtent: rangeNow(facts, 1, rate),
+    ...(timeline.others === undefined
+      ? {}
+      : {
+          others: timeline.others.map((other) => ({
+            ...other,
+            playExtent: rangeNow(facts, other.play, rate),
+          })),
+        }),
+  };
+  if (timeline.others === undefined) return refit(timeline, now, rate, 'together');
+  if (timeline.clockRate === rate) return refit(timeline, now, rate, 'apart');
+  const retimed = refit(timeline, timeline, rate, 'together');
+  return { ...refit(retimed.timeline, now, rate, 'apart'), map: retimed.map };
+}
+
+function rangeNow(facts: PlaysFacts, play: PlayNumber, rate: number): ReplayRange {
+  const own = factsOf(facts, play).play;
+  if (own.clockRate !== rate) throw new RangeError('The plays must have one clock rate');
+  const range = { start: own.start, end: playEnd(own) };
+  if (!(range.end - range.start >= MIN_SEGMENT_MS)) {
     throw new RangeError(`The play must last at least ${MIN_SEGMENT_MS} ms`);
   }
-  const before = timeline;
-  const was = before.playExtent;
+  return range;
+}
+
+function refit(
+  before: Readonly<EditTimeline>,
+  now: PlayExtents,
+  rate: number,
+  plays: 'together' | 'apart',
+): PlayFit {
   const rates = { from: before.clockRate, to: rate };
-  const after = copyData(timeline) as EditTimeline;
+  const after = copyData(before) as EditTimeline;
   after.clockRate = rate;
-  after.playExtent = { ...now };
+  after.playExtent = { ...now.playExtent };
+  for (const other of after.others ?? []) {
+    other.playExtent = { ...extentOf(now, other.play) };
+  }
 
   // The new range of every clip that reads the replay.
   const ranges = new Map<string, ReturnType<typeof refitRange>>();
@@ -243,7 +317,8 @@ export function fitTimelineToPlayWithMap(
       oldRanges.set(clip.id, old);
       // A playfield and its sound last at least `MIN_SEGMENT_MS` of the replay; an element at least a clip.
       const minimum = reader.kind === 'element' ? MIN_CLIP_MS * rate : MIN_SEGMENT_MS;
-      ranges.set(clip.id, refitRange(old, was, now, minimum));
+      const play = playOf(clip);
+      ranges.set(clip.id, refitRange(old, extentOf(before, play), extentOf(now, play), minimum));
     }
   }
 
@@ -260,32 +335,44 @@ export function fitTimelineToPlayWithMap(
     }
   }
   candidates.sort((a, b) => rank(a.clip) - rank(b.clip) || a.order - b.order);
-  const accepted: Refit[] = [];
-  for (const { clip } of candidates) {
-    const old = oldRanges.get(clip.id)!;
-    const range = ranges.get(clip.id)!;
-    const start = clip.start;
-    const end = clipEnd(clip, rates.from);
-    if (
-      accepted.some(
-        (other) => start < other.from.end - TIME_EPSILON && end > other.from.start + TIME_EPSILON,
-      )
-    ) {
-      continue;
+  const mapOf = (readers: readonly { clip: VideoClip | AudioClip }[]): TimeMap => {
+    const accepted: Refit[] = [];
+    for (const { clip } of readers) {
+      const old = oldRanges.get(clip.id)!;
+      const range = ranges.get(clip.id)!;
+      const start = clip.start;
+      const end = clipEnd(clip, rates.from);
+      if (
+        accepted.some(
+          (other) => start < other.from.end - TIME_EPSILON && end > other.from.start + TIME_EPSILON,
+        )
+      ) {
+        continue;
+      }
+      accepted.push({
+        from: { start, end, in: old.in, out: old.out },
+        to: { start, end: start, in: range.in, out: range.out },
+      });
     }
-    accepted.push({
-      from: { start, end, in: old.in, out: old.out },
-      to: { start, end: start, in: range.in, out: range.out },
-    });
+    accepted.sort((a, b) => a.from.start - b.from.start);
+    let shift = 0;
+    for (const refitted of accepted) {
+      refitted.to.start = refitted.from.start + shift;
+      refitted.to.end = refitted.to.start + (refitted.to.out - refitted.to.in) / rate;
+      shift = refitted.to.end - refitted.from.end;
+    }
+    return new TimeMap(accepted, rates);
+  };
+  const maps = new Map<PlayNumber, TimeMap>();
+  if (plays === 'apart') {
+    for (const play of playsOf(before)) {
+      maps.set(play, mapOf(candidates.filter(({ clip }) => playOf(clip) === play)));
+    }
   }
-  accepted.sort((a, b) => a.from.start - b.from.start);
-  let shift = 0;
-  for (const refit of accepted) {
-    refit.to.start = refit.from.start + shift;
-    refit.to.end = refit.to.start + (refit.to.out - refit.to.in) / rate;
-    shift = refit.to.end - refit.from.end;
-  }
-  const map = new TimeMap(accepted, rates);
+  const map: VideoTimeMap =
+    plays === 'together' ? mapOf(candidates) : new SharedMap([...maps.values()]);
+  const mapFor = (clip: Readonly<VideoClip | AudioClip>): VideoTimeMap =>
+    (readsAPlay(clip) ? maps.get(playOf(clip)) : undefined) ?? map;
 
   for (const [list, olds] of [
     [after.video, before.video],
@@ -294,9 +381,14 @@ export function fitTimelineToPlayWithMap(
     list.forEach((track, index) => {
       track.clips.forEach((clip: VideoClip | AudioClip, n: number) => {
         const old = olds[index]!.clips[n]! as VideoClip | AudioClip;
-        fitClip(clip, old, ranges.get(clip.id), map, rates);
+        fitClip(clip, old, ranges.get(clip.id), mapFor(clip), rates);
         if (clip.kind === 'scene' && clip.replay !== undefined) {
-          clip.replay.inPoint = refitCardStart(clip.replay.inPoint, was, now);
+          const play = playOf(clip);
+          clip.replay.inPoint = refitCardStart(
+            clip.replay.inPoint,
+            extentOf(before, play),
+            extentOf(now, play),
+          );
         }
       });
     });
@@ -341,7 +433,7 @@ function moveKeys(animated: Animated<unknown>, move: (at: number) => number): vo
 function retimeContents(
   before: Readonly<EditTimeline>,
   after: EditTimeline,
-  map: TimeMap,
+  map: VideoTimeMap,
   rates: { from: number; to: number },
 ): void {
   const olds = new Map<string, VideoClip>();
@@ -376,7 +468,7 @@ function fitClip(
   clip: VideoClip | AudioClip,
   old: Readonly<VideoClip | AudioClip>,
   range: ReturnType<typeof refitRange> | undefined,
-  map: TimeMap,
+  map: VideoTimeMap,
   rates: { from: number; to: number },
 ): void {
   const start = map.map(old.start);
