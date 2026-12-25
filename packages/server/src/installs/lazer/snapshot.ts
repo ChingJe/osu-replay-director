@@ -1,14 +1,5 @@
-/**
- * Copies osu!lazer's database (`client.realm`) into the cache, so that the helper reads a copy
- * and lazer's own file is never opened by Realm (a read-only open does not take part in Realm's
- * coordination between processes, so lazer writing the file would endanger the reader; a
- * normal open would write lock files into lazer's folder and could upgrade its file).
- *
- * lazer may commit a write while the file is copied. Realm switches between versions by
- * rewriting the header, so the header and the size are compared before and after the copy;
- * a difference means the copy may mix versions and it is taken again. Opening the copy is the
- * final check (see `read-realm.ts`).
- */
+// Copies osu!lazer's `client.realm` into the cache for the helper: Realm must never open lazer's
+// file (a read-only open is not coordinated with lazer's writes; a normal one writes into it).
 import { createReadStream, createWriteStream } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import { mkdir, open, readdir, realpath, rename, rm } from 'node:fs/promises';
@@ -97,9 +88,7 @@ export type RealmSnapshot =
        */
       fingerprint: string;
     }
-  /** There is no `client.realm`. */
   | { status: 'notFound' }
-  /** The file is not a Realm database. */
   | { status: 'notRealm' }
   /** Written by a newer Realm than the helper reads (lazer moved to a newer Realm). */
   | { status: 'formatNewer'; fileFormat: number }
@@ -116,17 +105,14 @@ export interface SnapshotOptions {
   /** The wait between them (1 s). */
   retryDelayMs?: number;
   signal?: AbortSignal;
-  /** The copy itself; replaced in tests to simulate lazer writing during the copy. */
   copy?: (source: string, destination: string, signal?: AbortSignal) => Promise<void>;
-  /** Receives notes about files that could not be removed. */
   log?: (message: string) => void;
 }
 
 /**
- * The start of the names of the copies and of the files Realm makes next to them, in the cache
- * folder. Each copy gets a name of its own (`snapshot-<random>.realm`): on Windows a copy the
- * helper still holds open (after a cancel, say) can be neither replaced nor removed, and must
- * not keep the next copy from being made.
+ * The start of the names of the copies and of the files Realm makes next to them. Each copy gets a
+ * name of its own: on Windows a copy the helper still holds open (after a cancel, say) can be
+ * neither replaced nor removed, and must not keep the next copy from being made.
  */
 const SNAPSHOT_PREFIX = 'snapshot-';
 
@@ -153,13 +139,9 @@ export async function removeSnapshots(
 }
 
 /**
- * Copies `<lazerDir>/client.realm` to a new `<cacheDir>/snapshot-<random>.realm` and returns
- * its path, or why it could not. lazer's file is only ever read. Throws when the two folders
- * overlap (compared by their real paths), before anything is created: the cache must never be
- * inside lazer's folder, nor lazer's folder inside the cache, which is cleaned.
- *
- * One reader per cache folder: calls on the same `cacheDir` must not run at the same time (each
- * removes the copies it finds there). The caller serialises them.
+ * Copies `<lazerDir>/client.realm` to a new `<cacheDir>/snapshot-<random>.realm`, or says why it
+ * could not. Throws before creating anything when the two folders overlap (by their real paths).
+ * Calls on one `cacheDir` must not overlap (each removes the copies it finds): the caller waits.
  */
 export async function snapshotLazerRealm(options: SnapshotOptions): Promise<RealmSnapshot> {
   let lazerReal: string;
@@ -208,6 +190,8 @@ export async function snapshotLazerRealm(options: SnapshotOptions): Promise<Real
       await copy(source, temp, options.signal);
       const after = await readState(source);
       const copied = await readState(temp);
+      // lazer may commit during the copy, and Realm switches versions by rewriting the header: a
+      // header or size that changed means the copy may mix versions. Opening it is the final check.
       if (sameState(before, after) && sameState(before, copied)) {
         await rename(temp, target);
         const fingerprint = `${before.head.toString('hex')}:${before.size}`;

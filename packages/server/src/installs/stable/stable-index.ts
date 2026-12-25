@@ -1,10 +1,5 @@
-/**
- * Reading a local osu! stable installation: its beatmap sets (from `osu!.db`
- * and the Songs folder), skins and replays, cached between runs.
- *
- * The installation is only ever read: nothing here creates, changes or
- * deletes anything inside it. Everything written goes to the cache folder.
- */
+// Reading a local osu! stable installation (its sets, skins and replays), cached between runs. The
+// installation is only ever read: everything written goes to the cache folder.
 
 import type { Dirent } from 'node:fs';
 import { readdir, readFile, stat } from 'node:fs/promises';
@@ -47,14 +42,12 @@ import type { FoundSet, SongsResult } from './stable-songs.ts';
 const BUSY_RETRIES = 3;
 const BUSY_RETRY_DELAY_MS = 500;
 
-/** A reason the index is incomplete, for the user. */
 export type StableProblem =
   /** `osu!.db` stayed locked; the sets are those of the cache (or of a scan of every folder). */
   | 'busy'
   /** The Songs folder is missing or does not match `osu!.db`; the user should name it. */
   | 'songsMissing';
 
-/** How `osu!.db` was used. */
 export type OsuDbStatus =
   /** Parsed now. */
   | 'read'
@@ -100,11 +93,9 @@ export interface StableScanResult {
 }
 
 export interface StableScanOptions {
-  /** The stable folder (see `detectStable`). */
   root: string;
   /** The Songs folder, when the user named one; default: `Songs` in the stable folder. */
   songsPath?: string | null | undefined;
-  /** The application's cache folder (see `resolveCacheDir`). */
   cacheDir: string;
   /**
    * Re-read everything instead of trusting the cache for what looks
@@ -124,7 +115,6 @@ export interface StableScanOptions {
    * (see `PARTIAL_INDEX_INTERVAL_MS`).
    */
   onPartial?: (index: StableIndex) => void;
-  /** For tests. */
   busyRetryDelayMs?: number;
   partialIntervalMs?: number;
   maxReplayBytes?: number;
@@ -148,7 +138,6 @@ async function listEntries(dir: string): Promise<Dirent[]> {
   }
 }
 
-/** Reads a file, retrying while another process holds it. */
 function readWithRetry(file: string, delayMs: number, signal?: AbortSignal): Promise<Buffer> {
   return retryWhileLocked(() => readFile(file, signal ? { signal } : {}), {
     delaysMs: Array<number>(BUSY_RETRIES).fill(delayMs),
@@ -249,13 +238,9 @@ async function replayFiles(root: string, rootEntries: readonly Dirent[]): Promis
 }
 
 /**
- * Scans the stable installation at `options.root`, reusing the cache in
- * `options.cacheDir` for whatever has not changed, and updates that cache.
- *
- * Beatmap sets come from `osu!.db` for the folders it lists and from scanning
- * the other folders of Songs; without a usable `osu!.db` every folder is
- * scanned. Single unreadable folders and files are left out (and passed to
- * `warn`), never failing the scan.
+ * Scans the stable installation at `options.root`, reusing and updating the cache for what has not
+ * changed. Sets come from `osu!.db` for the folders it lists and from scanning the others; single
+ * unreadable folders and files are left out (and passed to `warn`), never failing the scan.
  */
 export async function scanStable(options: StableScanOptions): Promise<StableScanResult> {
   const started = performance.now();
@@ -393,11 +378,9 @@ export async function scanStable(options: StableScanOptions): Promise<StableScan
 }
 
 /**
- * The index of the last scan of the installation at `options.root`, from
- * the cache alone, to list at once while the scan runs; null when there is
- * no cache of this folder. Only the folder names of the top of the stable
- * folder and of Songs are read (to find Songs and Skins as the scan does,
- * and to leave out deleted sets); the scan that follows does the rest.
+ * The index of the last scan of `options.root` from the cache alone, to list while the scan runs;
+ * null without a cache of this folder. Only the folder names at the top of the stable folder and of
+ * Songs are read (to find Songs and Skins as the scan does, and to leave out deleted sets).
  */
 export async function cachedStableIndex(
   options: Pick<StableScanOptions, 'root' | 'songsPath' | 'cacheDir'>,
@@ -460,16 +443,14 @@ export interface StableIndexContents {
   backgrounds?: ReadonlyMap<string, string | null>;
 }
 
-/** The library id of the stable item `id` (a folder name, or a replay's id). */
 function stableId(id: string): string {
   return formatLibraryId({ source: 'stable', id });
 }
 
 /**
- * What a scan found in a stable installation, ready to list and to look up.
- * Ids passed in are the part of a library id after `stable:` (a folder name
- * for sets and skins, compared like file names on Windows; a replay's id);
- * ids handed out are whole library ids.
+ * What a scan found, ready to list and to look up. Ids passed in are the part of a library id after
+ * `stable:` (a folder name, compared like file names on Windows; a replay's id); ids handed out are
+ * whole library ids.
  */
 export class StableIndex {
   readonly root: string;
@@ -551,7 +532,6 @@ export class StableIndex {
     return [...tasks.values()];
   }
 
-  /** Takes background names read since the index was made. */
   addBackgrounds(names: ReadonlyMap<string, string | null>): void {
     for (const [md5, name] of names) this.backgrounds.set(md5, name);
   }
