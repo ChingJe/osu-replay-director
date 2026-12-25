@@ -38,7 +38,7 @@ export function checkNoEdgeInLayout(context: PackContext, child: unknown, path: 
   }
 }
 
-/** An edge, or a repeat of edges, which the id of stands for. */
+/** An edge, or a `repeat` of edges: the id is on the `repeat`, the `outlineEdge` on its item. */
 function isEdgeNode(node: unknown): boolean {
   if (!isPlainObject(node)) return false;
   return Object.hasOwn(node, 'outlineEdge') || (node.type === 'repeat' && isEdgeNode(node.item));
