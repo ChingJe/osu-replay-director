@@ -405,7 +405,7 @@ describe('the follow value of a background clip', () => {
     expect(clips(cut.timeline).map((clip) => clip.follow)).toEqual([0.03, 0.03, undefined]);
   });
 
-  it('is one of the properties several clips can be set to together', () => {
+  it('is listed among the clip properties of a background alone', () => {
     const property = clipProperties(BUILTIN_STYLES).find((entry) => entry.id === 'follow');
     expect(property?.owners).toEqual(['background']);
   });
