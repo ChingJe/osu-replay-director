@@ -141,6 +141,7 @@ beforeEach(() => {
       audioMissing: false,
       songLength: 60_000,
       session: { events: [], stop: () => {} },
+      parts: () => ({ frames: [] }),
       renderer: { destroy: () => {} },
     }),
   );
