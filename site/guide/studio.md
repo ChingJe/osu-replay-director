@@ -456,6 +456,9 @@ than its size ranks the player after the last one, with no dots. **Fixed top** k
 project or a layout preset made with an earlier version opens with the leaderboard following the
 player.
 
+The Facet pp counter, leaderboards and results card have **Gem facets**, cut faces in the accent colour like a gem: on
+in what you add now, and off in what was saved before the option existed.
+
 The Arc, Block, Hairline, Arcade, Riso, Visor and Facet leaderboards have an **Other rows** option, how strongly the rows
 of the other players show next to the player's own (100% leaves them as they are). A new leaderboard
 dims them by its style's default; one saved before the option existed keeps showing them as they were.
