@@ -13,6 +13,7 @@ import { ENDS, EVENTS } from '../catalogue.ts';
 import { EASING_CALLS, EASING_NAMES, STOP_FUNCTION } from '../catalogue-functions.ts';
 import type { Expr } from '../expression.ts';
 import { finite } from '../finite-number.ts';
+import { TEXT_CHARS_PER_UNIT } from '../../styles/style-pack-limits.ts';
 import { BACK_CURVES, cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';
 import { followValue } from './follow.ts';
@@ -416,16 +417,9 @@ function valueCall(
   };
 }
 
-/** The characters of a text one unit of `work` stands for, by function (100 for the rest). */
+/** {@link TEXT_CHARS_PER_UNIT} with no prototype, so that no other name finds a number. */
 const CHARS_PER_WORK: Readonly<Record<string, number>> = Object.freeze(
-  Object.assign(Object.create(null) as Record<string, number>, {
-    countUp: 3,
-    initials: 15,
-    ellipsis: 15,
-    slice: 20,
-    length: 50,
-    initial: 50,
-  }),
+  Object.assign(Object.create(null) as Record<string, number>, TEXT_CHARS_PER_UNIT),
 );
 
 /** What a call of `name` adds to `work`: 1 per item of a list it reads, a text by its length. */

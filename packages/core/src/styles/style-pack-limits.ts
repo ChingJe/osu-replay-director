@@ -21,6 +21,20 @@ function size(value: number, unit: string, description: string): LimitInfo {
 
 const MIB = 1024 * 1024;
 
+/** The characters of a text one unit of work stands for, by function (100 for the rest). */
+export const TEXT_CHARS_PER_UNIT: Readonly<Record<string, number>> = Object.freeze({
+  countUp: 3,
+  initials: 15,
+  ellipsis: 15,
+  slice: 20,
+  length: 50,
+  initial: 50,
+});
+
+const CHARS_BY_FUNCTION = Object.entries(TEXT_CHARS_PER_UNIT)
+  .map(([name, chars]) => `\`${name}\` ${chars}`)
+  .join(', ');
+
 /** Every limit with its note, by name. */
 export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   zipBytes: size(20 * MIB, 'bytes', 'The `.ordstyle` file.'),
@@ -51,11 +65,13 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   ),
   framePoints: count(
     200_000,
-    'The points of all the polygons one frame draws, each counting one more for every item of a list and every 100 characters of a text (rounded up; fewer characters for the text functions that do more with each, such as `countUp`) its calls, `+`, `==` and `!=` read; `slice` and `take` read only the items they give (`take` with a field the whole list). The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn.',
+    'The points of all the polygons one frame draws, each counting one more for every item of a list and every 100 characters of a text (rounded up; fewer for the text functions that do more with each: ' +
+      CHARS_BY_FUNCTION +
+      ') its calls, `+`, `==` and `!=` read; `slice` and `take` read only the items they give (`take` with a field the whole list). The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn.',
   ),
   frameWork: count(
     200_000,
-    'What the properties and variables of one frame read, counted as for `framePoints`; a frame that would read more is not drawn.',
+    'What everything one frame works out (properties, variables, repeats, follow options, keyframes) reads, counted as for `framePoints`; what the points of polygons read counts there instead. A frame that would read more is not drawn.',
   ),
   params: count(32, 'Parameters of the pack.'),
   vars: count(64, 'Variables of the pack.'),

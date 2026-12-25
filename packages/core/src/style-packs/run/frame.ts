@@ -583,13 +583,13 @@ class FrameBuilder {
     return pushPoint(into, x, y);
   }
 
-  /** Stops the frame once its properties and variables have read more than `frameWork`. */
+  /** Stops the frame once what it works out, polygon points aside, reads more than `frameWork`. */
   countWork(): void {
     const scope = this.#scope;
     const read = (scope.work ?? 0) + (scope.variableWork ?? 0) - this.#workStart - this.#pointWork;
     if (read > STYLE_PACK_LIMITS.frameWork) {
       throw new FrameLimitError(
-        `The style would read more than ${STYLE_PACK_LIMITS.frameWork} units of texts and lists in the properties and variables of one frame, so it is not drawn`,
+        `The style would read more than ${STYLE_PACK_LIMITS.frameWork} units of texts and lists in what one frame works out (properties, variables, repeats, follow options, keyframes), so it is not drawn`,
       );
     }
   }
