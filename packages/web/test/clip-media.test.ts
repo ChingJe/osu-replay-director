@@ -155,6 +155,25 @@ describe('the website’s pictures a video shows', () => {
     expect(shownBy([text], elementLayer('text'))).toEqual([]);
   });
 
+  it('are those of the play the clip reads', () => {
+    const classic = { styleId: 'builtin:playerInfo.classic' };
+    const clips = ['tag', 'tag-2'].map((id) => ({ ...clip(id, 'playerInfo', {}), ...classic }));
+    const plan = [elementLayer('tag'), { ...elementLayer('tag-2'), play: 2 }];
+    const second = websitePicturesOf(
+      { player: { userId: 8 }, avatars: [{ userId: 8, sha256: RIVAL }] } as never,
+      null,
+    );
+    const { pictures } = mediaNeeds(
+      mediaSources(timeline(clips)),
+      [plan as unknown as ClipLayer[]],
+      new PerPlay(website, [[2, second]]),
+    );
+    expect(pictures.map(({ clip: id, file }) => [id, file])).toEqual([
+      ['tag', pictureKey(PLAYER)],
+      ['tag-2', pictureKey(RIVAL)],
+    ]);
+  });
+
   it('are needed by a leaderboard that draws those of its rows', () => {
     const board = (styleId: string) => ({ ...clip('board', 'leaderboard', {}), styleId });
     expect(shownBy([board('builtin:leaderboard.avatar')], elementLayer('board'))).toEqual([
