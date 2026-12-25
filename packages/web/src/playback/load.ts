@@ -62,12 +62,16 @@ export type PlayLoadLook = Pick<PlaybackPrefs, 'ignoreBeatmapSkin'>;
 
 export interface PlayData {
   manifest: BeatmapSetManifest;
+  /** The difficulty's `.osu` file. */
+  osuText: string;
   /** As the client whose rules judge the play reads the file. */
   parsed: Beatmap;
   beatmap: ProcessedBeatmap;
   skin: SkinResolver;
   /** The id of `skin`: the skin the play was loaded with. */
   skinId: string;
+  /** Whether the skin elements of the set's folder were left out of `skin`. */
+  ignoresBeatmapSkin: boolean;
   /** Whether the set's folder has skin elements the renderer would draw, whether or not they are ignored. */
   hasBeatmapSkin: boolean;
   /** Null when the set has no audio file of that name: the playback is silent then. */
@@ -143,17 +147,17 @@ export function playableBeatmap(parsed: Beatmap, mods: readonly AppliedMod[]): P
 }
 
 /**
- * Fetches the difficulty, reads it as the client of the play's `rules` does
- * and processes it for their mods, and resolves the skin, with the skin
- * elements of the set's folder in front of it unless `look` ignores them.
- * Throws `PlayLoadError` or an IPC error.
+ * Throws `PlayLoadError` or an IPC error. `beside`: another play of the same difficulty, whose
+ * files, storyboard and (when it is the same) skin are taken instead of loaded again.
  */
 export async function loadPlayData(
   target: PlayTarget,
   rules: Pick<RuleSet, 'client' | 'mods'>,
   look: PlayLoadLook,
+  beside?: PlayData,
 ): Promise<PlayData> {
-  const manifest = await call('library.beatmapSetManifest', { id: target.setId });
+  const manifest =
+    beside?.manifest ?? (await call('library.beatmapSetManifest', { id: target.setId }));
   const osuUrl = beatmapSetFileUrlByName(manifest, target.filename);
   const again = target.setId.startsWith('imported:')
     ? 'Import the beatmap again.'
@@ -162,14 +166,19 @@ export async function loadPlayData(
     throw new PlayLoadError(`The file of this difficulty is missing from the beatmap. ${again}`);
   }
 
-  const [osuText, [selected, fallback]] = await Promise.all([
-    fetchText(osuUrl).catch((error: unknown) => {
-      console.error(error);
-      throw new PlayLoadError(
-        'The beatmap file could not be read. Check that its drive is connected, then try again.',
-      );
-    }),
-    loadSkins(target.skinId),
+  const sameSkin =
+    beside?.skinId === target.skinId && beside.ignoresBeatmapSkin === look.ignoreBeatmapSkin
+      ? beside
+      : null;
+  const [osuText, skins] = await Promise.all([
+    beside?.osuText ??
+      fetchText(osuUrl).catch((error: unknown) => {
+        console.error(error);
+        throw new PlayLoadError(
+          'The beatmap file could not be read. Check that its drive is connected, then try again.',
+        );
+      }),
+    sameSkin === null ? loadSkins(target.skinId) : null,
   ]);
   let parsed: Beatmap;
   try {
@@ -180,7 +189,7 @@ export async function loadPlayData(
     }
     throw error;
   }
-  const { skin, hasBeatmapSkin } = resolvePlaySkin(selected, fallback, manifest, look);
+  const { skin, hasBeatmapSkin } = sameSkin ?? resolvePlaySkin(...skins!, manifest, look);
   const beatmap = playableBeatmap(parsed, rules.mods);
   if (beatmap.hitObjects.length === 0) throw new PlayLoadError('This difficulty has no objects.');
 
@@ -191,13 +200,18 @@ export async function loadPlayData(
 
   return {
     manifest,
+    osuText,
     parsed,
     beatmap,
     skin,
     skinId: target.skinId,
+    ignoresBeatmapSkin: look.ignoreBeatmapSkin,
     hasBeatmapSkin,
     audioUrl,
     backgroundUrl,
-    storyboard: await loadStoryboardSource({ osuText, parsed, manifest, fetchText }),
+    storyboard:
+      beside === undefined
+        ? await loadStoryboardSource({ osuText, parsed, manifest, fetchText })
+        : beside.storyboard,
   };
 }

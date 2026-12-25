@@ -26,7 +26,9 @@ export async function loadRendererParts<T>(
   const renderer = shared ?? new WebGLRenderer();
   // Started first and kept as promises: when something else fails while
   // they are still loading, what they load later is released too.
-  const texturesLoading = loadSkinTextures(config.skin);
+  const { sharedTextures } = config;
+  const texturesLoading =
+    sharedTextures === undefined ? loadSkinTextures(config.skin) : Promise.resolve(sharedTextures);
   const backgroundLoading: Promise<Texture | null> =
     config.backgroundUrl === null
       ? Promise.resolve(null)
@@ -63,7 +65,9 @@ export async function loadRendererParts<T>(
     return make(renderer, loadedTextures, loadedBackground);
   } catch (error) {
     void texturesLoading.then(
-      (textures) => textures.destroy(),
+      (textures) => {
+        if (sharedTextures === undefined) textures.destroy();
+      },
       () => {},
     );
     void backgroundLoading.then((texture) => {
