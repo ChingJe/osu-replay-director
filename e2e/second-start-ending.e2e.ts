@@ -8,6 +8,7 @@ import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { chromium } from 'playwright';
+import type { Browser } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AUDIO_SWITCHES } from '../test-support/audio-clock.ts';
 import { displaySwitches } from '../test-support/e2e-display.ts';
@@ -18,15 +19,45 @@ import type { LaunchedApp } from './launch.ts';
 let launched: LaunchedApp;
 let userData = '';
 let logFile = '';
-/** The process of the application that started again; null until it is known. */
-let againPid: number | null = null;
+/** Whether the application that started again was ended by the test. */
+let ended = false;
 
-function isRunning(pid: number): boolean {
+/** Sends `signal` to the process `pid` (0 only asks); false when there is no such process. */
+function signalTo(pid: number, signal: NodeJS.Signals | 0): boolean {
   try {
-    return process.kill(pid, 0);
+    return process.kill(pid, signal);
   } catch {
     return false;
   }
+}
+
+/** Connects to the application that runs on the test's folders, and says which process it is. */
+async function connectAgain(timeoutMs: number): Promise<{ browser: Browser; pid: number }> {
+  const port = await untilValue(
+    async () => {
+      const text = await readFile(path.join(userData, 'DevToolsActivePort'), 'utf8').catch(
+        () => '',
+      );
+      return Number.parseInt(text.split('\n')[0] ?? '', 10);
+    },
+    (value) => value > 0,
+    { timeoutMs },
+  );
+  const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+  const session = await browser.newBrowserCDPSession();
+  const { processInfo } = await session.send('SystemInfo.getProcessInfo');
+  return { browser, pid: processInfo.find(({ type }) => type === 'browser')!.id };
+}
+
+/** Ends the application and then the connection: closing that first can take 30 s. */
+async function endAgain({ browser, pid }: { browser: Browser; pid: number }): Promise<void> {
+  signalTo(pid, 'SIGKILL');
+  await untilValue(
+    () => signalTo(pid, 0),
+    (running) => !running,
+  );
+  ended = true;
+  await browser.close().catch(() => undefined);
 }
 
 async function logLines(): Promise<string[]> {
@@ -65,7 +96,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   if (launched === undefined) return;
-  if (againPid !== null && isRunning(againPid)) process.kill(againPid, 'SIGKILL');
+  // A test that failed on the way leaves the application running.
+  if (!ended) await connectAgain(5_000).then(endAgain, () => undefined);
   await launched?.close();
 });
 
@@ -116,24 +148,11 @@ describe.skipIf(process.platform === 'win32')(
       expect(count(again, 'single-instance lock taken')).toBe(2);
 
       // Its window: the page of the new instance is reachable and shown.
-      const port = await untilValue(
-        async () => {
-          const text = await readFile(path.join(userData, 'DevToolsActivePort'), 'utf8').catch(
-            () => '',
-          );
-          return Number.parseInt(text.split('\n')[0] ?? '', 10);
-        },
-        (value) => value > 0,
-        { timeoutMs: 30_000 },
-      );
-      const browser = await chromium.connectOverCDP(`http://127.0.0.1:${port}`);
+      const started = await connectAgain(30_000);
       try {
-        const session = await browser.newBrowserCDPSession();
-        const { processInfo } = await session.send('SystemInfo.getProcessInfo');
-        againPid = processInfo.find(({ type }) => type === 'browser')?.id ?? null;
         const page = await untilValue(
           async () =>
-            browser
+            started.browser
               .contexts()
               .flatMap((context) => context.pages())
               .find((candidate) => candidate.url().startsWith('ord://')) ?? null,
@@ -142,10 +161,8 @@ describe.skipIf(process.platform === 'win32')(
         );
         expect(await page!.evaluate(() => document.visibilityState)).toBe('visible');
       } finally {
-        await browser.close().catch(() => undefined);
+        await endAgain(started);
       }
-      expect(againPid).not.toBeNull();
-      expect(isRunning(againPid!)).toBe(true);
     });
   },
 );
