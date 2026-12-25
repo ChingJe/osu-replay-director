@@ -154,7 +154,10 @@ export class SettingsStore {
     return null;
   }
 
-  /** Both files; `peek` leaves a file that cannot be read where it is (a window that changes nothing). */
+  /**
+   * Both files; `peek` leaves a file that cannot be read where it is (a window changing nothing).
+   * Rejects (INVALID_ARCHIVE) when a newer version made one, unless `peek`; that file stays as is.
+   */
   async read(peek = false): Promise<StoredSettings> {
     const notices: string[] = [];
     const portable = await this.#read('portable', notices, peek);

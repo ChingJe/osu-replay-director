@@ -28,8 +28,8 @@ function truncate(text: string): string {
 
 /**
  * A storage id from a base name without extension: nearly all is kept, so that `Song (TV Size)`
- * and `Song [TV Size]` stay apart; a Windows device name (`CON`) gets a `_` after its stem. Null
- * when nothing is left. A safe path segment that may hold spaces, `%` and `#`: URL-encode it.
+ * and `Song [TV Size]` stay apart; a Windows device name (`CON`, `nul.backup`) gets a `_` after
+ * its stem. Null when nothing is left. Safe as a path segment; URL-encode it (spaces, `%`, `#`).
  */
 export function sanitizeId(baseName: string): string | null {
   let id = truncate(

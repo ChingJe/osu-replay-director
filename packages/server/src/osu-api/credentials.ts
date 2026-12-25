@@ -20,6 +20,7 @@ export interface KeychainInfo {
  * of a newer version are never changed: every method but `keychain` rejects with NEWER_VERSION.
  */
 export interface CredentialStore {
+  /** The keychain the secret is kept in; asking it may take a moment the first time. */
   keychain(): Promise<KeychainInfo>;
   load(): Promise<OsuApiCredentials | null>;
   save(credentials: OsuApiCredentials): Promise<void>;

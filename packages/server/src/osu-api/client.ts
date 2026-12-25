@@ -42,6 +42,7 @@ export interface OsuApiService {
   connect(credentials: OsuApiCredentials): Promise<OsuApiStatus>;
   test(): Promise<OsuApiStatus>;
   disconnect(): Promise<OsuApiStatus>;
+  /** Null when the website has no beatmap of that MD5 (its lookup answers 404). */
   beatmap(md5: string, terms?: ReadTerms): Promise<OsuApiAnswer<OsuBeatmap | null>>;
   /** The kept answer of `beatmap`, null without one: nothing is sent. */
   cachedBeatmap(md5: string): Promise<OsuBeatmap | null>;
@@ -127,6 +128,7 @@ function sameOrigin(location: string | null, from: string): string | null {
   }
 }
 
+/** States whose sets have a ranked (or loved, qualified) date. */
 const DATED_STATUSES: ReadonlySet<string> = new Set(['ranked', 'approved', 'qualified', 'loved']);
 
 /**
@@ -621,8 +623,8 @@ export class OsuApiClient implements OsuApiService {
 
   /**
    * The cached answer of `key`, else `load`'s, stored unless it called `dontStore`. Rejects with
-   * API_NOT_CONFIGURED without credentials, cached or not. A question asked again waits for the
-   * first from its cache read on, so it never fetches twice; a NOT_FOUND removes the kept answer.
+   * API_NOT_CONFIGURED without credentials, cached or not. A question asked again the same way
+   * waits for the first, from its cache read on; a NOT_FOUND removes the kept answer.
    */
   private async cached<T>(
     kind: CacheKind,
