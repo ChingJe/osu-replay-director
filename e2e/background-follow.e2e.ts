@@ -4,7 +4,7 @@ import type { BackgroundClip, EditTimeline, PlayfieldClip } from '@ord/core/edit
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
-import { allowPointerLock, fieldCentre } from './field-drag.ts';
+import { allowPointerLock, pointOnField } from './field-drag.ts';
 import { waitForInspector } from './inspector.ts';
 import type { LaunchedApp } from './launch.ts';
 import { clickTimeline, pausePlayback } from './player.ts';
@@ -125,8 +125,7 @@ describe('a background that follows the cursor', () => {
     expect(await field.inputValue()).toBe('0');
     const selectedBefore = await previewHash(page, from + IN_SECOND);
     await allowPointerLock(page, false);
-    await field.scrollIntoViewIfNeeded();
-    const { x, y } = await fieldCentre(field);
+    const { x, y } = await pointOnField(page, field);
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 100, y, { steps: 5 });
