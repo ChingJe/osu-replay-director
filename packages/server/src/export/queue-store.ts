@@ -9,7 +9,13 @@
 
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { EXPORT_JOB_VERSION, MAX_EXPORT_WARNINGS, isLaterVersion, parseExportJob } from '@ord/core';
+import {
+  EXPORT_JOB_VERSION,
+  MAX_EXPORT_WARNINGS,
+  NEWEST_EXPORT_JOB_VERSION,
+  isLaterVersion,
+  parseExportJob,
+} from '@ord/core';
 import { YOUTUBE_FILES_KEPT, isFinishedItem } from '@ord/core';
 import type {
   ExportFinishedItem,
@@ -26,6 +32,9 @@ import { isFiniteNumber, isRecord, isString } from '../fs/json-guards.ts';
 import { isLink } from '../fs/reachable.ts';
 
 const STORE_VERSION = 1;
+
+/** The versions of the jobs this version reads. */
+const CURRENT_VERSIONS: readonly unknown[] = [EXPORT_JOB_VERSION, NEWEST_EXPORT_JOB_VERSION];
 
 const STATES: readonly ExportState[] = [
   'queued',
@@ -136,8 +145,8 @@ function isLaterEntry(value: unknown): boolean {
     isRecord(value) &&
     isRecord(value.item) &&
     isRecord(value.item.job) &&
-    (isLaterVersion(value.item.job.version, EXPORT_JOB_VERSION) ||
-      (value.item.job.version === EXPORT_JOB_VERSION &&
+    (isLaterVersion(value.item.job.version, NEWEST_EXPORT_JOB_VERSION) ||
+      (CURRENT_VERSIONS.includes(value.item.job.version) &&
         isString(value.item.state) &&
         !STATES.includes(value.item.state as ExportState)))
   );
