@@ -8,11 +8,17 @@ import { BytesHasher, hashBytes } from '../render/media/hash-bytes.ts';
 import type { MixPlan, Pcm } from './audio/mix-types.ts';
 import type { LoadedExport } from './export-load.ts';
 
+type Snapshot = NonNullable<Window['__ordTestExports']>['exports'][string];
+type HalfFrame = NonNullable<Snapshot['halves']>[number]['left'];
+
 /** The storage key of the list of frame indexes whose pictures a test wants kept. */
 const KEEP_FRAMES_KEY = 'ordTestKeepFrames';
 
 /** The storage key of the frame indexes whose pixels a test wants hashed, or `all`. */
 const HASH_FRAMES_KEY = 'ordTestHashFrames';
+
+/** The storage key of the frame indexes whose left and right halves a test wants hashed, or `all`. */
+const HASH_HALVES_KEY = 'ordTestHashHalves';
 
 /** The storage key a test sets to 1 to have the sound of an export kept as samples, not only hashed. */
 const KEEP_AUDIO_KEY = 'ordTestKeepAudio';
@@ -97,7 +103,7 @@ export function withStallingHardware<Api extends { VideoEncoder: typeof VideoEnc
 /** Keeps what job `id` loaded. Does nothing outside test builds. */
 export function exposeExportHook(id: string, loaded: LoadedExport): void {
   if (!__ORD_TEST_HOOKS__) return;
-  const snapshot: NonNullable<Window['__ordTestExports']>['exports'][string] = structuredClone({
+  const snapshot: Snapshot = structuredClone({
     durationMs: loaded.durationMs,
     extent: loaded.plays.first.facts.play,
     firstFrame: loaded.firstFrame,
@@ -122,12 +128,29 @@ let pixels: Uint8Array | null = null;
  * null without a context.
  */
 export function hashCanvas(canvas: HTMLCanvasElement): string | null {
+  const read = readCanvas(canvas);
+  return read === null ? null : hashBytes(read.pixels);
+}
+
+function readCanvas(canvas: HTMLCanvasElement): { pixels: Uint8Array; width: number } | null {
   const gl = canvas.getContext('webgl2');
   if (!gl) return null;
   const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
   if (pixels?.length !== width * height * 4) pixels = new Uint8Array(width * height * 4);
   readCanvasPixels(gl, 0, 0, width, height, pixels);
-  return hashBytes(pixels);
+  return { pixels, width };
+}
+
+/** The hash of columns `from` to `to` of a picture `width` wide, and whether they show more than one colour. */
+function hashColumns(bytes: Uint8Array, width: number, from: number, to: number): HalfFrame {
+  const hasher = new BytesHasher();
+  const words = new Uint32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength >>> 2);
+  let varied = false;
+  for (let row = 0; row < words.length; row += width) {
+    hasher.update(bytes.subarray((row + from) * 4, (row + to) * 4));
+    for (let at = row + from; at < row + to && !varied; at++) varied = words[at] !== words[from];
+  }
+  return { hash: hasher.digest(), varied };
 }
 
 /**
@@ -192,6 +215,17 @@ export function recordFrameHash(id: string, index: number, canvas: HTMLCanvasEle
   if (testAsksFor(HASH_FRAMES_KEY, index)) {
     const hash = hashCanvas(canvas);
     if (hash !== null) snapshot.frameHashes[index] = hash;
+  }
+  if (testAsksFor(HASH_HALVES_KEY, index)) {
+    const read = readCanvas(canvas);
+    if (read !== null) {
+      const middle = read.width >> 1;
+      snapshot.halves ??= {};
+      snapshot.halves[index] = {
+        left: hashColumns(read.pixels, read.width, 0, middle),
+        right: hashColumns(read.pixels, read.width, middle, read.width),
+      };
+    }
   }
   if (testAsksFor(KEEP_FRAMES_KEY, index)) {
     snapshot.pictures ??= {};

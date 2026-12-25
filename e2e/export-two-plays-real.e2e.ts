@@ -17,7 +17,13 @@ import { exportFramesDir, importRealPlays, watchRenderWindow } from './export-ru
 import type { RealPlay } from './export-run.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import { compareSide, expectEachAsAlone, exportKept, pairJobs } from './two-plays-rig.ts';
+import {
+  compareSide,
+  expectEachAsAlone,
+  expectSameSide,
+  exportKept,
+  pairJobs,
+} from './two-plays-rig.ts';
 import type { PairedPlay } from './two-plays-rig.ts';
 
 const TIMEOUT = 900_000;
@@ -149,10 +155,9 @@ describeWithLocalData(
         const left = await exportKept(page, jobs.left);
         const below = await exportKept(page, swapped);
         const right = await exportKept(page, jobs.right);
-        const same = { where: null, different: 0, most: 0 };
-        expect(await compareSide(page, both, left, 'left')).toMatchObject(same);
-        expect(await compareSide(page, below, right, 'right')).toMatchObject(same);
-        expect((await compareSide(page, both, below, 'left')).different).toBeGreaterThan(60);
+        await expectSameSide(page, both, left, 'left');
+        await expectSameSide(page, below, right, 'right');
+        expect((await compareSide(page, both, below, 'left')).different.length).toBeGreaterThan(60);
         expect(render.errors).toEqual([]);
       },
       TIMEOUT,

@@ -28,6 +28,7 @@ import {
   compareMix,
   compareSide,
   expectEachAsAlone,
+  expectSameSide,
   exportKept,
   pairJobs,
   writePicture,
@@ -259,15 +260,12 @@ describe('what is changed of one play', () => {
           }
         }
         for (const clip of soundsOf(changed, play)) clip.gainDb = -60;
-        const after = await exportKept(page, changed);
+        const after = await exportKept(page, changed, [96]);
         await writePicture(page, after, { folder: framesDir, frame: 96 });
         const [own, other] =
           play === 1 ? (['left', 'right'] as const) : (['right', 'left'] as const);
-        expect(await compareSide(page, before, after, other), other).toMatchObject({
-          different: 0,
-          most: 0,
-        });
-        expect((await compareSide(page, before, after, own)).different).toBeGreaterThan(100);
+        await expectSameSide(page, before, after, other);
+        expect((await compareSide(page, before, after, own)).different.length).toBeGreaterThan(100);
         const alone = structuredClone(both);
         alone.output.fileNameTemplate = `independent-sound-${play}`;
         for (const clip of soundsOf(alone, play)) clip.disabled = true;

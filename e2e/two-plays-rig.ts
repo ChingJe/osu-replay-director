@@ -17,7 +17,7 @@ import { TEST_PLAN } from '../test-support/timeline-plan.ts';
 import type { KeptPart } from '../test-support/timeline-plan.ts';
 import { withSecondPlay } from '../test-support/two-play-job.ts';
 import { editTimelineOf } from './edit-timeline.ts';
-import { exportedPicture, renderWindowOf, runExport } from './export-run.ts';
+import { exportedPicture, keepExportFrames, renderWindowOf, runExport } from './export-run.ts';
 import type { ExportedItem } from './export-run.ts';
 
 export type Side = 'left' | 'right';
@@ -156,94 +156,144 @@ export function pairJobs(
   return { both, left, right };
 }
 
-/** Runs `job` with every frame kept, and its samples. */
-export async function exportKept(page: Page, job: ExportJob): Promise<ExportedItem> {
+/**
+ * Runs `job` with a hash of each half of every frame and the samples of its sound, and the pictures
+ * of the frames `pictures` alone: the window that makes the videos does not hold whole ones.
+ */
+export async function exportKept(
+  page: Page,
+  job: ExportJob,
+  pictures: readonly number[] = [],
+): Promise<ExportedItem> {
   await page.evaluate(() => {
-    localStorage.setItem('ordTestKeepFrames', 'all');
+    localStorage.setItem('ordTestHashHalves', 'all');
     localStorage.setItem('ordTestKeepAudio', '1');
   });
+  await keepExportFrames(page, pictures);
   const item = await runExport(page, job);
   expect(item.error).toBeNull();
   return item;
 }
 
-export interface FrameDifferences {
-  readonly frames: number;
-  /** How many frames have some pixel of the side that differs. */
-  readonly different: number;
-  /** The pixels of the side in which some frame differs: left, top, right and bottom; null for none. */
-  readonly where: readonly [number, number, number, number] | null;
-  /** The largest difference of a channel, 0 to 255. */
-  readonly most: number;
-  /** The frames in which the side shows more than one colour. */
-  readonly drawn: number;
+/** Where a frame is looked at: written to `folder`, by the name of its video. */
+export interface Shown {
+  readonly folder: string;
+  readonly frame: number;
 }
 
 export async function writePicture(
   page: Page,
   item: ExportedItem,
-  { folder, frame }: { readonly folder: string; readonly frame: number },
+  { folder, frame }: Shown,
 ): Promise<void> {
   const name = `${path.parse(item.fileName).name}.png`;
   await writeFile(path.join(folder, name), await exportedPicture(page, item, frame));
 }
 
-/** How the `side` half of each frame both exports drew differs. */
+export interface SideComparison {
+  readonly frames: number;
+  /** The frames in which some pixel of the side differs. */
+  readonly different: readonly number[];
+  /** How many frames show more than one colour in the side. */
+  readonly drawn: number;
+}
+
+/** In which frames of both exports the `side` half differs. */
 export async function compareSide(
   page: Page,
   a: ExportedItem,
   b: ExportedItem,
   side: Side,
-): Promise<FrameDifferences> {
+): Promise<SideComparison> {
   return renderWindowOf(page).evaluate(
-    async ([idA, idB, half]) => {
-      const kept = [idA, idB].map((id) => window.__ordTestExports!.exports[id!]!.pictures!);
-      const frames = Math.min(...kept.map((pictures) => Object.keys(pictures).length));
+    ([idA, idB, half]) => {
+      const halvesOf = (id: string) =>
+        Object.values(window.__ordTestExports!.exports[id]!.halves!).map((each) => each[half]);
+      const [one, two] = [halvesOf(idA), halvesOf(idB)];
+      const frames = Math.min(one.length, two.length);
+      const different = Array.from({ length: frames }, (_, frame) => frame).filter(
+        (frame) => one[frame]!.hash !== two[frame]!.hash,
+      );
+      return { frames, different, drawn: one.slice(0, frames).filter((of) => of.varied).length };
+    },
+    [a.id, b.id, side] as const,
+  );
+}
+
+export interface PixelDifference {
+  readonly frame: number;
+  /** The pixels of the side that differ: left, top, right and bottom; null for none. */
+  readonly where: readonly [number, number, number, number] | null;
+  /** The largest difference of a channel, 0 to 255. */
+  readonly most: number;
+}
+
+/** How the pixels of `side` differ in the frames `frames` of two exports that kept their pictures. */
+export async function pixelDifferences(
+  page: Page,
+  a: ExportedItem,
+  b: ExportedItem,
+  side: Side,
+  frames: readonly number[],
+): Promise<PixelDifference[]> {
+  return renderWindowOf(page).evaluate(
+    async ([ids, half, asked]) => {
       const pixelsOf = async (url: string): Promise<ImageData> => {
         const bytes = Uint8Array.from(atob(url.split(',')[1]!), (c) => c.charCodeAt(0));
         const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
         const { width, height } = bitmap;
-        const context = new OffscreenCanvas(width, height).getContext('2d', {
-          willReadFrequently: true,
-        })!;
+        const context = new OffscreenCanvas(width, height).getContext('2d')!;
         context.drawImage(bitmap, 0, 0);
         bitmap.close();
         return context.getImageData(half === 'left' ? 0 : width / 2, 0, width / 2, height);
       };
-      let different = 0;
-      let where: [number, number, number, number] | null = null;
-      let most = 0;
-      let drawn = 0;
-      for (let frame = 0; frame < frames; frame++) {
-        const [one, two] = await Promise.all(kept.map((pictures) => pixelsOf(pictures[frame]!)));
-        let largest = 0;
-        let varied = false;
+      const found: PixelDifference[] = [];
+      for (const frame of asked) {
+        const [one, two] = await Promise.all(
+          ids.map((id) => pixelsOf(window.__ordTestExports!.exports[id]!.pictures![frame]!)),
+        );
+        let [left, top, right, bottom] = [Infinity, Infinity, -1, -1];
+        let most = 0;
         for (let i = 0; i < one!.data.length; i++) {
           const difference = Math.abs(one!.data[i]! - two!.data[i]!);
-          if (difference > 0) {
-            const x = (i >> 2) % one!.width;
-            const y = Math.floor((i >> 2) / one!.width);
-            where =
-              where === null
-                ? [x, y, x, y]
-                : [
-                    Math.min(where[0], x),
-                    Math.min(where[1], y),
-                    Math.max(where[2], x),
-                    Math.max(where[3], y),
-                  ];
-          }
-          largest = Math.max(largest, difference);
-          if (one!.data[i] !== one!.data[i % 4]) varied = true;
+          if (difference === 0) continue;
+          const x = (i >> 2) % one!.width;
+          const y = Math.floor((i >> 2) / one!.width);
+          left = Math.min(left, x);
+          top = Math.min(top, y);
+          right = Math.max(right, x);
+          bottom = Math.max(bottom, y);
+          most = Math.max(most, difference);
         }
-        if (largest > 0) different++;
-        if (varied) drawn++;
-        most = Math.max(most, largest);
+        found.push({ frame, where: most === 0 ? null : [left, top, right, bottom], most });
       }
-      return { frames, different, where, most, drawn };
+      return found;
     },
-    [a.id, b.id, side] as const,
+    [[a.id, b.id], side, frames] as const,
   );
+}
+
+/**
+ * Expects the `side` half of every frame of the two exports to be the same to the pixel. Where it
+ * is not, both are made again with the pictures of the first frames that differ, to tell how.
+ */
+export async function expectSameSide(
+  page: Page,
+  a: ExportedItem,
+  b: ExportedItem,
+  side: Side,
+): Promise<SideComparison> {
+  const found = await compareSide(page, a, b, side);
+  if (found.different.length > 0) {
+    const frames = found.different.slice(0, 3);
+    const again = [await exportKept(page, a.job, frames), await exportKept(page, b.job, frames)];
+    const how = await pixelDifferences(page, again[0]!, again[1]!, side, frames);
+    expect(
+      how,
+      `${found.different.length} frames of the ${side} of ${a.fileName} and ${b.fileName} differ`,
+    ).toEqual([]);
+  }
+  return found;
 }
 
 export interface SoundDifference {
@@ -307,19 +357,18 @@ const MIX_ROUNDING = 1e-6;
 export async function expectEachAsAlone(
   page: Page,
   { both, left, right }: PairJobs,
-  shown: { readonly folder: string; readonly frame: number },
+  shown: Shown,
 ): Promise<{ both: ExportedItem; left: ExportedItem; right: ExportedItem }> {
   const items = {
-    both: await exportKept(page, both),
-    left: await exportKept(page, left),
-    right: await exportKept(page, right),
+    both: await exportKept(page, both, [shown.frame]),
+    left: await exportKept(page, left, [shown.frame]),
+    right: await exportKept(page, right, [shown.frame]),
   };
   for (const item of Object.values(items)) {
     await writePicture(page, item, shown);
   }
   for (const side of ['left', 'right'] as const) {
-    const found = await compareSide(page, items.both, items[side], side);
-    expect(found, side).toMatchObject({ where: null, different: 0, most: 0 });
+    const found = await expectSameSide(page, items.both, items[side], side);
     expect(found.frames).toBe(items[side].progress!.frames);
     expect(found.drawn, `${side} drawn`).toBeGreaterThan(found.frames / 2);
   }
