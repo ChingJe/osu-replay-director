@@ -27,7 +27,7 @@ function page(state: OsuApiState | null, hidden = false) {
   const ctx = {
     prefs: () => prefs,
     update: (change: Partial<Prefs>) => (prefs = { ...prefs, ...change }),
-    data: { api: state === null ? null : { state } },
+    data: { failures: new Map(), api: state === null ? null : { state } },
   } as unknown as SettingsContext;
   return { ctx, prefs: () => prefs };
 }
@@ -51,7 +51,10 @@ describe('Say when website data is missing', () => {
       vi.stubGlobal('window', { addEventListener: () => {} });
       vi.stubGlobal('HTMLElement', FakeElement);
       const loads: string[] = [];
-      const data: { api: { state: OsuApiState } | null } = { api: null };
+      const data: { api: { state: OsuApiState } | null; failures: Map<string, string> } = {
+        api: null,
+        failures: new Map(),
+      };
       const ctx = {
         prefs: () => DEFAULT_PREFS,
         signal: new AbortController().signal,

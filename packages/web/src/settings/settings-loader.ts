@@ -1,24 +1,29 @@
 /**
- * What the settings ask of the main process, and what it tells: each category asks once for
- * what its rows show, and the rows are built again when the answer arrives or changes.
+ * What the settings ask of the main process, and what it tells: each category asks for what its
+ * rows show, and the rows are built again when the answer arrives, fails or changes.
  */
 
 import type { IpcEventName, IpcEvents } from '@ord/core';
 import { call, onEvent } from '../ipc.ts';
 import { describeError } from '../messages.ts';
-import { refreshMediaLibrary } from './asset-rows.ts';
+import { readMediaLibrary } from './asset-rows.ts';
 import { askForSkins } from '../skin/absent-skins.ts';
 import type { SettingsCategory } from './setting-rows.ts';
-import type { SettingsContext } from './settings-context.ts';
+import type { SettingsContext, SettingsRequest } from './settings-context.ts';
 import { GREYED_ROWS } from './start-rows.ts';
 import { findFfmpeg, usesFfmpeg } from './video-rows.ts';
 
 const LAYOUT_PRESET_ROWS = ['start-layout-preset', 'start-vertical-layout-preset', ...GREYED_ROWS];
 
-/** Returns what asks for the data of a category; starts listening to what the main process tells. */
-export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCategory) => void {
+/**
+ * Returns what asks for the data of a category (with `again`, also for what failed before);
+ * starts listening to what the main process tells.
+ */
+export function startSettingsLoader(
+  ctx: SettingsContext,
+): (next: SettingsCategory, again?: boolean) => void {
   const { data, signal, refreshRow } = ctx;
-  const loaded = new Set<string>();
+  const loaded = new Set<SettingsRequest>();
   /** Reads the user's layout presets, for the list of the layout preset new projects start from. */
   const readLayoutPresets = (): void => {
     call('layoutPresets.list', {})
@@ -27,16 +32,21 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
         data.layoutPresets = layoutPresets;
         for (const id of LAYOUT_PRESET_ROWS) refreshRow(id);
       })
-      .catch((error: unknown) => ctx.report(error));
+      .catch((error: unknown) => {
+        data.failures.set('layout-presets', describeError(error));
+        ctx.report(error);
+      });
   };
   /** Asks once for what `next`'s rows show (everything when searching would be too much). */
-  function load(next: SettingsCategory): void {
-    const once = (key: string, run: () => void): void => {
-      if (loaded.has(key)) return;
+  function load(next: SettingsCategory, again = false): void {
+    const once = (key: SettingsRequest, run: () => void): void => {
+      if (loaded.has(key) && !(again && data.failures.has(key))) return;
       loaded.add(key);
+      data.failures.delete(key);
       run();
     };
     const fetch = <T>(
+      key: SettingsRequest,
       request: Promise<T>,
       apply: (value: T) => void,
       rows: readonly string[],
@@ -47,10 +57,15 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
           apply(value);
           for (const id of rows) refreshRow(id);
         })
-        .catch((error: unknown) => ctx.report(error));
+        .catch((error: unknown) => {
+          if (signal.aborted) return;
+          data.failures.set(key, describeError(error));
+          for (const id of rows) refreshRow(id);
+          ctx.report(error);
+        });
     };
     once('app', () =>
-      fetch(call('app.info', {}), (app) => (data.app = app), [
+      fetch('app', call('app.info', {}), (app) => (data.app = app), [
         'version',
         'data-folder',
         'cache-folder',
@@ -63,7 +78,7 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
             data.location = location;
           })
           .catch((error: unknown) => {
-            data.locationError = describeError(error);
+            data.failures.set('location', describeError(error));
           })
           .finally(() => {
             refreshRow('library-location');
@@ -74,7 +89,7 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
     }
     if (next === 'general' || next === 'privacy') {
       once('updates', () =>
-        fetch(call('updates.status', {}), (updates) => (data.updates = updates), [
+        fetch('updates', call('updates.status', {}), (updates) => (data.updates = updates), [
           'update-check',
           'privacy',
         ]),
@@ -82,24 +97,29 @@ export function startSettingsLoader(ctx: SettingsContext): (next: SettingsCatego
     }
     if (next === 'library') {
       once('usage', () =>
-        fetch(call('storage.usage', {}), (usage) => (data.usage = usage), ['disk-usage']),
+        fetch('usage', call('storage.usage', {}), (usage) => (data.usage = usage), ['disk-usage']),
       );
-      once('media-library', () => refreshMediaLibrary(ctx));
+      once('media-library', () =>
+        fetch('media-library', readMediaLibrary(), (totals) => (data.mediaLibrary = totals), [
+          'media-library',
+        ]),
+      );
     }
     if (next === 'folders')
       once('sources', () =>
-        fetch(call('sources.status', {}), (statuses) => (data.statuses = statuses), [
+        fetch('sources', call('sources.status', {}), (statuses) => (data.statuses = statuses), [
           'stable',
           'lazer',
         ]),
       );
     if (next === 'api' || next === 'privacy')
       once('api', () =>
-        fetch(call('osuApi.status', {}), (api) => (data.api = api), ['api', 'privacy']),
+        fetch('api', call('osuApi.status', {}), (api) => (data.api = api), ['api', 'privacy']),
       );
     if (next === 'playback')
       once('skins', () =>
         fetch(
+          'skins',
           Promise.all([call('library.listSkins', {}), askForSkins([ctx.prefs().skinId])]),
           ([skins, found]) => {
             data.skins = skins;
