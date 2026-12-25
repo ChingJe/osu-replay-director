@@ -19,6 +19,7 @@ async function decode(url: string): Promise<ImageBitmap | null> {
 
 export class PictureCache {
   private readonly pictures = new Map<string, Promise<ImageBitmap | null>>();
+  private readonly unread = new Set<string>();
   private readonly read: (url: string) => Promise<ImageBitmap | null>;
   private disposed = false;
 
@@ -36,10 +37,17 @@ export class PictureCache {
         bitmap.close();
         return null;
       }
+      if (bitmap === null && this.pictures.get(url) === picture) this.unread.add(url);
       return bitmap;
     });
     this.pictures.set(url, picture);
     return picture;
+  }
+
+  /** Lets the next `get` read again the pictures that could not be read. */
+  forgetUnread(): void {
+    for (const url of this.unread) this.pictures.delete(url);
+    this.unread.clear();
   }
 
   /** Lets go of every picture but those at `urls` (closing them). */
@@ -47,6 +55,7 @@ export class PictureCache {
     for (const [url, picture] of this.pictures) {
       if (urls.has(url)) continue;
       this.pictures.delete(url);
+      this.unread.delete(url);
       void picture.then((bitmap) => bitmap?.close());
     }
   }

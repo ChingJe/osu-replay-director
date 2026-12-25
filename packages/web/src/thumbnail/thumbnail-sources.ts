@@ -110,9 +110,11 @@ export class ThumbnailSources {
     this.readAssets(design);
   }
 
-  /** Reads the data again on the next `follow` when it failed. */
+  /** Has what could not be read, the data or pictures, read again from the next `follow` on. */
   retry(): void {
+    this.cache.forgetUnread();
     if (this.shown.state === 'failed') this.shown = { key: '', state: 'failed' };
+    else if (this.shown.state === 'ready') this.track(this.readPictures(this.shown.data));
   }
 
   /** Resolves once everything being read is read. */
@@ -151,12 +153,24 @@ export class ThumbnailSources {
     }
     const urls = [data.backgroundUrl, data.avatarUrl].filter((url) => url !== null);
     for (const url of urls) this.wanted.add(url);
-    const [background, avatar] = await Promise.all([
+    const [background, avatar] = await this.dataPictures(data);
+    if (stale()) return;
+    this.shown = { key, state: 'ready', data };
+    this.background = background;
+    this.avatar = avatar;
+    this.config.changed();
+  }
+
+  private dataPictures(data: SourceData): Promise<[ImageBitmap | null, ImageBitmap | null]> {
+    return Promise.all([
       data.backgroundUrl === null ? null : this.cache.get(data.backgroundUrl),
       data.avatarUrl === null ? null : this.cache.get(data.avatarUrl),
     ]);
-    if (stale()) return;
-    this.shown = { key, state: 'ready', data };
+  }
+
+  private async readPictures(data: SourceData): Promise<void> {
+    const [background, avatar] = await this.dataPictures(data);
+    if (this.data !== data || (background === this.background && avatar === this.avatar)) return;
     this.background = background;
     this.avatar = avatar;
     this.config.changed();
