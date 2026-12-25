@@ -1,12 +1,5 @@
-/**
- * Reading and writing zip archives for the files the application takes along (`.ordlayout`,
- * `.ordproject`): the parts every such format shares. A file to read comes from anyone, so it is
- * opened strictly: names stay raw until the caller has checked them, entries are unpacked
- * counting the bytes they actually give (an entry that gives more or fewer than its header
- * claims fails), and nothing is held in memory unless the caller asks. Writing streams the
- * archive to a file entry by entry, with fixed entry times so that the same content always gives
- * the same bytes.
- */
+// Zip archives of the files the application takes along. A file to read comes from anyone, so it
+// is opened strictly; a written one has fixed entry times, so the same content gives the same bytes.
 
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
@@ -25,7 +18,6 @@ export type Refuse = (problem: string, cause?: unknown) => OrdError;
 
 export const utf8Strict = new TextDecoder('utf-8', { fatal: true });
 
-/** The kind of an entry by its name and the file mode its Unix attributes give. */
 function entryKind(name: string, externalAttributes: number): ArchiveEntry['kind'] {
   const mode = (externalAttributes >>> 16) & 0o170000;
   if (mode === 0o120000) return 'symlink';
@@ -64,12 +56,9 @@ export async function openArchive(file: string, refused: Refuse): Promise<yauzl.
 const LOCAL_HEADER_BYTES = 30;
 
 /**
- * Why the entries of an archive cannot all be what they say, or null. Each entry's packed data
- * lies after its local header (at least the fixed part and its name), so the data of an entry
- * must end before the next entry's header begins, and the last one inside the file. An archive
- * whose entries share or overlap their bytes (several entries pointing at one deflate stream,
- * each claiming a large packed size) would make the sizes in its directory meaningless, and with
- * them every check of a compression ratio. No tool writes such an archive.
+ * Null when each entry's packed data ends before the next local header, and the last inside the
+ * file. Entries that share their bytes (several pointing at one deflate stream) would make the
+ * directory's sizes, and every check of a compression ratio, meaningless.
  */
 function overlapProblem(entries: readonly yauzl.Entry[], fileSize: number): string | null {
   const ranges = entries
@@ -118,11 +107,9 @@ export function listEntries(
   });
 }
 
-/** The directory of an archive as the readers check it. */
 export interface ArchiveDirectory {
   /** What each entry says of itself; the names are checked by the caller. */
   entries: ArchiveEntry[];
-  /** The zip reader's entry for each name, to unpack it. */
   byName: Map<string, yauzl.Entry>;
 }
 
@@ -167,7 +154,6 @@ export function entryStream(
   });
 }
 
-/** What streaming an entry gave: its length, SHA-256 and first bytes. */
 export interface Streamed {
   length: number;
   sha256: string;
@@ -209,7 +195,6 @@ export async function streamEntry(
   return { length, sha256: hash.digest('hex'), head: new Uint8Array(head) };
 }
 
-/** The unpacked bytes of `entry` (see {@link streamEntry}; more than `limit` fails). */
 export async function readEntryBytes(
   zip: yauzl.ZipFile,
   entry: yauzl.Entry,
@@ -267,7 +252,6 @@ export async function removeFailedWrite(
   }
 }
 
-/** A file of its own in a new folder (named from `prefix`) of the system's temporary folder, and its removal. */
 export async function scratchFile(
   prefix: string,
 ): Promise<{ file: string; remove: () => Promise<void> }> {
@@ -305,7 +289,6 @@ const UTF8_FLAG = 0x0800;
 /** The entry's checksum and sizes follow its data (they are known only once it is written). */
 const DESCRIPTOR_FLAG = 0x0008;
 
-/** An entry written, for the central directory. */
 interface Written {
   name: Buffer;
   flags: number;
@@ -362,7 +345,6 @@ export class ZipStream {
     await this.#write(packed);
   }
 
-  /** Adds the file `source`, stored and streamed; its checksum and size follow its data. */
   async addStoredFile(name: string, source: string): Promise<void> {
     const entry = {
       name: Buffer.from(name, 'utf-8'),

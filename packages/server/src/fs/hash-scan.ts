@@ -1,8 +1,5 @@
-/**
- * Finding the keys of files written in a file of text (the SHA-256 of a copy in the library's
- * asset folder, the `link-…` key of a file it points to): how the files are traced to whatever
- * refers to them, without knowing the shape of what refers to them.
- */
+// Finding the keys of files written in a file of text (the SHA-256 of a file of the asset folder,
+// the `link-…` key of a linked one), without knowing the shape of what refers to them.
 
 import { createReadStream } from 'node:fs';
 import { assetKeysIn } from '@ord/core';
@@ -11,10 +8,8 @@ import { assetKeysIn } from '@ord/core';
 const CARRIED = 63;
 
 /**
- * Adds every key the text of `file` holds to `hashes`, reading it in pieces (a file of any
- * size): a key cut between two pieces is found in the end of one joined to the next. `find` says
- * what to look for in a text (the keys of files by default; it must not look for anything longer
- * than 64 characters).
+ * Read in pieces, so that a key cut between two pieces is found in the end of one joined to the
+ * next: `find` (the keys of files by default) must not look for anything longer than 64 characters.
  */
 export async function scanHashes(
   file: string,
