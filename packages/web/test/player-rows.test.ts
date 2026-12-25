@@ -7,6 +7,7 @@ import type { ElementClip, SceneClip } from '@ord/core/edit';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { ShownYear } from '../src/studio/panel/month-grid.ts';
 import { clipPlayerRows } from '../src/studio/panel/player-data.ts';
+import type { ScenesLoad } from '../src/studio/preview/scene-asks.ts';
 import { FakeElement, installFakeDom } from './fake-dom.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
 
@@ -59,6 +60,7 @@ function panel(player?: SceneClip['player']) {
       sceneData: null,
       sceneDataFor: () => null,
       wantScenes: () => undefined,
+      scenesLoad: () => null,
       files: {},
       monthYear,
       websiteLine: () => null,
@@ -149,6 +151,7 @@ describe('filling in from the section’s heading', () => {
           sceneData: null,
           sceneDataFor: () => null,
           wantScenes: () => undefined,
+          scenesLoad: () => null,
           files: {},
           monthYear,
           websiteLine: () => null,
@@ -262,15 +265,21 @@ it('hints the place a leaderboard’s own rows give', () => {
 });
 
 describe('the tip of a row the data has no value for', () => {
-  function tipOf(sceneData: SceneData | null): string | undefined {
+  function tipOf(
+    sceneData: SceneData | null,
+    load: ScenesLoad = 'loading',
+    player?: SceneClip['player'],
+  ): string | undefined {
     const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
     const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'playerCard')!;
+    if (player !== undefined) card.player = player;
     const rows = clipPlayerRows(
       {
         state,
         sceneData,
         sceneDataFor: () => sceneData,
         wantScenes: () => undefined,
+        scenesLoad: () => load,
         files: {},
         monthYear,
         websiteLine: () => null,
@@ -288,6 +297,18 @@ describe('the tip of a row the data has no value for', () => {
     const none = { ...SAMPLE_SCENE_DATA, player: { ...SAMPLE_SCENE_DATA.player, online: null } };
     expect(tipOf(none)).toBe('The website gives none: the look leaves it out until one is typed.');
   });
+
+  it('says the website gives none when the play could not be loaded, or is not asked for', () => {
+    const none = 'The website gives none: the look leaves it out until one is typed.';
+    expect(tipOf(null, 'failed')).toBe(none);
+    expect(tipOf(null, null)).toBe(none);
+  });
+
+  it('says of a value typed in that the website’s is not known only while the play loads', () => {
+    const typed = { globalRank: 12 };
+    expect(tipOf(null, 'loading', typed)).toBe('Typed in. The website: not known yet.');
+    expect(tipOf(null, 'failed', typed)).toBe('Typed in. The website: none.');
+  });
 });
 
 describe('the play’s values the section shows', () => {
@@ -304,6 +325,7 @@ describe('the play’s values the section shows', () => {
         sceneData,
         sceneDataFor: () => sceneData,
         wantScenes,
+        scenesLoad: () => null,
         files: {},
         monthYear,
         websiteLine: () => null,

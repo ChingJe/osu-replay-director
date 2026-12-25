@@ -38,6 +38,7 @@ import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
 import { clipsShowingPlace, placeHints } from './player-data.ts';
 import type { PanelContext, RowPictures } from './context.ts';
+import type { ScenesLoad } from '../preview/scene-asks.ts';
 import { ROWS_HOST, drawRows, listedBoardKey } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
 import { drawnRows } from '../../render/pack/board-row-sites.ts';
@@ -85,6 +86,7 @@ export interface InspectorConfig {
   /** The play's scene data ranked among the board `query` names. */
   sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
   wantScenes(): void;
+  scenesLoad(): ScenesLoad;
   /** The playhead, video ms. */
   playhead(): number;
   /** Moves the playhead to video time `ms`. */
@@ -222,6 +224,8 @@ export class Inspector {
       this.monthYear.yearFor(state.selected.clips),
       // The play's scene data, which the best scores of a results card are listed from.
       this.config.sceneData(),
+      // A Player section's tips say whether the data is on its way.
+      this.config.scenesLoad(),
       // `sceneData()` stays the same object when only a card's own board changes: without this
       // the Place hint goes stale.
       placeHints(this.placeClips(), (query) => this.config.sceneDataFor(query)).join(),
@@ -343,6 +347,7 @@ export class Inspector {
       sceneData: this.config.sceneData(),
       sceneDataFor: (query) => this.config.sceneDataFor(query),
       wantScenes: () => this.config.wantScenes(),
+      scenesLoad: () => this.config.scenesLoad(),
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),

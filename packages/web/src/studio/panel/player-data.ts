@@ -356,18 +356,16 @@ function fieldRow(
     field === 'ppGain' ? sharedHint(those, (clip) => gainOf(ctx, clip)) : null,
   );
   const from = SOURCES[field] ?? 'website';
+  const loading = ctx.sceneData === null && ctx.scenesLoad() === 'loading';
   let tip = TIPS[field] === undefined ? '' : `${TIPS[field]} `;
   if (follows) tip += `${MONTHS_FOLLOW} `;
   if (selected > 1) {
     tip += `Shown by ${those.length} of the ${selected} selected clips.`;
   } else if (anyTyped) {
-    const given = ctx.sceneData === null ? 'not known yet' : 'none';
+    const given = loading ? 'not known yet' : 'none';
     tip += `Typed in. The ${from}: ${dataValue === '' ? given : dataValue}.`;
   } else if (dataValue === '' && !isPictureField(field) && field !== 'country' && !list) {
-    tip +=
-      ctx.sceneData === null
-        ? NOT_LOADED
-        : `${noneFrom(field)}: the look leaves it out until one is typed.`;
+    tip += loading ? NOT_LOADED : `${noneFrom(field)}: the look leaves it out until one is typed.`;
   } else {
     tip += `From the ${from}.`;
   }

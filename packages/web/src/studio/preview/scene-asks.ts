@@ -6,6 +6,9 @@
 
 import type { PlayScenes } from './play-scenes.ts';
 
+/** Where the first scene data is: null before it is asked for, and once it is taken. */
+export type ScenesLoad = 'loading' | 'failed' | null;
+
 export interface SceneAsksConfig {
   /** Asks for the scene data: the same answer until the boards change, then made again. */
   ask(): Promise<PlayScenes | null>;
@@ -25,6 +28,7 @@ export class SceneAsks {
   private again = false;
   /** The boards changed while the preview was not shown: it is asked again when it is. */
   private missed = false;
+  private failed = false;
 
   constructor(config: SceneAsksConfig) {
     this.config = config;
@@ -32,6 +36,12 @@ export class SceneAsks {
 
   get asking(): boolean {
     return this.running;
+  }
+
+  get load(): ScenesLoad {
+    if (this.taken !== null) return null;
+    if (this.running) return 'loading';
+    return this.failed ? 'failed' : null;
   }
 
   /** Asks for the scene data the first time a card needs it (nothing once it was asked or taken). */
@@ -58,9 +68,11 @@ export class SceneAsks {
   private start(): void {
     this.running = true;
     this.again = false;
+    this.failed = false;
     const answered = (made: PlayScenes | null): void => {
       this.running = false;
       if (this.config.disposed()) return;
+      this.failed = made === null && this.taken === null;
       if (made !== null && made !== this.taken) {
         this.taken = made;
         this.config.took(made);

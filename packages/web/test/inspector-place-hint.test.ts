@@ -1,12 +1,13 @@
 /**
- * The inspector is drawn again when the place a selected card's own board gives the play changes,
- * though the default board's scene data stays the same (the Place row hints the card's own).
+ * The inspector is drawn again when the place a selected card's own board gives the play changes
+ * (the Place row hints it), and when the play's data stops being on its way (the Player tips).
  */
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SAMPLE_SCENE_DATA, builtinSceneLooks } from '@ord/core';
 import type { SceneData } from '@ord/core';
 import { cardClipsOf } from '@ord/core/edit';
 import type { Inspector as InspectorType } from '../src/studio/panel/inspector.ts';
+import type { ScenesLoad } from '../src/studio/preview/scene-asks.ts';
 import { installFakeDom } from './fake-dom.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
 
@@ -37,7 +38,11 @@ const placed = (rank: number): SceneData => ({
   online: { ...SAMPLE_SCENE_DATA.online!, leaderboardRank: rank },
 });
 
-function inspector(state: ReturnType<typeof newState>, sceneDataFor: () => SceneData) {
+function inspector(
+  state: ReturnType<typeof newState>,
+  sceneDataFor: () => SceneData,
+  scenesLoad: () => ScenesLoad = () => null,
+) {
   const data = placed(7);
   const noRows: readonly unknown[] = [];
   const config = {
@@ -58,6 +63,7 @@ function inspector(state: ReturnType<typeof newState>, sceneDataFor: () => Scene
     rowPictures: () => ({}),
     boxes: () => new Map(),
     sceneData: () => data,
+    scenesLoad,
     sceneDataFor,
     playhead: () => 0,
     seek: () => undefined,
@@ -96,4 +102,23 @@ it('asks for no board for a selected clip that shows no place', () => {
   made.update();
   made.update();
   expect(sceneDataFor).not.toHaveBeenCalled();
+});
+
+it('is drawn again when the play’s data stops being on its way', () => {
+  const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+  const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'playerCard')!;
+  state.selectClip(card.id);
+  const load: { now: ScenesLoad } = { now: 'loading' };
+  const made = inspector(
+    state,
+    () => placed(7),
+    () => load.now,
+  );
+  made.update();
+  const first = drawn.times;
+  made.update();
+  expect(drawn.times).toBe(first);
+  load.now = 'failed';
+  made.update();
+  expect(drawn.times).toBe(first + 1);
 });

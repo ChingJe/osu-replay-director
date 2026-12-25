@@ -32,6 +32,7 @@ import { PreviewResult } from './preview-result.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
 import { SceneAsks } from './scene-asks.ts';
+import type { ScenesLoad } from './scene-asks.ts';
 import { needsSceneData } from './scene-need.ts';
 import { PreviewTransport } from './preview-transport.ts';
 import { currentDisplayRate, previewRateOf } from './display-rate.ts';
@@ -272,7 +273,11 @@ export class PreviewHost {
   }
 
   wantScenes(): void {
-    if (this.visible && this.scenes === null) this.asks.first();
+    if (this.visible && this.scenes === null && this.asks.load === null) this.asks.first();
+  }
+
+  get scenesLoad(): ScenesLoad {
+    return this.asks.load;
   }
 
   /** The lines of the text element `id` as the picture drew them; null for none. */

@@ -24,6 +24,7 @@ import type { StudioState } from '../../project/studio-state.ts';
 import { soundSkinsOf } from '../../project/skin-replacement.ts';
 import { absentSkin } from '../../skin/absent-skins.ts';
 import { videoTimeOfBeatmap } from '../timeline/playhead.ts';
+import type { ScenesLoad } from '../preview/scene-asks.ts';
 
 /**
  * The range a loop plays for the marks `inOut` on a time line of `end` ms. A mark past the end (the
@@ -186,6 +187,10 @@ export class StudioPreview {
 
   wantScenes(): void {
     this.host.wantScenes();
+  }
+
+  scenesLoad(): ScenesLoad {
+    return this.host.scenesLoad;
   }
 
   /**
