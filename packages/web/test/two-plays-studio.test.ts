@@ -1,0 +1,82 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { playfieldClipsOf } from '@ord/core/edit';
+import type { EditTimeline, ElementClip, PlayfieldClip } from '@ord/core/edit';
+import type { StudioProject } from '../src/project/project.ts';
+import { sourceRows } from '../src/studio/panel/clip-replay.ts';
+import type { PanelContext } from '../src/studio/panel/context.ts';
+import { momentWithoutPlay, videoTimeOfBeatmap } from '../src/studio/timeline/playhead.ts';
+import { videoSpansOf, videoTimesOf } from '../src/studio/timeline/regions.ts';
+import { withSecondPlay } from './clip-independence-world.ts';
+import { installFakeDom } from './fake-dom.ts';
+import { newState, newTimeline, SKIN_LOOK } from './project-fixtures.ts';
+
+/** A new time line with its play in a second one too, 20 s later, on a track under the first's. */
+function apart(): { timeline: EditTimeline; first: PlayfieldClip; other: PlayfieldClip } {
+  const timeline = withSecondPlay(newTimeline());
+  const [first] = playfieldClipsOf(timeline);
+  const other: PlayfieldClip = {
+    ...structuredClone(first!),
+    id: 'other-1',
+    play: 2,
+    start: first!.start + 20_000,
+  };
+  const track = timeline.video.find((each) => each.clips.some((clip) => clip === first))!;
+  timeline.video.unshift({ ...track, id: 'other', clips: [other], transitions: [] });
+  return { timeline, first: first!, other };
+}
+
+describe('the studio with a time line of two plays', () => {
+  beforeEach(() => void installFakeDom());
+  afterEach(() => void Reflect.deleteProperty(globalThis, 'document'));
+
+  it('finds a moment of the beatmap in the clips of the play it is asked for', () => {
+    const { timeline, first, other } = apart();
+    expect(videoTimesOf(timeline, 1, 0)).toEqual([first.start - first.inPoint]);
+    expect(videoTimesOf(timeline, 2, 0)).toEqual([other.start - other.inPoint]);
+    expect(videoSpansOf(timeline, 2, 0, 1000)).toEqual([
+      { start: other.start - other.inPoint, end: other.start - other.inPoint + 1000 },
+    ]);
+  });
+
+  it('goes by the play the player plays', () => {
+    const { timeline, first } = apart();
+    expect(videoTimeOfBeatmap(timeline, 0)).toBe(first.start - first.inPoint);
+    first.disabled = true;
+    expect(videoTimeOfBeatmap(timeline, 0)).toBeNull();
+    expect(momentWithoutPlay(timeline, 0)).toEqual({
+      at: first.start - first.inPoint,
+      clip: null,
+    });
+  });
+
+  it('holds a typed start in the replay of the clip’s own play', () => {
+    const { timeline } = apart();
+    timeline.others![0]!.playExtent.end = 4000;
+    const hud = timeline.video.find((track) =>
+      track.clips.some((clip) => clip.kind === 'element' && clip.replay !== null),
+    )!;
+    const [clip] = hud.clips as ElementClip[];
+    const state = newState({
+      timeline,
+      inOut: { in: null, out: null },
+      ...SKIN_LOOK,
+    } as unknown as StudioProject);
+    const startAfter = (play: 1 | 2): number => {
+      clip!.play = 2;
+      if (play === 1) delete clip!.play;
+      const context = { state, frameMs: 20, facts: { play: timeline.playExtent } };
+      const rows = sourceRows(context as unknown as PanelContext, [clip!]);
+      document.body.replaceChildren(...rows);
+      const input = document.body.querySelector<HTMLInputElement>('[data-field="replay-start"]')!;
+      input.value = '0:08.000';
+      input.dispatchEvent({ type: 'change' } as Event);
+      const found = state.timeline.video
+        .flatMap((track) => track.clips)
+        .find((each) => each.id === clip!.id) as ElementClip;
+      state.undo();
+      return found.replay!.inPoint;
+    };
+    expect(startAfter(1)).toBe(8000);
+    expect(startAfter(2)).toBe(4000);
+  });
+});

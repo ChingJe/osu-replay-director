@@ -22,12 +22,12 @@ import type {
   ThumbnailDesign,
   TopPlays,
 } from '@ord/core';
-import { clipHasSkin, clipLayers, framePlanAt, ownerOf, onePlay } from '@ord/core/edit';
+import { clipHasSkin, clipLayers, framePlanAt, ownerOf } from '@ord/core/edit';
 import type {
   AnyClip,
   ClipLayer,
+  EditContext,
   EditTimeline,
-  PlayFacts,
   PlayfieldLook,
   PropertyOwner,
 } from '@ord/core/edit';
@@ -36,7 +36,7 @@ import type {
 export interface DrawSources {
   /** The styles the clips are drawn in. */
   readonly styles: StyleRegistry;
-  readonly facts: PlayFacts;
+  readonly facts: EditContext['facts'];
   /** The project's frame length, ms. */
   readonly frameMs: number;
 }
@@ -85,7 +85,7 @@ export function layersAt(
   const plan = framePlanAt(
     {
       timeline: timeline as EditTimeline,
-      facts: onePlay(sources.facts),
+      facts: sources.facts,
       frameMs: sources.frameMs,
       offline: new Map(),
       styles: sources.styles,
