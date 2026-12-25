@@ -192,6 +192,14 @@ describe('the checks of an outlineEdge', () => {
     expect(errors({ root: [edged] })).toEqual([]);
   });
 
+  it('needs format version 5 for opacity(), which makes an edge as faint as its line', () => {
+    const faint = { type: 'rect', width: 4, height: 4, fill: 'alpha(#000000, opacity(theme.muted))' };
+    expect(errors({ formatVersion: 4, root: [faint] })).toEqual([
+      'formatVersion: reads opacity(), which needs formatVersion 5 or later (this pack says 4)',
+    ]);
+    expect(errors({ root: [faint] })).toEqual([]);
+  });
+
   it('refuses what is no ink or auto', () => {
     const bad = { type: 'rect', outlineEdge: { width: 2, ink: 4, auto: 'theme.text' } };
     const found = errors({ root: [bad] });

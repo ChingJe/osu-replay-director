@@ -258,6 +258,7 @@ function checkCall(
   const signature = FUNCTIONS[name];
   if (signature === undefined)
     throw new ExpressionError(`"${name}" is not a function a style pack can call`);
+  if (signature.since !== undefined) usage.since.set(`${name}()`, signature.since);
   if (
     (scope.paramsOnly === true || scope.history !== undefined) &&
     (name === 'transition' || name === 'since')

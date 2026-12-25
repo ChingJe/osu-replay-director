@@ -5,6 +5,7 @@
 
 import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
+import { FORMAT_VERSION_5 } from './types.ts';
 
 /** The easing names an animation or `transition()` may use besides the calls in `EASING_CALLS`. */
 export const EASING_NAMES = [
@@ -55,6 +56,8 @@ export interface FunctionSignature {
   variadicFrom?: number;
   /** The fewest arguments (all of them when left out). */
   minArgs?: number;
+  /** The format version that added it; every version has it when left out. */
+  since?: number;
 }
 
 export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<FunctionSignature>({
@@ -132,6 +135,7 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
       '`opacity(colour)`: the opacity of the colour, 0 (clear) to 1; what `alpha` multiplies.',
     args: ['colour'],
     result: 'number',
+    since: FORMAT_VERSION_5,
   },
   mix: {
     description: '`mix(a, b, t)`: the colour a at t = 0, b at t = 1.',

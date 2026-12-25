@@ -187,6 +187,9 @@ function versionAdditions() {
     if (since === undefined || since === FOLLOW_SINCE) continue;
     added.set(since, [...(added.get(since) ?? []), code(name)]);
   }
+  for (const [name, { since }] of Object.entries(functions.FUNCTIONS)) {
+    if (since !== undefined) added.set(since, [...(added.get(since) ?? []), code(`${name}()`)]);
+  }
   for (const [name, { since }] of Object.entries(catalogue.THEME_INFO)) {
     if (since !== undefined) added.set(since, [...(added.get(since) ?? []), code(name)]);
   }
