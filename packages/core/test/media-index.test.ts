@@ -300,6 +300,26 @@ describe('the index of a file', () => {
     expect(late.outputFrames).toBe(200 * 1152);
   });
 
+  it('plays an MP4 track from where its edit list starts, its first time wrong or not', () => {
+    const aac = (durations?: number[]) =>
+      indexOf(
+        makeMp4({
+          samples: [],
+          videoless: true,
+          sounds: [{ entry: 'mp4a', packets: 40, edit: { start: 1024 }, durations }],
+        }),
+      ).header.sounds[0]!;
+    const placed = (track: SoundIndexTrack) => ({
+      priming: track.primingFrames,
+      startUs: track.startUs,
+      zero: soundFirstFrame(track) - track.primingFrames,
+    });
+    expect(placed(aac())).toEqual({ priming: 1024, startUs: 0, zero: -1024 });
+    // The first packet's time is 1,023 samples early: the edit list cuts that much more.
+    const wrong = aac([1, ...Array<number>(39).fill(1024)]);
+    expect(placed(wrong)).toEqual({ priming: 2047, startUs: 0, zero: -2047 });
+  });
+
   it('takes the delay a Matroska track names off the time of its first block, for every codec once', () => {
     // 1,024 samples at 48 kHz, as a writer rounds them to nanoseconds.
     const codecDelay = 21_333_333;

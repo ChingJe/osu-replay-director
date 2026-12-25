@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
+import { ffmpegSoundStart } from '../../../test-support/sound-marks.ts';
 import { buildMediaIndex } from '../src/media/index-file/build.ts';
 import { parseHeader } from '../src/media/index-file/file.ts';
 import { soundFirstFrame } from '../src/media/index-file/window-size.ts';
@@ -106,9 +107,9 @@ describeWithFfmpeg('a sound that a codec delays', () => {
         ]);
         return file;
       };
-      const remuxed = (from: string, name: string): string => {
+      const remuxed = (from: string, name: string, options: string[] = []): string => {
         const file = path.join(folder, `${codec}-${name}`);
-        ffmpeg(['-i', from, '-c', 'copy', file]);
+        ffmpeg(['-i', from, '-c', 'copy', ...options, file]);
         return file;
       };
       const mkv = make('encoded.mkv');
@@ -121,6 +122,11 @@ describeWithFfmpeg('a sound that a codec delays', () => {
       const mp4 = make('encoded.mp4');
       expect(late(mp4)).toBe(0);
       expect(Math.abs(late(remuxed(mp4, 'from-mp4.mkv')))).toBeLessThanOrEqual(tick);
+      if (codec !== 'opus') return;
+      // Without an edit list the pre-skip takes the file's first time, so ffmpeg plays it later.
+      const unedited = remuxed(mp4, 'unedited.mp4', ['-use_editlist', '0']);
+      expect(late(unedited)).toBe(Math.round(ffmpegSoundStart(unedited) * RATE));
+      expect(late(unedited)).toBe(312);
     });
   }
 });

@@ -153,6 +153,8 @@ export interface Mp4Sound {
   /** The bytes of one packet ({@link SOUND_PACKET_BYTES} by default), and what the sample table says they are. */
   packetBytes?: number;
   statedBytes?: number;
+  /** How long each packet is, samples (1024 each by default). */
+  durations?: readonly number[];
   /** Opus: writes a whole `dOps` with this pre-skip. */
   preSkip?: number;
   /** An edit list that starts the media at this sample. */
@@ -472,7 +474,14 @@ function mp4Parts(options: Mp4Options): {
         packets === 0
           ? []
           : [
-              fullBox('stts', 0, u32(1), u32(packets), u32(1024)),
+              sound.durations === undefined
+                ? fullBox('stts', 0, u32(1), u32(packets), u32(1024))
+                : fullBox(
+                    'stts',
+                    0,
+                    u32(packets),
+                    concat(sound.durations.map((duration) => concat([u32(1), u32(duration)]))),
+                  ),
               fullBox('stsz', 0, u32(stated), u32(packets)),
               fullBox('stsc', 0, u32(1), u32(1), u32(packets), u32(1)),
               fullBox('stco', 0, u32(1), u32(at)),
