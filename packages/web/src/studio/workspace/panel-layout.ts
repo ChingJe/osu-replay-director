@@ -7,9 +7,10 @@
  * (`studio.css`) reading the sizes from variables on the screen.
  */
 
+import { COVERED_BY_ANY } from '@ord/core/edit';
 import type { CoveredArea, CoveredSides } from '@ord/core/edit';
 import { el } from '../../dom.ts';
-import { COVERED_BY_ANY, coveredAreaOf, sidesWithButtons } from '../../geometry/platform-areas.ts';
+import { coveredAreaOf, sidesWithButtons } from '../../geometry/platform-areas.ts';
 import { holdPress } from '../../ui/held-press.ts';
 import type { MarkerKind, StudioLayoutPrefs } from '../../prefs/studio-layout-prefs.ts';
 import type { PlatformAreas } from '../../geometry/platform-areas.ts';

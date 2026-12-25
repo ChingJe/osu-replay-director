@@ -1,35 +1,10 @@
 import { REFERENCE_FRAMES } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { buttonsInFree, freeArea } from '@ord/core/edit';
+import { COVERED_BY_ANY, COVERED_BY_PLATFORM, buttonsInFree, freeArea } from '@ord/core/edit';
 import type { CoveredArea, CoveredSides } from '@ord/core/edit';
 
-/** Measured on screenshots of phones, rounded up: the platforms publish numbers for ads only. */
-const COVERED = {
-  shorts: {
-    top: 185,
-    bottom: 310,
-    left: 55,
-    right: 55,
-    buttons: { left: 900, top: 940, bottom: 1880 },
-  },
-  tiktok: {
-    top: 220,
-    bottom: 290,
-    left: 45,
-    right: 45,
-    buttons: { left: 890, top: 790, bottom: REFERENCE_FRAMES.vertical.height },
-  },
-  reels: {
-    top: 230,
-    bottom: 330,
-    left: 60,
-    right: 60,
-    buttons: { left: 880, top: 830, bottom: 1860 },
-  },
-} as const satisfies Record<string, CoveredArea>;
-
 /** Whose covered areas the monitor shows over a vertical video; `custom`: numbers of the user's own. */
-export type PlatformAreas = 'off' | keyof typeof COVERED | 'all' | 'custom';
+export type PlatformAreas = 'off' | keyof typeof COVERED_BY_PLATFORM | 'all' | 'custom';
 
 export const PLATFORM_AREAS: readonly { readonly value: PlatformAreas; readonly label: string }[] =
   [
@@ -41,21 +16,6 @@ export const PLATFORM_AREAS: readonly { readonly value: PlatformAreas; readonly 
     { value: 'custom', label: 'Custom' },
   ];
 
-const EACH = Object.values(COVERED);
-const most = (edge: keyof CoveredSides): number => Math.max(...EACH.map((area) => area[edge]));
-
-export const COVERED_BY_ANY: CoveredArea = Object.freeze({
-  top: most('top'),
-  bottom: most('bottom'),
-  left: most('left'),
-  right: most('right'),
-  buttons: {
-    left: Math.min(...EACH.map(({ buttons }) => buttons.left)),
-    top: Math.min(...EACH.map(({ buttons }) => buttons.top)),
-    bottom: Math.max(...EACH.map(({ buttons }) => buttons.bottom)),
-  },
-});
-
 /** The same object at every call; null: nothing is covered. */
 export function coveredAreaOf(
   platforms: PlatformAreas,
@@ -63,7 +23,7 @@ export function coveredAreaOf(
 ): CoveredArea | null {
   if (platforms === 'custom') return custom;
   if (platforms === 'off') return null;
-  return platforms === 'all' ? COVERED_BY_ANY : COVERED[platforms];
+  return platforms === 'all' ? COVERED_BY_ANY : COVERED_BY_PLATFORM[platforms];
 }
 
 /** `area` as four numbers, its buttons counted as its right side: nothing it covers is lost. */
