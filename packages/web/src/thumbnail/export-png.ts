@@ -7,13 +7,20 @@
 
 import { THUMBNAIL_FRAME } from '@ord/core';
 import type { ThumbnailSize } from '@ord/core';
+import type { ThumbnailLack } from '../export-ui/youtube-row.ts';
 import { call } from '../ipc.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { renderThumbnail } from './render.ts';
 import type { ThumbnailScene } from './render.ts';
+import { DATA_UNREAD, PICTURE_UNREAD } from './thumbnail-sources.ts';
 
 /** The largest thumbnail file YouTube accepts, bytes. */
 const YOUTUBE_THUMBNAIL_BYTES = 2 * 1024 * 1024;
+
+const LACKING: Readonly<Record<ThumbnailLack, string>> = {
+  values: `${DATA_UNREAD} the thumbnail lacks its values.`,
+  pictures: PICTURE_UNREAD,
+};
 
 export async function thumbnailPng(
   scene: ThumbnailScene,
@@ -46,6 +53,7 @@ export async function thumbnailPng(
 export async function exportThumbnail(
   scene: ThumbnailScene,
   size: ThumbnailSize,
+  lacking: ThumbnailLack | null,
 ): Promise<{ told: string; kind: 'success' | 'warning' } | null> {
   const png = await thumbnailPng(scene, size);
   const { player, title, diff } = scene.data.values;
@@ -53,11 +61,12 @@ export async function exportThumbnail(
   const saved = await call('thumbnail.save', { png: png.buffer, name });
   if (saved === null) return null;
   const over = saved.bytes > YOUTUBE_THUMBNAIL_BYTES;
+  const told =
+    `Saved ${saved.fileName} · ${formatFileSize(saved.bytes)}` +
+    (over ? ' — over YouTube’s 2 MB limit for thumbnails; export 1280 × 720 to upload it' : '');
   return {
-    told:
-      `Saved ${saved.fileName} · ${formatFileSize(saved.bytes)}` +
-      (over ? ' — over YouTube’s 2 MB limit for thumbnails; export 1280 × 720 to upload it' : ''),
-    kind: over ? 'warning' : 'success',
+    told: lacking === null ? told : `${told}. ${LACKING[lacking]}`,
+    kind: over || lacking !== null ? 'warning' : 'success',
   };
 }
 

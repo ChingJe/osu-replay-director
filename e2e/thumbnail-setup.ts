@@ -3,6 +3,7 @@
 // shows.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import type { Page } from 'playwright';
 import { makeZip } from '../test-support/archives.ts';
 import { osuFile } from '../test-support/osu-file.ts';
 import { answerImportDialog } from './launch.ts';
@@ -30,6 +31,16 @@ function thumbnailMapFile(): string {
     timingPoints: ['0,500,4,1,0,70,1,0'],
     hitObjects,
   });
+}
+
+/** The picture of the tile of the style in use as a PNG; null while it is not drawn yet. */
+export async function styleTile(page: Page): Promise<string | null> {
+  return page
+    .locator('[data-thumb="styles"] [aria-pressed="true"] canvas')
+    .evaluate((canvas: HTMLCanvasElement) => {
+      const { data } = canvas.getContext('2d')!.getImageData(canvas.width / 2, 2, 1, 1);
+      return data[3] === 0 ? null : canvas.toDataURL('image/png');
+    });
 }
 
 /**

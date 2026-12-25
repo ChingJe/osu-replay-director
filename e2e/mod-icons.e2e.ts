@@ -44,8 +44,9 @@ import type { SavedProject, SavedProjectData } from './saved.ts';
 import { saveShot, writeResult } from './shots.ts';
 import { clickClip } from './studio-elements.ts';
 import { exportThumbnail, openThumbnailWorkspace } from './thumbnail-sets-rig.ts';
-import { openThumbnailStudio } from './thumbnail-setup.ts';
+import { openThumbnailStudio, styleTile } from './thumbnail-setup.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
+import { untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -603,10 +604,19 @@ describe('the thumbnail’s mod icons', () => {
       const clipsBefore = JSON.stringify(
         (await savedProjectWhen(page, () => true)).project.timeline,
       );
+      const badgesTile = await untilValue(
+        () => styleTile(page),
+        (tile) => tile !== null,
+      );
       await choose(iconSkin);
       const saved = await savedProjectWhen(page, (s) => thumbnailOf(s).skinId === iconSkin);
       expect(thumbnailOf(saved).skinId).toBe(iconSkin);
       await page.waitForSelector(`${THUMB_CONTROL}[data-icons="some"]`);
+      // The style's tile shows the icons too.
+      await untilValue(
+        () => styleTile(page),
+        (tile) => tile !== null && tile !== badgesTile,
+      );
       // The video's clips are as they were: the thumbnail's skin is not one of theirs.
       expect(JSON.stringify(saved.project.timeline)).toBe(clipsBefore);
       const icons = await changedFrom(badges);
@@ -620,6 +630,7 @@ describe('the thumbnail’s mod icons', () => {
       await page.waitForSelector('.toast >> text=Undid: Mod icons of Thumbnail');
       await savedProjectWhen(page, (s) => thumbnailOf(s).skinId === undefined);
       await expect.poll(canvasPicture).toBe(badges);
+      await expect.poll(() => styleTile(page)).toBe(badgesTile);
       await page.click('[data-thumb="redo"]');
       await savedProjectWhen(page, (s) => thumbnailOf(s).skinId === iconSkin);
       await expect.poll(canvasPicture).toBe(icons);

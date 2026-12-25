@@ -98,6 +98,15 @@ describe.each(CHECKED_LOOKS)('the badges of the $tokens.id player card, filled',
     }
   });
 
+  it.each([
+    [1, 'badge'],
+    [2, 'badges'],
+    [11, 'badges'],
+  ])('names %i counted as "%s"', (badges, word) => {
+    const node = byId(settled(followed(badges)), 'badge-label')?.node;
+    expect(node?.type === 'text' ? node.text.toLowerCase() : undefined).toBe(word);
+  });
+
   it('draws the row with no picture kept as when it follows the website', () => {
     const row = byId(settled(filled(20, 0)), 'badges')!.node;
     expect(row).toEqual(byId(settled(followed(20)), 'badges')!.node);

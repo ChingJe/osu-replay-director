@@ -9,11 +9,38 @@
 import { defaultOptions, resolveOptions, themeAfterStyleChange } from '@ord/core';
 import type { StyleDefinition } from '@ord/core';
 import { el } from '../dom.ts';
+import { windowModIcons } from '../render/media/mod-icon-store.ts';
+import { installedPacks } from '../render/pack/installed-packs.ts';
 import type { ThumbnailScene } from './render.ts';
 import { styleBitmap, styleRequest } from './style-layer.ts';
 
 /** The picture's size, pixels: a 16:9 tile, twice what it is shown at. */
 const SIZE = Object.freeze({ width: 320, height: 180 });
+
+/**
+ * What the tiles are drawn from: they are drawn again only when it changes. `arrivals` counts
+ * the data and pictures read, `links` is the version of the style links.
+ */
+export function styleTilesKey(
+  { design, data }: ThumbnailScene,
+  arrivals: number,
+  links: number,
+): string {
+  return JSON.stringify([
+    design.styleId,
+    design.options,
+    data.values,
+    data.mods,
+    data.status,
+    design.theme,
+    design.player,
+    design.skinId,
+    windowModIcons().mark(design.skinId),
+    arrivals,
+    installedPacks().map((pack) => pack.sha256),
+    links,
+  ]);
+}
 
 /** The tile of `style`; `current` is the style in use (it is drawn with the design's options). */
 export function thumbnailStyleTile(

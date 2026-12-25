@@ -12,13 +12,16 @@ import {
   newThumbnailDesign,
   CLASSIC_THEME,
 } from '@ord/core';
-import type { TextElement, ThumbnailDesign } from '@ord/core';
+import type { TextElement, ThumbnailDesign, ThumbnailElement } from '@ord/core';
 import { addElement, duplicateElement, updateElement } from '../src/thumbnail/design-edit.ts';
 import { PictureCache } from '../src/thumbnail/pictures.ts';
 import { layoutText } from '../src/thumbnail/render-text.ts';
 import { ThumbnailSources } from '../src/thumbnail/thumbnail-sources.ts';
 import type { SourceData } from '../src/thumbnail/source-data.ts';
 import { sameVideo } from '../src/playback/video-look.ts';
+
+const fetchImageBitmap = vi.hoisted(() => vi.fn());
+vi.mock('../src/fetch-image.ts', () => ({ fetchImageBitmap }));
 
 function full(): ThumbnailDesign {
   const design = newThumbnailDesign();
@@ -128,6 +131,76 @@ describe('the data of a workspace', () => {
     await sources.ready();
     expect(sources.data).toBe(DATA);
     expect(sources.label).toBe('P — Song');
+    expect(changed).toHaveBeenCalled();
+    sources.dispose();
+  });
+
+  it('is read again when it was partial, on return and for an export, until it is whole', async () => {
+    const partial: SourceData = { ...DATA, partial: true };
+    const projectData = vi.fn(async () => partial);
+    const retry = vi.fn();
+    const sources = new ThumbnailSources({
+      projectData,
+      retry,
+      toast: () => {},
+      changed: () => {},
+    });
+    const design = newThumbnailDesign();
+    sources.follow(design);
+    await sources.ready();
+    sources.follow(design);
+    await sources.ready();
+    expect(projectData).toHaveBeenCalledTimes(1);
+    expect(sources.lacking).toBe('values');
+
+    retry.mockClear();
+    sources.retry();
+    sources.follow(design);
+    expect(sources.data).toBe(partial);
+    sources.follow(design);
+    await sources.ready();
+    expect(retry).toHaveBeenCalledTimes(1);
+    expect(projectData).toHaveBeenCalledTimes(2);
+
+    expect(await sources.readWhole(design)).toBe('values');
+    expect(projectData).toHaveBeenCalledTimes(3);
+    projectData.mockResolvedValue(DATA);
+    expect(await sources.readWhole(design)).toBeNull();
+    expect(sources.data).toBe(DATA);
+    expect(await sources.readWhole(design)).toBeNull();
+    expect(projectData).toHaveBeenCalledTimes(4);
+    sources.dispose();
+  });
+
+  it('reads the pictures that could not be read again when asked, and only then', async () => {
+    const hash = 'c'.repeat(64);
+    const bitmap = { close: () => {} } as ImageBitmap;
+    fetchImageBitmap.mockRejectedValue(new Error('busy'));
+    const changed = vi.fn();
+    const sources = new ThumbnailSources({
+      projectData: async () => ({ ...DATA, backgroundUrl: 'ord://background' }),
+      toast: () => {},
+      changed,
+    });
+    const design = newThumbnailDesign();
+    design.layers.push({
+      ...newElement('image', 'one', 'One'),
+      source: { sha256: hash, type: 'png', name: 'c.png' },
+    } as ThumbnailElement);
+    sources.follow(design);
+    await sources.ready();
+    expect(sources.lacking).toBe('pictures');
+    fetchImageBitmap.mockReset().mockResolvedValue(bitmap);
+    sources.follow(design);
+    await sources.ready();
+    expect(fetchImageBitmap).not.toHaveBeenCalled();
+    changed.mockClear();
+    sources.retry();
+    sources.follow(design);
+    await sources.ready();
+    expect(sources.pictures().background).toBe(bitmap);
+    expect(sources.pictures().assets.get(hash)).toBe(bitmap);
+    expect(sources.lacking).toBeNull();
     expect(changed).toHaveBeenCalled();
     sources.dispose();
   });

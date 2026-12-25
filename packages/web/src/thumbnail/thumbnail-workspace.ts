@@ -24,11 +24,7 @@ import type { LayoutPresetLibrary } from '../layout-presets/layout-preset-librar
 import { libraryFileChooser } from '../ui/asset-chooser.ts';
 import { Nudge } from '../ui/nudge.ts';
 import type { StudioState } from '../project/studio-state.ts';
-import {
-  currentStyles,
-  installedPacks,
-  onInstalledPacksChanged,
-} from '../render/pack/installed-packs.ts';
+import { currentStyles, onInstalledPacksChanged } from '../render/pack/installed-packs.ts';
 import { keepingOpenMenu, openContextMenu } from '../ui/dropdown.ts';
 import { icon } from '../ui/icons.ts';
 import { Select } from '../ui/select.ts';
@@ -64,7 +60,9 @@ import { forgetFailedStyles, resolvedStyle } from './style-layer.ts';
 import { linksOf } from '../project/style-links.ts';
 import { dataTabConfig } from './data-config.ts';
 import { styleContent, thumbnailStyleInput } from './style-input.ts';
+import { styleTilesKey } from './style-thumb.ts';
 import { websiteLines } from '../ui/website-line.ts';
+import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import type { WebsiteStatus } from '../project/website-status.ts';
 import { youtubeNeeds } from './website-places.ts';
 import type { StyleInputHost, ThumbnailStyleInput, ThumbnailStyleRows } from './style-input.ts';
@@ -88,6 +86,8 @@ export interface ThumbnailWorkspaceConfig {
   replayMods(): readonly string[];
   /** The data of the project's own play. */
   projectData(query: Readonly<BoardQuery>): Promise<SourceData>;
+  /** Data that was `partial` is made again when it is next asked for. */
+  retry(): void;
   save<T>(draw: (design: Readonly<ThumbnailDesign>) => Promise<T>): Promise<T | null>;
   readonly layoutPresets: LayoutPresetLibrary;
   pictures(): readonly AssetRef[];
@@ -118,6 +118,7 @@ export class ThumbnailWorkspace {
   private readonly area: HTMLElement;
   private readonly resize: ResizeObserver;
   private readonly stopPacks: () => void;
+  private readonly stopIcons: () => void;
   private readonly nudging: Nudge<{ x: number; y: number }>;
   private readonly youtube: YoutubePanel;
   private tab: Tab = 'properties';
@@ -138,6 +139,7 @@ export class ThumbnailWorkspace {
     const { state } = config;
     this.sources = new ThumbnailSources({
       projectData: (query) => config.projectData(query),
+      retry: () => config.retry(),
       toast: (message, kind) => config.toast(message, kind),
       changed: () => {
         this.arrivals++;
@@ -352,6 +354,11 @@ export class ThumbnailWorkspace {
       this.library.redrawStyles();
       this.update();
     });
+    // A skin's Mod icons arrive after the choice of the skin.
+    this.stopIcons = windowModIcons().subscribe(() => {
+      if (!this.element.isConnected) return;
+      this.library.update(!hasRoom(state.project.thumbnail), this.styleKey());
+    });
   }
 
   /** The workspace is shown: its fonts and data are read (again, when they failed). */
@@ -399,20 +406,8 @@ export class ThumbnailWorkspace {
     return currentStyles().get(resolvedStyle(this.scene()).styleId)?.name ?? 'Style';
   }
 
-  /** What the style tiles are drawn from: they are drawn again only when it changes. */
   private styleKey(): string {
-    const { design, data } = this.scene();
-    return JSON.stringify([
-      design.styleId,
-      design.options,
-      data.values,
-      data.mods,
-      data.status,
-      design.theme,
-      this.arrivals,
-      installedPacks().map((pack) => pack.sha256),
-      linksOf(this.config.state)?.version ?? 0,
-    ]);
+    return styleTilesKey(this.scene(), this.arrivals, linksOf(this.config.state)?.version ?? 0);
   }
 
   /** What the style rows are made with: the design as drawn and as committed, and how it is changed. */
@@ -731,8 +726,9 @@ export class ThumbnailWorkspace {
     const { toast } = this.config;
     try {
       const saved = await this.config.save(async (design) => {
-        await Promise.all([loadThumbnailFonts(), this.sources.ready()]);
-        return exportThumbnail({ ...this.scene(), design }, this.size);
+        await loadThumbnailFonts();
+        const lacking = await this.sources.readWhole(design);
+        return exportThumbnail({ ...this.scene(), design }, this.size, lacking);
       });
       if (saved !== null) toast(saved.told, saved.kind);
     } catch (error) {
@@ -790,6 +786,7 @@ export class ThumbnailWorkspace {
   destroy(): void {
     this.resize.disconnect();
     this.stopPacks();
+    this.stopIcons();
     this.modIcons.dispose();
     this.canvas.dispose();
     this.sources.dispose();
