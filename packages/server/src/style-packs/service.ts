@@ -205,11 +205,7 @@ export class StylePackService {
     } catch (error) {
       if (folder) await renameWithRetry(aside, file).catch(() => {});
       this.#options.warn('The list of installed style packs could not be written.', error);
-      return index;
     }
-    await rm(repairing, { force: true }).catch((error: unknown) => {
-      this.#options.warn('The mark of a list made again could not be removed.', error);
-    });
     return index;
   }
 
@@ -254,6 +250,10 @@ export class StylePackService {
     const folder = this.#options.folder();
     await mkdir(folder, { recursive: true });
     await writeFileAtomic(path.join(folder, INDEX_NAME), `${JSON.stringify(index, null, 2)}\n`);
+    // A mark left over would make the list again from every pack kept, removed ones too.
+    await rm(path.join(folder, REPAIR_NAME), { force: true }).catch((error: unknown) => {
+      this.#options.warn('The mark of a list made again could not be removed.', error);
+    });
   }
 
   /** The installed packs, by name. A pack whose files are damaged is left out with a warning. */

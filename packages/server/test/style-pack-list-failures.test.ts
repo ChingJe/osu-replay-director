@@ -227,6 +227,14 @@ describe('making a list that is not a list again', () => {
     expect(await readFile(`${indexFile()}.bad`, 'utf-8')).toBe('garbage');
   });
 
+  it('does not bring a removed pack back by a mark that a repair left', async () => {
+    const packs = await keptOverNewer();
+    await writeFile(`${indexFile()}.repairing`, '');
+    await packs.remove('example:combo.pop');
+    await rm(indexFile());
+    expect(await listed(service())).toEqual([]);
+  });
+
   it('keeps a pack that cannot be read for a moment, and makes the list again later', async () => {
     const packs = service();
     const a = await install(packs, await put('a.ordstyle'));
