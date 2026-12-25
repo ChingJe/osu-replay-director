@@ -101,6 +101,25 @@ export function mp4SoundSources(reader: VideoReader, movie: Mp4Movie): SoundSour
   return sources;
 }
 
+/**
+ * What the decoder gives that is not played, and when the first sample played plays, for sound
+ * that starts `later` samples into the media: the edit list starts after a codec's priming, and
+ * Opus' pre-skip is never played, also where the edit list starts inside it.
+ */
+function played(
+  info: Mp4Track['head'],
+  sound: Mp4Sound,
+  sampleRate: number,
+  later: number,
+): Pick<SoundSource, 'primingFrames' | 'startUs'> {
+  const editStart = Math.max(0, Math.round((info.start * sampleRate) / info.timescale));
+  const priming = Math.max(0, Math.round(editStart - later), sound.preSkip);
+  return {
+    primingFrames: priming,
+    startUs: Math.round(info.delay * 1e6 + ((later + priming - editStart) * 1e6) / sampleRate),
+  };
+}
+
 /** One sound track as a source; null when the track holds no sound that is read as it is. */
 function soundSource(
   reader: VideoReader,
@@ -113,17 +132,12 @@ function soundSource(
   const channels = sound.channels ?? 0;
   const sampleRate = sound.sampleRate ?? 0;
   if (!(channels > 0 && sampleRate > 0)) return null;
-  // The edit list's start is decoder output that is not played (a codec's priming); its delay is
-  // when the first sample that is played does.
-  const editStart = Math.max(0, Math.round((info.start * sampleRate) / info.timescale));
   const common = {
     codec: sound.info.codec as SoundSource['codec'],
     codecString: codecString(sound),
     description: sound.description === null ? null : toBase64(sound.description),
     sampleRate,
     channels,
-    primingFrames: editStart > 0 ? editStart : sound.preSkip,
-    startUs: Math.round(info.delay * 1e6),
     prerollUs: 0,
     pcm: sound.pcm,
     index,
@@ -141,6 +155,7 @@ function soundSource(
     }
     return {
       ...common,
+      ...played(info, sound, sampleRate, 0),
       outputFrames: frames,
       table: { offsets, sizes, times: starts, flags: new Uint8Array(sizes.length).fill(FLAG_KEY) },
     };
@@ -159,7 +174,7 @@ function soundSource(
   });
   return {
     ...common,
-    startUs: common.startUs + Math.round((later * 1e6) / sampleRate),
+    ...played(info, sound, sampleRate, later),
     outputFrames: last < 0 ? 0 : starts[last]! + samples[last]!,
     table: {
       offsets: table.offsets,

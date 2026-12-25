@@ -100,6 +100,7 @@ describeWithFfmpeg('a sound that a codec delays', () => {
       expect(Math.abs(late(remuxed(mkv, 'again.mkv')))).toBeLessThanOrEqual(tick);
       // Vorbis in MP4 is not read as it is.
       if (codec === 'vorbis') return;
+      expect(Math.abs(late(remuxed(mkv, 'from-mkv.mp4')))).toBeLessThanOrEqual(tick);
       const mp4 = make('encoded.mp4');
       expect(late(mp4)).toBe(0);
       expect(Math.abs(late(remuxed(mp4, 'from-mp4.mkv')))).toBeLessThanOrEqual(tick);
