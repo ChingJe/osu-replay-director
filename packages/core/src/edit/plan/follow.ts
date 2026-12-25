@@ -8,6 +8,7 @@ import type { Vec2 } from '../../types.ts';
 import { clipEnd, TIME_EPSILON } from '../clips.ts';
 import { cursorAt, type CursorPath } from '../cursor-path.ts';
 import type { EditTimeline, FailClip, PlayfieldClip } from '../edit-timeline.ts';
+import type { PictureShift } from '../frame-plan.ts';
 import type { PlayFacts } from '../play-facts.ts';
 
 /** The cursor is averaged this far to each side of the time, video ms. */
@@ -116,6 +117,10 @@ function addPlay(
     sum.lineTo(end - time, finish.x, finish.y);
     start = end;
   }
+}
+
+export function pictureShiftOf({ x, y }: Vec2, follow: number): PictureShift {
+  return { x: x * follow, y: y * follow, zoom: 1 + 2 * follow };
 }
 
 /**

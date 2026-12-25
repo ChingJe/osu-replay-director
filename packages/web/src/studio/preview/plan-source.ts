@@ -4,7 +4,7 @@
  */
 
 import type { LayoutRect } from '@ord/core';
-import { framePlanAt, placementOf } from '@ord/core/edit';
+import { cursorShiftAt, framePlanAt, placementOf } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
@@ -87,6 +87,11 @@ export class PlanSource {
   /** The plan of video time `ms`; null when the time line cannot be drawn there. */
   at(ms: number): FramePlan | null {
     return this.planned(ms).plan;
+  }
+
+  /** Where a background that follows the cursor is at video time `ms`, -1 to 1 each way. */
+  shiftAt(ms: number): { x: number; y: number } {
+    return cursorShiftAt(this.config.state.timeline, this.config.facts, ms);
   }
 
   playfieldAt({ clip, at }: PlayMoment): LayoutRect | null {

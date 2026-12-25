@@ -37,7 +37,7 @@ import {
 import type { ReplayClip } from '../replay.ts';
 import { showsFinalTag } from '../final-tag.ts';
 import { behindLayers } from './card-behind.ts';
-import { cursorShiftAt } from './follow.ts';
+import { cursorShiftAt, pictureShiftOf } from './follow.ts';
 import { placementOf } from './placement.ts';
 import { selectFrame, windowsCache } from './select.ts';
 import type { FrameSelection, TrackPick } from './select.ts';
@@ -77,7 +77,7 @@ export function planOfSelection(
   let shift: Vec2 | null = null;
   const pictureShift = (follow: number): PictureShift => {
     shift ??= cursorShiftAt(timeline, input.facts, time);
-    return { x: shift.x * follow, y: shift.y * follow, zoom: 1 + 2 * follow };
+    return pictureShiftOf(shift, follow);
   };
 
   /** The placement of `clip` at the frame's time. */

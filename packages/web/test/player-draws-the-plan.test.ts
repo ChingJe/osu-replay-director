@@ -553,6 +553,30 @@ describe('a background that follows the cursor', () => {
   ])('is not where a still one is $when', ({ time }) => {
     expect(player(line(0.1)).draw(time)).not.toEqual(player(line(0)).draw(time));
   });
+
+  it.each([{ left: 'cut out' }, { left: 'disabled' }])(
+    'stays where it was while the play goes through a part that is $left',
+    ({ left }) => {
+      const unseen = transform();
+      unseen.opacity.value = 0;
+      const { draw } = player(
+        project(
+          [background('bg', 0, 5000, { follow: 0.1 })],
+          [
+            gameplay('a', 500, 0, 1000, { transform: unseen }),
+            ...(left === 'disabled' ? [gameplay('off', 3000, 1000, 2000, { disabled: true })] : []),
+            // Not as far after the middle as `a` ends before it: the shift there is not zero.
+            gameplay('b', 1500, 2400, FAIL_AT),
+          ],
+        ),
+      );
+      // Where the picture is sampled, without the play the player draws over a part it cuts out.
+      const picture = (shown: Shown): string[] =>
+        shown.flatMap((pixel) => [...pixel.keys()].filter((part) => part.startsWith('picture')));
+      const last = picture(draw(999));
+      expect(picture(draw(1500))).toEqual(last);
+    },
+  );
 });
 
 describe('the player with the UI hidden', () => {
