@@ -220,7 +220,7 @@ export async function compareSide(
   );
 }
 
-export interface PixelDifference {
+interface PixelDifference {
   readonly frame: number;
   /** The pixels of the side that differ: left, top, right and bottom; null for none. */
   readonly where: readonly [number, number, number, number] | null;
@@ -229,7 +229,7 @@ export interface PixelDifference {
 }
 
 /** How the pixels of `side` differ in the frames `frames` of two exports that kept their pictures. */
-export async function pixelDifferences(
+async function pixelDifferences(
   page: Page,
   a: ExportedItem,
   b: ExportedItem,
