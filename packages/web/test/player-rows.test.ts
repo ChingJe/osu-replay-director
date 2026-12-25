@@ -1,6 +1,7 @@
 /** The rows of the inspector's Player section, typed into on a stand-in document. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { builtinSceneLooks } from '@ord/core';
+import { DEFAULT_BOARD_QUERY, SAMPLE_SCENE_DATA, builtinSceneLooks } from '@ord/core';
+import type { BoardQuery, SceneData } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
 import type { SceneClip } from '@ord/core/edit';
 import type { PanelContext } from '../src/studio/panel/context.ts';
@@ -14,6 +15,26 @@ const monthYear = new ShownYear(() => undefined);
 const call = vi.hoisted(() => vi.fn());
 vi.mock('../src/ipc.ts', () => ({ call, onEvent: vi.fn(), IpcCallError: class extends Error {} }));
 
+/** A results card style of a pack that shows the pp this play adds (no built-in one does). */
+const GAIN_STYLE = vi.hoisted(() => 'test:results.gain');
+vi.mock('../src/render/pack/installed-packs.ts', async (original) => {
+  const { BUILTIN_STYLES, registryWithPacks } = await import('@ord/core');
+  const styles = registryWithPacks(BUILTIN_STYLES, [
+    {
+      id: GAIN_STYLE,
+      type: 'results',
+      name: 'Gain',
+      needs: ['online'],
+      players: ['ppGain'],
+      options: [],
+    },
+  ]);
+  return {
+    ...(await original<typeof import('../src/render/pack/installed-packs.ts')>()),
+    currentStyles: () => styles,
+  };
+});
+
 beforeEach(() => installFakeDom());
 afterEach(() => vi.unstubAllGlobals());
 
@@ -26,6 +47,7 @@ function panel(player?: SceneClip['player']) {
     {
       state,
       sceneData: null,
+      sceneDataFor: () => null,
       files: {},
       monthYear,
       websiteLine: () => null,
@@ -114,6 +136,7 @@ describe('filling in from the section’s heading', () => {
         {
           state,
           sceneData: null,
+          sceneDataFor: () => null,
           files: {},
           monthYear,
           websiteLine: () => null,
@@ -126,5 +149,65 @@ describe('filling in from the section’s heading', () => {
     };
     expect(drawn('{rank}').querySelector('[data-studio="player-fill"]')).toBeNull();
     expect(drawn('{player} {rank}').querySelector('[data-studio="player-fill"]')).not.toBeNull();
+  });
+});
+
+describe('the hints of the place and the pp gain', () => {
+  /** The scene data of a board ranked by score gives the play place 3, every other board place 7. */
+  const placed = (rank: number): SceneData => ({
+    ...SAMPLE_SCENE_DATA,
+    online: { ...SAMPLE_SCENE_DATA.online!, leaderboardRank: rank },
+  });
+  const dataFor = (query: Readonly<BoardQuery>): SceneData =>
+    placed(query.order === 'score' ? 3 : 7);
+
+  function hints(
+    orders: readonly ('pp' | 'score')[],
+    topPlays: readonly unknown[] = [],
+    styleId?: string,
+  ) {
+    const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+    const first = cardClipsOf(state.timeline).find((clip) => clip.scene === 'results')!;
+    const cards = orders.map((order, at) => ({
+      ...first,
+      id: `card-${at}`,
+      options: { ...first.options, order },
+      ...(styleId === undefined ? {} : { styleId }),
+      ...(topPlays[at] === undefined ? {} : { topPlays: topPlays[at] }),
+    })) as unknown as SceneClip[];
+    const rows = clipPlayerRows(
+      {
+        state,
+        sceneData: dataFor(DEFAULT_BOARD_QUERY),
+        sceneDataFor: dataFor,
+        files: {},
+        monthYear,
+        websiteLine: () => null,
+      } as unknown as PanelContext,
+      cards,
+    ) as unknown as FakeElement[];
+    const hint = (field: string) =>
+      rows
+        .flatMap((row) => [row, ...row.querySelectorAll(`[data-field="player-${field}"]`)])
+        .find((node) => node.getAttribute('data-field') === `player-${field}`)
+        ?.getAttribute('placeholder');
+    return { place: hint('place'), gain: hint('ppGain') };
+  }
+
+  it('hints the place the card’s own board gives, not the default board’s', () => {
+    expect(hints(['score']).place).toBe('3');
+    expect(hints(['pp']).place).toBe('7');
+  });
+
+  it('gives no place as a hint where the selected cards would show different ones', () => {
+    expect(hints(['score', 'pp']).place).toBe('—');
+    expect(hints(['score', 'score']).place).toBe('3');
+  });
+
+  it('gives no pp gain as a hint where the selected cards would show different ones', () => {
+    const own = { edits: {}, added: [] };
+    const listed = { edits: { 's:1642': { pp: 100 } }, added: [] };
+    expect(hints(['pp', 'pp'], [own, own], GAIN_STYLE).gain).toMatch(/\d/);
+    expect(hints(['pp', 'pp'], [own, listed], GAIN_STYLE).gain).toBe('—');
   });
 });

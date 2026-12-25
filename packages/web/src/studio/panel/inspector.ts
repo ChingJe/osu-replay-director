@@ -15,7 +15,7 @@ import type {
   LeaderboardOrder,
   SceneData,
 } from '@ord/core';
-import { lookKey, isWholeLink } from '@ord/core/edit';
+import { lookKey, isWholeLink, styledClipsOf } from '@ord/core/edit';
 import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
 import { el } from '../../dom.ts';
@@ -36,6 +36,7 @@ import type { PressHold } from '../../ui/press-hold.ts';
 import type { KeyController } from '../timeline/key-controller.ts';
 import { elementClipOf } from '../timeline/key-model.ts';
 import { clipPanel } from './clip-panel.ts';
+import { placeHints } from './player-data.ts';
 import type { PanelContext, RowPictures } from './context.ts';
 import { ROWS_HOST, drawRows, listedBoardKey } from './board-rows.ts';
 import type { RowSelection } from './row-selection.ts';
@@ -81,6 +82,8 @@ export interface InspectorConfig {
   boxes(): ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it. */
   sceneData(): SceneData | null;
+  /** The play's scene data ranked among the board `query` names (see `PanelContext.sceneDataFor`). */
+  sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
   /** The playhead, video ms. */
   playhead(): number;
   /** Moves the playhead to video time `ms`. */
@@ -218,6 +221,11 @@ export class Inspector {
       this.monthYear.yearFor(state.selected.clips),
       // The play's scene data, which the best scores of a results card are listed from.
       this.config.sceneData(),
+      // The places the Player section hints come from each clip's own board.
+      placeHints(
+        styledClipsOf(state.timeline).filter((clip) => state.selected.clips.includes(clip.id)),
+        (query) => this.config.sceneDataFor(query),
+      ).join(),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
       framedSitesVersion(),
       // The project panel's Skip intro.
@@ -315,6 +323,7 @@ export class Inspector {
       rowPictures: this.config.rowPictures(),
       boxes: this.config.boxes(),
       sceneData: this.config.sceneData(),
+      sceneDataFor: (query) => this.config.sceneDataFor(query),
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),

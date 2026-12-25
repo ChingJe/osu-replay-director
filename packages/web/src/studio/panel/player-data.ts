@@ -12,6 +12,7 @@ import {
   PLAYER_FIELDS,
   PLAYER_LIMITS,
   NULLABLE_NUMBER_FIELDS,
+  boardQueryOf,
   hasPlayerValue,
   isChosenPicture,
   isPictureField,
@@ -21,7 +22,7 @@ import {
   sceneDataForCard,
   shownTopPlays,
 } from '@ord/core';
-import type { FramedPicture, PlayerField, PlayerOverrides } from '@ord/core';
+import type { BoardQuery, FramedPicture, PlayerField, PlayerOverrides, SceneData } from '@ord/core';
 import { clipsShowingPlayer, styledLookKey } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
@@ -35,6 +36,7 @@ import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
 import { showToast } from '../../ui/toast.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { fillPlayerIn } from '../../project/player-fill.ts';
+import { ownerOf } from '../../project/website-needs.ts';
 import { keptPlayerOf } from '../../playback/kept-website.ts';
 import type { PanelContext } from './context.ts';
 import { allSame, ownValueRow, valueTextControl } from './own-value-rows.ts';
@@ -176,11 +178,6 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
           name: ctx.sceneData.player.name,
           online: ctx.sceneData.player.online,
         });
-  // The place the data works out for the play (the board of the card on show), as a hint.
-  const place =
-    ctx.sceneData?.online?.leaderboardFilter == null
-      ? (ctx.sceneData?.online?.leaderboardRank ?? null)
-      : null;
   const ids = (list: readonly { clip: StyledClip }[]): string[] =>
     list.map((entry) => entry.clip.id);
   // The reset leaves a place that is greyed alone: it cannot be changed.
@@ -206,7 +203,7 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
             ctx.sceneData,
           )
         : null;
-    rows.push(fieldRow(ctx, field, those, data, place, clips.length, off));
+    rows.push(fieldRow(ctx, field, those, data, clips.length, off));
   }
   return rows;
 }
@@ -284,6 +281,30 @@ function heading(
   );
 }
 
+/** The place the clip's own board gives the play, whatever place was typed; null when it is not known. */
+function placeOf(
+  dataFor: (query: Readonly<BoardQuery>) => SceneData | null,
+  clip: StyledClip,
+): number | null {
+  return dataFor(boardQueryOf(currentStyles(), ownerOf(clip)))?.online?.leaderboardRank ?? null;
+}
+
+export function placeHints(
+  clips: readonly StyledClip[],
+  dataFor: (query: Readonly<BoardQuery>) => SceneData | null,
+): (number | null)[] {
+  return clips.map((clip) => placeOf(dataFor, clip));
+}
+
+/** What `hintOf` gives for every clip of `those`; null when they differ. */
+function sharedHint(
+  those: readonly { clip: StyledClip }[],
+  hintOf: (clip: StyledClip) => number | null,
+): number | null {
+  const values = those.map((entry) => hintOf(entry.clip));
+  return allSame(values) ? (values[0] ?? null) : null;
+}
+
 /**
  * The pp gain the card `clip` works out for itself (from the best scores it lists and the pp of
  * this play), whatever pp gain was typed; null when it is not known.
@@ -300,7 +321,6 @@ function fieldRow(
   field: PlayerField,
   those: readonly { clip: StyledClip }[],
   data: ReturnType<typeof playerValues> | null,
-  place: number | null,
   selected: number,
   off: string | null,
 ): HTMLElement {
@@ -321,8 +341,10 @@ function fieldRow(
   const dataValue = dataText(
     field,
     data,
-    place,
-    field === 'ppGain' ? gainOf(ctx, those[0]!.clip) : null,
+    field === 'place'
+      ? sharedHint(those, (clip) => placeOf((query) => ctx.sceneDataFor(query), clip))
+      : null,
+    field === 'ppGain' ? sharedHint(those, (clip) => gainOf(ctx, clip)) : null,
   );
   const from = SOURCES[field] ?? 'website';
   let tip = TIPS[field] === undefined ? '' : `${TIPS[field]} `;

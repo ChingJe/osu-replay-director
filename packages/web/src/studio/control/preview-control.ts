@@ -5,7 +5,7 @@
  * video in video time. It also gives the boxes the elements are drawn in, and the range a loop plays.
  */
 
-import type { CardPlaceJudge, LayoutRect, SceneData } from '@ord/core';
+import type { BoardQuery, CardPlaceJudge, LayoutRect, SceneData } from '@ord/core';
 import { cardPlaceJudge } from '../../scenes/card-places.ts';
 import { timelineEnd } from '@ord/core/edit';
 import type { TransportDelegate } from '../../playback/transport.ts';
@@ -177,6 +177,11 @@ export class StudioPreview {
   /** The play's scene data, once the preview has it (the style tiles of the cards show it). */
   sceneData(): SceneData | null {
     return this.host.ready ? this.host.sceneData() : null;
+  }
+
+  /** The play's scene data ranked among the board `query` names (a card's own Data); null before. */
+  sceneDataFor(query: Readonly<BoardQuery>): SceneData | null {
+    return this.host.ready ? this.host.sceneDataFor(query) : null;
   }
 
   /**

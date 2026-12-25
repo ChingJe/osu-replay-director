@@ -53,6 +53,8 @@ export interface PanelContext {
   readonly boxes: ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it; null before (the cards' tiles show a made-up play then). */
   readonly sceneData: SceneData | null;
+  /** The play's scene data ranked among the board `query` names (what a card with that Data draws); null before. */
+  sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
   boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
   /**

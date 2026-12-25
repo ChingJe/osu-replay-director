@@ -2,7 +2,7 @@
 
 import { installedPacks } from '../../render/pack/installed-packs.ts';
 import { shapedVideo } from '@ord/core';
-import type { CardPlaceJudge, LayoutRect, SceneData, VideoSettings } from '@ord/core';
+import type { BoardQuery, CardPlaceJudge, LayoutRect, SceneData, VideoSettings } from '@ord/core';
 import { primaryPlayfieldLook, shapeOf, timelineEnd } from '@ord/core/edit';
 import type { EditTimeline, PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
@@ -264,6 +264,11 @@ export class PreviewHost {
   /** The play's scene data, once the preview has asked for it (the cards read it); null before. */
   sceneData(): SceneData | null {
     return this.scenes?.data ?? null;
+  }
+
+  /** The play's scene data ranked among the board `query` names (a card's own Data); null before. */
+  sceneDataFor(query: Readonly<BoardQuery>): SceneData | null {
+    return this.scenes?.dataFor(query) ?? null;
   }
 
   /** The lines of the text element `id` as the picture drew them; null for none. */

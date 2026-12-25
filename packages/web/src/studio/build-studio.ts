@@ -537,6 +537,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     },
     boxes: () => preview.boxes(),
     sceneData: () => preview.sceneData(),
+    sceneDataFor: (query) => preview.sceneDataFor(query),
     playhead: () => playhead.time,
     seek: (ms) => hooks.seekVideo(ms),
     play: () => {

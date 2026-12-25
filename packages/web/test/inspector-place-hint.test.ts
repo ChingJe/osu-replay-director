@@ -1,0 +1,83 @@
+/**
+ * The inspector is drawn again when the place a selected card's own board gives the play changes,
+ * though the default board's scene data stays the same (the Place row hints the card's own).
+ */
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { SAMPLE_SCENE_DATA, builtinSceneLooks } from '@ord/core';
+import type { SceneData } from '@ord/core';
+import { cardClipsOf } from '@ord/core/edit';
+import type { Inspector as InspectorType } from '../src/studio/panel/inspector.ts';
+import { installFakeDom } from './fake-dom.ts';
+import { FACTS, loadProject, newState } from './project-fixtures.ts';
+
+const drawn = vi.hoisted(() => ({ times: 0 }));
+vi.mock('../src/studio/panel/clip-panel.ts', () => ({
+  clipPanel: () => {
+    drawn.times++;
+    return [document.createElement('div')];
+  },
+}));
+
+const { Inspector } = await import('../src/studio/panel/inspector.ts');
+
+beforeEach(() => {
+  installFakeDom();
+  vi.stubGlobal('window', { innerWidth: 1280, innerHeight: 720, addEventListener: () => {} });
+  vi.stubGlobal('getComputedStyle', () => ({ paddingTop: '0', paddingBottom: '0' }));
+  vi.stubGlobal('HTMLInputElement', class {});
+  vi.stubGlobal('HTMLTextAreaElement', class {});
+  drawn.times = 0;
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+it('is drawn again when the place of the selected card’s own board changes', () => {
+  const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+  const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'results')!;
+  state.selectClip(card.id);
+  const placed = (rank: number): SceneData => ({
+    ...SAMPLE_SCENE_DATA,
+    online: { ...SAMPLE_SCENE_DATA.online!, leaderboardRank: rank },
+  });
+  const data = placed(7);
+  const own = { place: 7 };
+  const noRows: readonly unknown[] = [];
+  const config = {
+    state,
+    seed: () => ({}),
+    facts: () => FACTS,
+    frameMs: () => 10,
+    files: {},
+    styleFolds: {},
+    replayMods: () => [],
+    drawnMods: () => [],
+    boardRows: () => null,
+    boardOrder: () => null,
+    playEndPlace: () => null,
+    newRow: () => null,
+    boardsVersion: () => 0,
+    rowSelection: { subscribe: () => () => undefined, rowsFor: () => noRows },
+    rowPictures: () => ({}),
+    boxes: () => new Map(),
+    sceneData: () => data,
+    sceneDataFor: () => placed(own.place),
+    playhead: () => 0,
+    seek: () => undefined,
+    play: () => undefined,
+    keys: () => ({ selection: null }),
+    reveal: () => undefined,
+    refreshFiles: () => undefined,
+    openMixer: () => undefined,
+    website: { version: 0, hint: () => null, videoNeeds: () => ({ boards: [] }) },
+    keeper: { face: '', on: false, available: false, loading: false, busy: null, dataOf: null },
+  };
+  const made = new Inspector(config as never) as InspectorType;
+  made.update();
+  const first = drawn.times;
+  made.update();
+  expect(drawn.times).toBe(first);
+  own.place = 3;
+  made.update();
+  expect(drawn.times).toBe(first + 1);
+});
