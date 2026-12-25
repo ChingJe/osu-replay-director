@@ -286,7 +286,8 @@ function placeOf(
   dataFor: (query: Readonly<BoardQuery>) => SceneData | null,
   clip: StyledClip,
 ): number | null {
-  return dataFor(boardQueryOf(currentStyles(), ownerOf(clip)))?.online?.leaderboardRank ?? null;
+  const owner = { ...ownerOf(clip), rows: clip.kind === 'element' ? clip.rows : undefined };
+  return dataFor(boardQueryOf(currentStyles(), owner))?.online?.leaderboardRank ?? null;
 }
 
 export function placeHints(

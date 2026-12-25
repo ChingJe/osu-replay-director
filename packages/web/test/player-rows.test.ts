@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_BOARD_QUERY, SAMPLE_SCENE_DATA, builtinSceneLooks } from '@ord/core';
 import type { BoardQuery, SceneData } from '@ord/core';
 import { cardClipsOf, elementClipsOf } from '@ord/core/edit';
-import type { SceneClip } from '@ord/core/edit';
+import type { ElementClip, SceneClip } from '@ord/core/edit';
 import type { PanelContext } from '../src/studio/panel/context.ts';
 import { ShownYear } from '../src/studio/panel/month-grid.ts';
 import { clipPlayerRows } from '../src/studio/panel/player-data.ts';
@@ -17,6 +17,8 @@ vi.mock('../src/ipc.ts', () => ({ call, onEvent: vi.fn(), IpcCallError: class ex
 
 /** A results card style of a pack that shows the pp this play adds (no built-in one does). */
 const GAIN_STYLE = vi.hoisted(() => 'test:results.gain');
+/** A leaderboard style of a pack that shows the place in the Player section (no built-in one does). */
+const PLACE_STYLE = vi.hoisted(() => 'test:leaderboard.place');
 vi.mock('../src/render/pack/installed-packs.ts', async (original) => {
   const { BUILTIN_STYLES, registryWithPacks } = await import('@ord/core');
   const styles = registryWithPacks(BUILTIN_STYLES, [
@@ -26,6 +28,14 @@ vi.mock('../src/render/pack/installed-packs.ts', async (original) => {
       name: 'Gain',
       needs: ['online'],
       players: ['ppGain'],
+      options: [],
+    },
+    {
+      id: PLACE_STYLE,
+      type: 'leaderboard',
+      name: 'Place',
+      needs: ['online'],
+      players: ['place'],
       options: [],
     },
   ]);
@@ -210,4 +220,41 @@ describe('the hints of the place and the pp gain', () => {
     expect(hints(['pp', 'pp'], [own, own], GAIN_STYLE).gain).toMatch(/\d/);
     expect(hints(['pp', 'pp'], [own, listed], GAIN_STYLE).gain).toBe('—');
   });
+});
+
+it('hints the place a leaderboard’s own rows give', () => {
+  const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+  const first = elementClipsOf(state.timeline).find((clip) => clip.type === 'leaderboard')!;
+  const board = (rows?: ElementClip['rows']): ElementClip => ({
+    ...first,
+    styleId: PLACE_STYLE,
+    options: {},
+    ...(rows === undefined ? {} : { rows }),
+  });
+  const dataFor = (query: Readonly<BoardQuery>): SceneData => ({
+    ...SAMPLE_SCENE_DATA,
+    online: {
+      ...SAMPLE_SCENE_DATA.online!,
+      leaderboardRank: query.rows?.edits['s:1']?.shown === false ? 6 : 7,
+    },
+  });
+  const hint = (clip: ElementClip) => {
+    const rows = clipPlayerRows(
+      {
+        state,
+        sceneData: dataFor(DEFAULT_BOARD_QUERY),
+        sceneDataFor: dataFor,
+        files: {},
+        monthYear,
+        websiteLine: () => null,
+      } as unknown as PanelContext,
+      [clip],
+    ) as unknown as FakeElement[];
+    return rows
+      .flatMap((row) => [row, ...row.querySelectorAll('[data-field="player-place"]')])
+      .find((node) => node.getAttribute('data-field') === 'player-place')
+      ?.getAttribute('placeholder');
+  };
+  expect(hint(board())).toBe('7');
+  expect(hint(board({ edits: { 's:1': { shown: false } }, added: [] }))).toBe('6');
 });
