@@ -22,6 +22,7 @@ import type {
   VideoTrack,
 } from './edit-timeline.ts';
 import { withoutClips } from './links.ts';
+import { shiftKeys } from './ops/geometry.ts';
 import { PRESET_LOOK_FIELDS } from './preset-clip-look.ts';
 import type { PresetLookField } from './preset-clip-look.ts';
 import { primaryPlayfieldLook } from './playfield-look.ts';
@@ -270,7 +271,10 @@ function lookOfPrepared(
     const taken = counterpartOf(same, clip.start, clipEnd(clip, rate));
     if (taken === null) return null;
     const copy = copyData(clip) as ElementClip;
-    return { clip: copy, keptKeyframes: takeLook(copy, taken.saved) };
+    const transform = copyData(taken.saved.transform);
+    // Keys count from their clip's start, which need not be where the saved clip started.
+    shiftKeys(transform, taken.start - clip.start);
+    return { clip: copy, keptKeyframes: takeLook(copy, { ...taken.saved, transform }) };
   };
 }
 

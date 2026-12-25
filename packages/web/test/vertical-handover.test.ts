@@ -287,9 +287,8 @@ function fromStart(project: StudioProject): StudioProject {
   return changed;
 }
 
-/** `project` saved as a layout preset, as `Save as…` does. */
-function savedFrom(project: StudioProject): LayoutPreset {
-  const parts = currentParts({
+const partsOf = (project: StudioProject) =>
+  currentParts({
     project,
     prefs: DEFAULT_PREFS,
     rules: { base: LONG_INTRO_RULES, failed: false },
@@ -297,7 +296,11 @@ function savedFrom(project: StudioProject): LayoutPreset {
     skinName: null,
     skinNameOf: () => null,
   });
-  return layoutPresetOfShape(newLayoutPreset('Tall sample', parts, '1.0.0', null), 'vertical');
+
+/** `project` saved as a vertical layout preset, as `Save as…` does. */
+function savedFrom(project: StudioProject): LayoutPreset {
+  const preset = newLayoutPreset('Tall sample', partsOf(project), '1.0.0', null);
+  return layoutPresetOfShape(preset, 'vertical');
 }
 
 describe('a layout preset saved from a vertical version', () => {
@@ -320,6 +323,64 @@ describe('a layout preset saved from a vertical version', () => {
     const preset = savedFrom(fromStart(await vertical(horizontal(PASSED), PASSED)));
     const project = await made(horizontal(longer), longer, { preset });
     expectHandsOver({ project, facts: longer });
+  });
+});
+
+/** `project` with scale keys on its combo counter at 5 and 6 s of the video, or at `at`. */
+function keyed(project: StudioProject, at = [5000, 6000]): StudioProject {
+  const changed = structuredClone(project);
+  const combo = elementClipsOf(changed.timeline).find(({ type }) => type === 'combo')!;
+  combo.transform.scale.keys = at.map((ms, n) => ({
+    id: `key-${n}`,
+    at: ms - combo.start,
+    value: 1 + n,
+    curve: 'hold',
+  }));
+  return changed;
+}
+
+/** When the scale of the combo counter has its keys, video ms. */
+function keyedAt(timeline: EditTimeline): number[] {
+  const combo = elementClipsOf(timeline).find(({ type }) => type === 'combo')!;
+  return combo.transform.scale.keys.map(({ at }) => combo.start + at);
+}
+
+describe('the keys of a saved vertical layout', () => {
+  const remade = async (was: StudioProject): Promise<StudioProject> =>
+    made(horizontal(PASSED), PASSED, { preset: savedFrom(was) });
+
+  it('stay at their moments of the play, however often it is saved and used', async () => {
+    const first = await remade(keyed(await vertical(horizontal(PASSED), PASSED)));
+    expect(keyedAt(first.timeline)).toEqual([5000, 6000]);
+    expect(keyedAt((await remade(first)).timeline)).toEqual([5000, 6000]);
+  });
+
+  // As trimming leaves it: the key keeps its time and still shapes the values after it.
+  it('keep a key from before the element’s start', async () => {
+    const early = keyed(fromStart(await vertical(horizontal(PASSED), PASSED)), [500, 6000]);
+    const first = await remade(early);
+    expect(keyedAt(first.timeline)).toEqual([500, 6000]);
+    expect(keyedAt((await remade(first)).timeline)).toEqual([500, 6000]);
+  });
+
+  it('stay where they are under a horizontal layout saved with a shorter opening', () => {
+    const long = keyed(horizontal(PASSED));
+    const [playerCard] = cardsOf(long.timeline, 'playerCard');
+    const cut: TimelineEdit = { op: 'rippleDelete', clips: [playerCard!.id], alone: false };
+    const short = edited(long, PASSED, cut);
+    const startOf = (project: StudioProject) => playfieldClipsOf(project.timeline)[0]!.start;
+    expect(startOf(long) - startOf(short)).toBe(5000);
+    const on = { skins: [], prefs: DEFAULT_PREFS, context: editContext(PASSED) };
+    const { timeline } = withPreset({ parts: partsOf(short) }, long, on);
+    expect(keyedAt(timeline)).toEqual(keyedAt(long.timeline));
+  });
+
+  it('stay there when a layout with elements from the video’s start is applied', async () => {
+    const project = await vertical(horizontal(PASSED), PASSED);
+    const { parts } = savedFrom(keyed(fromStart(project)));
+    const on = { skins: [], prefs: DEFAULT_PREFS, context: editContext(PASSED) };
+    const { timeline } = withPreset({ shape: 'vertical', parts }, project, on);
+    expect(keyedAt(timeline)).toEqual([5000, 6000]);
   });
 });
 
