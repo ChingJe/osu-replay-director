@@ -51,7 +51,7 @@ const KNOWN: Readonly<Record<string, readonly string[]>> = {
   'health.arc': ['fill-left', 'fill-right'],
   'strainGraph.arc': ['reading-area', 'speed-area'],
   'strainGraph.block': ['rect'],
-  'strainGraph.hairline': ['rect'],
+  'strainGraph.hairline-vertical': ['rect'],
   'mapInfo.hairline-vertical': ['star'],
   'playerInfo.hairline-vertical': ['mod-line'],
   'leaderboard.hairline-vertical': ['arrow'],
@@ -64,7 +64,7 @@ const KNOWN: Readonly<Record<string, readonly string[]>> = {
   'pp.riso-vertical': ['unit'],
   'accuracy.riso-vertical': ['over', 'under'],
   'strainGraph.riso': ['speed-area'],
-  'strainGraph.visor': ['aim-played', 'speed-played'],
+  'strainGraph.visor-vertical': ['aim-played', 'speed-played'],
   'strainGraph.facet': ['polygon'],
   // The room the presses rise in, dark on a black picture.
   'keys.facet-vertical': ['track'],

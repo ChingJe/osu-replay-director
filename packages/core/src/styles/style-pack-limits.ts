@@ -44,6 +44,10 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
     2000,
     'The shapes one frame may expand to (a `repeat` multiplies the shapes of its item).',
   ),
+  edges: count(
+    2000,
+    'The edges (`outlineEdge`) one frame may expand to, counted apart from shapes.',
+  ),
   params: count(32, 'Parameters of the pack.'),
   vars: count(64, 'Variables of the pack.'),
   keyframeSets: count(32, 'Sets of keyframes of the pack.'),

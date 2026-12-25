@@ -2,7 +2,7 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, hitWindowVars, windowShare } from '../shared.ts';
 import { brackets } from '../bracket-draw.ts';
 import { insetBy } from '../edge-draw.ts';
-import { edgeRoom } from '../switched-edge.ts';
+import { edgeRoom } from '../line-edges.ts';
 import {
   bracketCountParts,
   bracketMean,
@@ -428,7 +428,7 @@ export function hitErrorSet(tokens: SetTokens): StylePackManifest {
     ...boxAndPlace('hitError'),
     params: hitErrorParams(true),
     vars: hitErrorVars(tokens),
-    root: [hitErrorNode(tokens, height, tokens.edges?.hitError)],
+    root: [hitErrorNode(tokens, height, 0)],
   });
 }
 
@@ -451,7 +451,7 @@ export function verticalHitErrorSet(tokens: SetTokens): StylePackManifest {
       ...verticalPlace({ x, y, width, height: box.height * scale }),
       params: hitErrorParams(false),
       vars: {
-        ...hitErrorVars(tokens),
+        ...hitErrorVars(tokens, edgeRoom(edge)),
         panelHeight: `var(--counts) ? ${box.height} : ${box.height - COUNTS_ROW}`,
       },
       root: [
@@ -464,7 +464,7 @@ export function verticalHitErrorSet(tokens: SetTokens): StylePackManifest {
           height: box.height,
           origin: [0, 0],
           scale,
-          children: [hitErrorNode(tokens, 'var(--panelHeight)', edge)],
+          children: [hitErrorNode(tokens, 'var(--panelHeight)', edgeRoom(edge))],
         },
       ],
     },
@@ -488,14 +488,15 @@ function hitErrorParams(counts: boolean): StyleParam[] {
   ];
 }
 
-function hitErrorVars(tokens: SetTokens): Record<string, string> {
+/** `room` is left at the box's sides with the panel off, for the edge of a style that draws one. */
+function hitErrorVars(tokens: SetTokens, room = 0): Record<string, string> {
   const { width } = boxAndPlace('hitError').box;
   const { padding, panelBar, freeBar, bar } = tokens.hitError;
   const off = bar.kind === 'paper' ? bar.off : 0;
   return {
     // Where the bar starts and how wide it is: inside the panel's padding, or the box's width.
-    x0: `var(--panel) ? ${padding} : 0`,
-    bw: `var(--panel) ? ${width - off - 2 * padding} : ${width}`,
+    x0: `var(--panel) ? ${padding} : ${room}`,
+    bw: `var(--panel) ? ${width - off - 2 * padding} : ${width - 2 * room}`,
     half: 'var(--bw) / 2',
     barY: `var(--panel) ? ${panelBar.y} : ${freeBar.y}`,
     barHeight: `var(--panel) ? ${panelBar.height} : ${freeBar.height}`,
@@ -505,11 +506,7 @@ function hitErrorVars(tokens: SetTokens): Record<string, string> {
   };
 }
 
-function hitErrorNode(
-  tokens: SetTokens,
-  height: number | string,
-  edge: Parameters<typeof edgeRoom>[0],
-): StyleNode {
+function hitErrorNode(tokens: SetTokens, height: number | string, room: number): StyleNode {
   const { width, height: whole } = boxAndPlace('hitError').box;
   const { padding, headerY, freeBar } = tokens.hitError;
   const half = 'var(--half)';
@@ -532,7 +529,7 @@ function hitErrorNode(
         height: whole,
         children: [
           ...(paper === null
-            ? panelBacking(tokens, width, height, edgeRoom(edge))
+            ? panelBacking(tokens, width, height, room)
             : [paperHitErrorPlate(paper, width, height)]),
           unstableRateRow(tokens, 'ur', headerY, padding, 'start'),
           parts.mean(width - padding),

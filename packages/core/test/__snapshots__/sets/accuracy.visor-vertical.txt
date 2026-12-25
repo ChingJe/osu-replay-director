@@ -1,0 +1,95 @@
+## normal
+group#known 0,0 130x36
+  group#frame 1.5,1.5 127x33
+    polygon#frame-tl-edge 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square
+    polygon#frame-tr-edge 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl-edge 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br-edge 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,-1 translate 8,8 origin 0,0
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
+  group#line 7,0 113x36
+    text#value 97.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
+    text#grade 113,23 0x0 "S" numbers 19 w600 right/middle #3ee8c4
+
+## low-health
+group#known 0,0 130x36
+  group#frame 1.5,1.5 127x33
+    polygon#frame-tl-edge 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square
+    polygon#frame-tr-edge 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl-edge 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br-edge 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,-1 translate 8,8 origin 0,0
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
+  group#line 7,0 113x36
+    text#value 97.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
+    text#grade 113,23 0x0 "S" numbers 19 w600 right/middle #3ee8c4
+
+## after-break
+group#known 0,0 130x36
+  group#frame 1.5,1.5 127x33
+    polygon#frame-tl-edge 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square
+    polygon#frame-tr-edge 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl-edge 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br-edge 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,-1 translate 8,8 origin 0,0
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
+  group#line 7,0 113x36
+    text#value 97.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
+    text#grade 113,23 0x0 "S" numbers 19 w600 right/middle #3ee8c4
+
+## kiai-beat
+group#known 0,0 130x36
+  group#frame 1.5,1.5 127x33
+    polygon#frame-tl-edge 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square
+    polygon#frame-tr-edge 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl-edge 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br-edge 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,-1 translate 8,8 origin 0,0
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
+  group#line 7,0 113x36
+    text#value 97.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
+    text#grade 113,23 0x0 "S" numbers 19 w600 right/middle #3ee8c4
+
+## no-api
+group#known 0,0 130x36
+  group#frame 1.5,1.5 127x33
+    polygon#frame-tl-edge 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square
+    polygon#frame-tr-edge 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl-edge 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br-edge 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,-1 translate 8,8 origin 0,0
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
+  group#line 7,0 113x36
+    text#value 97.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
+    text#grade 113,23 0x0 "S" numbers 19 w600 right/middle #3ee8c4
+
+## no-performance
+group#known 0,0 130x36
+  group#frame 1.5,1.5 127x33
+    polygon#frame-tl-edge 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square
+    polygon#frame-tr-edge 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl-edge 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br-edge 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 5 #03120f cap square scale -1,-1 translate 8,8 origin 0,0
+    polygon#frame-tl 0,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4
+    polygon#frame-tr 119,0 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,1 translate 8,0 origin 0,0
+    polygon#frame-bl 0,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,8 origin 0,0
+    polygon#frame-br 119,25 0x0 3 points 7,1..1,7 #3553cccfa4 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 8,8 origin 0,0
+  text#label 7,6.5 0x0 "ACC" body 9 w500 left/middle #8fb9b0
+  group#line 7,0 113x36
+    text#value 97.5,23 0x0 "98.42%" numbers 19 w600 right/middle #e6fff8
+    text#grade 113,23 0x0 "S" numbers 19 w600 right/middle #3ee8c4

@@ -156,6 +156,10 @@ interface Budget {
   /** The images written with a `blur`: each costs a filter pass. */
   blurred: number;
   ids: Set<string>;
+  /** The edges a frame draws at most; they are not among its shapes. */
+  edges: number;
+  /** How often the node being checked is drawn: the `max` of the repeats it is inside, multiplied. */
+  times: number;
   /** How many repeats the node being checked is inside. */
   repeatDepth: number;
   /** The repeats that are inside no other repeat: what draws the most shapes is among them. */
@@ -186,7 +190,15 @@ export function checkRoot(context: PackContext, root: unknown): number {
     context.report('root', 'must be a list of at least one node');
     return 0;
   }
-  const budget: Budget = { nodes: 0, blurred: 0, ids: new Set(), repeatDepth: 0, repeats: [] };
+  const budget: Budget = {
+    nodes: 0,
+    blurred: 0,
+    ids: new Set(),
+    edges: 0,
+    times: 1,
+    repeatDepth: 0,
+    repeats: [],
+  };
   const place: Place = { scope: context.scope(), depth: 1 };
   let primitives = 0;
   root.forEach((node, index) => {
@@ -206,6 +218,12 @@ export function checkRoot(context: PackContext, root: unknown): number {
     context.report(
       'root',
       `could draw ${primitives} shapes in one frame, more than ${STYLE_PACK_LIMITS.primitives}${heaviest(budget.repeats)}`,
+    );
+  }
+  if (budget.edges > STYLE_PACK_LIMITS.edges) {
+    context.report(
+      'root',
+      `could draw ${budget.edges} edges in one frame, more than ${STYLE_PACK_LIMITS.edges}`,
     );
   }
   return primitives;
@@ -264,10 +282,10 @@ function checkNode(
     case 'rect':
     case 'ellipse':
       checkShape(context, node, path, place.scope);
-      return 1;
+      return countShape(node, budget);
     case 'polygon':
       checkPolygon(context, node, path, place.scope);
-      return 1;
+      return countShape(node, budget);
     case 'image':
       checkImage(context, node, path, place.scope);
       if (Object.hasOwn(node, 'blur')) budget.blurred++;
@@ -276,6 +294,13 @@ function checkNode(
       checkText(context, node, path, place.scope);
       return 1;
   }
+}
+
+/** The shapes the rectangle, ellipse or polygon `node` is one of; an edge is counted apart. */
+function countShape(node: Record<string, unknown>, budget: Budget): number {
+  if (!Object.hasOwn(node, 'outlineEdge')) return 1;
+  budget.edges += budget.times;
+  return 0;
 }
 
 function checkId(context: PackContext, id: unknown, path: string, budget: Budget): void {
@@ -503,8 +528,11 @@ function checkRepeat(
   const times = typeof max === 'number' && Number.isInteger(max) ? max : 1;
   const blurredBefore = budget.blurred;
   budget.repeatDepth++;
+  const outside = budget.times;
+  budget.times = outside * times;
   if (Object.hasOwn(node, 'layout')) checkNoEdgeInLayout(context, node.item, `${path}.item`);
   const items = checkNode(context, node.item, `${path}.item`, inner, budget);
+  budget.times = outside;
   budget.repeatDepth--;
   if (budget.repeatDepth === 0) {
     const id = typeof node.id === 'string' ? node.id : null;

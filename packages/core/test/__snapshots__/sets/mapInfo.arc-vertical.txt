@@ -3,6 +3,7 @@ group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
+      polygon#star-edge 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #000000 stroke 6 #000000
       polygon#star 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #4aa3df
       text#stars 33.31,25.6 0x0 "9.61" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
@@ -12,6 +13,7 @@ group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
+      polygon#star-edge 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #000000 stroke 6 #000000
       polygon#star 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #4aa3df
       text#stars 33.31,25.6 0x0 "9.61" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
@@ -21,6 +23,7 @@ group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
+      polygon#star-edge 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #000000 stroke 6 #000000
       polygon#star 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #4aa3df
       text#stars 33.31,25.6 0x0 "9.61" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
@@ -30,6 +33,7 @@ group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
+      polygon#star-edge 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #000000 stroke 6 #000000
       polygon#star 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #4aa3df
       text#stars 33.31,25.6 0x0 "9.61" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
@@ -39,6 +43,7 @@ group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
+      polygon#star-edge 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #000000 stroke 6 #000000
       polygon#star 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #4aa3df
       text#stars 33.31,25.6 0x0 "9.61" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
@@ -54,6 +59,7 @@ group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
+      polygon#star-edge 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #000000 stroke 6 #000000
       polygon#star 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #4aa3df
       text#stars 33.31,25.6 0x0 "9.61" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000
@@ -63,6 +69,7 @@ group#known 0,0 401x108
   text#title 6,46 0x0 "Sample Song" display 44 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
   group#line 6,0 0x108
     group#rating 0,69.4 99.55x32
+      polygon#star-edge 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #000000 stroke 6 #000000
       polygon#star 13.31,14.6 0x0 10 points 0,-14..-3.7,-5.1 #2bab4d6d86 closed fill #4aa3df
       text#stars 33.31,25.6 0x0 "9.61" numbers 32 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000
     text#difficulty 109.55,95 0x0 "[Insane]" body 29 w700 left/baseline #c9ced4 shadow 1,2 blur 0 #000000

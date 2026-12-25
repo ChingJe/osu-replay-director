@@ -12,8 +12,8 @@ import type { StyledType } from '../../../styles/element-types.ts';
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import type { SetElementType } from './geometry.ts';
 import { builtinManifest, fitSpacingIn } from '../shared.ts';
-import { EDGE_PARAM, withEdgeOption } from '../switched-edge.ts';
-import type { SwitchedEdge } from '../switched-edge.ts';
+import { withEdges } from '../line-edges.ts';
+import type { LineEdge, LinePlate } from '../line-edges.ts';
 import { fitRoot, fitVars } from './fit.ts';
 import type { PlateInk, PlatePalette, SetTokens } from './token-types.ts';
 
@@ -135,7 +135,8 @@ export function platePalette(tokens: SetTokens): PlatePalette {
 export interface SetVariant {
   readonly id: LookStyleVariant;
   readonly name: string;
-  readonly edge?: SwitchedEdge | undefined;
+  /** The edges of a style for vertical videos, which draws them itself. */
+  readonly edge?: LineEdge | LinePlate | undefined;
 }
 
 /** The id (without the namespace) and the name of the pack of `type` of a set, or of one of its optional styles. */
@@ -152,8 +153,8 @@ export function setPackIdentity(
 /**
  * A manifest of the set: the pack's id and name come from the set (and the optional style
  * `variant`, if it is one), the rest from `spec`. A set with an ink gives each of its packs the
- * `ink` option, before the pack's own, and one with an edge for the element the `edge` option after
- * them. A pack that fills its box is drawn at the scale of the box's height (see `fit.ts`).
+ * `ink` option, before the pack's own. The set's edges for the element go under its lines; a style
+ * for vertical videos has those of `variant` instead. A pack that fills its box is drawn at the scale of the box's height (see `fit.ts`).
  */
 export function setManifest(
   tokens: SetTokens,
@@ -161,13 +162,11 @@ export function setManifest(
   spec: Omit<PackSpec, 'styleId' | 'name' | 'type'>,
   variant?: SetVariant,
 ): StylePackManifest {
-  const edge = variant === undefined ? tokens.edges?.[type as SetElementType] : variant.edge;
-  const params = [
-    ...(tokens.ink === null ? [] : [INK_PARAM]),
-    ...(spec.params ?? []),
-    ...(edge === undefined ? [] : [EDGE_PARAM]),
-  ];
-  const root = edge === undefined ? spec.root : withEdgeOption(spec.root, edge);
+  const own = variant?.id === 'vertical';
+  const edge = own ? variant.edge : tokens.edges?.[type as SetElementType];
+  const params = [...(tokens.ink === null ? [] : [INK_PARAM]), ...(spec.params ?? [])];
+  const use = { ink: inkText(tokens), own };
+  const root = edge === undefined ? spec.root : withEdges(spec.root, edge, use);
   const fills = spec.box.resize === 'fill';
   return builtinManifest({
     ...spec,

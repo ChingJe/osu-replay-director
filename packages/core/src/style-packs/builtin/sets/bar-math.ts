@@ -10,7 +10,7 @@ import type { StrainBars } from './strain-token-types.ts';
  */
 export function barsBox(
   inset: StrainBars['inset'],
-  room: string | 0,
+  room: number,
 ): { side: number | string; bottom: string; height: string; vars: Record<string, string> } {
   const bottom = `${HEIGHT} - ${inset.y}`;
   const height = `(${HEIGHT} - var(--top) - ${2 * inset.y})`;

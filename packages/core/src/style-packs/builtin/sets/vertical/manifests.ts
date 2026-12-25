@@ -2,7 +2,10 @@ import type { StyleNode, StylePackManifest, StyleParam } from '../../../types.ts
 import { BOARD_VARS, ORDER_PARAM, SIZE_PARAM, boardRoot } from '../../leaderboard-shared.ts';
 import { ACCENT_PARAM, READY, SHOW_MODS_PARAM } from '../../shared.ts';
 import { BREAK_FLASH, breakKeyframes } from '../counters.ts';
+import { healthSet } from '../health.ts';
 import { verticalHitErrorSet } from '../hit-error.ts';
+import { strainGraphSet } from '../strain-graph.ts';
+import { accuracySet } from '../top-row.ts';
 import { PP_GLIDE, setManifest } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalTokens } from '../variant-token-types.ts';
@@ -207,6 +210,15 @@ function accuracyStyles(tokens: SetTokens, { accuracy }: VerticalDrawing): Style
   return [style];
 }
 
+/** The elements a vertical layout draws as the horizontal look does, with edges of their own. */
+function edgedStyles(tokens: SetTokens): StylePackManifest[] {
+  const drawn = { health: healthSet, accuracy: accuracySet, strainGraph: strainGraphSet };
+  return (['health', 'accuracy', 'strainGraph'] as const).flatMap((type) => {
+    const edge = tokens.edges?.[type];
+    return edge === undefined ? [] : [drawn[type](tokens, { ...VERTICAL, edge })];
+  });
+}
+
 function countsStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
   return setManifest(
     tokens,
@@ -264,6 +276,7 @@ export function verticalManifests(
       (style) => style(tokens, drawing),
     ),
     ...accuracyStyles(tokens, drawing),
+    ...edgedStyles(tokens),
     verticalHitErrorSet(tokens),
   ];
 }

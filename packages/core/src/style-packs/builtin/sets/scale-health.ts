@@ -9,7 +9,7 @@ function scale(
   shape: HealthScale,
   track: string,
   side: 'left' | 'right',
-  room: string | 0,
+  room: number,
 ): StyleNode[] {
   const left = side === 'left';
   const origin = left ? `${room}` : `box.width - var(--frameWidth) - ${room}`;
@@ -38,6 +38,7 @@ function scale(
       width: `${length} + ${2 * shape.edge}`,
       height: shape.band.height + 2 * shape.edge,
       fill: shape.edgeInk,
+      outlineEdge: { auto: true },
     },
     {
       type: 'rect',
@@ -63,6 +64,6 @@ function scale(
 }
 
 /** The two scales, the left one running to the gap and the right one from it, `room` from the box's sides. */
-export function scaleBars(shape: HealthScale, track: string, room: string | 0): StyleNode[] {
+export function scaleBars(shape: HealthScale, track: string, room: number): StyleNode[] {
   return [...scale(shape, track, 'left', room), ...scale(shape, track, 'right', room)];
 }

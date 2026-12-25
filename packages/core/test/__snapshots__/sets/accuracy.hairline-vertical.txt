@@ -1,0 +1,47 @@
+## normal
+group#known 0,0 130x36
+  text#label 65,6 0x0 "ACCURACY" body 12 w500 center/middle #f2efe8@0.62
+  group#line 0,0 130x0
+    text#value 13,24 0x0 "98.42" numbers 26 w300 left/middle #f2efe8
+    text#percent 78,24 0x0 "%" numbers 26 w300 left/middle #ff4f1f
+    text#grade 91,24 0x0 " S" numbers 26 w600 left/middle #f2efe8
+
+## low-health
+group#known 0,0 130x36
+  text#label 65,6 0x0 "ACCURACY" body 12 w500 center/middle #f2efe8@0.62
+  group#line 0,0 130x0
+    text#value 13,24 0x0 "98.42" numbers 26 w300 left/middle #f2efe8
+    text#percent 78,24 0x0 "%" numbers 26 w300 left/middle #ff4f1f
+    text#grade 91,24 0x0 " S" numbers 26 w600 left/middle #f2efe8
+
+## after-break
+group#known 0,0 130x36
+  text#label 65,6 0x0 "ACCURACY" body 12 w500 center/middle #f2efe8@0.62
+  group#line 0,0 130x0
+    text#value 13,24 0x0 "98.42" numbers 26 w300 left/middle #f2efe8
+    text#percent 78,24 0x0 "%" numbers 26 w300 left/middle #ff4f1f
+    text#grade 91,24 0x0 " S" numbers 26 w600 left/middle #f2efe8
+
+## kiai-beat
+group#known 0,0 130x36
+  text#label 65,6 0x0 "ACCURACY" body 12 w500 center/middle #f2efe8@0.62
+  group#line 0,0 130x0
+    text#value 13,24 0x0 "98.42" numbers 26 w300 left/middle #f2efe8
+    text#percent 78,24 0x0 "%" numbers 26 w300 left/middle #ff4f1f
+    text#grade 91,24 0x0 " S" numbers 26 w600 left/middle #f2efe8
+
+## no-api
+group#known 0,0 130x36
+  text#label 65,6 0x0 "ACCURACY" body 12 w500 center/middle #f2efe8@0.62
+  group#line 0,0 130x0
+    text#value 13,24 0x0 "98.42" numbers 26 w300 left/middle #f2efe8
+    text#percent 78,24 0x0 "%" numbers 26 w300 left/middle #ff4f1f
+    text#grade 91,24 0x0 " S" numbers 26 w600 left/middle #f2efe8
+
+## no-performance
+group#known 0,0 130x36
+  text#label 65,6 0x0 "ACCURACY" body 12 w500 center/middle #f2efe8@0.62
+  group#line 0,0 130x0
+    text#value 13,24 0x0 "98.42" numbers 26 w300 left/middle #f2efe8
+    text#percent 78,24 0x0 "%" numbers 26 w300 left/middle #ff4f1f
+    text#grade 91,24 0x0 " S" numbers 26 w600 left/middle #f2efe8

@@ -175,10 +175,22 @@ class FrameBuilder {
     return frame;
   }
 
+  /**
+   * Whether `node` is left out because it is an edge that is not drawn, or a repeat of edges none
+   * of which the style or the theme asks for, so that it leaves no empty group behind.
+   */
+  #edgeOff(node: CompiledNode): boolean {
+    const { edge } = node;
+    if (edge !== null) {
+      return !edgeDrawn(this.#edgeTheme(), edge.auto?.(this.#scope) === true);
+    }
+    const item = node.repeat?.item.edge;
+    return item?.auto === null && !edgeDrawn(this.#edgeTheme(), false);
+  }
+
   #build(node: CompiledNode, parent: Parent): FrameNode | null {
     const scope = this.#scope;
-    const { edge } = node;
-    if (edge !== null && !edgeDrawn(this.#edgeTheme(), edge.auto?.(scope) === true)) return null;
+    if (this.#edgeOff(node)) return null;
     // Each written property is evaluated once; the running animations then replace some.
     const values = new Map<string, Raw>();
     for (const [name, evaluate] of node.props) values.set(name, evaluate(scope));

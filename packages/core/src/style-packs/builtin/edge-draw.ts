@@ -2,7 +2,7 @@ import type { StyleNode } from '../types.ts';
 import { brackets } from './bracket-draw.ts';
 import type { BracketsSpec } from './bracket-draw.ts';
 
-const MARK_EDGE = 3;
+export const MARK_EDGE = 3;
 
 /** The colour of an edge that `ink` is read against on any background: dark round a light ink, light round a dark one. */
 export const edgeAgainst = (ink: string): string => `(luma(${ink}) > 0.18 ? #000000 : #ffffff)`;
@@ -21,7 +21,7 @@ export function edged(node: StyleNode, colour: string): StyleNode[] {
     return [{ ...node, outline: { width: textEdge(node.size), colour } }];
   }
   if (node.type === 'ellipse' || node.type === 'polygon') {
-    return [edgeUnder(node, colour, MARK_EDGE), node];
+    return [{ ...edgeUnder(node, colour, MARK_EDGE), outlineEdge: { auto: true } }, node];
   }
   const children = node.children as StyleNode[] | undefined;
   const item = node.item as StyleNode | undefined;

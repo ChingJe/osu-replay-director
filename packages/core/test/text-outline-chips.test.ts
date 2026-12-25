@@ -4,6 +4,7 @@ import { expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { VISOR_INKS } from '../src/style-packs/builtin/visor-inks.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { isEdge } from '../src/style-packs/run/theme-outline.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { withThemeItem } from '../src/theme/theme-items.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
@@ -112,7 +113,8 @@ function ringed(nodes: readonly FrameNode[], theme: Readonly<ComponentTheme>): s
   for (const painted of paintedOf(nodes)) {
     const { node } = painted;
     if (node.type !== 'text') {
-      if (node.type !== 'image') shapes.push(painted);
+      // What is under a thin line is its edge, no chip a text stands on.
+      if (node.type !== 'image' && !isEdge(node)) shapes.push(painted);
       continue;
     }
     if (node.text === '' || painted.opacity === 0 || !isOutlined(node)) continue;

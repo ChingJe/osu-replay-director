@@ -38,33 +38,30 @@ const texts = (nodes: readonly FrameNode[]): Record<string, string> =>
     ),
   );
 
+/** What some looks draw again for vertical videos, between the keys and the hit error. */
+const MORE: Readonly<Partial<Record<LookId, readonly string[]>>> = {
+  arc: ['accuracy'],
+  hairline: ['health', 'accuracy', 'strainGraph'],
+  arcade: ['accuracy'],
+  riso: ['accuracy'],
+  visor: ['health', 'accuracy', 'strainGraph'],
+};
+
 const themeOf = (look: LookId) => BUILTIN_THEMES[look];
 const ARC_THEME = themeOf('arc');
 
 describe('the vertical styles of the looks', () => {
-  it('are of eight elements and two cards, and of the accuracy of Riso, found from the horizontal ones', () => {
-    const elements = [
-      'mapInfo',
-      'playerInfo',
-      'combo',
-      'pp',
-      'leaderboard',
-      'judgements',
-      'keys',
-      'hitError',
-    ];
-    const of = (types: readonly string[]) =>
-      LOOKS.flatMap((look) => types.map((type) => `builtin:${type}.${look}-vertical`));
-    const accuracy = 'builtin:accuracy.riso';
+  it('are of eight elements and two cards, and of what some looks draw again, found from the horizontal ones', () => {
+    const elements = ['mapInfo', 'playerInfo', 'combo', 'pp', 'leaderboard', 'judgements', 'keys'];
+    const of = (look: LookId, types: readonly string[]) =>
+      types.map((type) => `builtin:${type}.${look}-vertical`);
+    const drawnBy = (look: LookId) => [...elements, ...(MORE[look] ?? []), 'hitError'];
     expect(VERTICAL.map(({ id }) => id)).toEqual([
-      ...of(elements).flatMap((id) =>
-        id === 'builtin:hitError.riso-vertical' ? [`${accuracy}-vertical`, id] : [id],
-      ),
-      ...of(['beatmapCard', 'results']),
+      ...LOOKS.flatMap((look) => of(look, drawnBy(look))),
+      ...LOOKS.flatMap((look) => of(look, ['beatmapCard', 'results'])),
     ]);
-    expect(verticalStyleOf(BUILTIN_STYLES, accuracy)?.id).toBe(`${accuracy}-vertical`);
     for (const look of LOOKS)
-      for (const id of [...elements, 'results'])
+      for (const id of [...drawnBy(look), 'results'])
         expect(verticalStyleOf(BUILTIN_STYLES, `builtin:${id}.${look}`)?.id).toBe(
           `builtin:${id}.${look}-vertical`,
         );
@@ -145,6 +142,8 @@ describe('the vertical styles of Visor, which have no plates', () => {
   };
 
   it('have every text in an opaque edge it is read against on any background', () => {
+    // These draw as the horizontal styles do, with the thinner edge of their small texts.
+    const borrowed = /:(accuracy|health|strainGraph)\./u;
     const cases = lookCases().filter(({ pack: id }) =>
       /(?<!Card|hitError)\.visor-vertical$/u.test(id),
     );
@@ -155,7 +154,7 @@ describe('the vertical styles of Visor, which have no plates', () => {
         if (node.type !== 'text' || node.text === '' || node.id === 'initial') continue;
         const { outline, colour } = node;
         const where = `${entry.pack} ${entry.where}: ${node.id}`;
-        expect(outline?.width, where).toBeGreaterThanOrEqual(3);
+        expect(outline?.width, where).toBeGreaterThanOrEqual(borrowed.test(entry.pack) ? 1 : 3);
         expect(outline!.colour.a, where).toBe(1);
         const [light, dark] = [colour, outline!.colour].map((ink) => luminance(ink!) + 0.05);
         expect(light! / dark!, where).toBeGreaterThanOrEqual(4.5);
@@ -632,8 +631,7 @@ describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
       ...Object.values(preset.parts.scenes).map(([card]) => card!.styleId),
     ];
     const own = VERTICAL.filter(({ id }) => id.endsWith(`.${look}-vertical`));
-    // Riso's accuracy has a vertical style too.
-    expect(own).toHaveLength(look === 'riso' ? 11 : 10);
+    expect(own).toHaveLength(10 + (MORE[look]?.length ?? 0));
     for (const { id } of own) expect(used).toContain(id);
   });
 

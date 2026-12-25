@@ -14,7 +14,7 @@ import type { PaperInk } from './paper-token-types.ts';
 import type { PlayerRing } from './player-token-types.ts';
 import type { PlateInk } from './token-types.ts';
 import type { ComboTrackTokens } from './track-token-types.ts';
-import type { SwitchedEdge } from '../switched-edge.ts';
+import type { LineEdge } from '../line-edges.ts';
 
 /** The optional styles a set has, by the part of their ids after the set's (`track` of `combo.arc-track`). */
 export interface SetVariants {
@@ -36,7 +36,7 @@ export interface VerticalTokens {
     | VerticalBracket
     | VerticalCut;
   /** The edge of the elements that have no plate, as `edges` of the set. */
-  readonly edges?: { readonly mapInfo: SwitchedEdge; readonly playerInfo: SwitchedEdge };
+  readonly edges?: { readonly mapInfo: LineEdge; readonly playerInfo: LineEdge };
 }
 
 /** Leaning plates with a rule along the top, the mods on plates of their own. */

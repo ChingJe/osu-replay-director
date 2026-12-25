@@ -4,6 +4,8 @@ import type { SetTokens } from './token-types.ts';
 
 const EDGE_COLOUR = edgeAgainst('var(--ink)');
 const EDGE = { colour: EDGE_COLOUR, shape: 2, text: 3 } as const;
+/** An element no vertical layout takes from this look: its edge is as wide as the lines' own. */
+const THIN = { ...EDGE, shape: 1, scale: 1 } as const;
 
 /**
  * Hairline: light type with no plates, a thin rule over each module, small labels over the
@@ -25,6 +27,11 @@ export const HAIRLINE_TOKENS: SetTokens = {
     accuracy: { ...EDGE, scale: 2 },
     // 3 px of its own, so that every edge of a bar stays on a whole pixel of it.
     strainGraph: { ...EDGE, shape: 2.4, scale: 0.8 },
+    leaderboard: THIN,
+    keys: THIN,
+    combo: THIN,
+    pp: THIN,
+    mods: THIN,
   },
   slant: 0,
   ramp: { label: 12, secondary: 20, primary: 28 },

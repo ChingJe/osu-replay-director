@@ -115,9 +115,11 @@ describe('the layout presets of the sets', () => {
   it('draw the side blocks at the scale their height gives them, the other elements at their own', () => {
     for (const { manifest } of checkedPacks()) {
       const type = manifest.type;
+      // A vertical style that draws as the horizontal one does fills its box as that one does.
       const fills =
-        manifest.orientation === undefined &&
-        ['strainGraph', 'leaderboard', 'keys', 'mods'].includes(type);
+        (manifest.orientation === undefined &&
+          ['strainGraph', 'leaderboard', 'keys', 'mods'].includes(type)) ||
+        /:strainGraph\.(hairline|visor)-vertical$/u.test(manifest.id);
       expect(manifest.box.resize === 'fill', manifest.id).toBe(fills);
     }
   });

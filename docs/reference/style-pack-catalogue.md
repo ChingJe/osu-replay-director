@@ -733,6 +733,7 @@ unit counts things.
 | `depth` | 16 | - | Levels of nesting of the tree. |
 | `repeatItems` | 200 | - | The items a `repeat` draws, and the most its `max` may be. |
 | `primitives` | 2000 | - | The shapes one frame may expand to (a `repeat` multiplies the shapes of its item). |
+| `edges` | 2000 | - | The edges (`outlineEdge`) one frame may expand to, counted apart from shapes. |
 | `params` | 32 | - | Parameters of the pack. |
 | `vars` | 64 | - | Variables of the pack. |
 | `keyframeSets` | 32 | - | Sets of keyframes of the pack. |

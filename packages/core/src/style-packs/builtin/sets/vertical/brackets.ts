@@ -1,7 +1,7 @@
 import { onChip } from '../../shared.ts';
 import type { StyleNode } from '../../../types.ts';
 import { brackets } from '../../bracket-draw.ts';
-import { edged, insetBrackets } from '../../edge-draw.ts';
+import { MARK_EDGE, edged, insetBrackets } from '../../edge-draw.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalBracket } from '../variant-token-types.ts';
 import { counterNumber, counterSecond } from './counters.ts';
@@ -153,6 +153,7 @@ function player(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
         y: 32,
         size: RANK_SIZE,
         globe: GLOBE,
+        room: MARK_EDGE,
       }),
     ],
   });
@@ -287,6 +288,7 @@ function rank(tokens: SetTokens, shape: VerticalBracket): StyleNode[] {
       width: 2 + 2 * by,
       height: `${tick} + ${by}`,
       fill,
+      ...(by > 0 ? { outlineEdge: { auto: true } } : {}),
     },
   });
   return [
@@ -407,6 +409,7 @@ function keys(tokens: SetTokens, { edge }: VerticalBracket): StyleNode[] {
         width: thin + 4,
         height: press.height,
         fill: edge,
+        outlineEdge: { auto: true },
       },
       {
         type: 'rect',
@@ -416,7 +419,14 @@ function keys(tokens: SetTokens, { edge }: VerticalBracket): StyleNode[] {
         height: press.height,
         fill: fill(press.held),
       },
-      { type: 'rect', id: 'press-tick-edge', width: lane, height: 7, fill: edge },
+      {
+        type: 'rect',
+        id: 'press-tick-edge',
+        width: lane,
+        height: 7,
+        fill: edge,
+        outlineEdge: { auto: true },
+      },
       {
         type: 'rect',
         id: 'press-tick',

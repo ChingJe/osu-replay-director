@@ -206,6 +206,17 @@ describe('the checks of an outlineEdge', () => {
     );
   });
 
+  it('is not one of the shapes a frame may draw, and is counted against a limit of its own', () => {
+    const shape = { type: 'rect', width: 4, height: 4 };
+    const rows = (items: object[]) => ({
+      root: [{ type: 'repeat', count: 200, max: 200, item: { type: 'group', children: items } }],
+    });
+    const tenOf = (node: object) => Array.from({ length: 10 }, () => node);
+    expect(errors(rows([...tenOf(shape), ...tenOf(edged)]))).toEqual([]);
+    expect(errors(rows([...tenOf(shape), shape])).join()).toMatch(/2200 shapes/);
+    expect(errors(rows([...tenOf(edged), edged])).join()).toMatch(/2200 edges/);
+  });
+
   it('refuses an edge a row or a column would give room to', () => {
     const layout = { direction: 'row', gap: 4 };
     const inGroup = { type: 'group', layout, children: [edged] };

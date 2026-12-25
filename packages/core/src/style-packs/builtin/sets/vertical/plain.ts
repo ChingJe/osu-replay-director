@@ -43,6 +43,7 @@ import {
   songTitle,
   starsRoom,
 } from './top-parts.ts';
+import { MARK_EDGE } from '../../edge-draw.ts';
 import { MODS_IN_LINE, aloneName, nameRow, playerFitVars } from './player-fit.ts';
 
 const BOXES = {
@@ -175,6 +176,7 @@ function player(tokens: SetTokens, shape: VerticalPlain): StyleNode[] {
           y: 28,
           size: RANK_SIZE,
           globe: GLOBE,
+          room: MARK_EDGE,
         }),
       ],
     }),

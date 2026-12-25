@@ -1,10 +1,13 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, starPoints, onChip } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
+import { sharedPlace } from './vertical/geometry.ts';
+import { edgeRoom } from '../line-edges.ts';
 import { cutAccuracy, cutBpm, cutScore, cutStars } from './cut-top-row.ts';
 import { bracketAccuracy, bracketBpm, bracketScore, bracketStars } from './bracket-top-row.ts';
 import { paperAccuracy, paperBpm, paperScore, paperStars } from './paper-top-row.ts';
 import { platePalette, setLabel, setManifest, setText } from './tokens.ts';
+import type { SetVariant } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type {
   TopRowBlocks,
@@ -364,35 +367,40 @@ function accuracyBlocks(tokens: SetTokens, shape: TopRowBlocks): StyleNode[] {
 }
 
 /** The accuracy and, after it, the grade in its colour. */
-export function accuracySet(tokens: SetTokens): StylePackManifest {
+export function accuracySet(tokens: SetTokens, variant?: SetVariant): StylePackManifest {
   const { shape } = tokens.topRow;
-  return setManifest(tokens, 'accuracy', {
-    description: 'The accuracy with the grade after it.',
-    ...boxAndPlace('accuracy'),
-    params: [
-      { key: 'grade', kind: 'boolean', label: 'Grade', default: true },
-      ...textOptions(tokens),
-    ],
-    root: [
-      {
-        type: 'group',
-        id: 'known',
-        visible: READY,
-        width: 'box.width',
-        height: 'box.height',
-        children:
-          shape.kind === 'stacked'
-            ? accuracyStacked(tokens, shape)
-            : shape.kind === 'plain'
-              ? [accuracyLine(tokens, shape)]
-              : shape.kind === 'paper'
-                ? paperAccuracy(tokens, shape)
-                : shape.kind === 'bracket'
-                  ? bracketAccuracy(tokens, shape)
-                  : shape.kind === 'cut'
-                    ? cutAccuracy(tokens, shape)
-                    : accuracyBlocks(tokens, shape),
-      },
-    ],
-  });
+  return setManifest(
+    tokens,
+    'accuracy',
+    {
+      description: 'The accuracy with the grade after it.',
+      ...sharedPlace('accuracy', variant),
+      params: [
+        { key: 'grade', kind: 'boolean', label: 'Grade', default: true },
+        ...textOptions(tokens),
+      ],
+      root: [
+        {
+          type: 'group',
+          id: 'known',
+          visible: READY,
+          width: 'box.width',
+          height: 'box.height',
+          children:
+            shape.kind === 'stacked'
+              ? accuracyStacked(tokens, shape)
+              : shape.kind === 'plain'
+                ? [accuracyLine(tokens, shape)]
+                : shape.kind === 'paper'
+                  ? paperAccuracy(tokens, shape)
+                  : shape.kind === 'bracket'
+                    ? bracketAccuracy(tokens, shape, edgeRoom(variant?.edge))
+                    : shape.kind === 'cut'
+                      ? cutAccuracy(tokens, shape)
+                      : accuracyBlocks(tokens, shape),
+        },
+      ],
+    },
+    variant,
+  );
 }
