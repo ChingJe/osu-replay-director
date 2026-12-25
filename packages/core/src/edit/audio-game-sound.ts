@@ -9,6 +9,7 @@
 import type { AudioSchedule, Level } from './audio-schedule.ts';
 import type { EditTimeline } from './edit-timeline.ts';
 import { levelGainAt } from './audio-levels.ts';
+import { playOf } from './plays.ts';
 import type { PlayNumber } from './plays.ts';
 import { failureProgress } from './fail-clock.ts';
 
@@ -82,7 +83,7 @@ export function gameSoundIndex(
 ): GameSoundIndex {
   const rankOf = new Map(timeline.audio.map((track, index) => [track.id, index]));
   const rank = (track: string): number => rankOf.get(track) ?? -1;
-  const gameplay = schedule.gameplay.filter((item) => (item.play ?? 1) === play);
+  const gameplay = schedule.gameplay.filter((item) => playOf(item) === play);
   const played: Heard[] = [];
   for (const item of gameplay) {
     if (item.kind !== 'play') continue;
@@ -147,7 +148,7 @@ export function gameSoundIndex(
   };
   const fail: Heard[] = [];
   for (const shot of schedule.oneShots) {
-    if (shot.sample !== 'failsound' || (shot.play ?? 1) !== play) continue;
+    if (shot.sample !== 'failsound' || playOf(shot) !== play) continue;
     fail.push({
       from: -Infinity,
       to: Infinity,

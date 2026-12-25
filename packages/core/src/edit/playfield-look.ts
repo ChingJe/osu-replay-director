@@ -129,10 +129,11 @@ export function primaryPlayfieldLook(
 export function drawnPlayfieldLook(
   timeline: Pick<EditTimeline, 'video'>,
   layers: readonly Layer[],
+  play?: PlayNumber,
 ): Readonly<PlayfieldLook> {
   let found: Readonly<PlayfieldLook> | null = null;
   const take = (layer: ClipLayer): void => {
-    if (layer.kind === 'play') found = layer.look;
+    if (layer.kind === 'play' && (play === undefined || playOf(layer) === play)) found = layer.look;
   };
   for (const layer of layers) {
     if (layer.kind === 'dissolve') {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import type { Layer } from '../src/edit/frame-plan.ts';
 import { FramePlanner } from '../src/edit/plan/planner.ts';
+import { playOf } from '../src/edit/plays.ts';
 import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
 import { finalFromOf, playfieldTimeAt, playMomentAt } from '../src/edit/replay.ts';
 import { trackTransitions } from '../src/edit/transition-windows.ts';
@@ -32,7 +33,7 @@ const MOMENTS = [
 function playOfLayer(layer: Layer): PlayNumber | null {
   if (layer.kind === 'dissolve') return playOfLayer(layer.from);
   if (layer.kind !== 'play' && layer.kind !== 'fail' && layer.kind !== 'element') return null;
-  return layer.play ?? 1;
+  return playOf(layer);
 }
 
 const planned = (value: EditTimeline, played: PlaysFacts, t: number) =>
@@ -96,7 +97,7 @@ describe('the frame plan of two plays', () => {
     // The first play's pp and score go on after the second's last judgement.
     expect(planned(value, BOTH, 45_000).map((layer) => 'data' in layer && layer.data)).toEqual([
       { kind: 'replay', session: 'replay:1000', time: 46_000 },
-      { kind: 'replay', session: 'replay:2:1000', time: 40_000 },
+      { kind: 'replay', session: 'replay:2:1000', play: 2, time: 40_000 },
     ]);
   });
 
