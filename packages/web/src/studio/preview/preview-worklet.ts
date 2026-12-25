@@ -1,8 +1,4 @@
-/**
- * The audio worklet of the studio's preview: plays the `PreviewStream` the mix worker feeds, and
- * tells the page where in the video it is. Everything it does is in `preview-stream.ts`; this is
- * the shell that the audio thread runs.
- */
+// The shell that the audio thread runs; everything it does is in `preview-stream.ts`.
 
 import { PreviewStream } from './preview-stream.ts';
 import type { Tap, Tick, ToStream, ToWorklet } from './audio-protocol.ts';

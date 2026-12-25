@@ -1,15 +1,5 @@
-/**
- * Star ratings and pp of the library, computed by the .NET helper with osu!'s own calculators.
- *
- * In the background (after `update`, which the application calls once the library is open and
- * whenever a scan or an import changed it), every difficulty's star rating with no mods is
- * computed, then every replay's star rating under its mods and its pp; the values are kept in
- * the cache folder (see `cache.ts`) and added to the lists when they are listed. The player's
- * `pp.difficulty` and `pp.play` go to the helper directly.
- *
- * Without the helper nothing is computed and the values stay null; the next `update` tries
- * again.
- */
+// Star ratings and pp of the library, computed in the background by the .NET helper with osu!'s
+// own calculators; the player's `pp.difficulty` and `pp.play` go to the helper directly.
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { findListed, ordUrl, parseLibraryId, readOsrHeader, replayUrl } from '@ord/core';
@@ -38,13 +28,11 @@ import { DifficultyCache, difficultyKey } from './difficulty-cache.ts';
 import { isUnfinishedPlay, scoreInput } from './inputs.ts';
 import { PhaseReporter } from './reporter.ts';
 
-/** The helper's methods the service uses. */
 export type PerformanceHelper = Pick<
   HelperClient,
   'ppInfo' | 'ppStars' | 'ppScores' | 'ppDifficulty' | 'ppPlay'
 >;
 
-/** The library's lists without the computed values (the library hands them over, see `attach`). */
 export interface PerformanceLists {
   listBeatmapSets(): Promise<BeatmapSetInfo[]>;
   listReplays(): Promise<ReplayInfo[]>;
@@ -52,16 +40,13 @@ export interface PerformanceLists {
 
 export interface PerformanceOptions {
   helper: PerformanceHelper;
-  /** Where the computed values are kept (a file in the cache folder). */
   cacheFile: string;
   /** The file an `ord://` URL names, or null when there is none (see `resolveOrdUrl`). */
   resolveFile(url: string): Promise<string | null>;
   onProgress?: (progress: PerformanceProgress) => void;
-  /** The lists of these kinds have new values (see `PerformanceProgress` for the pacing). */
   onChange?: (kinds: LibraryKind[]) => void;
   /** Receives problems worth logging; they may name files and stay on this machine. */
   log?: (message: string, error?: unknown) => void;
-  /** The clock that paces the events, for tests. */
   now?: () => number;
   /**
    * Items per helper request (8): the helper answers one request at a time and does not stop
@@ -69,13 +54,10 @@ export interface PerformanceOptions {
    * ratings; 32 made it about 0.6 s with no gain in speed).
    */
   batchSize?: number;
-  /** Larger replay files are not read (32 MB, as imports). */
   maxReplayBytes?: number;
-  /** How many `pp.difficulty` results are kept in memory (see `DEFAULT_DIFFICULTY_CACHE_ENTRIES`). */
   difficultyCacheEntries?: number;
 }
 
-/** A difficulty of the library: where its `.osu` file is, and how many objects it has. */
 interface DifficultyEntry {
   /** The sets listing it (the listed id first, then `alsoIn`); the file is in each of them. */
   setIds: string[];
@@ -83,28 +65,25 @@ interface DifficultyEntry {
   objectCount: number;
 }
 
-/** One phase of the background computation: values the helper computes for entries of a list. */
 interface Phase<E, I extends { file: string }, V> {
   name: PerformanceProgress['phase'];
   entries: readonly E[];
   calculatorVersion: string;
-  /** What to ask the helper for some of the entries; those left out are not computed (now). */
+  /** Entries that the answer leaves out are not computed now. */
   prepare(entries: readonly E[]): Promise<I[]>;
   ask(items: readonly I[], options: HelperRequestOptions): Promise<BatchAnswer<V>>;
-  /** Names an item's value in the log. */
   describe(item: I): string;
   /** Null when the value cannot be computed. */
   keep(item: I, value: V | null): void;
 }
 
-/** Where the application keeps the computed values: a file in its cache folder (see `resolveCacheDir`). */
 export function performanceCacheFile(cacheDir: string): string {
   return path.join(cacheDir, 'performance', 'values.json');
 }
 
 const DEFAULT_BATCH_SIZE = 8;
+// The same as the import limit, `DEFAULT_IMPORT_LIMITS.maxReplayBytes`.
 const DEFAULT_MAX_REPLAY_BYTES = 32 * 1024 * 1024;
-/** The cache file is written at most this often during a phase (and at the end of each). */
 const SAVE_INTERVAL_MS = 30_000;
 
 const HELPER_UNAVAILABLE_MESSAGE =
@@ -136,13 +115,10 @@ export class PerformanceService {
   readonly #cache: PerformanceCache;
   readonly #loaded: Promise<void>;
   readonly #now: () => number;
-  /** The `pp.difficulty` results of this run, by request (see `difficultyKey`). */
   readonly #difficulties: DifficultyCache;
-  /** The requests of `pp.difficulty` being computed, so that equal ones share the answer. */
   readonly #inFlight = new Map<string, Promise<DifficultyPerformance>>();
   /** The calculator's version as the helper last said it; null until it has. */
   #calculatorVersion: string | null = null;
-  /** Ends the helper request in flight: on close, and on pause (see {@link pause}). */
   #abort = new AbortController();
   #lists: PerformanceLists | null = null;
   #running: Promise<void> | null = null;
@@ -163,12 +139,10 @@ export class PerformanceService {
     this.#loaded = this.#cache.load();
   }
 
-  /** Connects the service to the library's lists (the library does this when it opens). */
   attach(lists: PerformanceLists): void {
     this.#lists = lists;
   }
 
-  /** The sets with each difficulty's computed star rating (null when there is none yet). */
   async annotateBeatmapSets(sets: readonly BeatmapSetInfo[]): Promise<BeatmapSetInfo[]> {
     await this.#loaded;
     return sets.map((set) => ({
@@ -180,7 +154,6 @@ export class PerformanceService {
     }));
   }
 
-  /** The replays with their computed star rating and pp (null when there are none yet). */
   async annotateReplays(replays: readonly ReplayInfo[]): Promise<ReplayInfo[]> {
     await this.#loaded;
     return replays.map((replay) => {
@@ -190,10 +163,6 @@ export class PerformanceService {
     });
   }
 
-  /**
-   * Computes what is missing, in the background: now, or after the computation that runs (the
-   * library changed while it ran). Never fails; problems are logged.
-   */
   update(): void {
     if (this.#closed) return;
     this.#again = true;
@@ -220,12 +189,10 @@ export class PerformanceService {
     };
   }
 
-  /** Resolves when no computation runs (for tests and shutdown). */
   async idle(): Promise<void> {
     while (this.#running !== null) await this.#running;
   }
 
-  /** Stops the background computation and saves what was computed. */
   async close(): Promise<void> {
     this.#closed = true;
     this.#abort.abort();
@@ -233,12 +200,6 @@ export class PerformanceService {
     await this.#save(true);
   }
 
-  /**
-   * `pp.difficulty`: NOT_FOUND for a difficulty not in the library, HELPER_UNAVAILABLE. Answers
-   * from the results kept in memory when the same beatmap was asked for under the same mods
-   * (and the calculator is the same one); the player's request goes ahead of the background
-   * computation either way.
-   */
   async difficulty(request: DifficultyPerformanceRequest): Promise<DifficultyPerformance> {
     const key = difficultyKey(request.beatmap.md5, request.mods);
     const kept = this.#difficulties.get(key, this.#calculatorVersion);
@@ -280,7 +241,6 @@ export class PerformanceService {
     }
   }
 
-  /** `pp.play`: errors as {@link difficulty}; BAD_REQUEST for snapshots beyond the beatmap. */
   async play(request: PlayPerformanceRequest): Promise<PlayPerformance> {
     const { file, objectCount } = await this.#beatmapFileOf(request.beatmap);
     try {
@@ -292,8 +252,6 @@ export class PerformanceService {
       throw toOrdError(error);
     }
   }
-
-  // ---- The background computation -------------------------------------------------
 
   async #loop(): Promise<void> {
     while (this.#again && !this.#stopping()) {
@@ -367,7 +325,6 @@ export class PerformanceService {
     return completed;
   }
 
-  /** Computes the missing values of the replays whose beatmap has a star rating. */
   async #computeScores(
     replays: readonly ReplayInfo[],
     difficulties: Map<string, DifficultyEntry>,
@@ -411,10 +368,9 @@ export class PerformanceService {
   }
 
   /**
-   * Computes the values of some entries in batches and keeps those of each batch as soon as it
-   * is answered. What a batch leaves open may take the helper's whole time limit, so it is asked
-   * for at the end. False when the phase ended early: the helper
-   * stopped working, another version of it answered, or the computation is to stop.
+   * What a batch leaves open may take the helper's whole time limit, so it is asked for at the end.
+   * False when the phase ended early: the helper stopped working, another version of it answered,
+   * or the computation is to stop.
    */
   async #phase<E, I extends { file: string }, V>(phase: Phase<E, I, V>): Promise<boolean> {
     const { entries } = phase;
@@ -467,7 +423,6 @@ export class PerformanceService {
   #goesOn<T>(outcomes: T[] | null): outcomes is T[] {
     // Paused while the answer came: it may have read files a move is taking away.
     if (this.#stopping()) return false;
-    // Another helper answered (it was updated and restarted): start over with its version.
     if (outcomes === null) this.#again = true;
     return outcomes !== null;
   }
@@ -521,12 +476,6 @@ export class PerformanceService {
     }
   }
 
-  // ---- Files ------------------------------------------------------------------------
-
-  /**
-   * The `.osu` file of a difficulty of the library and its number of hit objects (which sets
-   * the helper's time limit); NOT_FOUND when there is none.
-   */
   async #beatmapFileOf(key: BeatmapKey): Promise<{ file: string; objectCount: number }> {
     const lists = this.#lists;
     if (lists !== null) {
@@ -558,8 +507,6 @@ export class PerformanceService {
     return null;
   }
 
-  // ---- Helpers ----------------------------------------------------------------------
-
   /**
    * How a batch is asked for. An extreme beatmap can end the helper; that is no reason to stop
    * using it, since the batch goes on without the beatmap (see `computeBatch`).
@@ -589,7 +536,6 @@ export class PerformanceService {
   }
 
   #helperFailed(error: unknown): void {
-    // Aborted by close or pause: no problem of the helper.
     if (this.#stopping()) return;
     // A missing helper is logged once, not at every update.
     const unavailable = error instanceof HelperError && error.code === 'UNAVAILABLE';
@@ -613,7 +559,6 @@ export class PerformanceService {
     return this.#options.maxReplayBytes ?? DEFAULT_MAX_REPLAY_BYTES;
   }
 
-  /** The computation is to stop at the next batch (closing, or paused). */
   #stopping(): boolean {
     return this.#closed || this.#paused > 0;
   }
@@ -630,7 +575,6 @@ export class PerformanceService {
   }
 }
 
-/** Every difficulty of the lists by MD5 (the first set listing an MD5 gives its file name). */
 function difficultyEntries(sets: readonly BeatmapSetInfo[]): Map<string, DifficultyEntry> {
   const entries = new Map<string, DifficultyEntry>();
   for (const set of sets) {
