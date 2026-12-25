@@ -199,6 +199,8 @@ describe('video conversion arguments', () => {
       convertArguments(
         request({
           facts: facts({
+            kind: 'other',
+            container: 'avi',
             video: video({ frameRate: { average, min: 12, max: 60, variable: true } }),
           }),
         }),
@@ -219,6 +221,8 @@ describe('video conversion arguments', () => {
 
   it('converts a video faster than 240 fps to 240 fps even when the rate is constant', () => {
     const fast = facts({
+      kind: 'other',
+      container: 'avi',
       video: video({ frameRate: { average: 480, min: 480, max: 480, variable: false } }),
     });
     const args = convertArguments(request({ facts: fast }));
@@ -227,6 +231,25 @@ describe('video conversion arguments', () => {
       '240',
       '240',
     ]);
+  });
+
+  it('makes the rate constant with a filter where the times of the original are kept', () => {
+    for (const [average, fraction, gop] of [
+      [29.98, '30000/1001', '30'],
+      [480, '240', '240'],
+    ] as const) {
+      const rates = { average, min: 12, max: 480, variable: average < 100 };
+      const args = convertArguments(request({ facts: facts({ video: video({ frameRate: rates }) }) }));
+      expect([after(args, '-fps_mode'), after(args, '-r'), after(args, '-g')]).toEqual([
+        'passthrough',
+        undefined,
+        gop,
+      ]);
+      expect(filterOf(args)[0]).toBe(`fps=${fraction}`);
+    }
+    const interlaced = video({ progressive: false, frameRate: { ...video().frameRate!, variable: true } });
+    const args = convertArguments(request({ facts: facts({ video: interlaced }) }));
+    expect(filterOf(args).slice(0, 2)).toEqual(['bwdif=mode=send_frame', 'fps=30']);
   });
 
   it('deinterlaces first, with bwdif when the build has it and yadif otherwise', () => {

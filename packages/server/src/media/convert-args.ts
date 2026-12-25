@@ -389,16 +389,6 @@ export function convertArguments(request: ConvertRequest): string[] {
   if (kind === 'm4a') return soundPlan(request);
   const video = facts.video;
   const halved = options.size === 'half';
-  const filters: string[] = [];
-  if (video?.progressive === false) {
-    filters.push(tools.filters.bwdif ? 'bwdif=mode=send_frame' : 'yadif=mode=0');
-  }
-  const scale = scaleFilter(video, halved);
-  if (scale !== null) filters.push(scale);
-  const hdr = video !== null && isHdrVideo(video);
-  if (hdr) filters.push(...toneMapFilters(tools));
-  filters.push('format=yuv420p');
-
   // The frame rate: constant when the source's varies or is past the limit; the key frames come
   // every second of it (or of the video's time when the rate is not known).
   const rates = video?.frameRate ?? null;
@@ -406,6 +396,18 @@ export function convertArguments(request: ConvertRequest): string[] {
     rates !== null && (rates.variable || rates.average > MEDIA_LIMITS.fps)
       ? constantFrameRate(rates.average)
       : null;
+  // `-fps_mode cfr` fills the time from 0 to a kept first picture; the filter starts there.
+  const filtered = constant !== null && keepsClock(facts);
+  const filters: string[] = [];
+  if (video?.progressive === false) {
+    filters.push(tools.filters.bwdif ? 'bwdif=mode=send_frame' : 'yadif=mode=0');
+  }
+  if (filtered) filters.push(`fps=${constant.fraction}`);
+  const scale = scaleFilter(video, halved);
+  if (scale !== null) filters.push(scale);
+  const hdr = video !== null && isHdrVideo(video);
+  if (hdr) filters.push(...toneMapFilters(tools));
+  filters.push('format=yuv420p');
   const fps = constant?.value ?? rates?.average ?? 30;
   const gop =
     rates === null
@@ -423,7 +425,7 @@ export function convertArguments(request: ConvertRequest): string[] {
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
     ...inputArguments(request),
     ...[...sound.graph, '-map', '0:v:0', ...sound.maps],
-    ...(constant === null
+    ...(constant === null || filtered
       ? [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'passthrough']
       : [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'cfr', '-r', constant.fraction]),
     ...['-vf', filters.join(',')],

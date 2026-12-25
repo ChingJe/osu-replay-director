@@ -5,7 +5,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ImportDone } from '@ord/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
-import { FFMPEG, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
+import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import {
   ffmpegMarks,
   ffmpegPictureStart,
@@ -79,6 +79,19 @@ function made(name: string, args: readonly string[], picture = true): string {
   return file;
 }
 
+/** How many pictures the first video track of `file` has. */
+function pictures(file: string): number {
+  const result = spawnSync(
+    FFPROBE,
+    [
+      ...['-v', 'error', '-select_streams', 'v:0', '-count_packets'],
+      ...['-show_entries', 'stream=nb_read_packets', '-of', 'csv=p=0', file],
+    ],
+    { encoding: 'utf8', windowsHide: true },
+  );
+  return Number.parseInt(result.stdout, 10);
+}
+
 const within = (got: readonly number[], wanted: readonly number[]): void => {
   for (const [i, time] of got.entries()) expect(Math.abs(time - wanted[i]!)).toBeLessThan(0.0005);
 };
@@ -103,6 +116,15 @@ describeWithFfmpeg('the times of a converted copy', () => {
     },
     60_000,
   );
+
+  it('adds no pictures before a changing frame rate that starts late', async () => {
+    const file = made('late.mkv', [...VARIABLE, ...HEVC, '-c:a', 'aac', '-output_ts_offset', '600']);
+    expect(ffmpegStart(file)).toBeGreaterThan(599);
+    const copy = await converted(file);
+    expect(Math.abs(pictures(copy) - pictures(file))).toBeLessThanOrEqual(2);
+    expect(Math.abs(ffmpegPictureStart(copy)! - ffmpegPictureStart(file)!)).toBeLessThan(1 / 30);
+    within(ffmpegMarks(copy), ffmpegMarks(file));
+  }, 120_000);
 
   it('keeps those of a sound alone in Matroska', async () => {
     const file = made('ac3.mka', ['-c:a', 'ac3'], false);
