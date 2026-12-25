@@ -5,9 +5,9 @@
  * reads a file of that version, and drawn in every state the thumbnails are looked at in; a
  * digest of every frame tree is kept in a snapshot file. A frame that changes shows as a change
  * to how an old file draws. One change is meant and is taken back before the comparison: the
- * misses of the Hairline thumbnail are in the accent of the design. The record is drawn again only when the sets' thumbnails are redrawn
- * on purpose: nothing but the commit that says so changes it, and the loops below make it
- * (`vitest -u` does not touch it).
+ * misses of the Hairline thumbnail are in the accent of the design. The record is drawn again
+ * only when the sets' thumbnails are redrawn on purpose: nothing but the commit that says so
+ * changes it, and the loops below make it (`vitest -u` does not touch it).
  */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';

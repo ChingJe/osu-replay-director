@@ -221,7 +221,7 @@ describe('the styles of vertical videos that draw as the horizontal ones do', ()
 });
 
 describe('the edges under the thin lines of the horizontal styles', () => {
-  it('come with a width in every style that has lines on no plate, and in no other', () => {
+  it('come with a width in the HUD of Hairline and Visor wherever lines have no plate', () => {
     const gaining = MANIFESTS.filter(
       ({ id, orientation, type }) =>
         orientation === undefined && /\.(hairline|visor)\b/u.test(id) && type !== 'thumbnail',
