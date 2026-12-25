@@ -258,3 +258,31 @@ it('hints the place a leaderboard’s own rows give', () => {
   expect(hint(board())).toBe('7');
   expect(hint(board({ edits: { 's:1': { shown: false } }, added: [] }))).toBe('6');
 });
+
+describe('the tip of a row the data has no value for', () => {
+  function tipOf(sceneData: SceneData | null): string | undefined {
+    const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+    const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'playerCard')!;
+    const rows = clipPlayerRows(
+      {
+        state,
+        sceneData,
+        sceneDataFor: () => sceneData,
+        files: {},
+        monthYear,
+        websiteLine: () => null,
+      } as unknown as PanelContext,
+      [card],
+    ) as unknown as FakeElement[];
+    return rows.find((row) => row.dataset.prop === 'player:globalRank')?.dataset.tip;
+  }
+
+  it('says the values are not known yet while the play is loading', () => {
+    expect(tipOf(null)).toBe('The play is still loading: its values are not known yet.');
+  });
+
+  it('says the website gives none once the play is loaded without one', () => {
+    const none = { ...SAMPLE_SCENE_DATA, player: { ...SAMPLE_SCENE_DATA.player, online: null } };
+    expect(tipOf(none)).toBe('The website gives none: the look leaves it out until one is typed.');
+  });
+});

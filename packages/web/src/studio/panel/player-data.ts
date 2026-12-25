@@ -85,6 +85,8 @@ const TIPS: Readonly<Partial<Record<PlayerField, string>>> = {
 /** Added to the months' tip while an emptied cell goes back to the website's count. */
 const MONTHS_FOLLOW = 'Empty follows the website.';
 
+const NOT_LOADED = 'The play is still loading: its values are not known yet.';
+
 /** Where the data's value of a field comes from, for the tip of a row. */
 const SOURCES: Partial<Record<PlayerField, string>> = {
   name: 'replay',
@@ -358,12 +360,15 @@ function fieldRow(
   if (selected > 1) {
     tip += `Shown by ${those.length} of the ${selected} selected clips.`;
   } else if (anyTyped) {
-    tip += `Typed in. The ${from}: ${dataValue === '' ? 'none' : dataValue}.`;
-  } else {
+    const given = ctx.sceneData === null ? 'not known yet' : 'none';
+    tip += `Typed in. The ${from}: ${dataValue === '' ? given : dataValue}.`;
+  } else if (dataValue === '' && !isPictureField(field) && field !== 'country' && !list) {
     tip +=
-      dataValue === '' && !isPictureField(field) && field !== 'country' && !list
-        ? `${noneFrom(field)}: the look leaves it out until one is typed.`
-        : `From the ${from}.`;
+      ctx.sceneData === null
+        ? NOT_LOADED
+        : `${noneFrom(field)}: the look leaves it out until one is typed.`;
+  } else {
+    tip += `From the ${from}.`;
   }
 
   let control: HTMLElement;

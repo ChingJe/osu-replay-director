@@ -4,6 +4,7 @@
  * then there when the playhead gets to a card. The picture, the sound and the project are fakes.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { BUILTIN_STYLES } from '@ord/core';
 import type { PreviewHostConfig } from '../src/studio/preview/preview-host.ts';
 
 /** The picture the host draws with: it counts what it is asked to draw, and says whether a card waits for data. */
@@ -50,12 +51,19 @@ vi.mock('../src/playback/result-hud.ts', () => ({
 vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
 
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
-const { needsSceneData } = await import('../src/studio/preview/scene-need.ts');
+const { asksForSceneData, needsSceneData } = await import('../src/studio/preview/scene-need.ts');
 
-/** A time line with the clips of the given kinds on its main track. */
-function timelineOf(...kinds: string[]): unknown {
-  return { video: [{ clips: kinds.map((kind) => ({ kind })) }] };
+/** A time line with the clips of the given kinds, or the clips given, on its main track. */
+function timelineOf(...kinds: (string | object)[]): unknown {
+  return { video: [{ clips: kinds.map((kind) => (typeof kind === 'string' ? { kind } : kind)) }] };
 }
+
+const PLAYER_INFO = {
+  kind: 'element',
+  type: 'playerInfo',
+  styleId: BUILTIN_STYLES.defaultOf('playerInfo')!.id,
+  options: {},
+};
 
 /** A feed that lets a test say the boards changed: `change()` calls the listener the host gave. */
 function boardFeed() {
@@ -76,7 +84,7 @@ function boardFeed() {
 }
 
 async function started(
-  kinds: string[],
+  kinds: (string | object)[],
   answer: unknown = null,
   feed: ReturnType<typeof boardFeed> | null = null,
   ask: () => Promise<unknown> = async () => answer,
@@ -158,6 +166,16 @@ describe('the scene data of the preview', () => {
     vi.useFakeTimers();
     host.tick();
     expect(scenes).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(scenes).toHaveBeenCalledTimes(1);
+  });
+
+  it('is asked for when a clip’s style shows the player, which the inspector shows', async () => {
+    expect(asksForSceneData(timelineOf('gameplay', PLAYER_INFO) as never)).toBe(true);
+    expect(asksForSceneData(timelineOf('gameplay', 'element') as never)).toBe(false);
+    const { host, scenes } = await started(['gameplay', PLAYER_INFO]);
+    vi.useFakeTimers();
+    host.tick();
     await vi.advanceTimersByTimeAsync(5000);
     expect(scenes).toHaveBeenCalledTimes(1);
   });

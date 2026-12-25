@@ -32,7 +32,7 @@ import { PreviewResult } from './preview-result.ts';
 import { PreviewScreen } from './preview-screen.ts';
 import { RestTimer } from './rest-timer.ts';
 import { SceneAsks } from './scene-asks.ts';
-import { needsSceneData } from './scene-need.ts';
+import { asksForSceneData, needsSceneData } from './scene-need.ts';
 import { PreviewTransport } from './preview-transport.ts';
 import { currentDisplayRate, previewRateOf } from './display-rate.ts';
 import { previewSize } from './preview-size.ts';
@@ -115,6 +115,7 @@ export class PreviewHost {
   private preparing: ReturnType<typeof setTimeout> | null = null;
   /** Whether the clips of the project last looked at have a card. */
   private needsScenes = false;
+  private asksScenes = false;
   /** The installed packs the picture was last made for: a pack installed or removed makes it again. */
   private packs = installedPacks();
   /** What the elements show on a card: the play's result, kept while it says the same. */
@@ -318,7 +319,7 @@ export class PreviewHost {
     if (visible) {
       void this.start();
       // Asked for again if the studio was left before the data was, or before it was made again.
-      if (this.needsScenes) this.armPrepare();
+      if (this.asksScenes) this.armPrepare();
       this.asks.shown();
     } else {
       this.transport?.pause();
@@ -656,10 +657,12 @@ export class PreviewHost {
    * the data and the views made from it are there before the playhead gets to one: making them
    * while the video plays into a card would stop the picture for as long as it takes. (A frame
    * that shows one before that still asks, see `SceneAsks.first`.)
+   * A clip whose style shows the player asks too: the inspector's Player section reads the data.
    */
   private prepareScenes(timeline: EditTimeline): void {
     this.needsScenes = needsSceneData(timeline);
-    if (this.needsScenes) this.armPrepare();
+    this.asksScenes = asksForSceneData(timeline);
+    if (this.asksScenes) this.armPrepare();
   }
 
   /** Waits to ask for the scene data, once, while the preview is shown. */
