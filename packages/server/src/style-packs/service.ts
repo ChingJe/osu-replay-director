@@ -197,7 +197,7 @@ export class StylePackService {
         await (folder ? renameWithRetry(file, aside) : copyFile(file, aside));
       }
     } catch (error) {
-      await rm(repairing, { force: true }).catch(() => {});
+      // The mark stays: a mark that an earlier crash left may be all that says a list is lost.
       throw filesystemFailure(error, NOT_MADE_AGAIN, 'both') ?? error;
     }
     try {

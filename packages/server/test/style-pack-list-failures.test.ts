@@ -191,6 +191,19 @@ describe('making a list that is not a list again', () => {
     expect(await exists(`${indexFile()}.repairing`)).toBe(false);
   });
 
+  it('is made again after a crash, when the first try to make it again fails', async () => {
+    const packs = await keptOverNewer();
+    await rm(indexFile());
+    await mkdir(`${indexFile()}.bad`);
+    await writeFile(`${indexFile()}.repairing`, '');
+    let failures = 1;
+    hooks.fail = (op, target) =>
+      op === 'stat' && target === indexFile() && failures-- > 0 ? 'EIO' : null;
+    await expect(packs.list()).rejects.toBeDefined();
+    hooks.fail = null;
+    expect((await listed(packs)).sort()).toEqual(MADE_AGAIN);
+  });
+
   it('is marked as being made again until the new list is in its place', async () => {
     const packs = await keptOverNewer();
     await rm(indexFile());
