@@ -1,15 +1,11 @@
-/** URL of the app's own page when it is served by the main process. */
 const PRODUCTION_APP_URL = 'ord://app/index.html';
 
-/** The page of each window: the main window's, and the hidden render window's (the exports). */
 export interface AppPages {
   main: string;
   render: string;
-  /** The hidden window that draws a folder of styles for the command line. */
   stylePreview: string;
 }
 
-/** The pages, served by the main process or, in development, by the dev server. */
 export function appPages(devServer: URL | null): AppPages {
   const main = devServer ? devServer.href : PRODUCTION_APP_URL;
   return {
@@ -19,10 +15,6 @@ export function appPages(devServer: URL | null): AppPages {
   };
 }
 
-/**
- * Validates the dev server URL given through the environment: only an
- * `http:` URL on the loopback interface is accepted.
- */
 export function parseDevServerUrl(value: string | undefined): URL | null {
   if (!value) return null;
   let url: URL;
@@ -37,11 +29,6 @@ export function parseDevServerUrl(value: string | undefined): URL | null {
   return url;
 }
 
-/**
- * True when `url` belongs to the app's own pages: the dev server origin in
- * development, `ord://app/` otherwise. Used to decide which frames may call
- * IPC and where the window may navigate.
- */
 export function isAppUrl(url: string, devServer: URL | null): boolean {
   let parsed: URL;
   try {
@@ -58,7 +45,6 @@ export function isAppUrl(url: string, devServer: URL | null): boolean {
   );
 }
 
-/** True for links that may be opened in the user's browser. */
 export function isExternalLinkAllowed(url: string): boolean {
   try {
     return new URL(url).protocol === 'https:';

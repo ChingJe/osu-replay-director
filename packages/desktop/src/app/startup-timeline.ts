@@ -1,21 +1,13 @@
-/**
- * The start of the application as lines of the log: one for each step (the process, the
- * single-instance lock, the application being ready, the window, the page, the services), each with
- * the milliseconds since the process began, so that a start that stopped shows where it did. Only
- * the steps and what ended them are written, never anything per frame.
- */
+// The start as lines of the log, each with the milliseconds since the process began, so that a
+// start that stopped shows where. Only the steps are written, never anything per frame.
 
 import type { AppLog } from './app-log.ts';
 
-/** Writes the steps of the start; every line says how long after the process began it was written. */
 export interface StartupTimeline {
-  /** A step that went as expected. */
   mark(step: string): void;
-  /** A step that went wrong (written as a warning). */
   problem(step: string): void;
 }
 
-/** Milliseconds since the process began (Node's clock of the process). */
 function sinceProcessStartMs(): number {
   return process.uptime() * 1000;
 }
@@ -35,7 +27,6 @@ export function createStartupTimeline(
   };
 }
 
-/** What the timeline reads of the window's page (Electron's `webContents`). */
 export interface StartupPage {
   on(event: 'did-finish-load', listener: () => void): unknown;
   on(
@@ -52,12 +43,6 @@ export interface StartupPage {
   loadURL(url: string): Promise<void>;
 }
 
-/**
- * Loads `url` into the window's page and writes how it went: that it loaded, or that the main
- * frame failed (with Chromium's error code and the URL). A page's process that ended is in the log
- * already (`logPageCrashes`). A `loadURL` that rejects is caught here and written as one line
- * saying whether the page had loaded by then; what the page did after it is the next line.
- */
 export function loadMainPage(page: StartupPage, url: string, timeline: StartupTimeline): void {
   let loaded = false;
   let rejection: string | null = null;
@@ -81,7 +66,6 @@ export function loadMainPage(page: StartupPage, url: string, timeline: StartupTi
   });
 }
 
-/** What the timeline reads of Electron's `app` for a process that ended. */
 export interface ChildProcessEvents {
   on(
     event: 'child-process-gone',
@@ -92,7 +76,6 @@ export interface ChildProcessEvents {
   ): unknown;
 }
 
-/** Writes a Chromium process (the GPU's, a utility's) that ended badly; a clean exit is not written. */
 export function watchChildProcesses(app: ChildProcessEvents, timeline: StartupTimeline): void {
   app.on('child-process-gone', (_event, details) => {
     if (details.reason === 'clean-exit') return;
