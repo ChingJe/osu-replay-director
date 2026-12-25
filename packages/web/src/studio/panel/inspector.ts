@@ -224,8 +224,6 @@ export class Inspector {
       this.monthYear.yearFor(state.selected.clips),
       // The play's scene data, which the best scores of a results card are listed from.
       this.config.sceneData(),
-      // A Player section's tips say whether the data is on its way.
-      this.config.scenesLoad(),
       // `sceneData()` stays the same object when only a card's own board changes: without this
       // the Place hint goes stale.
       placeHints(this.placeClips(), (query) => this.config.sceneDataFor(query)).join(),
@@ -240,6 +238,8 @@ export class Inspector {
       this.config.website.unsetScoresFrom,
       // The project panel's Website data.
       state.selected.clips.length === 0 ? this.config.keeper.face : null,
+      // A Player section's tips say whether the data is on its way. Last: see `refresh`.
+      this.config.scenesLoad(),
     ];
   }
 
@@ -305,6 +305,8 @@ export class Inspector {
     // it is taken out of the page is no commit.
     if (typing !== null) typing.dataset.replaced = '';
     keepingFocus(this.body, () => this.draw(typing !== null));
+    // A Player section drawn without the play's data asks for it: the panel shows that ask.
+    this.shown = [...shown.slice(0, -1), this.config.scenesLoad()];
     if (typing !== null) keepTyping(typing, this.body);
   }
 

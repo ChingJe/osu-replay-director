@@ -11,10 +11,11 @@ import type { ScenesLoad } from '../src/studio/preview/scene-asks.ts';
 import { installFakeDom } from './fake-dom.ts';
 import { FACTS, loadProject, newState } from './project-fixtures.ts';
 
-const drawn = vi.hoisted(() => ({ times: 0 }));
+const drawn = vi.hoisted(() => ({ times: 0, during: () => {} }));
 vi.mock('../src/studio/panel/clip-panel.ts', () => ({
   clipPanel: () => {
     drawn.times++;
+    drawn.during();
     return [document.createElement('div')];
   },
 }));
@@ -28,6 +29,7 @@ beforeEach(() => {
   vi.stubGlobal('HTMLInputElement', class {});
   vi.stubGlobal('HTMLTextAreaElement', class {});
   drawn.times = 0;
+  drawn.during = () => {};
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -118,4 +120,18 @@ it('is drawn again when the play’s data stops being on its way', () => {
   load.now = 'failed';
   made.update();
   expect(drawn.times).toBe(first + 1);
+});
+
+it('is not drawn again for the ask a drawing of it made', () => {
+  const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
+  const card = cardClipsOf(state.timeline).find((clip) => clip.scene === 'playerCard')!;
+  state.selectClip(card.id);
+  const load: { now: ScenesLoad } = { now: null };
+  // The Player section asks for the data it has none of while it is drawn.
+  drawn.during = () => (load.now = 'loading');
+  const made = inspector(state, () => placed(7), () => load.now, null);
+  made.update();
+  const first = drawn.times;
+  made.update();
+  expect(drawn.times).toBe(first);
 });
