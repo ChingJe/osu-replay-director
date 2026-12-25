@@ -274,12 +274,20 @@ function compileBinary(expr: Extract<Expr, { kind: 'binary' }>): Evaluator {
     case 'or':
       return (scope) => (left(scope) === true ? true : right(scope) === true);
     case '==':
-      return (scope) => sameValue(left(scope), right(scope));
+      return (scope) => compared(scope, left(scope), right(scope));
     case '!=':
-      return (scope) => !sameValue(left(scope), right(scope));
+      return (scope) => !compared(scope, left(scope), right(scope));
     default:
       return compileArithmetic(expr.op, left, right);
   }
+}
+
+/** Whether `a` is `b`, adding to `work` what comparing two texts reads. */
+function compared(scope: EvalScope, a: Value, b: Value): boolean {
+  if (typeof a === 'string' && typeof b === 'string') {
+    scope.work = (scope.work ?? 0) + textCost(a) + textCost(b);
+  }
+  return sameValue(a, b);
 }
 
 function compileArithmetic(

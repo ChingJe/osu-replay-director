@@ -231,6 +231,31 @@ describe('whether a frame of many polygons is drawn', () => {
       expect(threeFrames(one(1), rows)).toEqual([true, true, true]);
     });
 
+    it('counts one more for every 100 characters of two texts it compares', () => {
+      const compares = Array.from({ length: 6 }, () => '(var(--t) == var(--s) ? 1 : 0)')
+        .concat(Array.from({ length: 6 }, () => '(var(--t) != var(--s) ? 1 : 0)'))
+        .join(' + ');
+      /** Two polygons over the 3,232 mods comparing `--t` and `--s`, each `--u` `times` times. */
+      const two = (times: number) => {
+        const joined = Array.from({ length: times }, () => 'var(--u)').join(' + ');
+        return packWith(
+          {
+            formatVersion: 5,
+            vars: { u: hundred, t: joined, s: `${joined} + ''` },
+            root: Array.from({ length: 2 }, () => ({
+              type: 'polygon',
+              each: 'leaderboard.rowMods',
+              pointX: 'index',
+              pointY: compares,
+            })),
+          },
+          'leaderboard',
+        );
+      };
+      expect(threeFrames(two(20), rows)).toEqual([false, false, false]);
+      expect(threeFrames(two(1), rows)).toEqual([true, true, true]);
+    });
+
     it('counts one more for every 100 characters in a point a polygon lists itself', () => {
       const corners = Array.from({ length: 64 }, (_, k) => [k, 'length(var(--t))']);
       const listed = (t: string) =>
