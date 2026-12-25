@@ -419,6 +419,18 @@ describe('links made and ended', () => {
     expect(service.states()).toEqual([]);
   });
 
+  it('links the folder opened again in the next project with no file, while the first is read', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const left = service.open(folder(), 'combo');
+    await new Promise((resolve) => setImmediate(resolve));
+    service.follow(null, false);
+    const opened = await service.open(folder(), 'combo');
+    expect(await left).toEqual({ status: 'cancelled' });
+    if (opened.status !== 'linked') throw new Error(`not linked: ${opened.status}`);
+    expect(service.states().map(({ link }) => link)).toEqual([opened.state.link]);
+  });
+
   it('stays with its project when the page goes on from another project as a third', async () => {
     await writeStyleFiles(folder(), comboManifest(1));
     service.follow('abcdef123456', false);

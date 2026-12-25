@@ -90,6 +90,8 @@ export type LinkOutcome =
 interface Opening {
   project: string | null;
   left: boolean;
+  /** How many projects the page had left when it was asked for. */
+  readonly visit: number;
 }
 
 /** How long a link that has nothing to do (its project is not open) waits before it looks again, ms. */
@@ -101,10 +103,15 @@ export class StyleLinkService {
   readonly #links = new Map<string, Link>();
   /** The project the page has open (null for none, or one with no file). */
   #current: string | null = null;
+  /** How many projects the page has left: two projects with no file are told apart by it. */
+  #visits = 0;
   /** The links that are watched now. */
   #active = new Set<string>();
   #resending: { cancel(): void } | null = null;
-  /** The folders being linked now, by project and real path: a folder is linked once however often it is asked for. */
+  /**
+   * The folders being linked now, by visit, project and real path: a folder is linked once
+   * however often it is asked for.
+   */
   readonly #opening = new Map<string, Promise<LinkOutcome>>();
   /** The project each linking under way is for; a project that goes on as another carries them. */
   readonly #openingFor = new Set<Opening>();
@@ -147,7 +154,7 @@ export class StyleLinkService {
   async open(chosen: string, type: StyledType | 'look' | null): Promise<LinkOutcome> {
     // The project the page has open when it asks: not the one it may go to while this is done,
     // unless that project goes on as another (see `follow`).
-    const opening: Opening = { project: this.#current, left: false };
+    const opening: Opening = { project: this.#current, left: false, visit: this.#visits };
     this.#openingFor.add(opening);
     try {
       return await this.#open(chosen, type, opening);
@@ -167,7 +174,7 @@ export class StyleLinkService {
     } catch (error) {
       throw new OrdError('NOT_FOUND', 'That folder is not there.', error);
     }
-    const key = `${opening.project ?? ''}\0${root}`;
+    const key = `${opening.visit}\0${opening.project ?? ''}\0${root}`;
     let linking = this.#opening.get(key);
     if (linking === undefined) {
       linking = this.#linkRoot(root, opening, type).finally(() => this.#opening.delete(key));
@@ -349,6 +356,7 @@ export class StyleLinkService {
     }
     this.#active.clear();
     this.#current = project;
+    this.#visits += 1;
     if (project !== null) {
       for (const link of this.#links.values()) {
         if (link.project !== project) continue;
