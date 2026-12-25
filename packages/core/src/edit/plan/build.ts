@@ -74,7 +74,6 @@ export function planOfSelection(
     return spans;
   };
 
-  // Worked out for the first background that follows the cursor.
   let shift: Vec2 | null = null;
   const pictureShift = (follow: number): PictureShift => {
     shift ??= cursorShiftAt(timeline, input.facts, time);

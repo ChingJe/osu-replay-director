@@ -2,7 +2,6 @@ import type { GameFrame } from '../game/types.ts';
 import { clamp, partitionPoint } from '../math.ts';
 import { PLAYFIELD_HEIGHT, PLAYFIELD_WIDTH } from '../objects/playfield.ts';
 
-/** The cursor of a play, kept small enough to read at every frame of a video. */
 export interface CursorPath {
   /** Beatmap ms, never falling. */
   readonly times: Float64Array;

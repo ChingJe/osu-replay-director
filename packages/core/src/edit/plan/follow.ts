@@ -20,7 +20,6 @@ interface Shown {
   readonly end: number;
 }
 
-/** The clips that show a play, those of the lowest track first. */
 function playClips(timeline: Readonly<EditTimeline>): Shown[] {
   return timeline.video.flatMap((track) =>
     (track.disabled ? [] : track.clips).flatMap((clip) =>

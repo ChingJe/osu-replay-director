@@ -158,7 +158,6 @@ function elementRows(
   return rows;
 }
 
-/** The background clip's own numbers, each dragged live and set as one step. */
 function backgroundRows(
   ctx: PanelContext,
   clip: Extract<VideoClip, { kind: 'background' }>,
