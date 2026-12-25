@@ -563,7 +563,8 @@ export class AssetLibrary {
 
   /**
    * Only records change, never a file. Does nothing when the folder cannot be read (a drive that is
-   * not there now) or the records cannot be relied on.
+   * not there now) or the records cannot be relied on. `MISSING_KEEP_MS` counts from when a file
+   * was first seen missing, so that a file restored from the system's trash keeps its name.
    */
   forgetLongMissing(): Promise<void> {
     return this.exclusive(() => this.#forgetMissing());

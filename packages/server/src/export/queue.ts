@@ -130,7 +130,10 @@ export class ExportQueue {
     this.youtube = new YoutubeStore(options.file);
   }
 
-  /** A job that was running fails, and a queue with a queued job opens paused: nothing starts by itself after a crash. */
+  /**
+   * A job that was running fails, and a queue with a queued job opens paused: nothing starts by
+   * itself after a crash.
+   */
   static async open(options: ExportQueueOptions): Promise<ExportQueue> {
     await mkdir(path.dirname(options.file), { recursive: true });
     const stored = await openQueueFile(options.file, (...args) => options.warn?.(...args));

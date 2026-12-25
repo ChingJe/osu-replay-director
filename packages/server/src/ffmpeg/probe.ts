@@ -258,9 +258,9 @@ export function parseProbe(
 }
 
 /**
- * Only the `file` protocol is allowed, so that a crafted playlist inside the file cannot make ffmpeg
- * open `pipe:`, a network address or `subfile:`. The path is made absolute, so that a name starting
- * with `-` is never read as an option or as standard input.
+ * Only the `file` protocol is allowed, so that a crafted playlist inside the file cannot make
+ * ffmpeg open `pipe:`, a network address or `subfile:`. The path is made absolute, so that a name
+ * starting with `-` is never read as an option or as standard input.
  */
 export function probeArguments(file: string, demuxer: string | null = null): string[] {
   return [

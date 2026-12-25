@@ -40,9 +40,9 @@ export function renameWithRetry(
 const queued = new Map<string, Promise<void>>();
 
 /**
- * On Windows, where names that differ only in case are one file, in lower case. `toLowerCase` only
- * approximates NTFS case folding, and links or 8.3 short names give other keys: every caller builds
- * its paths one way, so this is enough.
+ * The absolute path; on Windows, where names that differ only in case are one file, in lower case.
+ * `toLowerCase` only approximates NTFS case folding, and links or 8.3 short names give other keys:
+ * every caller builds its paths one way, so this is enough.
  */
 function targetKey(target: string): string {
   const resolved = path.resolve(target);
@@ -103,9 +103,9 @@ async function writeNow(
 }
 
 /**
- * A crash never leaves half a file. Writes to one target from this process run in the order of the
- * calls, so the last call wins: Windows refuses a rename onto a file that another rename is
- * replacing. A rename refused anyway (another process has the file open) is retried on Windows.
+ * A crash never leaves half a file. When writing or renaming fails, the temporary file is removed
+ * and the error is thrown. Writes to one target from this process run in call order, so the last
+ * wins: Windows refuses a rename onto a file being replaced; one refused for a lock is retried.
  */
 export function writeFileAtomic(
   target: string,

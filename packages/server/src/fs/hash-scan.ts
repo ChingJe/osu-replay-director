@@ -8,8 +8,8 @@ import { assetKeysIn } from '@ord/core';
 const CARRIED = 63;
 
 /**
- * Read in pieces, so that a key cut between two pieces is found in the end of one joined to the
- * next: `find` (the keys of files by default) must not look for anything longer than 64 characters.
+ * Read in pieces; a key cut between two pieces is found in the end of one joined to the next.
+ * `find` (the keys of files by default) must not look for anything longer than 64 characters.
  */
 export async function scanHashes(
   file: string,

@@ -58,8 +58,9 @@ function encoderOptions(family: FfmpegEncoderFamily, quality: QualityPreset): st
 }
 
 /**
- * Raw video carries no colour tags, and ffmpeg 8 takes untagged YUV for full range and squeezes its
- * levels to limited range again: frames packed on the GPU in BT.709 limited range are only labelled.
+ * Raw video carries no colour tags, and ffmpeg 8 takes untagged YUV for full range and squeezes
+ * its levels to limited range again: frames packed on the GPU in BT.709 limited range are only
+ * labelled.
  */
 function colourFilter(input: RawFrameFormat['pixelFormat'], output: YuvLayout): string[] {
   if (input === output) return ['-vf', 'setparams=range=tv:colorspace=bt709'];

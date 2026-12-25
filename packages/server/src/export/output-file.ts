@@ -110,7 +110,10 @@ export class OutputFile {
     this.partPath = this.finalPath + PART_EXTENSION;
   }
 
-  /** `folder` is absolute and made when missing; `name` is already a valid file name (see `formatFileName`). */
+  /**
+   * `folder` is absolute and made when missing; `name` is already a valid file name (see
+   * `formatFileName`).
+   */
   static async create(
     folder: string,
     name: string,

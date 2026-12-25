@@ -1,5 +1,5 @@
 // Zip archives of the files the application takes along. A file to read comes from anyone, so it
-// is opened strictly; a written one has fixed entry times, so the same content gives the same bytes.
+// is opened strictly; a written one has fixed entry times, so one content gives the same bytes.
 
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';

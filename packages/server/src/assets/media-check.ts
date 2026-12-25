@@ -12,8 +12,9 @@ export interface MediaChecks {
   /** The facts about the file `file` (its container's structure); NOT_FOUND when it cannot be read. */
   inspect(file: string): Promise<InspectedFile>;
   /**
-   * Kept where windows find it with `keep`, else only built to find out. UNSUPPORTED_TYPE, with what
-   * is wrong, when the file cannot be indexed (cut short, no frame, a first frame not a key frame).
+   * Kept where windows find it with `keep`, else only built to find out. UNSUPPORTED_TYPE, with
+   * what is wrong, when the file cannot be indexed (cut short, no frame, a first frame not a key
+   * frame).
    */
   index(file: string, key: string, keep: boolean): Promise<void>;
 }

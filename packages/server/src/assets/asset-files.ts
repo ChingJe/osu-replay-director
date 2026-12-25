@@ -39,7 +39,10 @@ export class AssetFiles {
     }
   }
 
-  /** Marks a file it has as just used, so that it is not removed as unused for a while (see `AssetLibrary.removeUnused`). */
+  /**
+   * Whether the folder has `asset` of `bytes` bytes; marks it as just used so that it is not
+   * removed as unused for a while (see `AssetLibrary.removeUnused`).
+   */
   async claim(asset: AssetKey, bytes: number): Promise<boolean> {
     if (!(await this.has(asset, bytes))) return false;
     try {
