@@ -56,7 +56,7 @@ import { clipRowRows } from './board-rows.ts';
 import { elementSkinRows, gameSoundSkinRow, hitsoundsRow, skinRows } from './skin-rows.ts';
 import { themeSectionOf } from './look-edits.ts';
 import { clipPlayerRows } from './player-data.ts';
-import { actions, button, head, note } from './parts.ts';
+import { actions, button, head, note, withTip } from './parts.ts';
 import { transformRows } from './transform-rows.ts';
 
 /** What the panel's head calls a clip: a card clip says which card. */
@@ -158,13 +158,13 @@ function elementRows(
   return rows;
 }
 
-/** The dimming and blur of a background clip: a number each, dragged live and set as one step. */
+/** The background clip's own numbers, each dragged live and set as one step. */
 function backgroundRows(
   ctx: PanelContext,
   clip: Extract<VideoClip, { kind: 'background' }>,
 ): HTMLElement[] {
   const { state } = ctx;
-  const patch = (field: 'dim' | 'blur', value: number): TimelineEdit => ({
+  const patch = (field: 'dim' | 'blur' | 'follow', value: number): TimelineEdit => ({
     op: 'setClip',
     clip: clip.id,
     patch: { [field]: value },
@@ -172,6 +172,7 @@ function backgroundRows(
   });
   const dim = BACKGROUND_LIMITS.dim;
   const blur = BACKGROUND_LIMITS.blur;
+  const follow = BACKGROUND_LIMITS.follow;
   return [
     formRow(
       'Dim',
@@ -216,6 +217,31 @@ function backgroundRows(
         onCommit: (pixels) => state.edit(patch('blur', pixels)),
       }),
       'blur',
+    ),
+    withTip(
+      formRow(
+        'Follow cursor',
+        numberField({
+          value: (clip.follow ?? 0) * 100,
+          name: 'background-follow',
+          unit: '%',
+          step: 1,
+          scrub: {
+            perPixel: 0.1,
+            min: follow.min * 100,
+            max: follow.max * 100,
+            decimals: 0,
+            live: (percent) => state.previewEdit(patch('follow', percent / 100)),
+            end: () => {
+              state.finish('Make the background follow the cursor');
+            },
+            cancel: () => state.cancel(),
+          },
+          onCommit: (percent) => state.edit(patch('follow', percent / 100)),
+        }),
+        'follow',
+      ),
+      'The picture is enlarged a little and drifts to the side the cursor is on.',
     ),
   ];
 }

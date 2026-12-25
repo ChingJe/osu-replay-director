@@ -57,8 +57,8 @@ function layersShown(plan: FramePlan): LayerShown[] {
 function backgroundsOf(plan: FramePlan): BackgroundShown[] {
   return layersShown(plan).flatMap(({ layer, ...shown }) => {
     if (layer.kind !== 'background') return [];
-    const { track, placement, dim, blur, colour } = layer;
-    return [{ track, placement, dim, blur, colour, ...shown }];
+    const { track, placement, dim, blur, follow, colour } = layer;
+    return [{ track, placement, dim, blur, follow, colour, ...shown }];
   });
 }
 
@@ -99,7 +99,9 @@ function backgroundsOfFirstPlay(timeline: Readonly<EditTimeline>): BackgroundSho
   return (under.length > 0 ? under : earliest).map(({ clip, track }) => {
     const placement = placementOf({ ...clip, fadeInMs: 0, fadeOutMs: 0 }, clockRate, at);
     const { dim, blur, colour } = clip;
-    return { track, placement, opacity: placement.opacity, dim, blur, colour };
+    // There is no play on screen here to follow: the picture is in the middle, as large as it is then.
+    const follow = clip.follow ? { x: 0, y: 0, zoom: 1 + 2 * clip.follow } : undefined;
+    return { track, placement, opacity: placement.opacity, dim, blur, follow, colour };
   });
 }
 

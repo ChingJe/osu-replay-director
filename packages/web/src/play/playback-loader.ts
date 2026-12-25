@@ -6,6 +6,7 @@
 
 import { classicThemeWithAccent, skipTargetTime } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
+import { cursorPathOf } from '@ord/core/edit';
 import type { SkinEnvironment } from '@ord/core/edit';
 import { mediaLengths } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
@@ -119,7 +120,11 @@ function autoOptions(
     // Where a change goes is decided when it is made: the studio can open and close on this panel.
     onChange: (next) => ctx.changeAuto(next),
     onDrag: (next) => ctx.dragAuto(next),
-    onFrames: (frames) => ctx.controller.playAutoFrames(frames),
+    onFrames: (frames) => {
+      ctx.controller.playAutoFrames(frames);
+      // The project and the studio hold this same object of facts.
+      if (ctx.loaded) ctx.loaded.facts.cursor = cursorPathOf(frames);
+    },
     onPanel() {
       // The picture's area changes; the resize observer refits it.
       ctx.wake();
@@ -184,7 +189,13 @@ export async function loadPlayback(
   const panel = createPanel(ctx, setup);
   const markers = playMarkers(ctx, setup);
   const facts = playFactsOf(
-    { data, rules, startTime: range.start, songLength: setup.songLength },
+    {
+      data,
+      rules,
+      startTime: range.start,
+      songLength: setup.songLength,
+      frames: setup.parts().frames,
+    },
     ctx.look.skipIntro,
     markers.failTime,
     setup.session.record,
