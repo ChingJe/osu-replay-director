@@ -1,6 +1,7 @@
 /**
  * The limits of a style pack: what an archive, its `style.json` and the picture a frame draws
- * may hold. A pack beyond any of them is refused whole at install, never cut.
+ * may hold. A pack beyond a limit of its files is refused whole at install, never cut; a frame
+ * beyond `frameNodes` is not drawn, and only that element is left out.
  *
  * Names: a limit on how many there may be is the plural of what is counted (`images`,
  * `keyPresses`); a limit on a size is the thing and its unit (`imageBytes`, `nameChars`,
@@ -47,6 +48,10 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   edges: count(
     2000,
     'The edges (`outlineEdge`) one frame may expand to, counted apart from shapes.',
+  ),
+  frameNodes: count(
+    50_000,
+    'The nodes one frame draws, each time it draws one (a group that holds texts with `endBefore` is drawn again for them); an element that would draw more is not drawn.',
   ),
   params: count(32, 'Parameters of the pack.'),
   vars: count(64, 'Variables of the pack.'),

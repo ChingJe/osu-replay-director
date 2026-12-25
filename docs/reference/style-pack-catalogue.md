@@ -735,6 +735,7 @@ unit counts things.
 | `repeatItems` | 200 | - | The items a `repeat` draws, and the most its `max` may be. |
 | `primitives` | 2000 | - | The shapes one frame may expand to (a `repeat` multiplies the shapes of its item). |
 | `edges` | 2000 | - | The edges (`outlineEdge`) one frame may expand to, counted apart from shapes. |
+| `frameNodes` | 50000 | - | The nodes one frame draws, each time it draws one (a group that holds texts with `endBefore` is drawn again for them); an element that would draw more is not drawn. |
 | `params` | 32 | - | Parameters of the pack. |
 | `vars` | 64 | - | Variables of the pack. |
 | `keyframeSets` | 32 | - | Sets of keyframes of the pack. |

@@ -57,6 +57,11 @@ interface Parent {
   readonly inherited: Inherited;
 }
 
+/** Thrown when a frame would draw more than a limit of one frame allows; the message says which. */
+export class FrameLimitError extends Error {
+  override name = 'FrameLimitError';
+}
+
 const BLENDS: readonly string[] = ['normal', 'add', 'multiply', 'screen'];
 const FITS: readonly string[] = ['fill', 'contain', 'cover', 'none'];
 
@@ -71,6 +76,8 @@ class FrameBuilder {
   readonly #measurer: TextMeasurer;
   /** The rooms texts that end before a node have in the drawing under way (see `node`). */
   #rooms: ReadonlyMap<CompiledNode, number> = new Map();
+  /** The nodes drawn so far in this frame. */
+  #nodesDrawn = 0;
 
   constructor(
     program: PackProgram,
@@ -190,6 +197,12 @@ class FrameBuilder {
 
   #build(node: CompiledNode, parent: Parent): FrameNode | null {
     const scope = this.#scope;
+    this.#nodesDrawn++;
+    if (this.#nodesDrawn > STYLE_PACK_LIMITS.frameNodes) {
+      throw new FrameLimitError(
+        `The style would draw more than ${STYLE_PACK_LIMITS.frameNodes} nodes in one frame (a group with texts that end before a node is drawn again for each of them), so it is not drawn`,
+      );
+    }
     if (this.#edgeOff(node)) return null;
     // Each written property is evaluated once; the running animations then replace some.
     const values = new Map<string, Raw>();
