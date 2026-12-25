@@ -21,7 +21,6 @@ const MAX_ARCHIVE_ENTRIES = 200_000;
 
 /** Files that are never needed for playback and are left out of the extracted data. */
 const SKIPPED_EXTENSIONS: ReadonlySet<string> = new Set([
-  // Editor and client leftovers
   '.psd',
   '.db',
   // osu!lazer metadata; also keeps an archive from planting the library's own meta.json
@@ -46,7 +45,6 @@ const VIDEO_EXTENSIONS: ReadonlySet<string> = new Set([
   '.3gp',
 ]);
 
-/** Whether a file with this name is a video, which extraction leaves out unless it is kept. */
 export function isVideoFileName(fileName: string): boolean {
   return VIDEO_EXTENSIONS.has(path.extname(fileName).toLowerCase());
 }
@@ -57,7 +55,6 @@ export function isVideoFileName(fileName: string): boolean {
  */
 export type KeptVideos = ReadonlySet<string>;
 
-/** No video is kept. */
 export const NO_VIDEOS: KeptVideos = new Set();
 
 export interface ExtractResult {
@@ -66,19 +63,9 @@ export interface ExtractResult {
 }
 
 /**
- * Validates an archive entry name and returns its path segments (empty and
- * `.` segments dropped). Throws `UNSAFE_PATH` for anything absolute or able
- * to escape the destination, and for any segment that is not a portable file
- * name (see `isSafeSegment`): Windows-forbidden characters, `name:stream`,
- * trailing dots or spaces, device names such as `CON` or `nul.txt`.
- *
- * Such names are rejected rather than renamed: beatmaps and skins refer to
- * their files by name, so a renamed file would silently go missing, and the
- * same archive would import differently on different platforms. Archives
- * made on Windows, where nearly all osu! content comes from, cannot contain
- * them in the first place.
- *
- * The messages do not repeat the entry name, which may itself be an absolute path.
+ * The path segments of an archive entry name (empty and `.` dropped). Throws `UNSAFE_PATH`, without
+ * the name, for one that is absolute, escapes the destination or is no portable file name: refused,
+ * not renamed, since beatmaps and skins name their files and a renamed one would go missing.
  */
 export function safeEntrySegments(entryName: string): string[] {
   const normalized = entryName.replaceAll('\\', '/');
@@ -116,14 +103,9 @@ const ARCHIVE_FAULT_CODES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Turns a failure during extraction into an {@link OrdError}. The messages are
- * deliberately generic (file system errors carry absolute paths); the original
- * error travels along as `cause` for the log.
- *
- * Only failures caused by the archive are reported as a broken archive. Other
- * file system errors are a problem of this machine, so that the user is not
- * told to blame a perfectly good file: a full drive and a refused permission
- * are named (see {@link filesystemFailure}), the rest are `INTERNAL`.
+ * Turns a failure during extraction into an {@link OrdError} with a generic message (file system
+ * errors carry absolute paths; the error stays as `cause`). Only faults of the archive count as a
+ * broken archive: a full drive and a refused permission are named, the rest are `INTERNAL`.
  */
 export function toExtractError(err: unknown): OrdError {
   if (err instanceof OrdError) return err;
@@ -194,18 +176,9 @@ export function readEntries(
 }
 
 /**
- * Extracts a zip archive into `destDir` (which must already exist). The
- * archive itself is only read.
- *
- * - Any entry with an absolute path or a `..` segment rejects the whole archive.
- * - Entries with a skipped extension (and the videos not in `kept`) are not written and do
- *   not count towards the limits.
- * - Exceeding the file-count or total-size limit rejects the whole archive, and so does an
- *   archive that unpacks to more than `MAX_COMPRESSION_RATIO` times its packed size (checked
- *   as it is written, once it passes 64 MiB).
- *
- * On rejection the destination may contain partial output; the caller owns
- * `destDir` and is responsible for removing it.
+ * Extracts a zip archive into `destDir`, which must exist. An unsafe name, the file-count or size
+ * limit, or a ratio over `MAX_COMPRESSION_RATIO` rejects the whole archive (skipped entries do not
+ * count); `destDir` may then hold partial output, which the caller removes.
  */
 export async function extractArchive(
   zipPath: string,

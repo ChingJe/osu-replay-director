@@ -35,7 +35,6 @@ const KIND_BY_EXTENSION: Readonly<Record<string, ImportKind>> = {
   '.osr': 'replay',
 };
 
-/** The archive kinds: imported by extracting them into a folder named after the file. */
 type ArchiveKind = Exclude<ImportKind, 'replay'>;
 
 export interface ImportTarget {
@@ -121,11 +120,9 @@ function ownSetId(meta: ScannedSet['meta'], sha256: string, attempt: number): st
 }
 
 /**
- * True for an absolute path that is not a network or device path. On Windows
- * only drive-letter paths (`C:\\...`) qualify: UNC paths (`\\\\host\\share`)
- * would make the machine contact another host and offer it the user's
- * credentials, and `\\\\?\\` / `\\\\.\\` paths reach devices and bypass path
- * normalisation. Paths come from the renderer, which is not trusted.
+ * True for an absolute path that is not a network or device path: on Windows only drive-letter
+ * paths, as UNC paths make the machine offer another host the user's credentials and `\\?\` or
+ * `\\.\` paths reach devices. Paths come from the renderer, which is not trusted.
  */
 export function isImportablePath(
   filePath: string,
@@ -165,7 +162,6 @@ export interface ImporterOptions {
   warn(message: string, error: unknown): void;
 }
 
-/** What a single import is asked to do beyond the defaults. */
 export interface ImportOptions {
   /**
    * Keep the videos the beatmaps of a `.osz` name (they are left out otherwise). Importing a set
@@ -186,20 +182,12 @@ function importFailure(error: unknown): unknown {
 }
 
 /**
- * Runs the import flow: extract the archive into a scratch folder, validate it
- * there, then swap it into its final location. Nothing reaches `songs/` or
- * `skins/` unless extraction and validation succeeded, and the scratch folder
- * is always removed. The archive itself is only read, never changed.
- *
- * Importing a file whose name maps to an existing id replaces that entry
- * completely (unless `ImportOptions.ownName` is asked for). Ids are compared case-insensitively, as on Windows:
- * importing `song.osz` after `Song.osz` replaces the set, which from then on
- * has the id `song`. Imports run one at a time, so concurrent imports of the same id
- * leave exactly one of them in place, whole. See `swapIn` for the crash window.
+ * Imports through a scratch folder: nothing reaches `songs/` or `skins/` unless extraction and
+ * validation succeeded. An id that exists in any case (compared as on Windows) is replaced whole
+ * unless `ownName` is asked for; imports run one at a time. See `swapIn` for the crash window.
  */
 export class Importer {
   private readonly options: ImporterOptions;
-  /** Tail of the queue that serialises imports. */
   private queue: Promise<unknown> = Promise.resolve();
 
   constructor(options: ImporterOptions) {
@@ -377,12 +365,9 @@ export class Importer {
   }
 
   /**
-   * Whether the library already holds what `archivePath` contains under the id of `target`,
-   * spelt the same: importing it again would change nothing, so it is left as it is instead of
-   * being extracted and swapped in (slow for a large skin). The stored set keeps the date it was
-   * added. The answer is null when it does not; otherwise the files the stored copy lacks that
-   * can be added alone: the videos of `kept`, and for a beatmap set the storyboard an earlier
-   * import left out (none when it has them all).
+   * Null unless the library holds what `archivePath` contains under the id of `target`, spelt the
+   * same; then the files it lacks that can be added alone (the videos of `kept`, a storyboard an
+   * earlier import left out), and the stored set is left as it is, keeping the date it was added.
    */
   private async lackedFiles(
     target: ImportTarget,
@@ -508,10 +493,9 @@ export class Importer {
   }
 
   /**
-   * Validates a replay by parsing it, copies it into the work folder and
-   * moves the copy into the replays folder under the id of its contents
-   * (replacing an identical earlier copy), then lists it. A replay listed as
-   * a download keeps that mark when the same file is imported again.
+   * Validates a replay by parsing it and moves a copy into the replays folder under the id of its
+   * contents (replacing an identical earlier copy), then lists it. A replay listed as a download
+   * keeps that mark when the same file is imported again.
    */
   private async installReplay(
     bytes: Uint8Array,
@@ -544,15 +528,9 @@ export class Importer {
   }
 
   /**
-   * Moves `contentDir` to its final place, replacing whatever was there under
-   * the same id in any spelling of its case. The old data is first parked
-   * inside `workDir` (removed by the caller) and put back if the second move
-   * fails.
-   *
-   * The moves are not atomic as a group: a crash in between leaves no final
-   * folder, only the parked copy. The next start moves that copy back (see
-   * `recoverScratch`), so the old data survives; the new import is lost and
-   * has to be repeated.
+   * Moves `contentDir` in place of the entry of the same id in any case, parking the old data in
+   * `workDir` and putting it back if the second move fails. A crash in between leaves only the
+   * parked copy, which the next start moves back (`recoverScratch`); the new import is lost.
    */
   private async swapIn(
     contentDir: string,

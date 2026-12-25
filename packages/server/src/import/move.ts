@@ -3,10 +3,8 @@ import { OrdError } from '../errors.ts';
 import { isLockError, retryWhileLocked } from '../fs/file-locks.ts';
 
 /**
- * Pauses between attempts to move a folder that is locked. On Windows a
- * folder cannot be renamed while a program (a media player, an image viewer,
- * a virus scanner looking at freshly written files) has a file in it open;
- * such locks are often released within moments.
+ * On Windows a folder cannot be renamed while a program (a media player, a virus scanner looking at
+ * fresh files) holds a file in it open; such locks are often released within moments.
  */
 const RETRY_DELAYS_MS = [50, 100, 200, 400];
 
