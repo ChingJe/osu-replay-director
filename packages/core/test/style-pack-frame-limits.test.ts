@@ -12,6 +12,7 @@ import type { GroupFrame } from '../src/style-packs/run/frame-types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
+import type { Value } from '../src/style-packs/run/values.ts';
 import { MEASURER, frameOf, packWith, programOf } from './style-pack-run-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 
@@ -150,10 +151,13 @@ describe('whether a frame of many polygons is drawn', () => {
       'strainGraph',
     );
   /** Whether each of three frames drawn one after the other, as the preview draws them, is drawn. */
-  const threeFrames = (manifest: StylePackManifest): boolean[] => {
+  const threeFrames = (
+    manifest: StylePackManifest,
+    values: [string, unknown][] = [['strains', strains]],
+  ): boolean[] => {
     const program = programOf(manifest);
     const scope = new FrameScope(program.vars);
-    scope.values = new Map([['strains', strains]]);
+    scope.values = new Map(values as [string, Value][]);
     scope.box = { width: manifest.box.width, height: manifest.box.height };
     const inherited = { colour: colourOfHex('#ffffff')!, font: 'body', size: 16, weight: 400 };
     return [1, 2, 3].map(() => {
@@ -172,12 +176,55 @@ describe('whether a frame of many polygons is drawn', () => {
     expect(threeFrames(graphs(30, { stepped: true }))).toEqual([true, true, true]);
   });
 
-  it('counts a point once more for each call and join of its pointX and pointY', () => {
-    expect(threeFrames(graphs(20, {}))).toEqual([true, true, true]);
-    // 80,000 items, each costing 1 and 3 more for `max`, `min` and the `+`.
-    const costly = { pointY: 'max(0, 50 - item.aim * 20) + min(1, item.aim)' };
-    expect(threeFrames(graphs(20, costly))).toEqual([false, false, false]);
-    expect(threeFrames(graphs(12, costly))).toEqual([true, true, true]);
+  it('counts nothing more for a point that calls functions of numbers', () => {
+    const numeric = { pointY: 'max(0, 50 - item.aim * 20) + min(1, item.aim)' };
+    expect(threeFrames(graphs(20, numeric))).toEqual([true, true, true]);
+  });
+
+  describe('a point that reads a text', () => {
+    const mods = Array.from({ length: 3232 }, () => ({ acronym: 'HD' }));
+    const rows: [string, unknown][] = [['leaderboard.rowMods', mods]];
+    const hundred = `'${'a'.repeat(100)}'`;
+    /** 30 polygons over the 3,232 mods, each point reading the length of `--t`. */
+    const lengths = (t: string) =>
+      packWith(
+        {
+          formatVersion: 5,
+          vars: { u: hundred, t },
+          root: Array.from({ length: 30 }, () => ({
+            type: 'polygon',
+            each: 'leaderboard.rowMods',
+            pointX: 'index',
+            pointY: 'length(var(--t))',
+            fill: '#ffffff',
+          })),
+        },
+        'leaderboard',
+      );
+
+    it('counts one more for every 100 characters of it, so a long one stops the frame', () => {
+      const long = Array.from({ length: 20 }, () => 'var(--u)').join(' + ');
+      expect(threeFrames(lengths(long), rows)).toEqual([false, false, false]);
+      expect(threeFrames(lengths('var(--u)'), rows)).toEqual([true, true, true]);
+    });
+
+    it('counts one more for every 100 characters in a point a polygon lists itself', () => {
+      const corners = Array.from({ length: 64 }, (_, k) => [k, 'length(var(--t))']);
+      const listed = (t: string) =>
+        packWith(
+          {
+            formatVersion: 5,
+            vars: { u: hundred, t },
+            root: [
+              { type: 'repeat', count: 200, max: 200, item: { type: 'polygon', points: corners } },
+            ],
+          },
+          'leaderboard',
+        );
+      const long = Array.from({ length: 20 }, () => 'var(--u)').join(' + ');
+      expect(threeFrames(listed(long), rows)).toEqual([false, false, false]);
+      expect(threeFrames(listed('var(--u)'), rows)).toEqual([true, true, true]);
+    });
   });
 
   it('counts the points a polygon lists itself', () => {

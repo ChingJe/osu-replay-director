@@ -67,6 +67,8 @@ export interface EvalScope {
   ends: { readonly first: Point; readonly last: Point } | null;
   /** Inside keyframes started by an event: what the event carries. */
   event: Item | null;
+  /** What the calls and joins worked out so far have read (see `readCost` in `compile.ts`). */
+  work?: number;
 }
 
 export type Evaluator = (scope: EvalScope) => Value;

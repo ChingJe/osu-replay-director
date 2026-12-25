@@ -45,7 +45,7 @@ import {
   lineStrokeOf,
   strokeOf,
 } from './raw-values.ts';
-import type { EvalScope, PolygonPoints } from './scope.ts';
+import type { EvalScope, Evaluator, PolygonPoints } from './scope.ts';
 import type { TextMeasurer } from './text-measure.ts';
 import { ALIGN_SHARE, textHeight } from './text-lines.ts';
 import { isGradient, isImage, sameValue } from './values.ts';
@@ -535,11 +535,12 @@ class FrameBuilder {
     const scope = this.#scope;
     const flat: number[] = [];
     if (points.fixed !== null) {
-      this.#countPoints(points.fixed.length);
-      for (const [px, py] of points.fixed) if (!pushPoint(flat, px(scope), py(scope))) return null;
+      for (const [px, py] of points.fixed) if (!this.#pushPoint(flat, px, py)) return null;
       return { outline: flat, line: flat };
     }
+    const work = scope.work ?? 0;
     const list = points.each!(scope);
+    this.#countPoints((scope.work ?? 0) - work);
     const { reads } = points;
     const memo = scope.pointsMemos?.get(points);
     if (
@@ -563,6 +564,16 @@ class FrameBuilder {
     return made;
   }
 
+  /** Adds the point `px` and `py` give, counting it and what its calls and joins read. */
+  #pushPoint(into: number[], px: Evaluator, py: Evaluator): boolean {
+    const scope = this.#scope;
+    const work = scope.work ?? 0;
+    const x = px(scope);
+    const y = py(scope);
+    this.#countPoints(1 + (scope.work ?? 0) - work);
+    return pushPoint(into, x, y);
+  }
+
   #countPoints(count: number): void {
     this.#pointsDrawn += count;
     if (this.#pointsDrawn > STYLE_PACK_LIMITS.framePoints) {
@@ -581,12 +592,13 @@ class FrameBuilder {
     let ok = true;
     try {
       for (let at = 0; at < items.length && ok; at++) {
-        this.#countPoints(points.pointCost);
         scope.item = items[at]!;
         scope.index = at;
         scope.count = items.length;
+        const work = scope.work ?? 0;
         const x = points.pointX!(scope);
         const y = points.pointY!(scope);
+        this.#countPoints(1 + (scope.work ?? 0) - work);
         // A stepped line runs across at the level of the point before, then moves to this one's.
         if (points.stepped && flat.length > 0) ok = pushPoint(flat, x, flat[flat.length - 1]);
         ok = ok && pushPoint(flat, x, y);
@@ -611,13 +623,9 @@ class FrameBuilder {
       last: { x: flat[flat.length - 2]!, y: flat[flat.length - 1]! },
     };
     try {
-      for (const [px, py] of points.before) {
-        if (!pushPoint(outline, px(scope), py(scope))) return null;
-      }
+      for (const [px, py] of points.before) if (!this.#pushPoint(outline, px, py)) return null;
       outline.push(...flat);
-      for (const [px, py] of points.after) {
-        if (!pushPoint(outline, px(scope), py(scope))) return null;
-      }
+      for (const [px, py] of points.after) if (!this.#pushPoint(outline, px, py)) return null;
     } finally {
       scope.ends = ends;
     }

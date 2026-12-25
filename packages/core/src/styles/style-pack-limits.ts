@@ -51,7 +51,7 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   ),
   framePoints: count(
     200_000,
-    'The points of all the polygons one frame draws, each point of a list counting one more for each call and `+` of its `pointX` and `pointY`; an element that would draw more is not drawn.',
+    'The points of all the polygons one frame draws, each counting one more for every 100 characters of a text and every item of a list its calls and `+` read; an element that would draw more is not drawn.',
   ),
   params: count(32, 'Parameters of the pack.'),
   vars: count(64, 'Variables of the pack.'),

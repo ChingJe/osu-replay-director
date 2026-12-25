@@ -14,7 +14,7 @@ import { parseExpression, parseTemplate } from '../expression.ts';
 import type { Expr } from '../expression.ts';
 import { PARAMETER_REFERENCE, PARAMETRIC_KEYWORDS } from '../keyword-parameters.ts';
 import type { StyleNode, StylePackManifest } from '../types.ts';
-import { compileEasing, compileExpression, polygonReads, costlyParts } from './compile.ts';
+import { compileEasing, compileExpression, polygonReads } from './compile.ts';
 import type { Easing } from './easing.ts';
 import type { EvalScope, Evaluator } from './scope.ts';
 
@@ -100,8 +100,6 @@ export interface CompiledNode {
     readonly untilX: Evaluator | null;
     /** Whether each point after the first is reached by a run across and then a rise or fall. */
     readonly stepped: boolean;
-    /** What one point of the list counts towards `framePoints` (see `pointCost`). */
-    readonly pointCost: number;
     /** Points put before and after the list's own, which may read its first and last point. */
     readonly before: readonly (readonly [Evaluator, Evaluator])[];
     readonly after: readonly (readonly [Evaluator, Evaluator])[];
@@ -146,11 +144,6 @@ export interface PackProgram {
   readonly needsPlay: boolean;
   /** The window of a leaderboard that follows the play; null for a pack without `follow`. */
   readonly follow: CompiledFollow | null;
-}
-
-/** What a point counts towards `framePoints`: 1, and 1 more for each costly part of `pointX` and `pointY`. */
-function pointCost(ofPoints: readonly Expr[]): number {
-  return ofPoints.reduce((sum, expr) => sum + costlyParts(expr), 1);
 }
 
 const PERCENT = /^-?\d+(?:\.\d+)?%$/;
@@ -556,7 +549,6 @@ class Builder {
           ofPoints,
           around: expressions([source.untilX, ...ends.flat()]),
         }),
-        pointCost: pointCost(ofPoints),
         fixed: null,
         each: this.expression(source.each),
         pointX: this.#evaluator(source.pointX as string | number),
@@ -576,7 +568,6 @@ class Builder {
       pointY: null,
       untilX: null,
       stepped: false,
-      pointCost: 1,
       before: [],
       after: [],
     };

@@ -145,22 +145,6 @@ export function polygonReads(exprs: {
   return known ? [...reads.values()] : null;
 }
 
-/** The calls of `expr` and its `+` (which joins texts): the parts whose work grows with a text or a list. */
-export function costlyParts(expr: Expr): number {
-  switch (expr.kind) {
-    case 'unary':
-      return costlyParts(expr.arg);
-    case 'binary':
-      return (expr.op === '+' ? 1 : 0) + costlyParts(expr.left) + costlyParts(expr.right);
-    case 'cond':
-      return costlyParts(expr.test) + costlyParts(expr.then) + costlyParts(expr.otherwise);
-    case 'call':
-      return expr.args.reduce((sum, arg) => sum + costlyParts(arg), 1);
-    default:
-      return 0;
-  }
-}
-
 /** Whether `expr` gives the same value in every frame. */
 function isStatic(expr: Expr): boolean {
   switch (expr.kind) {
@@ -308,7 +292,10 @@ function compileArithmetic(
     return (scope) => {
       const a = left(scope);
       const b = right(scope);
-      if (typeof a === 'string' && typeof b === 'string') return joinTexts(a, b);
+      if (typeof a === 'string' && typeof b === 'string') {
+        scope.work = (scope.work ?? 0) + textCost(a) + textCost(b);
+        return joinTexts(a, b);
+      }
       return typeof a === 'number' && typeof b === 'number' ? finite(a + b) : null;
     };
   }
@@ -345,7 +332,8 @@ function compileCall(expr: Extract<Expr, { kind: 'call' }>): Evaluator {
   const numeric = NUMERIC[name];
   if (numeric !== undefined) return numberCall(compiled, (numbers) => finite(numeric(...numbers)));
   const text = TEXT_FUNCTIONS[name];
-  if (text !== undefined) return valueCall(compiled, text);
+  // `length` of a list reads only how long it is.
+  if (text !== undefined) return valueCall(compiled, text, name === 'length' ? textCost : readCost);
   if (name === 'pick') return compilePick(compiled);
   const textual = TEXTUAL[name];
   if (textual !== undefined) return numberCall(compiled, (numbers) => textual(...numbers));
@@ -405,6 +393,7 @@ function numberCall<T extends Value>(
 function valueCall(
   args: readonly Evaluator[],
   call: (values: readonly Value[]) => Value,
+  cost: (value: Value) => number,
 ): Evaluator {
   return (scope) => {
     const values: Value[] = [];
@@ -413,8 +402,18 @@ function valueCall(
       if (value === null) return null;
       values.push(value);
     }
+    scope.work = values.reduce((sum: number, value) => sum + cost(value), scope.work ?? 0);
     return call(values);
   };
+}
+
+/** What a call adds to `work` to read `value`: 1 per 100 characters of a text, 1 per list item. */
+function readCost(value: Value): number {
+  return Array.isArray(value) ? value.length : textCost(value);
+}
+
+function textCost(value: Value): number {
+  return typeof value === 'string' ? Math.ceil(value.length / 100) : 0;
 }
 
 /** `pick(i, a, b, …)`: only the chosen candidate is worked out; none for an index out of range. */
