@@ -20,7 +20,6 @@ import { fraction } from './window-math.ts';
 export interface PlayStage {
   kind: 'play';
   session: string;
-  play?: OtherPlay;
   look: PlayfieldLook;
   rect: LayoutRect | null;
 }
@@ -29,7 +28,6 @@ export interface PlayStage {
 export interface FailStage {
   kind: 'fail';
   clipId: string;
-  play?: OtherPlay;
   progress: number;
   rect: LayoutRect | null;
 }
@@ -123,7 +121,6 @@ export function advanceTemplate(
           stages.push({
             kind: 'play',
             session: read.session,
-            ...playField(playOf(clip)),
             look: clip.look,
             rect: clip.transform.rect,
           });
@@ -137,7 +134,6 @@ export function advanceTemplate(
         stages.push({
           kind: 'fail',
           clipId: clip.id,
-          ...playField(playOf(clip)),
           start: clip.start,
           duration: clip.duration,
           rect: clip.transform.rect,
@@ -163,7 +159,6 @@ export function advanceAt(template: AdvanceTemplate, time: number): FrameAdvance
         : {
             kind: 'fail',
             clipId: stage.clipId,
-            ...(stage.play === undefined ? {} : { play: stage.play }),
             progress: fraction(time - stage.start, stage.duration),
             rect: stage.rect,
           },
