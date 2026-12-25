@@ -11,7 +11,7 @@ import { checkTextBoxes } from '../src/style-folders/frame-text-boxes.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
-import { isColour } from '../src/style-packs/run/values.ts';
+import { colourOfHex, isColour } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
@@ -350,6 +350,23 @@ describe.each(GEM_STYLE_IDS)('%s with Gem facets', (id) => {
     expect(unique(edged.map(({ key }) => key))).toEqual([]);
   });
 
+  it('has the faces at the top and left lighter than the table, the right and bottom darker', () => {
+    const table = luminance(colourOfHex(THEME.accent)!);
+    // The bezel of the grade has a side that faces the other way at each edge of the diamond.
+    const faces = all
+      .flatMap((scene) => framesOf(scene, THEME).faces)
+      .filter((face) => !face.id.startsWith('grade'));
+    const lit = faces.filter((face) => /-(top|upper|bright|left|left-face)$/.test(face.id));
+    const shaded = faces.filter((face) => /-(right-face|right|bottom|low|dark)$/.test(face.id));
+    expect(lit.length).toBeGreaterThan(0);
+    expect(shaded.length).toBeGreaterThan(0);
+    const wrong = [
+      ...lit.filter((face) => luminance(face.fill) <= table),
+      ...shaded.filter((face) => luminance(face.fill) >= table),
+    ];
+    expect(unique(wrong.map((face) => face.id))).toEqual([]);
+  });
+
   it('lights no more than 6 % of a stone', () => {
     const scene = all.find((entry) => framesOf(entry, THEME).faces.length > 0)!;
     const { faces } = framesOf(scene, THEME);
@@ -373,6 +390,35 @@ describe.each(GEM_STYLE_IDS)('%s with Gem facets', (id) => {
     }
   });
 });
+
+describe.each(['builtin:results.facet', 'builtin:results.facet-vertical'])(
+  '%s of a failed play',
+  (id) => {
+    it('draws no stone where the pp would be', () => {
+      const manifest = packOf(id);
+      const failed = statesOf(manifest).filter((state) => state.data.play.failed !== null);
+      expect(failed.length).toBeGreaterThan(0);
+      const stones = failed.flatMap((state) => {
+        const frame = (gem: boolean) =>
+          drawn(
+            cardFrame(
+              manifest,
+              state.data,
+              { ...state.options, [GEM_KEY]: gem } as Record<string, boolean | string>,
+              timeOf(state, manifest),
+              THEME,
+            ),
+            undefined,
+          ).shapes;
+        const flat = new Set(frame(false).map((shape) => shape.key));
+        return frame(true)
+          .filter((shape) => !flat.has(shape.key) && !shape.id.startsWith('grade'))
+          .map((shape) => `${state.name}: ${shape.id}`);
+      });
+      expect(unique(stones)).toEqual([]);
+    });
+  },
+);
 
 describe('the shapes of the built-in Facet styles', () => {
   it.each(GEM_STYLE_IDS)('%s declares the option, on for a new look', (id) => {
