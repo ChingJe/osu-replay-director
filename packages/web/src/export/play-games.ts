@@ -259,7 +259,8 @@ export class PlayGames {
     const { play } = this.input;
     try {
       const { skin } = await loadPlaySkin(environment.skinId, play.data.manifest, environment);
-      const shared = this.input.beside?.texturesOf(environment);
+      const { beside } = this.input;
+      const shared = beside?.texturesOf(environment) ?? beside?.images.get(key)?.skin.textures;
       const textures = shared ?? (await loadHudSkinTextures(skin));
       const destroy = (): void => {
         if (shared === undefined) textures.destroy();

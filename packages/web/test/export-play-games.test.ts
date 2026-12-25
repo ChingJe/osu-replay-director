@@ -183,6 +183,18 @@ describe('the renderers of a second play', () => {
     expect(destroy).not.toHaveBeenCalled();
     expect(hoisted.pictures[0]!.destroyed).toBe(true);
   });
+
+  it('give a skin element the pictures the first one loaded for its own', async () => {
+    const { set: first } = games();
+    await first.ensure([], [env('stable:a')]);
+    const { set: second } = games(undefined, first);
+    await second.ensure([], [env('stable:a')]);
+    expect(hoisted.pictures).toEqual([{ skinId: 'stable:a', destroyed: false }]);
+    expect(second.skinOf(env('stable:a'))).not.toBeNull();
+    expect(second.extraBytes).toBe(0);
+    second.dispose();
+    expect(hoisted.pictures[0]!.destroyed).toBe(false);
+  });
 });
 
 describe('ensure', () => {
