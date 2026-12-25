@@ -56,33 +56,10 @@ import type { FolderPayload } from './link-folder.ts';
 import { LinkModel } from './link-state.ts';
 import { LinkRunner } from './link-watch.ts';
 import type { Seen } from './write-version.ts';
+import { systemClock } from './link-clock.ts';
+import type { LinkClock } from './link-clock.ts';
 
-/** What a clock gives the links: the time, and a wait that can be cut short. */
-export interface LinkClock {
-  now(): number;
-  /** Resolves after `ms`; `cancel` resolves it at once. */
-  delay(ms: number): { done: Promise<void>; cancel(): void };
-}
-
-/** The system's clock. */
-const systemClock: LinkClock = {
-  now: () => Date.now(),
-  delay(ms) {
-    let timer: NodeJS.Timeout | undefined;
-    let resolve!: () => void;
-    const done = new Promise<void>((resolveDone) => {
-      resolve = resolveDone;
-      timer = setTimeout(resolveDone, ms);
-    });
-    return {
-      done,
-      cancel: () => {
-        clearTimeout(timer);
-        resolve();
-      },
-    };
-  },
-};
+export type { LinkClock } from './link-clock.ts';
 
 /** How often the state of a watched link is sent again, ms: a lost event is late by that much at most. */
 export const RESEND_MS = 5000;
