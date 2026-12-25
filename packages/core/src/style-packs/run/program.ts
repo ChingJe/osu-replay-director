@@ -109,6 +109,8 @@ export interface CompiledNode {
      */
     readonly reads: readonly Evaluator[] | null;
   } | null;
+  /** The node is the edge under a line or a mark: see `outlineEdge` in `theme-outline.ts`. */
+  readonly edge: { readonly ink: PropEvaluator | null; readonly auto: PropEvaluator | null } | null;
 }
 
 /** The stops of one animated property across a keyframe set, by offset 0–1. */
@@ -367,6 +369,7 @@ class Builder {
       'before',
       'after',
       'close',
+      'outlineEdge',
     ]);
     for (const [name, value] of Object.entries(source)) {
       if (!skip.has(name)) props.set(name, this.property(name, value));
@@ -403,6 +406,7 @@ class Builder {
           : { direction: layout.direction, gap: layout.gap ?? 0, align: layout.align ?? 'start' },
       repeat,
       points: source.type === 'polygon' ? this.#points(source) : null,
+      edge: this.#edge(source.outlineEdge),
     };
     // What a parent sees of this node: its id, and the text that waits for a node if it is one.
     if (compiled.id !== null) links.under.ids.add(compiled.id);
@@ -430,6 +434,15 @@ class Builder {
     return {
       limits: waiting.filter((text) => ids.has(text.endBefore!.node)),
       under: { ids, waiting: waiting.filter((text) => !ids.has(text.endBefore!.node)) },
+    };
+  }
+
+  #edge(source: unknown): CompiledNode['edge'] {
+    if (source === undefined) return null;
+    const { ink, auto } = source as { ink?: unknown; auto?: unknown };
+    return {
+      ink: ink === undefined ? null : this.raw(ink, 'colour'),
+      auto: auto === undefined ? null : this.raw(auto, 'boolean'),
     };
   }
 

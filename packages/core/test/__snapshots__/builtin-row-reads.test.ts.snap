@@ -92,6 +92,7 @@ builtin:judgements.arc-vertical
 builtin:keys.arc-vertical
   keys.used: item.key item.label item.pressed
   keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:accuracy.arc-vertical
 builtin:hitError.arc-vertical
   hitError.marks: item.fade item.offset
 builtin:health.block
@@ -173,6 +174,10 @@ builtin:judgements.hairline-vertical
 builtin:keys.hairline-vertical
   keys.used: item.key item.label item.pressed
   keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:health.hairline-vertical
+builtin:accuracy.hairline-vertical
+builtin:strainGraph.hairline-vertical
+  strains: item.readingPart item.total
 builtin:hitError.hairline-vertical
   hitError.marks: item.fade item.offset
 builtin:health.arcade
@@ -214,6 +219,7 @@ builtin:judgements.arcade-vertical
 builtin:keys.arcade-vertical
   keys.used: item.key item.label item.pressed
   keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:accuracy.arcade-vertical
 builtin:hitError.arcade-vertical
   hitError.marks: item.fade item.offset
 builtin:health.riso
@@ -297,6 +303,10 @@ builtin:judgements.visor-vertical
 builtin:keys.visor-vertical
   keys.used: item.key item.label item.pressed
   keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
+builtin:health.visor-vertical
+builtin:accuracy.visor-vertical
+builtin:strainGraph.visor-vertical
+  strains: item.aim item.reading item.speed
 builtin:hitError.visor-vertical
   hitError.marks: item.fade item.offset
 builtin:health.facet

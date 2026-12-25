@@ -10,6 +10,7 @@ import type { FrameShape } from '../src/styles/reference-frame.ts';
 import { styleDrawsSkin } from '../src/styles/skin-reads.ts';
 import { isOfferedInShape, shapeOfStyle } from '../src/styles/style-shape.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
+import type { LookId } from '../src/theme/looks.ts';
 import { gameplay, timeline, videoTrack } from './edit-fixtures.ts';
 import { CTX } from './edit-ops-fixtures.ts';
 
@@ -29,6 +30,13 @@ const VERTICAL_ONLY: readonly StyledType[] = [
   'beatmapCard',
   'results',
 ];
+
+/** The looks that draw a kind for vertical videos too, of the kinds not every look does. */
+const SOME: Readonly<Partial<Record<StyledType, readonly LookId[]>>> = {
+  health: ['hairline', 'visor'],
+  accuracy: ['arc', 'hairline', 'arcade', 'riso', 'visor'],
+  strainGraph: ['hairline', 'visor'],
+};
 
 const offered = (type: StyledType, shape: FrameShape): string[] =>
   BUILTIN_STYLES.stylesOf(type)
@@ -60,21 +68,24 @@ describe('the styles a project lists', () => {
     }
   });
 
-  it('has Riso’s own accuracy for vertical videos, and the others as they are', () => {
-    const list = offered('accuracy', 'vertical');
-    expect(list).toContain('builtin:accuracy.riso-vertical');
-    expect(list).not.toContain('builtin:accuracy.riso');
-    expect(list).toEqual(
-      BUILTIN_STYLES.stylesOf('accuracy')
-        .map((style) => style.id)
-        .filter((id) => id !== 'builtin:accuracy.riso'),
-    );
-  });
+  it.each(Object.entries(SOME) as [StyledType, readonly LookId[]][])(
+    'has the vertical styles of %s in place of the horizontal ones of their looks',
+    (type, looks) => {
+      const replaced = looks.map((look) => `builtin:${type}.${look}`);
+      const list = offered(type, 'vertical');
+      for (const id of replaced) expect(list).toContain(`${id}-vertical`);
+      expect(list).toEqual(
+        BUILTIN_STYLES.stylesOf(type)
+          .map((style) => style.id)
+          .filter((id) => !replaced.includes(id)),
+      );
+    },
+  );
 
   it('has the whole list of a kind without a vertical drawing in a vertical project', () => {
-    const rest = TYPES.filter((type) => !VERTICAL_ONLY.includes(type) && type !== 'accuracy');
+    const rest = TYPES.filter((type) => !VERTICAL_ONLY.includes(type) && !(type in SOME));
     expect(rest).toContain('playerCard');
-    expect(rest).toContain('health');
+    expect(rest).toContain('stars');
     for (const type of rest) {
       expect(offered(type, 'vertical'), type).toEqual(
         BUILTIN_STYLES.stylesOf(type).map((style) => style.id),

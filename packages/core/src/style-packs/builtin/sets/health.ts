@@ -1,11 +1,13 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../types.ts';
 import { READY, cubicPoints } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
+import { sharedPlace } from './vertical/geometry.ts';
 import { paperPlate } from './paper.ts';
 import { hexBars, hexVars } from './hex-health.ts';
-import { edgeRoom } from '../switched-edge.ts';
+import { edgeRoom } from '../line-edges.ts';
 import { scaleBars } from './scale-health.ts';
 import { inkText, setManifest } from './tokens.ts';
+import type { SetVariant } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type {
   HealthChips,
@@ -130,9 +132,9 @@ function chipBars(shape: HealthChips, track: string): StyleNode[] {
  * picture is; the health shortens each from its outer end, and a low health turns it to the
  * warning colour. The bars run along a curve or stand in frames, as the set's tokens say.
  */
-export function healthSet(tokens: SetTokens): StylePackManifest {
+export function healthSet(tokens: SetTokens, variant?: SetVariant): StylePackManifest {
   const { fill, danger, dangerAt, trackAlpha, shape } = tokens.health;
-  const room = edgeRoom(tokens.edges?.health);
+  const room = edgeRoom(variant?.edge);
   // A set with an ink draws the bar in it, and has no separate option for the bar's colour.
   const bar = fill === 'ink' ? inkText(tokens) : 'var(--fill)';
   // The track is the colour option, or the ink in a set that draws it in the ink, at its alpha.
@@ -196,89 +198,94 @@ export function healthSet(tokens: SetTokens): StylePackManifest {
     fill === 'ink'
       ? []
       : [{ key: 'fill', kind: 'colour', label: 'Bar colour', default: fill, group: 'Bar' }];
-  return setManifest(tokens, 'health', {
-    description:
-      shape.kind === 'curve'
-        ? 'Two bars along a curve that shorten from the outside towards the profile picture.'
-        : shape.kind === 'hex'
-          ? 'Two pointed bars that shorten from the outside towards the profile picture, with a light line through the fill.'
-          : shape.kind === 'scale'
-            ? 'A scale of ticks each side of the profile picture with the health as a band along it.'
-            : shape.kind === 'frame'
-              ? 'Two bars in frames that shorten from the outside towards the profile picture.'
-              : shape.kind === 'paperFrame'
-                ? 'Two paper bars with the second ink slipped beside them; the fill shortens from the outside towards the profile picture.'
-                : 'Two rows of slanted chips that go dark from the outside towards the profile picture.',
-    ...boxAndPlace('health'),
-    params: [
-      ...fillOption,
-      { key: 'danger', kind: 'colour', label: 'Low colour', default: danger, group: 'Bar' },
-      {
-        key: 'dangerAt',
-        kind: 'number',
-        label: 'Low below',
-        default: dangerAt,
-        min: 0,
-        max: 60,
-        step: 1,
-        unit: '%',
-        group: 'Bar',
+  return setManifest(
+    tokens,
+    'health',
+    {
+      description:
+        shape.kind === 'curve'
+          ? 'Two bars along a curve that shorten from the outside towards the profile picture.'
+          : shape.kind === 'hex'
+            ? 'Two pointed bars that shorten from the outside towards the profile picture, with a light line through the fill.'
+            : shape.kind === 'scale'
+              ? 'A scale of ticks each side of the profile picture with the health as a band along it.'
+              : shape.kind === 'frame'
+                ? 'Two bars in frames that shorten from the outside towards the profile picture.'
+                : shape.kind === 'paperFrame'
+                  ? 'Two paper bars with the second ink slipped beside them; the fill shortens from the outside towards the profile picture.'
+                  : 'Two rows of slanted chips that go dark from the outside towards the profile picture.',
+      ...sharedPlace('health', variant),
+      params: [
+        ...fillOption,
+        { key: 'danger', kind: 'colour', label: 'Low colour', default: danger, group: 'Bar' },
+        {
+          key: 'dangerAt',
+          kind: 'number',
+          label: 'Low below',
+          default: dangerAt,
+          min: 0,
+          max: 60,
+          step: 1,
+          unit: '%',
+          group: 'Bar',
+        },
+        ...trackOption,
+        ...options,
+      ],
+      vars: {
+        shown: 'transition(hp, 200ms, out-quint)',
+        colour: `hp < var(--dangerAt) / 100 ? var(--danger) : ${bar}`,
+        ...(shape.kind === 'chips'
+          ? {
+              innerLeft: 'box.width / 2 - var(--gap) / 2',
+              innerRight: 'box.width / 2 + var(--gap) / 2',
+              // The chips share what lies between the gap and the box's edge, less the overlap of the outermost.
+              chipPitch: `(var(--innerLeft) - ${shape.edge} - ${shape.overlap}) / var(--chips)`,
+              lit: 'round(clamp(var(--shown), 0, 1) * var(--chips))',
+            }
+          : {}),
+        ...(shape.kind === 'hex' ? hexVars(shape) : {}),
+        ...(shape.kind === 'scale'
+          ? {
+              level: 'clamp(var(--shown), 0, 1)',
+              frameWidth: `box.width / 2 - var(--gap) / 2 - ${room}`,
+              fillWidth: 'var(--frameWidth)',
+            }
+          : {}),
+        ...(shape.kind === 'frame' || shape.kind === 'paperFrame'
+          ? {
+              level: 'clamp(var(--shown), 0, 1)',
+              // Each frame runs from the box's edge to the gap, the fill inside it.
+              frameWidth: `box.width / 2 - var(--gap) / 2 - ${shape.edge}`,
+              ...(shape.kind === 'frame'
+                ? { fillWidth: `var(--frameWidth) - ${2 * shape.inset.x}` }
+                : {
+                    paperWidth: `var(--frameWidth) - ${shape.off}`,
+                    fillWidth: `var(--paperWidth) - ${2 * shape.inset.x}`,
+                  }),
+            }
+          : {}),
       },
-      ...trackOption,
-      ...options,
-    ],
-    vars: {
-      shown: 'transition(hp, 200ms, out-quint)',
-      colour: `hp < var(--dangerAt) / 100 ? var(--danger) : ${bar}`,
-      ...(shape.kind === 'chips'
-        ? {
-            innerLeft: 'box.width / 2 - var(--gap) / 2',
-            innerRight: 'box.width / 2 + var(--gap) / 2',
-            // The chips share what lies between the gap and the box's edge, less the overlap of the outermost.
-            chipPitch: `(var(--innerLeft) - ${shape.edge} - ${shape.overlap}) / var(--chips)`,
-            lit: 'round(clamp(var(--shown), 0, 1) * var(--chips))',
-          }
-        : {}),
-      ...(shape.kind === 'hex' ? hexVars(shape) : {}),
-      ...(shape.kind === 'scale'
-        ? {
-            level: 'clamp(var(--shown), 0, 1)',
-            frameWidth: `box.width / 2 - var(--gap) / 2 - ${room}`,
-            fillWidth: 'var(--frameWidth)',
-          }
-        : {}),
-      ...(shape.kind === 'frame' || shape.kind === 'paperFrame'
-        ? {
-            level: 'clamp(var(--shown), 0, 1)',
-            // Each frame runs from the box's edge to the gap, the fill inside it.
-            frameWidth: `box.width / 2 - var(--gap) / 2 - ${shape.edge}`,
-            ...(shape.kind === 'frame'
-              ? { fillWidth: `var(--frameWidth) - ${2 * shape.inset.x}` }
-              : {
-                  paperWidth: `var(--frameWidth) - ${shape.off}`,
-                  fillWidth: `var(--paperWidth) - ${2 * shape.inset.x}`,
-                }),
-          }
-        : {}),
+      root: [
+        {
+          type: 'group',
+          id: 'known',
+          visible: READY,
+          width: 'box.width',
+          height: 'box.height',
+          children:
+            shape.kind === 'curve'
+              ? curveBars(shape, track)
+              : shape.kind === 'frame' || shape.kind === 'paperFrame'
+                ? frameBars(shape, track)
+                : shape.kind === 'scale'
+                  ? scaleBars(shape, track, room)
+                  : shape.kind === 'hex'
+                    ? hexBars(shape, track)
+                    : chipBars(shape, track),
+        },
+      ],
     },
-    root: [
-      {
-        type: 'group',
-        id: 'known',
-        visible: READY,
-        width: 'box.width',
-        height: 'box.height',
-        children:
-          shape.kind === 'curve'
-            ? curveBars(shape, track)
-            : shape.kind === 'frame' || shape.kind === 'paperFrame'
-              ? frameBars(shape, track)
-              : shape.kind === 'scale'
-                ? scaleBars(shape, track, room)
-                : shape.kind === 'hex'
-                  ? hexBars(shape, track)
-                  : chipBars(shape, track),
-      },
-    ],
-  });
+    variant,
+  );
 }

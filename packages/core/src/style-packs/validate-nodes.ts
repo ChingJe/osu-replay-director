@@ -28,6 +28,7 @@ import {
 import type { PropKind } from './properties.ts';
 import { checkAnimations, checkEasing } from './validate-animations.ts';
 import { checkImage, checkText } from './validate-content.ts';
+import { checkNoEdgeInLayout, checkNoTextEndsAtEdge, checkOutlineEdge } from './validate-edge.ts';
 import { checkEndBeforeLinks } from './validate-end-before.ts';
 import { FORMAT_VERSION_3, NODE_TYPES } from './types.ts';
 import type { NodeType } from './types.ts';
@@ -73,8 +74,8 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'centerX',
     'centerY',
   ],
-  rect: ['radius', 'fill', 'stroke', 'shadow'],
-  ellipse: ['fill', 'stroke'],
+  rect: ['radius', 'fill', 'stroke', 'shadow', 'outlineEdge'],
+  ellipse: ['fill', 'stroke', 'outlineEdge'],
   polygon: [
     'points',
     'each',
@@ -90,6 +91,7 @@ const OWN: Readonly<Record<NodeType, readonly string[]>> = dict({
     'trimEnd',
     'fill',
     'stroke',
+    'outlineEdge',
   ],
   image: ['src', 'fit', 'tint', 'radius', 'stroke', 'blur'],
   text: [
@@ -154,6 +156,10 @@ interface Budget {
   /** The images written with a `blur`: each costs a filter pass. */
   blurred: number;
   ids: Set<string>;
+  /** The edges a frame draws at most; they are not among its shapes. */
+  edges: number;
+  /** How often the node being checked is drawn: the `max` of the repeats it is inside, multiplied. */
+  times: number;
   /** How many repeats the node being checked is inside. */
   repeatDepth: number;
   /** The repeats that are inside no other repeat: what draws the most shapes is among them. */
@@ -184,13 +190,22 @@ export function checkRoot(context: PackContext, root: unknown): number {
     context.report('root', 'must be a list of at least one node');
     return 0;
   }
-  const budget: Budget = { nodes: 0, blurred: 0, ids: new Set(), repeatDepth: 0, repeats: [] };
+  const budget: Budget = {
+    nodes: 0,
+    blurred: 0,
+    ids: new Set(),
+    edges: 0,
+    times: 1,
+    repeatDepth: 0,
+    repeats: [],
+  };
   const place: Place = { scope: context.scope(), depth: 1 };
   let primitives = 0;
   root.forEach((node, index) => {
     primitives += checkNode(context, node, `root[${index}]`, place, budget);
   });
   checkEndBeforeLinks(context, root);
+  checkNoTextEndsAtEdge(context, root);
   if (budget.nodes > STYLE_PACK_LIMITS.nodes) {
     context.report('root', `has ${budget.nodes} nodes, more than ${STYLE_PACK_LIMITS.nodes}`);
   }
@@ -204,6 +219,12 @@ export function checkRoot(context: PackContext, root: unknown): number {
     context.report(
       'root',
       `could draw ${primitives} shapes in one frame, more than ${STYLE_PACK_LIMITS.primitives}${heaviest(budget.repeats)}`,
+    );
+  }
+  if (budget.edges > STYLE_PACK_LIMITS.edges) {
+    context.report(
+      'root',
+      `could draw ${budget.edges} edges in one frame, more than ${STYLE_PACK_LIMITS.edges}`,
     );
   }
   return primitives;
@@ -262,10 +283,10 @@ function checkNode(
     case 'rect':
     case 'ellipse':
       checkShape(context, node, path, place.scope);
-      return 1;
+      return countShape(node, budget);
     case 'polygon':
       checkPolygon(context, node, path, place.scope);
-      return 1;
+      return countShape(node, budget);
     case 'image':
       checkImage(context, node, path, place.scope);
       if (Object.hasOwn(node, 'blur')) budget.blurred++;
@@ -274,6 +295,13 @@ function checkNode(
       checkText(context, node, path, place.scope);
       return 1;
   }
+}
+
+/** The shapes the rectangle, ellipse or polygon `node` is one of; an edge is counted apart. */
+function countShape(node: Record<string, unknown>, budget: Budget): number {
+  if (!Object.hasOwn(node, 'outlineEdge')) return 1;
+  budget.edges += budget.times;
+  return 0;
 }
 
 function checkId(context: PackContext, id: unknown, path: string, budget: Budget): void {
@@ -369,6 +397,8 @@ function checkGroup(
   }
   let primitives = 0;
   children.forEach((child, index) => {
+    if (Object.hasOwn(node, 'layout'))
+      checkNoEdgeInLayout(context, child, `${path}.children[${index}]`);
     primitives += checkNode(
       context,
       child,
@@ -499,7 +529,11 @@ function checkRepeat(
   const times = typeof max === 'number' && Number.isInteger(max) ? max : 1;
   const blurredBefore = budget.blurred;
   budget.repeatDepth++;
+  const outside = budget.times;
+  budget.times = outside * times;
+  if (Object.hasOwn(node, 'layout')) checkNoEdgeInLayout(context, node.item, `${path}.item`);
   const items = checkNode(context, node.item, `${path}.item`, inner, budget);
+  budget.times = outside;
   budget.repeatDepth--;
   if (budget.repeatDepth === 0) {
     const id = typeof node.id === 'string' ? node.id : null;
@@ -627,6 +661,9 @@ function checkShape(
     checkStroke(context, `${path}.stroke`, node.stroke, scope, line ? 'line' : 'box');
   }
   if (Object.hasOwn(node, 'shadow')) checkShadow(context, `${path}.shadow`, node.shadow, scope);
+  if (Object.hasOwn(node, 'outlineEdge')) {
+    checkOutlineEdge(context, `${path}.outlineEdge`, node.outlineEdge, scope);
+  }
 }
 
 /** The most points a polygon's `before` or `after` adds. */

@@ -238,6 +238,7 @@ export function bracketTrack(tokens: SetTokens, shape: TrackBracket): DrawnTrack
         height: track.height + 2,
         fill: edge.colour,
         opacity: edge.opacity,
+        outlineEdge: { auto: true },
       },
       {
         type: 'rect',

@@ -176,7 +176,13 @@ function mainFigures(context: PartContext): StyleNode {
 
 function rule(id: string, y: number): StyleNode[] {
   return [
-    rect(`${id}-edge`, { y: y - 2, width: WIDTH, height: 7, fill: `alpha(${EDGE}, 0.75)` }),
+    rect(`${id}-edge`, {
+      y: y - 2,
+      width: WIDTH,
+      height: 7,
+      fill: `alpha(${EDGE}, 0.75)`,
+      outlineEdge: { auto: true },
+    }),
     rect(id, { y, width: WIDTH, height: 3, fill: `alpha(${ACCENT}, 0.6)` }),
   ];
 }

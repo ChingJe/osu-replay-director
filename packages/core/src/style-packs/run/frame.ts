@@ -32,6 +32,8 @@ import { STYLE_PACK_LIMITS } from '../../styles/style-pack-limits.ts';
 import { MoveTable, itemKey } from './moves.ts';
 import { cutAfter, pushPoint, trimPoints } from './polygon-points.ts';
 import type { CompiledNode, Em, PackProgram, Raw } from './program.ts';
+import { edgeByTheme, edgeDrawn } from './theme-outline.ts';
+import type { EdgeFrame } from './theme-outline.ts';
 import {
   colourOrNull,
   hasNull,
@@ -160,8 +162,35 @@ class FrameBuilder {
     return frame;
   }
 
+  /** The theme as the edges of the pack read it; null where it has no say in them. */
+  #edgeTheme(): ReadonlyMap<string, Value> | null {
+    return this.#program.outlined ? this.#scope.theme : null;
+  }
+
+  #edged<T extends EdgeFrame>(node: CompiledNode, frame: T): T {
+    if (node.edge !== null) {
+      const ink = colourOrNull(node.edge.ink?.(this.#scope));
+      edgeByTheme(frame as Mutable<EdgeFrame>, this.#edgeTheme(), ink);
+    }
+    return frame;
+  }
+
+  /**
+   * Whether `node` is left out because it is an edge that is not drawn, or a repeat of edges none
+   * of which the style or the theme asks for, so that it leaves no empty group behind.
+   */
+  #edgeOff(node: CompiledNode): boolean {
+    const { edge } = node;
+    if (edge !== null) {
+      return !edgeDrawn(this.#edgeTheme(), edge.auto?.(this.#scope) === true);
+    }
+    const item = node.repeat?.item.edge;
+    return item?.auto === null && !edgeDrawn(this.#edgeTheme(), false);
+  }
+
   #build(node: CompiledNode, parent: Parent): FrameNode | null {
     const scope = this.#scope;
+    if (this.#edgeOff(node)) return null;
     // Each written property is evaluated once; the running animations then replace some.
     const values = new Map<string, Raw>();
     for (const [name, evaluate] of node.props) values.set(name, evaluate(scope));
@@ -254,21 +283,21 @@ class FrameBuilder {
         );
       }
       case 'rect':
-        return {
+        return this.#edged(node, {
           ...base,
           type: 'rect',
           radius: radiiOf(values.get('radius'), width, height),
           fill: paintOf(values.get('fill')),
           stroke: strokeOf(values.get('stroke')),
           shadow: shadowOf(values.get('shadow')),
-        };
+        });
       case 'ellipse':
-        return {
+        return this.#edged(node, {
           ...base,
           type: 'ellipse',
           fill: paintOf(values.get('fill')),
           stroke: strokeOf(values.get('stroke')),
-        };
+        });
       case 'polygon': {
         const made = this.#points(node);
         if (made === null) return null;
@@ -294,7 +323,7 @@ class FrameBuilder {
         if (values.get('strokePoints') === true && made.line.length !== drawn.length) {
           frame.linePoints = made.line;
         }
-        return frame;
+        return this.#edged(node, frame);
       }
       case 'image': {
         const src = values.get('src');

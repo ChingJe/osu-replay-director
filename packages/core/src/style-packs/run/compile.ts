@@ -359,6 +359,13 @@ function compileCall(expr: Extract<Expr, { kind: 'call' }>): Evaluator {
       return isColour(c) ? relativeLuminance(c) : null;
     };
   }
+  if (name === 'opacity') {
+    const [colour] = compiled;
+    return (scope) => {
+      const c = colour!(scope);
+      return isColour(c) ? c.a : null;
+    };
+  }
   throw new Error(`The function ${name}() is not one a style pack can call.`);
 }
 

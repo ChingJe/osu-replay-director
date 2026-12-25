@@ -44,12 +44,12 @@ group#known 0,0 532x140
                   polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
                   polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
               text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-        group#global-rank 116,6.5 73.5x30.3
-          ellipse#globe-ring-edge 0,0 27x27 fill none stroke 10 #03120f
-          ellipse#globe-ring 3,3 21x21 fill none stroke 4 #e6fff8
-          ellipse#globe-dot-edge 6.5,6.5 14x14 fill #03120f stroke 6 #03120f
-          ellipse#globe-dot 9.5,9.5 8x8 fill #e6fff8
-          text#global-number 30,24.5 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
+        group#global-rank 116,7.8 73.5x29
+          ellipse#globe-ring-edge 0,-1.3 27x27 fill none stroke 10 #03120f
+          ellipse#globe-ring 3,1.7 21x21 fill none stroke 4 #e6fff8
+          ellipse#globe-dot-edge 6.5,5.2 14x14 fill #03120f stroke 6 #03120f
+          ellipse#globe-dot 9.5,8.2 8x8 fill #e6fff8
+          text#global-number 30,23.2 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
 
 ## low-health
 group#known 0,0 532x140
@@ -97,12 +97,12 @@ group#known 0,0 532x140
                   polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
                   polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
               text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-        group#global-rank 116,6.5 73.5x30.3
-          ellipse#globe-ring-edge 0,0 27x27 fill none stroke 10 #03120f
-          ellipse#globe-ring 3,3 21x21 fill none stroke 4 #e6fff8
-          ellipse#globe-dot-edge 6.5,6.5 14x14 fill #03120f stroke 6 #03120f
-          ellipse#globe-dot 9.5,9.5 8x8 fill #e6fff8
-          text#global-number 30,24.5 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
+        group#global-rank 116,7.8 73.5x29
+          ellipse#globe-ring-edge 0,-1.3 27x27 fill none stroke 10 #03120f
+          ellipse#globe-ring 3,1.7 21x21 fill none stroke 4 #e6fff8
+          ellipse#globe-dot-edge 6.5,5.2 14x14 fill #03120f stroke 6 #03120f
+          ellipse#globe-dot 9.5,8.2 8x8 fill #e6fff8
+          text#global-number 30,23.2 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
 
 ## after-break
 group#known 0,0 532x140
@@ -150,12 +150,12 @@ group#known 0,0 532x140
                   polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
                   polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
               text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-        group#global-rank 116,6.5 73.5x30.3
-          ellipse#globe-ring-edge 0,0 27x27 fill none stroke 10 #03120f
-          ellipse#globe-ring 3,3 21x21 fill none stroke 4 #e6fff8
-          ellipse#globe-dot-edge 6.5,6.5 14x14 fill #03120f stroke 6 #03120f
-          ellipse#globe-dot 9.5,9.5 8x8 fill #e6fff8
-          text#global-number 30,24.5 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
+        group#global-rank 116,7.8 73.5x29
+          ellipse#globe-ring-edge 0,-1.3 27x27 fill none stroke 10 #03120f
+          ellipse#globe-ring 3,1.7 21x21 fill none stroke 4 #e6fff8
+          ellipse#globe-dot-edge 6.5,5.2 14x14 fill #03120f stroke 6 #03120f
+          ellipse#globe-dot 9.5,8.2 8x8 fill #e6fff8
+          text#global-number 30,23.2 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
 
 ## kiai-beat
 group#known 0,0 532x140
@@ -203,12 +203,12 @@ group#known 0,0 532x140
                   polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
                   polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
               text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-        group#global-rank 116,6.5 73.5x30.3
-          ellipse#globe-ring-edge 0,0 27x27 fill none stroke 10 #03120f
-          ellipse#globe-ring 3,3 21x21 fill none stroke 4 #e6fff8
-          ellipse#globe-dot-edge 6.5,6.5 14x14 fill #03120f stroke 6 #03120f
-          ellipse#globe-dot 9.5,9.5 8x8 fill #e6fff8
-          text#global-number 30,24.5 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
+        group#global-rank 116,7.8 73.5x29
+          ellipse#globe-ring-edge 0,-1.3 27x27 fill none stroke 10 #03120f
+          ellipse#globe-ring 3,1.7 21x21 fill none stroke 4 #e6fff8
+          ellipse#globe-dot-edge 6.5,5.2 14x14 fill #03120f stroke 6 #03120f
+          ellipse#globe-dot 9.5,8.2 8x8 fill #e6fff8
+          text#global-number 30,23.2 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
 
 ## no-api
 group#known 0,0 532x140
@@ -303,9 +303,9 @@ group#known 0,0 532x140
                   polygon#mod-frame-br-edge 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 8 #03120f cap square scale -1,-1 translate 9,9 origin 0,0
                   polygon#mod-frame-br 43,33 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 9,9 origin 0,0
               text#mod-acronym 26,21 0x0 "DT" numbers 28 w700 center/middle #3ee8c4 cap 19.6 shift 0,1.4
-        group#global-rank 116,6.5 73.5x30.3
-          ellipse#globe-ring-edge 0,0 27x27 fill none stroke 10 #03120f
-          ellipse#globe-ring 3,3 21x21 fill none stroke 4 #e6fff8
-          ellipse#globe-dot-edge 6.5,6.5 14x14 fill #03120f stroke 6 #03120f
-          ellipse#globe-dot 9.5,9.5 8x8 fill #e6fff8
-          text#global-number 30,24.5 0x0 "#12" numbers 29 w600 left/baseline #e6fff8
+        group#global-rank 116,7.8 73.5x29
+          ellipse#globe-ring-edge 0,-1.3 27x27 fill none stroke 10 #03120f
+          ellipse#globe-ring 3,1.7 21x21 fill none stroke 4 #e6fff8
+          ellipse#globe-dot-edge 6.5,5.2 14x14 fill #03120f stroke 6 #03120f
+          ellipse#globe-dot 9.5,8.2 8x8 fill #e6fff8
+          text#global-number 30,23.2 0x0 "#12" numbers 29 w600 left/baseline #e6fff8

@@ -10,6 +10,7 @@ import { FOLLOWING, ROW_TOP_VISIBILITY } from '../leaderboard-follow.ts';
 import { BOARD_VARS } from '../leaderboard-shared.ts';
 import { FIT_WIDTH } from './fit.ts';
 import { LAYOUT_BOXES, SET_BOXES } from './geometry.ts';
+import { withEdges } from '../line-edges.ts';
 import { leaderboardSet } from './leaderboard.ts';
 import {
   blocksChip,
@@ -30,7 +31,7 @@ import {
   nearOf,
 } from './rank-chase-parts.ts';
 import type { Side } from './rank-chase-parts.ts';
-import { platePalette, plateInk, setPackIdentity } from './tokens.ts';
+import { inkText, platePalette, plateInk, setPackIdentity } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { ChasePlain, ChaseShape, ChaseSizes } from './chase-token-types.ts';
 
@@ -278,6 +279,12 @@ export function withChildIn(
  */
 export function rankChaseSet(tokens: SetTokens, shape: ChaseShape): StylePackManifest {
   const board = leaderboardSet(tokens);
+  // The lines of the other shapes of chip stand on a plate or have an edge of their own.
+  const edge = shape.kind === 'lines' ? tokens.edges?.leaderboard : undefined;
+  const edged = (chip: StyleNode): StyleNode =>
+    edge === undefined
+      ? chip
+      : withEdges([chip], edge, { ink: inkText(tokens), own: false }).at(-1)!;
   const { styleId, name } = setPackIdentity(tokens, 'leaderboard', {
     id: 'chase',
     name: 'Rank chase',
@@ -298,9 +305,9 @@ export function rankChaseSet(tokens: SetTokens, shape: ChaseShape): StylePackMan
       ...chipVars(shape),
     },
     root: withChildIn(
-      withChildIn(board.root, 'window', rowChip(tokens, shape)),
+      withChildIn(board.root, 'window', edged(rowChip(tokens, shape))),
       'board',
-      entryBelowChip(tokens, shape),
+      edged(entryBelowChip(tokens, shape)),
     ),
   };
 }

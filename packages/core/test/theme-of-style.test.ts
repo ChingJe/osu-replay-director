@@ -95,7 +95,11 @@ describe('themeOfStyle', () => {
   it('gives the optional styles of a set the theme of their set', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const expected = [
+      ['builtin:accuracy.arc-vertical', 'arc'],
+      ['builtin:accuracy.arcade-vertical', 'arcade'],
+      ['builtin:accuracy.hairline-vertical', 'hairline'],
       ['builtin:accuracy.riso-vertical', 'riso'],
+      ['builtin:accuracy.visor-vertical', 'visor'],
       ['builtin:combo.arc-track', 'arc'],
       ['builtin:combo.arc-vertical', 'arc'],
       ['builtin:combo.arcade-track', 'arcade'],
@@ -110,6 +114,8 @@ describe('themeOfStyle', () => {
       ['builtin:combo.riso-vertical', 'riso'],
       ['builtin:combo.visor-track', 'visor'],
       ['builtin:combo.visor-vertical', 'visor'],
+      ['builtin:health.hairline-vertical', 'hairline'],
+      ['builtin:health.visor-vertical', 'visor'],
       ['builtin:hitError.arc-histogram', 'arc'],
       ['builtin:hitError.arc-vertical', 'arc'],
       ['builtin:hitError.arcade-histogram', 'arcade'],
@@ -179,6 +185,8 @@ describe('themeOfStyle', () => {
       ['builtin:stars.facet-badge', 'facet'],
       ['builtin:stars.riso-badge', 'riso'],
       ['builtin:stars.visor-badge', 'visor'],
+      ['builtin:strainGraph.hairline-vertical', 'hairline'],
+      ['builtin:strainGraph.visor-vertical', 'visor'],
     ] as const;
     expect(VARIANT_MANIFESTS.map((manifest) => manifest.id).sort()).toEqual(
       expected.map(([id]) => id),
@@ -192,8 +200,9 @@ describe('themeOfStyle', () => {
   it('gives no other built-in style a theme: the list of those is pinned and is every other style', () => {
     const ids = BUILTIN_STYLES.styles.map((style) => style.id);
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
-    // A look for vertical videos has eight elements and two cards, and Riso the accuracy too.
-    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10 + 1);
+    // A look for vertical videos has eight elements and two cards; some looks draw the accuracy
+    // again too (five of them), and two of them the health and the strain graph.
+    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10 + 5 + 4);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

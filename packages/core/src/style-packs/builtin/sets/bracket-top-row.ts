@@ -3,7 +3,6 @@
 import type { StyleNode } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
 import { insetBy } from '../edge-draw.ts';
-import { edgeRoom } from '../switched-edge.ts';
 import { setLabel, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { TopRowBracket } from './top-row-token-types.ts';
@@ -73,9 +72,12 @@ export function bracketScore(tokens: SetTokens, shape: TopRowBracket, text: stri
 }
 
 /** The accuracy and, after it, the grade in the accent, in a row that ends at the frame's inner right edge. */
-export function bracketAccuracy(tokens: SetTokens, shape: TopRowBracket): StyleNode[] {
+export function bracketAccuracy(
+  tokens: SetTokens,
+  shape: TopRowBracket,
+  edge: number,
+): StyleNode[] {
   const room = `length(grade ?? '') * ${shape.gradeLetter}`;
-  const edge = edgeRoom(tokens.edges?.accuracy);
   const width = `box.width - ${2 * shape.pad} - 2 * ${edge}`;
   const y = middle(tokens);
   const number = (id: string, text: string, extra: Record<string, unknown>): StyleNode => ({

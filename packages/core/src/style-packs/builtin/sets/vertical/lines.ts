@@ -77,6 +77,7 @@ function line(
       width: at.width,
       height: at.height + 2 * by,
       fill: shape.edgeColour,
+      outlineEdge: { auto: true, ink: INK },
     },
     { type: 'rect', id, ...at, fill },
   ];
@@ -213,7 +214,10 @@ function player(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
                 plate: {
                   type: 'group',
                   children: [
-                    frame('mod-edge', shape.edge + 2, shape.edgeColour),
+                    {
+                      ...frame('mod-edge', shape.edge + 2, shape.edgeColour),
+                      outlineEdge: { auto: true, ink: INK },
+                    },
                     frame('mod-line', 2, INK),
                   ],
                 },
@@ -391,6 +395,7 @@ function keys(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
       width: 'var(--lane)',
       height: height + 2 * by,
       fill: shape.edgeColour,
+      outlineEdge: { auto: true, ink: INK },
     },
     { type: 'rect', id, y, width: 'var(--lane)', height, fill },
   ];
@@ -403,6 +408,7 @@ function keys(tokens: SetTokens, shape: VerticalLines): StyleNode[] {
         width: `var(--lane) - 2 * ${inset} + ${2 * by}`,
         height: press.height,
         fill: shape.edgeColour,
+        outlineEdge: { auto: true, ink: INK },
       },
       {
         type: 'rect',

@@ -170,7 +170,7 @@ export function avatar(
           y: -frame,
           width: size + 2 * frame,
           height: size + 2 * frame,
-          fill: '#0b0b0c',
+          fill: 'theme.surfaceSolid',
         },
         {
           type: 'image',

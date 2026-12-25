@@ -87,7 +87,6 @@ describe('the Hairline packs', () => {
       danger: '#ff4f1f',
       dangerAt: 30,
       gap: 100,
-      edge: false,
     });
     expect(defaults('score')).toEqual({ ink: 'text', separator: 'comma', label: true });
     expect(defaults('stars')).toEqual({ ink: 'text', label: true });
@@ -99,7 +98,6 @@ describe('the Hairline packs', () => {
       dimPlayed: false,
       reading: 'accent',
       showReading: true,
-      edge: false,
     });
     // No profile pictures in the rows.
     expect(Object.keys(defaults('leaderboard'))).toEqual([

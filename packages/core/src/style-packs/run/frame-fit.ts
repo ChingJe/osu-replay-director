@@ -3,11 +3,13 @@
  * box of a list of nodes (`contentBox`), the box a group that hugs its children gets
  * (`huggedBox`) and how far the children of a group that centres them move (`centreShift`).
  * Boxes are in the coordinates of the nodes' parent; none of them counts a node's `translate`,
- * `scale` or `rotate`, which only change how a node is drawn, never what it takes up.
+ * `scale` or `rotate`, which only change how a node is drawn, never what it takes up. An edge
+ * (`outlineEdge`) takes up nothing either.
  */
 
 import type { FrameNode, TextFrame } from './frame-types.ts';
 import { ALIGN_SHARE, textHeight } from './text-lines.ts';
+import { isEdge } from './theme-outline.ts';
 
 export interface Box {
   readonly x: number;
@@ -99,7 +101,7 @@ export function contentEdges(
   let bottom = Number.NEGATIVE_INFINITY;
   let found = false;
   for (const node of nodes) {
-    const box = nodeBox(node);
+    const box = isEdge(node) ? null : nodeBox(node);
     if (box === null) continue;
     found = true;
     left = Math.min(left, box.x);

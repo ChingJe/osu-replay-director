@@ -3,6 +3,8 @@ import { VISOR_INKS } from '../visor-inks.ts';
 import type { SetTokens } from './token-types.ts';
 
 const EDGE = { colour: VISOR_INKS.edge, shape: 3 } as const;
+/** An element no vertical layout takes from this look: its edge is as wide as the lines' own. */
+const THIN = { colour: VISOR_INKS.edge, shape: 1, scale: 1 } as const;
 
 /**
  * Visor: an instrument panel. No plates: corner brackets round each module, tick scales, a
@@ -23,6 +25,15 @@ export const VISOR_TOKENS: SetTokens = {
     hitError: { ...EDGE, scale: 2.92 },
     accuracy: { ...EDGE, scale: 2 },
     strainGraph: { plate: `alpha(${VISOR_INKS.edge}, 0.8)` },
+    playerInfo: THIN,
+    stars: THIN,
+    bpm: THIN,
+    score: THIN,
+    leaderboard: THIN,
+    keys: THIN,
+    combo: THIN,
+    pp: THIN,
+    mods: THIN,
   },
   slant: 0,
   ink: null,
@@ -270,7 +281,8 @@ export const VISOR_TOKENS: SetTokens = {
         number: { x: 129, y: 18, size: 21, align: 'right', room: 76 },
         ink: {
           threshold: 0.18,
-          dark: { ink: VISOR_INKS.edge, muted: VISOR_INKS.edge },
+          // On the colour of the star rating, which no theme colour is chosen against.
+          dark: { ink: VISOR_THEME.colours.surface, muted: VISOR_THEME.colours.surface },
           light: { ink: '#ffffff', muted: '#ffffff' },
         },
       },

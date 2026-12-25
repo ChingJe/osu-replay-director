@@ -67,6 +67,18 @@ function followers(texts: readonly DrawnText[], share: number): DrawnText[] {
   return following;
 }
 
+/**
+ * The styles with edges under their lines and no letters, which show a width all the same, with
+ * the colour of those edges.
+ */
+const LINES_ALONE: Readonly<Record<string, string>> = {
+  'builtin:health.visor': '#03120f',
+  'builtin:health.visor-vertical': '#03120f',
+  'builtin:strainGraph.visor-vertical': '#03120f',
+  'builtin:health.hairline-vertical': '#000000',
+  'builtin:strainGraph.hairline-vertical': '#000000',
+};
+
 describe('the outline rows of every built-in style', () => {
   it('show the edge the style draws while nothing is set', () => {
     for (const style of OUTLINED) {
@@ -74,10 +86,11 @@ describe('the outline rows of every built-in style', () => {
       const texts = styleTexts(style, {}, theme);
       const all = widest(texts);
       const top = rows(style, theme);
+      const lines = LINES_ALONE[style.id];
       expect([style.id, top.width, top.colour]).toEqual([
         style.id,
-        all?.share ?? 0,
-        all?.colour ?? theme.colours.surface,
+        all?.share ?? (lines === undefined ? 0 : 0.02),
+        all?.colour ?? lines ?? theme.colours.surface,
       ]);
       for (const group of top.groups) {
         const edge = widest(of(texts, group));

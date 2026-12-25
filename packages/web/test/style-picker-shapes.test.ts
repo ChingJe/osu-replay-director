@@ -79,11 +79,14 @@ describe('the style picker', () => {
     ]);
   });
 
-  it('lists the horizontal styles in a vertical project, of a kind without a vertical drawing', () => {
+  it('lists a horizontal style in a vertical project, of a look without a vertical drawing', () => {
     const health = BUILTIN_STYLES.stylesOf('health').map(builtin);
     const installed = pack('test:health.wide', 'health');
+    const ids = health.map(({ id }) => id);
+    const redrawn = ids.filter((id) => ids.includes(`${id}-vertical`));
+    expect(redrawn).toEqual(['builtin:health.hairline', 'builtin:health.visor']);
     expect(shown('vertical', [...health, installed], { type: 'health' })).toEqual([
-      ...health.map(({ id }) => id),
+      ...ids.filter((id) => !redrawn.includes(id)),
       '## packs',
       installed.id,
     ]);

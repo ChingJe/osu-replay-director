@@ -11,8 +11,10 @@ import type { ComponentTheme, OutlineGroup } from '../theme/theme.ts';
 import type { ParamValue } from './evaluate.ts';
 import { ExpressionError, parseExpression } from './expression.ts';
 import type { Expr } from './expression.ts';
-import { drawnTexts } from './letter-frames.ts';
+import { drawnFrames, drawnTexts } from './letter-frames.ts';
 import type { DrawnText } from './letter-frames.ts';
+import type { FrameNode } from './run/frame-types.ts';
+import { isEdge } from './run/theme-outline.ts';
 import type { Colour } from './run/values.ts';
 import { manifestOf, matchParts, matched, paramEvaluator, picked } from './theme-reads.ts';
 import type { StyleNode, StylePackManifest } from './types.ts';
@@ -46,6 +48,13 @@ export interface LetterFacts {
    * letters that have one; 0 where none has.
    */
   readonly shadow: number;
+  /** Some shape of the style is the edge under a line or a mark (`outlineEdge`). */
+  readonly lineEdges?: true;
+  /**
+   * The colour (`#rrggbb`) of the edges the style draws under its lines without a width, where it
+   * draws no letters.
+   */
+  readonly lineColour?: string;
 }
 
 const NO_EDGES: Edges = { all: null, groups: {} };
@@ -309,18 +318,34 @@ function groupsOf(
   return reading.groups;
 }
 
-const someText = (nodes: readonly StyleNode[], has: (text: StyleNode) => boolean): boolean =>
+const someNode = (nodes: readonly StyleNode[], has: (node: StyleNode) => boolean): boolean =>
   nodes.some(
     (node) =>
-      (node.type === 'text' && has(node)) ||
-      someText((node.children ?? []) as StyleNode[], has) ||
-      (node.item !== undefined && someText([node.item as StyleNode], has)),
+      has(node) ||
+      someNode((node.children ?? []) as StyleNode[], has) ||
+      (node.item !== undefined && someNode([node.item as StyleNode], has)),
   );
 
-/** Whether some text of `style` can have an edge of the style's own, in any state of the play. */
+const someText = (nodes: readonly StyleNode[], has: (text: StyleNode) => boolean): boolean =>
+  someNode(nodes, (node) => node.type === 'text' && has(node));
+
+/** An edge the style draws without a width of the user's. */
+const ownEdge = (node: StyleNode): boolean => {
+  const auto = (node.outlineEdge as { auto?: unknown } | undefined)?.auto;
+  return auto !== undefined && auto !== false;
+};
+
+/**
+ * Whether some text or line of `style` can have an edge of the style's own, in any state of the
+ * play.
+ */
 export function canOutline(style: StyleDefinition): boolean {
   const manifest = manifestOf(style);
-  return manifest !== undefined && someText(manifest.root, (text) => text.outline !== undefined);
+  return (
+    manifest !== undefined &&
+    (someText(manifest.root, (text) => text.outline !== undefined) ||
+      someNode(manifest.root, ownEdge))
+  );
 }
 
 /** The same of a shadow. */
@@ -366,6 +391,38 @@ export function styleTexts(
   );
 }
 
+/** The colour of the first edge in `nodes`, of its first stop where it is a gradient. */
+function edgeColourIn(nodes: readonly FrameNode[]): string | null {
+  for (const node of nodes) {
+    if (node.type === 'group') {
+      const inside = edgeColourIn(node.children);
+      if (inside !== null) return inside;
+    } else if (isEdge(node) && node.type !== 'text' && 'fill' in node) {
+      const paint = node.fill ?? node.stroke?.colour ?? null;
+      if (paint !== null) return hex(paint.kind === 'colour' ? paint : paint.stops[0]!.colour);
+    }
+  }
+  return null;
+}
+
+/** The colour of the edges `style` draws by itself where it draws no letters; null where none. */
+function linesAlone(
+  style: StyleDefinition,
+  options: OptionValues,
+  theme: Readonly<ComponentTheme>,
+): string | null {
+  const bare = withoutLetterSettings(theme);
+  const manifest = manifestOf(style)!;
+  if (styleTexts(style, options, bare).length > 0) return null;
+  return remembered(style, `lines ${JSON.stringify([options, bare])}`, () => {
+    for (const frame of drawnFrames(manifest, options, bare)) {
+      const colour = edgeColourIn(frame);
+      if (colour !== null) return colour;
+    }
+    return null;
+  });
+}
+
 /**
  * The facts of `style` with the option values `options` under `theme`; a style that is no style
  * pack has no letters here.
@@ -385,5 +442,11 @@ export function letterFactsOf(
   const groups = remembered(style, `groups ${JSON.stringify(params)}`, () =>
     groupsOf(manifest, params),
   );
-  return letterFacts(groups, theme, (under) => styleTexts(style, options, under));
+  const facts = letterFacts(groups, theme, (under) => styleTexts(style, options, under));
+  const edged = remembered(style, 'line edges', () =>
+    someNode(manifest.root, (node) => node.outlineEdge !== undefined),
+  );
+  if (!edged) return facts;
+  const lineColour = linesAlone(style, options, theme);
+  return { ...facts, lineEdges: true, ...(lineColour === null ? {} : { lineColour }) };
 }

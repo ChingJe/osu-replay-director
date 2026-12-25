@@ -41,7 +41,7 @@ const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
   // With the vertical results card and the vertical counts, and the vertical hit error of Riso.
   arc: 5,
   block: 9,
-  hairline: 9,
+  hairline: 10,
   arcade: 7,
   riso: 8,
   visor: 6,
@@ -52,13 +52,14 @@ const FITTING_BY_LOOK: Record<LookId | 'standalone', number> = {
 const VERTICAL_CARDS = VERTICAL_LOOKS.length;
 const SETS_BY_LOOK: Record<LookId, number> = {
   // With its optional Rank chase, Combo track, Histogram and Difficulty badge, the vertical combo
-  // and pp of the looks that have them, and the vertical counts and hit error.
+  // and pp of the looks that have them, the vertical counts and hit error, and what some looks
+  // draw again for vertical videos.
   arc: 11,
   block: 13,
-  hairline: 17,
+  hairline: 19,
   arcade: 9,
   riso: 14,
-  visor: 17,
+  visor: 19,
   facet: 14,
 };
 

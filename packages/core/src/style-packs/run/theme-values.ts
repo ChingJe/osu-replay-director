@@ -86,6 +86,11 @@ export function themeValues(theme: Readonly<ComponentTheme>): Map<string, Value>
     ['theme.numbersFont', theme.fonts.numbers],
   ]);
   // Read by the program alone, and only where the theme sets them: see `theme-outline.ts`.
+  const { outline, outlineColour } = theme.text;
+  if (outline !== undefined) values.set('theme.outline', outline);
+  if (outlineColour !== undefined) {
+    values.set('theme.outlineColour', themeColour(outlineColour));
+  }
   for (const group of OUTLINE_GROUPS) {
     const { width, colour } = groupOutline(theme, group);
     if (width !== undefined) values.set(`theme.outline.${group}`, width);

@@ -120,7 +120,7 @@ describe('a built-in vertical layout preset', () => {
       ({ type }) => type === 'accuracy',
     );
     expect(accuracy.map(({ styleId, options }) => [styleId, options.label])).toEqual([
-      ['builtin:accuracy.hairline', false],
+      ['builtin:accuracy.hairline-vertical', false],
     ]);
   });
 

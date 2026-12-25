@@ -142,15 +142,23 @@ afterAll(async () => {
   await launched?.close();
 });
 
+/** How many elements of a layout have a vertical style of its look, where more than 8 do. */
+const OWN_STYLES: Readonly<Record<string, number>> = {
+  arc: 9,
+  hairline: 11,
+  arcade: 9,
+  riso: 9,
+  visor: 11,
+};
+
 describe.each(VERTICAL_LOOKS)('the vertical layout of %s', (look) => {
   it('draws its own playfield and every element round it, and none of the added texts', async () => {
     await reopenAs('vertical');
     const timeline = await applyRow(`builtin:${look}-vertical`);
     expect(elementClipsOf(timeline).filter(({ type }) => type === 'text')).toEqual([]);
     const styles = elementClipsOf(timeline).map(({ styleId }) => styleId);
-    const withOwnAccuracy = look === 'riso';
     expect(styles.filter((id) => id.endsWith(`.${look}-vertical`))).toHaveLength(
-      withOwnAccuracy ? 9 : 8,
+      OWN_STYLES[look] ?? 8,
     );
     const at = momentsOf(timeline)[1]!;
     const frame = await previewPixels(page, at);

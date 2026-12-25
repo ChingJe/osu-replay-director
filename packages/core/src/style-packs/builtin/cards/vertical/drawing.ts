@@ -1,4 +1,4 @@
-import type { StyleNode, StyleParam } from '../../../types.ts';
+import type { StyleNode } from '../../../types.ts';
 import type { PartContext } from '../parts/index.ts';
 import { ONE_LINE_FLOOR } from '../../shared.ts';
 
@@ -22,7 +22,5 @@ export function cutFloor(size: number): { readonly minShrink: number } {
 
 export interface VerticalCardDrawing {
   readonly describes: string;
-  /** Options of the results card in this look alone. */
-  readonly resultsParams?: readonly StyleParam[];
   readonly nodes: (context: PartContext) => StyleNode[];
 }

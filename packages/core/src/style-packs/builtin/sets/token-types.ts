@@ -6,7 +6,7 @@
 
 import type { ComponentTheme } from '../../../theme/theme.ts';
 import type { LookId } from '../../../theme/looks.ts';
-import type { SwitchedEdge, SwitchedPlate } from '../switched-edge.ts';
+import type { LineEdge, LinePlate } from '../line-edges.ts';
 import type { Backing } from './backing-token-types.ts';
 import type { CounterTokens } from './counter-token-types.ts';
 import type { SetElementType } from './geometry.ts';
@@ -110,8 +110,8 @@ export interface SetTokens {
    * whose text has none.
    */
   readonly outline: { readonly width: number; readonly colour: string } | null;
-  /** The edge of the elements that have no plate, for a bright picture: an option of their styles. */
-  readonly edges?: Partial<Readonly<Record<SetElementType, SwitchedEdge | SwitchedPlate>>>;
+  /** The edges under the thin lines of the elements that have no plate, for a bright picture. */
+  readonly edges?: Partial<Readonly<Record<SetElementType, LineEdge | LinePlate>>>;
   /** How far the sides of the set's slanted plates lean, in px. */
   readonly slant: number;
   readonly ramp: TypeRamp;

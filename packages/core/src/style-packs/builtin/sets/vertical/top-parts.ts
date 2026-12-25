@@ -323,17 +323,20 @@ export function globalRank(
     readonly ink?: string;
     readonly globe: { readonly radius: number; readonly line: number; readonly gap: number };
     readonly edge?: { readonly width: number; readonly colour: string };
+    /** Left of the globe, for an edge that is put under it elsewhere; the edge's width by default. */
+    readonly room?: number;
   },
 ): StyleNode {
   const { height, globe } = spec;
   const ink = spec.ink ?? 'theme.text';
   const middle = height / 2;
-  const { edge } = spec;
+  const { edge, room = edge?.width } = spec;
   return {
     type: 'group',
     id: 'global-rank',
     visible: 'var(--ranks) and player.globalRank != null',
     hug: true,
+    ...(room === undefined ? {} : { padding: [0, 0, 0, room] }),
     height,
     children: [
       ...(edge === undefined
@@ -347,6 +350,7 @@ export function globalRank(
               width: 2 * (globe.radius + edge.width),
               height: 2 * (globe.radius + edge.width),
               fill: edge.colour,
+              outlineEdge: { auto: true, ink },
             } as const,
           ]),
       {

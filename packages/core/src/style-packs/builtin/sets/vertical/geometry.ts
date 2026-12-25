@@ -1,4 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../../types.ts';
+import { boxAndPlace } from '../geometry.ts';
 import type { SetBox } from '../geometry.ts';
 import type { SetVariant } from '../tokens.ts';
 
@@ -11,6 +12,29 @@ export const VERTICAL: SetVariant = { id: 'vertical', name: 'Vertical' };
 
 /** Over the counters and as wide as the pair. */
 export const VERTICAL_HIT_ERROR = { x: 200, y: 1183, width: 680 } as const;
+
+/** Where a vertical style drawn as the horizontal one stands by default, at its natural size. */
+const SHARED_PLACES = {
+  health: { x: 40, y: 330 },
+  accuracy: { x: 200, y: 1534 },
+  strainGraph: { x: 72, y: 1650 },
+} as const;
+
+export type SharedType = keyof typeof SHARED_PLACES;
+
+/**
+ * The box and place of the pack of `type` that both shapes draw alike: the horizontal one's, or
+ * those of its vertical style.
+ */
+export function sharedPlace(
+  type: SharedType,
+  variant: SetVariant | undefined,
+): Pick<StylePackManifest, 'orientation' | 'box' | 'place'> {
+  const { box, place } = boxAndPlace(type);
+  return variant === undefined
+    ? { box, place }
+    : { orientation: 'vertical', box, place: SHARED_PLACES[type] };
+}
 
 export function verticalPlace(
   box: SetBox,

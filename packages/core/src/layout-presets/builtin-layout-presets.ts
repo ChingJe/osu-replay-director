@@ -252,20 +252,18 @@ interface VerticalPlaces {
 }
 
 function verticalPreset(
-  { id, name, theme, edges = {}, variants }: SetTokens,
+  { id, name, theme, edges = {} }: SetTokens,
   description: string,
   places: VerticalPlaces,
 ): Readonly<BuiltinLayoutPreset> {
   const own = `${id}-vertical`;
-  const overPlayfield: OptionValues = variants?.vertical?.edges === undefined ? {} : { edge: true };
-  const edgeOf = (type: SetElementType): OptionValues =>
-    edges[type] === undefined ? {} : { edge: true };
-  /** An element in the style of the horizontal look, with the edge that has as an option. */
+  /** An element drawn as the horizontal look does: in its vertical style where that has edges. */
   const shared = (
     type: SetElementType,
     rect: LayoutRect,
     options: OptionValues = {},
-  ): BuiltinTrackEntry => element(kebab(type), type, id, rect, { ...options, ...edgeOf(type) });
+  ): BuiltinTrackEntry =>
+    element(kebab(type), type, edges[type] === undefined ? id : own, rect, options);
   return preset(
     `builtin:${own}`,
     `${name} Vertical`,
@@ -274,10 +272,10 @@ function verticalPreset(
       tracks: builtinTracks(
         [
           ...GAME_PROMPTS,
-          element('map-info', 'mapInfo', own, null, overPlayfield),
-          element('player-info', 'playerInfo', own, null, overPlayfield),
+          element('map-info', 'mapInfo', own, null),
+          element('player-info', 'playerInfo', own, null),
           shared('health', ...places.health),
-          element('hit-error', 'hitError', own, null, edgeOf('hitError')),
+          element('hit-error', 'hitError', own, null),
           element('judgements', 'judgements', own, null),
           element('keys', 'keys', own, null),
           element('combo', 'combo', own, null),

@@ -1,7 +1,7 @@
 import type { StyleNode } from '../../../types.ts';
 import { edgeAgainst } from '../../edge-draw.ts';
 import { SECONDARY_TEXT, onChip } from '../../shared.ts';
-import { EDGE_PARAM, withEdgeOption } from '../../switched-edge.ts';
+import { withEdges } from '../../line-edges.ts';
 import { ACCENT, inkOn } from '../expr.ts';
 import { avatar, modChips, placed } from '../parts/index.ts';
 import type { PartContext } from '../parts/index.ts';
@@ -56,16 +56,18 @@ function arc(id: string, colour: string, extra: Record<string, unknown> = {}): S
 
 const wordEdge = (size: number): number => Math.max(2, Math.round(size * 0.05));
 
-/** `nodes`, which stand on the picture itself, with the edge of the `edge` option. */
+/** `nodes`, which stand on the picture itself, with an edge. */
 function onPicture(nodes: readonly StyleNode[]): StyleNode[] {
   return nodes.flatMap((node) => {
     const text = node.type === 'text';
-    return withEdgeOption([node], {
-      colour: edgeAgainst(text ? String(node.colour) : 'theme.text'),
+    const ink = text ? String(node.colour) : 'theme.text';
+    const edge = {
+      colour: edgeAgainst(ink),
       scale: 1,
       shape: 2,
       ...(text ? { text: wordEdge(node.size as number) } : {}),
-    });
+    };
+    return withEdges([node], edge, { ink, own: true });
   });
 }
 
@@ -338,7 +340,6 @@ function player(context: PartContext): StyleNode {
 export const PLAIN_RESULTS: VerticalCardDrawing = {
   describes:
     'The grade in a ring as long as the accuracy, over the pp, the accuracy, the combo, the score, the judgements and the player.',
-  resultsParams: [{ ...EDGE_PARAM, default: true }],
   nodes: (context) => [
     // Clear of the ring, whose line starts at 297.
     finalTag(context, { x: LEFT, y: 232, width: WIDTH, height: 52, size: 32 }),

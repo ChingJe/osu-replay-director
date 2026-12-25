@@ -17,7 +17,7 @@ import { thumbnailInputs, withThemeFonts } from './thumbnail-pack-fixtures.ts';
 import type { ThumbnailState } from './thumbnail-states.ts';
 
 /** The value of a colour option: a role of the theme (the surface with its opacity) or a colour. */
-function colourOption(text: string, theme: Readonly<ComponentTheme>): Value {
+export function colourOption(text: string, theme: Readonly<ComponentTheme>): Value {
   if (text === 'accent') return themeColour(theme.accent);
   if (text === 'text') return themeColour(theme.colours.text);
   if (text === 'muted') return themeColour(theme.colours.muted);

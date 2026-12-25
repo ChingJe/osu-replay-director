@@ -2,11 +2,11 @@
 // alone by the theme's outline, which is of the surface colour and would ring it.
 import { expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
-import { VISOR_INKS } from '../src/style-packs/builtin/visor-inks.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import { isEdge } from '../src/style-packs/run/theme-outline.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { withThemeItem } from '../src/theme/theme-items.ts';
-import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
+import { CLASSIC_THEME, DIRECTOR_THEME, VISOR_THEME } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { cardFrame, lookOfCard } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
@@ -96,7 +96,7 @@ function chipUnder(
     );
     const surface = rgbOf(theme.colours.surface);
     // Visor writes its own surface as a constant in places; a text there counts as on the surface.
-    if (written.every((colour) => colour === VISOR_INKS.edge)) return null;
+    if (written.every((colour) => colour === VISOR_THEME.colours.surface)) return null;
     const apart = colours.some(
       (colour) => contrast(over(surface, colour, shown(shape, painted)), surface) >= contrasting,
     );
@@ -112,7 +112,8 @@ function ringed(nodes: readonly FrameNode[], theme: Readonly<ComponentTheme>): s
   for (const painted of paintedOf(nodes)) {
     const { node } = painted;
     if (node.type !== 'text') {
-      if (node.type !== 'image') shapes.push(painted);
+      // What is under a thin line is its edge, no chip a text stands on.
+      if (node.type !== 'image' && !isEdge(node)) shapes.push(painted);
       continue;
     }
     if (node.text === '' || painted.opacity === 0 || !isOutlined(node)) continue;

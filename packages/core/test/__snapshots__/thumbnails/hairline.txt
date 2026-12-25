@@ -139,7 +139,7 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.7
 group#result 42,8 145.92x152
   rect#result-rule 0,0 0x152 fill none
-  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #ff4f1f
+  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #7cc4ff
 group#stars 470,0 0x0
   text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
   text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
@@ -209,7 +209,7 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.7
 group#result 42,8 145.92x152
   rect#result-rule 0,0 0x152 fill none
-  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #ff4f1f
+  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #7cc4ff
 group#stars 470,0 0x0
   text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
   text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
@@ -271,7 +271,7 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.7
 group#result 42,8 145.92x216.22
   rect#result-rule 0,0 0x216.22 fill none
-  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #ff4f1f
+  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #7cc4ff
   text#result-sub 0,149.19 0x63.84 "2xSB" outfit 63.84 w200 left/middle #cfd3db
 group#stars 470,0 0x0
   text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
@@ -342,7 +342,7 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.7
 group#result 42,8 145.92x216.22
   rect#result-rule 0,0 0x216.22 fill none
-  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #ff4f1f
+  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #7cc4ff
   text#result-sub 0,149.19 0x63.84 "2xSB" outfit 63.84 w200 left/middle #cfd3db
 group#stars 470,0 0x0
   text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
@@ -566,7 +566,7 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.7
 group#result 42,8 145.92x152
   rect#result-rule 0,0 0x152 fill none
-  text#result-text 0,0 0x152 "8x" outfit 152 w200 left/middle #ff4f1f
+  text#result-text 0,0 0x152 "8x" outfit 152 w200 left/middle #7cc4ff
 group#stars 470,0 0x0
   text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f
   text#stars-value 93,8 0x84 "7.21" outfit 84 w300 left/middle #f2efe8 shadow 0,0 blur 18 #000000@0.7
@@ -805,7 +805,7 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.7
 group#result 42,8 145.92x216.22
   rect#result-rule 0,0 0x216.22 fill none
-  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #ff4f1f
+  text#result-text 0,0 0x152 "3x" outfit 152 w200 left/middle #7cc4ff
   text#result-sub 0,149.19 0x63.84 "1xSB" outfit 63.84 w200 left/middle #cfd3db
 group#stars 470,0 0x0
   text#stars-word 0,35.5 0x22 "STARS" outfit 22 w400 left/middle #a8a59f

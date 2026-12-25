@@ -1,12 +1,33 @@
 ## normal
 group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
   group#known 0,0 288x56
+    rect#line-edge 10.73,25.23 266.54x3.54 fill #03120f
+    rect#tick-50-early-edge 10.73,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-early-edge 54.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-early-edge 98.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-late-edge 186.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-late-edge 230.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-50-late-edge 273.73,21.73 3.54x10.54 fill #03120f
+    group#marks-edge 0,0 0x0
+      rect 75.73,20.73 4.54x12.54 fill #03120f
+      rect 114.23,20.73 4.54x12.54 fill #03120f opacity 0.9
+      rect 136.23,20.73 4.54x12.54 fill #03120f opacity 0.8
+      rect 141.73,20.73 4.54x12.54 fill #03120f opacity 0.7
+      rect 154.93,20.73 4.54x12.54 fill #03120f opacity 0.6
+      rect 178.03,20.73 4.54x12.54 fill #03120f opacity 0.5
+      rect 218.73,20.73 4.54x12.54 fill #03120f opacity 0.4
+      rect 246.23,20.73 4.54x12.54 fill #03120f opacity 0.3
+    polygon#mean-tick-edge 142.74,16 0x0 3 points 0,0..5,6 #121c750b03 closed fill #03120f stroke 2.54 #03120f
     group#panel 0,0 288x56
-      group#frame 0,0 288x42
+      group#frame 1.27,1.27 285.46x39.46
+        polygon#frame-tl-edge 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square
+        polygon#frame-tr-edge 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl-edge 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br-edge 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,-1 translate 13,13 origin 0,0
         polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-        polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
-        polygon#frame-bl 0,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
-        polygon#frame-br 275,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
+        polygon#frame-tr 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
       group#ur 12,0 288x0
         text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
         text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -32,12 +53,33 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
 ## low-health
 group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
   group#known 0,0 288x56
+    rect#line-edge 10.73,25.23 266.54x3.54 fill #03120f
+    rect#tick-50-early-edge 10.73,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-early-edge 54.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-early-edge 98.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-late-edge 186.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-late-edge 230.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-50-late-edge 273.73,21.73 3.54x10.54 fill #03120f
+    group#marks-edge 0,0 0x0
+      rect 75.73,20.73 4.54x12.54 fill #03120f
+      rect 114.23,20.73 4.54x12.54 fill #03120f opacity 0.9
+      rect 136.23,20.73 4.54x12.54 fill #03120f opacity 0.8
+      rect 141.73,20.73 4.54x12.54 fill #03120f opacity 0.7
+      rect 154.93,20.73 4.54x12.54 fill #03120f opacity 0.6
+      rect 178.03,20.73 4.54x12.54 fill #03120f opacity 0.5
+      rect 218.73,20.73 4.54x12.54 fill #03120f opacity 0.4
+      rect 246.23,20.73 4.54x12.54 fill #03120f opacity 0.3
+    polygon#mean-tick-edge 142.74,16 0x0 3 points 0,0..5,6 #121c750b03 closed fill #03120f stroke 2.54 #03120f
     group#panel 0,0 288x56
-      group#frame 0,0 288x42
+      group#frame 1.27,1.27 285.46x39.46
+        polygon#frame-tl-edge 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square
+        polygon#frame-tr-edge 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl-edge 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br-edge 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,-1 translate 13,13 origin 0,0
         polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-        polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
-        polygon#frame-bl 0,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
-        polygon#frame-br 275,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
+        polygon#frame-tr 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
       group#ur 12,0 288x0
         text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
         text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -63,12 +105,33 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
 ## after-break
 group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
   group#known 0,0 288x56
+    rect#line-edge 10.73,25.23 266.54x3.54 fill #03120f
+    rect#tick-50-early-edge 10.73,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-early-edge 54.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-early-edge 98.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-late-edge 186.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-late-edge 230.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-50-late-edge 273.73,21.73 3.54x10.54 fill #03120f
+    group#marks-edge 0,0 0x0
+      rect 75.73,20.73 4.54x12.54 fill #03120f
+      rect 114.23,20.73 4.54x12.54 fill #03120f opacity 0.9
+      rect 136.23,20.73 4.54x12.54 fill #03120f opacity 0.8
+      rect 141.73,20.73 4.54x12.54 fill #03120f opacity 0.7
+      rect 154.93,20.73 4.54x12.54 fill #03120f opacity 0.6
+      rect 178.03,20.73 4.54x12.54 fill #03120f opacity 0.5
+      rect 218.73,20.73 4.54x12.54 fill #03120f opacity 0.4
+      rect 246.23,20.73 4.54x12.54 fill #03120f opacity 0.3
+    polygon#mean-tick-edge 142.74,16 0x0 3 points 0,0..5,6 #121c750b03 closed fill #03120f stroke 2.54 #03120f
     group#panel 0,0 288x56
-      group#frame 0,0 288x42
+      group#frame 1.27,1.27 285.46x39.46
+        polygon#frame-tl-edge 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square
+        polygon#frame-tr-edge 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl-edge 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br-edge 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,-1 translate 13,13 origin 0,0
         polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-        polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
-        polygon#frame-bl 0,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
-        polygon#frame-br 275,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
+        polygon#frame-tr 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
       group#ur 12,0 288x0
         text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
         text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -94,12 +157,33 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
 ## kiai-beat
 group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
   group#known 0,0 288x56
+    rect#line-edge 10.73,25.23 266.54x3.54 fill #03120f
+    rect#tick-50-early-edge 10.73,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-early-edge 54.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-early-edge 98.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-late-edge 186.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-late-edge 230.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-50-late-edge 273.73,21.73 3.54x10.54 fill #03120f
+    group#marks-edge 0,0 0x0
+      rect 75.73,20.73 4.54x12.54 fill #03120f
+      rect 114.23,20.73 4.54x12.54 fill #03120f opacity 0.9
+      rect 136.23,20.73 4.54x12.54 fill #03120f opacity 0.8
+      rect 141.73,20.73 4.54x12.54 fill #03120f opacity 0.7
+      rect 154.93,20.73 4.54x12.54 fill #03120f opacity 0.6
+      rect 178.03,20.73 4.54x12.54 fill #03120f opacity 0.5
+      rect 218.73,20.73 4.54x12.54 fill #03120f opacity 0.4
+      rect 246.23,20.73 4.54x12.54 fill #03120f opacity 0.3
+    polygon#mean-tick-edge 142.74,16 0x0 3 points 0,0..5,6 #121c750b03 closed fill #03120f stroke 2.54 #03120f
     group#panel 0,0 288x56
-      group#frame 0,0 288x42
+      group#frame 1.27,1.27 285.46x39.46
+        polygon#frame-tl-edge 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square
+        polygon#frame-tr-edge 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl-edge 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br-edge 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,-1 translate 13,13 origin 0,0
         polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-        polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
-        polygon#frame-bl 0,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
-        polygon#frame-br 275,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
+        polygon#frame-tr 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
       group#ur 12,0 288x0
         text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
         text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -125,12 +209,33 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
 ## no-api
 group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
   group#known 0,0 288x56
+    rect#line-edge 10.73,25.23 266.54x3.54 fill #03120f
+    rect#tick-50-early-edge 10.73,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-early-edge 54.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-early-edge 98.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-late-edge 186.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-late-edge 230.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-50-late-edge 273.73,21.73 3.54x10.54 fill #03120f
+    group#marks-edge 0,0 0x0
+      rect 75.73,20.73 4.54x12.54 fill #03120f
+      rect 114.23,20.73 4.54x12.54 fill #03120f opacity 0.9
+      rect 136.23,20.73 4.54x12.54 fill #03120f opacity 0.8
+      rect 141.73,20.73 4.54x12.54 fill #03120f opacity 0.7
+      rect 154.93,20.73 4.54x12.54 fill #03120f opacity 0.6
+      rect 178.03,20.73 4.54x12.54 fill #03120f opacity 0.5
+      rect 218.73,20.73 4.54x12.54 fill #03120f opacity 0.4
+      rect 246.23,20.73 4.54x12.54 fill #03120f opacity 0.3
+    polygon#mean-tick-edge 142.74,16 0x0 3 points 0,0..5,6 #121c750b03 closed fill #03120f stroke 2.54 #03120f
     group#panel 0,0 288x56
-      group#frame 0,0 288x42
+      group#frame 1.27,1.27 285.46x39.46
+        polygon#frame-tl-edge 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square
+        polygon#frame-tr-edge 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl-edge 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br-edge 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,-1 translate 13,13 origin 0,0
         polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-        polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
-        polygon#frame-bl 0,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
-        polygon#frame-br 275,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
+        polygon#frame-tr 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
       group#ur 12,0 288x0
         text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
         text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -156,12 +261,33 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
 ## no-performance
 group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
   group#known 0,0 288x56
+    rect#line-edge 10.73,25.23 266.54x3.54 fill #03120f
+    rect#tick-50-early-edge 10.73,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-early-edge 54.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-early-edge 98.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-300-late-edge 186.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-100-late-edge 230.23,21.73 3.54x10.54 fill #03120f
+    rect#tick-50-late-edge 273.73,21.73 3.54x10.54 fill #03120f
+    group#marks-edge 0,0 0x0
+      rect 75.73,20.73 4.54x12.54 fill #03120f
+      rect 114.23,20.73 4.54x12.54 fill #03120f opacity 0.9
+      rect 136.23,20.73 4.54x12.54 fill #03120f opacity 0.8
+      rect 141.73,20.73 4.54x12.54 fill #03120f opacity 0.7
+      rect 154.93,20.73 4.54x12.54 fill #03120f opacity 0.6
+      rect 178.03,20.73 4.54x12.54 fill #03120f opacity 0.5
+      rect 218.73,20.73 4.54x12.54 fill #03120f opacity 0.4
+      rect 246.23,20.73 4.54x12.54 fill #03120f opacity 0.3
+    polygon#mean-tick-edge 142.74,16 0x0 3 points 0,0..5,6 #121c750b03 closed fill #03120f stroke 2.54 #03120f
     group#panel 0,0 288x56
-      group#frame 0,0 288x42
+      group#frame 1.27,1.27 285.46x39.46
+        polygon#frame-tl-edge 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square
+        polygon#frame-tr-edge 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl-edge 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br-edge 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 4.54 #03120f cap square scale -1,-1 translate 13,13 origin 0,0
         polygon#frame-tl 0,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4
-        polygon#frame-tr 275,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
-        polygon#frame-bl 0,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
-        polygon#frame-br 275,29 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
+        polygon#frame-tr 272.46,0 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,1 translate 13,0 origin 0,0
+        polygon#frame-bl 0,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,13 origin 0,0
+        polygon#frame-br 272.46,26.46 0x0 3 points 12,1..1,12 #ad9d2c74f2 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 13,13 origin 0,0
       group#ur 12,0 288x0
         text#ur-label 0,11.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
         text#ur-value 24.16,11 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
@@ -187,23 +313,40 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
 ## panel-off
 group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
   group#known 0,0 288x56
-    group#ur-free 0,0 288x0
-      text#ur-free-label 101.92,10.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
-      text#ur-free-value 126.08,10 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
-    rect#line 0,27.5 288x1 fill #3ee8c4@0.32
-    rect#tick-50-early 0,23 1x10 fill #e8c23a
-    rect#tick-100-early 47.5,23 1x10 fill #7fdc8a
-    rect#tick-300-early 95.5,23 1x10 fill #62b8ff
-    rect#tick-300-late 191.5,23 1x10 fill #62b8ff
-    rect#tick-100-late 239.5,23 1x10 fill #7fdc8a
-    rect#tick-50-late 287,23 1x10 fill #e8c23a
+    rect#line-edge 0,26.23 288x3.54 fill #03120f
+    rect#tick-50-early-edge 0,21.73 3.54x12.54 fill #03120f
+    rect#tick-100-early-edge 47.08,21.73 3.54x12.54 fill #03120f
+    rect#tick-300-early-edge 94.65,21.73 3.54x12.54 fill #03120f
+    rect#tick-300-late-edge 189.81,21.73 3.54x12.54 fill #03120f
+    rect#tick-100-late-edge 237.38,21.73 3.54x12.54 fill #03120f
+    rect#tick-50-late-edge 284.46,21.73 3.54x12.54 fill #03120f
+    group#marks-edge 0,0 0x0
+      rect 70.36,20.73 4.54x14.54 fill #03120f
+      rect 111.99,20.73 4.54x14.54 fill #03120f opacity 0.9
+      rect 135.78,20.73 4.54x14.54 fill #03120f opacity 0.8
+      rect 141.73,20.73 4.54x14.54 fill #03120f opacity 0.7
+      rect 156,20.73 4.54x14.54 fill #03120f opacity 0.6
+      rect 180.98,20.73 4.54x14.54 fill #03120f opacity 0.5
+      rect 224.99,20.73 4.54x14.54 fill #03120f opacity 0.4
+      rect 254.72,20.73 4.54x14.54 fill #03120f opacity 0.3
+    polygon#mean-tick-edge 143.04,16 0x0 3 points 0,0..5,6 #121c750b03 closed fill #03120f stroke 2.54 #03120f
+    group#ur-free 0,0 285.46x0
+      text#ur-free-label 100.65,10.5 0x0 "UR" body 13 w500 left/middle #8fb9b0
+      text#ur-free-value 124.81,10 0x0 "137.72" numbers 20 w600 left/middle #e6fff8
+    rect#line 1.27,27.5 285.46x1 fill #3ee8c4@0.32
+    rect#tick-50-early 1.27,23 1x10 fill #e8c23a
+    rect#tick-100-early 48.35,23 1x10 fill #7fdc8a
+    rect#tick-300-early 95.92,23 1x10 fill #62b8ff
+    rect#tick-300-late 191.08,23 1x10 fill #62b8ff
+    rect#tick-100-late 238.65,23 1x10 fill #7fdc8a
+    rect#tick-50-late 285.73,23 1x10 fill #e8c23a
     group#marks 0,0 0x0
-      rect 71,22 2x12 fill #3ee8c4
-      rect 113,22 2x12 fill #3ee8c4 opacity 0.9
-      rect 137,22 2x12 fill #3ee8c4 opacity 0.8
+      rect 71.64,22 2x12 fill #3ee8c4
+      rect 113.26,22 2x12 fill #3ee8c4 opacity 0.9
+      rect 137.05,22 2x12 fill #3ee8c4 opacity 0.8
       rect 143,22 2x12 fill #3ee8c4 opacity 0.7
-      rect 157.4,22 2x12 fill #3ee8c4 opacity 0.6
-      rect 182.6,22 2x12 fill #3ee8c4 opacity 0.5
-      rect 227,22 2x12 fill #3ee8c4 opacity 0.4
-      rect 257,22 2x12 fill #3ee8c4 opacity 0.3
-    polygon#mean-tick 143.08,16 0x0 3 points 0,0..5,6 #121c750b03 closed fill #3ee8c4
+      rect 157.27,22 2x12 fill #3ee8c4 opacity 0.6
+      rect 182.25,22 2x12 fill #3ee8c4 opacity 0.5
+      rect 226.26,22 2x12 fill #3ee8c4 opacity 0.4
+      rect 255.99,22 2x12 fill #3ee8c4 opacity 0.3
+    polygon#mean-tick 143.04,16 0x0 3 points 0,0..5,6 #121c750b03 closed fill #3ee8c4
