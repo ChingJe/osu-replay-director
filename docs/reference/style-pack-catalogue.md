@@ -680,6 +680,7 @@ argument gives no value.
 | `pad(number, number)` | `text` | `pad(x, n)`: the whole number written with leading zeros to n digits. |
 | `ease(number, easing)` | `number` | `ease(t, easing)`: t (held between 0 and 1) put through the easing, which is a name or a call (`cubic-bezier(…)`, `steps(…)`, `out-back(s)`) written out, as an animation does; it may overshoot 0 to 1 (`out-back`). |
 | `alpha(colour, number)` | `colour` | `alpha(colour, a)`: the colour with its opacity multiplied by a (0 to 1). |
+| `opacity(colour)` | `number` | `opacity(colour)`: the opacity of the colour, 0 (clear) to 1; what `alpha` multiplies. |
 | `mix(colour, colour, number)` | `colour` | `mix(a, b, t)`: the colour a at t = 0, b at t = 1. |
 | `luma(colour)` | `number` | `luma(colour)`: the relative luminance of the colour, 0 (black) to 1 (white), as WCAG 2.x defines it (the sRGB channels made linear, weighted 0.2126 red, 0.7152 green, 0.0722 blue). The alpha is ignored. |
 | `linear-gradient()` | `gradient` | A gradient: an angle, then colour stops (`linear-gradient(90deg, #fff, #000 80%)`). |
