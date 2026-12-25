@@ -6,13 +6,14 @@ import { onePlay, playsDuration } from '../src/edit/plays.ts';
 import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
 import { replayClipOrigin } from '../src/edit/replay.ts';
 import type { ReplayClip } from '../src/edit/replay.ts';
-import { facts } from './edit-fixtures.ts';
+import { facts, gameplay, song } from './edit-fixtures.ts';
 import { clipOf } from './edit-ops-fixtures.ts';
 import {
   alone,
   BOTH,
   factsAlone,
   FIRST_TRACKS,
+  ofSecond,
   SECOND_TRACKS,
   sideBySide,
   twoPlays,
@@ -72,6 +73,28 @@ describe('fitting a time line with two plays', () => {
     expect(cardAt(twoPlays(BOTH.first, played(SECOND, { end: 71_000, failTime: null })))).toBe(
       73_000,
     );
+  });
+
+  it('keeps what lies beside the plays in step with the one that ends last', () => {
+    const value = sideBySide();
+    value.others![0]!.playExtent.end = 71_000;
+    value.video[2]!.clips = [ofSecond(gameplay('g2', 7000, 5000, 71_000))];
+    value.audio[1]!.clips = [];
+    value.audio[2]!.clips = [song('m1', 40_000, 38_000, 4000, 'play')];
+    value.links = value.links.filter((link) => !['link-f2', 'link-g2'].includes(link.id));
+    const songAt = (first: number, other: number): number =>
+      startOf(
+        fitTimelineToPlay(
+          value,
+          twoPlays(
+            played(BOTH.first, { start: first }),
+            played(SECOND, { start: other, end: 71_000, failTime: null }),
+          ),
+        ),
+        'm1',
+      );
+    expect(songAt(9000, 5000)).toBe(40_000);
+    expect(songAt(1000, 9000)).toBe(36_000);
   });
 
   it('takes the plays to a new rate together', () => {

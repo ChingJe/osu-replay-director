@@ -138,6 +138,8 @@ export function factsAlone(facts: PlaysFacts, play: PlayNumber): PlaysFacts {
 
 /** `value` as the first play would have it: no names of the second, in its keys either. */
 export function unnamed<T>(value: T): T {
-  const text = JSON.stringify(value).replaceAll('"play":2,', '').replaceAll('replay:2:', 'replay:');
-  return JSON.parse(text) as T;
+  const text = JSON.stringify(value).replaceAll('replay:2:', 'replay:');
+  return JSON.parse(text, (key, item: unknown) =>
+    key === 'play' && item === 2 ? undefined : item,
+  ) as T;
 }

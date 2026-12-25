@@ -51,7 +51,7 @@ describe('the studio with a time line of two plays', () => {
 
   it('holds a typed start in the replay of the clip’s own play', () => {
     const { timeline } = apart();
-    timeline.others![0]!.playExtent.end = 4000;
+    timeline.others![0]!.playExtent.end = 12_000;
     const hud = timeline.video.find((track) =>
       track.clips.some((clip) => clip.kind === 'element' && clip.replay !== null),
     )!;
@@ -68,7 +68,7 @@ describe('the studio with a time line of two plays', () => {
       const rows = sourceRows(context as unknown as PanelContext, [clip!]);
       document.body.replaceChildren(...rows);
       const input = document.body.querySelector<HTMLInputElement>('[data-field="replay-start"]')!;
-      input.value = '0:08.000';
+      input.value = '0:10.000';
       input.dispatchEvent({ type: 'change' } as Event);
       const found = state.timeline.video
         .flatMap((track) => track.clips)
@@ -76,7 +76,7 @@ describe('the studio with a time line of two plays', () => {
       state.undo();
       return found.replay!.inPoint;
     };
-    expect(startAfter(1)).toBe(8000);
-    expect(startAfter(2)).toBe(4000);
+    expect(startAfter(1)).toBe(9000);
+    expect(startAfter(2)).toBe(10_000);
   });
 });

@@ -2,9 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { gameSoundIndex } from '../src/edit/audio-game-sound.ts';
 import { audioSchedule } from '../src/edit/audio-schedule.ts';
 import type { AudioSchedule } from '../src/edit/audio-schedule.ts';
-import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import type { AudioClip, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { failSpans } from '../src/edit/fail-clock.ts';
 import type { PlaysFacts } from '../src/edit/plays.ts';
+import { failAudio } from './edit-audio-fixtures.ts';
 import { audioTrack, facts, playAudio, song, timeline } from './edit-fixtures.ts';
 import {
   alone,
@@ -85,6 +86,33 @@ describe('the sounds of two plays', () => {
     };
     expect(end('s1')).toBeLessThanOrEqual(42_000);
     expect(end('s2')).toBeCloseTo(42_040, 6);
+  });
+
+  it('ends a sound with the replay of its own play', () => {
+    const only = (clips: AudioClip[], play: 1 | 2) => {
+      const value = timeline({ others: second(5000, 40_000), audio: [audioTrack('a', clips)] });
+      const { gameplay } = heard(value, BOTH);
+      expect(unnamed(gameplay)).toEqual(heard(alone(value, play), factsAlone(BOTH, play)).gameplay);
+      return gameplay;
+    };
+    const [past] = only([ofSecond(playAudio('s', 0, 20_000, 50_000))], 2);
+    expect(past!.at + past!.duration).toBeCloseTo(20_000, 6);
+    // Two stretches that touch have nothing to cross over with at either end of the replay.
+    const touching = [playAudio('a', 0, 20_000, 40_000), playAudio('b', 20_000, 5000, 30_000)];
+    expect(only(touching.map(ofSecond), 2)[1]!.at).toBe(20_000);
+    expect(only(touching, 1)[1]!.at).toBeLessThan(20_000);
+  });
+
+  it('takes an effect for the failure sound of its own play only', () => {
+    const value = sideBySide();
+    value.audio = [audioTrack('a', [failAudio('fs', 42_000, 1500)])];
+    value.links = [];
+    const curves = (clip: AudioClip) => {
+      value.audio[0]!.clips = [clip];
+      return heard(value, BOTH).gameplay[0]!.level.curves;
+    };
+    const own = curves(ofSecond(failAudio('fs', 42_000, 1500)));
+    expect(curves(failAudio('fs', 42_000, 1500))).not.toEqual(own);
   });
 
   it('says for each play which of its sounds is heard at a moment of the beatmap', () => {

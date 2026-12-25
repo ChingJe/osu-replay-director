@@ -4,7 +4,8 @@ import type { Layer } from '../src/edit/frame-plan.ts';
 import { FramePlanner } from '../src/edit/plan/planner.ts';
 import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
 import { finalFromOf, playfieldTimeAt, playMomentAt } from '../src/edit/replay.ts';
-import { element, facts, gameplay, timeline, videoTrack } from './edit-fixtures.ts';
+import { trackTransitions } from '../src/edit/transition-windows.ts';
+import { element, facts, gameplay, timeline, transition, videoTrack } from './edit-fixtures.ts';
 import { FRAME, input, layersAt, ofKind, planAt } from './edit-plan-fixtures.ts';
 import {
   alone,
@@ -97,6 +98,45 @@ describe('the frame plan of two plays', () => {
       { kind: 'replay', session: 'replay:1000', time: 46_000 },
       { kind: 'replay', session: 'replay:2:1000', time: 40_000 },
     ]);
+  });
+
+  it('holds what it goes through, and a transition, at the ends of the play each is of', () => {
+    const past = timeline({
+      others: second(5000, 40_000),
+      video: [
+        videoTrack('two', [
+          ofSecond(element('e2', 'score', 0, 60_000, { replay: { inPoint: 5000 } })),
+        ]),
+      ],
+    });
+    expect(advanceOf(past, BOTH, 45_000).reads).toMatchObject([{ play: 2, time: 40_000 }]);
+    // Each side ends where its replay does, so neither has anything more to show.
+    const joined = timeline({
+      others: second(5000, 40_000),
+      video: [
+        videoTrack(
+          'two',
+          [
+            ofSecond(gameplay('a', 0, 20_000, 40_000)),
+            ofSecond(gameplay('b', 20_000, 5000, 30_000)),
+          ],
+          {
+            transitions: [
+              transition('t', 'crossDissolve', 400, {
+                edge: 'join',
+                left: 'a',
+                right: 'b',
+                align: 'center',
+              }),
+            ],
+          },
+        ),
+      ],
+    });
+    const windows = (value: EditTimeline) =>
+      unnamed(trackTransitions(value.video[0]!, 1, FRAME, value));
+    expect(windows(joined)).toEqual(windows(alone(joined, 2)));
+    expect(windows(joined)).not.toEqual(windows({ ...joined, others: second(1000, 61_000) }));
   });
 
   it('answers where a play is, and when its result is final, for the play it is asked for', () => {
