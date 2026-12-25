@@ -287,6 +287,41 @@ describe('whether a frame of many polygons is drawn', () => {
     expect(threeFrames(graphs(46, {}, listed))).toEqual([true, true, true]);
   });
 
+  it('counts what the end of a cut line reads', () => {
+    const counted = Array.from({ length: 10 }, () => 'length(countUp(var(--t), 0.5))').join(' + ');
+    /** 200 lines of two points, cut where `counted` says; `--t` is `times` × 100 characters. */
+    const cut = (times: number) =>
+      packWith(
+        {
+          formatVersion: 5,
+          vars: {
+            u: `'${'1 '.repeat(50)}'`,
+            t: Array.from({ length: times }, () => 'var(--u)').join(' + '),
+          },
+          root: [
+            {
+              type: 'repeat',
+              count: 200,
+              max: 200,
+              item: {
+                type: 'polygon',
+                each: 'strains',
+                pointX: 'item.x * box.width',
+                pointY: '50 - item.aim * 20',
+                untilX: `${counted} + box.width`,
+                close: 'none',
+                stroke: { width: 1, colour: '#ffffff' },
+              },
+            },
+          ],
+        },
+        'strainGraph',
+      );
+    const two: [string, unknown][] = [['strains', strains.slice(0, 2)]];
+    expect(threeFrames(cut(20), two)).toEqual([false, false, false]);
+    expect(threeFrames(cut(1), two)).toEqual([true, true, true]);
+  });
+
   it('does not depend on the frames drawn before it, for 240,000 items cut in half', () => {
     expect(threeFrames(graphs(60, { untilX: 'box.width / 2' }))).toEqual([false, false, false]);
   });
