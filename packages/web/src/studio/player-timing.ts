@@ -145,7 +145,7 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
   // A part of the play the video leaves out has no cursor to follow. The picture stays as it was
   // at the last play drawn, so that playing through such a part does not jump it to the middle.
   let heldAt: number | null = null;
-  const held = (): Shift => (heldAt === null ?{ x: 0, y: 0 } : plans.shiftAt(heldAt));
+  const held = (): Shift => (heldAt === null ? { x: 0, y: 0 } : plans.shiftAt(heldAt));
   return {
     clock: (time, failing = null) =>
       momentShown(state.timeline, time, failing) ?? momentWithoutPlay(state.timeline, time),

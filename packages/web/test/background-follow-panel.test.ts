@@ -40,7 +40,10 @@ describe('the Follow cursor field of a background clip', () => {
       refreshFiles: () => {},
       files: {},
       styleFolds: { isOpen: () => false, setOpen: () => {}, isFolded: () => false },
-      keys: { selection: null, curve: { update: () => {}, element: document.createElement('div') } },
+      keys: {
+        selection: null,
+        curve: { update: () => {}, element: document.createElement('div') },
+      },
     } as unknown as PanelContext;
     const rows = clipPanel(ctx, background.id) as unknown as FakeElement[];
     for (const row of rows) document.body.append(row as unknown as Node);
