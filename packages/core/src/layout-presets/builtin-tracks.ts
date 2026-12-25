@@ -55,12 +55,16 @@ export interface ResolvedTrackEntry {
   theme: Readonly<ComponentTheme>;
 }
 
+export function elementClipId(trackId: string): string {
+  return `${trackId}-1`;
+}
+
 /** The clip an entry makes: over the whole play, reading the replay in step with the playfield. */
 function resolvedClip(entry: Readonly<ResolvedTrackEntry>): LayoutPresetElementClip {
   const transform = restingTransform(entry.rect);
   if (entry.scale !== undefined) transform.scale.value = entry.scale;
   return {
-    id: `${entry.id}-1`,
+    id: elementClipId(entry.id),
     kind: 'element',
     ...CLIP_DEFAULTS,
     type: entry.type,

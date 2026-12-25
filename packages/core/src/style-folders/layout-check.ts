@@ -5,9 +5,12 @@
  * (or at the folder) that is wrong.
  */
 
+import { TRACK_ID } from '../edit/edit-timeline.ts';
+import { CATEGORY_GROUPS } from '../edit/element-tracks.ts';
 import { STRUCTURE_IDS } from '../edit/structure-tracks.ts';
 import { Invalid } from '../field-checks.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../layout-presets/builtin-layout-presets.ts';
+import { elementClipId } from '../layout-presets/builtin-tracks.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../style-packs/pack-style.ts';
 import { resolveOptions } from '../styles/option-schema.ts';
@@ -21,8 +24,42 @@ import { allRoles, roleFolder, roleType } from './names.ts';
 import type { FolderRole } from './names.ts';
 import { mergeTheme } from './theme-merge.ts';
 
-/** The ids of the tracks every time line starts with, which an element's track cannot take. */
-const APP_TRACKS: ReadonlySet<string> = new Set(Object.values(STRUCTURE_IDS));
+// The folders are refused even when the look has too few tracks of their kind to make them, so
+// that adding an element never turns a sound look into one that cannot be packed.
+const APP_IDS: ReadonlyMap<string, string> = new Map([
+  ...Object.values(STRUCTURE_IDS).map((id) => [id, 'a track'] as const),
+  ...Object.values(CATEGORY_GROUPS).map(({ id }) => [id, 'a folder of tracks'] as const),
+]);
+
+function checkTracks(layout: LayoutFile): FileProblem[] {
+  const problems: FileProblem[] = [];
+  const ids = Object.entries(layout.elements).map(
+    ([type, element]) => [type, element.track ?? trackIdOf(type)] as const,
+  );
+  const clips = new Map(ids.map(([type, id]) => [elementClipId(id), type]));
+  const tracks = new Map<string, string>();
+  for (const [type, id] of ids) {
+    const fail = (message: string) => problems.push({ path: `elements.${type}.track`, message });
+    const made = APP_IDS.get(id);
+    const clipOf = clips.get(id);
+    const other = tracks.get(id);
+    if (made !== undefined) {
+      fail(
+        `is the id of ${made} the application makes itself ("${id}"); give the element another track`,
+      );
+    } else if (!TRACK_ID.test(elementClipId(id))) {
+      fail(
+        `is too long: the id of its clip, "${elementClipId(id)}", must be 32 characters at most`,
+      );
+    } else if (clipOf !== undefined) {
+      fail(`is the id of the clip of elements.${clipOf} ("${id}"); give the element another track`);
+    } else if (other === undefined) tracks.set(id, type);
+    else {
+      fail(`is the track id of elements.${other} too; every element needs a track of its own`);
+    }
+  }
+  return problems;
+}
 
 /** The place in `layout.json` of the entry of `role`. */
 function entryPath(role: FolderRole): string {
@@ -57,24 +94,7 @@ export function checkFolderLayout(
   styles: ReadonlyMap<string, FolderStyle>,
   unsound: ReadonlySet<string>,
 ): FileProblem[] {
-  const problems: FileProblem[] = [];
-  const tracks = new Map<string, string>();
-  for (const [type, element] of Object.entries(layout.elements)) {
-    const id = element.track ?? trackIdOf(type);
-    const other = tracks.get(id);
-    if (APP_TRACKS.has(id)) {
-      problems.push({
-        path: `elements.${type}.track`,
-        message: `is the id of a track the application makes itself ("${id}"); give the element another track`,
-      });
-    } else if (other === undefined) tracks.set(id, type);
-    else {
-      problems.push({
-        path: `elements.${type}.track`,
-        message: `is the track id of elements.${other} too; every element needs a track of its own`,
-      });
-    }
-  }
+  const problems = checkTracks(layout);
   for (const role of allRoles()) {
     const choice = entryOf(layout, role);
     const at = entryPath(role);

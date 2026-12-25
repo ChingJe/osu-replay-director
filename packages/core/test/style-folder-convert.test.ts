@@ -3,9 +3,14 @@ import { notSaying } from '../../../test-support/scene-behind.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { sameData } from '../src/same-data.ts';
-import { lookFolderToPreset, presetToLookFolder } from '../src/style-folders/layout-convert.ts';
+import {
+  lookFolderToPreset,
+  presetToLookFolder,
+  trackIdOf,
+} from '../src/style-folders/layout-convert.ts';
 import type { FolderStyle } from '../src/style-folders/layout-convert.ts';
 import { readLayoutFile } from '../src/style-folders/layout-file.ts';
+import type { LayoutFile } from '../src/style-folders/layout-file.ts';
 import { unheldSentence } from '../src/style-folders/unheld-names.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { sceneStyleTiming } from '../src/style-packs/scene-style-timing.ts';
@@ -165,29 +170,59 @@ describe('a layout preset as a look folder and back', () => {
 });
 
 describe('the track an element of a look folder names', () => {
-  /** The first built-in look as a folder whose first element is on `track`. */
-  const withTrack = (track: string) => {
+  /** The first built-in look as a folder whose elements, by their order, are on `tracks`. */
+  const withTracks = (...tracks: (string | ((first: string) => string))[]) => {
     const { layout } = presetToLookFolder(builtinAsLayoutPreset(BUILTIN_LAYOUT_PRESETS[0]!));
-    const [type] = Object.keys(layout.elements) as LookElementType[];
-    const read = readLayoutFile({
-      ...JSON.parse(JSON.stringify(layout)),
-      elements: { ...layout.elements, [type!]: { ...layout.elements[type!], track } },
+    const types = Object.keys(layout.elements) as LookElementType[];
+    const first = layout.elements[types[0]!]!.track ?? trackIdOf(types[0]!);
+    const elements = { ...layout.elements };
+    tracks.forEach((track, at) => {
+      elements[types[at]!] = {
+        ...elements[types[at]!]!,
+        track: typeof track === 'string' ? track : track(first),
+      };
     });
-    return { layout: read.layout!, type: type! };
+    const read = readLayoutFile({ ...JSON.parse(JSON.stringify(layout)), elements });
+    return { layout: read.layout!, type: types[tracks.length - 1]! };
   };
+  const problemPaths = (layout: LayoutFile) =>
+    checkFolderLayout(layout, new Map(), new Set()).map(({ path }) => path);
 
   it.each(Object.values(STRUCTURE_IDS))(
     'cannot be "%s", a track the application makes',
     (track) => {
-      const { layout, type } = withTrack(track);
-      expect(checkFolderLayout(layout, new Map(), new Set()).map(({ path }) => path)).toEqual([
-        `elements.${type}.track`,
-      ]);
+      const { layout, type } = withTracks(track);
+      expect(problemPaths(layout)).toEqual([`elements.${type}.track`]);
     },
   );
 
+  it.each([
+    ['skin-hud, a folder of tracks the application makes', () => withTracks('skin-hud')],
+    ['widgets, a folder of tracks the application makes', () => withTracks('widgets')],
+    [
+      'the id of the clip of another element',
+      () =>
+        withTracks(
+          (first) => first,
+          (first) => `${first}-1`,
+        ),
+    ],
+    ['too long to leave room for the id of its clip', () => withTracks(`a${'b'.repeat(30)}`)],
+  ])('cannot be %s, which no layout preset may hold', (_, made) => {
+    const { layout, type } = made();
+    expect(
+      checkLayoutPreset(lookFolderToPreset({ layout, styles: new Map() }, MADE)),
+    ).not.toBeNull();
+    expect(problemPaths(layout)).toEqual([`elements.${type}.track`]);
+  });
+
+  it("cannot be overlays, the folder a look makes once it has two elements of the user's kinds", () => {
+    const { layout, type } = withTracks('overlays');
+    expect(problemPaths(layout)).toEqual([`elements.${type}.track`]);
+  });
+
   it('may be a name of its own, and the look then makes a usable layout preset', () => {
-    const { layout } = withTrack('my-element');
+    const { layout } = withTracks('my-element');
     expect(checkFolderLayout(layout, new Map(), new Set())).toEqual([]);
     expect(checkLayoutPreset(lookFolderToPreset({ layout, styles: new Map() }, MADE))).toBeNull();
   });
