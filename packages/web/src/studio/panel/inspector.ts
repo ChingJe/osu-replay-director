@@ -82,7 +82,7 @@ export interface InspectorConfig {
   boxes(): ReadonlyMap<string, LayoutRect>;
   /** The play's scene data, once the preview has it. */
   sceneData(): SceneData | null;
-  /** The play's scene data ranked among the board `query` names (see `PanelContext.sceneDataFor`). */
+  /** The play's scene data ranked among the board `query` names. */
   sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
   /** The playhead, video ms. */
   playhead(): number;
@@ -221,7 +221,8 @@ export class Inspector {
       this.monthYear.yearFor(state.selected.clips),
       // The play's scene data, which the best scores of a results card are listed from.
       this.config.sceneData(),
-      // The places the Player section hints come from each clip's own board.
+      // `sceneData()` stays the same object when only a card's own board changes: without this
+      // the Place hint goes stale.
       placeHints(this.placeClips(), (query) => this.config.sceneDataFor(query)).join(),
       // The frames the clips draw their framed pictures in (a view is made or let go of).
       framedSitesVersion(),
