@@ -419,6 +419,20 @@ describe('links made and ended', () => {
     expect(service.states()).toEqual([]);
   });
 
+  it('stays with its project when the page goes on from another project as a third', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow('abcdef123456', false);
+    const linking = service.open(folder(), 'combo');
+    service.follow('fedcba654321', false);
+    service.follow('aaaaaaaaaaaa', true);
+    const outcome = await linking;
+    if (outcome.status !== 'linked') throw new Error('not linked');
+    expect(service.states()).toEqual([]);
+    expect(service.follow('abcdef123456', false).map(({ link }) => link)).toEqual([
+      outcome.state.link,
+    ]);
+  });
+
   it('gives every link an id of its own that cannot be guessed from the others', async () => {
     const ids = new Set<string>();
     for (let n = 0; n < 12; n++) {

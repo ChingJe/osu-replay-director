@@ -461,6 +461,29 @@ describe('what the page applied last', () => {
     expect((await link('zzzzzzzzzzzz')).applied).toBeNull();
   });
 
+  it('goes with its project when the project gets another id while the record is read', async () => {
+    await makeLook();
+    service.follow(project, false);
+    const read = applied.read.bind(applied);
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let asked = false;
+    vi.spyOn(applied, 'read').mockImplementation(async (...args) => {
+      asked = true;
+      await gate;
+      return read(...args);
+    });
+    const linking = service.open(folder(), 'look');
+    await until(() => asked, { what: 'the record read' });
+    service.follow('fedcba654321', true);
+    release();
+    const outcome = await linking;
+    if (outcome.status !== 'linked') throw new Error('not linked');
+    expect(service.states().map(({ link }) => link)).toEqual([outcome.state.link]);
+  });
+
   it('is written again when the store could not keep it', async () => {
     await makeLook();
     service.follow(project, false);
