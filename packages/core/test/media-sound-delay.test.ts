@@ -72,6 +72,23 @@ describeWithFfmpeg('a sound that a codec delays', () => {
     );
   }
 
+  it('reads Vorbis in MP4 whose headers take many kilobytes as Vorbis', () => {
+    const file = path.join(folder, 'six-channels.mp4');
+    ffmpeg([
+      ...['-f', 'lavfi', '-i', 'testsrc=size=64x36:rate=50:duration=1', '-i', source],
+      ...['-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p'],
+      ...['-c:a', 'libvorbis', '-q:a', '10', '-ac', '6', file],
+    ]);
+    const bytes = new Uint8Array(readFileSync(file));
+    const [, header] = buildMediaIndex(
+      { length: bytes.length, read: (at, count) => bytes.subarray(at, at + count) },
+      'a'.repeat(64),
+    );
+    const [track] = parseHeader(header!).sounds;
+    expect([track?.codec, track?.channels, track?.sampleRate]).toEqual(['vorbis', 6, RATE]);
+    expect(late(file)).toBe(0);
+  });
+
   for (const [codec, encoder] of [
     ['aac', ['aac', '-b:a', '192k']],
     ['mp3', ['libmp3lame', '-b:a', '192k']],
@@ -100,8 +117,6 @@ describeWithFfmpeg('a sound that a codec delays', () => {
       if (codec === 'vorbis') expect(Math.abs(late(mkv))).toBeLessThanOrEqual(tick);
       else expect(late(mkv)).toBe(0);
       expect(Math.abs(late(remuxed(mkv, 'again.mkv')))).toBeLessThanOrEqual(tick);
-      // Vorbis in MP4 is not read as it is.
-      if (codec === 'vorbis') return;
       expect(Math.abs(late(remuxed(mkv, 'from-mkv.mp4')))).toBeLessThanOrEqual(tick);
       const mp4 = make('encoded.mp4');
       expect(late(mp4)).toBe(0);

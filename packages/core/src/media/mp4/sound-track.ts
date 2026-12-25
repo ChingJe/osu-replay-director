@@ -22,6 +22,7 @@ import type { Box } from './boxes.ts';
 import type { Mp4Movie, Mp4Track } from './movie.ts';
 import { mp4TrackSamples } from './read.ts';
 import type { Samples } from './read.ts';
+import { readVorbisLayout, vorbisPacketSamples } from '../vorbis.ts';
 import { soundEntry } from './sound.ts';
 import type { Mp4Sound } from './sound.ts';
 
@@ -198,6 +199,12 @@ function packetSamples(
   durations: Float64Array,
 ): Uint32Array | null {
   const { codec } = sound.info;
+  if (codec === 'vorbis') {
+    const layout = sound.description === null ? null : readVorbisLayout(sound.description);
+    if (layout === null) return null;
+    const firstByte = (i: number): number => reader.u8(table.offsets[i]!);
+    return endingAt(vorbisPacketSamples(layout, durations.length, firstByte), durations);
+  }
   const usual = constantSamples(codec, sound.description, sampleRate);
   if (usual === null && codec !== 'opus') return null;
   const samples = new Uint32Array(durations.length).fill(usual ?? 0);
@@ -211,6 +218,11 @@ function packetSamples(
           : opusSamples(reader, table.offsets[i]!, table.sizes[i]!, sampleRate);
     }
   }
+  return endingAt(samples, durations);
+}
+
+/** `samples`, the last packet's cut to where the track ends. */
+function endingAt(samples: Uint32Array, durations: Float64Array): Uint32Array {
   const last = samples.length - 1;
   const end = Math.round(durations[last] ?? 0);
   if (end > 0) samples[last] = Math.min(samples[last]!, end);
