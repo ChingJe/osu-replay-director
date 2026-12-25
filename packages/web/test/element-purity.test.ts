@@ -99,6 +99,12 @@ const WITH_TEXT: ReadonlySet<string> = new Set(
   ).map(({ manifest }) => manifest.id),
 );
 
+/** Their words are off at first: a phone writes over the bottom of the picture, where they are. */
+const WORDS_OFF: ReadonlySet<string> = new Set([
+  'builtin:strainGraph.hairline-vertical',
+  'builtin:strainGraph.visor-vertical',
+]);
+
 // ---- the elements ---------------------------------------------------------------------------
 
 /** The elements the styles of the registry make: each style at its options' extremes. */
@@ -219,7 +225,7 @@ describe('the elements of the HUD', () => {
       const texts = textsShown(part);
       part.destroy();
       if (!ink) return [`${styleId}: nothing`];
-      if (!WITH_TEXT.has(styleId)) return [];
+      if (!WITH_TEXT.has(styleId) || WORDS_OFF.has(styleId)) return [];
       if (texts.length === 0) return [`${styleId}: no text`];
       if (type !== 'combo' && type !== 'score') return [];
       const figures = texts.map((text) => Number(text.replace(/\D/g, '')));

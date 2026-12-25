@@ -78,6 +78,7 @@ function legendEntry(tokens: SetTokens, shape: StrainLines, skill: Skill, name: 
 export function linesGraph(
   tokens: SetTokens,
   shape: StrainLines,
+  titled: boolean,
 ): { params: StyleParam[]; vars: Record<string, string>; children: StyleNode[] } {
   const { inset, height, scaleTicks, scaleEvery, playhead } = shape;
   const visible = 'var(--right) > 0 and var(--right) < var(--graphWidth)';
@@ -87,8 +88,8 @@ export function linesGraph(
       { key: 'aim', kind: 'colour', label: 'Aim colour', default: shape.aim },
       { key: 'speed', kind: 'colour', label: 'Speed colour', default: shape.speed },
       { key: 'reading', kind: 'colour', label: 'Reading colour', default: shape.reading },
-      { key: 'title', kind: 'boolean', label: 'Title', default: true },
-      { key: 'legend', kind: 'boolean', label: 'Legend', default: true },
+      { key: 'title', kind: 'boolean', label: 'Title', default: titled },
+      { key: 'legend', kind: 'boolean', label: 'Legend', default: titled },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
       DIM_PLAYED,
       { key: 'showReading', kind: 'boolean', label: 'Show reading', default: true },

@@ -52,6 +52,7 @@ function barsGraph(
   tokens: SetTokens,
   bars: StrainBars,
   room: number,
+  titled: boolean,
 ): { params: StyleParam[]; vars: Record<string, string>; children: StyleNode[] } {
   const { inset, title, playhead, plates } = bars;
   const chart = barsBox(inset, room);
@@ -72,7 +73,7 @@ function barsGraph(
         max: 200,
         step: 1,
       },
-      { key: 'legend', kind: 'boolean', label: 'Title', default: true },
+      { key: 'legend', kind: 'boolean', label: 'Title', default: titled },
       { key: 'dim', kind: 'boolean', label: 'Dim the part not played', default: true },
       DIM_PLAYED,
       { key: 'reading', kind: 'colour', label: 'Reading colour', default: bars.reading },
@@ -243,8 +244,10 @@ export function strainGraphSet(tokens: SetTokens, variant?: SetVariant): StylePa
       variant,
     );
   }
+  // In a vertical video a phone writes over the bottom of the picture, where the words would be.
+  const titled = variant?.id !== 'vertical';
   if (shape.kind === 'lines') {
-    const { params, vars, children } = linesGraph(tokens, shape);
+    const { params, vars, children } = linesGraph(tokens, shape, titled);
     return setManifest(
       tokens,
       'strainGraph',
@@ -271,7 +274,7 @@ export function strainGraphSet(tokens: SetTokens, variant?: SetVariant): StylePa
   if (shape.kind === 'bars' || shape.kind === 'shard') {
     const { params, vars, children } =
       shape.kind === 'bars'
-        ? barsGraph(tokens, shape, edgeRoom(variant?.edge))
+        ? barsGraph(tokens, shape, edgeRoom(variant?.edge), titled)
         : shardGraph(tokens, shape);
     return setManifest(
       tokens,

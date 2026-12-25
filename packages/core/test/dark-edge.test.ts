@@ -143,7 +143,10 @@ describe('the styles of vertical videos that draw as the horizontal ones do', ()
       expect(edges(frameOf(`${name}-vertical`, { outline: 0 }, state)), state.name).toBe(0);
     }
     const upright = edges(frameOf(`${name}-vertical`));
-    expect(upright).toBeGreaterThan(edges(frameOf(name)));
+    // With the words the vertical style leaves out at first left out of this one too.
+    const flags = (manifestOf(`${name}-vertical`).params ?? []).filter((p) => p.kind === 'boolean');
+    const params = Object.fromEntries(flags.map((p) => [p.key, p.default as boolean]));
+    expect(upright).toBeGreaterThan(edges(frameOf(name, {}, { params })));
   });
 
   it.each([...BORROWED, 'hitError.hairline', 'hitError.visor'])(

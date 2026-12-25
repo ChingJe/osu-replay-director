@@ -7,20 +7,6 @@ group#fit 0,0 0x0
       polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 translate 11,0 origin 0,0
       polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,11 origin 0,0
       polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 11,11 origin 0,0
-    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
-    group#legend 10,6 284x14
-      group#aim-key 153.54,3 36.82x9
-        group#aim-slot 0,-3 14x14
-          rect#aim-swatch 0,3 14x8 fill #3ee8c4
-        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
-      group#speed-key 200.36,3 36.82x9
-        group#speed-slot 0,-3 14x14
-          rect#speed-swatch 0,3 14x8 fill #8fb9b0
-        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
-      group#reading-key 247.18,3 36.82x9
-        group#reading-slot 0,-3 14x14
-          rect#reading-swatch 0,3 14x8 fill #e6fff8
-        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
     group#chart 10,28 284x122
       rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
       rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
@@ -55,20 +41,6 @@ group#fit 0,0 0x0
       polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 translate 11,0 origin 0,0
       polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,11 origin 0,0
       polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 11,11 origin 0,0
-    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
-    group#legend 10,6 284x14
-      group#aim-key 153.54,3 36.82x9
-        group#aim-slot 0,-3 14x14
-          rect#aim-swatch 0,3 14x8 fill #3ee8c4
-        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
-      group#speed-key 200.36,3 36.82x9
-        group#speed-slot 0,-3 14x14
-          rect#speed-swatch 0,3 14x8 fill #8fb9b0
-        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
-      group#reading-key 247.18,3 36.82x9
-        group#reading-slot 0,-3 14x14
-          rect#reading-swatch 0,3 14x8 fill #e6fff8
-        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
     group#chart 10,28 284x122
       rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
       rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
@@ -103,20 +75,6 @@ group#fit 0,0 0x0
       polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 translate 11,0 origin 0,0
       polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,11 origin 0,0
       polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 11,11 origin 0,0
-    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
-    group#legend 10,6 284x14
-      group#aim-key 153.54,3 36.82x9
-        group#aim-slot 0,-3 14x14
-          rect#aim-swatch 0,3 14x8 fill #3ee8c4
-        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
-      group#speed-key 200.36,3 36.82x9
-        group#speed-slot 0,-3 14x14
-          rect#speed-swatch 0,3 14x8 fill #8fb9b0
-        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
-      group#reading-key 247.18,3 36.82x9
-        group#reading-slot 0,-3 14x14
-          rect#reading-swatch 0,3 14x8 fill #e6fff8
-        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
     group#chart 10,28 284x122
       rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
       rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
@@ -151,20 +109,6 @@ group#fit 0,0 0x0
       polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 translate 11,0 origin 0,0
       polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,11 origin 0,0
       polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 11,11 origin 0,0
-    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
-    group#legend 10,6 284x14
-      group#aim-key 153.54,3 36.82x9
-        group#aim-slot 0,-3 14x14
-          rect#aim-swatch 0,3 14x8 fill #3ee8c4
-        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
-      group#speed-key 200.36,3 36.82x9
-        group#speed-slot 0,-3 14x14
-          rect#speed-swatch 0,3 14x8 fill #8fb9b0
-        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
-      group#reading-key 247.18,3 36.82x9
-        group#reading-slot 0,-3 14x14
-          rect#reading-swatch 0,3 14x8 fill #e6fff8
-        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
     group#chart 10,28 284x122
       rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
       rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
@@ -199,20 +143,6 @@ group#fit 0,0 0x0
       polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 translate 11,0 origin 0,0
       polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,11 origin 0,0
       polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 11,11 origin 0,0
-    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
-    group#legend 10,6 284x14
-      group#aim-key 153.54,3 36.82x9
-        group#aim-slot 0,-3 14x14
-          rect#aim-swatch 0,3 14x8 fill #3ee8c4
-        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
-      group#speed-key 200.36,3 36.82x9
-        group#speed-slot 0,-3 14x14
-          rect#speed-swatch 0,3 14x8 fill #8fb9b0
-        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
-      group#reading-key 247.18,3 36.82x9
-        group#reading-slot 0,-3 14x14
-          rect#reading-swatch 0,3 14x8 fill #e6fff8
-        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
     group#chart 10,28 284x122
       rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
       rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
@@ -250,20 +180,6 @@ group#fit 0,0 0x0
       polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 translate 11,0 origin 0,0
       polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,11 origin 0,0
       polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 11,11 origin 0,0
-    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
-    group#legend 10,6 284x14
-      group#aim-key 153.54,3 36.82x9
-        group#aim-slot 0,-3 14x14
-          rect#aim-swatch 0,3 14x8 fill #3ee8c4
-        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
-      group#speed-key 200.36,3 36.82x9
-        group#speed-slot 0,-3 14x14
-          rect#speed-swatch 0,3 14x8 fill #8fb9b0
-        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
-      group#reading-key 247.18,3 36.82x9
-        group#reading-slot 0,-3 14x14
-          rect#reading-swatch 0,3 14x8 fill #e6fff8
-        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
     group#chart 10,28 284x122
       rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
       rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
@@ -296,20 +212,6 @@ group#fit 0,0 0x0
       polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 translate 11,0 origin 0,0
       polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,11 origin 0,0
       polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 11,11 origin 0,0
-    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
-    group#legend 10,6 284x14
-      group#aim-key 153.54,3 36.82x9
-        group#aim-slot 0,-3 14x14
-          rect#aim-swatch 0,3 14x8 fill #3ee8c4
-        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
-      group#speed-key 200.36,3 36.82x9
-        group#speed-slot 0,-3 14x14
-          rect#speed-swatch 0,3 14x8 fill #8fb9b0
-        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
-      group#reading-key 247.18,3 36.82x9
-        group#reading-slot 0,-3 14x14
-          rect#reading-swatch 0,3 14x8 fill #e6fff8
-        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
     group#chart 10,28 284x122
       rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
       rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
@@ -342,16 +244,6 @@ group#fit 0,0 0x0
       polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 translate 11,0 origin 0,0
       polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,11 origin 0,0
       polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 11,11 origin 0,0
-    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
-    group#legend 10,6 284x14
-      group#aim-key 200.36,3 36.82x9
-        group#aim-slot 0,-3 14x14
-          rect#aim-swatch 0,3 14x8 fill #3ee8c4
-        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
-      group#speed-key 247.18,3 36.82x9
-        group#speed-slot 0,-3 14x14
-          rect#speed-swatch 0,3 14x8 fill #8fb9b0
-        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
     group#chart 10,28 284x122
       rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
       rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
@@ -384,20 +276,6 @@ group#fit 0,0 0x0
       polygon#frame-tr 293,0 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,1 translate 11,0 origin 0,0
       polygon#frame-bl 0,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,11 origin 0,0
       polygon#frame-br 293,151 0x0 3 points 10,1..1,10 #0c98c54261 open fill none stroke 2 #3ee8c4 scale -1,-1 translate 11,11 origin 0,0
-    text#title 10,13 0x0 "DIFFICULTY" body 10 w500 left/middle #8fb9b0
-    group#legend 10,6 284x14
-      group#aim-key 153.54,3 36.82x9
-        group#aim-slot 0,-3 14x14
-          rect#aim-swatch 0,3 14x8 fill #3ee8c4
-        text#aim-name 19,4.5 0x0 "AIM" body 9 w500 left/middle #8fb9b0
-      group#speed-key 200.36,3 36.82x9
-        group#speed-slot 0,-3 14x14
-          rect#speed-swatch 0,3 14x8 fill #8fb9b0
-        text#speed-name 19,4.5 0x0 "SPD" body 9 w500 left/middle #8fb9b0
-      group#reading-key 247.18,3 36.82x9
-        group#reading-slot 0,-3 14x14
-          rect#reading-swatch 0,3 14x8 fill #e6fff8
-        text#reading-name 19,4.5 0x0 "RDG" body 9 w500 left/middle #8fb9b0
     group#chart 10,28 284x122
       rect#grid-1 0,30.5 284x1 fill #3ee8c4@0.16
       rect#grid-2 0,61 284x1 fill #3ee8c4@0.16
