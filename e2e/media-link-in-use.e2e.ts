@@ -3,7 +3,7 @@
 // modification time is a moment ago) cannot be linked, the panel says why and copies instead;
 // and, on Windows, where an open file can be locked against everyone else, a file another
 // program holds open is reported as in use and imports once it is let go.
-import { copyFile, mkdir, utimes } from 'node:fs/promises';
+import { mkdir, readFile, stat, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
@@ -11,7 +11,7 @@ import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { HOLDS_LOCK, NO_LOCK_REASON, holdFileOpen } from './file-hold.ts';
 import type { FileHold } from './file-hold.ts';
 import { answerImportDialog, launchApp } from './launch.ts';
-import { calendarNow, untilValue } from './timing.ts';
+import { untilValue } from './timing.ts';
 import type { LaunchedApp } from './launch.ts';
 import { PANEL, closeOpenDialogs, openImportPanel } from './media-panel.ts';
 import { openAutoStudio } from './studio-elements.ts';
@@ -25,8 +25,8 @@ let hold: FileHold | null = null;
 /** A copy of the test video in `name`, modified `ageMs` ago (a recording that ended, or one still going). */
 async function recording(name: string, ageMs: number): Promise<string> {
   const file = path.join(launched.tempDir, 'captures', name);
-  await copyFile(source, file);
-  const then = new Date(calendarNow() - ageMs);
+  await writeFile(file, await readFile(source));
+  const then = new Date((await stat(file)).mtimeMs - ageMs);
   await utimes(file, then, then);
   return file;
 }
