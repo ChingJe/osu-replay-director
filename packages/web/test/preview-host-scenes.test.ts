@@ -211,6 +211,21 @@ describe('the scene data of the preview', () => {
     expect(host.scenesLoad).toBeNull();
   });
 
+  it('is not prepared while a panel’s ask runs in a project with no card', async () => {
+    let answer: (made: unknown) => void = () => {};
+    const ask = () => new Promise<unknown>((resolve) => (answer = resolve));
+    const { host } = await started(['gameplay', PLAYER_INFO], null, null, ask);
+    host.tick();
+    expect(host.scenesPrepared).toBe(true);
+    host.wantScenes();
+    expect(host.scenesPrepared).toBe(false);
+    answer({ data: { beatmap: { backgroundUrl: null } }, avatarUrl: null });
+    await vi.waitFor(() => expect(host.sceneData()).not.toBeNull());
+    expect(host.scenesPrepared).toBe(false);
+    host.tick();
+    expect(host.scenesPrepared).toBe(true);
+  });
+
   it('is not asked for by a panel while the preview is not shown', async () => {
     const { host, scenes } = await started(['gameplay', PLAYER_INFO]);
     host.setVisible(false);

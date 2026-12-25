@@ -201,17 +201,12 @@ export class PreviewHost {
   }
 
   /**
-   * Whether the scene data and the views made from it are there, or the clips need none: what
-   * `prepareScenes` works towards. For the tests, which must not measure a run-up it lands in.
+   * Whether no ask for the scene data is under way and the views a card needs are there. For the
+   * tests, which must not measure a run-up one lands in.
    */
   get scenesPrepared(): boolean {
-    if (!this.needsScenes) return true;
-    return (
-      this.scenes !== null &&
-      !this.asks.asking &&
-      !this.scenesArrived &&
-      this.renderer?.scenesPrepared === true
-    );
+    if (this.asks.asking || this.scenesArrived) return false;
+    return !this.needsScenes || (this.scenes !== null && this.renderer?.scenesPrepared === true);
   }
 
   /** Whether the picture shows a card whose data is still on its way. */
