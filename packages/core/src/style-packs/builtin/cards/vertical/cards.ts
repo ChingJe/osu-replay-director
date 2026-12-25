@@ -1,4 +1,4 @@
-import type { StylePackManifest, StyleParam } from '../../../types.ts';
+import type { StylePackManifest } from '../../../types.ts';
 import { ACCENT_PARAM, CREDIT_PARAM, showModsParam } from '../../shared.ts';
 import { cardPack } from '../card-pack.ts';
 import type { CardTokens } from '../token-types.ts';
