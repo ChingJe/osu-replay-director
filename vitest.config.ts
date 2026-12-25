@@ -1,5 +1,7 @@
 import { availableParallelism } from 'node:os';
 import { defineConfig } from 'vitest/config';
+import { UNIT_TEST_GLOBS } from './scripts/test-sets.mjs';
+import { SlowFirstSequencer } from './test-support/slow-first-sequencer.ts';
 
 // Several suites replay whole beatmaps and are CPU-heavy, so the workers are capped instead of
 // one per core, which would starve the rest of the machine. At most 8 workers, and never more
@@ -10,7 +12,8 @@ const maxWorkers = Number(process.env.VITEST_MAX_WORKERS) || Math.min(8, availab
 
 export default defineConfig({
   test: {
-    include: ['packages/*/test/**/*.test.ts', 'scripts/test/**/*.test.ts', 'e2e/**/*.test.ts'],
+    include: UNIT_TEST_GLOBS,
+    sequence: { sequencer: SlowFirstSequencer },
     environment: 'node',
     globalSetup: ['test-support/global-setup.ts'],
     setupFiles: ['test-support/test-hooks-off.ts', 'test-support/undrawn-packs.ts'],
