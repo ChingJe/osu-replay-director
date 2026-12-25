@@ -32,7 +32,9 @@ describe('the Follow cursor of a background clip', () => {
     const none = follows(state.timeline);
     expect(none.length).toBeGreaterThan(1);
     const clip = backgrounds(state.timeline)[0]!.id;
-    expect(state.edit({ op: 'setClip', clip, patch: { follow: 0.04 }, alone: false }).ok).toBe(true);
+    expect(state.edit({ op: 'setClip', clip, patch: { follow: 0.04 }, alone: false }).ok).toBe(
+      true,
+    );
     expect(follows(state.timeline)).toEqual([0.04, ...none.slice(1)]);
     state.undo();
     expect(follows(state.timeline)).toEqual(none);

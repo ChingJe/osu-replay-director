@@ -70,7 +70,6 @@ export type PropertyOwner =
   | 'media'
   | 'storyboardAudio';
 
-/** Every owner there is, in a stable order. */
 export const PROPERTY_OWNERS: readonly PropertyOwner[] = [
   'background',
   'storyboard',
@@ -87,10 +86,8 @@ export const PROPERTY_OWNERS: readonly PropertyOwner[] = [
   'storyboardAudio',
 ];
 
-/** A clip of the time line, of either kind of track. */
 export type AnyClip = VideoClip | AudioClip;
 
-/** The owner of `clip`. */
 export function ownerOf(clip: Readonly<AnyClip>): PropertyOwner {
   if (clip.kind === 'scene') return `scene:${clip.scene}`;
   if (clip.kind === 'element') return `element:${clip.type}`;
@@ -205,7 +202,6 @@ const isVideo = (clip: Readonly<AnyClip>): clip is VideoClip =>
 
 const isAudio = (clip: Readonly<AnyClip>): clip is AudioClip => !isVideo(clip);
 
-/** The video owners (every one) and the sound owners. */
 const AUDIO_OWNERS: readonly PropertyOwner[] = [
   'gameplayAudio',
   'song',

@@ -78,11 +78,16 @@ describe('a background that follows the cursor', () => {
     const [whole] = backgrounds(await savedTimeline(page), from);
     const refused = await page.evaluate(
       ([id, at]) =>
-        window.__ordTestEdit!({ op: 'split', clips: [id as string], at: at as number, alone: true }),
+        window.__ordTestEdit!({
+          op: 'split',
+          clips: [id as string],
+          at: at as number,
+          alone: true,
+        }),
       [whole!.id, from + CUT_MS] as const,
     );
     expect(refused).toBeNull();
-    const [first, second] = backgrounds(
+    const [, second] = backgrounds(
       await savedWhen(page, (t) => backgrounds(t, from).length >= 2),
       from,
     );

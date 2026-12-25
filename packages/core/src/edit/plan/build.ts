@@ -82,7 +82,7 @@ export function planOfSelection(
   };
 
   /** The placement of `clip` at the frame's time. */
-  const place = (clip:Readonly<VideoClip>): Placement => placementOf(clip, rate, time);
+  const place = (clip: Readonly<VideoClip>): Placement => placementOf(clip, rate, time);
 
   // The beatmap time each session is at this frame: every layer reading a session shows the
   // same time, so that the session is brought there once.

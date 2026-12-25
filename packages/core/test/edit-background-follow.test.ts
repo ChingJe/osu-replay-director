@@ -254,9 +254,7 @@ describe('framePlanAt: a background that follows the cursor', () => {
 describe('the follow value of a background clip', () => {
   const base = (): EditTimeline =>
     timeline({
-      video: [
-        videoTrack('background', [background('b1', 0, 6000), background('b2', 6000, 4000)]),
-      ],
+      video: [videoTrack('background', [background('b1', 0, 6000), background('b2', 6000, 4000)])],
     });
   const clips = (value: EditTimeline) => value.video[0]!.clips as BackgroundClip[];
   const problem = (follow: unknown) => {
