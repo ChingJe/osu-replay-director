@@ -243,7 +243,8 @@ describe('the edges under the thin lines of the horizontal styles', () => {
     const opacityOf = (id: string) => {
       // A bar is filled, a bracket is stroked.
       const node = nodes.find((each) => each.id === id && each.type !== 'group') as PolygonFrame;
-      return ((node.fill ?? node.stroke?.colour) as Colour).a * node.opacity;
+      const paint = (node.fill ?? node.stroke!.colour) as Colour;
+      return paint.a * node.opacity;
     };
     expect(opacityOf('rule')).toBeLessThan(0.2);
     expect(opacityOf('rule-edge')).toBeCloseTo(opacityOf('rule'));

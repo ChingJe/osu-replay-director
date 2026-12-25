@@ -20,14 +20,7 @@ import {
   paperMeanTick,
   paperUrParts,
 } from './paper-hit-error.ts';
-import {
-  baselineDrop,
-  inkText,
-  readableOn,
-  setLabel,
-  setManifest,
-  setText,
-} from './tokens.ts';
+import { baselineDrop, inkText, readableOn, setLabel, setManifest, setText } from './tokens.ts';
 import type { HitErrorPaper } from './paper-token-types.ts';
 import type { SetTokens } from './token-types.ts';
 import type { HitErrorBracket, HitErrorHex } from './hit-error-token-types.ts';

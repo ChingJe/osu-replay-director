@@ -142,8 +142,9 @@ it.each(['hitError.visor', 'hitError.visor-histogram', 'judgements.visor-vertica
       coloursOf(
         placed(frameIn(manifestOf(name), { name: 'inks' }, changed('visor', colours)))
           .map(({ node }) => node)
-          .filter((node) => node.type === 'text' && node.id === 'ok-label')
-          .map((node) => ({ ...node, outline: undefined })),
+          .flatMap((node) => (node.type === 'text' && node.id === 'ok-label' ? [node] : []))
+          // The ring is left out: it is the surface, not the letters.
+          .map(({ outline: _, ...node }) => node),
       );
     // The ring round the letters is the surface, so the text's colour does not decide.
     expect(names({ text: '#101418' })).toEqual(new Set([ok]));
