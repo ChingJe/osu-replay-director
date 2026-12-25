@@ -102,6 +102,17 @@ function placesOf(state: PackState): (() => PlaceTimeline | null) | null {
   return () => timeline;
 }
 
+/** Freezes `value` and all it holds: a frame that wrote into it would change every later one. */
+function frozen<T>(value: T): T {
+  if (typeof value === 'object' && value !== null) {
+    for (const held of Object.values(value)) frozen(held);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+const MIDDLE = frozen(middle());
+
 /** The frame of `manifest` in `state`, at a time of the state's or the middle of the play. */
 export function frameIn(
   manifest: StylePackManifest,
@@ -110,7 +121,7 @@ export function frameIn(
   time: number = state.time ?? TIME,
   events: Record<string, PackEvent[]> = state.events ?? {},
 ): FrameNode[] {
-  const values = { ...middle(), ...state.values, time, beatmapTime: time };
+  const values = { ...MIDDLE, ...state.values, time, beatmapTime: time };
   return frameOf(manifest, {
     values,
     params: paramsOf(manifest, theme, state),
