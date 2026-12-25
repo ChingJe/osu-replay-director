@@ -30,6 +30,13 @@ const shownWhen = (node: StyleNode, condition: string): StyleNode => ({
 export const whenGem = (node: StyleNode): StyleNode => shownWhen(node, GEM);
 export const whenFlat = (node: StyleNode): StyleNode => shownWhen(node, `not ${GEM}`);
 
+/** `text` as it is written on a stone: in the gem's ink, with no edge or shadow of the theme's. */
+export const onGem = (text: StyleNode, accent: string): StyleNode => ({
+  ...text,
+  colour: gemOr(gemInk(accent), String(text.colour)),
+  onChip: GEM,
+});
+
 /** The dark between a setting and its stone. */
 const DARK = 'theme.surfaceSolid';
 

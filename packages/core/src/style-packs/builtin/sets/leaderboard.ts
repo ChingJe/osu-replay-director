@@ -25,6 +25,7 @@ import type { ModBadgeLook } from './mod-icons.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { leaderboardPaper } from './paper-leaderboard.ts';
 import { CUT_COLOURS, cutPlate } from '../cut-draw.ts';
+import { GEM_FACETS_PARAM, gemOr, gemRow, insetCut, settingTone, whenGem } from '../gem-draw.ts';
 import { platePalette, readableOn, rowInks, setLabel, setManifest, setText } from './tokens.ts';
 import type { LeaderboardBlocks, LeaderboardCut, LeaderboardPlain } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
@@ -158,6 +159,26 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
   };
 }
 
+/** How far the row's gem stands inside its plate, and how much further in its rank stands. */
+const ROW_STONE_GAP = 1.5;
+const ROW_RANK_SHIFT = 4;
+
+/** The faces of the gem of the play's row, over the plate that is its table. */
+function rowStone(cut: number, y: number, height: number): StyleNode[] {
+  const inner = insetCut(cut, ROW_STONE_GAP);
+  const box = {
+    x0: ROW_STONE_GAP,
+    y0: ROW_STONE_GAP,
+    x1: `(var(--contentWidth)) - ${ROW_STONE_GAP}`,
+    y1: height - ROW_STONE_GAP,
+    cut: { tl: inner, br: inner },
+  };
+  const sizes = { bright: 22, bottom: 3, right: 6, dark: 18 };
+  return gemRow('own', box, 'theme.accent', sizes).map((node) =>
+    whenGem({ ...node, y, visible: 'item.live' }),
+  );
+}
+
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
 function content(tokens: SetTokens, shape: Rows): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
@@ -184,8 +205,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
               height: shape.height,
               cut: shape.cut,
               fill: 'item.live ? theme.accent : theme.surface',
-              line: `item.live ? theme.accent : ${CUT_COLOURS.dark}`,
+              line: `item.live ? (${gemOr(settingTone('theme.accent'), 'theme.accent')}) : ${CUT_COLOURS.dark}`,
             }),
+            ...rowStone(shape.cut, (row.height - shape.height) / 2, shape.height),
           ]
         : [
             {
@@ -230,7 +252,11 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         cell(tokens, {
           id: 'rank',
           text: '{item.rank.text}',
-          x: rank.x,
+          // In a gem the play's rank stands clear of the lit corner.
+          x:
+            shape.kind === 'cut'
+              ? `item.live ? (${gemOr(rank.x + ROW_RANK_SHIFT, rank.x)}) : ${rank.x}`
+              : rank.x,
           y: 'var(--rankY)',
           align: 'center',
           size: rank.size,
@@ -423,7 +449,11 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
     params: boardParams(
       true,
       tokens.leaderboard.otherRows,
-      shape.kind === 'plain' ? [modsGapParam(shape.modsGap)] : [],
+      shape.kind === 'plain'
+        ? [modsGapParam(shape.modsGap)]
+        : shape.kind === 'cut'
+          ? [GEM_FACETS_PARAM]
+          : [],
     ),
     vars: {
       ...boardVars(tokens),

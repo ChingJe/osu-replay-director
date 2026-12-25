@@ -1,6 +1,7 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../../types.ts';
 import { BOARD_VARS, ORDER_PARAM, SIZE_PARAM, boardRoot } from '../../leaderboard-shared.ts';
 import { ACCENT_PARAM, READY, SHOW_MODS_PARAM } from '../../shared.ts';
+import { GEM_FACETS_PARAM } from '../../gem-draw.ts';
 import { BREAK_FLASH, breakKeyframes } from '../counters.ts';
 import { healthSet } from '../health.ts';
 import { verticalHitErrorSet } from '../hit-error.ts';
@@ -82,6 +83,9 @@ function playerStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackMani
   );
 }
 
+const gemParams = (drawing: VerticalDrawing): StyleParam[] =>
+  drawing.gems === true ? [GEM_FACETS_PARAM] : [];
+
 /** What tells the second number from the first where its name is not written. */
 const SLASH = "{var(--labels) ? '' : '/ '}";
 
@@ -147,6 +151,7 @@ function ppStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest
       params: [
         { key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true },
         labelsParam('Writes IF FC before the full combo pp.', 'var(--fc)'),
+        ...gemParams(drawing),
       ],
       vars: { now: PP_GLIDE, fcNow: 'transition(pp.fcNow, 400ms, out-quint)' },
       root: known(
@@ -179,7 +184,7 @@ function rankStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManife
     {
       description: drawing.describes.leaderboard,
       ...verticalPlace(drawing.boxes.leaderboard),
-      params: [ORDER_PARAM, SIZE_PARAM, PROGRESS_PARAM],
+      params: [ORDER_PARAM, SIZE_PARAM, PROGRESS_PARAM, ...gemParams(drawing)],
       follow: { rows: 3, anchor: 'bottom', duration: 400 },
       vars: {
         byPp: BOARD_VARS.byPp,
