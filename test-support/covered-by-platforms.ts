@@ -1,6 +1,5 @@
 import type { LayoutRect } from '@ord/core';
-import { buttonsInFree, freeArea } from '@ord/core/edit';
-import { COVERED_BY_ANY } from '../packages/web/src/geometry/platform-areas.ts';
+import { COVERED_BY_ANY, buttonsInFree, freeArea } from '@ord/core/edit';
 
 /** How far a box reaches into what a platform covers of a vertical video, reference pixels; 0: it does not. */
 export function reachIntoCovered(box: {

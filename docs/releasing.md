@@ -53,8 +53,9 @@ goes up by at least a minor version.
      release yet, and audits the dependencies (a registry that cannot be reached fails the
      audit);
    - on a Windows runner and a Linux runner, builds the package with `npm run dist`
-     (`scripts/dist.mjs`: a `.zip` for Windows x64, a `.tar.gz` for Linux x64, each holding one
-     folder named like the archive, and a `SHA256SUMS` file for each), then starts the package once with `scripts/smoke-package.mjs`,
+     (`scripts/dist.mjs`: a `.zip` for Windows x64, a `.tar.gz` for Linux x64, with the
+     same names in every version, each holding one folder that has the version in its name, and a
+     `SHA256SUMS` file for each), then starts the package once with `scripts/smoke-package.mjs`,
      which imports a made-up beatmap, plays it, opens the studio and exports a short video (this
      is `.github/workflows/package.yml`, a workflow the release calls);
    - creates a draft release with generated notes and uploads the packages to it. It never

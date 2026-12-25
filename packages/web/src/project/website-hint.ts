@@ -3,7 +3,7 @@
  * Inspector's line and the monitor's mark say of it.
  */
 
-import { madeByNewer } from '@ord/core';
+import { MONTH_NAMES, madeByNewer } from '@ord/core';
 import type { BoardQuery, OsuApiState } from '@ord/core';
 import { isApiUsable } from '../playback/api-usable.ts';
 import type { OnlineReads } from '../playback/online-play.ts';
@@ -82,8 +82,6 @@ function websiteLack(needs: WebsiteNeeds, play: WebsitePlay): WebsiteLack | null
   return { why, since: expired ? Math.min(...dates) : null };
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 /** `20 Dec 2026, 14:05`, in this computer's zone. */
 export function websiteTime(ms: number): string {
   const date = new Date(ms);
@@ -98,7 +96,7 @@ export function whyUnanswered(reason: MissingReason): string {
 
 export function websiteDay(ms: number): string {
   const date = new Date(ms);
-  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  return `${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 export type WebsiteSection = 'player' | 'beatmap' | 'board' | 'localBoard' | 'project' | 'youtube';
@@ -222,12 +220,6 @@ export interface WebsiteBadge {
   readonly tip: string | null;
 }
 
-function cause(why: MissingReason): string {
-  if (why === 'unreachable') return 'The website cannot be reached';
-  if (why === 'refused') return 'The osu! website refused the client id or secret';
-  return 'The osu! website did not answer';
-}
-
 /** The mark for a video that draws `needs`, at time `now`; null when there is none. */
 export function websiteBadge(
   needs: WebsiteNeeds,
@@ -239,16 +231,17 @@ export function websiteBadge(
   const { why, since } = lack;
   if (why === 'notConfigured') return { kind: 'setup', text: 'NO WEBSITE DATA', tip: null };
   if (why === 'keychainUnavailable' || why === 'newerFile') return null;
+  const cause = whyUnanswered(why).replace(/\.$/u, '');
   if (since === null) {
-    const tip = `${cause(why)}, and there is no earlier data of this play.`;
+    const tip = `${cause}, and there is no earlier data of this play.`;
     return { kind: 'missing', text: 'NO WEBSITE DATA', tip };
   }
   const date = new Date(since);
-  const day = `${date.getDate()} ${MONTHS[date.getMonth()]!.toUpperCase()}`;
+  const day = `${date.getDate()} ${MONTH_NAMES[date.getMonth()]!.toUpperCase()}`;
   const year = date.getFullYear() === new Date(now).getFullYear() ? '' : ` ${date.getFullYear()}`;
   return {
     kind: 'old',
     text: `WEBSITE DATA OF ${day}${year}`,
-    tip: `${cause(why)}. The preview and the export use its data of ${websiteDay(since)}.`,
+    tip: `${cause}. The preview and the export use its data of ${websiteDay(since)}.`,
   };
 }

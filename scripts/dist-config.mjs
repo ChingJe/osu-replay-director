@@ -3,9 +3,9 @@
 // that tests can check it without building anything.
 //
 // Targets: Windows x64 as a zip of the unpacked application (no installer: nothing is written
-// outside its folder), Linux x64 as a tar.gz. Both archives hold one top-level folder named like
-// the archive without its extension, so that extracting one never spreads files over the
-// folder it is extracted into. The application's own folders are
+// outside its folder), Linux x64 as a tar.gz. Both archives hold one top-level folder, so that
+// extracting one never spreads files over the folder it is extracted into; its name has the
+// version, the archive's has not. The application's own folders are
 // found by the packaged app in `resources/` (packages/desktop/src/app/app-paths.ts).
 import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -39,10 +39,15 @@ export function hostPlatform(nodePlatform = process.platform, arch = process.arc
   return Object.keys(PLATFORMS).find((key) => PLATFORMS[key].nodePlatform === nodePlatform) ?? null;
 }
 
-/** The file name of a release artifact of `version` on `platform`; `ext` as electron-builder says it. */
+/** The file name electron-builder gives an archive, and the name of the folder in it. */
 // biome-ignore lint/suspicious/noTemplateCurlyInString: `${ext}` is electron-builder's own macro
 export function artifactName(platform, version, ext = '${ext}') {
   return `${PRODUCT_NAME}-${version}-${platform}-x64.${ext}`;
+}
+
+/** The file name of an archive in a release: the same in every version, for links to the newest. */
+export function downloadName(platform, ext) {
+  return `${PRODUCT_NAME}-${platform}-x64.${ext}`;
 }
 
 /**

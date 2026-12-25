@@ -1,5 +1,6 @@
 /** Which of the website's profile pictures, and whether the background, a style pack draws. */
 
+import { packMatches } from './pack-matches.ts';
 import type { StylePackManifest } from './types.ts';
 
 /** The profile pictures a pack's nodes read. */
@@ -11,16 +12,12 @@ export interface PictureReads {
 }
 
 /** A name read as itself: not the tail of a longer one (`other.player.avatar`) or its prefix. */
-const PLAYER_PICTURE = /(?<![\w.])player\.avatar(?![\w.])/;
-const ROW_PICTURE = /(?<![\w.])item\.avatar(?![\w.])/;
-const BACKGROUND = /(?<![\w.])beatmap\.background(?![\w.])/;
-
-function drawnText({ vars, root, keyframes }: Readonly<StylePackManifest>): string {
-  return JSON.stringify({ vars, root, keyframes });
-}
+const PLAYER_PICTURE = /(?<![\w.])player\.avatar(?![\w.])/g;
+const ROW_PICTURE = /(?<![\w.])item\.avatar(?![\w.])/g;
+const BACKGROUND = /(?<![\w.])beatmap\.background(?![\w.])/g;
 
 export function readsBackground(manifest: Readonly<StylePackManifest>): boolean {
-  return BACKGROUND.test(drawnText(manifest));
+  return packMatches(manifest, BACKGROUND).length > 0;
 }
 
 /**
@@ -28,8 +25,10 @@ export function readsBackground(manifest: Readonly<StylePackManifest>): boolean 
  * whose option switches the picture off still reads it: the options are the caller's to look at.
  */
 export function packPictureReads(manifest: Readonly<StylePackManifest>): PictureReads {
-  const text = drawnText(manifest);
-  return { player: PLAYER_PICTURE.test(text), rows: ROW_PICTURE.test(text) };
+  return {
+    player: packMatches(manifest, PLAYER_PICTURE).length > 0,
+    rows: packMatches(manifest, ROW_PICTURE).length > 0,
+  };
 }
 
 /**

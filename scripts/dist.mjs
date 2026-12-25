@@ -1,8 +1,8 @@
 // Builds the release packages of this machine's platform into out/release:
-//   Windows x64: osu-replay-director-<version>-win-x64.zip (the unpacked application)
-//   Linux x64:   osu-replay-director-<version>-linux-x64.tar.gz
-// Each archive holds one folder named like it without the extension.
-// and a SHA256SUMS-<platform>.txt beside them.
+//   Windows x64: osu-replay-director-win-x64.zip (the unpacked application)
+//   Linux x64:   osu-replay-director-linux-x64.tar.gz
+// and a SHA256SUMS-<platform>.txt beside them. Each archive holds one folder, whose name has the
+// version too.
 //
 // Usage: node scripts/dist.mjs [--dir] [--skip-build]
 //   --dir         only unpack the application into out/release/<platform>-unpacked (a quick check)
@@ -15,14 +15,16 @@
 // application folder (its package.json and the bundled main process, no node_modules: the
 // bundle holds everything), and let electron-builder add Electron and the resources.
 import { createHash } from 'node:crypto';
-import { cp, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import {
   PLATFORMS,
+  artifactName,
   buildRequest,
   distConfig,
   distOptions,
+  downloadName,
   hostPlatform,
   repoLayout,
   stagedPackageJson,
@@ -124,6 +126,14 @@ await builder.build(buildRequest({ platform, dir: options.dir, config }, builder
 if (options.dir) {
   console.log(`Unpacked into ${path.join(outDir, `${platform}-unpacked`)}`);
   process.exit(0);
+}
+
+// Renamed only now: electron-builder names the folder in a tar.gz after its file.
+for (const ext of info.targets) {
+  await rename(
+    path.join(outDir, artifactName(platform, desktopPackage.version, ext)),
+    path.join(outDir, downloadName(platform, ext)),
+  );
 }
 
 // Sizes and checksums of what was built.

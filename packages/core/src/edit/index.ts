@@ -90,6 +90,7 @@ export type { PlayfieldSeed, SkinEnvironment } from './playfield-look.ts';
 export { editTimelineProblem } from './check-edit-timeline.ts';
 export { buttonsInFree, freeArea } from './covered-sides.ts';
 export type { CoveredArea, CoveredSides } from './covered-sides.ts';
+export { COVERED_BY_ANY, COVERED_BY_PLATFORM } from './platform-areas.ts';
 export { edgesPlan, edgesRefusal } from './edges-plan.ts';
 export type { EdgesPlan, TooTall } from './edges-plan.ts';
 export { frameOfTimeline, shapeOf, storedShapeOf } from './frame-shape.ts';

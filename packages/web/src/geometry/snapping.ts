@@ -6,9 +6,8 @@
 
 import { REFERENCE_FRAMES } from '@ord/core';
 import type { FrameShape, LayoutRect } from '@ord/core';
-import { freeArea } from '@ord/core/edit';
+import { COVERED_BY_ANY, freeArea } from '@ord/core/edit';
 import type { CoveredArea } from '@ord/core/edit';
-import { COVERED_BY_ANY } from './platform-areas.ts';
 
 /**
  * The safe areas of broadcast video (drawn over a horizontal one), as fractions of the frame kept
