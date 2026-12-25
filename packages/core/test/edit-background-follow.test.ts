@@ -5,6 +5,7 @@ import { checkEditTimeline } from '../src/edit/check-edit-timeline.ts';
 import { clipProperties } from '../src/edit/clip-properties.ts';
 import { cursorAt, cursorPathOf } from '../src/edit/cursor-path.ts';
 import type { BackgroundClip, EditTimeline } from '../src/edit/edit-timeline.ts';
+import { framePlanAt } from '../src/edit/frame-plan.ts';
 import type { PlayFacts } from '../src/edit/play-facts.ts';
 import { firstProblem } from '../src/field-checks.ts';
 import type { GameFrame } from '../src/game/types.ts';
@@ -145,10 +146,102 @@ describe('framePlanAt: a background that follows the cursor', () => {
   it('averages the path over 0.35 s before and after', () => {
     const x = (t: number) => followAt(onePlay(), playFacts(jump), t).x;
     expect(x(3640)).toBeCloseTo(-FOLLOW, 9);
-    // The middle sample is still on the left.
-    expect(x(4000)).toBeCloseTo(0, 2);
+    expect(x(4000)).toBeCloseTo(0, 5);
     expect(x(4360)).toBeCloseTo(FOLLOW, 9);
     expect(x(3900)).toBeLessThan(x(4100));
+  });
+
+  it('weights the near part of the path more, by a raised cosine', () => {
+    const step = cursorPathOf([at(0, 0), at(3000, 0), at(3000, 512), at(100_000, 512)]);
+    // The jump is half the window behind: equal weights would give FOLLOW / 2.
+    const x = followAt(onePlay(), playFacts(step), 4175).x;
+    expect(x).toBeCloseTo(FOLLOW * (0.5 + 1 / Math.PI), 9);
+  });
+
+  it('is the integral of the window over the path, across a cut in the play and at any rate', () => {
+    const wave = cursorPathOf(
+      Array.from({ length: 2001 }, (_, i) => at(i * 37, 256 + 256 * Math.sin(i / 3))),
+    );
+    const value = timeline({
+      playExtent: { start: 0, end: 100_000 },
+      video: [
+        videoTrack('background', [background('b', 0, 10_000, { follow: FOLLOW })]),
+        videoTrack('main', [gameplay('g1', 0, 1000, 7000), gameplay('g2', 4000, 40_000, 46_000)]),
+      ],
+    });
+    value.clockRate = 1.5;
+    /** The average summed up in small steps. */
+    const summed = (time: number) => {
+      const step = 0.02;
+      let sum = 0;
+      let total = 0;
+      for (let s = -350 + step / 2; s < 350; s += step) {
+        const video = time + s;
+        const beatmap = video < 4000 ? 1000 + video * 1.5 : 40_000 + (video - 4000) * 1.5;
+        const weight = 1 + Math.cos((Math.PI * s) / 350);
+        sum += weight * cursorAt(wave, beatmap)!.x;
+        total += weight;
+      }
+      return (FOLLOW * sum) / total;
+    };
+    for (const t of [1234.5, 3800, 4000, 4321]) {
+      expect(followAt(value, playFacts(wave), t).x).toBeCloseTo(summed(t), 6);
+    }
+  });
+
+  // At 10 %: how far the step from one frame to the next may change, 3 px of a 1920 × 1080 picture.
+  const unevenness = (value: EditTimeline, known: PlayFacts) => {
+    const places = Array.from({ length: 480 }, (_, i) => followAt(value, known, 1000 + i * FRAME));
+    const worst = { x: 0, y: 0 };
+    for (let i = 2; i < places.length; i += 1) {
+      for (const axis of ['x', 'y'] as const) {
+        const change = places[i]![axis] - 2 * places[i - 1]![axis] + places[i - 2]![axis];
+        worst[axis] = Math.max(worst[axis], Math.abs(change));
+      }
+    }
+    return worst;
+  };
+  const sides = cursorPathOf([at(0, 0, 0), at(20_000, 0, 0), at(20_001, 512, 384)]);
+  const even = (...tracks: EditTimeline['video']) =>
+    timeline({
+      playExtent: { start: 0, end: 100_000 },
+      video: [videoTrack('background', [background('b', 0, 20_000, { follow: 0.1 })]), ...tracks],
+    });
+
+  it.each([
+    [
+      'at a cut in the play',
+      even(
+        videoTrack('main', [gameplay('g1', 0, 1000, 5000), gameplay('g2', 4000, 40_000, 46_000)]),
+      ),
+      sides,
+    ],
+    [
+      'where the play of another track takes over',
+      even(
+        videoTrack('main', [gameplay('g', 4000, 40_000, 46_000)]),
+        videoTrack('second', [gameplay('h', 0, 1000, 11_000)]),
+      ),
+      sides,
+    ],
+    [
+      'through a quick move of the cursor',
+      even(videoTrack('main', [gameplay('g', 0, 0, 10_000)])),
+      cursorPathOf([at(0, 0, 0), at(5000, 0, 0), at(5060, 512, 384)]),
+    ],
+  ])('moves evenly %s', (_, value, path) => {
+    const worst = unevenness(value, playFacts(path));
+    expect(worst.x).toBeGreaterThan(0);
+    expect(worst.x).toBeLessThan(3 / 1920);
+    expect(worst.y).toBeLessThan(3 / 1080);
+  });
+
+  it('gives a subframe the place of its own time', () => {
+    const value = input(onePlay(), { facts: playFacts(jump) });
+    const shiftAt = (t: number, frame: number) =>
+      ofKind(framePlanAt(value, t, frame).layers, 'background')[0]!.follow!;
+    expect(shiftAt(4100, 4000)).toEqual(shiftAt(4100, 4100));
+    expect(shiftAt(4100, 4000).x).toBeGreaterThan(shiftAt(4000, 4000).x);
   });
 
   it('counts the 0.35 s in video time, whatever the play’s rate', () => {
@@ -187,7 +280,7 @@ describe('framePlanAt: a background that follows the cursor', () => {
     }
   });
 
-  it('reads the play on the lowest track where two are on screen', () => {
+  it('reads the play on the lowest track where two are on screen, leaving out a disabled one', () => {
     const value = onePlay();
     value.video.push(videoTrack('second', [gameplay('h', 2000, 50_000, 54_000)]));
     const known = playFacts(
@@ -195,6 +288,9 @@ describe('framePlanAt: a background that follows the cursor', () => {
     );
     expect(followAt(value, known, 4000).x).toBeCloseTo(-FOLLOW, 9);
     value.video[1]!.disabled = true;
+    expect(followAt(value, known, 4000).x).toBeCloseTo(FOLLOW, 9);
+    value.video[1]!.disabled = false;
+    value.video[1]!.clips[0]!.disabled = true;
     expect(followAt(value, known, 4000).x).toBeCloseTo(FOLLOW, 9);
   });
 

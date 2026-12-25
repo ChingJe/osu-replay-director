@@ -4,16 +4,15 @@
  */
 
 import { smoothstep } from '../../auto/natural/interpolate.ts';
+import { clamp, partitionPoint } from '../../math.ts';
 import type { Vec2 } from '../../types.ts';
 import { clipEnd, TIME_EPSILON } from '../clips.ts';
-import { cursorAt } from '../cursor-path.ts';
+import { cursorAt, type CursorPath } from '../cursor-path.ts';
 import type { EditTimeline, FailClip, PlayfieldClip } from '../edit-timeline.ts';
 import type { PlayFacts } from '../play-facts.ts';
-import { replayTime } from '../replay.ts';
 
 /** The cursor is averaged this far to each side of the time, video ms. */
 const HALF_WINDOW_MS = 350;
-const SAMPLES_EACH_SIDE = 32;
 /** The shift comes in over this much of a stretch of play, and goes over as much, video ms. */
 const EASE_MS = 500;
 
@@ -47,19 +46,78 @@ function stretchAt(shown: readonly Shown[], time: number): { start: number; end:
   return time >= start && time < end ? { start, end } : null;
 }
 
-/** The beatmap time of the play that `shown` draws at video time `time`; a fail holds it. */
-function playTimeAt(
+/**
+ * The integral of a line of places times the window, a raised cosine of video ms from the time
+ * asked about, taken piece by piece. It is exact, so that the result moves evenly as the time does.
+ */
+class WindowIntegral {
+  x = 0;
+  y = 0;
+  weight = 0;
+  // The end of the line so far, with the window's first and second antiderivatives there.
+  private s = 0;
+  private cx = 0;
+  private cy = 0;
+  private w = 0;
+  private v = 0;
+
+  moveTo(s: number, x: number, y: number): void {
+    const k = HALF_WINDOW_MS / Math.PI;
+    this.s = s;
+    this.cx = x;
+    this.cy = y;
+    this.w = (s + Math.sin(s / k) * k) / 2;
+    this.v = ((s * s) / 2 - Math.cos(s / k) * k * k) / 2;
+  }
+
+  lineTo(s: number, x: number, y: number): void {
+    const { s: s0, cx: x0, cy: y0, w: w0, v: v0 } = this;
+    this.moveTo(s, x, y);
+    // By parts. The difference quotient loses its digits on a piece of no length.
+    const mean = Math.abs(s - s0) > 1e-3 ? (this.v - v0) / (s - s0) : (this.w + w0) / 2;
+    this.x += x * this.w - x0 * w0 - (x - x0) * mean;
+    this.y += y * this.w - y0 * w0 - (y - y0) * mean;
+    this.weight += this.w - w0;
+  }
+}
+
+/**
+ * Adds what `shown` draws from video time `from` to `to`, both within the clip, to `sum`, whose
+ * times are counted from `time`.
+ */
+function addPlay(
+  sum: WindowIntegral,
+  path: CursorPath,
   { clip }: Shown,
-  time: number,
+  { from, to, time }: { from: number; to: number; time: number },
   timeline: Readonly<EditTimeline>,
   facts: Readonly<PlayFacts>,
-): number {
+): void {
   const range = timeline.playExtent;
-  const own =
-    clip.kind === 'fail'
-      ? range.end
-      : replayTime(clip.inPoint, clip.start, time, timeline.clockRate, range);
-  return Math.min(own, facts.play.failTime ?? own);
+  const rate = timeline.clockRate;
+  // The beatmap time is held within these, and a fail holds it at the upper one.
+  const high = Math.min(range.end, facts.play.failTime ?? range.end);
+  const low = clip.kind === 'fail' ? high : Math.min(range.start, high);
+  const inPoint = clip.kind === 'fail' ? high : clip.inPoint;
+  const beatmapAt = (video: number) => clamp(inPoint + (video - clip.start) * rate, low, high);
+  const bends = [low, high]
+    .map((held) => clip.start + (held - inPoint) / rate)
+    .filter((video) => video > from && video < to);
+  const { times, xs, ys } = path;
+  let start = from;
+  for (const end of [...bends, to]) {
+    const first = beatmapAt(start);
+    const last = beatmapAt(end);
+    const begin = cursorAt(path, first)!;
+    sum.moveTo(start - time, begin.x, begin.y);
+    let i = partitionPoint(times.length, (n) => times[n]! <= first);
+    for (; i < times.length && times[i]! <= last; i += 1) {
+      sum.lineTo(start - time + (times[i]! - first) / rate, xs[i]!, ys[i]!);
+    }
+    const finish = cursorAt(path, last)!;
+    sum.lineTo(end - time, finish.x, finish.y);
+    start = end;
+  }
 }
 
 /**
@@ -73,27 +131,28 @@ export function cursorShiftAt(
 ): Vec2 {
   const still = { x: 0, y: 0 };
   const path = facts.cursor;
-  if (path === undefined) return still;
+  if (path === undefined || path.times.length === 0) return still;
   const shown = playClips(timeline);
   const stretch = stretchAt(shown, time);
   if (stretch === null) return still;
-  let x = 0;
-  let y = 0;
-  let total = 0;
-  for (let k = -SAMPLES_EACH_SIDE; k <= SAMPLES_EACH_SIDE; k += 1) {
-    const u = k / (SAMPLES_EACH_SIDE + 1);
-    const at = time + u * HALF_WINDOW_MS;
-    if (at < stretch.start || at >= stretch.end) continue;
-    const play = shown.find((each) => at >= each.clip.start && at < each.end);
-    if (play === undefined) continue;
-    const cursor = cursorAt(path, playTimeAt(play, at, timeline, facts));
-    if (cursor === null) return still;
-    const weight = 0.5 + 0.5 * Math.cos(Math.PI * u);
-    x += weight * cursor.x;
-    y += weight * cursor.y;
-    total += weight;
+  const from = Math.max(time - HALF_WINDOW_MS, stretch.start);
+  const to = Math.min(time + HALF_WINDOW_MS, stretch.end);
+  const near = shown.filter((each) => each.end > from && each.clip.start < to);
+  const inside = near
+    .flatMap((each) => [each.clip.start, each.end])
+    .filter((edge) => edge > from && edge < to)
+    .sort((a, b) => a - b);
+  const sum = new WindowIntegral();
+  let start = from;
+  for (const end of [...inside, to]) {
+    const middle = (start + end) / 2;
+    const play = near.find((each) => middle >= each.clip.start && middle < each.end);
+    if (play !== undefined && end > start) {
+      addPlay(sum, path, play, { from: start, to: end, time }, timeline, facts);
+    }
+    start = end;
   }
-  if (total === 0) return still;
-  const eased = smoothstep(Math.min(time - stretch.start, stretch.end - time) / EASE_MS) / total;
-  return { x: x * eased, y: y * eased };
+  if (sum.weight <= 0) return still;
+  const eased = smoothstep(Math.min(time - stretch.start, stretch.end - time) / EASE_MS);
+  return { x: (sum.x * eased) / sum.weight, y: (sum.y * eased) / sum.weight };
 }
