@@ -160,6 +160,18 @@ describe('the styles of vertical videos that draw as the horizontal ones do', ()
     },
   );
 
+  it('stand by default over the play or at the bottom, where a new element of one goes', () => {
+    const places = {
+      health: { x: 40, y: 330 },
+      accuracy: { x: 200, y: 1534 },
+      strainGraph: { x: 72, y: 1650 },
+    };
+    for (const name of BORROWED) {
+      const type = name.split('.')[0] as keyof typeof places;
+      expect(manifestOf(`${name}-vertical`).place, name).toEqual(places[type]);
+    }
+  });
+
   it('keeps the texts with their edge clear of the sides and of the bottom of a phone', () => {
     const seen: string[] = [];
     for (const { styleId, shape, transform, options } of CLIPS) {
@@ -272,6 +284,19 @@ describe('the edges under the thin lines of the horizontal styles', () => {
         }
       }
     }
+  });
+
+  it('are round the chips of Hairline’s rank chase as round its rows', () => {
+    // The chips stand on a board that follows the play, which only its own states draw.
+    const name = 'leaderboard.hairline-chase';
+    const ids = PACK_STATES.filter((state) => appliesTo(manifestOf(name), state)).flatMap((state) =>
+      edgesIn(frameOf(name, { outline: 0.06 }, state)).map(({ id }) => String(id)),
+    );
+    for (const part of ['chip-rule', 'chip-arrow'])
+      expect(
+        ids.some((id) => id.startsWith(part)),
+        part,
+      ).toBe(true);
   });
 
   it('are of the width the style wrote at any width', () => {
