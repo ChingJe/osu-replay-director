@@ -26,7 +26,7 @@ import type { PackState } from './set-pack-states.ts';
 
 const TRACK = VARIANT_MANIFESTS.find((manifest) => manifest.id === 'builtin:combo.arc-track')!;
 
-/** The track's left edge and width, as the design has them. */
+/** The track's left edge and width. */
 const LEFT = 18;
 const WIDTH = 204;
 const FULL = 1000;

@@ -109,6 +109,7 @@ export class StudioWorkspaces {
       replayMods: () => config.replayMods(),
       website: config.website,
       projectData: (query) => config.thumbnail.projectData(query),
+      retry: () => config.thumbnail.retry(),
       save: (draw) => config.thumbnail.save(draw),
       layoutPresets: config.layoutPresets,
       pictures: () => projectPictures(config.state.project),

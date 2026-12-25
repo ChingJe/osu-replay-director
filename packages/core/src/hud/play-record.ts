@@ -61,7 +61,7 @@ export interface PlayRecord {
   readonly averages: readonly number[];
   /**
    * The distribution of the hits' timing errors in bins across the 50 window (`hitBinsAt`), in
-   * the unit of `unstableRates`.
+   * beatmap ms.
    */
   readonly hitBins: HitBinRecord;
   /** The 300s, 100s, 50s and misses so far, at every time they change, in time order. */

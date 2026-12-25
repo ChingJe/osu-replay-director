@@ -91,7 +91,10 @@ function sortedWebsiteRows(source: LeaderboardSource, stablePlay: boolean): Sort
     // The size cut some scores or replays off: more rows may rank above a play below the rows
     // listed.
     full:
-      (source.limits?.length ?? 0) > 0 || source.scores.length + (source.local?.length ?? 0) > size,
+      (source.limits?.length ?? 0) > 0 ||
+      source.scores.length > size ||
+      // Replays left out (a repeat of a website score, the other client, hidden) cut nothing off.
+      (source.scores.length + (source.local?.length ?? 0) > size && listed.length > size),
   };
   sortedCache.set(source, sorted);
   return sorted;

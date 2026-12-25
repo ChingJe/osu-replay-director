@@ -14,7 +14,7 @@ import { nextFrames, stillBox } from './layout.ts';
 import { playbackSnapshot, waitForPlayback } from './player.ts';
 import type { PlaybackSnapshot } from './player.ts';
 import { saveShot } from './shots.ts';
-import { openThumbnailStudio } from './thumbnail-setup.ts';
+import { openThumbnailStudio, styleTile } from './thumbnail-setup.ts';
 import { layoutPresetNamed, savedProjectWhen } from './saved.ts';
 import { clickTimersLate, countOpenDialogs, pressHeld } from './press-hold.ts';
 import { quietFor, untilValue } from './timing.ts';
@@ -733,6 +733,10 @@ describe('the thumbnail workspace', () => {
     await page.click('[data-thumb-add="image"]');
     await page.click('.thumb-insp button:has-text("Use avatar")');
     await page.click('.thumb-insp [data-tab="data"]');
+    const plainTile = await untilValue(
+      () => styleTile(page),
+      (tile) => tile !== null,
+    );
     await page.click('[data-prop="player:avatar"] [data-asset-pick="avatar"]');
     const frameOf = async () =>
       (
@@ -776,5 +780,13 @@ describe('the thumbnail workspace', () => {
       x: layer(zoomed.project)!.x,
       y: layer(zoomed.project)!.y,
     });
+    // The style's tile follows the avatar: with the picture, and again without it.
+    await untilValue(
+      () => styleTile(page),
+      (tile) => tile !== null && tile !== plainTile,
+    );
+    await page.click('.thumb-insp [data-tab="data"]');
+    await page.click('[data-studio="thumb-player-reset-avatar"]');
+    await expect.poll(() => styleTile(page)).toBe(plainTile);
   });
 });
