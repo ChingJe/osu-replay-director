@@ -374,7 +374,7 @@ describe('writes told as failed', () => {
   });
 
   it.each([
-    ['done, then a rename', async () => (await told('lost', 'mine'), host.file.rename('Renamed'))],
+    ['done, then a rename', () => told('lost', 'mine').then(() => host.file.rename('Renamed'))],
     ['done, then one not done', () => told('lost', 'mine').then(() => told('failed', 'mine 2'))],
     ['not done, then one done', () => told('failed', 'mine').then(() => told('lost', 'mine 2'))],
   ])('makes no version and says nothing with one computer: a write %s', async (_, fail) => {
