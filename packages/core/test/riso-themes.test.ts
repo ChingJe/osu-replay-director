@@ -115,6 +115,16 @@ describe('the theme the Riso styles bring', () => {
     }
   });
 
+  it.each([
+    'builtin:combo.riso',
+    'builtin:combo.riso-track',
+    'builtin:leaderboard.riso-chase',
+    'builtin:results.riso-vertical',
+  ])('leaves a clip on cream on its paper when it goes to %s', (id) => {
+    const cream = withBuiltinTheme('riso');
+    expect(themeAfterStyleChange(cream, id)).toBe(cream);
+  });
+
   it('gives way to another look’s from the cream theme as it was saved', () => {
     checkComponentTheme(SAVED_CREAM, 'theme');
     const saved = SAVED_CREAM as unknown as ComponentTheme;

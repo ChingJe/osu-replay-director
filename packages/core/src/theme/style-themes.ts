@@ -4,8 +4,8 @@
  * The sets of styles (`LOOK_IDS`) each have a built-in theme of their own, and a style of a set
  * is a built-in style whose id ends in the set's name, or in the set's name and the name of one of
  * its optional styles. When a clip is changed to a style of a
- * set and its theme has not been edited, the theme becomes the set's, as a one-time copy: the
- * clip does not follow the style afterwards.
+ * set and its theme has not been edited and is none of that set's, the theme becomes the set's, as
+ * a one-time copy: the clip does not follow the style afterwards.
  */
 
 import { sameData } from '../same-data.ts';
@@ -23,23 +23,28 @@ const SET_STYLE = new RegExp(
   `^builtin:[A-Za-z][A-Za-z0-9]*\\.(${LOOK_IDS.join('|')})(?:-(?:${LOOK_STYLE_VARIANTS.join('|')}))?$`,
 );
 
+const lookOfStyle = (styleId: string): LookId | null =>
+  (SET_STYLE.exec(styleId)?.[1] as LookId | undefined) ?? null;
+
 /**
  * The id of the built-in theme that comes with the style `styleId`; null for a style that comes
  * with none: the styles that are in no set (Classic, the skin's styles, the text, picture and video
  * styles…), those of installed packs (whatever their ids end in) and the unknown.
  */
 export function themeOfStyle(styleId: string): BuiltinThemeId | null {
-  const found = SET_STYLE.exec(styleId);
-  return found === null ? null : themeIdOfLook(found[1] as LookId);
+  const look = lookOfStyle(styleId);
+  return look === null ? null : themeIdOfLook(look);
 }
 
 /**
  * The theme of a clip that is changed to the style `styleId`: a copy of the set's theme when the
- * style has one and `theme` is unedited (whole, `baseId` and all), else `theme` itself.
+ * style has one, `theme` is unedited (whole, `baseId` and all) and is no theme of that set, earlier
+ * or present; else `theme` itself.
  */
 export function themeAfterStyleChange(theme: ComponentTheme, styleId: string): ComponentTheme {
-  const set = themeOfStyle(styleId);
-  return set !== null && isThemeUnedited(theme) ? withBuiltinTheme(set) : theme;
+  const look = lookOfStyle(styleId);
+  if (look === null || theme.baseId === look || theme.baseId === themeIdOfLook(look)) return theme;
+  return isThemeUnedited(theme) ? withBuiltinTheme(themeIdOfLook(look)) : theme;
 }
 
 /** An unedited earlier theme of a set as the set's present one; any other theme as it is. */

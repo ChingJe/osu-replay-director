@@ -330,7 +330,7 @@ with an opacity (`80` is half). A colour picked from the swatch keeps the opacit
 With several clips selected the section edits all of them: a value that differs reads **Mixed**,
 and what you set goes to every one of them in one step. Choosing a style of one of the seven sets
 (Arc, Block, Hairline, Arcade, Riso, Visor, Facet) also brings that set's theme when the clip's theme has not been
-edited, and keeps it when it has. A clip you add starts with the theme of the first clip of the
+edited and is not one of that set's already (a clip on **Riso cream** stays on cream), and keeps it otherwise. A clip you add starts with the theme of the first clip of the
 video, and each clip keeps its own after that. To change the main colour of the whole video, select
 every clip (Ctrl+A) and change the colour in **Theme**. A colour option set to **Custom**, the clips on
 a locked track and the thumbnail's **Accent** stay as they are. The thumbnail has a theme of its own too: its
