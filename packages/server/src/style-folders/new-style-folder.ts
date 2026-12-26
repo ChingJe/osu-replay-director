@@ -21,7 +21,7 @@ import {
 } from '@ord/core';
 import type { LayoutPreset, StyledType, StylePackManifest } from '@ord/core';
 import { BUILTIN_STYLES } from '@ord/core';
-import { styleIdsByRole } from '@ord/core/style-folders';
+import { styleIdsByRole, styleJsonText } from '@ord/core/style-folders';
 import type { FolderStyle } from '@ord/core/style-folders';
 import { OrdError } from '../errors.ts';
 import { packFileNames } from '../style-packs/pack-walk.ts';
@@ -166,7 +166,7 @@ export async function prepareStyleFolder(
   own.name = copiedStyleName(manifest.name);
   files.set(
     STYLE_PACK_JSON_NAME,
-    `${JSON.stringify(schema === undefined ? own : { $schema: schema, ...own }, null, 2)}\n`,
+    styleJsonText(schema === undefined ? own : { $schema: schema, ...own }),
   );
   return { type: manifest.type, files, copies: await packFiles(found.directory), unheld: [] };
 }

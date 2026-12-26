@@ -317,6 +317,7 @@ const MADE_FOLDERS = Object.values(CATEGORY_GROUPS)
 const LIMITS: readonly (keyof typeof STYLE_PACK_LIMIT_INFO)[] = [
   'entries',
   'jsonBytes',
+  'jsonBytesBefore6',
   'images',
   'imageSide',
   'imageBytes',

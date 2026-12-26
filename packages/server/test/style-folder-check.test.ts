@@ -3,7 +3,12 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { STYLE_PACK_LIMITS, CLASSIC_THEME } from '@ord/core';
 import { STYLE_FOLDER_FORMAT, STYLE_FOLDER_FORMAT_VERSION } from '@ord/core/style-folders';
-import { exampleManifest, framedPack, stylePackZip } from '../../../test-support/style-packs.ts';
+import {
+  exampleManifest,
+  framedPack,
+  paddedStyleJson,
+  stylePackZip,
+} from '../../../test-support/style-packs.ts';
 import { checkStyleTarget, folderProblemText } from '../src/index.ts';
 import { readStylePackArchive } from '../src/style-packs/archive.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -287,6 +292,25 @@ describe('what a folder of styles may hold', () => {
     expect(about).toHaveLength(1);
     expect(about[0]!.message).toMatch(/is larger than 8388608 bytes/);
     expect(check.problems.some((problem) => /changed while/.test(problem.message))).toBe(false);
+  });
+
+  it('holds style.json to 512 KB in version 6 and to 256 KB in a version before it', async () => {
+    const { jsonBytes, jsonBytesBefore6 } = STYLE_PACK_LIMITS;
+    for (const [formatVersion, most] of [
+      [5, jsonBytesBefore6],
+      [6, jsonBytes],
+    ] as const) {
+      const manifest = { ...exampleManifest('combo-pop'), formatVersion };
+      const folder = path.join(root, `v${formatVersion}`);
+      await put(folder, { 'style.json': paddedStyleJson(manifest, most) });
+      expect((await checkStyleTarget(folder)).problems).toEqual([]);
+      await put(folder, { 'style.json': paddedStyleJson(manifest, most + 1) });
+      expect((await checkStyleTarget(folder)).problems[0]).toEqual({
+        file: 'style.json',
+        path: null,
+        message: `is larger than ${most} bytes`,
+      });
+    }
   });
 
   it('refuses a style that is too large before reading its files', async () => {

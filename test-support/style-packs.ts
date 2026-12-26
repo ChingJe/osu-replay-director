@@ -43,6 +43,17 @@ export function stylePackZip(
   return makeZip([{ name: 'style.json', data: json, deflate: true }, ...files]);
 }
 
+/** The text of a `style.json` of `manifest`, `bytes` long by white space that packs badly. */
+export function paddedStyleJson(manifest: unknown, bytes: number): string {
+  const json = JSON.stringify(manifest);
+  let seed = 1;
+  const space = Array.from({ length: bytes - Buffer.byteLength(json) }, () => {
+    seed = (seed * 48271) % 2147483647;
+    return seed % 7 < 3 ? '\n' : ' ';
+  });
+  return json + space.join('');
+}
+
 /** A plain-colour picture of the pack. */
 export function packPicture(side = 8): Uint8Array {
   return solidPng(side, side, [200, 40, 40, 255]);

@@ -108,7 +108,7 @@ exports[`reading a style pack file > refuses a name with no place, a folder, a s
 
 exports[`reading a style pack file > refuses a name with no place, a folder, a symbolic link and a name used twice > twice 1`] = `"answer: (file) style.json is listed twice"`;
 
-exports[`reading a style pack file > refuses a size beyond the limit, a lie about the size and a bomb > huge 1`] = `"answer: (file) style.json is larger than 262144 bytes"`;
+exports[`reading a style pack file > refuses a size beyond the limit, a lie about the size and a bomb > huge 1`] = `"answer: (file) style.json is larger than 524288 bytes"`;
 
 exports[`reading a style pack file > refuses a size beyond the limit, a lie about the size and a bomb > lie 1`] = `"answer: (file) it is damaged"`;
 

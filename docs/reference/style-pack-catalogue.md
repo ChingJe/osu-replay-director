@@ -739,7 +739,9 @@ element, which is not drawn. A limit with no unit counts things.
 | `zipBytes` | 20971520 | bytes | The `.ordstyle` file. |
 | `unpackedBytes` | 67108864 | bytes | All entries of the archive unpacked, together. |
 | `entries` | 64 | - | Entries of the archive. |
-| `jsonBytes` | 262144 | bytes | The `style.json` file. |
+| `jsonBytes` | 524288 | bytes | The `style.json` file of a pack of format version 6. |
+| `jsonBytesBefore6` | 262144 | bytes | The `style.json` file of a pack of format version 1 to 5. |
+| `licenseBytes` | 262144 | bytes | The `LICENSE.txt` file. |
 | `previewWidth` | 640 | px | Width of the preview picture. |
 | `previewHeight` | 360 | px | Height of the preview picture. |
 | `images` | 32 | - | Images in the archive. |
