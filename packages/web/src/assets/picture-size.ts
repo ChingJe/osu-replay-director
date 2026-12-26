@@ -5,8 +5,6 @@ import { probeImage } from '@ord/core';
 import { assetBytes } from '../render/media/asset-bytes.ts';
 import { onAssetContentChanged } from '../render/media/asset-content.ts';
 
-/** How many sizes are kept (a project uses a handful of pictures). */
-const KEPT = 64;
 /** How long a picture that could not be read is not asked for again, ms: callers ask at every draw. */
 const RETRY_AFTER_MS = 5000;
 
@@ -46,8 +44,6 @@ export function pictureSizeOf(
     if (kept.size === null && kept.failedAt === null) kept.askers.push(loaded);
     return kept.size ?? undefined;
   }
-  readings.delete(sha256);
-  if (readings.size >= KEPT) readings.delete(readings.keys().next().value!);
   const reading: Reading = { size: null, failedAt: null, askers: [loaded] };
   readings.set(sha256, reading);
   void read(sha256)

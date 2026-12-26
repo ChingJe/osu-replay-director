@@ -48,6 +48,7 @@ import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import type { DrawablePicture } from '../render/pack/pack-view.ts';
 import { ShownValues } from '../render/shown-values.ts';
+import { destroyImageTexture } from '../render/skin-textures.ts';
 import { loadTexture } from './scene-images.ts';
 import { LiveValues } from './live-values.ts';
 import type { SceneShown, SceneView } from './scene-view.ts';
@@ -311,7 +312,7 @@ export class ScenePackView implements SceneView {
     this.releaseSkin?.();
     this.renderer.destroy();
     this.display.destroy({ children: true });
-    this.images.background?.destroy(true);
+    if (this.images.background !== null) destroyImageTexture(this.images.background);
     for (const picture of this.held.values()) this.media.release(picture);
     this.held.clear();
   }
@@ -348,7 +349,7 @@ export async function createScenePackView(
   };
   const release = (): void => {
     if (loaded.avatar !== null) media.release(loaded.avatar);
-    loaded.background?.destroy(true);
+    if (loaded.background !== null) destroyImageTexture(loaded.background);
   };
   if (fonts.status === 'rejected') {
     release();

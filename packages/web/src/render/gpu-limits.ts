@@ -1,10 +1,7 @@
 /** What the GPU allows, asked of a context of its own. */
 
-/**
- * The side assumed when the GPU cannot be asked: above the 2,048 that WebGL 2 promises (the least
- * MAX_TEXTURE_SIZE of OpenGL ES 3.0), which nearly every GPU in use exceeds.
- */
-const SURE_SIDE = 4096;
+/** Nearly every GPU in use takes it; WebGL 2 promises only 2,048 (OpenGL ES 3.0, MAX_TEXTURE_SIZE). */
+const ASSUMED_SIDE = 4096;
 /** How long a GPU that could not be asked is not asked again, ms (its process may be starting again). */
 const ASK_AGAIN_AFTER_MS = 5000;
 
@@ -42,5 +39,5 @@ export function askedTextureSide(): number | null {
 
 /** {@link askedTextureSide}, or the side nearly every GPU has when the GPU cannot be asked. */
 export function maxTextureSide(): number {
-  return askedTextureSide() ?? SURE_SIDE;
+  return askedTextureSide() ?? ASSUMED_SIDE;
 }

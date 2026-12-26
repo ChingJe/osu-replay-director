@@ -182,17 +182,15 @@ export function fitWithin(
 
 /**
  * Fetches and decodes one image into a texture whose size is in skin pixels
- * (an `@2x` image gets resolution 2). Images up to `takenSide` long are taken, and one with a side
- * over `maxSide` (the GPU's, or `IMAGE_LIMITS.side` when the GPU cannot be asked) is scaled down
- * to it, keeping that size. Rejects when the image cannot be loaded.
+ * (an `@2x` image gets resolution 2). One with a side over `maxSide` (the GPU's, or
+ * `IMAGE_LIMITS.side` when the GPU cannot be asked) is scaled down to it, keeping that size. Rejects when the image cannot be loaded.
  */
 export async function loadImageTexture(
   url: string,
   scale: number,
   maxSide: number = askedTextureSide() ?? IMAGE_LIMITS.side,
-  takenSide: number = SCALED_IMAGE_SIDE,
 ): Promise<Texture> {
-  let bitmap = await fetchImageBitmap(url, takenSide);
+  let bitmap = await fetchImageBitmap(url, SCALED_IMAGE_SIDE);
   let drawn: Rectangle | undefined;
   const fitted = fitWithin(bitmap.width, bitmap.height, maxSide);
   if (fitted !== null) {

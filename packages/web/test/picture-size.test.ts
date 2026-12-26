@@ -115,16 +115,18 @@ describe('the size of a picture', () => {
     expect(pictureSizeOf('made-up-clock', loaded)).toEqual({ w: 8, h: 8 });
   });
 
-  it('forgets only the oldest sizes when it keeps too many, not the others', async () => {
-    const loaded = vi.fn();
-    const before = requests.length;
-    for (let index = 0; index < 128; index++) {
-      pictureSizeOf(`made-up-many-${index}`, loaded);
-      await answer(before + index, picture(index + 1, 1), () => loaded.mock.calls.length > index);
-    }
-    for (let index = 64; index < 128; index++) {
-      expect(pictureSizeOf(`made-up-many-${index}`, loaded)).toEqual({ w: index + 1, h: 1 });
-    }
-    expect(pictureSizeOf('made-up-many-63', loaded)).toBeUndefined();
+  it('is there for each of many pictures asked for at every draw', async () => {
+    const names = Array.from({ length: 200 }, (_, index) => `made-up-many-${index}`);
+    let draws = 0;
+    const draw = (): ReturnType<typeof pictureSizeOf>[] => {
+      draws++;
+      return names.map((name) => pictureSizeOf(name, draw));
+    };
+    expect(draw()).toEqual(names.map(() => undefined));
+    await until(() => requests.length === names.length, { what: 'every picture asked for' });
+    requests.forEach(({ answer: reply }, index) => reply(picture(index + 1, 1)));
+    await until(() => draws > names.length, { what: 'a draw for each picture read' });
+    expect(draw()).toEqual(names.map((_, index) => ({ w: index + 1, h: 1 })));
+    expect(requests).toHaveLength(names.length);
   });
 });
