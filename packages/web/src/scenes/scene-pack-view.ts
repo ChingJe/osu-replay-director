@@ -155,7 +155,7 @@ export class ScenePackView implements SceneView {
   private readonly media: AssetMedia;
   /** The library's files and the website's pictures the pack shows, by key: held until the view is destroyed. */
   private readonly held = new Map<string, Picture>();
-  /** The clip being drawn, by whose time an animation keeps the frame it shows. */
+  /** The clip being drawn: an animation keeps the frame it shows for each clip. */
   private clip = '';
   /** Frame pixels per pixel of the pack. */
   private frameScale = 1;

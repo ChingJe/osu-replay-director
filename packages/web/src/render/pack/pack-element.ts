@@ -140,7 +140,7 @@ export class PackElement implements HudElement {
   private readonly stopIcons: (() => void) | null;
   /** Lets go of the skin's icons, which the store keeps while this element draws from them. */
   private readonly releaseSkin: (() => void) | null;
-  /** The clip being drawn, by whose time an animation keeps the frame it shows. */
+  /** The clip being drawn: an animation keeps the frame it shows for each clip. */
   private clip = '';
 
   constructor(init: PackElementInit) {
