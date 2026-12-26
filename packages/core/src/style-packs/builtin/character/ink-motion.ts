@@ -81,11 +81,14 @@ const KEY_RIGHT = keyTop(1, 4);
 const KEY_MIDDLE: Point = [(KEY_LEFT[0] + KEY_RIGHT[0]) / 2, (KEY_LEFT[1] + KEY_RIGHT[1]) / 2];
 const KEY_REST: Point = [KEY_MIDDLE[0] + 52, KEY_MIDDLE[1] - 96];
 
-/** The longest a key's last press is counted back, ms. */
-const PRESS_MEMORY = 400;
+/**
+ * The longest a key's last press is counted back, ms. A glide of the count over this window gives
+ * the time since its last press exactly while one press is in the window, and less with more.
+ */
+const PRESS_MEMORY = 240;
 
 const sinceDown = (k: 1 | 2) =>
-  `k${k}.count == null ? ${PRESS_MEMORY} : (transition(k${k}.count, ${PRESS_MEMORY}, linear) - k${k}.count + 1) * ${PRESS_MEMORY}`;
+  `k${k}.count == null ? ${PRESS_MEMORY} : clamp((transition(k${k}.count, ${PRESS_MEMORY}, linear) - k${k}.count + 1) * ${PRESS_MEMORY}, 0, ${PRESS_MEMORY})`;
 
 export const INK_VARS: Record<string, string> = {
   u: `cursor.x == null ? ${REST.u} : clamp((cursor.x + 1) / 2, -0.03, 1.03)`,
