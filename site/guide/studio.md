@@ -496,11 +496,11 @@ faces you, so its right is your left: when the cursor goes to the right of the p
 goes to the left of the picture, and when it goes up, the pen goes away from the cat, toward you.
 The first key is the right one of the picture. The head and the eyes follow the cursor a moment
 later, so quick jumps look calm. The paw on the keys presses the key that is held and rises over the
-last one it let go of; with both keys held, and in fast alternating presses, in a break too, it
-stays between the two and leans toward the one that is down. The cat blinks and breathes by the
-clock alone, so the same moment always looks the same, in the preview and in the export. Without a
-cursor the pen rests in the middle of the tablet. Without key data (a stable play with Relax) only
-the paw on the keys rests; the pen still follows the cursor.
+last one it let go of. With both keys held it stays between the two; in fast alternating presses, in
+a break too, it stays near the middle and leans toward the one that is down. The cat blinks and
+breathes by the clock alone, so the same moment always looks the same, in the preview and in the
+export. Without a cursor the pen rests in the middle of the tablet. Without key data (a stable play
+with Relax) only the paw on the keys rests; the pen still follows the cursor.
 
 Ink's options are colours, in two groups: **Cat** (Body, Outline, Eyes, Paws) and **Desk** (Desk,
 Tablet, Keys, Pressed key, Pen). Every colour is drawn as you pick it; the edges and shadows are
