@@ -17,12 +17,12 @@ import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
 import { constantSamples, opusSamples, placePackets } from '../sound-packets.ts';
 import { VideoProblem } from '../video-info.ts';
+import { readVorbisLayout, vorbisPacketSamples } from '../vorbis.ts';
 import { child, entries, head, required, u64 } from './boxes.ts';
 import type { Box } from './boxes.ts';
 import type { Mp4Movie, Mp4Track } from './movie.ts';
 import { mp4TrackSamples } from './read.ts';
 import type { Samples } from './read.ts';
-import { readVorbisLayout, vorbisPacketSamples } from '../vorbis.ts';
 import { soundEntry } from './sound.ts';
 import type { Mp4Sound } from './sound.ts';
 

@@ -25,7 +25,13 @@ vi.mock('../src/render/media/media-file.ts', () => ({
         header: {
           video: null,
           sounds: [
-            { sampleRate: 48_000, channels: 2, outputFrames: 100_000, primingFrames: 0, startUs: 0 },
+            {
+              sampleRate: 48_000,
+              channels: 2,
+              outputFrames: 100_000,
+              primingFrames: 0,
+              startUs: 0,
+            },
             { sampleRate: 44_100, channels: 1, outputFrames: 88_200, primingFrames: 0, startUs: 0 },
           ],
         },
