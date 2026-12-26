@@ -22,7 +22,7 @@ group#left-line 385,0.7 310x50
   group#left-fit 71,5 168x40
     group#left-figure 0,6.2 94x28
       text#left-pp 0,28 0x0 "515" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 62x40
       rect#left-ahead-strut 10,0 0x40 fill none
       rect#left-ahead-under 0,0 62x40 fill #ff3d8b
@@ -44,7 +44,7 @@ group#right-line 385,80.7 310x50
   group#right-fit 108,11.2 94x28
     group#right-figure 0,0 94x28
       text#right-pp 0,28 0x0 "498" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 
 ## low-health
 rect#strip 0,53.7 1080x24 fill #e0e4e8
@@ -70,7 +70,7 @@ group#left-line 385,0.7 310x50
   group#left-fit 71,5 168x40
     group#left-figure 0,6.2 94x28
       text#left-pp 0,28 0x0 "515" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 62x40
       rect#left-ahead-strut 10,0 0x40 fill none
       rect#left-ahead-under 0,0 62x40 fill #ff3d8b
@@ -92,7 +92,7 @@ group#right-line 385,80.7 310x50
   group#right-fit 108,11.2 94x28
     group#right-figure 0,0 94x28
       text#right-pp 0,28 0x0 "498" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 
 ## after-break
 rect#strip 0,53.7 1080x24 fill #e0e4e8
@@ -118,7 +118,7 @@ group#left-line 385,0.7 310x50
   group#left-fit 71,5 168x40
     group#left-figure 0,6.2 94x28
       text#left-pp 0,28 0x0 "515" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 62x40
       rect#left-ahead-strut 10,0 0x40 fill none
       rect#left-ahead-under 0,0 62x40 fill #ff3d8b
@@ -140,7 +140,7 @@ group#right-line 385,80.7 310x50
   group#right-fit 108,11.2 94x28
     group#right-figure 0,0 94x28
       text#right-pp 0,28 0x0 "498" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 
 ## kiai-beat
 rect#strip 0,53.7 1080x24 fill #e0e4e8
@@ -166,7 +166,7 @@ group#left-line 385,0.7 310x50
   group#left-fit 71,5 168x40
     group#left-figure 0,6.2 94x28
       text#left-pp 0,28 0x0 "515" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 62x40
       rect#left-ahead-strut 10,0 0x40 fill none
       rect#left-ahead-under 0,0 62x40 fill #ff3d8b
@@ -188,7 +188,7 @@ group#right-line 385,80.7 310x50
   group#right-fit 108,11.2 94x28
     group#right-figure 0,0 94x28
       text#right-pp 0,28 0x0 "498" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 
 ## no-api
 rect#strip 0,53.7 1080x24 fill #e0e4e8
@@ -214,7 +214,7 @@ group#left-line 385,0.7 310x50
   group#left-fit 71,5 168x40
     group#left-figure 0,6.2 94x28
       text#left-pp 0,28 0x0 "515" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 62x40
       rect#left-ahead-strut 10,0 0x40 fill none
       rect#left-ahead-under 0,0 62x40 fill #ff3d8b
@@ -236,7 +236,7 @@ group#right-line 385,80.7 310x50
   group#right-fit 108,11.2 94x28
     group#right-figure 0,0 94x28
       text#right-pp 0,28 0x0 "498" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 
 ## no-performance
 rect#strip 0,53.7 1080x24 fill #e0e4e8
@@ -262,7 +262,7 @@ group#left-line 385,0.7 310x50
   group#left-fit 128,11.2 54x28
     group#left-figure 0,0 54x28
       text#left-pp 0,28 0x0 "—" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#left-unit 26,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#left-unit 26,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 rect#right-ticket-ink 393,88.7 310x50 fill #2a55e6
 rect#right-ticket-paper 385,80.7 310x50 fill #e0e4e8
 rect#right-tab-before 385,80.7 16x50 fill #2a55e6
@@ -279,7 +279,7 @@ group#right-line 385,80.7 310x50
   group#right-fit 128,11.2 54x28
     group#right-figure 0,0 54x28
       text#right-pp 0,28 0x0 "—" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#right-unit 26,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#right-unit 26,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 
 ## right-ahead
 rect#strip 0,53.7 1080x24 fill #e0e4e8
@@ -305,7 +305,7 @@ group#left-line 385,0.7 310x50
   group#left-fit 108,11.2 94x28
     group#left-figure 0,0 94x28
       text#left-pp 0,28 0x0 "371" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 rect#right-ticket-ink 393,88.7 310x50 fill #2a55e6
 rect#right-ticket-paper 385,80.7 310x50 fill #e0e4e8
 rect#right-tab-before 385,80.7 16x50 fill #2a55e6
@@ -322,7 +322,7 @@ group#right-line 385,80.7 310x50
   group#right-fit 71,5 168x40
     group#right-figure 0,6.2 94x28
       text#right-pp 0,28 0x0 "400" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#right-ahead 106,0 62x40
       rect#right-ahead-strut 10,0 0x40 fill none
       rect#right-ahead-under 0,0 62x40 fill #ff3d8b
@@ -353,7 +353,7 @@ group#left-line 385,0.7 310x50
   group#left-fit 108,11.2 94x28
     group#left-figure 0,0 94x28
       text#left-pp 0,28 0x0 "400" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 rect#right-ticket-ink 393,88.7 310x50 fill #2a55e6
 rect#right-ticket-paper 385,80.7 310x50 fill #e0e4e8
 rect#right-tab-before 385,80.7 16x50 fill #2a55e6
@@ -370,7 +370,7 @@ group#right-line 385,80.7 310x50
   group#right-fit 108,11.2 94x28
     group#right-figure 0,0 94x28
       text#right-pp 0,28 0x0 "400" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#right-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 
 ## far-ahead
 rect#strip 0,53.7 1080x24 fill #e0e4e8
@@ -396,7 +396,7 @@ group#left-line 385,0.7 310x50
   group#left-fit 64,5 182x40
     group#left-figure 0,6.2 94x28
       text#left-pp 0,28 0x0 "640" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
     group#left-ahead 106,0 76x40
       rect#left-ahead-strut 10,0 0x40 fill none
       rect#left-ahead-under 0,0 76x40 fill #ff3d8b
@@ -418,7 +418,7 @@ group#right-line 385,80.7 310x50
   group#right-fit 118,11.2 74x28
     group#right-figure 0,0 74x28
       text#right-pp 0,28 0x0 "12" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#right-unit 46,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#right-unit 46,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 
 ## one-unknown
 rect#strip 0,53.7 1080x24 fill #e0e4e8
@@ -444,7 +444,7 @@ group#left-line 385,0.7 310x50
   group#left-fit 108,11.2 94x28
     group#left-figure 0,0 94x28
       text#left-pp 0,28 0x0 "515" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#left-unit 66,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0
 rect#right-ticket-ink 393,88.7 310x50 fill #2a55e6
 rect#right-ticket-paper 385,80.7 310x50 fill #e0e4e8
 rect#right-tab-before 385,80.7 16x50 fill #2a55e6
@@ -461,4 +461,4 @@ group#right-line 385,80.7 310x50
   group#right-fit 128,11.2 54x28
     group#right-figure 0,0 54x28
       text#right-pp 0,28 0x0 "—" numbers 40 w900 left/baseline #15181d cap 28 shift 0,0
-      text#right-unit 26,28 0x0 "pp" numbers 28 w900 left/baseline #2a55e6 cap 19.6 shift 0,0
+      text#right-unit 26,28 0x0 "pp" numbers 28 w900 left/baseline #4a525c cap 19.6 shift 0,0

@@ -60,7 +60,7 @@ export interface PairSlants {
 /** Sheets of paper with an ink slipped behind, the left play's in the accent. */
 export interface PairSheets {
   readonly kind: 'sheets';
-  /** The ink of the right play, and of the units. */
+  /** The ink of the right play. */
   readonly secondInk: string;
 }
 

@@ -10,7 +10,7 @@ import { centredOn, rowOf } from './geometry.ts';
 import type { PairShape } from './geometry.ts';
 import { EDGE, EDGE_WIDTH, edgeOf } from './parts.ts';
 import type { Rect } from './parts.ts';
-import { SIDES, ACCENT, PAPER, INK, inkOf, fill, sheet, words } from './sheet-paper.ts';
+import { SIDES, ACCENT, PAPER, INK, inkOf, fill, sheet, words, QUIET } from './sheet-paper.ts';
 
 const WIDE = {
   /** The frames, px of the box: the paper round each window, `border` wide. */
@@ -129,7 +129,7 @@ function ticket(tokens: SetTokens, shape: PairSheets, side: Side): StyleNode[] {
           text: tokens.units.pp,
           y: figure.baseline,
           size: figure.unit,
-          colour: shape.secondInk,
+          colour: QUIET,
         }),
       ],
     }),
@@ -288,7 +288,7 @@ function flatTicket(tokens: SetTokens, shape: PairSheets, side: Side): StyleNode
             text: tokens.units.pp,
             y: baseline,
             size: figure.unit,
-            colour: shape.secondInk,
+            colour: QUIET,
           }),
         ]),
         difference(tokens, shape, side),

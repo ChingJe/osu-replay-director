@@ -11,6 +11,7 @@ import type {
   TextFrame,
 } from '../src/style-packs/run/frame-types.ts';
 import type { ScopeSide } from '../src/style-packs/run/scope.ts';
+import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
@@ -297,14 +298,16 @@ describe('the two inks of Riso', () => {
   };
 
   it.each(['horizontal', 'vertical'] as const)(
-    'give each play its own, the units in the second, %s',
+    'give each play its own, the units in neither, %s',
     (shape) => {
       const { theme, node, fill } = inked(shape, 500, 400);
       expect(sameColour(fill('left-run'), theme.accent)).toBe(true);
       expect(sameColour(fill('right-run'), theme.accent)).toBe(false);
       expect(fill('right-ticket-ink')).toEqual(fill('right-run'));
+      // Either ink on a unit would give it to that ink's play.
+      const muted = colourOfHex(theme.colours.muted)!;
       for (const unit of ['left-unit', 'right-unit'])
-        expect(inkOf(node(unit)), unit).toEqual(fill('right-run'));
+        expect(inkOf(node(unit)), unit).toMatchObject({ r: muted.r, g: muted.g, b: muted.b });
     },
   );
 
