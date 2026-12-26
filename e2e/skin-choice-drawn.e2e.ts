@@ -1,13 +1,5 @@
-// End-to-end check that each clip is drawn and heard with its own skin, in the preview and in an
-// export of the same range:
-//  - two skin elements (the halves of a split score): changing the Skin of one changes the picture
-//    where it is drawn and no other picture;
-//  - a failure effect whose look has another skin than the gameplay clip draws its slowed play in
-//    its own skin;
-//  - two game sound clips (the halves of a split) with two skins mix each part's hit sounds from
-//    its own skin: the audio hash of each window of the export is the one of an export whose
-//    clips both have that skin;
-//  - the pictures of the export are the preview's, bit for bit.
+// Each clip is drawn and heard with its own skin: two skin elements, a failure effect and two
+// game sound clips (the export's pictures are compared in export-like-preview).
 import { elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import type { AnyClip, EditTimeline, ElementClip, GameplayAudioClip } from '@ord/core/edit';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -24,13 +16,7 @@ import { answerImportDialog, invoke } from './launch.ts';
 import { untilValue } from './timing.ts';
 import { clickTimeline, pausePlayback, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
-import {
-  comparePreviewWithExport,
-  onFrameGrid,
-  playStart,
-  previewHash,
-  waitForPreview,
-} from './preview-rig.ts';
+import { onFrameGrid, playStart, previewHash, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
@@ -274,22 +260,6 @@ describe('the look of a failure effect', () => {
     const playfield = playfieldClipsOf(await timelineNow());
     expect(playfield.every((clip) => clip.look.skinId === 'builtin:clean')).toBe(true);
   });
-});
-
-describeWithFfmpeg('the pictures of the export', () => {
-  it('are the preview’s, bit for bit, for the two skin elements and the failure effect', async () => {
-    const { unequal, identical } = await comparePreviewWithExport(page, from, {
-      span: SPAN_MS,
-      scenarios: [
-        { name: 'first score', at: CUT_MS / 2 },
-        { name: 'second score', at: CUT_MS + CUT_MS / 2 },
-        { name: 'failure effect', at: FAIL_AT + FAIL_MS / 2 },
-      ],
-    });
-    expect(unequal).toEqual([]);
-    expect(identical).toBe(3);
-    expect(render.errors).toEqual([]);
-  }, 900_000);
 });
 
 /** The samples of `windows` ([from, to) in ms of the export) of the mix of export `id`, both channels one after the other. */
