@@ -28,6 +28,8 @@ import type {
   LayoutRect,
   OptionValues,
   PlayerOverrides,
+  ScopeSide,
+  SideName,
   Value,
 } from '@ord/core';
 import type { AssetMedia, Picture } from '../media/asset-media.ts';
@@ -37,7 +39,7 @@ import { pictureKey } from '../media/pictures.ts';
 import { flagKey } from '../media/flag-files.ts';
 import { withoutUnreadableFlags } from '../media/held-flags.ts';
 import { ShownValues } from '../shown-values.ts';
-import type { HudState } from '../types.ts';
+import type { HudSide, HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
 import type { FrameLayout, HudElement } from '../hud/element.ts';
 import { liveTextValues } from '../hud/live-text.ts';
@@ -115,6 +117,16 @@ function collectLines(
       }
     }
   }
+}
+
+/** The histories the values with a side glide by. */
+function sidesOf({ sides }: Readonly<HudState>): Record<SideName, ScopeSide> | null {
+  if (sides === undefined) return null;
+  const sideOf = ({ state, glideTime }: HudSide): ScopeSide => ({
+    play: state.packPlay?.get() ?? null,
+    glideTime,
+  });
+  return { left: sideOf(sides.left), right: sideOf(sides.right) };
 }
 
 export class PackElement implements HudElement {
@@ -250,6 +262,7 @@ export class PackElement implements HudElement {
           this.speedBeside,
         );
         withoutUnreadableFlags(scope.values, this.media);
+        scope.sides = program.needsPlay ? sidesOf(state) : null;
         scope.time = time;
         scope.cursor = program.readsCursor ? (state.cursor ?? null) : null;
         if (this.liveParams.length > 0) {

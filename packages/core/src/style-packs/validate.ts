@@ -149,7 +149,7 @@ function checkIdentity(
         ? `"${type}" elements cannot be styled by a pack`
         : `must be one of ${PACK_TYPES.join(', ')}`,
     );
-  } else if (type === 'character') {
+  } else if (type === 'character' || type === 'comparison') {
     context.has('type', FORMAT_VERSION_6);
   }
   boundedText(context, 'name', json.name, STYLE_PACK_LIMITS.nameChars, true);

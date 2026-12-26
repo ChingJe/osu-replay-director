@@ -7,6 +7,7 @@
 import type { FollowFrame } from './follow.ts';
 import type { MoveTable } from './moves.ts';
 import type { ListHistory, PackPlayData } from './play-data.ts';
+import type { SideName } from '../sided-names.ts';
 import type { Item, Value } from './values.ts';
 
 /** The glides worked out for each repeat that moves its items, kept for as long as the history is the same. */
@@ -46,6 +47,13 @@ export interface PackCursor {
   smooth(axis: 'x' | 'y', ms: number): number;
 }
 
+/** The play on one side of a comparison. */
+export interface ScopeSide {
+  readonly play: PackPlayData | null;
+  /** Beatmap ms; goes on past the end of the play. */
+  readonly glideTime: number;
+}
+
 export interface EvalScope {
   /** Kept between frames by the renderer (nothing a frame evaluates changes it). */
   readonly moveTables?: MoveTables;
@@ -61,6 +69,8 @@ export interface EvalScope {
   /** Beatmap ms. */
   readonly time: number;
   readonly play: PackPlayData | null;
+  /** What the names with a side (`left.pp`) are of; absent or null on an element of one play. */
+  readonly sides?: Readonly<Record<SideName, ScopeSide>> | null;
   /** The value of the variable `name` for this frame (worked out once). */
   variable(name: string): Value;
   /** Inside a `repeat`: the item (null for a count) and its place. */

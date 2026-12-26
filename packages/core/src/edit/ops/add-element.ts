@@ -20,6 +20,7 @@ import { CATEGORY_GROUPS, CLIP_DEFAULTS, restingTransform, videoTrack } from '..
 import { EDIT_LIMITS, MIN_CLIP_MS } from '../limits.ts';
 import { factsOf, playField, playOf } from '../plays.ts';
 import type { PlayNumber } from '../plays.ts';
+import { replayClipOrigin } from '../replay.ts';
 import { structureTracks } from '../structure-tracks.ts';
 import { ELEMENT_TYPE_INFO } from '../../styles/element-types.ts';
 import { clipDrawsSkin } from '../../styles/skin-reads.ts';
@@ -61,6 +62,16 @@ function replayAt(draft: Draft, play: Readonly<PlayfieldClip>, at: number): { in
   return { inPoint: play.inPoint + (at - play.start) * draft.tl.clockRate };
 }
 
+/** The clips of `all` that show the other play while `play` is on, in step with it. */
+const besideOf = (play: PlayfieldClip, all: readonly PlayfieldClip[], rate: number) =>
+  all.filter(
+    (clip) =>
+      playOf(clip) !== playOf(play) &&
+      replayClipOrigin(clip, rate) === replayClipOrigin(play, rate) &&
+      clip.start < clipEnd(play, rate) &&
+      clipEnd(clip, rate) > play.start,
+  );
+
 /** One clip (without its id) of the new element. */
 interface Run {
   start: number;
@@ -89,9 +100,11 @@ function clipRuns(draft: Draft, edit: AddElement): { play: PlayNumber; runs: Run
     over?.kind === 'playfield' ? over : (plays.find((p) => p.start >= edit.at) ?? plays[0]!);
   const appears = factsOf(draft.ctx.facts, playOf(play)).appears[type];
   if (appears === undefined) {
-    const { start } = play;
+    const under = type === 'comparison' ? [play, ...besideOf(play, plays, rate)] : [play];
+    const start = Math.min(...under.map((clip) => clip.start));
+    const duration = Math.max(...under.map((clip) => clipEnd(clip, rate))) - start;
     const replay = reads ? replayAt(draft, play, start) : null;
-    return { play: playOf(play), runs: [{ start, duration: clipEnd(play, rate) - start, replay }] };
+    return { play: playOf(play), runs: [{ start, duration, replay }] };
   }
   const spans = playfieldVideoSpans(play, rate, appears).filter(
     (span) => span.end - span.start >= MIN_CLIP_MS,
@@ -160,6 +173,9 @@ function trackIdOf(draft: Draft, type: string): string {
 
 export function addElement(draft: Draft, edit: AddElement): Outcome {
   const { type } = edit;
+  if (type === 'comparison' && draft.tl.others === undefined) {
+    refuse('A comparison needs a second play');
+  }
   const look = newElementLook(type, null, draft.ctx.styles, shapeOf(draft.tl));
   if (look === null) refuse(`No style draws a ${ELEMENT_TYPE_INFO[type].name.toLowerCase()}`);
   const theme = newClipTheme(draft.tl, draft.ctx.fallbackTheme);
@@ -174,7 +190,7 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
     clips.push({
       id: newId(draft, `${trackId}-${index + 1}`, taken),
       kind: 'element',
-      ...playField(play),
+      ...(type === 'comparison' ? {} : playField(play)),
       start: run.start,
       ...CLIP_DEFAULTS,
       type,

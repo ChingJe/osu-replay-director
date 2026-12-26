@@ -220,24 +220,37 @@ export async function compareSide(
   );
 }
 
+/** A part of a picture, in shares of its size. */
+export interface Area {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+const HALVES: Readonly<Record<Side, Area>> = {
+  left: { x: 0, y: 0, width: 0.5, height: 1 },
+  right: { x: 0.5, y: 0, width: 0.5, height: 1 },
+};
+
 interface PixelDifference {
   readonly frame: number;
-  /** The pixels of the side that differ: left, top, right and bottom; null for none. */
+  /** The pixels of the area that differ: left, top, right and bottom; null for none. */
   readonly where: readonly [number, number, number, number] | null;
   /** The largest difference of a channel, 0 to 255. */
   readonly most: number;
 }
 
-/** How the pixels of `side` differ in the frames `frames` of two exports that kept their pictures. */
-async function pixelDifferences(
+/** How the pixels in `area` differ in the frames `frames` of two exports that kept their pictures. */
+export async function pixelDifferences(
   page: Page,
   a: ExportedItem,
   b: ExportedItem,
-  side: Side,
+  area: Area,
   frames: readonly number[],
 ): Promise<PixelDifference[]> {
   return renderWindowOf(page).evaluate(
-    async ([ids, half, asked]) => {
+    async ([ids, part, asked]) => {
       const pixelsOf = async (url: string): Promise<ImageData> => {
         const bytes = Uint8Array.from(atob(url.split(',')[1]!), (c) => c.charCodeAt(0));
         const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
@@ -245,7 +258,9 @@ async function pixelDifferences(
         const context = new OffscreenCanvas(width, height).getContext('2d')!;
         context.drawImage(bitmap, 0, 0);
         bitmap.close();
-        return context.getImageData(half === 'left' ? 0 : width / 2, 0, width / 2, height);
+        const [x0, x1] = [part.x * width, (part.x + part.width) * width].map(Math.round);
+        const [y0, y1] = [part.y * height, (part.y + part.height) * height].map(Math.round);
+        return context.getImageData(x0!, y0!, x1! - x0!, y1! - y0!);
       };
       const found: PixelDifference[] = [];
       for (const frame of asked) {
@@ -269,7 +284,7 @@ async function pixelDifferences(
       }
       return found;
     },
-    [[a.id, b.id], side, frames] as const,
+    [[a.id, b.id], area, frames] as const,
   );
 }
 
@@ -287,7 +302,7 @@ export async function expectSameSide(
   if (found.different.length > 0) {
     const frames = found.different.slice(0, 3);
     const again = [await exportKept(page, a.job, frames), await exportKept(page, b.job, frames)];
-    const how = await pixelDifferences(page, again[0]!, again[1]!, side, frames);
+    const how = await pixelDifferences(page, again[0]!, again[1]!, HALVES[side], frames);
     expect(
       how,
       `${found.different.length} frames of the ${side} of ${a.fileName} and ${b.fileName} differ`,

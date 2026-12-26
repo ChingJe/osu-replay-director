@@ -4,6 +4,7 @@ import type { StyledType } from './element-types.ts';
 import { REFERENCE_FRAMES } from './reference-frame.ts';
 import type { FrameShape, LayoutRect } from './reference-frame.ts';
 import type { StyleDefinition, StyleRegistry } from './registry.ts';
+import { isUnlisted } from './unlisted.ts';
 import { styleDrawsSkin } from './skin-reads.ts';
 
 export function shapeOfStyle(style: Pick<StyleDefinition, 'orientation'>): FrameShape {
@@ -53,12 +54,20 @@ function everyLookHasVertical(styles: StyleRegistry, type: StyledType): boolean 
   );
 }
 
-/**
- * Whether a project of `shape` lists `style`. A horizontal style stays listed in a vertical project
- * only where there is no vertical drawing to take instead: none of its own set, and none of every
- * look for its kind.
- */
+/** Whether a project of `shape` lists `style`: one that suits the shape and is offered at all. */
 export function isOfferedInShape(
+  styles: StyleRegistry,
+  style: Readonly<StyleDefinition>,
+  shape: FrameShape,
+): boolean {
+  return !isUnlisted(style.id) && suitsShape(styles, style, shape);
+}
+
+/**
+ * A horizontal style suits a vertical project only where there is no vertical drawing to take
+ * instead: none of its own set, and none of every look for its kind.
+ */
+function suitsShape(
   styles: StyleRegistry,
   style: Readonly<StyleDefinition>,
   shape: FrameShape,
@@ -76,7 +85,7 @@ export function defaultStyleInShape(
   shape: FrameShape,
 ): StyleDefinition | null {
   const usual = styles.defaultOf(type);
-  if (usual === null || isOfferedInShape(styles, usual, shape)) return usual;
+  if (usual === null || suitsShape(styles, usual, shape)) return usual;
   const own = styles.stylesOf(type).find((style) => shapeOfStyle(style) === shape);
   return verticalStyleOf(styles, usual.id) ?? own ?? usual;
 }

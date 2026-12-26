@@ -23,6 +23,8 @@ const BESIDE = [
   ...each((look) => `builtin:leaderboard.${look}`),
   ...each((look) => `builtin:leaderboard.${look}-chase`),
   ...each((look) => `builtin:playerInfo.${look}-vertical`),
+  'builtin:playerInfo.arc-pair',
+  'builtin:playerInfo.arc-pair-vertical',
   'builtin:mapInfo.broadcast',
   'builtin:playerInfo.classic',
 ];

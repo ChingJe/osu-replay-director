@@ -15,7 +15,11 @@ import { gameplay, timeline, videoTrack } from './edit-fixtures.ts';
 import { CTX } from './edit-ops-fixtures.ts';
 
 const CARDS = ['playerCard', 'beatmapCard', 'results'] as const;
-const TYPES: readonly StyledType[] = [...ELEMENT_TYPES, ...CARDS, THUMBNAIL_TYPE];
+const TYPES: readonly StyledType[] = [
+  ...ELEMENT_TYPES.filter((type) => type !== 'comparison'),
+  ...CARDS,
+  THUMBNAIL_TYPE,
+];
 
 /** The kinds every look draws for vertical videos too. */
 const VERTICAL_ONLY: readonly StyledType[] = [
@@ -43,8 +47,23 @@ const offered = (type: StyledType, shape: FrameShape): string[] =>
     .filter((style) => isOfferedInShape(BUILTIN_STYLES, style, shape))
     .map((style) => style.id);
 
+/** The styles for videos of two plays, which no project lists yet. */
+const FOR_TWO_PLAYS = [
+  'builtin:accuracy.arc-pair',
+  'builtin:accuracy.arc-pair-vertical',
+  'builtin:comparison.arc',
+  'builtin:comparison.arc-vertical',
+  'builtin:mapInfo.arc-pair',
+  'builtin:mapInfo.arc-pair-vertical',
+  'builtin:playerInfo.arc-pair',
+  'builtin:playerInfo.arc-pair-vertical',
+];
+
+const stylesOf = (type: StyledType) =>
+  BUILTIN_STYLES.stylesOf(type).filter(({ id }) => !FOR_TWO_PLAYS.includes(id));
+
 const all = (type: StyledType, shape: FrameShape): string[] =>
-  BUILTIN_STYLES.stylesOf(type)
+  stylesOf(type)
     .filter((style) => shapeOfStyle(style) === shape || styleDrawsSkin(style))
     .map((style) => style.id);
 
@@ -52,6 +71,26 @@ describe('the styles a project lists', () => {
   it.each(TYPES)('has some of %s in both shapes', (type) => {
     for (const shape of ['horizontal', 'vertical'] as const) {
       expect(offered(type, shape), shape).not.toEqual([]);
+    }
+  });
+
+  it('has none of the styles for two plays', () => {
+    const listed = [...ELEMENT_TYPES, ...CARDS].flatMap((type) => [
+      ...offered(type, 'horizontal'),
+      ...offered(type, 'vertical'),
+    ]);
+    const unlisted = BUILTIN_STYLES.styles
+      .filter(({ id, type }) => type !== THUMBNAIL_TYPE && !listed.includes(id))
+      .map(({ id }) => id);
+    expect(unlisted.sort()).toEqual(FOR_TWO_PLAYS);
+  });
+
+  it('gives a comparison the style of the shape, though no list has it', () => {
+    for (const [shape, id] of [
+      ['horizontal', 'builtin:comparison.arc'],
+      ['vertical', 'builtin:comparison.arc-vertical'],
+    ] as const) {
+      expect(newElementLook('comparison', null, BUILTIN_STYLES, shape)!.styleId).toBe(id);
     }
   });
 
@@ -75,7 +114,7 @@ describe('the styles a project lists', () => {
       const list = offered(type, 'vertical');
       for (const id of replaced) expect(list).toContain(`${id}-vertical`);
       expect(list).toEqual(
-        BUILTIN_STYLES.stylesOf(type)
+        stylesOf(type)
           .map((style) => style.id)
           .filter((id) => !replaced.includes(id)),
       );
@@ -87,9 +126,7 @@ describe('the styles a project lists', () => {
     expect(rest).toContain('playerCard');
     expect(rest).toContain('stars');
     for (const type of rest) {
-      expect(offered(type, 'vertical'), type).toEqual(
-        BUILTIN_STYLES.stylesOf(type).map((style) => style.id),
-      );
+      expect(offered(type, 'vertical'), type).toEqual(stylesOf(type).map((style) => style.id));
     }
   });
 
@@ -119,7 +156,7 @@ describe('the styles a project lists', () => {
 
   it('gives an element added to a project a style that the project lists', () => {
     for (const type of ELEMENT_TYPES) {
-      if (type === 'playfield') continue;
+      if (type === 'playfield' || type === 'comparison') continue;
       for (const shape of ['horizontal', 'vertical'] as const) {
         const look = newElementLook(type, null, BUILTIN_STYLES, shape);
         expect(offered(type, shape), `${type} ${shape}`).toContain(look!.styleId);

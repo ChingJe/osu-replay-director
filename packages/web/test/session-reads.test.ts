@@ -25,4 +25,22 @@ describe('the playbacks a frame reads', () => {
       ['replay:2:0', { play: 2, time: 8000 }],
     ]);
   });
+
+  it('are both plays’ of a comparison, and none of one that shows results', () => {
+    const side = (session: string, play: 1 | 2, time: number) => ({
+      kind: 'replay',
+      session,
+      ...(play === 1 ? {} : { play }),
+      time,
+    });
+    const [one, two] = [side('replay:0', 1, 5000), side('replay:2:0', 2, 4000)];
+    const versus = (data: object, sides: object[]) =>
+      ({ kind: 'element', data, sides }) as unknown as ClipLayer;
+    expect([...sessionReads([versus(one, [two, one])])]).toEqual([
+      ['replay:2:0', { play: 2, time: 4000 }],
+      ['replay:0', { play: 1, time: 5000 }],
+    ]);
+    const result = { kind: 'result' };
+    expect(sessionReads([versus(result, [result, { ...result, play: 2 }])]).size).toBe(0);
+  });
 });

@@ -23,6 +23,20 @@ export interface SetVariants {
   readonly badge?: BadgeTokens;
   readonly histogram?: HistogramTokens;
   readonly vertical?: VerticalTokens;
+  readonly pair?: PairTokens;
+}
+
+/** The styles for videos of two plays: the comparison, and the player, the small figures and the song around it. */
+export interface PairTokens {
+  readonly kind: 'plain';
+  readonly plateRadius: number;
+  readonly modRadius: number;
+  /** The bar of the play that does not lead, and the line between the two. */
+  readonly bar: string;
+  /** What a bar lies on, over its whole length. */
+  readonly bed: string;
+  /** The edge of what has no plate, as `edges` of the set. */
+  readonly edge: LineEdge;
 }
 
 /** The styles for vertical videos: the song, the player, the combo, the pp and the place on the leaderboard. */

@@ -22,7 +22,7 @@ import { plainDrawing } from './plain.ts';
 import { SIDE_BOXES, SPEED_PARAM, laneVars } from './sides.ts';
 import { slabsDrawing } from './slabs.ts';
 
-function known(children: StyleNode[]): StyleNode[] {
+export function known(children: StyleNode[]): StyleNode[] {
   return [
     {
       type: 'group',
@@ -34,6 +34,16 @@ function known(children: StyleNode[]): StyleNode[] {
     },
   ];
 }
+
+/** How a picture of a player shakes and is framed on a miss (`playerPicture`). */
+export const MISS_KEYFRAMES = {
+  shake: {
+    '20%': { rotate: 'var(--shake) ? -8 : 0' },
+    '50%': { rotate: 'var(--shake) ? 6 : 0' },
+    '80%': { rotate: 'var(--shake) ? -3 : 0' },
+  },
+  hurt: { '0%': { opacity: 'var(--shake) ? 1 : 0' }, '100%': { opacity: 0 } },
+} as const;
 
 function songStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackManifest {
   return setManifest(
@@ -68,14 +78,7 @@ function playerStyle(tokens: SetTokens, drawing: VerticalDrawing): StylePackMani
         { key: 'shake', kind: 'boolean', label: 'Shake on a miss', default: true },
         ...(drawing.playerParams ?? []),
       ],
-      keyframes: {
-        shake: {
-          '20%': { rotate: 'var(--shake) ? -8 : 0' },
-          '50%': { rotate: 'var(--shake) ? 6 : 0' },
-          '80%': { rotate: 'var(--shake) ? -3 : 0' },
-        },
-        hurt: { '0%': { opacity: 'var(--shake) ? 1 : 0' }, '100%': { opacity: 0 } },
-      },
+      keyframes: MISS_KEYFRAMES,
       vars: { ...drawing.playerVars },
       root: known(drawing.player(tokens)),
     },

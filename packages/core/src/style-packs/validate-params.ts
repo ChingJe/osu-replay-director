@@ -15,6 +15,7 @@ import type { ExprType } from './catalogue.ts';
 import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import type { PackContext } from './pack-context.ts';
 import { paramSpec } from './param-spec.ts';
+import { LEFT_PLAY_KEY } from '../styles/comparison-option.ts';
 import { FORMAT_VERSION_6 } from './types.ts';
 import type { StyleParam } from './types.ts';
 
@@ -116,6 +117,8 @@ function checkParam(
     (isLeaderboardFilterKey(key) || key === BOARD_SCORES_FROM_KEY)
   ) {
     context.report(`${path}.key`, `"${key}" is a setting every leaderboard has already`);
+  } else if (context.elementType === 'comparison' && key === LEFT_PLAY_KEY) {
+    context.report(`${path}.key`, `"${key}" is a setting every comparison has already`);
   } else if (context.varSources.has(key)) {
     context.report(`${path}.key`, `"${key}" is also the name of a variable`);
   } else {

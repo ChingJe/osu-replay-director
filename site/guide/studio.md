@@ -714,6 +714,8 @@ Reels. Each is a version of its own: a change of one never changes the other.
 3. The new version, named after the one it was made from with "(Vertical)" added, is open. Change it
    as you like.
 
+<Shot name="studio-vertical" caption="The vertical version of a replay, with the vertical layout presets at the left" />
+
 After that, **16:9** and **9:16** switch between the two; with several versions of a shape, the one
 edited last opens. When the replay has no horizontal version, for example because you made the
 vertical one without changing anything first, **16:9** starts a new one, the same as when you open the

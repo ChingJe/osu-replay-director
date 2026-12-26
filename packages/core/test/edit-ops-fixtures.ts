@@ -43,7 +43,8 @@ export function problemOf(timeline: EditTimeline): string | null {
   const assets = timeline.audio.flatMap((track) =>
     track.clips.flatMap((clip) => (clip.kind === 'media' ? [clip.source.asset] : [])),
   );
-  return editTimelineProblem(timeline, { looks: 'stored', assets });
+  const several = timeline.others === undefined ? {} : ({ severalPlays: true } as const);
+  return editTimelineProblem(timeline, { looks: 'stored', assets, ...several });
 }
 
 /** Applies an edit that must succeed: the input stays as it was and the result is valid. */

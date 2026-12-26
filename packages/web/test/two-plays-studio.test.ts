@@ -102,4 +102,40 @@ describe('the studio with a time line of two plays', () => {
     expect(startAfter(1)).toBe(9000);
     expect(startAfter(2)).toBe(10_000);
   });
+
+  it('says of a comparison what is so of either play, and types a start in either', () => {
+    const { timeline, first, other } = apart();
+    // The first play stops 4 s into the replay; the second is in step with it and goes on.
+    other.start = first.start;
+    first.outPoint = first.inPoint + 4000;
+    const hud = timeline.video.find((track) =>
+      track.clips.some((clip) => clip.kind === 'element' && clip.replay !== null),
+    )!;
+    const [clip] = hud.clips as ElementClip[];
+    Object.assign(clip!, { type: 'comparison', styleId: 'builtin:comparison.arc', options: {} });
+    clip!.start = first.start + 6000;
+    clip!.duration = 1000;
+    clip!.replay = { inPoint: first.inPoint + 6000 };
+    hud.clips.length = 1;
+    const own = { ...timeline.playExtent };
+    timeline.playExtent.end = first.outPoint;
+    timeline.others![0]!.playExtent = own;
+    const state = newState({
+      timeline,
+      inOut: { in: null, out: null },
+      ...SKIN_LOOK,
+    } as unknown as StudioProject);
+    const context = { state, frameMs: 20, facts: { play: timeline.playExtent } };
+    document.body.replaceChildren(...sourceRows(context as unknown as PanelContext, [clip!]));
+    const match = document.body.querySelector<HTMLElement>('[data-studio="match-play"]')!;
+    expect(match.getAttribute('aria-disabled')).toBe('true');
+    expect(document.body.textContent).not.toContain('the play under it');
+    const input = document.body.querySelector<HTMLInputElement>('[data-field="replay-start"]')!;
+    input.value = '99:00:00';
+    input.dispatchEvent({ type: 'change' } as Event);
+    const found = state.timeline.video
+      .flatMap((track) => track.clips)
+      .find((each) => each.id === clip!.id) as ElementClip;
+    expect(found.replay!.inPoint).toBe(own.end);
+  });
 });

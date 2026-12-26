@@ -238,6 +238,8 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
       ((modItems(f.sources, f.icons, f.speedBeside) as readonly Item[] | null) ?? []).some(
         (mod) => mod.icon !== undefined,
       ),
+    'left.pp': (f: Frame) => f.state.sides?.left.state.widgets?.pp.current ?? null,
+    'right.pp': (f: Frame) => f.state.sides?.right.state.widgets?.pp.current ?? null,
     'countdown.active': (f: Frame) => f.state.countdown !== null,
     'countdown.seconds': (f: Frame) => f.state.countdown?.remainingSeconds ?? null,
     'countdown.progress': (f: Frame) => f.state.countdown?.progress ?? null,

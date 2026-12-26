@@ -98,6 +98,8 @@ A layout preset is made for one shape of video: that of the project it was saved
   The dark edges are part of these styles. **Text outline** of a clip's theme, at 0, takes them
   away ([Studio](studio.md)).
 
+<Shot name="layout-presets-vertical" caption="One moment of a play in Arc Vertical, Hairline Vertical and Facet Vertical" />
+
 ## New projects
 
 A new project (a play you open in the studio for the first time) starts from one layout preset: the

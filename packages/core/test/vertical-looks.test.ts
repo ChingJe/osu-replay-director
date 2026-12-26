@@ -14,6 +14,7 @@ import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { REFERENCE_FRAMES } from '../src/styles/reference-frame.ts';
 import type { LayoutRect } from '../src/styles/reference-frame.ts';
 import { verticalStyleOf } from '../src/styles/style-shape.ts';
+import { isUnlisted } from '../src/styles/unlisted.ts';
 import { shapeBounds, strays } from '../src/style-folders/shape-bounds.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
@@ -27,8 +28,10 @@ import { VERTICAL_LOOKS as LOOKS } from './vertical-fixtures.ts';
 import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const VERTICAL = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
-  (manifest) => manifest.orientation === 'vertical',
+  ({ orientation }) => orientation === 'vertical',
 );
+/** The styles for a project of one play. */
+const OF_ONE_PLAY = VERTICAL.filter(({ id }) => !isUnlisted(id));
 const pack = (id: string): StylePackManifest =>
   VERTICAL.find((manifest) => manifest.id === `builtin:${id}`)!;
 
@@ -57,7 +60,7 @@ describe('the vertical styles of the looks', () => {
     const of = (look: LookId, types: readonly string[]) =>
       types.map((type) => `builtin:${type}.${look}-vertical`);
     const drawnBy = (look: LookId) => [...elements, ...(MORE[look] ?? []), 'hitError'];
-    expect(VERTICAL.map(({ id }) => id)).toEqual([
+    expect(OF_ONE_PLAY.map(({ id }) => id)).toEqual([
       ...LOOKS.flatMap((look) => of(look, drawnBy(look))),
       ...LOOKS.flatMap((look) => of(look, ['beatmapCard', 'results'])),
     ]);
@@ -641,7 +644,7 @@ describe.each(LOOKS)('the vertical layout preset of %s', (look) => {
       ...savedElementClips(preset.parts.tracks).map(({ styleId }) => styleId),
       ...Object.values(preset.parts.scenes).map(([card]) => card!.styleId),
     ];
-    const own = VERTICAL.filter(({ id }) => id.endsWith(`.${look}-vertical`));
+    const own = OF_ONE_PLAY.filter(({ id }) => id.endsWith(`.${look}-vertical`));
     expect(own).toHaveLength(10 + (MORE[look]?.length ?? 0));
     for (const { id } of own) expect(used).toContain(id);
   });

@@ -27,15 +27,14 @@ export const SCHEMA_FOLDER_NAME = 'schema';
 
 /**
  * The element types a look folder has a place for: what the game and the application show
- * during a play. Text, pictures and videos are the user's own content, and the playfield is the
- * game's; none of them is part of a look.
+ * during a play. Text, pictures and videos are the user's own content, the playfield is the
+ * game's, and a comparison is of two plays; none of them is part of a look.
  */
-export const LOOK_ELEMENT_TYPES: readonly Exclude<
-  ElementType,
-  'playfield' | 'text' | 'image' | 'video'
->[] = ELEMENT_TYPES.filter(
-  (type): type is Exclude<ElementType, 'playfield' | 'text' | 'image' | 'video'> =>
-    type !== 'playfield' && type !== 'text' && type !== 'image' && type !== 'video',
+const NOT_IN_A_LOOK = ['playfield', 'text', 'image', 'video', 'comparison'] as const;
+type NotInALook = (typeof NOT_IN_A_LOOK)[number];
+export const LOOK_ELEMENT_TYPES: readonly Exclude<ElementType, NotInALook>[] = ELEMENT_TYPES.filter(
+  (type): type is Exclude<ElementType, NotInALook> =>
+    !(NOT_IN_A_LOOK as readonly string[]).includes(type),
 );
 export type LookElementType = (typeof LOOK_ELEMENT_TYPES)[number];
 

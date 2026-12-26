@@ -13,9 +13,8 @@ import {
   replayClipOrigin,
   replayInPoint,
   startsBeforePlayIsOver,
-  stepWithPlay,
+  stepOfClip,
   onePlay,
-  playOf,
 } from '@ord/core/edit';
 import type { ClipPlace, ElementClip, SceneClip, TimelineEdit } from '@ord/core/edit';
 import { readsFinalTag } from '@ord/core';
@@ -61,7 +60,7 @@ function rangeText(ctx: PanelContext, clip: Reader | ClipPlace['clip']): string 
 function offsetOf(ctx: PanelContext, clip: Reader): number {
   if (!readsReplay(clip)) return 0;
   const { timeline } = ctx.state;
-  const offset = replayInPoint(clip) - stepWithPlay(timeline, clip.start, playOf(clip));
+  const offset = replayInPoint(clip) - stepOfClip(timeline, clip);
   return Math.abs(offset) < (ctx.frameMs * timeline.clockRate) / 2 ? 0 : offset;
 }
 
@@ -71,7 +70,7 @@ function isInStep(ctx: PanelContext, clip: Reader): boolean {
   const { timeline } = ctx.state;
   const matched = {
     ...clip,
-    replay: { inPoint: stepWithPlay(timeline, clip.start, playOf(clip)) },
+    replay: { inPoint: stepOfClip(timeline, clip) },
   };
   const [now, then] = [clip, matched].map((one) => replayClipOrigin(one, timeline.clockRate));
   return now === then;
@@ -103,7 +102,7 @@ function heldInReplays(state: StudioState, clips: readonly string[], ms: number)
   const places = clipPlaces(state.timeline);
   const held = clips.flatMap((id) => {
     const clip = places.get(id)?.clip;
-    return clip === undefined ? [] : [heldInReplay(state.timeline, ms, playOf(clip))];
+    return clip === undefined || !readsReplay(clip) ? [] : [heldInReplay(state.timeline, ms, clip)];
   });
   if (held.length === 0 || held.includes(ms)) return ms;
   return ms > held[0]! ? Math.max(...held) : Math.min(...held);

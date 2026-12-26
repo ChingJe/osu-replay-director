@@ -8,7 +8,7 @@ import {
   layoutPresetOfShape,
 } from '@ord/core';
 import type { LayoutPreset } from '@ord/core';
-import { elementClipsOf, stepWithPlay } from '@ord/core/edit';
+import { elementClipsOf, stepOfClip } from '@ord/core/edit';
 import {
   currentParts,
   followingSaved,
@@ -237,7 +237,7 @@ describe('what is changed after a vertical version is made', () => {
     for (const card of cardsOf(was.timeline, 'results')) delete card.replay;
     const { project } = await made(was, SAVED, await savedPreset());
     const [card] = cardsOf(project.timeline, 'results');
-    expect(card!.replay).toEqual({ inPoint: stepWithPlay(project.timeline, card!.start, 1) });
+    expect(card!.replay).toEqual({ inPoint: stepOfClip(project.timeline, card!) });
   });
 
   it('leaves the other version as it was', async () => {

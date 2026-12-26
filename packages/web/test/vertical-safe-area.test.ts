@@ -23,6 +23,9 @@ const COUNTS_COLUMN = { x0: 72, x1: 176 } as const;
 /** The buttons stand over the names of the keys, which are there on purpose. */
 const KEYS_COLUMN = { x0: 904, x1: 1008 } as const;
 const PLAYFIELD_TOP = 467;
+const CLEAR_OF_PLATFORMS = { y0: 230, y1: 1590 } as const;
+/** Two plays are as large as they can be, and take what is under the buttons and titles of a platform too. */
+const TWO_PLAYS = { y0: 131, y1: 1738 } as const;
 
 interface Box {
   readonly x0: number;
@@ -37,7 +40,7 @@ const VERTICAL = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
 const CASES = lookCases();
 const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical');
 const themeOf = (id: string) =>
-  BUILTIN_THEMES[themeIdOfLook(/([a-z]+)-vertical$/u.exec(id)![1] as LookId)];
+  BUILTIN_THEMES[themeIdOfLook(/[.:]([a-z]+)(?:-pair)?-vertical$/u.exec(id)![1] as LookId)];
 
 /** `box` of something `width` px wide drawn in `rect`. */
 const placedIn = (rect: LayoutRect, width: number, box: Box): Box => {
@@ -65,7 +68,12 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
     const rect = { x: place.x, y: place.y, ...box };
     const cases = CASES.filter(({ pack }) => pack === id);
 
-    it('are where no platform covers them', () => {
+    const ofTwoPlays = manifest.type === 'comparison' || id.endsWith('-pair-vertical');
+    const name = ofTwoPlays
+      ? 'are in the range of two plays, y 131 to 1738, which platforms may cover'
+      : 'are where no platform covers them';
+
+    it(name, () => {
       const outside: string[] = [];
       const covered: string[] = [];
       const isOver = rect.y + rect.height <= PLAYFIELD_TOP;
@@ -73,7 +81,10 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
         { keys: KEYS_COLUMN, judgements: COUNTS_COLUMN }[manifest.type as string] ??
         LEFT_OF_BUTTONS;
       const element = isOver ? SIDES_OVER_PLAYFIELD : column;
-      const limits = { ...(manifest.scene === undefined ? element : CARDS), y0: 230, y1: 1590 };
+      const limits = {
+        ...(manifest.scene === undefined ? element : CARDS),
+        ...(ofTwoPlays ? TWO_PLAYS : CLEAR_OF_PLATFORMS),
+      };
       for (const [measured, measurer] of [
         ['fixed-width', MEASURER],
         ['pessimistic', PESSIMISTIC_MEASURER],
@@ -99,7 +110,7 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
       }
       expect(cases.length).toBeGreaterThan(0);
       expect(new Set(outside)).toEqual(new Set());
-      if (manifest.type !== 'keys') expect(new Set(covered)).toEqual(new Set());
+      if (manifest.type !== 'keys' && !ofTwoPlays) expect(new Set(covered)).toEqual(new Set());
     });
   },
 );
