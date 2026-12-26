@@ -63,6 +63,27 @@ describe.each(['builtin:riso', 'builtin:riso-vertical'])('a stored project of %s
     expect(layoutPresetChanges(preset, project, CONTEXT)).toEqual([]);
   });
 
+  it('is listed as changed when it is the preset that was stored then', () => {
+    const changes = (now: LayoutPresetParts) =>
+      layoutPresetChanges(project, now, CONTEXT).map(({ label }) => label);
+    expect(changes(project)).toEqual([]);
+    expect(changes(preset)).toEqual([
+      'Player card theme',
+      'Beatmap card theme',
+      'Results theme',
+      'Elements & tracks',
+      'Thumbnail theme',
+    ]);
+  });
+
+  it('is listed when only its old blue was put to today’s', () => {
+    const reset = rewritten(project, (value) =>
+      value === '#2f5bea' ? '#2a55e6' : value,
+    ) as LayoutPresetParts;
+    const changes = layoutPresetChanges(project, reset, CONTEXT).map(({ label }) => label);
+    expect(changes).toEqual(['Elements & tracks']);
+  });
+
   it('still lists a theme that was edited, and another look’s', () => {
     const edited = withThemeItem(structuredClone(BUILTIN_THEMES.riso), 'accent', '#123456');
     for (const theme of [edited, BUILTIN_THEMES.arc]) {

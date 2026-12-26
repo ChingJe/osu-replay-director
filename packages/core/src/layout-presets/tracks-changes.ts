@@ -31,7 +31,7 @@ import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { sameData } from '../same-data.ts';
 import { withPresentDefaults } from '../stored-looks/added-options.ts';
-import { presentTheme } from '../theme/style-themes.ts';
+import { sameAsPreset } from '../theme/style-themes.ts';
 import { comparedSinceMade, digestOf, madeMemory, orderChanged } from './made-changes.ts';
 import type { MadeMemory } from './made-changes.ts';
 import { ownOptions, ownTheme } from './made-content.ts';
@@ -106,23 +106,28 @@ function comparedLook(
   };
 }
 
-/** `look` with a former default and an earlier theme read as today's; only to compare. */
+/**
+ * The project's clip as it is compared with the layout preset's: what a former version gave it and
+ * it never changed reads as today's. Not the other way round.
+ */
 function asToday(
   look: LayoutPresetElementClip,
+  preset: LayoutPresetElementClip,
   styles: StyleRegistry = BUILTIN_STYLES,
 ): LayoutPresetElementClip {
   const style = styles.get(look.styleId);
-  const options = style === undefined ? look.options : withPresentDefaults(style, look.options);
-  return { ...look, options, theme: presentTheme(look.theme) } as LayoutPresetElementClip;
+  const options =
+    style === undefined ? look.options : withPresentDefaults(style, look.options, preset.options);
+  const theme = sameAsPreset(preset.theme, look.theme) ? preset.theme : look.theme;
+  return { ...look, options, theme } as LayoutPresetElementClip;
 }
 
 function sameClip(a: SavedClip, b: SavedClip, context: TracksContext, memory: MadeMemory): boolean {
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
     // The fields applying a layout preset copies (the same list), and the replay offset.
-    const [saved, now] = [a, b].map((clip) =>
-      asToday(comparedLook(clip as LayoutPresetElementClip, context.styles), context.styles),
-    ) as [LayoutPresetElementClip, LayoutPresetElementClip];
+    const saved = comparedLook(a, context.styles);
+    const now = asToday(comparedLook(b, context.styles), saved, context.styles);
     const [had, has] = comparedSinceMade(saved.options, now.options, memory);
     const was = { ...saved, options: had } as LayoutPresetElementClip;
     const is = { ...now, options: has } as LayoutPresetElementClip;

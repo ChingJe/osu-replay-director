@@ -48,7 +48,7 @@ export function themeAfterStyleChange(theme: ComponentTheme, styleId: string): C
 }
 
 /** An unedited earlier theme of a set as the set's present one; any other theme as it is. */
-export function presentTheme(theme: Readonly<ComponentTheme>): Readonly<ComponentTheme> {
+function presentTheme(theme: Readonly<ComponentTheme>): Readonly<ComponentTheme> {
   const look = LOOK_IDS.find((id) => id === theme.baseId);
   return look === undefined || themeIdOfLook(look) === look || !isThemeUnedited(theme)
     ? theme
@@ -56,9 +56,12 @@ export function presentTheme(theme: Readonly<ComponentTheme>): Readonly<Componen
 }
 
 /**
- * Whether a theme counts as a layout preset's: a set's earlier theme does as its present one, so
- * that a later version does not tell a stored project as changed.
+ * Whether a project's theme counts as a layout preset's. One way only: an earlier theme a stored
+ * project holds meets today's preset, not today's theme a preset stored with the earlier one.
  */
-export function sameAsPreset(a: Readonly<ComponentTheme>, b: Readonly<ComponentTheme>): boolean {
-  return sameData(a, b) || sameData(presentTheme(a), presentTheme(b));
+export function sameAsPreset(
+  preset: Readonly<ComponentTheme>,
+  project: Readonly<ComponentTheme>,
+): boolean {
+  return sameData(preset, project) || sameData(preset, presentTheme(project));
 }
