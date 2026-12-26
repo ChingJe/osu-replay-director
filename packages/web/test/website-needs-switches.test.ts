@@ -80,13 +80,13 @@ function clipOf(style: StyleDefinition, options: Record<string, boolean>): Style
 }
 
 const cases = WITH_PROFILE.flatMap((style) => {
-    const manifest = BUILTIN_PACKS.find((pack) => pack.manifest.id === style.id)?.manifest;
-    if (manifest === undefined) return [];
-    const switches = (manifest.params ?? []).filter(
-      (param) => param.kind === 'boolean' && param.default === true,
-    );
-    return switches.map((param) => ({ id: style.id, style, manifest, key: param.key }));
-  });
+  const manifest = BUILTIN_PACKS.find((pack) => pack.manifest.id === style.id)?.manifest;
+  if (manifest === undefined) return [];
+  const switches = (manifest.params ?? []).filter(
+    (param) => param.kind === 'boolean' && param.default === true,
+  );
+  return switches.map((param) => ({ id: style.id, style, manifest, key: param.key }));
+});
 
 describe('the values of the website a switched-off option leaves out', () => {
   it('are looked at for some styles of each kind', () => {
