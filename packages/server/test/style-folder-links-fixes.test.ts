@@ -367,6 +367,84 @@ describe('links made and ended', () => {
     await reach(() => latest(outcome.state.link).versions.length === 2, 'the version');
   });
 
+  it('goes with the project when the project gets its file while the folder is being linked', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const linking = service.open(folder(), 'combo');
+    // The project the page has open gets its file before the folder has been read.
+    service.follow('abcdef123456', true);
+    const outcome = await linking;
+    if (outcome.status !== 'linked') throw new Error('not linked');
+    expect(service.states().map((state) => state.link)).toEqual([outcome.state.link]);
+    await writeStyleFiles(folder(), comboManifest(2));
+    await reach(() => latest(outcome.state.link).versions.length === 2, 'the version');
+  });
+
+  it.each([1, 2, 5])(
+    'makes one link of a folder opened again right after its project got its file (%i ms)',
+    async (ms) => {
+      await writeStyleFiles(folder(), comboManifest(1));
+      service.follow(null, false);
+      const first = service.open(folder(), 'combo');
+      await quietFor(ms);
+      service.follow('abcdef123456', true);
+      const second = service.open(folder(), 'combo');
+      const [a, b] = await Promise.all([first, second]);
+      if (a.status !== 'linked' || b.status !== 'linked') throw new Error('not linked');
+      expect(b.state.link).toBe(a.state.link);
+      expect(service.states().map((state) => state.link)).toEqual([a.state.link]);
+    },
+  );
+
+  it('links nothing for a project with no file that the page left while the folder was read', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const linking = service.open(folder(), 'combo');
+    service.follow('abcdef123456', false);
+    expect(await linking).toEqual({ status: 'cancelled' });
+    expect(service.follow(null, false)).toEqual([]);
+    // Opened in another project with no file, it is a link of its own, watched.
+    const state = await link();
+    expect(service.states().map(({ link }) => link)).toEqual([state.link]);
+    await writeStyleFiles(folder(), comboManifest(2));
+    await reach(() => latest(state.link).versions.length === 2, 'the version');
+  });
+
+  it('links nothing for a project with no file left for another with no file', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const linking = service.open(folder(), 'combo');
+    service.follow(null, false);
+    expect(await linking).toEqual({ status: 'cancelled' });
+    expect(service.states()).toEqual([]);
+  });
+
+  it('links the folder opened again in the next project with no file, while the first is read', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const left = service.open(folder(), 'combo');
+    await new Promise((resolve) => setImmediate(resolve));
+    service.follow(null, false);
+    const opened = await service.open(folder(), 'combo');
+    expect(await left).toEqual({ status: 'cancelled' });
+    if (opened.status !== 'linked') throw new Error(`not linked: ${opened.status}`);
+    expect(service.states().map(({ link }) => link)).toEqual([opened.state.link]);
+  });
+
+  it('stays with its project when the page goes on from another project as a third', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow('abcdef123456', false);
+    const linking = service.open(folder(), 'combo');
+    service.follow('fedcba654321', false);
+    service.follow('aaaaaaaaaaaa', true);
+    const outcome = await linking;
+    if (outcome.status !== 'linked') throw new Error('not linked');
+    expect(service.states()).toEqual([]);
+    expect(service.follow('abcdef123456', false).map(({ link }) => link)).toEqual([
+      outcome.state.link,
+    ]);
+  });
+
   it('gives every link an id of its own that cannot be guessed from the others', async () => {
     const ids = new Set<string>();
     for (let n = 0; n < 12; n++) {

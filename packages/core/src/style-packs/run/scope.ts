@@ -23,7 +23,13 @@ export interface PolygonPoints {
 
 export type PointsMemos = Map<
   object,
-  { readonly list: Value; readonly read: readonly Value[]; readonly points: PolygonPoints }
+  {
+    readonly list: Value;
+    readonly read: readonly Value[];
+    readonly points: PolygonPoints;
+    /** What working the points out counted towards `framePoints`, counted again when they are used. */
+    readonly charged: number;
+  }
 >;
 
 /** A point of a polygon. */
@@ -61,6 +67,10 @@ export interface EvalScope {
   ends: { readonly first: Point; readonly last: Point } | null;
   /** Inside keyframes started by an event: what the event carries. */
   event: Item | null;
+  /** What calls, joins and comparisons have read so far (see `readCost` in `compile.ts`). */
+  work?: number;
+  /** What the variables worked out so far have read, which `work` leaves out. */
+  variableWork?: number;
 }
 
 export type Evaluator = (scope: EvalScope) => Value;

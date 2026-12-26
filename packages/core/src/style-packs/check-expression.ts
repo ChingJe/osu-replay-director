@@ -414,7 +414,6 @@ function checkNumberArg(
   }
 }
 
-/** Refuses a list-building call where the expression may not hold a list. */
 /** The first argument of a list function: a list value (a null literal is let through). */
 function checkListArg(name: string, args: readonly Expr[], scope: ExprScope, usage: Usage): void {
   const type = check(args[0]!, scope, usage);

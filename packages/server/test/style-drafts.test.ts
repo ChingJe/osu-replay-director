@@ -1,12 +1,13 @@
 import { chmod, mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { crc32, deflateSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { draftHashOf, draftStyleId } from '@ord/core';
 import { layoutPresetWithPack } from '../../../test-support/layout-presets.ts';
 import { DraftStore, LayoutPresetService, StylePackService } from '../src/index.ts';
 import { resolveOrdUrl } from '../src/ord-url.ts';
 import type { OrdRoots } from '../src/ord-url.ts';
-import { draftContentHash } from '../src/style-packs/drafts.ts';
+import { draftContentHash, packIdIn } from '../src/style-packs/drafts.ts';
 import {
   comboManifest,
   readPack,
@@ -97,6 +98,29 @@ describe('the hash a draft is named by', () => {
   });
 });
 
+/** A see-through picture of `width`×`height`, compressed as a drawing program saves it. */
+function clearPng(width: number, height: number): Buffer {
+  const chunk = (type: string, data: Buffer): Buffer => {
+    const body = Buffer.concat([Buffer.from(type, 'latin1'), data]);
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(body) >>> 0);
+    return Buffer.concat([length, body, crc]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(width, 0);
+  head.writeUInt32BE(height, 4);
+  head[8] = 8;
+  head[9] = 6;
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    chunk('IHDR', head),
+    chunk('IDAT', deflateSync(Buffer.alloc(height * (1 + width * 4)))),
+    chunk('IEND', Buffer.alloc(0)),
+  ]);
+}
+
 describe('keeping a version of a folder as a draft', () => {
   it('makes no folder until the first draft is kept', async () => {
     const drafts = store();
@@ -129,6 +153,29 @@ describe('keeping a version of a folder as a draft', () => {
     // The archive is kept beside, for the layout presets that carry it.
     expect(await exists(drafts.archiveFile(kept.sha256))).toBe(true);
     expect(draftHashOf(kept.id)).toBe(draftContentHash(folder, pack.files).slice(0, 16));
+  });
+
+  it('keeps and finds a folder whose style.json starts with a byte order mark', async () => {
+    const drafts = store();
+    const folder = path.join(root, 'mine');
+    await writeStyleFiles(folder, comboManifest());
+    const file = path.join(folder, 'style.json');
+    await writeFile(file, `\uFEFF${await readFile(file, 'utf-8')}`);
+    const pack = await readPack(folder);
+    const kept = await drafts.keep(pack, folder);
+    expect(await packIdIn(folder)).toBe(comboManifest().id);
+    expect((await drafts.find(kept.id))?.pack.manifest.id).toBe(kept.id);
+  });
+
+  it('keeps a folder with a large see-through picture, which packs very small', async () => {
+    const drafts = store();
+    const folder = path.join(root, 'mine');
+    await writeFramedFolder(folder);
+    const picture = clearPng(3840, 2160);
+    await writeFile(path.join(folder, 'images', 'frame.png'), picture);
+    const kept = await drafts.keep(await readPack(folder), folder);
+    const served = await readFile(path.join(drafts.folder, kept.sha256, 'images', 'frame.png'));
+    expect(Buffer.from(picture).equals(served)).toBe(true);
   });
 
   it('keeps the same content once, whoever asks and however often', async () => {

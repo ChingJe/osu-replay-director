@@ -3,9 +3,8 @@
  * Shared by the command that packs a folder and by the drafts the application keeps.
  */
 
-import { deflateRawSync } from 'node:zlib';
 import { STYLE_PACK_LIMITS } from '@ord/core';
-import { ZipStream, createArchiveFile } from '../fs/zip.ts';
+import { ZipStream, createArchiveFile, packedData } from '../fs/zip.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import type { FolderPack } from './folder.ts';
 
@@ -26,7 +25,9 @@ export async function writeArchiveOf(
     const names = [...files.keys()].sort((a, b) =>
       a === 'style.json' ? -1 : b === 'style.json' ? 1 : a < b ? -1 : 1,
     );
-    for (const name of names) await zip.addDeflated(name, files.get(name)!);
+    for (const name of names) {
+      await zip.addDeflated(name, files.get(name)!, { storeOverRatio: true });
+    }
     await zip.finish(MADE_BY);
     await handle.close();
   } catch (error) {
@@ -49,7 +50,7 @@ function megabytes(bytes: number): string {
 
 /**
  * The size the `.ordstyle` of `files` would have, when it may be above the limit of a pack file
- * (the files are deflated one by one, as the writer does); null when it cannot be, which is known
+ * (each file packed as the writer packs it); null when it cannot be, which is known
  * without packing anything.
  */
 export function packedBytesIfLarge(files: ReadonlyMap<string, Uint8Array>): number | null {
@@ -60,7 +61,7 @@ export function packedBytesIfLarge(files: ReadonlyMap<string, Uint8Array>): numb
   if (raw * 1.001 + files.size * 4096 < limit) return null;
   let total = 22 + MADE_BY.length;
   for (const [name, content] of files) {
-    total += 76 + 2 * Buffer.byteLength(name) + deflateRawSync(content).length;
+    total += 76 + 2 * Buffer.byteLength(name) + packedData(content, true).packed.length;
   }
   return total;
 }
