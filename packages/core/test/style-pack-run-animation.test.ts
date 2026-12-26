@@ -343,6 +343,18 @@ describe('transition()', () => {
   });
 });
 
+const NO_PLAY = {
+  hits: [],
+  counts: [],
+  combos: [],
+  scores: [],
+  health: [],
+  initialHealth: 1,
+  accuracy: [],
+  initialAccuracy: 1,
+  clockRate: 1,
+} as unknown as PlayRecord;
+
 describe('the history built from a play', () => {
   const record = {
     hits: [{ time: 100, offset: -5, result: 300 }],
@@ -386,6 +398,10 @@ describe('the history built from a play', () => {
     expect(data.lastEvent('hit', 299)).toEqual({ time: 100, data: { result: 300, offset: -5 } });
     expect(data.lastEvent('key.down', 260)).toEqual({ time: 250, data: { key: 2 } });
     expect(data.lastEvent('key.up', 260)).toEqual({ time: 120, data: { key: 1 } });
+    expect(data.since('k1.down', 260)).toBe(170);
+    expect(data.since('k1.up', 260)).toBe(140);
+    expect(data.since('k2.down', 260)).toBe(10);
+    expect(data.since('k2.down', 249)).toBeNull();
     expect(data.lastEvent('fail', 399)).toBeNull();
     expect(data.failTime).toBe(400);
     expect(data.lastEvent('sliderBreak', 1e9)).toBeNull();
@@ -394,6 +410,27 @@ describe('the history built from a play', () => {
     expect(data.lag('accuracy', 300, 100, (t) => t)).toBeCloseTo(-0.25);
     expect(data.lag('combo.max', 300, 100, (t) => t)).toBeCloseTo(0);
     expect(data.lag('k2.count', 300, 100, (t) => t)).toBeCloseTo(0.5);
+  });
+});
+
+describe('how long ago a key moved', () => {
+  it('is in real ms, of its last press or release, of presses that are not counted too', () => {
+    const presses = [
+      { down: 0, up: 150, count: 0 },
+      { down: 600, up: 900, count: 0 },
+    ];
+    const play = buildPackPlayData({
+      record: { ...NO_PLAY, clockRate: 1.5 },
+      keys: { presses: [presses, []], other: [[], []], labels: ['K1', 'K2'], used: [] },
+      beatmap: new PackBeatmap(makeMap({ hitObjects: ['256,192,1000,1,0'] })),
+      events: [],
+    });
+    expect(play.since('k1.down', 450)).toBe(300);
+    expect(play.since('k1.up', 450)).toBe(200);
+    expect(play.since('k1.down', 1200)).toBe(400);
+    expect(play.since('k1.up', 1200)).toBe(200);
+    expect(play.since('k2.down', 1200)).toBeNull();
+    expect(play.since('k2.up', 1200)).toBeNull();
   });
 });
 

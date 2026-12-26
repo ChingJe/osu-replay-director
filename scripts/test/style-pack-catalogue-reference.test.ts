@@ -141,6 +141,9 @@ describe('the generated catalogue reference', () => {
     for (const name of ['`cursor.x`', '`cursor.y`', '`cursorSmooth()`', '`sqrt()`', '`atan2()`']) {
       expect(sixth, name).toContain(name);
     }
+    for (const name of ['`k1.sinceDown`', '`k2.sinceDown`', '`k1.sinceUp`', '`k2.sinceUp`']) {
+      expect(sixth, name).toContain(name);
+    }
     for (const name of ['`player.flag`', '`token.flag`', '`under` of a parameter']) {
       expect(sixth, name).toContain(name);
     }

@@ -9,6 +9,7 @@ import {
   fakeFont,
   framedPack,
   packPicture,
+  paddedStyleJson,
   stylePackZip,
 } from '../../../test-support/style-packs.ts';
 import { StylePackService } from '../src/index.ts';
@@ -245,7 +246,7 @@ describe('installing a style pack', () => {
           name: 'LICENSE.txt',
           data: 'x',
           deflate: true,
-          declaredSize: STYLE_PACK_LIMITS.jsonBytes + 1,
+          declaredSize: STYLE_PACK_LIMITS.licenseBytes + 1,
         },
       ]),
     );
@@ -267,6 +268,25 @@ describe('installing a style pack', () => {
       stylePackZip({}, [], ' '.repeat(STYLE_PACK_LIMITS.jsonBytes + 1)),
     );
     expect(json[0]).toContain('is larger than');
+  });
+
+  it('takes a style.json of 512 KB of version 6, and of 256 KB of a version before it', async () => {
+    const packs = service();
+    const { jsonBytes, jsonBytesBefore6 } = STYLE_PACK_LIMITS;
+    const padded = (formatVersion: number, bytes: number) => {
+      const manifest = { ...exampleManifest('combo-pop'), formatVersion };
+      return stylePackZip(manifest, [], paddedStyleJson(manifest, bytes));
+    };
+    for (const [version, most] of [
+      [5, jsonBytesBefore6],
+      [6, jsonBytes],
+    ] as const) {
+      const file = await write(`v${version}.ordstyle`, padded(version, most));
+      expect((await packs.preview(file)).ok, `version ${version}`).toBe(true);
+      expect(await refusal(packs, padded(version, most + 1)), `version ${version}`).toEqual([
+        `(file): style.json is larger than ${most} bytes`,
+      ]);
+    }
   });
 
   it('refuses more entries than a pack may have', async () => {

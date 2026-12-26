@@ -8,7 +8,9 @@
 
 import { entryProblem } from '../archive-entries.ts';
 import type { ArchiveEntry } from '../archive-entries.ts';
+import { isPlainObject } from '../field-checks.ts';
 import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
+import { FORMAT_VERSION_6 } from './types.ts';
 
 export const STYLE_PACK_FILE_EXTENSION = '.ordstyle';
 export const STYLE_PACK_JSON_NAME = 'style.json';
@@ -38,8 +40,16 @@ export const STYLE_ENTRY_LIMITS: Readonly<Record<StyleEntryKind, number>> = {
   image: STYLE_PACK_LIMITS.imageBytes,
   preview: STYLE_PACK_LIMITS.imageBytes,
   font: STYLE_PACK_LIMITS.fontBytes,
-  license: STYLE_PACK_LIMITS.jsonBytes,
+  license: STYLE_PACK_LIMITS.licenseBytes,
 };
+
+/** The most bytes of the `style.json` whose value is `json`, by the format version it says. */
+export function styleJsonLimit(json: unknown): number {
+  const version = isPlainObject(json) ? json.formatVersion : undefined;
+  return typeof version === 'number' && version < FORMAT_VERSION_6
+    ? STYLE_PACK_LIMITS.jsonBytesBefore6
+    : STYLE_PACK_LIMITS.jsonBytes;
+}
 
 /**
  * What is wrong with an archive's directory, before anything is unpacked: more entries than a
@@ -50,7 +60,10 @@ export const STYLE_ENTRY_LIMITS: Readonly<Record<StyleEntryKind, number>> = {
  * its packed size, or no `style.json`. Null when none is. Sizes are claimed by the archive;
  * the reader counts the bytes it unpacks and stops at the same limits.
  */
-export function styleArchiveProblem(entries: readonly ArchiveEntry[]): string | null {
+export function styleArchiveProblem(
+  entries: readonly ArchiveEntry[],
+  jsonLimit: number = STYLE_ENTRY_LIMITS.json,
+): string | null {
   if (entries.length > STYLE_PACK_LIMITS.entries) {
     return `the file has more than ${STYLE_PACK_LIMITS.entries} entries`;
   }
@@ -61,6 +74,7 @@ export function styleArchiveProblem(entries: readonly ArchiveEntry[]): string | 
     const problem = entryProblem(entry, names, {
       limitOf: (name) => {
         const kind = styleEntryKind(name);
+        if (kind === 'json') return jsonLimit;
         return kind === null ? null : STYLE_ENTRY_LIMITS[kind];
       },
       place: 'a style pack',

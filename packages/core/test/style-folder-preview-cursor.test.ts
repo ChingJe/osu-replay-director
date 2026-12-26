@@ -54,10 +54,10 @@ describe('the cursor of the previews', () => {
     expect(Math.abs(read.smooth('x', 1000) - read.x)).toBeGreaterThan(0.05);
   });
 
-  it('adds no state to a built-in style, which reads no cursor', () => {
+  it('adds the cursor states only to the built-in style that reads the cursor', () => {
     for (const { manifest } of BUILTIN_PACKS) {
       const states = previewCases(manifest, CLASSIC_THEME, {}).map((entry) => entry.state);
-      expect(states, manifest.id).not.toContain('cursor-circle');
+      expect(states.includes('cursor-circle'), manifest.id).toBe(manifest.type === 'character');
     }
   });
 });

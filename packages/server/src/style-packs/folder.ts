@@ -19,6 +19,7 @@ import {
   shownName,
   styleArchiveProblem,
   styleEntryKind,
+  styleJsonLimit,
 } from '@ord/core';
 import {
   GUIDE_FILE_NAME,
@@ -33,7 +34,7 @@ import {
 } from '@ord/core/style-folders';
 import type { ArchiveEntry, StylePackError, ValidatedStylePack } from '@ord/core';
 import type { FolderStyle, LayoutFile } from '@ord/core/style-folders';
-import { checkPackFiles } from './pack-files.ts';
+import { checkPackFiles, packJsonValue } from './pack-files.ts';
 import type { PackFile } from './pack-files.ts';
 import { utf8Strict } from '../fs/zip.ts';
 import { packedBytesIfLarge, tooLarge } from './write-archive.ts';
@@ -266,6 +267,14 @@ async function listStyle(
   return { name, prefix, folder, entries, placeless, readable, before };
 }
 
+function jsonLimitOf(content: Buffer): number {
+  try {
+    return styleJsonLimit(packJsonValue(content));
+  } catch {
+    return STYLE_ENTRY_LIMITS.json;
+  }
+}
+
 /** Reads and checks the files of a listed style; null when it has a problem. */
 async function loadStyle(
   listing: Listing,
@@ -292,6 +301,15 @@ async function loadStyle(
         message: 'changed while it was read',
       });
       continue;
+    }
+    const jsonLimit = kind === 'json' ? jsonLimitOf(content) : content.length;
+    if (content.length > jsonLimit) {
+      problems.push({
+        file: `${prefix}${entry.name}`,
+        path: null,
+        message: `is larger than ${jsonLimit} bytes`,
+      });
+      return null;
     }
     files.push({ name: entry.name, content, head: content.subarray(0, 4) });
     contents.set(entry.name, content);

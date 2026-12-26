@@ -317,6 +317,7 @@ const MADE_FOLDERS = Object.values(CATEGORY_GROUPS)
 const LIMITS: readonly (keyof typeof STYLE_PACK_LIMIT_INFO)[] = [
   'entries',
   'jsonBytes',
+  'jsonBytesBefore6',
   'images',
   'imageSide',
   'imageBytes',
@@ -636,7 +637,7 @@ export function guideText(kind: GuideKind): string {
     JSON.stringify(minimalCard(), null, 2),
     '```',
     '',
-    `- ${code('id')} is ${code('namespace:type.name')}; ${code('type')} is the element (${code('score')}, ${code('combo')}…), a card or ${code('thumbnail')}.`,
+    `- ${code('id')} is ${code('namespace:type.name')}; ${code('type')} is the element (${code('score')}, ${code('combo')}…), a card or ${code('thumbnail')}; ${code('character')} needs ${code('formatVersion')} 6 or later.`,
     `- ${code('box')} is the size the style is drawn in, in a frame of 1920 × 1080; ${code('resize')} is ${code('scale')} (drawn at that size, then scaled to the element) or ${code('fill')} (laid out again at the element’s real size). When the element’s box has other proportions than the style’s, a style that scales is stretched to fill it for ${sizingOf('free')}, and kept in proportion, at the smaller of the two scales and centred, for ${sizingOf('uniform')}.`,
     `- ${code('orientation')} (${code('formatVersion')} 5 or later) is ${code('"vertical"')} for a style made for vertical videos (9:16): the frame is then 1080 × 1920, so ${code('place')} is a place in that frame and a card’s ${code('box')} is 1080 × 1920. Leave it out for a style made for horizontal videos. A horizontal project does not list the vertical ones. A vertical project lists a horizontal one only when the application has no vertical drawing of its kind (health and text, for example) and no vertical style stands for it. A clip that has a style of the other shape keeps it, at its size and at the same share of the frame. A vertical style whose id is another’s followed by ${code('-vertical')} (${code('mine:text.simple')} and ${code('mine:text.simple-vertical')}) stands for it: a vertical project lists it instead of that one. When a vertical version is made, the texts and pictures you added change to it, unless its ${code('place')} is over the picture in the middle of the frame (y 656 to 1264). The cards and the other elements are those of the vertical layout preset.`,
     `- ${code('root')} lists the nodes, drawn in order, the last on top: ${code('group')}, ${code('rect')}, ${code('ellipse')}, ${code('polygon')}, ${code('image')}, ${code('text')} and ${code('repeat')}. A value written in braces (${code('{score}')}) is read while the play runs; other properties may be written as an expression over the values too.`,

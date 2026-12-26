@@ -24,7 +24,12 @@ import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import { PackContext } from './pack-context.ts';
 import type { StylePackError } from './pack-context.ts';
 import { orderedNeeds } from './check-scope.ts';
-import { FORMAT_VERSION_5, STYLE_PACK_FORMAT, STYLE_PACK_FORMAT_VERSION } from './types.ts';
+import {
+  FORMAT_VERSION_5,
+  FORMAT_VERSION_6,
+  STYLE_PACK_FORMAT,
+  STYLE_PACK_FORMAT_VERSION,
+} from './types.ts';
 import type { StylePackManifest } from './types.ts';
 import { checkKeyframes } from './validate-keyframes.ts';
 import { checkRoot } from './validate-nodes.ts';
@@ -144,6 +149,8 @@ function checkIdentity(
         ? `"${type}" elements cannot be styled by a pack`
         : `must be one of ${PACK_TYPES.join(', ')}`,
     );
+  } else if (type === 'character') {
+    context.has('type', FORMAT_VERSION_6);
   }
   boundedText(context, 'name', json.name, STYLE_PACK_LIMITS.nameChars, true);
   if (typeof json.version !== 'string' || !SEMVER.test(json.version)) {

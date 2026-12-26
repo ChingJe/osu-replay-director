@@ -224,7 +224,11 @@ function versionAdditions() {
     '`shadowIsPrint` of a text',
     '`outlineEdge` of a rectangle, ellipse or polygon',
   ]);
-  added.set(FORMAT_VERSION_6, [...(added.get(FORMAT_VERSION_6) ?? []), '`under` of a parameter']);
+  added.set(FORMAT_VERSION_6, [
+    ...(added.get(FORMAT_VERSION_6) ?? []),
+    '`under` of a parameter',
+    'the element type `character`',
+  ]);
   return added;
 }
 

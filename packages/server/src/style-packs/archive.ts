@@ -26,6 +26,7 @@ import {
   isLaterVersion,
   shownName,
   styleArchiveProblem,
+  styleJsonLimit,
   styleEntryKind,
   validateStylePack,
 } from '@ord/core';
@@ -124,16 +125,18 @@ async function readOpened(
   maxErrors: number,
 ): Promise<PackFilesChecked> {
   const { entries, byName } = await readDirectory(zip, STYLE_PACK_LIMITS.entries, refused);
-  const newer = await newerPack(zip, byName.get(STYLE_PACK_JSON_NAME));
+  const json = await jsonIfReadable(zip, byName.get(STYLE_PACK_JSON_NAME));
+  const newer = newerPack(json);
   if (newer !== null) return newer;
-  const problem = styleArchiveProblem(entries);
+  const jsonLimit = styleJsonLimit(json);
+  const problem = styleArchiveProblem(entries, jsonLimit);
   if (problem !== null) throw refused(problem);
 
   const files: PackFile[] = [];
   let total = 0;
   for (const { name } of entries) {
     const kind = styleEntryKind(name)!;
-    const limit = STYLE_ENTRY_LIMITS[kind];
+    const limit = kind === 'json' ? jsonLimit : STYLE_ENTRY_LIMITS[kind];
     const chunks: Buffer[] = [];
     const sink = stage === null ? null : await openStaged(stage, name);
     let streamed: Streamed;
@@ -162,21 +165,24 @@ async function readOpened(
   return checkPackFiles(files, maxErrors);
 }
 
+/** The value of the `style.json` in `entry`; undefined when there is none that can be read. */
+async function jsonIfReadable(
+  zip: yauzl.ZipFile,
+  entry: yauzl.Entry | undefined,
+): Promise<unknown> {
+  if (entry === undefined) return undefined;
+  try {
+    return packJsonValue(await readEntryBytes(zip, entry, STYLE_ENTRY_LIMITS.json, refused));
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * What a pack of a later format is refused with, before its files are held to the rules of this one;
  * null for any other pack.
  */
-async function newerPack(
-  zip: yauzl.ZipFile,
-  entry: yauzl.Entry | undefined,
-): Promise<PackFilesChecked | null> {
-  if (entry === undefined) return null;
-  let json: unknown;
-  try {
-    json = packJsonValue(await readEntryBytes(zip, entry, STYLE_ENTRY_LIMITS.json, refused));
-  } catch {
-    return null;
-  }
+function newerPack(json: unknown): PackFilesChecked | null {
   if (!isRecord(json) || !isLaterVersion(json.formatVersion, STYLE_PACK_FORMAT_VERSION))
     return null;
   const checked = validateStylePack(json, []);
