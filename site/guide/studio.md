@@ -343,7 +343,9 @@ element; select several cards of one kind (Ctrl+click) to change them together. 
 copies its style and options, so the two halves can then look different, and a second results card
 can be in another style than the first. **Exit** says how a player card, a beatmap card of a
 horizontal video or a results card leaves at the end of its clip: **Fade**, or one of two movements
-of its own look. A new card takes the first of those two.
+of its own look. A new card takes the first of those two. On a beatmap card and a results card
+those two are over 0.3 s and 0.6 s before the clip ends, so that the fade of a join has the time
+after them. A card cut in two with `Ctrl+K` leaves at the end of its later piece only.
 
 A card you add from the **Media** tab (the **Project** items) takes the look of the first card of
 its kind on the timeline, or, when the timeline has none, the first look the project's layout
