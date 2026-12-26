@@ -234,6 +234,8 @@ export class FileFollow {
   private keepEarlier(writes: LostWrites, unusable: object, name: string | null): boolean {
     const id = newProjectId();
     const draftName = this.h.draftName();
+    // The kept writes are queued before the version is theirs: a screen taken down would stop following.
+    this.orphaned = true;
     const { kept, rest } = keepAsNewVersion(writes, unusable, id, draftName);
     if (!kept) return false;
     const { ident } = this.h;

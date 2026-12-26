@@ -187,3 +187,34 @@ describe('the name of a version whose time line was made again, when the file is
     await leave();
   });
 });
+
+it.each(['by a step', 'twice'] as const)(
+  'keeps the edits of a version deleted elsewhere when the play changes %s before they are sent',
+  async (how) => {
+    const { projects, state, timeline, onDisk, files, metas, leave } = await opened();
+    const deleted = projects.id!;
+    files.delete(deleted);
+    metas.delete(deleted);
+    expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+    if (how === 'by a step') {
+      const skipIntro = !state.committed.skipIntro;
+      state.commit({ skipIntro }, 'Skip intro');
+      expect(projects.attach(SLOWER, context, { ...LOAD_LOOK, skipIntro }).instead).toBe('step');
+    } else {
+      expect(projects.attach(SLOWER, context, LOAD_LOOK).instead).toBe('timeline');
+      const again = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+      expect(state.commit({ timeline: again.timeline }, 'Add a text').ok).toBe(true);
+      const slowest = { ...FACTS, play: { ...FACTS.play, clockRate: 0.25 } };
+      expect(projects.attach(slowest, context, LOAD_LOOK).instead).toBe('timeline');
+      await leave();
+      expect(onDisk()).toContainEqual(again.timeline);
+    }
+    await leave();
+    expect(onDisk()).toContainEqual(timeline);
+    expect(toasts).toEqual([
+      expect.stringMatching(
+        /^The version “.+” was deleted\. Your changes to it are saved as a new version/,
+      ),
+    ]);
+  },
+);
