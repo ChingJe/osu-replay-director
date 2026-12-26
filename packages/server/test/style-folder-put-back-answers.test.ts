@@ -162,3 +162,29 @@ it('answers a save whose write threw by the write that is tried again', async ()
   await nextTurn();
   expect(first.answer).toBe('done');
 });
+
+it('answers a save asked for while the write of another failed by its own write', async () => {
+  const { runner, rereads, writes, save } = link();
+  const first = save(1);
+  const read = runner.step();
+  await nextTurn();
+  rereads[0]!.done();
+  await read;
+  const write = runner.step();
+  await nextTurn();
+  runner.pause();
+  runner.resume();
+  const second = save(2);
+  writes[0]!.end.fail(new Error('the disk is full'));
+  await expect(write).rejects.toThrow('the disk is full');
+  const own = runner.step();
+  await nextTurn();
+  rereads[1]!.done();
+  await own;
+  const again = runner.step();
+  await nextTurn();
+  writes[1]!.end.done({ ok: true });
+  await again;
+  await nextTurn();
+  expect([first.answer, second.answer]).toEqual(['gone', 'done']);
+});

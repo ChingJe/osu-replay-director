@@ -67,6 +67,7 @@ afterEach(async () => {
 });
 
 const styles = () => path.join(root, 'styles');
+const PACK_FOLDER = /^[0-9a-f]{64}$/;
 
 function service(): StylePackService {
   return new StylePackService({
@@ -250,5 +251,58 @@ describe('the file a pack was installed from', () => {
     await expect(install(service(), file)).rejects.toBeDefined();
     hooks.fail = null;
     expect(await listed()).toEqual([sha256]);
+  });
+});
+
+describe('a rename that Windows refuses for a moment', () => {
+  const platform = process.platform;
+  const onWindows = (value: NodeJS.Platform) =>
+    Object.defineProperty(process, 'platform', { value, configurable: true });
+  afterEach(() => onWindows(platform));
+
+  /** Fails the first rename that `matches` with EPERM, as Windows does while a file is open. */
+  const refusedOnce = (matches: (from: string, to: string) => boolean): Fail => {
+    let refused = false;
+    return (op, from, to) => {
+      if (refused || op !== 'rename' || to === undefined || !matches(from, to)) return null;
+      refused = true;
+      return 'EPERM';
+    };
+  };
+  const scratch = (file: string) => path.basename(file).startsWith('.tmp-');
+
+  it.each([
+    ['moving the kept folder aside', (folder: string) => (from: string) => from === folder],
+    [
+      'moving the repaired folder into place',
+      (folder: string) => (from: string, to: string) => scratch(from) && to === folder,
+    ],
+  ])('is tried again when %s', async (_, matching) => {
+    const { file, sha256, folder } = await keptWithStrayFile();
+    onWindows('win32');
+    hooks.fail = refusedOnce(matching(folder));
+    await install(service(), file);
+    hooks.fail = null;
+    expect(await readdir(folder)).not.toContain('stray.txt');
+    expect(await listed()).toEqual([sha256]);
+  });
+
+  it('is tried again when a new pack is moved into place', async () => {
+    const file = await put('a.ordstyle');
+    onWindows('win32');
+    hooks.fail = refusedOnce((from, to) => scratch(from) && PACK_FOLDER.test(path.basename(to)));
+    const { sha256 } = await install(service(), file);
+    hooks.fail = null;
+    expect(await listed()).toEqual([sha256]);
+  });
+
+  it('is tried again when a pack whose folder is gone is unpacked again', async () => {
+    const { sha256, folder } = await keptWithStrayFile();
+    await rename(folder, path.join(styles(), '.tmp-000000000000'));
+    onWindows('win32');
+    hooks.fail = refusedOnce((from, to) => scratch(from) && to === folder);
+    expect(await listed()).toEqual([sha256]);
+    hooks.fail = null;
+    expect(await isFolder(folder)).toBe(true);
   });
 });
