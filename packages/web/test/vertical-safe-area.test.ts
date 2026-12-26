@@ -26,6 +26,8 @@ const PLAYFIELD_TOP = 467;
 const CLEAR_OF_PLATFORMS = { y0: 230, y1: 1590 } as const;
 /** Two plays are as large as they can be, and take what is under the buttons and titles of a platform too. */
 const TWO_PLAYS = { y0: 131, y1: 1738 } as const;
+/** The styles of two plays that stand where a platform's titles are: the song and the name of a player. */
+const UNDER_TITLES = /:(?:mapInfo|playerInfo)\.[a-z]+-pair-vertical$/u;
 
 interface Box {
   readonly x0: number;
@@ -69,9 +71,9 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
     const cases = CASES.filter(({ pack }) => pack === id);
 
     const ofTwoPlays = manifest.type === 'comparison' || id.endsWith('-pair-vertical');
-    const name = ofTwoPlays
-      ? 'are in the range of two plays, y 131 to 1738, which platforms may cover'
-      : 'are where no platform covers them';
+    const mayBeCovered = manifest.type === 'keys' || UNDER_TITLES.test(id);
+    const range = ofTwoPlays ? 'are in the range of two plays, y 131 to 1738' : 'are in range';
+    const name = `${range}${mayBeCovered ? '' : ', where no platform covers them'}`;
 
     it(name, () => {
       const outside: string[] = [];
@@ -110,7 +112,7 @@ describe.each(VERTICAL.map((manifest) => [manifest.id, manifest] as const))(
       }
       expect(cases.length).toBeGreaterThan(0);
       expect(new Set(outside)).toEqual(new Set());
-      if (manifest.type !== 'keys' && !ofTwoPlays) expect(new Set(covered)).toEqual(new Set());
+      if (!mayBeCovered) expect(new Set(covered)).toEqual(new Set());
     });
   },
 );
