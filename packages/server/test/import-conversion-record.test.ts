@@ -272,6 +272,35 @@ describe('a conversion cancelled while ffmpeg reads the original', () => {
     await jobs.idle();
     expect(await runs()).toBe(0);
   });
+  it('ends cancelled when a copy made before would be kept', async () => {
+    let reads = 0;
+    let hold = false;
+    const read: RunProgram = (_program, _args, { signal }) => {
+      reads++;
+      if (!hold) {
+        return Promise.resolve({
+          code: 1,
+          stdout: '',
+          stderr: `Input #0, mov, from 'movie.mov':\n  Duration: 00:00:01.00, start: 0.000000, bitrate: 8 kb/s\n`,
+        });
+      }
+      return new Promise((resolve) => {
+        signal?.addEventListener('abort', () => resolve({ code: null, stdout: '', stderr: '' }));
+      });
+    };
+    const { jobs, start, runs } = await setup(true, async () => {}, movie(), 0, read);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null]);
+    hold = true;
+    const id = start({ tracks: [0], mix: false });
+    await vi.waitFor(() => expect(reads).toBe(2), { timeout: 10_000 });
+    jobs.cancel(id);
+    await jobs.idle();
+    expect(done.map((entry) => entry.jobId)).toContain(id);
+    expect(done.at(-1)).toMatchObject({ jobId: id, error: { code: 'CANCELLED' }, asset: null });
+    expect(await runs()).toBe(1);
+  });
 });
 
 describe('a conversion cancelled while it waits for the disk', () => {
