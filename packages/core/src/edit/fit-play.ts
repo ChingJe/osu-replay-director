@@ -226,7 +226,8 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
       track.clips.forEach((clip: VideoClip | AudioClip, n: number) => {
         const old = olds[index]!.clips[n]! as VideoClip | AudioClip;
         const place = inStep?.places.get(clip.id);
-        fitClip(clip, old, place?.range ?? ranges.get(clip.id), mapFor(clip), rates);
+        const range = place && { ...place.range, fits: place.on };
+        fitClip(clip, old, range ?? ranges.get(clip.id), mapFor(clip), rates);
         if (place !== undefined) clip.start = place.start;
         if (clip.kind === 'scene' && clip.replay !== undefined) {
           const play = playOf(clip);

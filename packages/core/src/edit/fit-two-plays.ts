@@ -45,11 +45,15 @@ interface Body {
   move: number | null;
 }
 
-export interface Place {
+/** The place of a clip that is on. */
+interface Spot {
   start: number;
-  range: NewRange;
-  /** False for what is off: it goes there only if nothing else does. */
-  settled: boolean;
+  range: Readonly<Pick<NewRange, 'in' | 'out'>>;
+}
+
+export interface Place extends Spot {
+  /** Whether the clip is on after the fit; one that is off goes there only if nothing else does. */
+  on: boolean;
   minimum: number;
 }
 
@@ -217,27 +221,27 @@ function largestFreePart(span: Readonly<Span>, taken: readonly Span[]): Span | n
 const BEFORE_THE_VIDEO: Span = { start: Number.NEGATIVE_INFINITY, end: 0 };
 
 function cutTo(
-  range: Readonly<NewRange>,
+  range: Spot['range'],
   whole: Readonly<Span>,
   part: Readonly<Span>,
   rate: number,
-): NewRange {
+): Spot['range'] {
   return {
     in: range.in + (part.start - whole.start) * rate,
     out: range.out - (whole.end - part.end) * rate,
-    fits: range.fits,
   };
 }
 
 /**
  * Clips of one track that would overlap are cut, not pushed: a pushed clip is out of step. The first
- * of `readers` have the first claim, and what each had before goes before what any gains.
+ * of `readers` have the first claim, and what each had before goes before what any gains. One with
+ * too little room has no spot.
  */
 function settleReaders(
   readers: readonly Reader[],
   moveOf: (reader: Reader) => number,
   rates: Rates,
-): Map<string, Place> {
+): Map<string, Spot> {
   const rate = rates.to;
   const taken: Span[] = [BEFORE_THE_VIDEO];
   const placed = readers.map((reader) => {
@@ -253,11 +257,9 @@ function settleReaders(
     if (core !== null) taken.push(core);
     return { reader, whole, core };
   });
-  const places = new Map<string, Place>();
+  const spots = new Map<string, Spot>();
   for (const { reader, whole, core } of placed) {
     const { clip, range, minimum } = reader;
-    const scrap = { in: range.in, out: range.in + minimum, fits: false };
-    places.set(clip.id, { start: whole.start, range: scrap, settled: false, minimum });
     if (core === null) continue;
     const ends = taken.map(({ end }) => end).filter((end) => end <= core.start + TIME_EPSILON);
     const starts = taken.map((one) => one.start).filter((at) => at >= core.end - TIME_EPSILON);
@@ -269,44 +271,58 @@ function settleReaders(
     const cut = cutTo(range, whole, grown, rate);
     if (cut.out - cut.in < minimum - TIME_EPSILON) continue;
     taken.push(grown);
-    places.set(clip.id, { start: grown.start, range: cut, settled: true, minimum });
+    spots.set(clip.id, { start: grown.start, range: cut });
   }
-  return places;
+  return spots;
 }
 
 /** A piece of the song that has grown over one that came after it ends where that one begins. */
 function endBeforeNextSong(
   readers: readonly Reader[],
-  places: Map<string, Place>,
+  spots: Map<string, Spot>,
   rates: Rates,
 ): void {
-  const songs = readers.filter(({ clip }) => isSong(clip) && places.get(clip.id)!.settled);
-  for (const { clip, from } of songs) {
-    const place = places.get(clip.id)!;
+  const songs = readers.filter(({ clip }) => isSong(clip));
+  for (const { clip, from, minimum } of songs) {
+    const spot = spots.get(clip.id);
+    if (spot === undefined) continue;
+    const { start, range } = spot;
     const starts = songs
       .filter((other) => other.from.start >= from.end - TIME_EPSILON)
-      .map((other) => places.get(other.clip.id)!.start);
-    const { start, range, minimum } = place;
-    const out = Math.min(range.out, range.in + (Math.min(...starts) - start) * rates.to);
-    const settled = out - range.in >= minimum - TIME_EPSILON;
-    if (out < range.out - TIME_EPSILON) {
-      places.set(clip.id, { ...place, range: settled ? { ...range, out } : range, settled });
-    }
+      .flatMap((other) => spots.get(other.clip.id) ?? [])
+      .map((next) => next.start);
+    const out = range.in + (Math.min(...starts) - start) * rates.to;
+    if (out >= range.out - TIME_EPSILON) continue;
+    if (out - range.in < minimum - TIME_EPSILON) spots.delete(clip.id);
+    else spots.set(clip.id, { start, range: { in: range.in, out } });
   }
+}
+
+/** Without a spot a clip is off: with the least there may be, or as much as it had if it was off. */
+function placeOf(
+  { clip, from, range, minimum }: Reader,
+  spot: Spot | undefined,
+  move: number,
+  rates: Rates,
+): Place {
+  if (spot !== undefined) return { ...spot, on: true, minimum };
+  const out = clip.disabled ? range.out : range.in + minimum;
+  const start = startOf(from, range.in, move, rates);
+  return { start, range: { in: range.in, out }, on: false, minimum };
 }
 
 function ownMap(
   readers: readonly Reader[],
-  places: ReadonlyMap<string, Place>,
+  spots: ReadonlyMap<string, Spot>,
   rates: Rates,
 ): TimeMap {
   let shift = 0;
-  const refits = leadersOf(readers).map(({ clip, from }): Refit => {
-    const { start: at, range, settled } = places.get(clip.id)!;
-    const start = settled ? at : from.start + shift;
-    const end = settled ? start + (range.out - range.in) / rates.to : start;
+  const refits = leadersOf(readers).map(({ clip, from, range: { in: first } }): Refit => {
+    const nothing = { start: from.start + shift, range: { in: first, out: first } };
+    const { start, range } = spots.get(clip.id) ?? nothing;
+    const end = start + (range.out - range.in) / rates.to;
     shift = end - from.end;
-    return { from, to: { start, end, in: range.in, out: settled ? range.out : range.in } };
+    return { from, to: { start, end, ...range } };
   });
   return new TimeMap(refits, rates);
 }
@@ -352,25 +368,26 @@ export function placeInStep(
 
   const lead = new Set(leading.flatMap((body) => body.readers));
   const claim = (reader: Reader): number => (lead.has(reader) ? 0 : 3) + rankOf(reader.clip);
-  const places = new Map<string, Place>();
-  for (const reader of readers) {
-    const { clip, from, range, minimum } = reader;
-    const start = startOf(from, range.in, moves.get(reader)!, rates);
-    places.set(clip.id, { start, range, settled: false, minimum });
-  }
+  const spots = new Map<string, Spot>();
   for (const track of new Set(on.map((one) => one.track))) {
     const clips = on.filter((one) => one.track === track && one.range.fits);
     clips.sort((a, b) => claim(a) - claim(b) || a.from.start - b.from.start);
     const settled = settleReaders(clips, (one) => moves.get(one)!, rates);
-    for (const [id, place] of settled) places.set(id, place);
+    for (const [id, spot] of settled) spots.set(id, spot);
   }
-  endBeforeNextSong(on, places, rates);
+  endBeforeNextSong(on, spots, rates);
 
   const own = new Map<PlayNumber, TimeMap>();
   for (const play of plays) {
     const clips = on.filter(({ clip }) => playOf(clip) === play);
-    if (clips.length > 0) own.set(play, ownMap(clips, places, rates));
+    if (clips.length > 0) own.set(play, ownMap(clips, spots, rates));
   }
+  const places = new Map(
+    readers.map((reader) => {
+      const { id } = reader.clip;
+      return [id, placeOf(reader, spots.get(id), moves.get(reader)!, rates)] as const;
+    }),
+  );
   return { map, own, places };
 }
 
@@ -440,7 +457,7 @@ export function settleBeside(
   places: ReadonlyMap<string, Place>,
   rate: number,
 ): void {
-  const isSettled = ({ id }: AnyClip): boolean => places.get(id)?.settled === true;
+  const isSettled = ({ id }: AnyClip): boolean => places.get(id)?.on === true;
   const taken = clips
     .filter(isSettled)
     .map((clip): Span => ({ start: clip.start, end: clipEnd(clip, rate) }));
@@ -456,7 +473,7 @@ export function settleBeside(
   clips.sort((a, b) => a.start - b.start);
   for (const clip of clips) {
     const place = places.get(clip.id);
-    if (place === undefined || place.settled) continue;
+    if (place === undefined || place.on) continue;
     const { minimum, range } = place;
     const whole = { start: clip.start, end: clipEnd(clip, rate) };
     const part = largestFreePart(whole, taken);

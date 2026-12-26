@@ -102,6 +102,56 @@ describe('the song under two plays, fitted', () => {
     ]);
   });
 
+  describe('beside a later piece on another track that a sound of the second play holds', () => {
+    const LAST = 50_000;
+    /** The first play and the first piece end at `end`; the later piece is from `next` on. */
+    const pieces = (end: number, next: number) => {
+      const value = fields(
+        [[0, 1000, end]],
+        [
+          [0, 1000, end],
+          [next - 1000, next, LAST],
+        ],
+        [
+          [1000, end],
+          [1000, LAST],
+        ],
+      );
+      value.audio = [
+        audioTrack('song-0', [playAudio('s', 0, 1000, end)]),
+        audioTrack('song-1', [playAudio('t', next - 1000, next, LAST)]),
+        audioTrack('second', [ofSecond(playAudio('u', 0, 1000, LAST))]),
+      ];
+      return value;
+    };
+
+    it.each([
+      ['both plays', 4400, 4900, 4600],
+      ['both plays of long pieces', 15_000, 18_000, 17_600],
+    ])('is off where the start of %s leaves it too little', (_, end, next, start) => {
+      const value = pieces(end, next);
+      const fitted = fitTimelineToPlay(value, to([start, 40_000], [start, LAST]));
+      // The later piece begins as long after the start of the video as it is after that of the plays.
+      expect(songsOf(fitted)).toEqual([[next - start, next, LAST]]);
+      expect(fitted.audio[0]!.clips).toMatchObject([
+        { disabled: true, inPoint: start, outPoint: start + 500 },
+      ]);
+    });
+
+    it('is off where the start of the first alone leaves it too little', () => {
+      const fitted = fitTimelineToPlay(pieces(4400, 4900), to([4600, 40_000], [1000, LAST]));
+      expect(songsOf(fitted)).toEqual([[3900, 4900, LAST]]);
+    });
+
+    it('ends where that begins when just enough is left', () => {
+      const fitted = fitTimelineToPlay(pieces(4400, 4900), to([4400, 40_000], [4400, LAST]));
+      expect(songsOf(fitted)).toEqual([
+        [0, 4400, 4900],
+        [500, 4900, LAST],
+      ]);
+    });
+  });
+
   it('stops with the picture over it where the second play goes on only later', () => {
     const value = fields(
       [[0, 1000, 20_000]],
