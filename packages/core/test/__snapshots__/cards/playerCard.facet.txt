@@ -3747,14 +3747,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 72 w800 left/top #f3efff
-        group#flag-unit 471.29,22 58x44
+        group#flag-unit 461.99,22 58x44
           image#flag 1,1 56x42 flag:FI fill
           rect#flag-edge 1,1 56x42 fill none stroke 1 #5a48a0
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #f3efff
         text#country-name 140,0 0x0 "Finland" body 32 w700 left/top #a49dbb
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 87.32 w800 right/top #f3efff
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 85.52 w800 right/top #f3efff
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #f3efff
     group#panel-clip 300,440 1320x412 clip
       polygon#panel-plate 0,0 0x0 6 points 0.75,26.75..0.75,411.25 #aa2801d1ff closed fill #15111f stroke 1.5 #5a48a0

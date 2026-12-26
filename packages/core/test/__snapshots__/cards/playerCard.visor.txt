@@ -2594,7 +2594,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 95.37 w600 right/top #e6fff8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 93.39 w600 right/top #e6fff8
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w600 right/top #e6fff8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
@@ -2837,7 +2837,7 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 72 w700 left/top #e6fff8
-        group#flag-unit 519.15,17 66.67x54
+        group#flag-unit 508.77,17 66.67x54
           image#flag 8,8 50.67x38 flag:FI fill
           group#flag-corners 0,0 66.67x54
             polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
@@ -2849,7 +2849,7 @@ group#card 0,0 1920x1080
         text#country-rank 0,0 0x0 "#123,456" body 32 w500 left/top #e6fff8
         text#country-name 140,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 77.03 w600 right/top #e6fff8
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 75.43 w600 right/top #e6fff8
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w600 right/top #e6fff8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
