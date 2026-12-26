@@ -367,7 +367,6 @@ async function selectInLibrary(choice: SiteMapChoice): Promise<void> {
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
 }
 
-/** Opens the version of `shape` from the studio's header (the first time it is made). */
 async function openShape(shape: 'horizontal' | 'vertical'): Promise<void> {
   const side = `[data-studio="shape"] [data-shape="${shape}"]`;
   await page.click(side);
@@ -376,7 +375,6 @@ async function openShape(shape: 'horizontal' | 'vertical'): Promise<void> {
   await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
 }
 
-/** Applies the built-in vertical layout preset of `look` and waits until the studio is calm. */
 async function applyVertical(look: string): Promise<void> {
   const row = `[data-layout-preset="builtin:${look}-vertical"]`;
   await page.click(row);
@@ -573,17 +571,18 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await openShape('vertical');
     await page.click('[data-tab="layouts"]');
     await applyVertical('arc');
-    await previewHash(page, 60_000);
+    const momentMs = 60 * 1000;
+    await previewHash(page, momentMs);
     await settle(['.playback-stage .preview-canvas', '[data-studio="timeline"]']);
     await save('studio-vertical');
   };
 
   steps['layout-presets-vertical'] = async () => {
-    // One moment of the video in three looks, side by side with a clear gap between them.
+    const momentMs = 20 * 1000;
     const frames: string[] = [];
     for (const look of ['arc', 'hairline', 'facet']) {
       await applyVertical(look);
-      await previewHash(page, 20_000);
+      await previewHash(page, momentMs);
       const url = await page.evaluate(() => window.__ordTestPreview!.png());
       const file = path.join(launched.tempDir, `vertical-${look}.png`);
       await writeFile(file, Buffer.from(url!.split(',')[1]!, 'base64'));
