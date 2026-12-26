@@ -124,16 +124,3 @@ export function sceneClock(
     ),
   };
 }
-
-/**
- * The length a clip's scene is timed by, ms. A card that leaves by itself and goes on in a later
- * piece (`whole`, the card's length) plays on as the whole card did, and leaves once, at the end of
- * the later piece. The program's fade is at the end of each piece, as videos made with it have it.
- */
-export function timedLength(
-  timing: Pick<ResolvedSceneTiming, 'fade'>,
-  length: number,
-  whole: number | undefined,
-): number {
-  return timing.fade ? length : (whole ?? length);
-}

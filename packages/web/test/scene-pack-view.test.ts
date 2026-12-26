@@ -448,11 +448,11 @@ describe('a card that chooses its Exit', () => {
   async function at(
     exit: string | null,
     time: number,
-    cardLength?: number,
+    timedLength?: number,
   ): Promise<{ alpha: number; leaving: string }> {
     const options: Record<string, string> = exit === null ? {} : { exit };
     const { view } = await open(scene, DATA, undefined, undefined, pack(), options);
-    view.update(time, 4000, { live: null, finalTag: false, cardLength });
+    view.update(time, 4000, { live: null, finalTag: false, timedLength });
     const shown = { alpha: card(view).alpha, leaving: texts(view.display)[3]! };
     view.destroy();
     return shown;
@@ -470,9 +470,8 @@ describe('a card that chooses its Exit', () => {
     }
   });
 
-  it('goes on past the end of an earlier piece of a cut card, unless it fades', async () => {
+  it('goes on past the end of its clip for as long as it is timed by', async () => {
     expect(await at('slide', 3800, 6000)).toEqual({ alpha: 1, leaving: '-1' });
-    expect((await at('fade', 3800, 6000)).alpha).toBeLessThan(1);
   });
 });
 

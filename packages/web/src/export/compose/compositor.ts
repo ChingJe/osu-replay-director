@@ -573,7 +573,7 @@ export class Compositor {
       finalTag,
       own: held === undefined ? layer.own : held.own,
       clip: layer.clipId,
-      cardLength: layer.cardLength,
+      timedLength: layer.timedLength,
     });
     // A held view draws the look the card had before, so it says nothing of this one.
     if (held === undefined && placement.opacity > 0) {

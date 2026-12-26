@@ -4,8 +4,9 @@ import { describe, expect, it } from 'vitest';
 import type { SceneClip, VideoClip, VideoTransition } from '../src/edit/edit-timeline.ts';
 import { clipLayers, framePlanAt } from '../src/edit/frame-plan.ts';
 import { drawnPlayfieldLook } from '../src/edit/playfield-look.ts';
+import { VERTICAL_RESULTS_BEHIND } from '../src/scenes/card-behind.ts';
 import { background, gameplay, scene, timeline, transition, videoTrack } from './edit-fixtures.ts';
-import { input, kinds, layersAt, ofKind } from './edit-plan-fixtures.ts';
+import { FRAME, input, kinds, layersAt, ofKind } from './edit-plan-fixtures.ts';
 import { ok, problemOf } from './edit-ops-fixtures.ts';
 
 const BEHIND = { dim: 0.6, blur: 20 };
@@ -81,6 +82,22 @@ describe('its strength', () => {
     expect(behindAt(cut, 7100)?.blur).toBeCloseTo(BEHIND.blur);
   });
 
+  it('is as strong at every frame of a cut card as of the card that was not cut', () => {
+    // As the results cards of the vertical layouts are made.
+    const card = results('r', 5000, { behind: { ...VERTICAL_RESULTS_BEHIND } });
+    const cut = ok(over([card]), { op: 'split', clips: ['r'], at: 9000, alone: false }).timeline;
+    for (let at = 8400; at < 10_000; at += FRAME) {
+      expect(behindAt(cut, at)).toEqual(behindAt(over([card]), at));
+    }
+  });
+
+  it('goes at the end of each piece of a cut card that fades out', () => {
+    const card = results('r', 5000, { options: { exit: 'fade' } });
+    const cut = ok(over([card]), { op: 'split', clips: ['r'], at: 9000, alone: false }).timeline;
+    expect(behindAt(cut, 8999)!.dim).toBeLessThan(BEHIND.dim / 100);
+    expect(behindAt(over([card]), 8999)!.dim).toBeCloseTo(BEHIND.dim);
+  });
+
   it('tells an earlier piece of a card that was cut where the whole card ends', () => {
     const cut = ok(over([results('r', 5000)]), {
       op: 'split',
@@ -90,10 +107,10 @@ describe('its strength', () => {
     }).timeline;
     const layerAt = (t: number) => ofKind(layersAt(input(cut), t), 'scene')[0]!;
     const second = cut.video[1]!.clips[1]!;
-    expect(layerAt(6000).cardLength).toBe(5000);
-    expect(layerAt(8000).cardLength).toBeUndefined();
+    expect(layerAt(6000).timedLength).toBe(5000);
+    expect(layerAt(8000).timedLength).toBeUndefined();
     second.start += 100;
-    expect(layerAt(6000).cardLength).toBeUndefined();
+    expect(layerAt(6000).timedLength).toBeUndefined();
   });
 
   it('follows the opacity and the fades of the card', () => {

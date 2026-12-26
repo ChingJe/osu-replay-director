@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, SceneClip } from '../src/edit/edit-timeline.ts';
 import { paramValues } from '../src/style-packs/run/param-values.ts';
-import { sceneClock, sceneTimingOf, timedLength } from '../src/style-packs/scene-timing.ts';
+import { sceneClock, sceneTimingOf } from '../src/style-packs/scene-timing.ts';
 import { EXITING_CARDS, exitsOf } from './card-exit-fixtures.ts';
 import { lookOfCard } from './card-fixtures.ts';
 import { scene, timeline, videoTrack } from './edit-fixtures.ts';
@@ -29,7 +29,7 @@ function clocks(value: EditTimeline, exit: string, from = START, to = START + LE
   const shown: { time: number; length: number; exitAt: number; leaving: boolean }[] = [];
   for (let at = from; at < to - FRAME / 2; at += FRAME) {
     const layer = ofKind(layersAt(planned, at), 'scene')[0]!;
-    const length = timedLength(timing, layer.sceneDuration, layer.cardLength);
+    const length = layer.timedLength ?? layer.sceneDuration;
     const clock = sceneClock(timing, layer.sceneTime, length);
     shown.push({
       time: clock.time,

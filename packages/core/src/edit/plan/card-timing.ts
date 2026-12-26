@@ -1,0 +1,59 @@
+/**
+ * How long a card is timed by. A card cut in two goes on in its later piece, which starts where the
+ * earlier one stops, in time and in the card, and is shown on some track.
+ */
+
+import { manifestOf } from '../../style-packs/theme-reads.ts';
+import { paramValues } from '../../style-packs/run/param-values.ts';
+import { resolveSceneChoice } from '../../style-packs/scene-styles.ts';
+import { sceneTimingOf } from '../../style-packs/scene-timing.ts';
+import { BUILTIN_STYLES } from '../../style-packs/builtin-styles.ts';
+import type { StyleRegistry } from '../../styles/registry.ts';
+import { TIME_EPSILON } from '../clips.ts';
+import type { SceneClip, VideoClip, VideoTrack } from '../edit-timeline.ts';
+
+const near = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
+
+/** The length of the whole card `clip` is a piece of, ms of the card's own time. */
+function wholeLength(tracks: readonly VideoTrack[], clip: Readonly<SceneClip>): number {
+  const pieces = tracks
+    .filter((track) => !track.disabled)
+    .flatMap((track) => track.clips as readonly VideoClip[])
+    .filter(
+      (other): other is SceneClip =>
+        other.kind === 'scene' && !other.disabled && other.scene === clip.scene,
+    );
+  let last = clip;
+  for (;;) {
+    const next = pieces.find(
+      (other) =>
+        near(other.start, last.start + last.duration) &&
+        near(other.inPoint, last.inPoint + last.duration),
+    );
+    if (next === undefined) return last.inPoint + last.duration;
+    last = next;
+  }
+}
+
+/** Whether the program fades the card of `clip` out, in the style it is drawn in. */
+function fades(clip: Readonly<SceneClip>, styles: StyleRegistry): boolean {
+  const { choice } = resolveSceneChoice(clip.scene, clip, styles);
+  const manifest = manifestOf(styles.get(choice.styleId)!);
+  if (manifest?.scene === undefined) return true;
+  const params = paramValues(manifest, choice.options, choice.theme);
+  return sceneTimingOf({ ...manifest, scene: manifest.scene }, params).fade;
+}
+
+/**
+ * The length the card of `clip` is timed by, ms of the card's own time. The program's fade stays
+ * at the end of each piece: videos made with it have it there.
+ */
+export function cardTimedLength(
+  tracks: readonly VideoTrack[],
+  clip: Readonly<SceneClip>,
+  styles: StyleRegistry = BUILTIN_STYLES,
+): number {
+  const own = clip.inPoint + clip.duration;
+  const whole = wholeLength(tracks, clip);
+  return whole > own && !fades(clip, styles) ? whole : own;
+}

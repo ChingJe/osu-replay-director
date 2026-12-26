@@ -20,8 +20,8 @@ export interface SceneShown {
   readonly own?: OwnValues | undefined;
   /** The clip's id, by which an animation keeps the frame it shows; absent: no clip. */
   readonly clip?: string | undefined;
-  /** The length of the whole card when a later piece of it goes on from this one; absent: none does. */
-  readonly cardLength?: number | undefined;
+  /** The length the card is timed by (`cardTimedLength`); absent: the duration. */
+  readonly timedLength?: number | undefined;
 }
 
 /**

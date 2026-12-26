@@ -155,8 +155,8 @@ export type ClipLayer =
       /** ms into the card, held within `[inPoint, sceneDuration]` of its clip when the plan draws it outside the clip. */
       sceneTime: number;
       sceneDuration: number;
-      /** The length of the whole card when a later piece of it goes on from this one; absent: none does. */
-      cardLength?: number;
+      /** The length the card is timed by (`cardTimedLength`) when it is not `sceneDuration`. */
+      timedLength?: number;
       placement: Placement;
       /** The clip's own values, the framing of its pictures with them (its look leaves that out); absent: none. */
       own?: OwnValues;
