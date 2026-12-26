@@ -12,13 +12,14 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 
 ## Format versions
 
-`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 5. A pack of an older version is read and drawn as it always was; a pack that uses something added by a later version than its own is refused.
+`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 6. A pack of an older version is read and drawn as it always was; a pack that uses something added by a later version than its own is refused.
 
 - Version 1: everything in this reference that no version below adds.
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs osu-replay-director 0.4.0 or later.
 - Version 5 adds `item.speed` of `leaderboard.rows`, `beatmap.stars`, `beatmap.stars.text`, `keys.used`, `keys.usedPresses`, `scene.finalTag`, `opacity()`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos, `onChip` of a text, `shadowIsPrint` of a text, `outlineEdge` of a rectangle, ellipse or polygon; a pack of this version needs osu-replay-director 0.4.0 or later.
+- Version 6 adds `cursor.x`, `cursor.y`, `sqrt()`, `atan2()`, `cursorSmooth()`; a pack of this version needs osu-replay-director 0.5.0 or later.
 
 ## Values
 
@@ -62,6 +63,8 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `countdown.opacity` | `number` | - | - | Opacity the countdown is drawn with, 0 to 1. |
 | `countdown.progress` | `number` | - | - | Fraction of the countdown that is left, from 1 down to 0. |
 | `countdown.seconds` | `number` | s | - | Whole seconds left of the countdown, at least 1. |
+| `cursor.x` | `number` | - | - | Where the cursor is across the playfield: -1 at its left edge, 0 in the middle, 1 at its right, held at the edge outside it. It is where the replay’s cursor is at that moment, between its records, also in a failure effect; no value without a cursor (an element that shows the result of the play, a play with no cursor). Needs `formatVersion` 6. |
+| `cursor.y` | `number` | - | - | Where the cursor is down the playfield: -1 at its top edge, 0 in the middle, 1 at its bottom, held at the edge outside it; no value without a cursor (see `cursor.x`). Needs `formatVersion` 6. |
 | `failed` | `boolean` | - | - | True once the play has failed. |
 | `grade` | `text` | - | - | Grade so far as a letter (`SS`, `S`, `A`, `B`, `C`, `D`, `F`); silver and gold are one letter. |
 | `grade.colour` | `colour` | - | - | The colour the grade is drawn in (tells silver and gold apart). |
@@ -669,6 +672,8 @@ argument gives no value.
 | `clamp(number, number, number)` | `number` | `clamp(x, low, high)`: x held between low and high. |
 | `sin(number)` | `number` | `sin(degrees)`: the sine of the angle, in degrees. |
 | `cos(number)` | `number` | `cos(degrees)`: the cosine of the angle, in degrees. |
+| `sqrt(number)` | `number` | `sqrt(x)`: the square root of x; no value below 0. |
+| `atan2(number, number)` | `number` | `atan2(y, x)`: the angle of the point (x, y) from the positive x axis, in degrees from -180 to 180 (y down the screen turns clockwise, as `rotate` does); no value at (0, 0). |
 | `abs(number)` | `number` | The number without its sign. |
 | `round(number)` | `number` | The nearest whole number. |
 | `floor(number)` | `number` | The whole number at or below. |
@@ -687,6 +692,7 @@ argument gives no value.
 | `radial-gradient()` | `gradient` | A round gradient: `circle`, then colour stops (`radial-gradient(circle, #0000 55%, #000000b3 130%)`). Its centre is the centre of the box it fills and its radius reaches the box’s farthest corner; a stop’s position is a share of that radius and may be above 100 %. Used as a fill, or as the colour of a text. |
 | `transition(number, number, easing)` | `number` | `transition(value, ms, easing)`: the value glides to each change over ms (only the values listed under Values `transition()` can smooth). |
 | `since(text)` | `number` | `since(event)`: milliseconds since the event last happened; no value if it has not. |
+| `cursorSmooth(text, number)` | `number` | `cursorSmooth(axis, ms)`: where the cursor was over the last ms real milliseconds, averaged with the latest moments weighing the most (the weight falls in a straight line to 0 at ms ago), on the axis `'x'` or `'y'` as `cursor.x` and `cursor.y` give it. The axis is `'x'` or `'y'` written out and ms a number written out, above 0 and at most 1,000. In a failure effect it slows with the picture, and a moment gives the same value however the video got there; no value where `cursor.x` has none. |
 | `length(text)` | `number` | The number of characters of a text, or of items of a list. |
 | `slice(text, number, number?)` | `text` | `slice(text or list, from, to)`: the part from `from` up to `to`; a negative index counts from the end. |
 | `take(list, number, text?)` | `list` | `take(list, n, field)`: the first n items; with a boolean field, the first item that has it true stays among them. |
@@ -738,7 +744,7 @@ element, which is not drawn. A limit with no unit counts things.
 | `edges` | 2000 | - | The edges (`outlineEdge`) one frame may expand to, counted apart from shapes. |
 | `frameNodes` | 50000 | - | The nodes one frame draws, each time it draws one (a group that holds texts with `endBefore` is drawn again for them); an element that would draw more is not drawn. |
 | `framePoints` | 200000 | - | The points of all the polygons one frame draws, each counting one more for every item of a list and every 100 characters of a text (rounded up; fewer for the text functions that do more with each: `countUp` 3, `initials` 15, `ellipsis` 15, `slice` 20, `length` 50, `initial` 50) its calls and `+` read. A `slice` of a list and `take` count the items they give; the list `indexOf` looks through, and the rest of it past what `take` with a field gives, count one for every 16 items, and `==` and `!=` one for every 1,600 characters of the texts they compare (not rounded). The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn. |
-| `frameWork` | 200000 | - | What everything one frame works out (properties, variables, repeats, follow options, keyframes) reads, counted as for `framePoints`; what the points of polygons read counts there instead. A frame that would read more is not drawn. |
+| `frameWork` | 200000 | - | What everything one frame works out (properties, variables, repeats, follow options, keyframes) reads, counted as for `framePoints`, and each call of `cursorSmooth` one for every 8 ms it averages (rounded up); what the points of polygons read counts there instead. A frame that would read more is not drawn. |
 | `params` | 32 | - | Parameters of the pack. |
 | `vars` | 64 | - | Variables of the pack. |
 | `keyframeSets` | 32 | - | Sets of keyframes of the pack. |

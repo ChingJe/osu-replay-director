@@ -68,6 +68,7 @@ function studio(first?: PlayerOverrides, second?: PlayerOverrides) {
         sceneData: data,
         wantScenes: () => undefined,
         scenesLoad: () => null,
+        undrawnLine: () => null,
         files,
         monthYear,
         websiteLine: () => null,

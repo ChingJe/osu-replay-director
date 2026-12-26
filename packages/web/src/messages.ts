@@ -136,6 +136,16 @@ export function baseName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
 }
 
+/** The notice of a replay downloaded from the osu! website, named by the player of its score. */
+export function downloadedReplayNotice(
+  player: string,
+  change: ImportChange,
+): { text: string; kind: ToastKind } {
+  return change === 'unchanged'
+    ? { text: `The replay of ${player} is already in the library.`, kind: 'info' }
+    : { text: `Downloaded the replay of ${player}.`, kind: 'success' };
+}
+
 /** The beginning of the message for each change an import made, and its kind. */
 const IMPORT_CHANGES: readonly { change: ImportChange; lead: string; kind: ToastKind }[] = [
   { change: 'added', lead: 'Imported', kind: 'success' },

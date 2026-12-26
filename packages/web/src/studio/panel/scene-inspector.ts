@@ -101,6 +101,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
     styleId: look.styleId,
     options,
     mixed: look.mixed,
+    undrawn: ctx.undrawnLine(cards),
     styles,
     folds: ctx.styleFolds,
     files: ctx.files,

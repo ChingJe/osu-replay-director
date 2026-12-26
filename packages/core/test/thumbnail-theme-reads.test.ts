@@ -1,9 +1,6 @@
 /**
- * What the five sets' thumbnails read of their theme: the text, muted and surface colours and the
- * display, body and numbers fonts, each node of the frame by the item it is drawn from. The
- * table is what changes in the frame (by the id of its node) when one item of the set's own
- * theme is changed, in a state with a picture and a result; the muted colour is read by Hairline
- * alone. The avatar's initial is drawn in the font of the avatar, whatever the theme's fonts.
+ * What each set's thumbnail reads of its theme: the nodes, by id, that change when one colour or
+ * font of the set's own theme is changed, with a picture and a result.
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
@@ -39,7 +36,7 @@ function changed(theme: ComponentTheme, item: ThemeItem): ComponentTheme {
   if (item === 'text' || item === 'muted' || item === 'surface') {
     return { ...theme, colours: { ...theme.colours, [item]: '#010203' } };
   }
-  return { ...theme, fonts: { ...theme.fonts, [item]: 'newsreader' } };
+  return { ...theme, fonts: { ...theme.fonts, [item]: 'inter' } };
 }
 
 /** The ids of the nodes that are drawn differently when `item` of `set`'s own theme is changed. */
@@ -150,9 +147,6 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#pp-text',
       'text#grade',
       'text#acc',
-      'group#rank',
-      'rect#rank-plate',
-      'rect#rank-rule',
       'text#rank-text',
     ],
   },
@@ -179,7 +173,13 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
     ],
     muted: ['text#stars-word'],
     surface: ['rect#combo-plate', 'rect#diff-plate', 'rect#bpm-plate'],
-    display: [],
+    display: [
+      'text#title',
+      'text#name',
+      'group#caption',
+      'group#caption-parts',
+      'text#caption-accent',
+    ],
     body: [
       'text#stars-word',
       'text#combo-text',
@@ -187,23 +187,14 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#bpm-text',
       'text#country-text',
       'text#mod-text',
-      'group#caption',
-      'group#caption-part',
-      'rect#caption-space',
       'text#caption-plain',
     ],
     numbers: [
-      'group#result',
-      'rect#result-rule',
       'text#result-text',
       'text#stars-value',
-      'group#pp',
-      'rect#pp-rule',
       'text#pp-text',
       'text#grade',
       'text#acc',
-      'group#rank',
-      'rect#rank-rule',
       'text#rank-text',
     ],
   },
@@ -290,10 +281,6 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#country-text',
       'text#name',
       'text#mod-text',
-      'group#caption',
-      'group#caption-parts',
-      'group#caption-part',
-      'rect#caption-space',
       'text#caption-plain',
       'text#caption-accent',
     ],
@@ -338,39 +325,22 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'rect#name-plate',
       'rect#mod-plate',
     ],
-    display: [
-      'text#title',
-      'text#name',
-      'group#caption',
-      'group#caption-parts',
-      'text#caption-accent',
-    ],
+    display: ['text#title', 'text#name', 'text#caption-accent'],
     body: [
-      'group#stars-word-tag',
       'text#stars-word',
       'text#combo-text',
       'text#diff-text',
       'text#bpm-text',
       'text#country-text',
       'text#mod-text',
-      'group#caption',
-      'group#caption-parts',
-      'group#caption-part',
-      'rect#caption-space',
       'text#caption-plain',
     ],
     numbers: [
-      'group#result',
-      'rect#result-rule',
       'text#result-text',
       'text#stars-value',
-      'group#pp',
-      'rect#pp-rule',
       'text#pp-text',
       'text#grade',
       'text#acc',
-      'group#rank',
-      'rect#rank-rule',
       'text#rank-text',
     ],
   },
@@ -412,26 +382,16 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#bpm-text',
       'text#country-text',
       'text#mod-text',
-      'group#caption',
-      'group#caption-parts',
-      'group#caption-part',
-      'rect#caption-space',
       'text#caption-plain',
       'text#caption-accent',
     ],
     numbers: [
-      'group#result',
-      'rect#result-rule',
       'text#result-text',
       'text#stars-value',
-      'group#pp',
-      'rect#pp-rule',
       'text#pp-text',
       'text#pp-unit',
       'text#grade',
       'text#acc',
-      'group#rank',
-      'rect#rank-rule',
       'text#rank-text',
     ],
   },

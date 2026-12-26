@@ -6,6 +6,7 @@ import type { TextMeasurer } from '../src/style-packs/run/text-measure.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { PackPlayData } from '../src/style-packs/run/play-data.ts';
 import type { PackEvent, ValueTrack } from '../src/style-packs/run/play-data.ts';
+import type { PackCursor } from '../src/style-packs/run/scope.ts';
 import { compilePack } from '../src/style-packs/run/program.ts';
 import type { PackProgram } from '../src/style-packs/run/program.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
@@ -23,6 +24,7 @@ export interface FrameInput {
   theme?: Record<string, Value>;
   time?: number;
   play?: PackPlayData | null;
+  cursor?: PackCursor | null;
   box?: { width: number; height: number };
   /** What measures the texts; the fixed-width {@link MEASURER} when left out. */
   measurer?: TextMeasurer;
@@ -76,6 +78,7 @@ export function frameOf(manifest: StylePackManifest, input: FrameInput = {}): Fr
   scope.box = input.box ?? { width: manifest.box.width, height: manifest.box.height };
   scope.time = input.time ?? 0;
   scope.play = input.play ?? null;
+  scope.cursor = input.cursor ?? null;
   scope.beginFrame();
   return evaluateFrame(program, scope, input.measurer ?? MEASURER, {
     colour: colourOfHex('#ffffff')!,

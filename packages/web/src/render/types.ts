@@ -22,6 +22,7 @@ import type {
   LayoutRect,
   LazyPackPlay,
   PackBeatmap,
+  PackCursor,
   ProcessedBeatmap,
   Rgb,
   RulesClient,
@@ -198,6 +199,8 @@ export interface HudState {
   health: number;
   /** Whether the skip button is shown. */
   showSkip: boolean;
+  /** The cursor the element's clip reads (`clipCursorAt`); absent or null where it has none. */
+  cursor?: PackCursor | null;
   /** The break or intro countdown; null when none shows. */
   countdown: CountdownState | null;
   /** The song progress pie; null draws none. */
@@ -558,6 +561,8 @@ export interface ElementShown {
    * a clip that does not start with the video plays them from its own start, not from the video's.
    */
   readonly clock: number;
+  /** The cursor its clip reads (`HudState.cursor`); absent: none. */
+  readonly cursor?: PackCursor | null;
 }
 
 /** See `VideoLook.shown`: the clips shown by their ids, back to front. */

@@ -87,6 +87,7 @@ export {
   EXPORT_VIDEO_STALL_MS,
   EXPORT_WEBSITE_WAIT_MS,
   MAX_EXPORT_WARNINGS,
+  cappedWarnings,
 } from './api-export.ts';
 export { usableEncoders } from './usable-encoders.ts';
 export { hasUnnamedVideo, isFinishedItem, isUnfinishedItem } from './export/queue-item.ts';
@@ -429,7 +430,7 @@ export { leaderboardPlaceSource } from './style-packs/run/place-source.ts';
 export { PlaceCheck } from './style-packs/place-check.ts';
 export { ALONE } from './style-packs/run/follow.ts';
 export { FrameScope } from './style-packs/run/frame-scope.ts';
-export { evaluateFrame } from './style-packs/run/frame.ts';
+export { FrameLimitError, evaluateFrame } from './style-packs/run/frame.ts';
 export { ALIGN_SHARE, lineShift } from './style-packs/run/text-lines.ts';
 export type { TextMeasurer, TextMetrics, TextRun } from './style-packs/run/text-measure.ts';
 export type {
@@ -447,6 +448,7 @@ export type {
 } from './style-packs/run/frame-types.ts';
 export { compilePack } from './style-packs/run/program.ts';
 export type { PackProgram } from './style-packs/run/program.ts';
+export type { PackCursor } from './style-packs/run/scope.ts';
 export { scenePlayData } from './style-packs/run/scene-play.ts';
 export { movePlayValues, sceneValues } from './style-packs/run/scene-values.ts';
 export { thumbnailValues } from './style-packs/run/thumbnail-values.ts';

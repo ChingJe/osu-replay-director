@@ -62,7 +62,8 @@ export class HealthBar implements HudElement {
   private readonly fill: Sprite;
   /** Croppable copies of the `scorebar-colour` frames with their full widths. */
   private readonly fillFrames: Texture[] = [];
-  private readonly fillWidths: number[] = [];
+  /** Each frame's full width: of its pixels (`frame`), and drawn (`orig`, of a scaled-down one too). */
+  private readonly fillWidths: { readonly frame: number; readonly orig: number }[] = [];
   private readonly fillFrameDuration: number;
   private readonly fillOffset: { readonly x: number; readonly y: number };
   /**
@@ -90,9 +91,14 @@ export class HealthBar implements HudElement {
 
     for (const frame of textures.animation('scorebar-colour')) {
       this.fillFrames.push(
-        new Texture({ source: frame.source, frame: frame.frame.clone(), dynamic: true }),
+        new Texture({
+          source: frame.source,
+          frame: frame.frame.clone(),
+          orig: frame.orig.clone(),
+          dynamic: true,
+        }),
       );
-      this.fillWidths.push(frame.frame.width);
+      this.fillWidths.push({ frame: frame.frame.width, orig: frame.orig.width });
     }
     this.fillFrameDuration = textures.frameDuration('scorebar-colour');
     this.fill = new Sprite(this.fillFrames[0] ?? Texture.EMPTY);
@@ -106,7 +112,7 @@ export class HealthBar implements HudElement {
 
     const builtIn = isBlankFill(
       this.fillFrames.map((frame, index) => ({
-        width: this.fillWidths[index]!,
+        width: this.fillWidths[index]!.orig,
         height: frame.height,
       })),
     );
@@ -160,7 +166,7 @@ export class HealthBar implements HudElement {
       right = Math.max(right, x + width + padding);
       bottom = Math.max(bottom, y + height + padding);
     } else {
-      right = Math.max(right, this.fillOffset.x + (this.fillWidths[0] ?? 0));
+      right = Math.max(right, this.fillOffset.x + (this.fillWidths[0]?.orig ?? 0));
       bottom = Math.max(bottom, this.fillOffset.y + (this.fillFrames[0]?.height ?? 0));
     }
     return { x: 0, y: 0, width: right, height: bottom, alignX: 0, alignY: 0 };
@@ -180,14 +186,20 @@ export class HealthBar implements HudElement {
     const count = this.fillFrames.length;
     const index =
       count === 0 ? 0 : frameIndex(Math.max(0, time), count, this.fillFrameDuration, true);
-    this.updateMarker(health, this.fillWidths[index] ?? 0, this.fillFrames[index]?.height ?? 0);
+    this.updateMarker(
+      health,
+      this.fillWidths[index]?.orig ?? 0,
+      this.fillFrames[index]?.height ?? 0,
+    );
     if (count === 0) return;
     if (health !== this.shown) {
       this.shown = health;
       // Crop every frame so that switching frames needs no further work.
       for (let i = 0; i < count; i++) {
         const texture = this.fillFrames[i]!;
-        texture.frame.width = this.fillWidths[i]! * health;
+        const widths = this.fillWidths[i]!;
+        texture.frame.width = widths.frame * health;
+        texture.orig.width = widths.orig * health;
         texture.update();
       }
     }

@@ -23,7 +23,14 @@
 
 import { passingAt, referenceFrameOf, referenceScale } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { clipLayers, drawnPlayfieldLook, playEnd, playOf, slowedTime } from '@ord/core/edit';
+import {
+  clipCursorAt,
+  clipLayers,
+  drawnPlayfieldLook,
+  playEnd,
+  playOf,
+  slowedTime,
+} from '@ord/core/edit';
 import { playIsDecided, primaryPlayfieldLook } from '@ord/core/edit';
 import type {
   ClipLayer,
@@ -50,6 +57,7 @@ import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers, ShownElement } from '../../render/hud/element-layers.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { PlayGames } from '../play-games.ts';
+import type { PackFailure, UndrawnLog } from '../../render/pack/undrawn.ts';
 import type { HudState } from '../../render/types.ts';
 import { gpuFailure } from '../gpu-failure.ts';
 import { capturedFrame } from '../shot-capture.ts';
@@ -88,6 +96,8 @@ export interface CompositorInput {
   /** The beatmap's storyboard; null when it has none. */
   readonly storyboard: StoryboardSource | null;
   readonly elements: PerPlay<ElementLayers>;
+  /** Told of the elements and cards a style could not draw. */
+  readonly undrawn: UndrawnLog;
   /** What the elements of each play show where its result is (cards, or no play). */
   readonly results: PerPlay<Readonly<HudState>>;
   /** Boxes of the clips whose `rect` is null (`PlanInput.resolvedRects`). */
@@ -562,10 +572,20 @@ export class Compositor {
       live,
       finalTag,
       own: held === undefined ? layer.own : held.own,
+      clip: layer.clipId,
     });
+    // A held view draws the look the card had before, so it says nothing of this one.
+    if (held === undefined && placement.opacity > 0) {
+      this.noteDrawn(layer.clipId, time, view.failure?.() ?? null);
+    }
     const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
     const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
     this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
+  }
+
+  private noteDrawn(clipId: string, time: number, failure: PackFailure | null): void {
+    if (failure === null) this.input.undrawn.drew(clipId, time);
+    else this.input.undrawn.note(clipId, time, failure);
   }
 
   // ---- the failure effect ------------------------------------------------------------------------
@@ -660,7 +680,8 @@ export class Compositor {
     } else {
       const state = this.hudOf(data, time);
       if (state === null) return null;
-      found = { state, beatmapTime: data.time };
+      const cursor = clipCursorAt(this.input.timeline, this.input.facts, layer.clipId, time);
+      found = { state: cursor === null ? state : { ...state, cursor }, beatmapTime: data.time };
     }
     // A text writes the skin drawn at the video time it is drawn at, whatever it reads; the other
     // elements do not read it.
@@ -719,6 +740,7 @@ export class Compositor {
     // An element at no opacity (the first frame of a dissolve in) still counts as there, so that
     // it starts fresh and its media is brought to the frame; it just draws nothing.
     if (!(opacity > 0)) return;
+    this.noteDrawn(layer.clipId, time, elements.failureOf(key));
     this.ensureBase(target, canvas);
     const map = placementMap(placement, centreOf(box), this.perReference);
     const crop = croppedBox(box, placement.crop, this.perReference);

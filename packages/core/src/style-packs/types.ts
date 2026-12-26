@@ -42,13 +42,16 @@ export const FORMAT_VERSION_4 = 4;
 /** The first format version with `orientation`. */
 export const FORMAT_VERSION_5 = 5;
 
+/** The first format version with the cursor (`cursor.x`, `cursorSmooth()`), `sqrt()` and `atan2()`. */
+export const FORMAT_VERSION_6 = 6;
+
 /**
  * The newest version of the format this program reads; a newer file is refused. It is the version
- * `FORMAT_VERSION_5` names, which is why the two share a value.
+ * `FORMAT_VERSION_6` names, which is why the two share a value.
  *
  * @alias
  */
-export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_5;
+export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_6;
 
 export interface StyleParamBase {
   key: string;

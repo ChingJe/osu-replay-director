@@ -18,6 +18,7 @@ import {
 import type { ExprType } from './catalogue.ts';
 import {
   BACK_OVERSHOOT_MAX,
+  CURSOR_SMOOTH_MAX_MS,
   EASING_CALLS,
   EASING_NAMES,
   FUNCTIONS,
@@ -259,10 +260,8 @@ function checkCall(
   if (signature === undefined)
     throw new ExpressionError(`"${name}" is not a function a style pack can call`);
   if (signature.since !== undefined) usage.since.set(`${name}()`, signature.since);
-  if (
-    (scope.paramsOnly === true || scope.history !== undefined) &&
-    (name === 'transition' || name === 'since')
-  ) {
+  const followsClock = name === 'transition' || name === 'since' || name === 'cursorSmooth';
+  if ((scope.paramsOnly === true || scope.history !== undefined) && followsClock) {
     throw new ExpressionError(`calls ${name}(), which is not available here`);
   }
   if (name === 'linear-gradient') return checkGradient(args, scope, usage);
@@ -272,9 +271,10 @@ function checkCall(
       'calls transition(), which glides a value of the play, not of a scene',
     );
   }
-  if ((name === 'transition' || name === 'since') && isThumbnailType(scope.elementType)) {
+  if (followsClock && isThumbnailType(scope.elementType)) {
     throw new ExpressionError(`calls ${name}(), but a thumbnail is a still picture with no time`);
   }
+  if (name === 'cursorSmooth') return checkCursorSmooth(args, scope);
   if (name === 'since') {
     const [event] = args;
     if (args.length !== 1 || event?.kind !== 'name' || EVENTS[event.name] === undefined) {
@@ -384,6 +384,32 @@ function checkConstantCount(name: string, args: readonly Expr[]): void {
         : `calls ${name}() with a count that is not a whole number from ${low} to ${high}`,
     );
   }
+}
+
+/** `cursorSmooth('x', ms)`: an axis and a length written out, of a play's element. */
+function checkCursorSmooth(args: readonly Expr[], scope: ExprScope): ExprType {
+  if (isSceneType(scope.elementType)) {
+    throw new ExpressionError(
+      'calls cursorSmooth(), which follows the cursor of the play, not of a scene',
+    );
+  }
+  if (args.length !== 2) {
+    throw new ExpressionError(`calls cursorSmooth() with ${args.length} arguments`);
+  }
+  const [axis, ms] = args;
+  if (axis?.kind !== 'str' || (axis.value !== 'x' && axis.value !== 'y')) {
+    throw new ExpressionError(
+      "calls cursorSmooth() with an axis that is not 'x' or 'y' written out",
+    );
+  }
+  const length = literalNumber(ms);
+  const inTime = ms?.kind === 'num' && (ms.unit === null || ms.unit === 'ms' || ms.unit === 's');
+  if (!inTime || length === null || !(length > 0) || length > CURSOR_SMOOTH_MAX_MS) {
+    throw new ExpressionError(
+      `calls cursorSmooth() with a length that is not a number of ms written out, above 0 and at most ${CURSOR_SMOOTH_MAX_MS}`,
+    );
+  }
+  return 'number';
 }
 
 /** `length(x)`: the characters of a text, or the items of a list value. */

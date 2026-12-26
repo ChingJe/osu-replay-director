@@ -15,6 +15,7 @@ import type { Expr } from '../expression.ts';
 import { finite } from '../finite-number.ts';
 import {
   COMPARED_CHARS_PER_UNIT,
+  CURSOR_SMOOTH_MS_PER_UNIT,
   SCANNED_ITEMS_PER_UNIT,
   TEXT_CHARS_PER_UNIT,
 } from '../../styles/style-pack-limits.ts';
@@ -58,8 +59,14 @@ const NUMERIC: Readonly<Record<string, (...numbers: number[]) => number>> = Obje
     lerp: (a: number, b: number, t: number) => a + (b - a) * t,
     sin: (degrees: number) => Math.sin((degrees * Math.PI) / 180),
     cos: (degrees: number) => Math.cos((degrees * Math.PI) / 180),
+    sqrt: Math.sqrt,
+    atan2: (y: number, x: number) =>
+      y === 0 && x === 0 ? NaN : (Math.atan2(y, x) * 180) / Math.PI,
   }),
 );
+
+/** The calls whose value follows the frame although their arguments may read nothing. */
+const FOLLOWS_CLOCK: ReadonlySet<string> = new Set(['transition', 'since', 'cursorSmooth']);
 
 const TEXTUAL: Readonly<Record<string, (...numbers: number[]) => string>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, (...numbers: number[]) => string>, {
@@ -141,7 +148,7 @@ export function polygonReads(exprs: {
       case 'cond':
         return inside(expr.test) && inside(expr.then) && inside(expr.otherwise);
       case 'call':
-        return expr.name !== 'transition' && expr.name !== 'since' && expr.args.every(inside);
+        return !FOLLOWS_CLOCK.has(expr.name) && expr.args.every(inside);
     }
   };
   const known =
@@ -171,8 +178,7 @@ function isStatic(expr: Expr): boolean {
     case 'call':
       // The shape word that starts a radial gradient reads nothing.
       return (
-        expr.name !== 'transition' &&
-        expr.name !== 'since' &&
+        !FOLLOWS_CLOCK.has(expr.name) &&
         (expr.name === 'radial-gradient' ? expr.args.slice(1) : expr.args).every(isStatic)
       );
   }
@@ -341,6 +347,7 @@ function compileCall(expr: Extract<Expr, { kind: 'call' }>): Evaluator {
   if (name === 'since') return compileSince(args[0]!);
   if (name === 'transition') return compileTransition(args);
   if (name === 'ease') return compileEase(args);
+  if (name === 'cursorSmooth') return compileCursorSmooth(args);
   if (name === 'match') return compileMatch(args);
   const compiled = args.map(compile);
   const numeric = NUMERIC[name];
@@ -457,6 +464,26 @@ function valueCost(name: string, value: Value): number {
 /** 1 for every `chars` characters of a text, rounded up; 0 for anything else. */
 function textCost(value: Value, chars = 100): number {
   return typeof value === 'string' ? Math.ceil(value.length / chars) : 0;
+}
+
+/**
+ * `cursorSmooth(axis, ms)`, both literals (the checker refuses anything else); no value without
+ * a cursor.
+ */
+function compileCursorSmooth(args: readonly Expr[]): Evaluator {
+  const [axis, span] = args;
+  if (axis?.kind !== 'str' || (axis.value !== 'x' && axis.value !== 'y') || span?.kind !== 'num') {
+    return () => null;
+  }
+  const along = axis.value;
+  const ms = span.value;
+  const cost = Math.ceil(ms / CURSOR_SMOOTH_MS_PER_UNIT);
+  return (scope) => {
+    const cursor = scope.cursor;
+    if (cursor == null) return null;
+    scope.work = (scope.work ?? 0) + cost;
+    return finite(cursor.smooth(along, ms));
+  };
 }
 
 /** `pick(i, a, b, …)`: only the chosen candidate is worked out; none for an index out of range. */

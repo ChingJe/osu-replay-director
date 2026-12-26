@@ -540,6 +540,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     sceneDataFor: (query) => preview.sceneDataFor(query),
     wantScenes: () => preview.wantScenes(),
     scenesLoad: () => preview.scenesLoad(),
+    undrawnOf: (clip) => preview.undrawnOf(clip),
     playhead: () => playhead.time,
     seek: (ms) => hooks.seekVideo(ms),
     play: () => {
@@ -726,6 +727,7 @@ export function buildStudio(config: StudioConfig, hooks: StudioHooks): StudioPar
     sceneDataMade: () => {
       if (hooks.isOpen()) timeline.update();
     },
+    undrawnFound: () => workspaces.thumbnail || inspector.update(),
   });
 
   keeper.subscribe(() => {

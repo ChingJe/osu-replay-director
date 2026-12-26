@@ -142,6 +142,8 @@ export interface PackProgram {
   readonly outlined: boolean;
   /** Whether it reads the play's history (events, `since`, `transition`, `failed`, `follow`). */
   readonly needsPlay: boolean;
+  /** Whether it reads the cursor (`cursor.x`, `cursor.y`, `cursorSmooth`). */
+  readonly readsCursor: boolean;
   /** The window of a leaderboard that follows the play; null for a pack without `follow`. */
   readonly follow: CompiledFollow | null;
 }
@@ -204,6 +206,8 @@ const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
 /** The values that are read from the play's history rather than from the frame's state. */
 const HISTORY_VALUES: ReadonlySet<string> = new Set(['failed', 'count.sliderBreak']);
 
+const CURSOR_VALUES: ReadonlySet<string> = new Set(['cursor.x', 'cursor.y']);
+
 /** The ids of the nodes under a node, and the texts still waiting for the node they end before. */
 interface Under {
   readonly ids: Set<string>;
@@ -213,6 +217,7 @@ interface Under {
 class Builder {
   readonly values = new Set<string>();
   usesPlay = false;
+  readsCursor = false;
   readonly #manifest: StylePackManifest;
   readonly #fontIds: ReadonlySet<string>;
   readonly #assetIds: ReadonlySet<string>;
@@ -231,6 +236,7 @@ class Builder {
       case 'name':
         if (VALUES[expr.name] !== undefined) this.values.add(expr.name);
         if (HISTORY_VALUES.has(expr.name)) this.usesPlay = true;
+        if (CURSOR_VALUES.has(expr.name)) this.readsCursor = true;
         return;
       case 'unary':
         this.#collect(expr.arg);
@@ -246,6 +252,7 @@ class Builder {
         return;
       case 'call':
         if (expr.name === 'since' || expr.name === 'transition') this.usesPlay = true;
+        if (expr.name === 'cursorSmooth') this.readsCursor = true;
         for (const arg of expr.args) this.#collect(arg);
         return;
       default:
@@ -636,6 +643,7 @@ export function compilePack(manifest: StylePackManifest): PackProgram {
     keyframes: builder.keyframes(manifest.keyframes),
     values: [...builder.values].sort(),
     needsPlay: builder.usesPlay,
+    readsCursor: builder.readsCursor,
     follow,
   };
 }

@@ -1,7 +1,7 @@
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { checkExportJob } from '@ord/core';
 import type {
   BeatmapSetInfo,
@@ -74,6 +74,8 @@ let pageFailure: string | null;
 let pageNotes: string[];
 /** The lines the queue wrote to the log, with the job id. */
 let logLines: string[];
+/** The warnings the harness's render window finishes each job with. */
+let drawnWarnings: string[];
 
 interface Harness {
   run: CliExport;
@@ -144,7 +146,7 @@ async function harness(
           }
           if (render === 'fail') throw new Error('The renderer crashed.');
           await queue.writeFile(work.id, 0, new Uint8Array(3));
-          await queue.finish(work.id);
+          await queue.finish(work.id, drawnWarnings);
         } catch (error) {
           await queue.fail(work.id, (error as Error).message);
         }
@@ -261,6 +263,7 @@ beforeEach(async () => {
   pageFailure = null;
   pageNotes = [];
   logLines = [];
+  drawnWarnings = [];
 });
 
 afterEach(async () => {
@@ -345,6 +348,29 @@ describe('CliExport', () => {
     expect(lines.map((line) => line.type)).toEqual(['started', 'progress', 'done']);
     expect(lines[2]).toMatchObject({ input: path.join(root, 'play.osr'), bytes: 3 });
     expect(err).toEqual([]);
+  });
+
+  it('tells the warnings of a finished export, as text and as JSON lines', async () => {
+    const play = path.join(root, 'play.osr');
+    drawnWarnings = ['Combo is not drawn.', 'and 2 more'];
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const text = await harness([play]);
+    expect(await text.run.run()).toBe(CLI_EXIT_CODES.ok);
+    expect(err.slice(-2)).toEqual([`${play}: Combo is not drawn.`, `${play}: and 2 more`]);
+    expect(out).toHaveLength(1);
+
+    out = [];
+    const json = await harness([play], {}, true);
+    expect(await json.run.run()).toBe(CLI_EXIT_CODES.ok);
+    const lines = out.map((line) => JSON.parse(line));
+    expect(lines.map((line) => line.type)).toEqual([
+      'started',
+      'progress',
+      'warning',
+      'warning',
+      'done',
+    ]);
+    expect(lines[2]).toEqual({ type: 'warning', input: play, message: 'Combo is not drawn.' });
   });
 
   it('exits 1 when an export fails', async () => {

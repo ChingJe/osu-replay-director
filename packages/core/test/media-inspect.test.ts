@@ -5,7 +5,7 @@ import {
   hevcRecord,
   settingsBox,
 } from '../../../test-support/codec-records.ts';
-import { solidPng } from '../../../test-support/images.ts';
+import { app1, exifOrientationData, makeJpeg, solidPng } from '../../../test-support/images.ts';
 import { toneWav } from '../../../test-support/sounds.ts';
 import {
   aacConfig,
@@ -28,6 +28,13 @@ const frames = (count: number, step = 40, perGop = 4): WebmFrame[] =>
   }));
 
 const ascii = (text: string) => Uint8Array.from(text, (c) => c.charCodeAt(0));
+
+describe('inspectMedia: pictures', () => {
+  it('gives a photo stored on its side the size it is shown at', () => {
+    const photo = makeJpeg(9000, 3000, [app1(exifOrientationData(6))]);
+    expect(inspectMedia(photo).image).toMatchObject({ width: 3000, height: 9000 });
+  });
+});
 
 describe('inspectMedia: MP4 family', () => {
   it('describes a file: kind, container, length, video and sound tracks', () => {
