@@ -369,6 +369,19 @@ describe('a start ffmpeg does not print', () => {
     expect(warnings).toHaveLength(1);
   });
 
+  it.each(['avi', 'mpegts'])(
+    'is not noted for a %s file, whose times a copy does not keep',
+    async (container) => {
+      const facts = { ...movie(), container };
+      const { jobs, start, runs } = await setup(true, async () => {}, facts, 0);
+      start({ tracks: [0], mix: false });
+      await jobs.idle();
+      expect(done.map((entry) => entry.error)).toEqual([null]);
+      expect(await runs()).toBe(1);
+      expect(warnings).toEqual([]);
+    },
+  );
+
   it('is not noted when ffmpeg prints one', async () => {
     const { jobs, start } = await setup(true, async () => {}, movie(), 0);
     start({ tracks: [0], mix: false });
