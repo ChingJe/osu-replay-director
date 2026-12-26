@@ -373,6 +373,7 @@ async function openShape(shape: 'horizontal' | 'vertical'): Promise<void> {
   await page.waitForSelector(`${side}[aria-pressed="true"]`, { timeout: 60_000 });
   await page.waitForSelector('[data-studio="shape"]:not([aria-busy])');
   await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
+  await waitForPreview(page, (now) => now.ready);
 }
 
 async function applyVertical(look: string): Promise<void> {
