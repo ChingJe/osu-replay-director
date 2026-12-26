@@ -16,6 +16,7 @@ vi.mock('../src/render/gpu-limits.ts', () => ({
 
 const { loadImageTexture, loadSkinTextures } = await import('../src/render/skin-textures.ts');
 const { loadRendererParts } = await import('../src/render/renderer-load.ts');
+const { loadTexture } = await import('../src/scenes/scene-images.ts');
 
 const files = new Map<string, Uint8Array>();
 let decoded: Bitmap[] = [];
@@ -164,6 +165,14 @@ describe('a picture over the side every picture was taken to', () => {
     const picture = (await background('long.png'))!;
     expect(pixels(picture)).toEqual([8192, 410]);
     expect([picture.width, picture.height]).toEqual([20_000, 1000]);
+  });
+
+  it('as a scene’s background is drawn too, at its file’s size', async () => {
+    gpu.side = 8192;
+    files.set('long.png', png(9000, 100));
+    const picture = (await loadTexture('ord://beatmap/long.png'))!;
+    expect(pixels(picture)).toEqual([8192, 91]);
+    expect([picture.width, picture.height]).toEqual([9000, 100]);
   });
 
   it('is still not decoded over the pixels or the longest side that are taken', async () => {

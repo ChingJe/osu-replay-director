@@ -145,6 +145,7 @@ describe('probeImage', () => {
       { orientation: 3, shown: [200, 100] },
       { orientation: 5, shown: [100, 200] },
       { orientation: 6, shown: [100, 200] },
+      { orientation: 7, shown: [100, 200] },
       { orientation: 8, shown: [100, 200] },
     ])('is $shown at orientation $orientation', ({ orientation, shown }) => {
       expect(size(turned(orientation, 'II'))).toEqual(shown);
@@ -163,6 +164,8 @@ describe('probeImage', () => {
       const damaged = [
         whole.subarray(0, 20),
         Uint8Array.from([...whole.subarray(0, 6), 0x58, 0x58, ...whole.subarray(8)]),
+        Uint8Array.from([...whole.subarray(0, 8), 43, 0, ...whole.subarray(10)]),
+        Uint8Array.from([...whole.subarray(0, 30), 4, 0, ...whole.subarray(32)]),
         Uint8Array.from([...whole.subarray(0, 10), 0xff, 0xff, 0xff, 0x7f, ...whole.subarray(14)]),
       ];
       for (const data of damaged)
@@ -174,6 +177,9 @@ describe('probeImage', () => {
       const first = app1(exifOrientationData(6));
       const second = app1(exifOrientationData(1));
       expect(size(makeJpeg(200, 100, [xmp, first, second]))).toEqual([100, 200]);
+      const stored = makeJpeg(200, 100);
+      const afterScan = [...stored.subarray(0, -2), ...first, 0xff, 0xd9];
+      expect(size(Uint8Array.from(afterScan))).toEqual([200, 100]);
     });
   });
 

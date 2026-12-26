@@ -51,4 +51,9 @@ describe('the health bar of a scaled-down fill', () => {
     expect(scaled.box).toBeCloseTo(full.box, 6);
     expect(full.fill[0]).toBeCloseTo(3000 * health, 6);
   });
+
+  it('is not taken for a blank one when only its pixels are that narrow', () => {
+    const [, fill] = barOf(texture([2, 256], [3, 375])).display.children as Sprite[];
+    expect(fill!.visible).toBe(true);
+  });
 });
