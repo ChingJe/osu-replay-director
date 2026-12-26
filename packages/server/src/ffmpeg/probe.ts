@@ -304,10 +304,14 @@ export async function probeWithFfmpeg(
  * prints none.
  */
 export function parseStart(output: string): number | null {
-  // A file name on Linux may hold a line break and a line of its own; ffmpeg indents the length
-  // by two spaces (https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/dump.c).
+  // A file name or a metadata key may hold a line break and a line made up like the length. ffmpeg
+  // prints both before its own length line, which the chapters and streams follow
+  // (https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/dump.c).
   const length = /^ {2}Duration: (?:N\/A|\d+:\d\d:\d\d(?:\.\d+)?),/;
-  const line = output.split(/\r?\n/).find((text) => length.test(text)) ?? '';
+  const lines = output.split(/\r?\n/);
+  const after = lines.findIndex((text) => /^\s*(?:Chapters:|Stream #)/.test(text));
+  const head = after === -1 ? lines : lines.slice(0, after);
+  const line = head.findLast((text) => length.test(text)) ?? '';
   const start = /,\s*start:\s*(-?\d+(?:\.\d+)?)/.exec(line);
   return start === null ? null : Number(start[1]);
 }

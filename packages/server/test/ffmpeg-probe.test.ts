@@ -271,6 +271,21 @@ describe('the earliest time ffmpeg reads in a file', () => {
     expect(parseStart(READS.replace(`from '${FILE}'`, `from 'x\n${line}\ny.mov'`))).toBe(0);
   });
 
+  it('is read from the last such line before the chapters and streams', () => {
+    const fake = '  Duration: 00:00:01.00, start: 44.000000, bitrate: 1 kb/s';
+    const named = READS.replace(`from '${FILE}'`, `from 'x\n${fake}\ny.mov'`);
+    const keyed = READS.replace('    major_brand     : qt\n', `    x\n${fake}: v\n`);
+    const chaptered = READS.replace(
+      '  Stream #',
+      `  Chapters:\n    Chapter #0:0: start 0.000000, end 1.000000\n      Metadata:\n        x\n${fake}: v\n  Stream #`,
+    );
+    const streamed = READS.replace('  Stream #', `  Stream #0:9: Data: none\n${fake}\n  Stream #`);
+    for (const output of [named, keyed, chaptered, streamed]) {
+      expect(output).toContain(fake);
+      expect(parseStart(output)).toBe(0);
+    }
+  });
+
   it('is asked of the ffmpeg found, and unknown without one or when it cannot run', async () => {
     let seen: readonly string[] = [];
     const spy: RunProgram = async (program, args) => {
