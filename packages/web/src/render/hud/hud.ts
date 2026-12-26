@@ -449,25 +449,30 @@ export class Hud {
     if (moment !== null) timed.videoTime = moment;
     if (skinId !== null) timed.skinId = skinId;
     const states = this.parts.map((placed) => ({ placed, state: stateOf(placed, timed) }));
-    if (this.showsVideos) this.tellMedia(states, time);
+    if (this.showsVideos || this.timeline !== null) this.tellMedia(states, time);
     for (const { placed, state } of states) placed.part.update(state, time);
   }
 
   /**
-   * Tells the media which clips show videos, so that each keeps its own place in its file. Only
-   * for a HUD with videos: one of a renderer that draws a play alone would clear what another
-   * drawing from the same media shows.
+   * Tells the media which clips show its files. Only for a HUD with videos or a time line: one of
+   * a renderer that draws a play alone would clear what another drawing from the same media shows.
    */
   private tellMedia(
     states: readonly { placed: PlacedPart; state: HudState }[],
     time: number,
   ): void {
     this.media.onScreen(
-      states.flatMap(({ placed: { part, clip, shown }, state }) =>
-        part.video == null || clip === null || shown?.visible !== true
-          ? []
-          : [{ ...part.video, clip, time: elementTime(state, time) }],
-      ),
+      states.flatMap(({ placed: { part, clip, shown }, state }) => {
+        if (clip === null || shown?.visible !== true) return [];
+        const at = elementTime(state, time);
+        const pictures = (part.pictureKeys?.() ?? []).map((file) => ({
+          file,
+          loop: false,
+          clip,
+          time: at,
+        }));
+        return part.video == null ? pictures : [{ ...part.video, clip, time: at }, ...pictures];
+      }),
     );
   }
 

@@ -68,6 +68,8 @@ export interface HudElement {
   failure?(): PackFailure | null;
   /** The video the element shows, and whether it loops it; absent or null for one without. */
   readonly video?: Readonly<Pick<MediaNeed, 'file' | 'loop'>> | null;
+  /** The keys the window's media has the pictures the element holds under; absent for one with none. */
+  pictureKeys?(): readonly string[];
   /**
    * Shows the state at beatmap time `time`. What it shows must be a function of `state` and `time`
    * alone: a part may keep caches (what it drew last, to draw less), but never a value that the

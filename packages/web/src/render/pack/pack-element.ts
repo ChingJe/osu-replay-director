@@ -141,6 +141,8 @@ export class PackElement implements HudElement {
   private readonly stopIcons: (() => void) | null;
   /** Lets go of the skin's icons, which the store keeps while this element draws from them. */
   private readonly releaseSkin: (() => void) | null;
+  /** The clip being drawn: an animation keeps the frame it shows for each clip. */
+  private clip = '';
 
   constructor(init: PackElementInit) {
     this.media = init.media;
@@ -215,6 +217,7 @@ export class PackElement implements HudElement {
     const { player } = this.own.values;
     if (this.readsRows) this.loadRowPictures(state.widgetSources?.avatars ?? null);
     if (!this.display.visible) return;
+    this.clip = state.clipId ?? '';
     const { renderer } = this;
     renderer.frame(
       (scope) => {
@@ -281,6 +284,11 @@ export class PackElement implements HudElement {
     for (const { sha256 } of avatars) this.hold('avatar', sha256);
   }
 
+  /** The keys the window's media has the pictures this element holds under. */
+  pictureKeys(): string[] {
+    return [...this.held.values()].map((picture) => picture.key);
+  }
+
   /** The picture of the reference `source`:`id`, loaded on the first ask and held until the element ends. */
   private hold(source: ImageRef['source'], id: string): Picture {
     const key = `${source}:${id}`;
@@ -298,7 +306,7 @@ export class PackElement implements HudElement {
       const texture = this.background();
       return texture === null ? null : { texture, slice: null };
     }
-    const texture = this.hold(ref.source, ref.id).textureAt(time);
+    const texture = this.hold(ref.source, ref.id).textureAt(time, this.clip);
     return texture === null ? null : { texture, slice: null };
   }
 

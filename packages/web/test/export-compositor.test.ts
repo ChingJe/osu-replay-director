@@ -1128,7 +1128,7 @@ describe('what a style could not draw', () => {
 });
 
 describe('the cards', () => {
-  const RESULT = { live: null, finalTag: false };
+  const RESULT = { live: null, finalTag: false, clip: 's0' };
   const cardLayer = (look: string, sceneTime: number, sceneDuration: number, track = 0) =>
     ({
       kind: 'scene',
@@ -1230,11 +1230,11 @@ describe('the cards', () => {
     // One playback for the play and both cards.
     expect(rigged.steps).toEqual(['update 0']);
     expect(view.update.mock.calls.map((call) => call[2] as unknown)).toEqual([
-      { live: expect.any(Object), finalTag: false },
-      RESULT,
+      { live: expect.any(Object), finalTag: false, clip: 's1' },
+      { ...RESULT, clip: 's2' },
     ]);
     frame(rigged, planOf({ ...cardLayer('look-a', 200, 1500), finalTag: true } as Layer));
-    expect(view.update).toHaveBeenLastCalledWith(200, 1500, { live: null, finalTag: true });
+    expect(view.update).toHaveBeenLastCalledWith(200, 1500, { ...RESULT, finalTag: true });
     frame(rigged, planOf(cardLayer('look-a', 200, 1500)));
     expect(view.update).toHaveBeenLastCalledWith(200, 1500, RESULT);
   });
@@ -1282,7 +1282,7 @@ describe('the cards', () => {
     frame(rigged, planOf(cardLayer('look-a', 100, 1000, 0), cardLayer('look-b', 300, 2000, 1)));
     expect(callsOf('drawMapped').map((call) => call.contents)).toEqual([['a'], ['b']]);
     expect(a.update).toHaveBeenCalledWith(100, 1000, RESULT);
-    expect(b.update).toHaveBeenCalledWith(300, 2000, RESULT);
+    expect(b.update).toHaveBeenCalledWith(300, 2000, { ...RESULT, clip: 's1' });
   });
 
   it('draws two cards of one look in one frame with the time of each', () => {
