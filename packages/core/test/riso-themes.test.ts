@@ -344,6 +344,7 @@ describe('the units after a counter on a picked plate', () => {
     ['dark text on a dark plate', { surface: '#202020' }],
     ['dark text on a red plate', { surface: '#d04040' }],
     ['white text on a red plate', { text: '#ffffff', surface: '#c02040' }],
+    ['white text on a light grey plate', { text: '#ffffff', surface: '#b0b0b0' }],
   ])('are in the accent with %s', (_, colours) => {
     const theme = picked(GREY, colours);
     for (const [styleId, id] of UNITS) {
