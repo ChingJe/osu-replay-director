@@ -332,10 +332,15 @@ function keptClock(facts: MediaFacts, start: number | null | undefined): { shift
   return { shift: Math.max(0, start) };
 }
 
-/** How long the copy of `facts` is, ms: its length less the start a copy takes off; null when not known. */
+/**
+ * How long the copy of `facts` is, ms; null when not known. A length no longer than the start was
+ * not counted from 0: mkvmerge 82 writes a Matroska `Duration` from the file's first picture or
+ * sound, and an MP4 of fragments without an edit list plays only as long as its samples.
+ */
 export function copyLengthMs(facts: MediaFacts, start: number | null | undefined): number | null {
   if (facts.durationMs === null) return null;
-  return Math.max(0, facts.durationMs - (keptClock(facts, start)?.shift ?? 0) * 1000);
+  const less = facts.durationMs - (keptClock(facts, start)?.shift ?? 0) * 1000;
+  return less > 0 ? less : facts.durationMs;
 }
 
 function shiftArguments(request: ConvertRequest): string[] {

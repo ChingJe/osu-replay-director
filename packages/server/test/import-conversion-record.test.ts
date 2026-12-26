@@ -335,6 +335,7 @@ describe('the progress of a conversion', () => {
   it.each([
     ['that starts at 0', 0, 1000],
     ['that starts long after 0, from its start', 600, 601_000],
+    ['whose length is shorter than its start, as that length', 600, 1000],
   ])('is told of a movie %s', async (_name, firstTime, durationMs) => {
     const facts = { ...movie(), durationMs };
     const { jobs, start } = await setup(true, async () => {}, facts, firstTime);
