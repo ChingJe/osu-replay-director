@@ -1,9 +1,5 @@
-/**
- * Builds the services and everything that stands on them: the handlers and the dispatcher, the
- * file server's options and the render window's keeper. Runs beside the main window's start, not
- * before it (see main.ts); what needs Electron comes in through {@link ServicesEnvironment}, so
- * this file imports none of it but types.
- */
+// Builds the services and what stands on them, beside the main window's start. What needs Electron
+// comes in through `ServicesEnvironment`: this file imports none of Electron but types.
 import path from 'node:path';
 import { createAppServices, isCacheDirFixed, isDataDirFixed } from '@ord/server';
 import type { AppServices, Encryption } from '@ord/server';
@@ -28,10 +24,8 @@ import { isWorkerChannel } from '../windows/window-access.ts';
 import { createHandlers } from './handlers.ts';
 import type { HandlerContext } from './handlers.ts';
 
-/** `createAppServices`' options, of which the environment gives some as they are. */
 type ServiceOptions = Parameters<typeof createAppServices>[0];
 
-/** What the services and the handlers take from the application that runs them. */
 export interface ServicesEnvironment extends Pick<
   ServiceOptions,
   'fetch' | 'updateFetch' | 'emit' | 'defaultVideoFolder' | 'askLinks'
@@ -44,10 +38,8 @@ export interface ServicesEnvironment extends Pick<
   hold: boolean;
   dataDir: string;
   cacheDir: string;
-  /** The application's settings folder. */
   settingsDir: string;
   logsFolder: string;
-  /** The folder of the bundled main script, beside which the media workers are. */
   workerFolder: string;
   helperExecutable: string | null;
   builtinSkins: string;
@@ -58,11 +50,9 @@ export interface ServicesEnvironment extends Pick<
   encryption: Encryption;
   log: AppLog;
   trashItem: HandlerContext['trashItem'];
-  /** Loads what makes the text of a new folder of styles (the bundle the style commands are in). */
   folderStarter: HandlerContext['folderStarter'];
   lookStarter: HandlerContext['lookStarter'];
   openFolder: HandlerContext['openFolder'];
-  /** The system's file dialogs, over the main window when there is one. */
   dialogs: {
     open(options: Parameters<HandlerContext['showOpenDialog']>[0]): Promise<string[]>;
     save(options: Parameters<HandlerContext['showSaveDialog']>[0]): Promise<string | null>;
@@ -75,7 +65,6 @@ export interface ServicesEnvironment extends Pick<
   answerClose: HandlerContext['answerClose'];
   setBackground: HandlerContext['setBackground'];
   allowsNextJob(): boolean;
-  /** What a render window is made with. */
   renderWindow: { preload: string; pageUrl: string; background: boolean };
   /** A quit has been committed to: no render window is made for it. */
   quitWaiting(): boolean;
@@ -88,7 +77,6 @@ export interface ServicesEnvironment extends Pick<
 export interface BuiltServices {
   started: AppServices;
   dispatch: Dispatch;
-  /** The options of the `ord://` file server. */
   files: OrdRequestOptions;
 }
 
@@ -116,7 +104,6 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     // Bundled beside the main script (build.mjs).
     mediaWorker: path.join(env.workerFolder, 'media-inspect-worker.mjs'),
     indexWorker: path.join(env.workerFolder, 'media-index-worker.mjs'),
-    // The measuring mode of exports: each export's timings go to the application's log folder.
     ...(process.env.ORD_EXPORT_PROFILE === '1' ? { exportProfileFolder: env.logsFolder } : {}),
     // Chromium's network stack, so that the system's proxy settings apply.
     fetch: env.fetch,
@@ -127,11 +114,8 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
     log: env.log,
   });
   env.onServices(started);
-  // A command line export computes the pp of its own play only (when its video shows them),
-  // not of the whole library.
   started.start({ libraryPerformance: !env.commandLine });
 
-  // The tests count the bytes read through `ord://` (never in a packaged build).
   const counted: Record<string, number> = {};
   const counting = !env.packaged && process.env.ORD_TEST_COUNT_SERVED === '1';
   if (counting) (globalThis as { __ordServed?: Record<string, number> }).__ordServed = counted;
@@ -149,7 +133,6 @@ export async function buildServices(env: ServicesEnvironment): Promise<BuiltServ
   };
 
   const { osuFolders } = started.local;
-  // Each kind of file dialog opens in the folder it was last used in.
   const fileDialogs = rememberingDialogs(
     createDialogFolders(
       path.join(env.settingsDir, DIALOG_FOLDERS_FILE),

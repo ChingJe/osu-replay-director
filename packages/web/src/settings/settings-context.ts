@@ -43,13 +43,26 @@ export interface SettingsHost {
   opened(): () => void;
 }
 
+/** What the open settings ask the main process for, by name. */
+export type SettingsRequest =
+  | 'app'
+  | 'location'
+  | 'updates'
+  | 'usage'
+  | 'media-library'
+  | 'sources'
+  | 'api'
+  | 'skins'
+  | 'layout-presets'
+  | 'ffmpeg';
+
 /** The answers of the main process the open settings keep (null until they come). */
 export interface SettingsData {
+  /** Why each request that failed did; asking again takes it out. */
+  failures: Map<SettingsRequest, string>;
   app: AppInfo | null;
   statuses: readonly LocalSourceStatus[] | null;
   location: LibraryLocation | null;
-  /** Why the location could not be read; null when it could. */
-  locationError: string | null;
   /**
    * What the last move left wrong (RESTART_REQUIRED until the app restarts, or OLD_LIBRARY_LEFT);
    * null otherwise.
@@ -160,6 +173,17 @@ export function statusBadge(state: 'ok' | 'bad' | 'off' | 'busy', text: string):
       text,
     ],
   );
+}
+
+/** Says in a row that what it shows could not be read. */
+export function failureNote(failure: string): HTMLElement {
+  return note('danger', [`This could not be read: ${failure}`]);
+}
+
+/** What stands in a row without its answer: a spinner, or why none came. */
+export function pending(ctx: SettingsContext, request: SettingsRequest): HTMLElement {
+  const failure = ctx.data.failures.get(request);
+  return failure === undefined ? el('span', { class: 'spinner' }) : failureNote(failure);
 }
 
 /** A note under a setting: `warning` and `success` are coloured, `info` is plain. */

@@ -4,7 +4,6 @@ import type { IpcEventName, IpcEvents } from '@ord/core';
 import { QueueAttention, guardedCalls } from '@ord/server';
 import type { ExportQueue, Guarded, QueueSignals, SettingsStore } from '@ord/server';
 
-/** What is used of a `BrowserWindow`. */
 export interface TaskbarWindow {
   isDestroyed(): boolean;
   isFocused(): boolean;
@@ -14,7 +13,6 @@ export interface TaskbarWindow {
   flashFrame(flash: boolean): void;
 }
 
-/** Electron's `powerSaveBlocker`. */
 export interface WakeLock {
   start(type: 'prevent-app-suspension'): number;
   stop(id: number): unknown;

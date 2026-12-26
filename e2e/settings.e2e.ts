@@ -28,6 +28,8 @@ interface FakeState {
   ffmpeg: 'missing' | 'found';
   /** What `export.checkOutputFolder` answers: false as for a network share chosen elsewhere. */
   folderChosen: boolean;
+  /** The reason the version, the updates and the skins cannot be read; null while they can. */
+  unreadable: string | null;
 }
 
 /**
@@ -46,8 +48,10 @@ async function fakeAnswers(app: ElectronApplication): Promise<void> {
       clientId: null as number | null,
       tested: false,
       folderChosen: true,
+      unreadable: null as string | null,
       refreshes: 0,
     };
+    const folderReads = ['app.info', 'updates.status', 'library.listSkins'];
     (globalThis as Record<string, unknown>).__settingsFake = state;
     const status = () => ({
       state: state.clientId === null ? 'notConfigured' : 'connected',
@@ -133,6 +137,8 @@ async function fakeAnswers(app: ElectronApplication): Promise<void> {
       builtin: false,
     }));
     handlers.set('ord:invoke', (event, channel, request) => {
+      if (state.unreadable !== null && folderReads.includes(String(channel)))
+        return fail('FOLDER_UNREACHABLE', state.unreadable);
       if (channel === 'library.listSkins') {
         return Promise.resolve(original(event, channel, request)).then((result) => {
           const listed = result as { ok: boolean; value?: unknown[] };
@@ -1178,6 +1184,59 @@ describe('the settings screen', () => {
         expect(widths, `${category} at ${size.width}`).toEqual({ page: 0, content: 0 });
       }
     }
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await closeSettings();
+  });
+
+  it('keeps the name of a setting readable beside a long reason, also in a narrow window', async () => {
+    const folder = `/media/${'a_drive_with_a_long_name'.repeat(3)}/replays`;
+    await setFake({
+      unreadable: `The library folder ${folder} does not answer. Check that the drive is connected.`,
+    });
+    for (const [size, width] of [
+      ['wide', 1280],
+      ['narrow', 640],
+    ] as const) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const [category, rows] of [
+        ['general', ['version', 'update-check']],
+        ['playback', ['skin']],
+      ] as const) {
+        await openSettings(category);
+        for (const row of rows) {
+          const where = `[data-setting="${row}"]`;
+          await page.waitForSelector(`${where} [data-note="danger"]`);
+          const measured = await page.$eval(where, (element) => {
+            const name = document.createRange();
+            name.selectNodeContents(element.querySelector('.setting__label > span')!);
+            const lines = new Set([...name.getClientRects()].map((rect) => Math.round(rect.top)));
+            const box = element.getBoundingClientRect();
+            const note = element.querySelector('[data-note="danger"]')!;
+            const reason = document.createRange();
+            reason.selectNodeContents(note);
+            const text = reason.getBoundingClientRect();
+            const frame = note.getBoundingClientRect();
+            return {
+              lines: lines.size,
+              nameWidth: element.querySelector('.setting__text')!.getBoundingClientRect().width,
+              noteInRow: frame.left >= box.left && frame.right <= box.right + 1,
+              textInNote: text.right <= frame.right + 1 && text.bottom <= frame.bottom + 1,
+            };
+          });
+          expect(measured, `${row}, ${size}`).toMatchObject({ noteInRow: true, textInNote: true });
+          expect(measured.lines, `the lines of the name of ${row}, ${size}`).toBeLessThanOrEqual(2);
+          expect(measured.nameWidth, `${row}, ${size}`).toBeGreaterThanOrEqual(120);
+        }
+        const over = await page.$eval(
+          '.settings__content',
+          (content) => content.scrollWidth - content.clientWidth,
+        );
+        expect(over, `${category}, ${size}`).toBe(0);
+        await page.locator(`[data-setting="${rows[0]}"]`).scrollIntoViewIfNeeded();
+        await shot(`settings-long-reason-${category}-${size}.png`);
+      }
+    }
+    await setFake({ unreadable: null });
     await page.setViewportSize({ width: 1280, height: 720 });
     await closeSettings();
   });

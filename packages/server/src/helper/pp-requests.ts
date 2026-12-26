@@ -1,7 +1,5 @@
-/**
- * The requests of the helper's `lazer` and `pp` methods: each is the plain request with the time
- * it may take (see `timeouts.ts`) unless the caller names one.
- */
+// The requests of the helper's `lazer` and `pp` methods, each with the time it may take (see
+// `timeouts.ts`) unless the caller names one.
 
 import type { HelperMethod, HelperMethods, HelperProgressParams } from './protocol.ts';
 import { batchTimeoutMs, ppTimeoutMs, readIndexTimeoutMs } from './timeouts.ts';
@@ -13,9 +11,8 @@ export interface HelperRequestOptions {
   timeoutMs?: number;
   onProgress?: (progress: HelperProgressParams) => void;
   /**
-   * The request reads untrusted input (a database copy that may be torn, an extreme beatmap) that
-   * can make the helper's native code abort. The process ending during it fails the request
-   * with EXITED as usual, but does not count toward the restart limit: a bad file is not a
+   * The request reads untrusted input that can make the helper's native code abort. Its process
+   * ending fails it with EXITED but does not count toward the restart limit: a bad file is not a
    * broken helper, and the caller handles it (by copying again, then reporting busy).
    */
   inputMayCrash?: boolean;
@@ -27,19 +24,16 @@ export interface HelperRequestOptions {
   background?: boolean;
 }
 
-/** `pp.difficulty` and `pp.play`: their time limit follows the size of the beatmap. */
 export interface PpRequestOptions extends HelperRequestOptions {
   /** The beatmap's number of hit objects, when the caller knows it (see `ppTimeoutMs`). */
   objectCount?: number;
 }
 
-/** The methods callers may send; the handshake and shutdown are the client's own. */
 export type CallableMethod = Exclude<
   HelperMethod,
   'helper.hello' | 'helper.configure' | 'helper.shutdown'
 >;
 
-/** What these requests need of the client: to send a request. */
 interface Sender {
   request<M extends CallableMethod>(
     method: M,
@@ -48,7 +42,6 @@ interface Sender {
   ): Promise<HelperMethods[M]['result']>;
 }
 
-/** Reads a copy of lazer's database and writes its index (see `lazer.readIndex`). */
 export function readLazerIndex(
   sender: Sender,
   timeouts: HelperTimeouts,
@@ -61,7 +54,6 @@ export function readLazerIndex(
   });
 }
 
-/** The calculator's version (see `pp.info`). */
 export function ppInfo(
   sender: Sender,
   options: HelperRequestOptions,
@@ -69,7 +61,6 @@ export function ppInfo(
   return sender.request('pp.info', {}, options);
 }
 
-/** Star ratings of many difficulties (see `pp.stars`); the time allowed grows with their number. */
 export function ppStars(
   sender: Sender,
   timeouts: HelperTimeouts,
@@ -82,7 +73,6 @@ export function ppStars(
   });
 }
 
-/** pp of many finished plays (see `pp.scores`); the time allowed grows with their number. */
 export function ppScores(
   sender: Sender,
   timeouts: HelperTimeouts,
@@ -95,7 +85,6 @@ export function ppScores(
   });
 }
 
-/** One difficulty under some mods (see `pp.difficulty`). */
 export function ppDifficulty(
   sender: Sender,
   timeouts: HelperTimeouts,
@@ -109,7 +98,6 @@ export function ppDifficulty(
   });
 }
 
-/** pp over time of one play (see `pp.play`). */
 export function ppPlay(
   sender: Sender,
   timeouts: HelperTimeouts,

@@ -1,13 +1,5 @@
-/**
- * The replays of a stable installation: `Data/r/*.osr` (stable saves every
- * local score's replay there) and `Replays/*.osr` (replays the player
- * exported). Each is identified by its contents, like an imported replay, so
- * the same replay in both folders (or imported as well) is one replay.
- *
- * Stable's `scores.db` is not read: each of its scores only repeats the
- * header of a replay in `Data/r`, and a score without its replay file cannot
- * be played.
- */
+// The replays of a stable installation in `Data/r` and `Replays`, each known by its contents like
+// an imported replay. `scores.db` is not read: its scores only repeat the headers in `Data/r`.
 
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -21,7 +13,6 @@ import type { ProgressListener } from '../scan-progress.ts';
 import { isReplayRelPath } from './replay-paths.ts';
 import type { CachedReplay } from './stable-cache.ts';
 
-/** A replay ready to list. */
 export interface FoundReplay {
   id: string;
   /** `/`-separated, relative to the stable folder. */
@@ -82,7 +73,6 @@ async function readReplay(
   }
 }
 
-/** What reading one file found: its cache entry, or why it is left out. */
 type ReplayRead =
   | { kind: 'entry'; entry: CachedReplay; readNow: boolean }
   /** A name that is not safe on every platform: neither cached nor served, and not reported. */
@@ -90,11 +80,9 @@ type ReplayRead =
   | { kind: 'unreadable'; error: unknown };
 
 /**
- * The cache entry of one file: the cached one when it can be trusted (with
- * `verify`, only while its size and modification time are unchanged),
- * otherwise read now. Reports nothing itself (reads run several at once, and
- * warnings must come in path order): a file that cannot be read is returned
- * as `unreadable` with its error.
+ * The cache entry of one file: the cached one when it can be trusted (with `verify`, only while its
+ * size and time are unchanged), else read now. Reports nothing itself (reads run several at once,
+ * warnings come in path order): an unreadable file comes back as `unreadable` with its error.
  */
 async function entryOf(relPath: string, options: ReplaysOptions): Promise<ReplayRead> {
   // A name that is not safe on every platform (`aux.osr`, say) could be
@@ -123,10 +111,9 @@ async function entryOf(relPath: string, options: ReplaysOptions): Promise<Replay
 }
 
 /**
- * Lists the replays of `relPaths`, reading the files the cache does not
- * know, or (with `verify`) whose size or modification time changed. Replays
- * of other modes are remembered as such; files that cannot be read are not
- * (stable may still be writing them), so they are tried again next time.
+ * Lists the replays of `relPaths`, reading the files the cache does not know or (with `verify`)
+ * whose size or time changed. Replays of other modes are remembered as such; unreadable files are
+ * not (stable may still be writing them), so they are tried again next time.
  */
 export async function indexReplays(options: ReplaysOptions): Promise<ReplaysResult> {
   const { relPaths, signal, onProgress } = options;

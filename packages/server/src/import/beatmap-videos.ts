@@ -20,7 +20,6 @@ import type { KeptVideos } from './extract.ts';
 /** How much difficulty text one archive may make this read, in all. */
 const MAX_TOTAL_OSU_BYTES = 64 * 1024 * 1024;
 
-/** The videos the beatmaps of one archive name, and are in it. */
 export interface BeatmapVideos {
   /** "Artist - Title" of the first beatmap with a video; null when there is none. */
   name: string | null;
@@ -30,11 +29,9 @@ export interface BeatmapVideos {
 
 const NONE: BeatmapVideos = { name: null, files: new Map() };
 
-/** What `readEntries` gave: the files of the archive that can be a video or name one. */
 interface ArchiveListing {
   /** Video files by their lower-case path: the path as written, and the size. */
   videos: Map<string, { path: string; bytes: number }>;
-  /** Difficulty files: the folder they are in and what they say. */
   difficulties: { folder: string[]; text: string }[];
 }
 
@@ -49,7 +46,6 @@ async function readText(zip: yauzl.ZipFile, entry: yauzl.Entry): Promise<string>
   return Buffer.concat(chunks).toString('utf8');
 }
 
-/** The difficulty `text` holds, or null when it cannot be read. */
 function tryParse(text: string): Beatmap | null {
   try {
     return parseBeatmap(text, 'stable');
@@ -82,13 +78,9 @@ async function listArchive(zip: yauzl.ZipFile): Promise<ArchiveListing> {
 }
 
 /**
- * The video files of the archive `zipPath` that a beatmap names with its `Video` event, as
- * extraction would keep them, without extracting anything: the zip's directory is read, and
- * the difficulty files in it (a few kilobytes each) to see what they name. A file is looked
- * for next to the difficulty that names it, by its name in any case, as osu! does on Windows.
- *
- * A file that cannot be read as a zip, or one that holds an unsafe name, lists no video: the
- * import itself reports what is wrong with it.
+ * The videos of `zipPath` that a beatmap names with its `Video` event, from the zip's directory
+ * and difficulty files alone. A file is found next to its difficulty by its name in any case, as
+ * osu! does on Windows; an archive that is no zip or holds an unsafe name lists none.
  */
 export async function findBeatmapVideos(zipPath: string): Promise<BeatmapVideos> {
   let zip: yauzl.ZipFile;
@@ -157,7 +149,6 @@ export async function extractVideos(
   }
 }
 
-/** The set of archive paths of `videos`, for extraction to keep. */
 export function keptVideos(videos: BeatmapVideos): KeptVideos {
   return new Set(videos.files.keys());
 }

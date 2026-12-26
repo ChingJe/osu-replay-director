@@ -1,10 +1,5 @@
-/**
- * One running ffmpeg export: the process started with `ffmpegExportArgs`, fed raw frames on its
- * standard input with back-pressure (a write resolves once the pipe has taken the bytes), and
- * watched for progress and errors. Cancelling kills the process (and its child processes on
- * Windows) and deletes the output; so does a crash, which rejects the pending write or `finish`
- * with an `OrdError` ENCODER_UNAVAILABLE carrying the last lines ffmpeg printed (paths removed).
- */
+// One running ffmpeg export, fed raw frames on standard input with back-pressure. A crash rejects
+// the pending write or `finish` with ENCODER_UNAVAILABLE and ffmpeg's last lines (paths removed).
 
 import { spawn } from 'node:child_process';
 import type { ChildProcessByStdio } from 'node:child_process';
@@ -20,17 +15,12 @@ import { killProcessTree } from './kill.ts';
 export interface FfmpegEncoderOptions extends FfmpegExportArguments {
   /** The ffmpeg executable (absolute). */
   executable: string;
-  /**
-   * Arguments put before ffmpeg's, for an executable that is an interpreter running a script
-   * (the tests' stand-in for ffmpeg, which works on every system); none for ffmpeg itself.
-   */
   executableArgs?: readonly string[];
   /** Frames ffmpeg has encoded so far (from `-progress`), at most 4 times a second. */
   onProgress?: (frame: number) => void;
 }
 
 const PROGRESS_INTERVAL_MS = 250;
-/** How many of ffmpeg's last lines an error message carries, and at most how long it is. */
 const ERROR_LINES = 5;
 const ERROR_LENGTH = 600;
 
@@ -53,7 +43,6 @@ export class FfmpegEncoder {
   readonly #frameBytes: number;
   /** Resolves with the exit code once the process has ended and its output is closed. */
   readonly #closed: Promise<number | null>;
-  /** Lines ffmpeg printed that are not progress, the latest last. */
   readonly #messages: string[] = [];
   #pendingProgress: string[] = [];
   #stderrRest = '';
@@ -122,10 +111,9 @@ export class FfmpegEncoder {
   }
 
   /**
-   * Writes whole frames (a multiple of `rawFrameBytes(format)`); resolves when taken. Calls may
-   * overlap, and their frames reach ffmpeg in the order of the calls because the first
-   * `stdin.write` happens synchronously, with no `await` before it: keep it so (the render window
-   * has several calls on their way and relies on the order).
+   * Writes whole frames (a multiple of `rawFrameBytes(format)`). Calls may overlap and reach ffmpeg
+   * in the order of the calls because the first `stdin.write` has no `await` before it: keep it so,
+   * as the render window has several calls on their way and relies on the order.
    */
   async write(frames: Uint8Array): Promise<void> {
     if (frames.byteLength % this.#frameBytes !== 0) {
@@ -152,7 +140,6 @@ export class FfmpegEncoder {
     }
   }
 
-  /** Closes the input and waits for ffmpeg to finish the file. */
   async finish(): Promise<void> {
     this.#checkOpen();
     this.#finishing = true;

@@ -1,9 +1,5 @@
-/**
- * Serving the files of a stable installation (`ord://stable/...`): a file is
- * only found below the folder of an item the index lists (a beatmap set in
- * Songs, a skin in Skins, a replay in `Data/r` or `Replays`), through the
- * real directory listings, and its real path must stay inside that area.
- */
+// Serving the files of a stable installation (`ord://stable/...`): only below the folder of an item
+// the index lists, through the real listings, and its real path must stay inside that area.
 
 import path from 'node:path';
 import type { LibraryKind } from '@ord/core';

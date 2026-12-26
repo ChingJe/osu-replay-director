@@ -16,7 +16,6 @@ export function fittingName(name: string, ending: string): string {
   return kept + ending;
 }
 
-/** A new name in the folder of `target`, for the file that is to take its place. */
 export function temporaryBeside(target: string): string {
   const ending = `.ord-tmp-${randomBytes(6).toString('hex')}`;
   return path.join(path.dirname(target), fittingName(path.basename(target), ending));

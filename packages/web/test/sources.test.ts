@@ -85,6 +85,34 @@ describe('scan texts', () => {
     ).toBe('Scan finished: no osu! folder was found');
   });
 
+  it('calls no set new when it was not known what there was before the rescan', () => {
+    const counts = { beatmapSets: 8, skins: 0, replays: 0 };
+    const after = [status({ counts })];
+    expect(scanSummary([], after)).toBe('Scan finished: stable 8 sets');
+    const none = { ...counts, beatmapSets: 0 };
+    const unread = status({ state: 'scanning', scannedAt: null, counts: none });
+    expect(scanSummary([unread], after)).toBe('Scan finished: stable 8 sets');
+    // The first scan of a source lists what it has found so far.
+    const partly = status({ state: 'scanning', scannedAt: null, counts: { ...counts } });
+    const whole = [status({ counts: { ...counts, beatmapSets: 1795 } })];
+    expect(scanSummary([partly], whole)).toBe('Scan finished: stable 1,795 sets');
+    // A source on a drive that was away.
+    for (const scannedAt of [null, 1]) {
+      const away = status({ state: 'error', problem: 'unreadable', scannedAt, counts: none });
+      expect(scanSummary([away], whole)).toBe('Scan finished: stable 1,795 sets');
+    }
+  });
+
+  it('counts the new sets of a source that was empty, or is being read again', () => {
+    const counts = { beatmapSets: 0, skins: 0, replays: 0 };
+    const after = [status({ counts: { ...counts, beatmapSets: 2 } })];
+    for (const state of ['ready', 'scanning', 'stale'] as const) {
+      expect(scanSummary([status({ state, counts })], after)).toBe(
+        'Scan finished: stable 2 sets, 2 new sets',
+      );
+    }
+  });
+
   it('describes states and problems', () => {
     expect(statusText(status())).toEqual({ text: 'Detected', ok: true });
     expect(statusText(status({ mode: 'manual' }))).toEqual({ text: 'Chosen folder', ok: true });

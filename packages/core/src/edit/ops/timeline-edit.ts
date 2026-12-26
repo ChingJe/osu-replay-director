@@ -194,6 +194,8 @@ export type TimelineEdit =
    */
   | { op: 'addVideoSound'; clip: string; asset: AssetRef; sounds: SoundPick[] }
   | { op: 'setClip'; clip: string; patch: ClipPatch; alone: boolean }
+  /** Several clips take the same values; a clip without one of them is refused. */
+  | { op: 'setClips'; clips: string[]; patch: Pick<ClipPatch, 'dim' | 'blur' | 'follow'> }
   /**
    * Set one of the levels of game sound clips (the song, the hit sounds or the skin's sounds):
    * every clip listed takes `value` dB (`set`), or has `value` dB added to its own (`offset`,

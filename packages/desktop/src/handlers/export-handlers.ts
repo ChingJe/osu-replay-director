@@ -1,8 +1,5 @@
-/**
- * The handlers of the export queue's channels (`export.*`), the render window's
- * (`exportWorker.*`) and the storage channels (`storage.*`). The requests are already validated
- * (see `validate-export.ts`); the queue does the work.
- */
+// The export queue's channels (`export.*`), the render window's (`exportWorker.*`) and the storage
+// channels (`storage.*`), on requests the dispatcher has validated.
 import type { ExportQueue, StorageService } from '@ord/server';
 import { OrdError } from '@ord/server';
 import type { IpcHandlers } from '../ipc/dispatcher.ts';
@@ -11,7 +8,6 @@ import type { OutputFolders } from '../files/output-folders.ts';
 import { readQueueableJob } from '../validate/validate-export.ts';
 import { checkThumbnailPng } from './thumbnail-handlers.ts';
 
-/** A job the dispatcher accepted. */
 function queueableJob(value: unknown) {
   const read = readQueueableJob(value);
   if ('error' in read) throw new OrdError('BAD_REQUEST', read.error);
@@ -21,13 +17,11 @@ function queueableJob(value: unknown) {
 export interface ExportHandlerContext {
   exports: ExportQueue;
   storage: StorageService;
-  /** Shows a file in the system's file manager. */
   showInFolder(file: string): void;
   /** Opens a video in the system's player; rejects when it cannot. */
   playVideo(file: string): Promise<void>;
   /** Shows a folder picker; resolves to the chosen folder, null when cancelled. */
   pickFolder(title: string): Promise<string | null>;
-  /** The folders the user chose for videos (`dialog.pickOutputFolder`). */
   outputFolders: OutputFolders;
   refuseNewFolder?(): Promise<void>;
   /**
@@ -51,7 +45,6 @@ function bytesOf(data: ArrayBuffer | Uint8Array): Uint8Array {
 
 export function createExportHandlers(context: ExportHandlerContext): ExportHandlers {
   const { exports, storage, outputFolders } = context;
-  /** Whether a job may write to `folder`: on this computer, or chosen by the user. */
   const usableFolder = async (folder: string) =>
     isLocalPath(folder) || (await outputFolders.has(folder));
   const videoOf = async (id: string): Promise<string> => {

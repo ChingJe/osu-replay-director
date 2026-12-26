@@ -34,6 +34,13 @@ const SELECTED_KEYS: Readonly<Record<FrameShape, string>> = {
  */
 const FOLLOW_KEY = 'followAppliedLayoutPreset';
 
+const HALF_WRITES = {
+  portable: 'settings.writePortable',
+  machine: 'settings.writeMachine',
+} as const;
+
+type Half = keyof typeof HALF_WRITES;
+
 /** How long after a change the prefs are written (a run of changes is written once). */
 const WRITE_DELAY_MS = 400;
 
@@ -43,8 +50,17 @@ let followsApplied = true;
 /** The text last written (or read) of each half, so that an unchanged half is not written. */
 const written = { portable: '', machine: '' };
 let timer: ReturnType<typeof setTimeout> | undefined;
-/** The writes in order, so that a flush waits for those under way. */
-let writing: Promise<void> = Promise.resolve();
+/**
+ * The writes of each half in order, so that a flush waits for those under way. Each half has its
+ * own: the library folder can be one that does not answer while the other half can be saved.
+ */
+const writing: Record<Half, Promise<void>> = {
+  portable: Promise.resolve(),
+  machine: Promise.resolve(),
+};
+/** Why the last write of a half failed; none for a half that is written. */
+const failures: Partial<Record<Half, { readonly error: unknown }>> = {};
+let shownFailure: { readonly error: unknown } | undefined;
 /**
  * The settings could not be read: what the page holds is the defaults, which writing would put in
  * place of the stored settings, so nothing is written until the page loads again.
@@ -190,32 +206,39 @@ export function importPortableSettings(imported: SettingsObject): Prefs {
 }
 
 /** The text of each half as it would be written. */
-function halves(): { portable: string; machine: string } {
+function halves(): Record<Half, string> {
   return {
     portable: JSON.stringify(portableSettings()),
     machine: JSON.stringify(changedHalves(current).machine),
   };
 }
 
-async function writeChanged(): Promise<void> {
+async function writeHalf(half: Half): Promise<void> {
   // Without the desktop app (a plain browser) nothing is kept.
   if (typeof window === 'undefined' || !window.ord || blocked || savesHeld()) return;
-  const now = halves();
+  const now = halves()[half];
   try {
-    if (now.portable !== written.portable) {
-      await call('settings.writePortable', { settings: JSON.parse(now.portable) });
-      written.portable = now.portable;
-    }
-    if (now.machine !== written.machine) {
-      await call('settings.writeMachine', { settings: JSON.parse(now.machine) });
-      written.machine = now.machine;
-    }
-    setSaveProblem('prefs', null);
+    if (now !== written[half]) await call(HALF_WRITES[half], { settings: JSON.parse(now) });
+    written[half] = now;
+    delete failures[half];
   } catch (error) {
-    // The prefs stay in memory; the next change writes them again. Shown for as long as they are
-    // not written.
-    setSaveProblem('prefs', problemOfFailedWrite('The settings', error));
+    failures[half] = { error };
   }
+  showFailure();
+}
+
+/**
+ * The prefs stay in memory; the next change writes them again. One problem is shown for as long
+ * as a half is not written: that of the portable half when neither is.
+ */
+function showFailure(): void {
+  const failure = failures.portable ?? failures.machine;
+  if (failure !== undefined && failure === shownFailure) return;
+  shownFailure = failure;
+  setSaveProblem(
+    'prefs',
+    failure === undefined ? null : problemOfFailedWrite('The settings', failure.error),
+  );
 }
 
 /** Whether the settings were not read, so that nothing is written (see `initPrefs`). */
@@ -224,11 +247,12 @@ export function prefsBlocked(): boolean {
 }
 
 /** Writes what has not been written yet; resolves when it has been tried. */
-export function flushPrefs(): Promise<void> {
+export async function flushPrefs(): Promise<void> {
   clearTimeout(timer);
   timer = undefined;
-  writing = writing.then(writeChanged);
-  return writing;
+  writing.portable = writing.portable.then(() => writeHalf('portable'));
+  writing.machine = writing.machine.then(() => writeHalf('machine'));
+  await Promise.all([writing.portable, writing.machine]);
 }
 
 /**

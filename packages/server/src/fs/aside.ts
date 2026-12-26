@@ -1,9 +1,5 @@
-/**
- * Setting aside a file the application cannot use, so that what the user might want to recover is
- * never overwritten: it is renamed to `<name>.damaged`, or `<name>.damaged-2`, `-3`, ... when an
- * earlier file was set aside already. A file that is to stay in its place until it is written anew
- * is copied to such a name instead ({@link keepCopy}).
- */
+// Setting aside a file the application cannot use, so that what the user might want to recover is
+// never overwritten: it is renamed to `<name>.damaged` (`.damaged-2`, `-3`, ... when taken).
 
 import { constants, copyFile, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -41,7 +37,6 @@ export function asideOriginal(name: string): string | null {
   return /^(.+)\.(?:damaged|newer|unreadable)(?:-[1-9]\d*)?$/.exec(name)?.[1] ?? null;
 }
 
-/** Renames `file` to the first free `.damaged` name; resolves to that name. */
 export async function setAside(file: string): Promise<string> {
   for (let n = 1; ; n++) {
     const target = asideNameOf(file, n);
@@ -77,12 +72,9 @@ function asideNumber(name: string, base: string, reason: AsideReason = 'damaged'
 }
 
 /**
- * Keeps the `keep` most recently set aside copies of `file` and removes the older ones (a file
- * set aside again and again would otherwise pile up for ever). The newest is the one with the
- * latest modification time, the higher number on a tie.
- *
- * `onError` is called with a copy that could not be removed, after which the others are still
- * tried; without it the first failure is thrown. Resolves to the number of copies removed.
+ * The newest is the one with the latest modification time, the higher number on a tie. `onError`
+ * gets a copy that could not be removed, and the others are still tried; without it the first
+ * failure is thrown. Resolves to the number of copies removed.
  */
 export async function pruneAside(
   file: string,

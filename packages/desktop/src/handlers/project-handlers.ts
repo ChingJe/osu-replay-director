@@ -1,11 +1,5 @@
-/**
- * The `projects.*` channels: the project service answers them; the main process adds the open
- * and save dialogs. A project is deleted into the system's trash. The page never sees a path: a
- * file to import is named by a random token the main process gave for it, for a file the user
- * picked in the open dialog or dropped on the page (whose path the preload gave the page, as
- * for any dropped file; only absolute paths on this computer are taken). A project is exported
- * under its own name, made safe for a file name.
- */
+// The `projects.*` channels. The page never sees a path: a file to import is named by the token
+// the main process gave for the file the user picked or dropped.
 import { PROJECT_FILE_EXTENSION } from '@ord/core';
 import type { IpcEventName, IpcEvents, LibraryKind, ProjectChannels } from '@ord/core';
 import type { ProjectService, TrashItem, WebsitePictures } from '@ord/server';
@@ -40,7 +34,6 @@ export interface ProjectHandlerContext {
   showSaveDialog(options: SaveDialogOptions, purpose: DialogPurpose): Promise<string | null>;
   /** Rejects when `folder` is in an osu! folder, where nothing is ever written. */
   refuseOsuFolder(folder: string): Promise<void>;
-  /** Tells the page that lists changed (`library.changed` after an import added to the library). */
   emit<E extends IpcEventName>(event: E, payload: IpcEvents[E]): void;
 }
 
@@ -58,7 +51,6 @@ const PROJECTS_FOLDER_DIALOG: OpenDialogOptions = {
   filters: [],
 };
 
-/** What a project without a name of its own that a file can have is exported as. */
 const UNNAMED_PROJECT = 'project';
 
 /** Most files offered for import whose tokens are kept; older tokens are forgotten. */

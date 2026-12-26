@@ -1,8 +1,5 @@
-/**
- * The `media.*` channels: the files the user brings into the library (chosen in the open dialog
- * and named by tokens from then on; the page never sends a path), the state of the files the
- * library points to, and the peaks the page keeps of a sound.
- */
+// The `media.*` channels: the files the user brings into the library (named by tokens once chosen;
+// the page never sends a path), the state of the files the library points to, and sound peaks.
 import { MEDIA_LIMITS } from '@ord/core';
 import { randomBytes } from 'node:crypto';
 import type { MediaChannels, RelinkCandidate } from '@ord/core';
@@ -18,11 +15,9 @@ export interface MediaHandlerContext {
   peaks: PeaksStore;
   imports: ImportJobs;
   mediaFiles: MediaService;
-  /** Shows a file in the system's file manager. */
   showInFolder(file: string): void;
   /** Shows the open dialog; resolves to the chosen paths, empty when cancelled. */
   showOpenDialog(options: OpenDialogOptions, purpose: DialogPurpose): Promise<string[]>;
-  /** Moves a file or folder to the system's trash. */
   trashItem: TrashItem;
 }
 
@@ -32,14 +27,12 @@ const MAX_OFFERED_RELINKS = 1024;
 /** How many dropped files are inspected at the same time (each may be looked at by ffmpeg, which can take seconds). */
 const DROP_INSPECT_CONCURRENCY = 4;
 
-/** The extensions of the files "Add file…" lists: what the application reads or converts. */
 const MEDIA_EXTENSIONS: readonly string[] = [
   ...['mp4', 'm4v', 'mov', 'qt', 'mkv', 'webm', 'avi', 'ts', 'm2ts', 'mts', 'flv', 'wmv', 'mxf'],
   ...['mpg', 'mpeg', 'vob', 'mka', 'm4a', 'mp3', 'ogg', 'oga', 'opus', 'wav', 'flac'],
   ...['png', 'jpg', 'jpeg', 'webp', 'gif', 'heic', 'heif', 'avif'],
 ];
 
-/** The open dialog of "Add file…": every kind of file the panel takes, several at once when asked. */
 export function mediaDialogOptions(multiple: boolean): OpenDialogOptions {
   return {
     title: multiple ? 'Add files' : 'Add a file',
@@ -60,7 +53,6 @@ export function createMediaHandlers(
   context: MediaHandlerContext,
   offered: OfferedPaths,
 ): Pick<IpcHandlers, keyof MediaChannels> {
-  // The files a relink may point at: a candidate the main process found, or one the user chose.
   const relinks = new Map<string, { key: string; file: string }>();
   const offerRelink = (key: string, file: string, candidate: RelinkCandidate): RelinkCandidate => {
     const token = randomBytes(16).toString('hex');
@@ -77,7 +69,6 @@ export function createMediaHandlers(
       return found;
     },
     'media.dropFiles': async ({ paths, prefs }) => {
-      // Several files are looked at at once (each may wait for ffmpeg), the answers in the order dropped.
       const found = new Array<Awaited<ReturnType<MediaService['inspect']>>>(paths.length);
       let next = 0;
       const worker = async (): Promise<void> => {

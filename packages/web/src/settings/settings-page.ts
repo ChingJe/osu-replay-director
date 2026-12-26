@@ -52,7 +52,7 @@ export class SettingsPage {
   category: SettingsCategory;
   query = '';
   readonly #ctx: SettingsContext;
-  readonly #load: (category: SettingsCategory) => void;
+  readonly #load: (category: SettingsCategory, again?: boolean) => void;
   /** The category shown last, to open at the next time. */
   readonly #remember: (category: SettingsCategory) => void;
   /** Holds the drawing of rows back while a control of the page is pressed. */
@@ -67,7 +67,7 @@ export class SettingsPage {
   constructor(
     ctx: SettingsContext,
     first: SettingsCategory,
-    load: (category: SettingsCategory) => void,
+    load: (category: SettingsCategory, again?: boolean) => void,
     remember: (category: SettingsCategory) => void,
   ) {
     this.#ctx = ctx;
@@ -286,7 +286,7 @@ export class SettingsPage {
     this.nav
       .querySelector<HTMLElement>(`[data-category="${next}"]`)
       ?.focus({ preventScroll: true });
-    this.#load(next);
+    this.#load(next, true);
   }
 
   /** Clears the search box and shows the category again. */

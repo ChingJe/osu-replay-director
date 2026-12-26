@@ -19,9 +19,30 @@ import type { ScreenState, Selection } from './library-state.ts';
 
 export class LibrarySelection {
   readonly #lib: LibraryScreen;
+  #choices = 0;
 
   constructor(lib: LibraryScreen) {
     this.#lib = lib;
+  }
+
+  /**
+   * How many times the user selected a beatmap by a click or a key, the one selected already
+   * included. What the program selects (an import, a new listing) is not counted.
+   */
+  get choices(): number {
+    return this.#choices;
+  }
+
+  /** The user selected a difficulty. */
+  choose(selection: Selection | null): void {
+    this.#choices++;
+    this.select(selection, { reveal: true });
+  }
+
+  /** The user selected a set. */
+  chooseSet(setId: string): void {
+    this.#choices++;
+    this.selectSet(setId);
   }
 
   select(selection: Selection | null, { reveal }: { reveal: boolean }): void {
@@ -149,14 +170,14 @@ export class LibrarySelection {
         const delta = action === 'next' ? 1 : -1;
         if (replaysShown)
           this.selectReplay(stepReplay(data.replays.replays, state.replayId, delta));
-        else this.select(stepDifficulty(data.beatmaps, state.selection, delta), { reveal: true });
+        else this.choose(stepDifficulty(data.beatmaps, state.selection, delta));
         return;
       }
       case 'nextSet':
       case 'previousSet': {
         if (replaysShown) return;
         const delta = action === 'nextSet' ? 1 : -1;
-        this.select(stepSet(data.beatmaps, state.selection, delta), { reveal: true });
+        this.choose(stepSet(data.beatmaps, state.selection, delta));
         return;
       }
       case 'play':

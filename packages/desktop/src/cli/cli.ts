@@ -1,40 +1,5 @@
-/**
- * The command line. The same executable exports videos without showing a window:
- *
- * ```
- * osu-replay-director --export [options] <input>...
- * ```
- *
- * Each input is a `.osr` replay (imported into the library first, as dropping it would) or a
- * `.json` job file (an `ExportJob`, see `checkExportJob`). A replay's job has the settings the
- * user saved in the application (the skin, the look, the volumes and the export settings, as
- * the export dialog would start from; the render window's page reads them); its beatmap must be
- * in the library. Options override the job's settings for every input (job files keep their own
- * settings except `--out`):
- *
- * | option | value |
- * | --- | --- |
- * | `--out <folder>` | output folder |
- * | `--name <template>` | file name template |
- * | `--encoder <webcodecs\|ffmpeg>` | |
- * | `--codec <h264\|av1>` | built-in encoder's codec |
- * | `--ffmpeg-encoder <name>` | one of `FFMPEG_VIDEO_ENCODERS` |
- * | `--resolution <W>x<H>` | one of `outputSizes` of either shape; the other shape than the project's is turned |
- * | `--fps <n>` | one of `FRAME_RATES` |
- * | `--quality <preset>` | one of `QUALITY_PRESETS` |
- * | `--motion-blur <frames\|off>` | 2–16 subframes |
- * | `--layout-preset <file\|name>` | a layout preset (an `.ordlayout` file, or the name of one of the library's or a built-in one) |
- * | `--json` | progress, warnings and results as JSON lines on standard output |
- * | `--help` | the usage, then exit 0 |
- *
- * With `--layout-preset`, every replay is exported in the layout preset's look (each part it has takes the
- * place of the default; job files keep their own look); the other options still override it.
- *
- * Without `--json`, progress is one line per second on standard error and the written files on
- * standard output. The inputs are exported in order. Ctrl+C cancels this run's exports and exits
- * with `cancelled` once the running one stopped; a second Ctrl+C, or 10 seconds without it
- * stopping, exits at once.
- */
+// The command line: `--export` exports videos without showing a window, and the `--style-…`
+// commands work on a folder of styles. `CLI_USAGE` is what `--help` prints.
 
 import path from 'node:path';
 import {
@@ -49,7 +14,6 @@ import {
 } from '@ord/core';
 import type { FrameShape } from '@ord/core';
 
-/** Exit codes. */
 export const CLI_EXIT_CODES = Object.freeze({
   ok: 0,
   /** An export failed (the others still ran). */
@@ -60,9 +24,7 @@ export const CLI_EXIT_CODES = Object.freeze({
    * with links that nobody confirmed in the application yet (nothing was exported).
    */
   usage: 2,
-  /** Cancelled with Ctrl+C. */
   cancelled: 3,
-  /** A replay's beatmap is not in the library. */
   beatmapMissing: 4,
 });
 
@@ -81,7 +43,6 @@ export interface CliOverrides {
   layoutPreset?: string;
 }
 
-/** What the command line asked for. */
 export type CliCommand =
   /** Not a command-line run: start the application as usual. */
   | { kind: 'app' }
@@ -115,10 +76,8 @@ export type StyleCommand =
       json: boolean;
     };
 
-/** The widest a line of the look names in the help text is. */
 const HELP_NAMES_WIDTH = 96;
 
-/** The start of the help text of `--style-new`, with the names of the looks broken into lines. */
 function lookLines(): string {
   const lines: string[] = [];
   let line = '      writes a folder to start from: a built-in look (';
@@ -136,7 +95,6 @@ function lookLines(): string {
 
 const LOOK_LINES = lookLines();
 
-/** The part of `--help` about folders of styles. */
 const STYLE_USAGE = `Styles in a folder (they work while the application is open):
   osu-replay-director --style-new <folder> --from <look|style> [--json]
 ${LOOK_LINES})
@@ -169,7 +127,6 @@ followed by echo %ERRORLEVEL% (in PowerShell: Start-Process -Wait -PassThru).
 const sizeNames = (shape: FrameShape): string[] =>
   outputSizes(shape).map(({ width, height }) => `${width}x${height}`);
 
-/** What `--help` prints. */
 export const CLI_USAGE = `Usage: osu-replay-director --export [options] <input>...
 
 Exports videos without showing a window. Each input is a .osr replay (imported into the
@@ -203,7 +160,6 @@ On Linux without a display, run it under xvfb-run.
 
 ${STYLE_USAGE}`;
 
-/** The options that take a value, by their name on the command line. */
 const VALUE_OPTIONS = [
   'out',
   'name',
@@ -223,7 +179,6 @@ type ValueOption = (typeof VALUE_OPTIONS)[number];
  * the runtime's, so the command line passes over them. Their values are always given with `=`.
  */
 const RUNTIME_SWITCHES: readonly string[] = ['--no-sandbox', '--disable-gpu', '--enable-logging'];
-/** Families of runtime switches: `--inspect`, `--inspect-brk=…`, `--remote-debugging-port=…`, … */
 const RUNTIME_SWITCH_PREFIXES: readonly string[] = [
   '--inspect',
   '--remote-debugging-',
@@ -238,7 +193,6 @@ function isRuntimeSwitch(argument: string): boolean {
   );
 }
 
-/** Chromium and application switches, besides the runtime's, that a start again keeps. */
 const RELAUNCH_SWITCHES: readonly string[] = [
   '--user-data-dir',
   '--mute-audio',
@@ -250,12 +204,8 @@ const RELAUNCH_SWITCHES: readonly string[] = [
 ];
 
 /**
- * The arguments to start the application again with, from `argv` (`process.argv`): the runtime's
- * switches ({@link isRuntimeSwitch}), the few other switches the application and its launchers
- * set (`RELAUNCH_SWITCHES`) and, when Electron runs the application from its folder, that
- * folder's path. Everything else is dropped: the application's own arguments (a command, its
- * options and values, files) would make the new start do the same job again, and an unknown
- * switch is not ours to pass on.
+ * Drops the application's own arguments, which would make the new start do the same job again,
+ * and unknown switches, which are not ours to pass on.
  */
 export function relaunchArguments(argv: readonly string[], defaultApp: boolean): string[] {
   const kept: string[] = [];
@@ -288,17 +238,14 @@ export function applicationArguments(argv: readonly string[], defaultApp: boolea
 
 class UsageError extends Error {}
 
-/** The flags that name a command on a folder of styles. */
 const STYLE_FLAGS: readonly string[] = [
   '--style-check',
   '--style-preview',
   '--style-new',
   '--style-pack',
 ];
-/** The part of an argument before `=`. */
 const flagName = (argument: string): string => argument.split('=', 1)[0] as string;
 
-/** The options each command on a folder of styles takes besides its own flag. */
 const STYLE_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   '--style-check': ['json'],
   '--style-preview': ['json', 'out', 'only'],
@@ -306,11 +253,6 @@ const STYLE_OPTIONS: Readonly<Record<string, readonly string[]>> = {
   '--style-pack': ['json', 'out'],
 };
 
-/**
- * Reads the arguments of `--style-check`, `--style-preview`, `--style-new` and `--style-pack`: the flag takes the
- * path it works on (`--style-check <path>` or `--style-check=<path>`), and the options of its own
- * command follow. Paths are made absolute against `cwd`.
- */
 function parseStyleArgs(argv: readonly string[], cwd: string): CliCommand {
   try {
     const modes = argv.filter((argument) => STYLE_FLAGS.includes(flagName(argument)));
@@ -461,7 +403,6 @@ function applyOption(
   }
 }
 
-/** Options that contradict each other. */
 function checkCombination(overrides: CliOverrides): void {
   if (overrides.encoder === 'ffmpeg' && overrides.codec !== undefined) {
     throw new UsageError('--codec is for the built-in encoder, not with --encoder ffmpeg.');
@@ -474,13 +415,6 @@ function checkCombination(overrides: CliOverrides): void {
   }
 }
 
-/**
- * Reads the application's arguments ({@link applicationArguments}). Without `--export` (and
- * without `--help`), it is `app`; unknown options and bad values are an `error` whose message
- * names them, but the runtime's switches ({@link isRuntimeSwitch}) are passed over. A value
- * that starts with `--` must be given as `--option=value`. Inputs must end in `.osr` or `.json`
- * (any case). Paths are made absolute against `cwd`.
- */
 export function parseCliArgs(argv: readonly string[], cwd: string): CliCommand {
   const styleFlags = argv.filter((argument) => STYLE_FLAGS.includes(flagName(argument)));
   if (styleFlags.length > 0) {

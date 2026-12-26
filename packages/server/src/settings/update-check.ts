@@ -1,16 +1,5 @@
-/**
- * The check for a newer version (`UpdateChannels` in `@ord/core`): asks GitHub for the latest
- * release of the project and tells whether it is newer than the running application. It sends
- * one request to `api.github.com` (the repository's address, the application's version as the
- * user agent, nothing else), at most once a day, and only while the user has not turned the check
- * off. Nothing is downloaded or installed.
- *
- * Two things are kept apart. The switch is an ordinary setting of this computer (the settings
- * store, `UPDATE_CHECK_SETTING`): a missing or unreadable file never turns it off for anyone, and
- * only a stored `false` does. The state of the check (when it last looked, what it found, which
- * version the user dismissed) is one small file in the application's settings folder that can be
- * lost without harm.
- */
+// The check for a newer version: while it is on, a request to `api.github.com` that names nothing
+// but the repository and the application's version. Nothing is downloaded or installed.
 
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -30,7 +19,6 @@ import {
 const RELEASE_REPOSITORY = { owner: 'ChingJe', name: 'osu-replay-director' } as const;
 
 const repositoryUrl = `https://github.com/${RELEASE_REPOSITORY.owner}/${RELEASE_REPOSITORY.name}`;
-/** The project's releases page. */
 export const RELEASES_URL = `${repositoryUrl}/releases`;
 /** The address of the latest published release (drafts and prereleases are not in it). */
 export const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${RELEASE_REPOSITORY.owner}/${RELEASE_REPOSITORY.name}/releases/latest`;
@@ -53,13 +41,12 @@ const LIMITS: AnswerLimits = {
   source: { logName: 'Update check', site: 'GitHub' },
 };
 
-/** What is kept between runs: the state of the check, not the switch. */
+/** What is kept between runs: the state of the check, not the switch; it can be lost unharmed. */
 interface StoredState {
   /** When an answer last came, ms since 1970. */
   checkedAt: number | null;
   /** When a request was last sent. */
   attemptedAt: number | null;
-  /** Whether that request failed. */
   failed: boolean;
   /** The tag of the latest release the project has published; null when it has none. */
   latestTag: string | null;
@@ -141,16 +128,12 @@ export interface UpdateService {
 }
 
 export interface UpdateServiceOptions {
-  /** The state file. */
   file: string;
-  /** The running application's version. */
   currentVersion: string;
-  /** Whether the user has the check on (the settings store, see {@link updateCheckEnabled}). */
   enabled(): Promise<boolean>;
   /** Sends the request; null where there is no release to compare with (development builds). */
   fetch: FetchLike | null;
   now?: () => number;
-  /** Logs what went wrong (the request failed, the file could not be written). */
   log(message: string, error?: unknown): void;
 }
 

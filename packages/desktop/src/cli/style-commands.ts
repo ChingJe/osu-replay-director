@@ -1,11 +1,5 @@
-/**
- * Runs a command on a folder of styles inside the Electron process, and ends the process with its
- * exit code. This module and everything it imports are a bundle of their own (`style-commands.mjs`),
- * loaded by the main process only when such a command runs, so the application does not carry it.
- * The process has no window of its own (only `--style-preview` makes a hidden one), its user data
- * folder is a scratch folder that is removed at the end, and it holds neither the application's
- * services nor its single-instance lock.
- */
+// Its own bundle (`style-commands.mjs`), loaded only when a command on a folder of styles runs.
+// The process holds neither the services nor the single-instance lock; its user data is scratch.
 
 import { osuFoldersOf } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';

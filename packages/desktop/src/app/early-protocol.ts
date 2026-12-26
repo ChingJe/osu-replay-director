@@ -1,10 +1,5 @@
-/**
- * The `ord://` handler while the window is shown before the services exist. The page's own files
- * (`ord://app/`) come from the built page's folder and need nothing else, so they are served at
- * once; every other host (the library's files, pictures, media) waits for the services, whose
- * folders it reads, and is refused when they are not there in time. Once the services are ready
- * every request goes through their handler, as before.
- */
+// The `ord://` handler before the services exist: `ord://app/` is served at once, every other host
+// waits for the services and is refused when they are not there in time.
 import { handleOrdRequest } from './protocol.ts';
 import type { OrdRequestOptions } from './protocol.ts';
 import { StartupTimeoutError } from './startup-gate.ts';
@@ -20,7 +15,6 @@ export interface EarlyProtocolOptions {
   background(): string;
   /** The colour of the loading page's text (`#rrggbb`). */
   text(): string;
-  /** The options of the full handler, once the services are ready. */
   services: StartupGate<OrdRequestOptions>;
 }
 
@@ -55,7 +49,6 @@ export function pageOnlyOptions(webDist: string | null): OrdRequestOptions {
   };
 }
 
-/** The handler to pass to `protocol.handle('ord', …)`. */
 export function createEarlyProtocolHandler(
   options: EarlyProtocolOptions,
 ): (request: Request) => Promise<Response> {

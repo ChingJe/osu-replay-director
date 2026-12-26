@@ -1,14 +1,9 @@
-/**
- * What the check for a newer version sends its request with. A packaged build uses the same
- * network stack as the rest of the application. A development build has no release to compare
- * with and sends nothing, so that running or testing it never reaches GitHub; the tests that need
- * an answer name a file holding it (`ORD_TEST_UPDATE_RESPONSE`, never read by a packaged build).
- */
+// A development build has no release to compare with and sends nothing, so that it never reaches
+// GitHub; tests that need an answer name a file holding it (`ORD_TEST_UPDATE_RESPONSE`).
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { FetchLike } from '@ord/server';
 
-/** An answer of the releases API read from `file`, whatever is asked for. */
 export function fileUpdateFeed(file: string): FetchLike {
   return async () => {
     const body = await readFile(file);

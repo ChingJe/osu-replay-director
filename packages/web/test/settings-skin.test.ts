@@ -107,7 +107,7 @@ describe('the skin of the settings, not among those listed', () => {
   it('is named in its menu, as one that cannot be read now', async () => {
     const refreshed: string[] = [];
     const ctx = {
-      data: { skins: null, skinsFound: null, layoutPresets: [] },
+      data: { failures: new Map(), skins: null, skinsFound: null, layoutPresets: [] },
       prefs: () => ({ ...DEFAULT_PREFS, skinId: FAR }),
       signal: new AbortController().signal,
       refreshRow: (id: string) => refreshed.push(id),

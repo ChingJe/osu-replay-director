@@ -1,8 +1,5 @@
-/**
- * The `stylePacks.*` channels: the style pack service answers them; the main process adds the
- * open dialog. The page never sees a path: a file to install is named by a random token the main
- * process gave for it, for a file the user picked in the open dialog.
- */
+// The `stylePacks.*` channels. The page never sees a path: a file to install is named by the token
+// the main process gave for the file the user picked.
 import { STYLE_PACK_FILE_EXTENSION } from '@ord/core';
 import type { StylePackChannels } from '@ord/core';
 import type { StylePackService } from '@ord/server';

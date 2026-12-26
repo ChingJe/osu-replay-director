@@ -1,7 +1,3 @@
-/**
- * Request checks of the asset channels (`AssetChannels` in `@ord/core`): the kinds of file (pictures
- * and videos) a file may be (distinct, at least one) and lists of hashes.
- */
 import { ASSET_TYPES, IMAGE_LIMITS } from '@ord/core';
 import type { AssetChannels } from '@ord/core';
 import {
@@ -18,7 +14,6 @@ const MAX_KEPT = 10_000;
 
 const MAX_NAME = 255;
 
-/** Distinct kinds of file, at least one. */
 function isAssetTypes(value: unknown): boolean {
   return (
     Array.isArray(value) &&
@@ -28,12 +23,11 @@ function isAssetTypes(value: unknown): boolean {
   );
 }
 
-/** Keys of files of the library (hashes of copies, or link keys). */
 function isHashes(value: unknown): boolean {
   return Array.isArray(value) && value.length <= MAX_KEPT && value.every(isAssetKey);
 }
 
-/** A hash, or null for every file. */
+/** Hashes, or null for every file. */
 const isOptionalHashes = (value: unknown): boolean => value === null || isHashes(value);
 
 export const ASSET_VALIDATORS: {

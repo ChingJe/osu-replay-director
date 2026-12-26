@@ -21,10 +21,8 @@ const PROGRESS_INTERVAL_MS = 100;
 export const PARTIAL_INDEX_INTERVAL_MS = 1000;
 
 /**
- * Wraps `listener` so that it hears at most one report per `intervalMs`.
- * Reports in between are dropped, except that the first report of a new
- * phase and the last one of a phase (`done === total`) always go through, so
- * the listener never misses where a step starts or that it finished.
+ * Wraps `listener` so that it hears at most one report per `intervalMs`; the first report of a
+ * phase and its last (`done === total`) always go through, so no step's start or end is missed.
  */
 export function throttleProgress(
   listener: ProgressListener,

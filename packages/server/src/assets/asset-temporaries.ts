@@ -6,7 +6,7 @@ import { TEMPORARY_PREFIX } from './asset-files.ts';
 import { assetOfName } from './asset-kinds.ts';
 import { NAMES_FILE } from './asset-names.ts';
 
-/** Removes the temporary files of imports and atomic writes in `folder` that are at least `maxAgeMs` old at `now` (any age when it is null). */
+/** With `now` null, the temporary files of any age are removed. */
 export async function removeTemporaries(
   folder: string,
   now: number | null,

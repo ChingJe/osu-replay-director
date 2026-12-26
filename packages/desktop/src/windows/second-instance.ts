@@ -1,13 +1,7 @@
-/**
- * What the running instance does when the user starts the application again: bring the main
- * window to the front, remember the request when the window is still being made, or make the
- * application start again when this instance will never show a window (it is ending, or it is a
- * command-line run). Each case writes one line to the log, so that a launch that seemed to do
- * nothing shows what happened to it. The second process itself ends on its own (main.ts).
- */
+// What the running instance does when the user starts the application again. Each case writes one
+// line to the log, so that a launch that seemed to do nothing shows what happened to it.
 import type { ScreenRect } from './background-windows.ts';
 
-/** The part of Electron's `BrowserWindow` the hand-over uses. */
 export interface WindowToRaise {
   isDestroyed(): boolean;
   isVisible(): boolean;
@@ -21,7 +15,6 @@ export interface WindowToRaise {
   setPosition(x: number, y: number): void;
 }
 
-/** Why a missing main window is missing. */
 export type NoWindowReason =
   /** The instance is starting: the window will be made. */
   | 'starting'
@@ -40,7 +33,6 @@ export interface SecondInstanceOptions {
   leavingBecause: () => Exclude<NoWindowReason, 'starting'> | null;
   /** Starts the application again once this instance has ended; called at most once. */
   restartWhenEnded: () => void;
-  /** The screens, as bounds, and the primary one. */
   screens: () => { all: readonly ScreenRect[]; primary: ScreenRect };
   /**
    * Test runs on a desktop keep their windows out of the person's way: a hidden window is then
@@ -48,18 +40,15 @@ export interface SecondInstanceOptions {
    * placed off every screen on purpose, and raising it would take the focus).
    */
   background: boolean;
-  /** Writes one line of the application's log. */
   log: (message: string) => void;
 }
 
 export interface SecondInstance {
-  /** A second process was started with `argv`; call it from the `second-instance` event. */
   requested(argv: readonly string[]): void;
   /** The main window was made; shows it when a second process asked for it before. */
   windowCreated(): void;
 }
 
-/** Whether `window` overlaps `screen` at all. */
 function overlaps(window: ScreenRect, screen: ScreenRect): boolean {
   return (
     window.x < screen.x + screen.width &&
@@ -69,10 +58,6 @@ function overlaps(window: ScreenRect, screen: ScreenRect): boolean {
   );
 }
 
-/**
- * Where to put a window of `size` that is on no screen: its top-left corner so that it is
- * centred on `primary`, but never above or left of the screen's own corner.
- */
 export function centredOn(primary: ScreenRect, size: ScreenRect): { x: number; y: number } {
   return {
     x: Math.round(primary.x + Math.max(0, (primary.width - size.width) / 2)),

@@ -1,13 +1,5 @@
-/**
- * Telling and waiting out files that another program holds open.
- *
- * On Windows a file or folder often cannot be renamed, replaced or read
- * while another program (the game, a media player, a virus scanner looking
- * at a freshly written file) has it open: the call fails with `EBUSY`,
- * `EPERM` or `EACCES`, and such locks are usually released within moments.
- * Elsewhere open files do not get in the way, and `EPERM` and `EACCES` mean
- * a real lack of permission that waiting does not fix.
- */
+// On Windows a file another program has open (the game, a media player, a virus scanner) often
+// cannot be renamed, replaced or read, and such locks are usually released within moments.
 
 import { setTimeout as sleep } from 'node:timers/promises';
 

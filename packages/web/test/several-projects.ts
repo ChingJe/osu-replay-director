@@ -104,8 +104,10 @@ export async function openProjects(
   });
   const settings = { confirmDelete: true, exporting: false };
   const heard: (string | null)[] = [];
+  /** What the library screen has listed of beatmaps and replays. */
+  const listed: { sets: never[]; replays: never[] } = { sets: [], replays: [] };
   const library = new LibraryProjects({
-    index: () => ({ sets: [], replays: [] }),
+    index: () => listed,
     play: () => {},
     onSelect: () => heard.push(library.heardProject()?.id ?? null),
     onProblem: (problem) => void problems.push(problem),
@@ -135,6 +137,7 @@ export async function openProjects(
   const NO_KEYS = { shiftKey: false, ctrlKey: false, altKey: false };
   return {
     library,
+    listed,
     settings,
     failures,
     unreachable,

@@ -1,14 +1,10 @@
-/**
- * Tidying the application's settings folder at start-up: the temporary files of writes a crash
- * cut short, and the copies of unreadable files set aside (`<name>.damaged`), of which only the
- * newest few are kept, but for `keepEveryCopyOf`. Only files the application itself writes are looked at.
- */
+// Tidies the settings folder at start-up: temporaries of writes a crash cut short, and all but the
+// newest set-aside copies (`<name>.damaged`). Only files the application writes are looked at.
 
 import path from 'node:path';
 import { pruneAside } from '../fs/aside.ts';
 import { removeAtomicTemporaries } from '../fs/temporaries.ts';
 
-/** How many set-aside copies of one settings file are kept; older ones are removed. */
 export const KEPT_ASIDE_COPIES = 3;
 
 /**
@@ -18,7 +14,6 @@ export const KEPT_ASIDE_COPIES = 3;
 export const SETTINGS_TEMPORARY_MIN_AGE_MS = 10 * 60 * 1000;
 
 export interface SettingsFolderTidyOptions {
-  /** The folder. */
   folder: string;
   /** The names of the files the application writes in it. */
   files: readonly string[];

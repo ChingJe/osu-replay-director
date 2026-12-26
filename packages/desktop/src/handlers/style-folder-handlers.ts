@@ -1,9 +1,5 @@
-/**
- * The `styleFolders.*` channels: the link service answers them; the main process adds the
- * dialogs that choose a folder (to open, or to make a new one) and the file a version is saved
- * as. The page never sees a path: the folder a link watches is the one the person chose here, and
- * the file made for the install dialog is named by a token, like any file offered for install.
- */
+// The `styleFolders.*` channels. The page never sees a path: the folder a link watches is the one
+// the person chose here, and the file made for the install dialog is named by a token.
 import path from 'node:path';
 import {
   BUILTIN_LAYOUT_PRESETS,
@@ -34,7 +30,6 @@ export interface StyleFolderHandlerContext {
   styleFolders: StyleLinkService;
   drafts: DraftStore;
   stylePacks: StylePackService;
-  /** The person's own layout presets: a look folder can start from one, and a look can be kept in them. */
   layoutPresets: LayoutPresetService;
   /**
    * Core's `newFolder`, which makes the text that explains a new folder: loaded when a folder is
@@ -57,7 +52,6 @@ export const STYLE_FOLDER_OPEN_DIALOG: OpenDialogOptions = {
   filters: [],
 };
 
-/** Where a style a new folder can start from is kept: the installed packs, then the drafts. */
 async function findStarter(
   context: StyleFolderHandlerContext,
   id: string,
@@ -72,7 +66,6 @@ async function findStarter(
   return draft === null ? null : { manifest: draft.pack.manifest, directory: draft.directory };
 }
 
-/** The layout preset a look folder is started from. */
 async function lookPresetOf(
   context: StyleFolderHandlerContext,
   from: LookSource,
