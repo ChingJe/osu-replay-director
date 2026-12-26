@@ -4,9 +4,10 @@
 // changed of one play changes nothing of the other. Real replays: `export-two-plays-real.e2e.ts`.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { failTime, parseOsr } from '@ord/core';
+import { BUILTIN_THEMES, REFERENCE_FRAMES, failTime, parseOsr } from '@ord/core';
 import type { ExportJob } from '@ord/core';
-import { playOf } from '@ord/core/edit';
+import { arrangeTwoPlays, playOf } from '@ord/core/edit';
+import type { VideoClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -16,6 +17,7 @@ import {
   processBeatmap,
 } from '../packages/core/src/index.ts';
 import { makeZip } from '../test-support/archives.ts';
+import { arrangedJob } from '../test-support/arranged-plays.ts';
 import { LAZER_VERSION, osrFile } from '../test-support/osr.ts';
 import { playReplay } from '../test-support/replay-verification.ts';
 import { syntheticFacts } from './edit-timeline.ts';
@@ -31,6 +33,7 @@ import {
   expectSameSide,
   exportKept,
   pairJobs,
+  pixelDifferences,
   writePicture,
 } from './two-plays-rig.ts';
 import type { PairedPlay } from './two-plays-rig.ts';
@@ -187,6 +190,49 @@ describe('a video of two plays', () => {
       );
       const { both } = await expectEachAsAlone(page, jobs, { folder: framesDir, frame: 96 });
       expect(both.warnings).toEqual([]);
+      expect(render.errors).toEqual([]);
+    },
+    TIMEOUT,
+  );
+});
+
+describe('two plays as the application arranges them', () => {
+  it.each(['horizontal', 'vertical'] as const)(
+    'are drawn with nothing left out: %s',
+    async (shape) => {
+      const { both } = pairJobs(videos, `arranged-${shape}`, plays.stable, plays.fails);
+      const { width, height } = REFERENCE_FRAMES[shape];
+      both.video = { ...both.video, width, height };
+      if (shape === 'vertical') both.timeline.shape = shape;
+      // The hardest background to read the letters and bars on.
+      for (const clip of both.timeline.video.flatMap((track): VideoClip[] => track.clips)) {
+        if (clip.kind === 'background') clip.colour = '#ffffff';
+      }
+      const [usual, turned] = ([1, 2] as const).map((left) => {
+        const job = arrangedJob(both, arrangeTwoPlays(shape, left), BUILTIN_THEMES.arc);
+        job.output.fileNameTemplate = `arranged-${shape}-${left}`;
+        return job;
+      });
+      const [first, second] = [
+        await exportKept(page, usual!, [96]),
+        await exportKept(page, turned!, [96]),
+      ];
+      for (const item of [first, second]) {
+        expect(item.warnings).toEqual([]);
+        await writePicture(page, item, { folder: framesDir, frame: 96 });
+      }
+      // The song is the first play's either way; every other text and bar has changed sides.
+      const { elements } = arrangeTwoPlays(shape);
+      for (const { type, rect } of elements) {
+        const area = {
+          x: rect.x / width,
+          y: rect.y / height,
+          width: rect.width / width,
+          height: rect.height / height,
+        };
+        const [found] = await pixelDifferences(page, first, second, area, [96]);
+        expect(found!.where === null, type).toBe(type === 'mapInfo');
+      }
       expect(render.errors).toEqual([]);
     },
     TIMEOUT,
