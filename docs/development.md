@@ -401,9 +401,12 @@ The pictures of the manual site (`npm run site:shots`) show real beatmaps, and
 the run fails without them: it never falls back to made-up data. They are
 ranked osu!standard sets of osu! Featured Artists, packed as `.osz` files in a
 `site-maps` folder of the local data folder, and its `manifest.json` names them
-(its reader and the checks it makes are in `test-support/site-maps.ts`). The
-replays in the pictures are Auto's, and the osu! API is never connected to an
-account, so no online score or avatar appears. The pictures are published only
+(its reader and the checks it makes are in `test-support/site-maps.ts`). It
+also names the replay files and the profile picture of the one player in the
+pictures, who agreed to be shown; a replay under another name than that of the
+app's own sample profile (`packages/web/src/ui/api-sample.ts`) is refused. The
+osu! API is never connected to an account: the profile is that sample, and the
+other players of the leaderboard are made up. The pictures are published only
 on the `gh-pages` branch.
 
 `real-data.manifest.json` names the real files and what the tests expect of
