@@ -1,0 +1,97 @@
+/** Edits made before the time line is made again, when other rare things happen at the same moment. */
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { builtinSceneLooks } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES, MAX_VIDEO_MS } from '@ord/core/edit';
+import { flushProjects } from '../src/project/project-files.ts';
+import type { StudioProject } from '../src/project/project.ts';
+import { ProjectHost } from '../src/studio/versions/project-host.ts';
+import { FACTS, LOAD_LOOK, withElement } from './project-fixtures.ts';
+import { ID_B, OTHER_META, PLAY, page } from './project-files-fake.ts';
+
+const toasts: string[] = [];
+vi.mock('../src/ui/toast.ts', () => ({
+  showToast: (message: string) => {
+    toasts.push(message);
+    return { dismiss: () => {} };
+  },
+}));
+
+const hosts: ProjectHost[] = [];
+beforeEach(() => {
+  vi.useFakeTimers();
+  toasts.length = 0;
+});
+afterEach(async () => {
+  for (const made of hosts.splice(0)) made.dispose();
+  await flushProjects();
+  vi.useRealTimers();
+  delete (globalThis as unknown as { window?: unknown }).window;
+});
+
+const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
+const SLOWER = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
+
+/** A saved version open in the studio, beside another version of the play. */
+async function opened() {
+  const fake = page();
+  const projects = new ProjectHost(
+    { play: PLAY },
+    builtinSceneLooks(),
+    () => DEFAULT_TIMELINE_RULES,
+    () => 1000 / 60,
+    (start) => Promise.resolve(start),
+    () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
+  );
+  hosts.push(projects);
+  await projects.ready();
+  const { state } = projects.attach(FACTS, context, LOAD_LOOK);
+  fake.files.set(ID_B, JSON.parse(JSON.stringify(state.committed)));
+  fake.metas.set(ID_B, OTHER_META);
+  state.commit({ layoutPresetId: 'first' }, 'Edit');
+  await flushProjects();
+  // A text so near the longest a video may be that the play at half the speed moves it past that.
+  const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+  const { state: main, ...rest } = fake;
+  const onDisk = () =>
+    [...fake.files.values(), ...fake.aside].map((project) => (project as StudioProject).timeline);
+  const leave = async () => {
+    projects.dispose();
+    await flushProjects();
+  };
+  return { ...rest, main, projects, state, timeline, onDisk, leave };
+}
+
+function held(): { gate: Promise<void>; release: () => void } {
+  let release = (): void => {};
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  return { gate, release };
+}
+
+it.each([
+  ['it makes the new version', 'Another'],
+  ['it is refused', OTHER_META.name],
+])(
+  'keeps an edit made during a Save as when the time line is made again before %s',
+  async (_, name) => {
+    const { projects, state, timeline, onDisk, main, files, aside, leave } = await opened();
+    const before = projects.id!;
+    const write = held();
+    main.saveGate = write.gate;
+    const saving = projects.file.saveAs(name);
+    await vi.advanceTimersByTimeAsync(5);
+    expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+    expect(projects.attach(SLOWER, context, LOAD_LOOK).origin).toBe('rebuilt');
+    main.saveGate = null;
+    write.release();
+    const made = await saving.then(
+      () => true,
+      () => false,
+    );
+    await leave();
+    expect(made).toBe(name === 'Another');
+    expect(onDisk()).toContainEqual(timeline);
+    expect(aside).toEqual([expect.objectContaining({ timeline })]);
+    expect((files.get(before) as StudioProject).timeline).not.toEqual(timeline);
+    expect(projects.id === before).toBe(!made);
+  },
+);

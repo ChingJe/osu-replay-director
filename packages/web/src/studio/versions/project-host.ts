@@ -180,6 +180,13 @@ export class ProjectHost {
   /** Whether the state is being fitted to the play again: that is not a change to keep. */
   private fitting = false;
   private written: WrittenParts | null = null;
+  /**
+   * An edit a Save as held back when the time line was made again: what the version had then, with
+   * the file to set aside before it (`before`), written once the Save as is over. `after` is what
+   * the time line made again was to set aside, which the version still has when the Save as failed.
+   */
+  private held: { project: StudioProject; before: object | null; after: object | null } | null =
+    null;
   /** The skin and gameplay look the play was last attached with. */
   private attachedLook: LoadLook | null = null;
   private context: (() => PageEditContext) | null = null;
@@ -606,10 +613,13 @@ export class ProjectHost {
         // What no file holds any more is written as the version it was to become, before the
         // history that has it is emptied.
         if (!byLook && !this.ops.busy) this.follow.keepOrphan();
+        const missed = this.ops.busy && this.written!.unwritten(state.committed) === 'edited';
+        const before = this.ident.unusable;
         const has = this.ident.id !== null;
         // What the file has, or gets by the writes that wait, is kept beside the time line made in
         // its place.
         if (has) this.ident.unusable = {};
+        if (missed) this.held = { project: state.committed, before, after: this.ident.unusable };
         if (byLook) instead = 'step';
         else instead = has ? 'timeline' : 'draft';
       }
@@ -672,6 +682,7 @@ export class ProjectHost {
 
   private writeUnwritten(state: StudioState): void {
     if (state.dragging || this.fitting) return;
+    if (this.held !== null && !this.ops.busy) this.writeHeld();
     const part = this.written!.unwritten(state.committed);
     if (part === 'edited') this.write(state, false);
     // A measure must not make a file, nor replace one that could not be used: the next edit takes it.
@@ -735,22 +746,36 @@ export class ProjectHost {
     if (!this.ops.busy) this.queueWrite(state, keepTime);
   }
 
+  /** The time line made again sets the held edit aside, as when nothing was held back. */
+  private writeHeld(): void {
+    const { project, before, after } = this.held!;
+    this.held = null;
+    // A draft whose Save as failed: no file is to keep what it had, as at any draft's.
+    if (this.ident.id === null) return;
+    this.queueProject(project, this.ident.unusable === after ? before : null);
+    this.ident.unusable = {};
+  }
+
   private queueWrite(state: StudioState, keepTime = false): void {
+    this.queueProject(state.committed, this.ident.unusable, keepTime);
+  }
+
+  private queueProject(project: StudioProject, setAside: object | null, keepTime = false): void {
     this.follow.orphaned = false;
     // The first write makes the version: its id, name and time are fixed from here on.
     this.ident.id ??= newProjectId();
     this.links.sync(true);
-    const meta = this.metaOf(state.committed);
+    const meta = this.metaOf(project);
     this.ident.name = meta.name;
     this.ident.createdAt = meta.createdAt;
-    this.written!.wrote(state.committed);
+    this.written!.wrote(project);
     saveProject(
       this.ident.id,
       meta,
-      state.committed,
-      !this.ident.hasFile || this.ident.unusable !== null,
+      project,
+      !this.ident.hasFile || setAside !== null,
       keepTime,
-      this.ident.unusable,
+      setAside,
     );
   }
 }
