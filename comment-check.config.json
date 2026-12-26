@@ -1207,7 +1207,6 @@
     "scripts/site-publish.mjs": 7,
     "scripts/site-shots.mjs": 10,
     "scripts/smoke-leftovers.mjs": 5,
-    "scripts/smoke-package.mjs": 21,
     "scripts/test-e2e.mjs": 11,
     "scripts/test-helper.mjs": 10,
     "scripts/test-hooks-marker.mjs": 3,
