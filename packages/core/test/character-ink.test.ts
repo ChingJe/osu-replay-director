@@ -238,10 +238,13 @@ describe('how Ink moves', () => {
       return to[i] + (from[i] - to[i]) * Math.min(1, ms / 1000);
     };
     const at = (ms: number) => [behind('x', ms), behind('y', ms)] as const;
-    const parts = (smooth: Stance['smooth']) => {
+    const parts = (smooth: NonNullable<Stance['smooth']>) => {
       const nodes = frame({ cursor: to, smooth });
       const eyes = node(nodes, 'eyes');
-      return { head: [eyes.rotation, eyes.translate], gaze: node(nodes, 'left-eye-look').translate };
+      return {
+        head: [eyes.rotation, eyes.translate],
+        gaze: node(nodes, 'left-eye-look').translate,
+      };
     };
     const moving = parts(behind);
     const byGaze = parts(at(255));
