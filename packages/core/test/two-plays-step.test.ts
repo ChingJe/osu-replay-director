@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { EditTimeline, PlayfieldClip } from '../src/edit/edit-timeline.ts';
+import type { EditTimeline } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay, fitTimelineToPlayWithMap } from '../src/edit/fit-play.ts';
 import { onePlay } from '../src/edit/plays.ts';
-import type { PlaysFacts } from '../src/edit/plays.ts';
 import { random } from '../../../test-support/random.ts';
 import {
   audioTrack,
@@ -11,7 +10,6 @@ import {
   gameplay,
   playAudio,
   scene,
-  timeline,
   videoTrack,
 } from './edit-fixtures.ts';
 import { clipOf } from './edit-ops-fixtures.ts';
@@ -22,47 +20,8 @@ import {
   randomRound,
   shown,
 } from './two-plays-random.ts';
-import { ofSecond, second, twoPlays } from './two-plays-fixtures.ts';
-
-/** Start in the video, then the beatmap range. */
-type Cut = readonly [start: number, inPoint: number, outPoint: number];
-type Range = readonly [start: number, end: number];
-
-const WHOLE: Range = [1000, 61_000];
-
-/** The playfields of two plays: `a1`, `b1`… of the first, `a2`, `b2`… of the second. */
-function fields(first: readonly Cut[], other: readonly Cut[], extents = [WHOLE, WHOLE]) {
-  const [own, others] = extents as [Range, Range];
-  return timeline({
-    playExtent: { start: own[0], end: own[1] },
-    others: second(...others),
-    video: [
-      videoTrack(
-        'one',
-        first.map((cut, n) => gameplay(`${'abcd'[n]}1`, ...cut)),
-      ),
-      videoTrack(
-        'two',
-        other.map((cut, n) => ofSecond(gameplay(`${'abcd'[n]}2`, ...cut))),
-      ),
-    ],
-  });
-}
-
-const to = (first: Range, other: Range = first, clockRate = 1): PlaysFacts =>
-  twoPlays(
-    facts({ start: first[0], end: first[1], clockRate }),
-    facts({ start: other[0], end: other[1], clockRate }),
-  );
-
-/** `id start: from-to`, `off` after what is off, for every playfield. */
-const said = (value: EditTimeline): string[] =>
-  value.video.flatMap((track) =>
-    (track.clips.filter(({ kind }) => kind === 'playfield') as PlayfieldClip[]).map((clip) => {
-      const range = `${Math.round(clip.inPoint)}-${Math.round(clip.outPoint)}`;
-      return `${clip.id} ${Math.round(clip.start)}: ${range}${clip.disabled ? ' off' : ''}`;
-    }),
-  );
+import { fields, ofSecond, said, to, twoPlays, WHOLE } from './two-plays-fixtures.ts';
+import type { Cut } from './two-plays-fixtures.ts';
 
 const startOf = (value: EditTimeline, id: string): number => clipOf(value, id)!.start;
 

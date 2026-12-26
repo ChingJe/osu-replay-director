@@ -81,7 +81,7 @@ function bodiesOf(readers: readonly Reader[], rate: number): Body[] {
   }
   bodies = bodies.map(({ origin, readers: own }) => bodyOf(origin, own));
   for (const one of readers) {
-    const under = bodies.filter((body) => liesOn(one, body));
+    const under = bodies.filter((body) => liesOn(one, body) && !body.readers.includes(one));
     const [first] = under;
     if (under.length < 2 || !under.every(({ origin }) => oneOrigin(origin, first!.origin)))
       continue;

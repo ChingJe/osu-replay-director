@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import type { EditTimeline, StoryboardClip } from '../src/edit/edit-timeline.ts';
+import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
+import { storyboardClip } from '../src/edit/media-clips.ts';
+import {
+  audioTrack,
+  element,
+  fail,
+  gameplay,
+  playAudio,
+  scene,
+  videoTrack,
+} from './edit-fixtures.ts';
+import { clipOf } from './edit-ops-fixtures.ts';
+import { fields, ofSecond, said, to, WHOLE } from './two-plays-fixtures.ts';
+import type { Cut } from './two-plays-fixtures.ts';
+import { problemWithPlays, shown } from './two-plays-random.ts';
+
+const startOf = (value: EditTimeline, id: string): number => clipOf(value, id)!.start;
+
+describe('two plays when little is left of a clip', () => {
+  it('start with what is still shown', () => {
+    const cuts: Cut[] = [
+      [3000, 1000, 3000],
+      [5000, 3000, 61_000],
+    ];
+    const fitted = fitTimelineToPlay(fields(cuts, cuts), to([2600, 61_000]));
+    expect(said(fitted)).toEqual([
+      'a1 2500: 2600-3100 off',
+      'b1 3000: 3000-61000',
+      'a2 2500: 2600-3100 off',
+      'b2 3000: 3000-61000',
+    ]);
+  });
+
+  it('keep the sound and HUD in step where no playfield is left', () => {
+    const value = fields([[3000, 1000, 5000]], [[3000, 1000, 5000]]);
+    value.audio = [audioTrack('sound', [playAudio('s', 3000, 1000, 61_000)])];
+    value.video.push(
+      videoTrack('hud', [element('h', 'score', 3000, 60_000, { replay: { inPoint: 1000 } })]),
+    );
+    const fitted = fitTimelineToPlay(value, to([6000, 61_000]));
+    // The playfields ended at 5 s of the beatmap, where the video goes on now.
+    expect(clipOf(fitted, 's')).toMatchObject({ start: 4000, inPoint: 6000 });
+    expect(startOf(fitted, 'h')).toBe(4000);
+  });
+
+  it('take a storyboard along from what is left', () => {
+    const cuts: Cut[] = [
+      [3000, 1000, 3000],
+      [6000, 4000, 61_000],
+    ];
+    const value = fields(cuts, cuts);
+    const board = { id: 'board', ...storyboardClip(3000, 60_000, 1000, 0) } as StoryboardClip;
+    value.video.unshift(videoTrack('back', [board]));
+    const fitted = fitTimelineToPlay(value, to([6000, 61_000]));
+    expect(clipOf(fitted, 'b1')).toMatchObject({ start: 4000, inPoint: 6000 });
+    expect(clipOf(fitted, 'board')).toMatchObject({ start: 3000, inPoint: 5000 });
+  });
+
+  it('end a failure effect with the play it is of', () => {
+    const value = fields(
+      [[3000, 1000, 61_000]],
+      [
+        [3000, 1000, 38_000],
+        [40_000, 38_000, 40_000],
+      ],
+      [WHOLE, [1000, 40_000]],
+    );
+    value.video[1]!.clips.push(ofSecond(fail('f', 42_000)));
+    const fitted = fitTimelineToPlay(value, to(WHOLE, [1000, 35_000]));
+    expect(startOf(fitted, 'f')).toBe(37_000);
+    expect(problemWithPlays(fitted)).toBeNull();
+  });
+});
+
+describe('two plays with a clip that is off', () => {
+  it('takes it along', () => {
+    const value = fields([[3000, 1000, 61_000]], [[3000, 1000, 61_000]]);
+    clipOf(value, 'a1')!.disabled = true;
+    expect(said(fitTimelineToPlay(value, to([6000, 61_000])))).toEqual([
+      'a1 3000: 6000-61000 off',
+      'a2 3000: 6000-61000',
+    ]);
+  });
+});
+
+describe('the tracks of two plays', () => {
+  /** The second plays from its start again after 28 s, on the track of a clip of a later moment. */
+  const again = () =>
+    fields(
+      [[3000, 36_000, 61_000]],
+      [
+        [8000, 30_000, 50_000],
+        [28_000, 1000, 21_000],
+      ],
+    );
+
+  it.each([
+    ['on', false],
+    ['off', true],
+  ])('cut a clip out of step that is %s where the plays come up against it', (_, disabled) => {
+    const value = again();
+    clipOf(value, 'a2')!.disabled = disabled;
+    expect(said(fitTimelineToPlay(value, to([1000, 51_000], WHOLE)))).toEqual([
+      'a1 3000: 36000-51000',
+      `a2 8000: 30000-40000${disabled ? ' off' : ''}`,
+      'b2 18000: 1000-21000',
+    ]);
+  });
+
+  it('move a text on when a play grows over it', () => {
+    const value = fields([[3000, 1000, 61_000]], [[3000, 1000, 30_000]], [WHOLE, [1000, 30_000]]);
+    value.video[1]!.clips.push(element('text', 'text', 40_000, 2000));
+    const fitted = fitTimelineToPlay(value, to(WHOLE));
+    expect(said(fitted)).toEqual(['a1 3000: 1000-61000', 'a2 3000: 1000-61000']);
+    expect(startOf(fitted, 'text')).toBe(63_000);
+  });
+});
+
+describe('what sets the time of two plays', () => {
+  it('is one play that goes on where the other ended, too', () => {
+    const value = fields(
+      [[3000, 1000, 20_000]],
+      [[22_000, 20_000, 50_000]],
+      [
+        [1000, 20_000],
+        [1000, 50_000],
+      ],
+    );
+    expect(said(fitTimelineToPlay(value, to([1000, 30_000], [1000, 50_000])))).toEqual([
+      'a1 3000: 1000-30000',
+      'a2 22000: 20000-50000',
+    ]);
+  });
+
+  it('is the longest stretch in step, not a piece before it that is out of step', () => {
+    const value = fields(
+      [
+        [2900, 1000, 5000],
+        [7000, 5000, 61_000],
+      ],
+      [[3000, 1000, 61_000]],
+    );
+    value.video.push(videoTrack('cards', [scene('card', 63_000, 5000)]));
+    const fitted = fitTimelineToPlay(value, to([6000, 61_000]));
+    expect(startOf(fitted, 'a2')).toBe(3000);
+    expect(startOf(fitted, 'card')).toBe(58_000);
+  });
+
+  it('is one for playfields with a gap between them under a sound that runs through', () => {
+    const cuts: Cut[] = [
+      [0, 1000, 11_000],
+      [12_000, 13_000, 61_000],
+    ];
+    const value = fields(cuts, cuts);
+    value.audio = [audioTrack('sound', [playAudio('late', 200, 1000, 61_000)])];
+    const fitted = fitTimelineToPlay(value, to(WHOLE, WHOLE, 2));
+    expect(['a1', 'b1', 'b2', 'late'].map((id) => startOf(fitted, id))).toEqual([
+      0, 6000, 6000, 100,
+    ]);
+  });
+
+  it('holds for a sound and its HUD together when only the sound lies on a playfield', () => {
+    const value = fields([[0, 1000, 11_000]], [[0, 1000, 11_000]]);
+    value.audio = [audioTrack('sound', [playAudio('s', 0, 1200, 31_200)])];
+    value.video.push(
+      videoTrack('hud', [element('h', 'score', 20_000, 10_000, { replay: { inPoint: 21_200 } })]),
+    );
+    const fitted = fitTimelineToPlay(value, to(WHOLE, WHOLE, 2));
+    const origins = shown(fitted).filter(({ id }) => ['s', 'h'].includes(id));
+    expect(origins.map(({ origin }) => origin)).toEqual([1200, 1200]);
+  });
+});

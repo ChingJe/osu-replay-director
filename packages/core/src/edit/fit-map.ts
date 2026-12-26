@@ -62,8 +62,7 @@ export class TimeMap implements VideoTimeMap {
   map(t: number): number {
     let shift = 0;
     for (const { from, to } of this.refits) {
-      // What lies before a stretch stays before it, also where the stretch grew towards it.
-      if (t < from.start - TIME_EPSILON) return Math.min(t + shift, to.start);
+      if (t < from.start - TIME_EPSILON) break;
       if (Math.abs(t - from.start) <= TIME_EPSILON) return to.start;
       if (Math.abs(t - from.end) <= TIME_EPSILON) return to.end;
       if (t < from.end) {
