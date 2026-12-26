@@ -154,16 +154,9 @@ export function aroundCard({ width, height }: Readonly<{ width: number; height: 
   return [-width, (height - high) / 2, 2 * width, (height + high) / 2];
 }
 
-/**
- * The ids of the nodes of `nodes` that show something inside `view`, or inside the card's own
- * frame `width` × `height`.
- */
-export function seen(
-  nodes: readonly FrameNode[],
-  { width, height }: Readonly<{ width: number; height: number }>,
-  view: Box = [0, 0, width, height],
-): string[] {
-  const found: string[] = [];
+/** What each node of `nodes` shows inside `view`, in the card's px. */
+export function shownBoxes(nodes: readonly FrameNode[], view: Box): { id: string; box: Box }[] {
+  const found: { id: string; box: Box }[] = [];
   const visit = (list: readonly FrameNode[], outer: Matrix, clip: Box, opacity: number) => {
     for (const node of list) {
       const own = opacity * node.opacity;
@@ -177,10 +170,23 @@ export function seen(
         continue;
       }
       const ink = inkOf(node);
-      if (ink !== null && !emptyBox(overlap(clip, boundsOf(m, ink))))
-        found.push(node.id ?? node.type);
+      if (ink === null) continue;
+      const box = overlap(clip, boundsOf(m, ink));
+      if (!emptyBox(box)) found.push({ id: node.id ?? node.type, box });
     }
   };
   visit(nodes, [1, 0, 0, 1, 0, 0], view, 1);
   return found;
+}
+
+/**
+ * The ids of the nodes of `nodes` that show something inside `view`, or inside the card's own
+ * frame `width` × `height`.
+ */
+export function seen(
+  nodes: readonly FrameNode[],
+  { width, height }: Readonly<{ width: number; height: number }>,
+  view: Box = [0, 0, width, height],
+): string[] {
+  return shownBoxes(nodes, view).map(({ id }) => id);
 }
