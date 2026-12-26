@@ -131,6 +131,54 @@ describe('the tracks of two plays', () => {
   });
 });
 
+describe('a title before the second play, on its track', () => {
+  const titled = (at: number, duration: number) => {
+    const extents = [WHOLE, [4000, 61_000]] as [typeof WHOLE, typeof WHOLE];
+    const value = fields([[3000, 1000, 61_000]], [[6000, 4000, 61_000]], extents);
+    value.video[1]!.clips.unshift(element('title', 'text', at, duration));
+    return value;
+  };
+
+  it.each([
+    ['is moved earlier', 3000, 2900, 3500, 2600, 2900],
+    ['is shortened where there is no more room', 200, 5500, 3000, 0, 5000],
+  ])('%s when that play starts sooner', (_, at, duration, from, start, left) => {
+    const fitted = fitTimelineToPlay(titled(at, duration), to(WHOLE, [from, 61_000]));
+    expect(clipOf(fitted, 'title')).toMatchObject({ start, duration: left });
+    expect(problemWithPlays(fitted)).toBeNull();
+  });
+
+  it('makes room with the titles before it', () => {
+    const value = titled(3000, 2900);
+    value.video[1]!.clips.unshift(element('early', 'text', 1000, 2000));
+    const fitted = fitTimelineToPlay(value, to(WHOLE, [3000, 61_000]));
+    expect(clipOf(fitted, 'title')).toMatchObject({ start: 2100, duration: 2900 });
+    expect(clipOf(fitted, 'early')).toMatchObject({ start: 100, duration: 2000 });
+  });
+
+  it('does not make room for one that is off', () => {
+    const value = titled(1000, 2000);
+    const off = { ...element('off', 'text', 3000, 2900), disabled: true };
+    value.video[1]!.clips.splice(1, 0, off);
+    const fitted = fitTimelineToPlay(value, to(WHOLE, [2000, 61_000]));
+    expect(['a2', 'title', 'off'].map((id) => startOf(fitted, id))).toEqual([4000, 1000, 63_000]);
+    expect(clipOf(fitted, 'title')).toMatchObject({ duration: 2000 });
+  });
+
+  it('goes elsewhere only when the shortest clip has no room', () => {
+    const value = titled(0, 5900);
+    const fitted = fitTimelineToPlay(value, to(WHOLE, [0, 61_000]));
+    // The second play starts the video now, 3 s in.
+    expect(startOf(fitted, 'a2')).toBe(3000);
+    expect(clipOf(fitted, 'title')).toMatchObject({ start: 0, duration: 3000 });
+    const none = fields([[0, 1000, 61_000]], [[3000, 4000, 61_000]], [WHOLE, [4000, 61_000]]);
+    none.video[1]!.clips.unshift(element('title', 'text', 0, 3000));
+    const moved = fitTimelineToPlay(none, to(WHOLE));
+    expect(startOf(moved, 'a2')).toBe(0);
+    expect(clipOf(moved, 'title')).toMatchObject({ start: 60_000, duration: 3000 });
+  });
+});
+
 describe('a clip beside two plays', () => {
   it('stays after the play it came after when that grows over it', () => {
     const value = fields(

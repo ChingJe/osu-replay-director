@@ -14,6 +14,7 @@ import {
   TimeMap,
 } from './fit-map.ts';
 import type { NewRange, Rates, Reader, Refit, Stretch } from './fit-map.ts';
+import { MIN_CLIP_MS, SCENE_CLIP_LIMITS } from './limits.ts';
 import { playOf } from './plays.ts';
 import type { PlayNumber } from './plays.ts';
 
@@ -370,23 +371,67 @@ function nearestRoom(
   return best;
 }
 
-/** Makes room on a track: what is settled stays, what reads no play goes after it, what is off takes the rest. */
+/** The least a clip that reads no play may be cut to, video ms; a failure effect keeps its length. */
+function shortest(clip: AnyClip, length: number): number {
+  if (clip.kind === 'fail' || clip.kind === 'gameplayAudio') return length;
+  return Math.min(length, clip.kind === 'scene' ? SCENE_CLIP_LIMITS.min : MIN_CLIP_MS);
+}
+
+/**
+ * Puts what was before a settled clip and reads no play before it again: earlier as far as there
+ * is room, then shorter. Returns the rest: with too little room, after the last such clip, or off.
+ */
+function settleBefore(
+  clips: readonly AnyClip[],
+  isSettled: (clip: AnyClip) => boolean,
+  rate: number,
+  taken: Span[],
+): AnyClip[] {
+  const others: AnyClip[] = [];
+  let limit = Infinity;
+  for (const [index, clip] of [...clips.entries()].reverse()) {
+    if (isSettled(clip)) {
+      limit = clip.start;
+      continue;
+    }
+    const before = clips.slice(0, index).filter(isSettled);
+    const free = Math.max(0, ...before.map((one) => clipEnd(one, rate)));
+    const length = clipDuration(clip, rate);
+    const early = clip.start + length > limit + TIME_EPSILON ? limit - length : clip.start;
+    const start = Math.max(free, early);
+    const left = start + length > limit + TIME_EPSILON ? limit - start : length;
+    if (clip.disabled || limit === Infinity || left < shortest(clip, length) - TIME_EPSILON) {
+      others.push(clip);
+      continue;
+    }
+    clip.start = start;
+    if ('duration' in clip) clip.duration = left;
+    taken.push({ start, end: start + left });
+    limit = start;
+  }
+  return others;
+}
+
+/** Makes room on a track: what is settled stays, what reads no play goes beside it, what is off takes the rest. */
 export function settleBeside(
   clips: AnyClip[],
   places: ReadonlyMap<string, Place>,
   rate: number,
 ): void {
-  clips.sort((a, b) => a.start - b.start);
+  const isSettled = ({ id }: AnyClip): boolean => places.get(id)?.settled === true;
   const taken = clips
-    .filter(({ id }) => places.get(id)?.settled === true)
+    .filter(isSettled)
     .map((clip): Span => ({ start: clip.start, end: clipEnd(clip, rate) }));
-  for (const clip of clips) {
-    if (places.has(clip.id)) continue;
+  const beside = clips.filter((clip) => isSettled(clip) || !places.has(clip.id));
+  const others = settleBefore(beside, isSettled, rate, taken);
+  others.sort((a, b) => Number(a.disabled) - Number(b.disabled) || a.start - b.start);
+  for (const clip of others) {
     const length = clipDuration(clip, rate);
-    clip.start = nearestRoom(length, clip.start, clip.start, taken);
+    clip.start = nearestRoom(length, clip.start, clip.disabled ? 0 : clip.start, taken);
     taken.push({ start: clip.start, end: clip.start + length });
   }
   taken.push(BEFORE_THE_VIDEO);
+  clips.sort((a, b) => a.start - b.start);
   for (const clip of clips) {
     const place = places.get(clip.id);
     if (place === undefined || place.settled) continue;
