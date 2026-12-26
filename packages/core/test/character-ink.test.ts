@@ -473,3 +473,26 @@ describe('the outline of Ink', () => {
     }
   });
 });
+
+describe('the white paws of Ink', () => {
+  it('covers the edge of the paw beneath with the white, so no dark seam rings it', () => {
+    for (const leg of ['pen', 'key'] as const) {
+      const nodes = frame({ presses: [{ key: 1, down: 0, up: 99 }], time: 20 });
+      const paw = node(nodes, `${leg}-leg-paw`);
+      if (paw.type !== 'ellipse') throw new Error('the paw is not an ellipse');
+      const { points } = polygon(nodes, `${leg}-leg-sock-paw`);
+      const reach = Math.max(
+        ...points.flatMap((_, i) => (i % 2 ? [] : [Math.hypot(points[i]!, points[i + 1]!)])),
+      );
+      expect(reach, leg).toBeGreaterThan(paw.width / 2 + 1);
+      expect(reach, leg).toBeLessThan(paw.width / 2 + 4);
+    }
+  });
+
+  it('ends the white in a slight curve, its middle nearer the toes than its sides', () => {
+    const { points } = polygon(frame({ params: { paws: DEFAULTS.body! } }), 'pen-leg-sock-edge');
+    const middle = points[Math.floor(points.length / 4) * 2]!;
+    expect(middle - points[0]!).toBeGreaterThan(4);
+    expect(middle - points.at(-2)!).toBeGreaterThan(4);
+  });
+});

@@ -31,7 +31,39 @@ const RIM = 9;
 const LEG = 104;
 const PAW = 124;
 const LEG_STEPS = 10;
-const SOCK = 30;
+const SOCK = { middle: 24, sides: 8, reach: PAW / 2 + 1.5 } as const;
+
+const sockLine = (across: number): number =>
+  -(SOCK.middle + SOCK.sides * (across / (PAW / 2 - 12)) ** 2);
+
+const SOCK_CORNER = (() => {
+  let inside = 0;
+  let outside = SOCK.reach;
+  for (let i = 0; i < 40; i++) {
+    const across = (inside + outside) / 2;
+    if (Math.hypot(sockLine(across), across) < SOCK.reach) inside = across;
+    else outside = across;
+  }
+  return inside;
+})();
+
+const SOCK_SHAPE: Point[] = (() => {
+  const from = Math.atan2(SOCK_CORNER, sockLine(SOCK_CORNER));
+  const arc = Array.from({ length: 41 }, (_, i): Point => {
+    const angle = from - (2 * from * i) / 40;
+    return [SOCK.reach * Math.cos(angle), SOCK.reach * Math.sin(angle)];
+  });
+  const cut = Array.from({ length: 11 }, (_, i): Point => {
+    const across = -SOCK_CORNER + (2 * SOCK_CORNER * (i + 0.5)) / 11;
+    return [sockLine(across), across];
+  });
+  return [...arc, ...cut];
+})();
+
+const SOCK_EDGE: Point[] = Array.from({ length: 9 }, (_, i): Point => {
+  const across = (SOCK_CORNER - 4) * (i / 4 - 1);
+  return [sockLine(across) + 2, across];
+});
 
 const BODY = 'var(--body)';
 const OUTLINE = 'var(--outline)';
@@ -137,7 +169,6 @@ function leg(leg: 'p' | 'k', part: 'rim' | 'fill' | 'sock'): StyleNode {
       ...frame,
       children: [legLine(leg, `${name}-line`, LEG, BODY), round(`${name}-paw`, PAW / 2, BODY)],
     };
-  const reach = PAW / 2 + RIM;
   return {
     ...frame,
     children: [
@@ -147,31 +178,14 @@ function leg(leg: 'p' | 'k', part: 'rim' | 'fill' | 'sock'): StyleNode {
         rotate: `atan2(0 - ${v(`${leg}E`)}, 0 - ${v(`${leg}L`)} / 2) ?? 180`,
         origin: [0, 0],
         children: [
+          { type: 'polygon', id: `${name}-sock-paw`, points: written(SOCK_SHAPE), fill: PAWS },
           {
-            type: 'group',
-            id: `${name}-sock-cut`,
-            x: -SOCK,
-            y: -reach,
-            width: SOCK + reach,
-            height: reach * 2,
-            clip: true,
-            children: [
-              {
-                ...round(`${name}-sock-paw`, PAW / 2, PAWS),
-                x: SOCK - PAW / 2,
-                y: reach - PAW / 2,
-              },
-              {
-                type: 'rect',
-                id: `${name}-sock-edge`,
-                visible: `${contrast(PAWS, BODY)} < 1.25`,
-                x: 0,
-                y: reach - LEG / 2,
-                width: 4,
-                height: LEG,
-                fill: apart(PAWS),
-              },
-            ],
+            type: 'polygon',
+            id: `${name}-sock-edge`,
+            visible: `${contrast(PAWS, BODY)} < 1.25`,
+            points: written(SOCK_EDGE),
+            close: 'none',
+            stroke: { width: 4, colour: apart(PAWS), cap: 'round', join: 'round' },
           },
         ],
       },
