@@ -185,7 +185,7 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
   } catch (error) {
     if (!(error instanceof IpcCallError) || error.code !== 'CONFLICT' || !entry.create) throw error;
     const taken = versionNames(await call('projects.list', {}), entry.meta.plays[0]!);
-    const name = freeVersionName(entry.meta.name, taken);
+    const name = freeVersionName(meta.name, taken);
     // The same name is free: the id is what was taken, and another try would be refused too.
     if (name === meta.name) throw error;
     const free = { ...meta, name };

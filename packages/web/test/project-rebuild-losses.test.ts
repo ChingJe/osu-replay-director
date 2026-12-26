@@ -238,6 +238,17 @@ describe('the name of a version whose time line was made again, when the file is
     await leave();
   });
 
+  it('is the next free one after the name it was given elsewhere when another version took that', async () => {
+    const { projects, metas, files, id, leave } = await remade();
+    metas.set(id, { ...metas.get(id)!, name: 'Renamed elsewhere' });
+    files.set('cccccccccccc', {});
+    metas.set('cccccccccccc', { ...OTHER_META, name: 'Renamed elsewhere' });
+    await flushProjects();
+    expect(metas.get(id)!.name).toBe('Renamed elsewhere 2');
+    expect(projects.name).toBe('Renamed elsewhere 2');
+    await leave();
+  });
+
   it.each([
     ['is taken by another version', OTHER_META.name, null, 'failAside'],
     ['is not a name', 'Renamed here', 'BAD_REQUEST', 'failAside'],
