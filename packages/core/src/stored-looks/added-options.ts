@@ -1,9 +1,9 @@
 /**
  * The options the application's own styles gained since 0.1.0, written into what an older
- * version stored. A look stored before an option existed drew the value the option's absence
- * meant then, which is not always what a new look has (the style's default). A stored project,
- * layout preset or export job is completed with that value as it is read, whatever its format
- * (a look is always stored whole, so one that lacks an option was stored before it existed).
+ * version stored, and the defaults they have changed. A look stored before an option existed drew
+ * the value its absence meant then, not always a new look's (the style's default). A stored
+ * project, layout preset or export job is completed with that value as it is read, whatever its
+ * format (a look is always stored whole, so one that lacks an option was stored before it existed).
  *
  * - A leaderboard stored before it could rank by pp ranked by score (a new one ranks by pp), and
  *   before it could dim the other rows it drew them as they were (a new one dims them).
@@ -80,7 +80,7 @@ export function withPresentDefaults(
   );
 }
 
-/** The value a look of `style` had for each option that did not exist when it was stored. */
+/** What a look of `style` had for the options it lacked, and for those whose default changed. */
 export function addedValues(
   style: Pick<StyleDefinition, 'id' | 'type'>,
 ): Readonly<Record<string, OptionValue>> {
