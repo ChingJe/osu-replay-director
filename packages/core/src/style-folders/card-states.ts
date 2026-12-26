@@ -11,8 +11,11 @@ import type { OsuUser } from '../api-osu.ts';
 import { sceneDataForCard } from '../scenes/player-values.ts';
 import { SAMPLE_SCENE_DATA } from '../scenes/sample-scene-data.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
+import { paramValues } from '../style-packs/run/param-values.ts';
+import { sceneTimingOf } from '../style-packs/scene-timing.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
 import { DEFAULT_PICTURE_FRAME } from '../styles/picture-frame.ts';
+import { DIRECTOR_THEME } from '../theme/theme.ts';
 import { extremeFor } from './extreme-data.ts';
 
 /** The sample play with the osu! API. */
@@ -425,10 +428,18 @@ export function statesOf(manifest: StylePackManifest): CardState[] {
   return states.length === 0 ? [] : [...states, ...extremeStates()];
 }
 
+/** How far into the way out the `exit` state looks, ms; half of a way out shorter than twice this. */
+const INTO_EXIT_MS = 200;
+
 /** The time of a state in ms of the pack's own time. */
 export function timeOf(state: CardState, manifest: StylePackManifest): number {
   const { settle, natural } = manifest.scene!;
   if (state.time === 'settle') return settle!;
-  if (state.time === 'exit') return natural - 200;
+  if (state.time === 'exit') {
+    // The state's options say when the card leaves and for how long.
+    const params = paramValues(manifest, state.options, DIRECTOR_THEME);
+    const { out } = sceneTimingOf({ ...manifest, scene: manifest.scene! }, params);
+    return natural - out + Math.min(INTO_EXIT_MS, out / 2);
+  }
   return state.time;
 }

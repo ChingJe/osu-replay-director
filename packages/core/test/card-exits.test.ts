@@ -1,6 +1,6 @@
 /** The ways a card leaves besides fading out: each is over in time and leaves nothing behind. */
 import { describe, expect, it } from 'vitest';
-import { LONG_AND_WIDE } from '../src/style-folders/card-states.ts';
+import { LONG_AND_WIDE, timeOf } from '../src/style-folders/card-states.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { aroundCard, EXITING_CARDS, exitFrames, exitsOf, seen } from './card-exit-fixtures.ts';
@@ -111,6 +111,19 @@ describe('the ways out of the cards', () => {
       const later = seen(card.at(start + 240, natural), manifest.box);
       expect(later, id).not.toContain(icon);
       expect(later.length, id).toBeGreaterThan(0);
+    }
+  });
+
+  it('are looked at by the checks of a style while the card is leaving', () => {
+    for (const manifest of EXITING_CARDS) {
+      const card = exitFrames(manifest, exitsOf(manifest)[1]!.value, ONLINE);
+      const { natural } = manifest.scene!;
+      const state = { name: 'leaving', data: ONLINE, options: {}, time: 'exit' } as const;
+      const at = timeOf(state, manifest);
+      expect(at, manifest.id).toBeGreaterThan(natural - card.timing.out);
+      expect(seen(card.at(at, natural), manifest.box).length, manifest.id).toBeGreaterThan(0);
+      const fading = timeOf({ ...state, options: { exit: 'fade' } }, manifest);
+      expect(fading, manifest.id).toBe(natural - 200);
     }
   });
 });
