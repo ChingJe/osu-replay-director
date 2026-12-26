@@ -42,9 +42,9 @@ export function themeOfStyle(styleId: string): BuiltinThemeId | null {
  * or present; else `theme` itself.
  */
 export function themeAfterStyleChange(theme: ComponentTheme, styleId: string): ComponentTheme {
-  const look = lookOfStyle(styleId);
-  if (look === null || theme.baseId === look || theme.baseId === themeIdOfLook(look)) return theme;
-  return isThemeUnedited(theme) ? withBuiltinTheme(themeIdOfLook(look)) : theme;
+  const set = themeOfStyle(styleId);
+  if (set === null || theme.baseId === set || theme.baseId === lookOfStyle(styleId)) return theme;
+  return isThemeUnedited(theme) ? withBuiltinTheme(set) : theme;
 }
 
 /** An unedited earlier theme of a set as the set's present one; any other theme as it is. */
