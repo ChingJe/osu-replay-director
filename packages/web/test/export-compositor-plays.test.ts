@@ -196,6 +196,31 @@ describe('a frame of two plays', () => {
     ]);
   });
 
+  it('hands a comparison both plays in the order of its sides, each at its own time', () => {
+    const drawn = compositor();
+    const of = (play: PlayNumber, session: string, time: number) => ({
+      kind: 'replay',
+      session,
+      ...own(play),
+      time,
+    });
+    const [one, two] = [of(1, 'a', 500), of(2, 'b', 400)];
+    const versus = (data: object, sides: object[]) =>
+      ({ ...shows(1, data, 'comparison'), sides }) as unknown as Layer;
+    expect(frames(drawn, planOf(versus(one, [one, two])))).toEqual([
+      'play 1 from 500',
+      'play 2 from 400',
+      'A shows {"of":1,"sides":{"left":{"state":{"of":1},"time":500},"right":{"state":{"of":2},"time":400}}} at 500',
+    ]);
+    expect(frames(drawn, planOf(versus(one, [two, one]))).at(-1)).toBe(
+      'A shows {"of":1,"sides":{"left":{"state":{"of":2},"time":400},"right":{"state":{"of":1},"time":500}}} at 500',
+    );
+    const result = { kind: 'result' };
+    expect(frames(drawn, planOf(versus(result, [result, { ...result, play: 2 }])))).toEqual([
+      'A shows {"result":1,"sides":{"left":{"state":{"result":1},"time":60000},"right":{"state":{"result":2},"time":40000}}} at 60000',
+    ]);
+  });
+
   it('writes in a text the skin its own play is drawn in', () => {
     const result = { kind: 'result' };
     const other = { ...look, skinId: 'imported:drawn' };

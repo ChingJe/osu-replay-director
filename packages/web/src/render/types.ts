@@ -23,6 +23,7 @@ import type {
   LazyPackPlay,
   PackBeatmap,
   PackCursor,
+  SideName,
   ProcessedBeatmap,
   Rgb,
   RulesClient,
@@ -160,6 +161,13 @@ export function createObjectPlayStates(beatmap: ProcessedBeatmap): ObjectPlaySta
 }
 
 /** Values shown by the HUD. */
+/** A play a comparison shows, as an element of that play alone would be given it. */
+export interface HudSide {
+  readonly state: Readonly<HudState>;
+  /** Beatmap ms. */
+  readonly time: number;
+}
+
 export interface HudState {
   score: number;
   /** The player's current combo. */
@@ -201,6 +209,8 @@ export interface HudState {
   showSkip: boolean;
   /** The cursor the element's clip reads (`clipCursorAt`); absent or null where it has none. */
   cursor?: PackCursor | null;
+  /** The plays of a comparison; absent on every other element. */
+  sides?: Readonly<Record<SideName, HudSide>>;
   /** The break or intro countdown; null when none shows. */
   countdown: CountdownState | null;
   /** The song progress pie; null draws none. */

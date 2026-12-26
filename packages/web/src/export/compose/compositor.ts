@@ -45,6 +45,7 @@ import type {
   PlayPart,
   PlayfieldLook,
   ReplayData,
+  SideData,
 } from '@ord/core/edit';
 import { Graphics } from 'pixi.js';
 import type { RenderTexture } from 'pixi.js';
@@ -58,7 +59,7 @@ import type { ElementLayers, ShownElement } from '../../render/hud/element-layer
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { PlayGames } from '../play-games.ts';
 import type { PackFailure, UndrawnLog } from '../../render/pack/undrawn.ts';
-import type { HudState } from '../../render/types.ts';
+import type { HudSide, HudState } from '../../render/types.ts';
 import { gpuFailure } from '../gpu-failure.ts';
 import { capturedFrame } from '../shot-capture.ts';
 import { IDENTITY, croppedBox, isRest, placementMap } from '../../geometry/affine.ts';
@@ -664,24 +665,32 @@ export class Compositor {
     return shot === undefined ? null : capturedFrame(shot.captured, time).hud;
   }
 
+  /** What `data` shows of `play`: the play at a time, or its result. */
+  private playShown(data: SideData, play: PlayNumber, time: number): HudSide | null {
+    if (data.kind === 'result') {
+      return { state: this.input.results.of(play), time: this.input.facts.of(play).play.end };
+    }
+    const state = this.hudOf(data, time);
+    return state === null ? null : { state, time: data.time };
+  }
+
   /** The state an element layer shows, and the beatmap time it shows. */
   private dataOf(
     layer: ElementLayer,
     time: number,
   ): { state: Readonly<HudState>; beatmapTime: number } | null {
     const { data } = layer;
-    let found: { state: Readonly<HudState>; beatmapTime: number };
-    if (data.kind === 'result') {
-      const play = playOf(layer);
-      found = {
-        state: this.input.results.of(play),
-        beatmapTime: this.input.facts.of(play).play.end,
-      };
-    } else {
-      const state = this.hudOf(data, time);
-      if (state === null) return null;
+    const read = this.playShown(data, playOf(layer), time);
+    if (read === null) return null;
+    let found = { state: read.state, beatmapTime: read.time };
+    if (data.kind === 'replay') {
       const cursor = clipCursorAt(this.input.timeline, this.input.facts, layer.clipId, time);
-      found = { state: cursor === null ? state : { ...state, cursor }, beatmapTime: data.time };
+      if (cursor !== null) found = { ...found, state: { ...found.state, cursor } };
+    }
+    if (layer.sides !== undefined) {
+      const [left, right] = layer.sides.map((side) => this.playShown(side, playOf(side), time));
+      if (left == null || right == null) return null;
+      return { ...found, state: { ...found.state, sides: { left, right } } };
     }
     // A text writes the skin drawn at the video time it is drawn at, whatever it reads; the other
     // elements do not read it.
