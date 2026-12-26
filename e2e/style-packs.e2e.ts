@@ -372,9 +372,12 @@ describe('a pack that draws too much once the combo has grown', () => {
   const problem = '[data-studio="inspector"] .studio-problem';
 
   it('says so in the Style section of that element, until another style is picked', async () => {
-    await selectClip(page, comboId);
-    await waitForInspector(page, comboId);
-    const element = await savedElementClip(page, comboId);
+    // The layout presets above replaced the combo clips: one is left in a built-in style.
+    const element = (await savedElementClips(page)).find(
+      (clip) => clip.type === 'combo' && clip.styleId !== PACK_ID,
+    )!;
+    await selectClip(page, element.id);
+    await waitForInspector(page, element.id);
     const file = path.join(launched.tempDir, 'heavy.ordstyle');
     await writeFile(file, stylePackZip(heavyPack()));
     await importFile(file);
