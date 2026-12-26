@@ -54,6 +54,9 @@ const INITIAL_LIFT = "(theme.numbersFont == 'newsreader' ? 1 : 0)";
 /** The least space between the misses and the accuracy, px. */
 const MISSES_APART = 2;
 
+/** A row whose accuracy is written as 100.00 and has misses, which only a typed row can have. */
+const PERFECT_BESIDE_MISSES = 'item.count.miss > 0 and length(item.accuracy.text) > 5';
+
 /** The `Mods gap` option: the space between the pp column and the mods column. */
 const MODS_GAP_KEY = 'modsGap';
 
@@ -382,8 +385,8 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         size: 14,
         colour: muted,
         tabular: true,
-        // 0 is no limit: without misses beside it a perfect accuracy keeps its size.
-        maxWidth: `item.count.miss > 0 ? ${fromRight.miss - fromRight.pp - MISSES_APART} : 0`,
+        // 0 is no limit: only a perfect accuracy beside misses is shrunk, the others keep their size.
+        maxWidth: `${PERFECT_BESIDE_MISSES} ? ${fromRight.miss - fromRight.pp - MISSES_APART} : 0`,
         shrink: 'both',
       }),
       modIconsGroup({
