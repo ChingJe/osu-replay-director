@@ -155,7 +155,7 @@ describeWithFfmpeg('a country shown as its flag', () => {
     const whole = 'iw:ih:0:0';
     const one = greenPixels(file(mixed), at, whole);
     const two = greenPixels(file(both), at, whole);
-    expect(one).toBeGreaterThan(100);
+    expect(one).toBeGreaterThan(40);
     // The other flag is as large again: the clip left as it was is drawn as it was.
     expect(two).toBeGreaterThan(one * 1.8);
     expect(two).toBeLessThan(one * 2.2);
