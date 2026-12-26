@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import type { EllipseFrame, PolygonFrame, RectFrame } from '@ord/core';
-import { axisPixels } from '../src/render/pack/pack-node-view.ts';
+import { axisPixels, shapePerUnit } from '../src/render/pack/pack-node-view.ts';
 import type { PackTextMeasurer } from '../src/render/pack/pack-text.ts';
 import {
   MAX_TEXTURE_SIDE,
@@ -359,6 +359,24 @@ describe('the density', () => {
     expect([densityOf(1), densityOf(2), densityOf(0.5)]).toEqual([1, 2, 0.5]);
     expect(densityOf(4 / 3)).toBeCloseTo(4 / 3, 3);
     expect(densityOf(0)).toBeGreaterThan(0);
+  });
+});
+
+describe('the density of a shape that shrinks on a card’s way out', () => {
+  const node = (scale: number) => ({ scaleX: scale, scaleY: scale });
+  const context = { resolution: 2, pixelsPerUnit: 2 } as Parameters<typeof shapePerUnit>[0];
+  const held = { ...context, holdsShrunk: true };
+
+  it('is that of its full size down to half of it', () => {
+    expect([0.9, 0.6, 0.5].map((scale) => shapePerUnit(held, node(scale)))).toEqual([2, 2, 2]);
+    expect(shapePerUnit(context, node(0.6))).toBeLessThan(2);
+  });
+
+  it('follows the ladder below half, and above its full size', () => {
+    for (const scale of [0.25, 1.2]) {
+      expect(shapePerUnit(held, node(scale))).toBe(shapePerUnit(context, node(scale)));
+    }
+    expect(shapePerUnit(held, node(0.25))).toBe(0.5);
   });
 });
 

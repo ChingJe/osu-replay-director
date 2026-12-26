@@ -20,6 +20,7 @@ import {
   evaluateFrame,
   paramValues,
   themeValues,
+  sceneTimingOf,
 } from '@ord/core';
 import type {
   ComponentTheme,
@@ -71,7 +72,11 @@ export class PackRenderer {
   readonly resources: PackResources;
   readonly manifest: Readonly<PackSource>['manifest'];
   private readonly view = new PackView();
-  private readonly context: { measurer: PackTextMeasurer; resolution: number } & ViewContext;
+  private readonly context: {
+    measurer: PackTextMeasurer;
+    resolution: number;
+    holdsShrunk?: boolean;
+  } & ViewContext;
   private readonly root: { colour: ReturnType<typeof roleColour> };
   private readonly pictures: PackRendererInit['pictures'];
   /** The frame as last drawn: what the lines of the pack's wrapping texts are read from. */
@@ -80,6 +85,8 @@ export class PackRenderer {
   private problem: PackFailure | null = null;
   private warned = false;
   private resolution = 1;
+  /** Whether the pack is a card that leaves by movements of its own, without the program's fade. */
+  private readonly leavesByItself: boolean;
 
   constructor(init: PackRendererInit) {
     const { pack, theme } = init;
@@ -93,6 +100,9 @@ export class PackRenderer {
     this.scope.theme = themeValues(theme);
     this.scope.box = { width: pack.manifest.box.width, height: pack.manifest.box.height };
     this.root = { colour: roleColour(theme, 'text') };
+    const { scene } = pack.manifest;
+    this.leavesByItself =
+      scene !== undefined && !sceneTimingOf({ ...pack.manifest, scene }, this.scope.params).fade;
     this.context = {
       measurer: new PackTextMeasurer(theme, this.resources),
       picture: (ref) => this.pictureOf(ref),
@@ -150,6 +160,10 @@ export class PackRenderer {
       fill(this.scope);
       this.pictureTime = pictureTime;
       this.context.resolution = this.resolution;
+      // What shrinks on the way out has been seen at full size: a new picture for each step of
+      // its shrinking would be drawn and uploaded in the middle of the movement.
+      this.context.holdsShrunk =
+        this.leavesByItself && this.scope.play?.since('scene.exit', this.scope.time) != null;
       const nodes = evaluateFrame(this.program, this.scope, this.context.measurer, {
         colour: this.root.colour,
         font: 'body',

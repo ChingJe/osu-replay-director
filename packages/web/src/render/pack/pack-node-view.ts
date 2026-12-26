@@ -45,7 +45,12 @@ export interface ViewContext {
    * turned by a quarter inside an unevenly scaled group can be judged on the wrong axis.
    */
   readonly axisPerUnit?: AxisPixels;
+  /** A shape scaled down keeps the picture of its full size, down to half of it. */
+  readonly holdsShrunk?: boolean;
 }
+
+/** The smallest share of its full size a shape shows its full picture at. */
+const SMALLEST_HELD = 0.5;
 
 /**
  * The device pixels per pixel a shape of `node` is drawn at (a step, see `steppedPerUnit`): the
@@ -58,7 +63,10 @@ export function shapePerUnit(
 ): number {
   const perUnit = context.pixelsPerUnit ?? context.resolution;
   const own = Math.max(Math.abs(node.scaleX), Math.abs(node.scaleY));
-  return steppedPerUnit(perUnit * own, context.rootPerUnit ?? perUnit);
+  const root = context.rootPerUnit ?? perUnit;
+  const needed = perUnit * own;
+  if (context.holdsShrunk === true && needed < root && needed >= root * SMALLEST_HELD) return root;
+  return steppedPerUnit(needed, root);
 }
 
 /**

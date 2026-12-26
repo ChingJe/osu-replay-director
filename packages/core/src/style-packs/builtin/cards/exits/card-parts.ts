@@ -43,6 +43,21 @@ export function walkDrawn(card: StyleNode, visit: (node: StyleNode) => void): vo
   });
 }
 
+/** As {@link walkDrawn}, with the groups each node stands in, the outermost first. */
+export function walkDrawnIn(
+  card: StyleNode,
+  visit: (node: StyleNode, groups: readonly StyleNode[]) => void,
+): void {
+  const enter = (node: StyleNode, groups: readonly StyleNode[]): void => {
+    if (node.type !== 'group' && node.type !== 'repeat') {
+      if (!SPACER.test(idOf(node))) visit(node, groups);
+      return;
+    }
+    for (const child of childrenOf(node)) enter(child, [...groups, node]);
+  };
+  enter(card, []);
+}
+
 /**
  * The topmost nodes under `card` whose every drawn node `belongs`, so that one movement takes
  * what a group holds: a card's style has to fit the size a style file may have. A group `whole`

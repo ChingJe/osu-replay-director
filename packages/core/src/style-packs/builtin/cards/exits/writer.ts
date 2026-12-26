@@ -97,12 +97,21 @@ export class ExitWriter {
   }
 }
 
-/** The `translate` of `node` moved on by (`dx`, `dy`) px from where it stands. */
-export function moved(node: StyleNode, dx: number, dy: number): [unknown, unknown] {
+/**
+ * The `translate` of `node` moved on by (`dx`, `dy`) px from where it stands; a string is an
+ * expression that needs no brackets as a term of a sum.
+ */
+export function moved(
+  node: StyleNode,
+  dx: number | string,
+  dy: number | string,
+): [unknown, unknown] {
   const [x, y] = (node.translate as [unknown, unknown] | undefined) ?? [0, 0];
-  const add = (value: unknown, by: number): unknown => {
+  const add = (value: unknown, by: number | string): unknown => {
     if (by === 0) return value;
-    return typeof value === 'number' ? value + by : `(${String(value)}) + ${num(by)}`;
+    if (value === 0) return by;
+    if (typeof value === 'number' && typeof by === 'number') return value + by;
+    return `(${String(value)}) + ${typeof by === 'number' ? num(by) : by}`;
   };
   return [add(x, dx), add(y, dy)];
 }

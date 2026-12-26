@@ -1,7 +1,8 @@
 /** Hairline takes its text away and draws its lines back, or closes them to their middles. */
 
 import type { StyleNode } from '../../../../types.ts';
-import { topmost, unclipped, walkDrawn } from '../card-parts.ts';
+import { num } from '../../expr.ts';
+import { topmost, unclipped, walkDrawn, walkDrawnIn } from '../card-parts.ts';
 import { moved } from '../writer.ts';
 import type { CardExits } from '../writer.ts';
 
@@ -18,23 +19,52 @@ const isCurve = (node: StyleNode): boolean =>
 
 const isRing = (node: StyleNode): boolean => node.type === 'ellipse' && node.stroke !== undefined;
 
+/**
+ * How far the middle of a rule `size` long moves to keep its start where it is while the rule
+ * shrinks to nothing about its middle. A share is of `parent`'s width.
+ */
+function halfBack(size: unknown, parent: StyleNode): number | string {
+  if (typeof size === 'number') return -size / 2;
+  const share = /^([\d.]+)%$/.exec(String(size));
+  const length = share
+    ? `${num(Number(share[1]) / 100)} * (${String(parent.width)})`
+    : String(size);
+  return `(0 - (${length}) / 2)`;
+}
+
 export const HAIRLINE_EXITS: CardExits = [
   {
     value: 'drawBack',
     label: 'Draw back',
     ms: 440,
     write({ card, move }) {
-      walkDrawn(card, (node) => {
+      // A line is taken back by what is drawn of it once: a rule is scaled about its middle and
+      // moved back, and a curve's group closes over it as it opened.
+      const curveClips = new Set<StyleNode>();
+      const draw = { at: 110, ms: 330, ease: 'in-out-cubic' } as const;
+      walkDrawnIn(card, (node, groups) => {
         if (isCurve(node)) {
-          move(node, { trimEnd: 0 }, { at: 110, ms: 330, ease: 'in-out-cubic' });
-          move(node, { opacity: 0 }, { at: 360, ms: 80, ease: 'linear' });
+          const clip = groups.findLast((group) => group.clip === true);
+          if (clip === undefined) move(node, { opacity: 0 }, draw);
+          else {
+            curveClips.add(clip);
+            move(node, { opacity: 0 }, { at: 360, ms: 80, ease: 'linear' });
+          }
         } else if (isRule(node)) {
-          const target = thin(node.width) ? { height: 0 } : { width: 0 };
+          const parent = groups.at(-1)!;
+          const tall = thin(node.width);
+          const target = {
+            scale: tall ? [1, 0] : [0, 1],
+            translate: tall
+              ? moved(node, 0, halfBack(node.height, parent))
+              : moved(node, halfBack(node.width, parent), 0),
+          };
           move(node, target, { at: 140, ms: 300, ease: 'in-out-cubic' });
         } else if (isRing(node)) {
           move(node, { opacity: 0 }, { at: 300, ms: 140, ease: 'linear' });
         }
       });
+      for (const clip of curveClips) move(clip, { width: 0 }, draw);
       for (const node of topmost(
         card,
         (leaf) => !isCurve(leaf) && !isRule(leaf) && !isRing(leaf),
