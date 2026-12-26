@@ -7,7 +7,7 @@
 import { Container } from 'pixi.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { REFERENCE_FRAMES } from '@ord/core';
-import { DEFAULT_PLAYFIELD_LOOK, clipLayers, cursorPathOf } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_LOOK, PerPlay, clipLayers, cursorPathOf } from '@ord/core/edit';
 import type {
   EditTimeline,
   ElementClip,
@@ -206,12 +206,12 @@ function exported(line: EditTimeline, at: number, shown: string | undefined): Sh
   const front = (key: string): Container =>
     new Container({ label: `element ${key}`, children: [new Container()] });
   const compositor = new Compositor({
-    games: {
+    games: new PerPlay({
       host: games.of('builtin:clean'),
       of: ({ skinId }: { skinId: string }) => games.of(skinId),
-    } as never,
+    } as never),
     timeline: line,
-    facts: PLAYED,
+    facts: new PerPlay(PLAYED),
     size: games.pixels.size,
     makeShot: (index) => {
       const frame: RenderFrame = { time: 0, cursor: null, hud: HUD, objects: NO_OBJECTS };
@@ -229,14 +229,14 @@ function exported(line: EditTimeline, at: number, shown: string | undefined): Sh
     },
     scenes: new Map(),
     storyboard: null,
-    elements: {
+    elements: new PerPlay({
       has: () => true,
       box: (_key: string, rect: unknown) => rect ?? REFERENCE_FRAMES.horizontal,
       styleOf: () => 'style',
       show: (key: string) => ({ under: null, front: front(key) }),
       textLines: () => null,
-    } as never,
-    result: HUD,
+    } as never),
+    results: new PerPlay(HUD),
     resolvedRects: new Map([['playfield', PLAYFIELD]]),
   });
   compositor.beginFrame();

@@ -2,7 +2,7 @@
 import { mkdir, readFile, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { EXPORT_JOB_VERSION } from '@ord/core';
+import { EXPORT_JOB_VERSION, NEWEST_EXPORT_JOB_VERSION } from '@ord/core';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import type { AppServices } from '../src/app-services.ts';
 import { keysInQueueFiles } from '../src/export/newer-queue.ts';
@@ -64,9 +64,9 @@ async function jobsUsing(...keys: string[]): Promise<number[]> {
 
 it('counts each job of a newer version, before and after a restart', async () => {
   const later = [
-    entryOf('one', EXPORT_JOB_VERSION + 1, A),
-    entryOf('two', EXPORT_JOB_VERSION + 1, A),
-    entryOf('three', EXPORT_JOB_VERSION + 1, B),
+    entryOf('one', NEWEST_EXPORT_JOB_VERSION + 1, A),
+    entryOf('two', NEWEST_EXPORT_JOB_VERSION + 1, A),
+    entryOf('three', NEWEST_EXPORT_JOB_VERSION + 1, B),
   ];
   await writeFile(file(), queueOf([...later, entryOf('own', EXPORT_JOB_VERSION, null)]));
   let kept: string | undefined;
@@ -158,7 +158,7 @@ it('takes a file for used that a damaged queue names anywhere in its text', asyn
 it('names the copies that need a file, each once', async () => {
   await writeFile(`${file()}.damaged`, `cut "${A}" and "${B}" off`);
   await writeFile(`${file()}.damaged-2`, `cut "${A}" off`);
-  const later = (id: string) => entryOf(id, EXPORT_JOB_VERSION + 1, A);
+  const later = (id: string) => entryOf(id, NEWEST_EXPORT_JOB_VERSION + 1, A);
   await writeFile(`${file()}.newer`, queueOf([later('one'), later('two')]));
   services = await rig.start();
   const uses = await services.assetUsage([A, B, FREE], true);
@@ -171,7 +171,7 @@ it('names the copies that need a file, each once', async () => {
 
 it('names no copy while the queue’s own file needs the file too', async () => {
   services = await rig.start();
-  await writeFile(file(), queueOf([entryOf('later', EXPORT_JOB_VERSION + 1, A)]));
+  await writeFile(file(), queueOf([entryOf('later', NEWEST_EXPORT_JOB_VERSION + 1, A)]));
   await writeFile(`${file()}.damaged`, `cut "${A}" off`);
   const [usage] = await services.assetUsage([A], true);
   expect(usage).toMatchObject({ keptJobs: 2 });

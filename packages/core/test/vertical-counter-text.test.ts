@@ -200,24 +200,27 @@ describe.each(LOOKS)('the sizes of the vertical counters of %s in its own fonts'
     const both = (n: number): Values => (type === 'combo' ? combo(n, n + 1) : pp(n, n));
 
     const usualWidest = widest(look, type);
+    // The gem of Facet's pp leaves its figures less room, which the test below measures.
+    const plate: Params = look === 'facet' && type === 'pp' ? { gemFacets: false } : {};
 
     it('draws the widest usual number full size, with a second number and without', () => {
       for (const values of [alone(usualWidest), both(usualWidest)]) {
-        const frame = frameOf(look, type, values);
+        const frame = frameOf(look, type, values, plate);
         const [, drawn] = written(frame).find(([id]) => id === 'value')!;
         expect(drawn.size, drawn.text).toBeCloseTo(textOf(frame, 'value')!.size, 6);
       }
     });
 
     it('draws a number that is alone 1.2 times as large, or as large as they fit', () => {
-      const usual = textOf(frameOf(look, type, both(5000)), 'value')!.size;
-      const drawn = textOf(frameOf(look, type, alone(5000)), 'value')!.size;
+      const usual = textOf(frameOf(look, type, both(5000), plate), 'value')!.size;
+      const drawn = textOf(frameOf(look, type, alone(5000), plate), 'value')!.size;
       const most = Math.round(usual * ALONE);
       const off = type === 'combo' ? { max: false } : { fc: false };
       const fits = (size: number): boolean => {
         const manifest = counterOf(look, type);
         const root = (manifest.root as StyleNode[]).map((node) => sized(node, size));
-        const frame = frameOf(look, type, alone(usualWidest), off, { ...manifest, root });
+        const params = { ...off, ...plate };
+        const frame = frameOf(look, type, alone(usualWidest), params, { ...manifest, root });
         const [, value] = written(frame).find(([id]) => id === 'value')!;
         return value.size >= size - 1e-6;
       };
@@ -306,5 +309,16 @@ describe.each(LOOKS)('the words of the vertical layout preset of %s', (look) => 
     });
     expect(words.length).toBeGreaterThan(20);
     expect(words.filter((text) => /accuracy/iu.test(text))).toEqual([]);
+  });
+});
+
+describe('the pp of Facet on its gem', () => {
+  it('draws the widest usual number a little smaller than on the flat plate', () => {
+    const values = pp(widest('facet', 'pp'), null);
+    const size = (params: Params): number =>
+      written(frameOf('facet', 'pp', values, params)).find(([id]) => id === 'value')![1].size;
+    const flat = size({ gemFacets: false });
+    expect(size({})).toBeLessThan(flat);
+    expect(size({})).toBeGreaterThanOrEqual(flat * 0.85);
   });
 });
