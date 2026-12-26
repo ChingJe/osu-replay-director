@@ -418,6 +418,17 @@ describe('a frame whose properties and variables read too much', () => {
     });
     expect(threeFrames(manifest)).toEqual([true, true, true]);
   });
+
+  it('counts what the variables a polygon reads read towards the frame, not the points', () => {
+    const thirteen = Array.from({ length: 13 }, () => counted).join(' + ');
+    const vars: Json = texts(20);
+    for (let k = 0; k < 16; k++) vars[`v${k}`] = thirteen;
+    const sum = Array.from({ length: 16 }, (_, k) => `var(--v${k})`).join(' + ');
+    // The variables read 147,265 units and the 19 polygons have 61,408 points.
+    const polygon = { type: 'polygon', each: 'leaderboard.rowMods', pointX: 'index', pointY: sum };
+    const manifest = board({ vars, root: Array.from({ length: 19 }, () => polygon) });
+    expect(threeFrames(manifest)).toEqual([true, true, true]);
+  });
 });
 
 describe('a frame of a style that finds rows and compares texts', () => {
