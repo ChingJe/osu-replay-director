@@ -28,7 +28,7 @@ export interface SetVariants {
 
 /** The styles for videos of two plays: the comparison, and the player, the small figures and the song around it. */
 export interface PairTokens {
-  readonly shape: PairPlain | PairBlocks | PairLines | PairSlants | PairSheets;
+  readonly shape: PairPlain | PairBlocks | PairLines | PairSlants | PairSheets | PairBrackets;
   /** The edge of what has no plate, as `edges` of the set. */
   readonly edge: LineEdge;
 }
@@ -55,6 +55,22 @@ export interface PairSlants {
   readonly ink: PlateInk;
   /** A notch that is not lit. */
   readonly off: string;
+}
+
+/** Corner brackets and a scale the difference is read on, straight on the picture. */
+export interface PairBrackets {
+  readonly kind: 'brackets';
+  /** The colour of the edge over and under the line across the picture. */
+  readonly edgeColour: string;
+  /** The share of the accent, 0 to 1, in the ticks of the level scale. */
+  readonly dim: number;
+  /** The share of the surface, 0 to 1, under a mod. */
+  readonly bed: number;
+  /** The colour of a mod by what it does to the play, and of any other mod. */
+  readonly classes: {
+    readonly groups: readonly { readonly mods: readonly string[]; readonly colour: string }[];
+    readonly other: string;
+  };
 }
 
 /** Sheets of paper with an ink slipped behind, the left play's in the accent. */

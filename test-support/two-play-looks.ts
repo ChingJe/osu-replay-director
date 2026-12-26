@@ -76,6 +76,17 @@ const run =
     return { size: width, middle: x + width / 2, lit: width > least + 0.5 };
   };
 
+/** The bar from the zero of a scale, which lies on the side of the play ahead. */
+const reach =
+  (id: (side: Side) => string, along: 'x' | 'y', zero: number): TwoPlayLook['read'] =>
+  (all, side) => {
+    const { node, x } = found(all, id(side));
+    const { width, height, y } = node as RectFrame;
+    const [from, size] = along === 'x' ? [x, width] : [y, height];
+    const ahead = size > 0 && from + size / 2 < zero === (side === 'left');
+    return { size: ahead ? size : 0, middle: x + width / 2, lit: ahead };
+  };
+
 /** The figure itself: how large it is written, and whether in the accent. */
 const figure: TwoPlayLook['read'] = (all, side, accent) => {
   const { node, x } = found(all, `${side}-pp`);
@@ -164,5 +175,19 @@ export const TWO_PLAY_LOOKS: readonly TwoPlayLook[] = [
     shape: 'vertical',
     sizes: (lead) => [340 + 340 * lead, 340],
     read: run(340),
+  },
+  {
+    look: 'visor',
+    shape: 'horizontal',
+    oneGap: true,
+    sizes: (lead) => [540 * lead, 0],
+    read: reach(() => 'scale-reach', 'x', 936),
+  },
+  {
+    look: 'visor',
+    shape: 'vertical',
+    oneGap: true,
+    sizes: (lead) => [280 * lead, 0],
+    read: reach(() => 'left-scale-reach', 'y', 296.7),
   },
 ];

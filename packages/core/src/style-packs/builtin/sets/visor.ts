@@ -260,6 +260,24 @@ export const VISOR_TOKENS: SetTokens = {
   },
   scoreSeparator: 'space',
   variants: {
+    pair: {
+      shape: {
+        kind: 'brackets',
+        edgeColour: VISOR_INKS.edge,
+        dim: 0.42,
+        bed: 0.82,
+        classes: {
+          groups: [
+            { mods: ['HD', 'FL'], colour: '#ffd36e' },
+            { mods: ['HR', 'SD', 'PF'], colour: '#ff7a6e' },
+            { mods: ['DT', 'NC'], colour: '#c79cff' },
+            { mods: ['EZ', 'NF', 'HT'], colour: '#8fe3a5' },
+          ],
+          other: '#7cc4ff',
+        },
+      },
+      edge: { colour: VISOR_INKS.edge, scale: 1, shape: 1.5, text: 3 },
+    },
     comboTrack: {
       shape: {
         kind: 'bracket',

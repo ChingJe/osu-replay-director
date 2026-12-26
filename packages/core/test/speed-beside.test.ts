@@ -33,6 +33,8 @@ const BESIDE = [
   'builtin:playerInfo.arcade-pair-vertical',
   'builtin:playerInfo.riso-pair',
   'builtin:playerInfo.riso-pair-vertical',
+  'builtin:playerInfo.visor-pair',
+  'builtin:playerInfo.visor-pair-vertical',
   'builtin:mapInfo.broadcast',
   'builtin:playerInfo.classic',
 ];

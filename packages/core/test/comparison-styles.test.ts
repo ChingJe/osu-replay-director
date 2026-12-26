@@ -290,6 +290,54 @@ describe('the mods on filled plates', () => {
   });
 });
 
+describe('the scales of Visor', () => {
+  it.each(['horizontal', 'vertical'] as const)(
+    'colour each mod and its marks by what it does to the play, %s',
+    (shape) => {
+      const acronyms = ['HD', 'HR', 'DT', 'EZ', 'TD'];
+      const { theme } = playerNodes('visor', shape, 'left');
+      const manifest = BUILTIN_PACKS.find(
+        (pack) => pack.manifest.id === packIdOf('playerInfo', 'visor', shape),
+      )!.manifest;
+      const coloured = acronyms.map((acronym) => {
+        const nodes = placed(
+          framesOf(manifest, [
+            {
+              values: {
+                'progress.total': 100,
+                'player.name': 'Vey',
+                'play.modList': [{ acronym }],
+              },
+              theme: themeValues(theme),
+              params: paramsOf(manifest, theme, { name: 'one', values: {} }),
+              measurer: fontMeasurer(theme.fonts),
+            },
+          ])[0]!,
+        );
+        const node = (id: RegExp): FrameNode =>
+          nodes.find((one) => id.test(one.node.id ?? ''))!.node;
+        const letters = (node(/mod-acronym$/u) as TextFrame).colour;
+        expect((node(/tag-top-left-h$/u) as RectFrame).fill, acronym).toEqual(letters);
+        return JSON.stringify(letters);
+      });
+      expect(new Set(coloured).size).toBe(acronyms.length);
+    },
+  );
+
+  it('writes the difference over the pointer, but never over a figure', () => {
+    const one = TWO_PLAY_LOOKS.find(({ look }) => look === 'visor')!;
+    const over = (left: number, right: number): number => {
+      const frame = framesOf(packOf(one), [input(one, left, right)])[0]!;
+      return placed(frame).find(({ node }) => node.id === 'gap')!.x;
+    };
+    // The box starts 24 px in: half a lead stands 270 px from the middle, a whole one 390.
+    expect(over(500, 450)).toBeCloseTo(960 - 270 - 24, 0);
+    expect(over(450, 500)).toBeCloseTo(960 + 270 - 24, 0);
+    expect(over(500, 400)).toBeCloseTo(570 - 24, 0);
+    expect(over(400, 500)).toBeCloseTo(1350 - 24, 0);
+  });
+});
+
 describe('the two inks of Riso', () => {
   const inked = (shape: TwoPlayLook['shape'], left: number | null, right: number | null) => {
     const { theme, node } = nodesOf('riso', shape, left ?? 0, right ?? 0);

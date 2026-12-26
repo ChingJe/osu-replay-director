@@ -359,6 +359,16 @@ builtin:strainGraph.visor-vertical
   strains: item.aim item.reading item.speed
 builtin:hitError.visor-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.visor
+builtin:playerInfo.visor-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.visor-pair
+builtin:mapInfo.visor-pair
+builtin:comparison.visor-vertical
+builtin:playerInfo.visor-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.visor-pair-vertical
+builtin:mapInfo.visor-pair-vertical
 builtin:health.facet
 builtin:playerInfo.facet
 builtin:stars.facet
