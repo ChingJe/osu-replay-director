@@ -43,6 +43,9 @@ const GRADE_LIFT =
 /** How much higher the initial stands on the picture, clear of the lifted grade in the tallest font. */
 const INITIAL_LIFT = "(theme.numbersFont == 'newsreader' ? 1 : 0)";
 
+/** The least space between the misses and the accuracy, px. */
+const MISSES_APART = 2;
+
 /** The `Mods gap` option: the space between the pp column and the mods column. */
 const MODS_GAP_KEY = 'modsGap';
 
@@ -187,7 +190,8 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
     shape.kind === 'plain' ? `(${from} + ${GAP_SHIFT})` : String(from);
   const right = (from: number): string => `var(--contentWidth) - ${apart(from)}`;
   const misses = '(item.count.miss ?? 0)';
-  const comboRight = `${right(fromRight.combo)} - (${misses} >= 1000 ? ${comboGives.thousands} : ${misses} >= 100 ? ${comboGives.hundreds} : 0)`;
+  const tenThousands = 2 * comboGives.thousands - comboGives.hundreds;
+  const comboRight = `${right(fromRight.combo)} - (${misses} >= 10000 ? ${tenThousands} : ${misses} >= 1000 ? ${comboGives.thousands} : ${misses} >= 100 ? ${comboGives.hundreds} : 0)`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
   const plain = shape.kind === 'plain';
   const text = plain ? 'theme.text' : plateInkOf('ink');
@@ -359,6 +363,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         size: 14,
         colour: muted,
         tabular: true,
+        // 0 is no limit: without misses beside it a perfect accuracy keeps its size.
+        maxWidth: `item.count.miss > 0 ? ${fromRight.miss - fromRight.pp - MISSES_APART} : 0`,
+        shrink: 'both',
       }),
       modIconsGroup({
         x: `var(--contentWidth) - ${fromRight.mods}`,
