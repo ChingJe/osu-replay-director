@@ -31,8 +31,9 @@ export const DEFAULTS = Object.fromEntries(
 
 export function playOf(presses: readonly Press[], clockRate = 1): PackPlayData {
   const events: Record<string, PackEvent[]> = {};
-  const add = (name: string, time: number, data: PackEvent['data']) =>
-    (events[name] ??= []).push({ time, data });
+  const add = (name: string, time: number, data: PackEvent['data']): void => {
+    events[name] = [...(events[name] ?? []), { time, data }];
+  };
   for (const { key, down } of [...presses].sort((a, b) => a.down - b.down)) {
     add('key.down', down, { key });
     add(`k${key}.down`, down, {});
@@ -159,7 +160,7 @@ export const tipOf = (u: number, v: number): [number, number] => [
   PEN_PLANE.origin[1] + (1 - u) * PEN_PLANE.across[1] + (1 - v) * PEN_PLANE.down[1],
 ];
 
-export function luminance(colour: Colour): number {
+function luminance(colour: Colour): number {
   const channel = (value: number): number => {
     const c = value / 255;
     return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
