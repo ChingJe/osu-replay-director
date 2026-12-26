@@ -39,6 +39,7 @@ import { saveShotOf } from './shots.ts';
 import { clickClip } from './studio-elements.ts';
 import { clickStyle } from './style-menu.ts';
 import { INSPECTOR, undo, undoNames } from './theme-section.ts';
+import { themeIdOfLook } from '../packages/core/src/theme/looks.ts';
 
 let app: PreviewApp;
 let page: Page;
@@ -148,7 +149,7 @@ describe('an optional style chosen in the inspector', () => {
       await waitForInspector(page);
       const chosen = (await savedClip(a)) as { styleId: string; theme: unknown };
       expect(chosen.styleId).toBe(styleId);
-      expect(chosen.theme).toEqual(BUILTIN_THEMES[look]);
+      expect(chosen.theme).toEqual(BUILTIN_THEMES[themeIdOfLook(look)]);
       // Chosen again: nothing changes.
       await clickStyle(page, styleId);
       await waitForInspector(page);
