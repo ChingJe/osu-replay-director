@@ -31,6 +31,12 @@ export const TEXT_CHARS_PER_UNIT: Readonly<Record<string, number>> = Object.free
   initial: 50,
 });
 
+/** The items of a list that `indexOf`, or `take` with a field, looks through for one unit. */
+export const SCANNED_ITEMS_PER_UNIT = 16;
+
+/** The characters of each text that `==` and `!=` compare for one unit. */
+export const COMPARED_CHARS_PER_UNIT = 1600;
+
 const CHARS_BY_FUNCTION = Object.entries(TEXT_CHARS_PER_UNIT)
   .map(([name, chars]) => `\`${name}\` ${chars}`)
   .join(', ');
@@ -67,7 +73,11 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
     200_000,
     'The points of all the polygons one frame draws, each counting one more for every item of a list and every 100 characters of a text (rounded up; fewer for the text functions that do more with each: ' +
       CHARS_BY_FUNCTION +
-      ') its calls, `+`, `==` and `!=` read; `slice` and `take` read only the items they give (`take` with a field the whole list). The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn.',
+      ') its calls and `+` read. A `slice` of a list and `take` count the items they give; the list `indexOf`, or `take` with a field, looks through counts one for every ' +
+      SCANNED_ITEMS_PER_UNIT +
+      ' items, and `==` and `!=` one for every ' +
+      COMPARED_CHARS_PER_UNIT.toLocaleString('en-US') +
+      ' characters of each text they compare. The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn.',
   ),
   frameWork: count(
     200_000,

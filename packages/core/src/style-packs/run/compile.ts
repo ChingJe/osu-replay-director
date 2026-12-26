@@ -13,7 +13,11 @@ import { ENDS, EVENTS } from '../catalogue.ts';
 import { EASING_CALLS, EASING_NAMES, STOP_FUNCTION } from '../catalogue-functions.ts';
 import type { Expr } from '../expression.ts';
 import { finite } from '../finite-number.ts';
-import { TEXT_CHARS_PER_UNIT } from '../../styles/style-pack-limits.ts';
+import {
+  COMPARED_CHARS_PER_UNIT,
+  SCANNED_ITEMS_PER_UNIT,
+  TEXT_CHARS_PER_UNIT,
+} from '../../styles/style-pack-limits.ts';
 import { BACK_CURVES, cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';
 import { followValue } from './follow.ts';
@@ -286,7 +290,10 @@ function compileBinary(expr: Extract<Expr, { kind: 'binary' }>): Evaluator {
 /** Whether `a` is `b`, adding to `work` what comparing two texts reads. */
 function compared(scope: EvalScope, a: Value, b: Value): boolean {
   if (typeof a === 'string' && typeof b === 'string') {
-    scope.work = (scope.work ?? 0) + textCost(a) + textCost(b);
+    scope.work =
+      (scope.work ?? 0) +
+      textCost(a, COMPARED_CHARS_PER_UNIT) +
+      textCost(b, COMPARED_CHARS_PER_UNIT);
   }
   return sameValue(a, b);
 }
@@ -422,14 +429,22 @@ const CHARS_PER_WORK: Readonly<Record<string, number>> = Object.freeze(
   Object.assign(Object.create(null) as Record<string, number>, TEXT_CHARS_PER_UNIT),
 );
 
-/** What a call of `name` adds to `work`: 1 per item of a list it reads, a text by its length. */
+/** What a call of `name` adds to `work`: a list by its items, a text by its length. */
 function readCost(name: string, values: readonly Value[], result: Value): number {
   const [first] = values;
-  // `slice`, and `take` with no field, read only the items they give.
-  if (Array.isArray(first) && (name === 'slice' || (name === 'take' && values.length < 3))) {
-    return Array.isArray(result) ? result.length : 0;
+  if (Array.isArray(first)) {
+    if (name === 'indexOf') return scanCost(first);
+    if (name === 'slice' || name === 'take') {
+      const given = Array.isArray(result) ? result.length : 0;
+      return name === 'take' && values.length > 2 ? given + scanCost(first) : given;
+    }
   }
   return values.reduce((sum: number, value) => sum + valueCost(name, value), 0);
+}
+
+/** What looking through `items` for one of them reads. */
+function scanCost(items: readonly unknown[]): number {
+  return Math.ceil(items.length / SCANNED_ITEMS_PER_UNIT);
 }
 
 /** What `name` reads of one argument: a list 1 per item, a text by its length. */

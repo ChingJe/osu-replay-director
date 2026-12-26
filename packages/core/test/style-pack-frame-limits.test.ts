@@ -233,7 +233,7 @@ describe('whether a frame of many polygons is drawn', () => {
       expect(threeFrames(one(1), rows)).toEqual([true, true, true]);
     });
 
-    it('counts one more for every 100 characters of two texts it compares', () => {
+    it('counts one more for every 1,600 characters of each of two texts it compares', () => {
       const compares = Array.from({ length: 6 }, () => '(var(--t) == var(--s) ? 1 : 0)')
         .concat(Array.from({ length: 6 }, () => '(var(--t) != var(--s) ? 1 : 0)'))
         .join(' + ');
@@ -417,5 +417,53 @@ describe('a frame whose properties and variables read too much', () => {
       ],
     });
     expect(threeFrames(manifest)).toEqual([true, true, true]);
+  });
+});
+
+describe('a frame of a style that finds rows and compares texts', () => {
+  const rows = Array.from({ length: 101 }, (_, k) => ({ name: `Row ${k}`, live: k === 60 }));
+  const found = "indexOf(leaderboard.rows, 'live')";
+  const board = (json: Json) => packWith({ formatVersion: 5, ...json }, 'leaderboard');
+  const threeFrames = (manifest: StylePackManifest, values: [string, unknown][]) =>
+    framesDrawn(manifest, values);
+
+  it.each([
+    ['five texts of four properties', 'text', 5, ['x', 'y', 'size', 'opacity']],
+    ['four shapes of five properties', 'rect', 4, ['x', 'y', 'width', 'height', 'opacity']],
+  ])('draws 101 rows that each find the live row 20 times, in %s', (_, type, count, names) => {
+    const props = Object.fromEntries(names.map((name) => [name, `1 + ${found} * 0`]));
+    const node = (k: number) =>
+      type === 'text'
+        ? { type, id: `n${k}`, text: 'Name', ...props }
+        : { type, id: `n${k}`, fill: '#ffffff', ...props };
+    const manifest = board({
+      root: [
+        {
+          type: 'repeat',
+          each: 'leaderboard.rows',
+          max: 101,
+          item: { type: 'group', children: Array.from({ length: count }, (_, k) => node(k)) },
+        },
+      ],
+    });
+    expect(threeFrames(manifest, [['leaderboard.rows', rows]])).toEqual([true, true, true]);
+  });
+
+  it('draws 200 items that each compare texts of 2,000 characters 90 times', () => {
+    const ten = Array.from({ length: 10 }, () => '(var(--t) == var(--s) ? 1 : 0)').join(' + ');
+    const joined = Array.from({ length: 20 }, () => 'var(--u)').join(' + ');
+    const rect = { type: 'rect', x: ten, y: ten, width: ten, height: 1, fill: '#ffffff' };
+    const manifest = board({
+      vars: { u: `'${'1 '.repeat(50)}'`, t: joined, s: `${joined} + ''` },
+      root: [
+        {
+          type: 'repeat',
+          count: 200,
+          max: 200,
+          item: { type: 'group', children: [rect, rect, rect] },
+        },
+      ],
+    });
+    expect(threeFrames(manifest, [])).toEqual([true, true, true]);
   });
 });
