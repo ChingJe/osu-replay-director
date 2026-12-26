@@ -131,6 +131,60 @@ describe('the tracks of two plays', () => {
   });
 });
 
+describe('a clip beside two plays', () => {
+  it('stays after the play it came after when that grows over it', () => {
+    const value = fields(
+      [[10_000, 1000, 21_000]],
+      [[10_000, 1000, 51_000]],
+      [
+        [1000, 21_000],
+        [1000, 51_000],
+      ],
+    );
+    value.video[0]!.clips.push(element('text', 'text', 31_000, 2000));
+    const fitted = fitTimelineToPlay(value, to([1000, 51_000]));
+    // There is room for it at 8 s, too, which is nearer.
+    expect(startOf(fitted, 'text')).toBe(60_000);
+  });
+
+  it('that is off goes with the nearest block in step with it', () => {
+    const cuts: Cut[] = [
+      [0, 1000, 11_000],
+      [20_000, 21_000, 61_000],
+    ];
+    const value = fields(cuts, cuts);
+    value.audio = [
+      audioTrack('sound', [{ ...playAudio('off', 18_000, 19_000, 20_000), disabled: true }]),
+    ];
+    const fitted = fitTimelineToPlay(value, to(WHOLE, WHOLE, 2));
+    // 2 s of the beatmap before the second block, as it was.
+    expect(['b1', 'off'].map((id) => startOf(fitted, id))).toEqual([15_000, 14_000]);
+  });
+
+  it('is in no block that it only shares the distance of', () => {
+    const cuts: Cut[] = [
+      [0, 1000, 11_000],
+      [20_000, 21_000, 61_000],
+    ];
+    const fitted = fitTimelineToPlay(fields(cuts, cuts), to(WHOLE, WHOLE, 2));
+    // The 10 s between the blocks stay 10 s at twice the rate.
+    expect(['a1', 'b1', 'b2'].map((id) => startOf(fitted, id))).toEqual([0, 15_000, 15_000]);
+  });
+
+  it('goes with its own block where it runs on under the next', () => {
+    const cuts: Cut[] = [
+      [0, 1000, 11_000],
+      [20_000, 31_000, 61_000],
+    ];
+    const value = fields(cuts, cuts);
+    value.video.push(
+      videoTrack('hud', [element('h', 'score', 0, 22_000, { replay: { inPoint: 1000 } })]),
+    );
+    const fitted = fitTimelineToPlay(value, to(WHOLE, WHOLE, 2));
+    expect(['h', 'b1'].map((id) => startOf(fitted, id))).toEqual([0, 15_000]);
+  });
+});
+
 describe('what sets the time of two plays', () => {
   it('is one play that goes on where the other ended, too', () => {
     const value = fields(

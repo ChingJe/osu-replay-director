@@ -3,15 +3,21 @@
 
 import { clipDuration, clipEnd, TIME_EPSILON } from './clips.ts';
 import type { AudioClip, VideoClip } from './edit-timeline.ts';
-import { leadersOf, overlaps, rankOf, setRange, TimeMap } from './fit-map.ts';
+import {
+  isSong,
+  leadersOf,
+  oneOrigin,
+  originOf,
+  overlaps,
+  rankOf,
+  setRange,
+  TimeMap,
+} from './fit-map.ts';
 import type { NewRange, Rates, Reader, Refit, Stretch } from './fit-map.ts';
 import { playOf } from './plays.ts';
 import type { PlayNumber } from './plays.ts';
 
 type AnyClip = VideoClip | AudioClip;
-
-/** Beatmap ms: clips whose origins are closer read the same session (`replay.ts` rounds to this). */
-const SAME_ORIGIN = 1e-3;
 
 interface Span {
   start: number;
@@ -53,15 +59,8 @@ export interface PlaysInStep {
   places: ReadonlyMap<string, Place>;
 }
 
-const originOf = (from: Readonly<Stretch>, rate: number): number => from.in - from.start * rate;
-
-function startOf(from: Readonly<Stretch>, inPoint: number, move: number, rates: Rates): number {
-  // At one rate a clip that keeps its range and place comes out as it was, to the last bit.
-  if (rates.from === rates.to) return from.start + (inPoint - from.in - move) / rates.to;
-  return (inPoint - originOf(from, rates.from) - move) / rates.to;
-}
-
-const oneOrigin = (a: number, b: number): boolean => Math.abs(a - b) <= SAME_ORIGIN;
+const startOf = (from: Readonly<Stretch>, inPoint: number, move: number, rates: Rates): number =>
+  (inPoint - originOf(from, rates.from) - move) / rates.to;
 
 /** The clips of one origin that touch, or that lie under one clip which has one distance to them all. */
 function bodiesOf(readers: readonly Reader[], rate: number): Body[] {
@@ -140,38 +139,61 @@ function hostsOf(bodies: readonly Body[]): Body[] {
 }
 
 /**
- * Moves the bodies one after another, each as far from the end of the one before it as it was, so
- * that the first moment that is left of a body is shown where the body began.
+ * How much later `body` has to come, video ms, so that no clip of the `placed` ones that ended
+ * before one of its own now lies on that one: on the same track, or the song on the song. Where
+ * nothing is left of its parts, no clip of it comes further before `begin` than it did before them.
+ */
+function pushOf(body: Body, begin: number, placed: readonly Body[], rates: Rates): number {
+  const endOf = ({ from, range }: Reader, move: number): number =>
+    startOf(from, range.in, move, rates) + (range.out - range.in) / rates.to;
+  const fits = ({ range }: Reader): boolean => range.fits;
+  const nothingLeft = body.parts.every(({ left }) => left === null);
+  let push = 0;
+  for (const own of body.readers.filter(fits)) {
+    const start = startOf(own.from, own.range.in, body.move!, rates);
+    const ahead = Math.max(0, body.parts[0]!.from.start - own.from.start);
+    if (nothingLeft) push = Math.max(push, begin - ahead - start);
+    for (const { readers, move } of placed) {
+      for (const other of readers.filter(fits)) {
+        if (other.from.end > own.from.start + TIME_EPSILON) continue;
+        if (other.track !== own.track && !(isSong(other.clip) && isSong(own.clip))) continue;
+        push = Math.max(push, endOf(other, move!) - start);
+      }
+    }
+  }
+  return push > TIME_EPSILON ? push : 0;
+}
+
+/**
+ * Moves the bodies one after another, each as far from the latest end before it as it was from the
+ * end of the one before it, so that the first moment left of a body is shown where the body began.
  */
 function moveBodies(leading: readonly Body[], rates: Rates): TimeMap {
   const parts = leading.flatMap((body) => body.parts.map((part) => ({ body, ...part })));
   parts.sort((a, b) => a.from.start - b.from.start);
   let shift = 0;
+  let latest = Number.NEGATIVE_INFINITY;
   const refits = parts.map(({ body, from, left }): Refit => {
     let start = from.start + shift;
-    if (left === null) {
-      shift = start - from.end;
-      return { from, to: { start, end: start, in: from.in, out: from.in } };
+    const last = from === body.parts.at(-1)!.from;
+    if (body.move === null && (left !== null || last)) {
+      const placed = leading.filter(({ move }) => move !== null);
+      const starts = body.parts.flatMap((part) => (part.left === null ? [] : [part.left.in]));
+      // A body of which no part is left keeps the moment its last part ended at.
+      const first = left === null ? from.out : Math.min(...starts);
+      body.move = first - start * rates.to - originOf(from, rates.from);
+      const push = pushOf(body, start, placed, rates);
+      body.move -= push * rates.to;
+      start += push;
     }
-    if (body.move === null) {
-      body.move =
-        rates.from === rates.to
-          ? left.in - from.in - shift * rates.to
-          : left.in - start * rates.to - originOf(from, rates.from);
-    } else {
-      start = startOf(from, left.in, body.move, rates);
-    }
-    const end = start + (left.out - left.in) / rates.to;
-    shift = end - from.end;
-    return { from, to: { start, end, ...left } };
+    if (left !== null) start = startOf(from, left.in, body.move!, rates);
+    const range = left ?? { in: from.in, out: from.in };
+    const end = start + (range.out - range.in) / rates.to;
+    latest = Math.max(latest, end);
+    shift = latest - from.end;
+    return { from, to: { start, end, ...range } };
   });
-  const map = new TimeMap(refits, rates);
-  for (const body of leading) {
-    if (body.move !== null) continue;
-    const { from } = body.parts.at(-1)!;
-    body.move = from.out - map.map(from.end) * rates.to - originOf(from, rates.from);
-  }
-  return map;
+  return new TimeMap(refits, rates);
 }
 
 function largestFreePart(span: Readonly<Span>, taken: readonly Span[]): Span | null {
@@ -226,28 +248,27 @@ function settleReaders(
       end: startOf(from, from.out, moveOf(reader), rates),
     };
     const kept = { start: Math.max(whole.start, old.start), end: Math.min(whole.end, old.end) };
-    const part = largestFreePart(kept.end - kept.start > TIME_EPSILON ? kept : whole, taken);
-    if (part !== null) taken.push(part);
-    return { reader, whole, part };
+    const core = largestFreePart(kept.end - kept.start > TIME_EPSILON ? kept : whole, taken);
+    if (core !== null) taken.push(core);
+    return { reader, whole, core };
   });
   const places = new Map<string, Place>();
-  for (const { reader, whole, part } of placed) {
+  for (const { reader, whole, core } of placed) {
     const { clip, range, minimum } = reader;
-    if (part !== null) {
-      const ends = taken.map(({ end }) => end).filter((end) => end <= part.start + TIME_EPSILON);
-      const starts = taken.map((one) => one.start).filter((at) => at >= part.end - TIME_EPSILON);
-      const [first, last] = [Math.max(...ends), Math.min(...starts)];
-      part.start = first > whole.start + TIME_EPSILON ? first : whole.start;
-      part.end = last < whole.end - TIME_EPSILON ? last : whole.end;
-      const cut = cutTo(range, whole, part, rate);
-      if (cut.out - cut.in >= minimum - TIME_EPSILON) {
-        places.set(clip.id, { start: part.start, range: cut, settled: true, minimum });
-        continue;
-      }
-      taken.splice(taken.indexOf(part), 1);
-    }
     const scrap = { in: range.in, out: range.in + minimum, fits: false };
     places.set(clip.id, { start: whole.start, range: scrap, settled: false, minimum });
+    if (core === null) continue;
+    const ends = taken.map(({ end }) => end).filter((end) => end <= core.start + TIME_EPSILON);
+    const starts = taken.map((one) => one.start).filter((at) => at >= core.end - TIME_EPSILON);
+    const [first, last] = [Math.max(...ends), Math.min(...starts)];
+    const grown = {
+      start: first > whole.start + TIME_EPSILON ? first : whole.start,
+      end: last < whole.end - TIME_EPSILON ? last : whole.end,
+    };
+    const cut = cutTo(range, whole, grown, rate);
+    if (cut.out - cut.in < minimum - TIME_EPSILON) continue;
+    taken.push(grown);
+    places.set(clip.id, { start: grown.start, range: cut, settled: true, minimum });
   }
   return places;
 }
@@ -315,10 +336,10 @@ export function placeInStep(
     const start = startOf(from, range.in, moves.get(reader)!, rates);
     places.set(clip.id, { start, range, settled: false, minimum });
   }
-  for (const index of new Set(on.map(({ track }) => track))) {
-    const track = on.filter((one) => one.track === index && one.range.fits);
-    track.sort((a, b) => claim(a) - claim(b) || a.from.start - b.from.start);
-    const settled = settleReaders(track, (one) => moves.get(one)!, rates);
+  for (const track of new Set(on.map((one) => one.track))) {
+    const clips = on.filter((one) => one.track === track && one.range.fits);
+    clips.sort((a, b) => claim(a) - claim(b) || a.from.start - b.from.start);
+    const settled = settleReaders(clips, (one) => moves.get(one)!, rates);
     for (const [id, place] of settled) places.set(id, place);
   }
 
