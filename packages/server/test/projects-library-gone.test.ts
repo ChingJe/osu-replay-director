@@ -9,7 +9,7 @@ import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { ProjectService } from '../src/projects/service.ts';
 
 const injected = vi.hoisted(() => ({
-  /** Runs once, just before the next look at a project file. */
+  /** Runs once, just before the next look at a project file (by its path, or opening it). */
   beforeStat: null as null | (() => Promise<void>),
   /** Runs once, just before a project file is read for the files it names. */
   beforeScan: null as null | (() => void),
@@ -32,15 +32,22 @@ vi.mock('node:fs', async (original) => {
 
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof import('node:fs/promises')>();
+  const look = async (file: string): Promise<void> => {
+    const run = injected.beforeStat;
+    if (run !== null && file.endsWith('.json')) {
+      injected.beforeStat = null;
+      await run();
+    }
+  };
   return {
     ...actual,
     stat: async (file: string) => {
-      const run = injected.beforeStat;
-      if (run !== null && file.endsWith('.json')) {
-        injected.beforeStat = null;
-        await run();
-      }
+      await look(file);
       return actual.stat(file);
+    },
+    open: async (file: string, flags?: string) => {
+      await look(file);
+      return actual.open(file, flags);
     },
   };
 });

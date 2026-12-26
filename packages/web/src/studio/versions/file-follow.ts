@@ -1,21 +1,23 @@
 /**
  * The open version's file as the library has it, followed for the project host (`ProjectHost`):
  * the name a write gave it, a rename made elsewhere, and its deletion, found by a write or by a
- * listing of the library that no longer has it. A deleted version leaves what the studio holds in
- * memory as a draft, written as a new version later.
+ * listing of the library that no longer has it, or a write made elsewhere (another computer).
+ * Either leaves what the studio holds in memory to be written as a new version.
  */
 
-import { versionNames } from '@ord/core';
+import { newProjectId, nextVersionName, versionNames } from '@ord/core';
 import type { ProjectPlay, ProjectSummary } from '@ord/core';
 import { call, onEvent } from '../../ipc.ts';
 import {
+  keepAsNewVersion,
   onBeforeFlush,
   onProjectFile,
   onWriteStatus,
+  writeKeptShortly,
   writeKeptSoon,
   writeStatusOf,
 } from '../../project/project-files.ts';
-import type { ProjectFileEvent } from '../../project/project-files.ts';
+import type { LostWrites, ProjectFileEvent } from '../../project/project-files.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { showToast } from '../../ui/toast.ts';
 import { becomeDraft } from './version-ops.ts';
@@ -36,6 +38,8 @@ export interface FileFollowHost {
   /** Writes the project as it is now, whether or not a Save as is under way. */
   queueWrite(state: StudioState): void;
   changed(): void;
+  /** The name a draft's first write gives it. */
+  draftName(): string;
 }
 
 /** The files followed now, in the order they were opened, those of screens taken down whose last writes are not done included. */
@@ -61,6 +65,13 @@ export class FileFollow {
   private stopWaiting: (() => void) | null = null;
   /** The name of the version found deleted after the screen was taken down, until its edits are written. */
   private lostName: string | null = null;
+  /** The name of the version found written elsewhere, until the studio's edits are a version of their own. */
+  private changedName: string | null = null;
+  /**
+   * The edits kept for a new version were made before its time line was made again, and later ones
+   * came: they end up in the file that the later ones set aside.
+   */
+  private keptAside = false;
 
   constructor(host: FileFollowHost) {
     this.h = host;
@@ -164,6 +175,7 @@ export class FileFollow {
       ident.hasFile = true;
       if (event.setAside === ident.unusable) ident.unusable = null;
       this.tellKept(event.meta.name);
+      if (event.created) this.tellChanged(event.meta.name);
       const state = this.h.state();
       // A measure that came while the file was being made waits for it.
       if (state !== null && this.stopWaiting === null) this.h.writeUnwritten(state);
@@ -174,12 +186,35 @@ export class FileFollow {
       this.h.changed();
       return;
     }
+    // A measure that waited alone is dropped: the next edit finds the file changed again.
+    if (event.kind === 'changed' && !event.edited) return;
     if (kept.has(event) || this.isTakenOver()) {
       this.forget();
       return;
     }
     if (event.edited && this.h.state() !== null) kept.add(event);
-    this.markGone(event.id, event.edited);
+    if (event.kind === 'gone') this.markGone(event.id, event.edited, event.lost);
+    else this.keepApart(event.lost);
+  }
+
+  /**
+   * The version was written elsewhere while edits of the user's waited (`writes`): the file keeps
+   * what was written there, and what the studio has is written at once as a new version, named as
+   * Save as names one. Its undo history stays.
+   */
+  private keepApart(writes: LostWrites): void {
+    const { name, unusable } = this.h.ident;
+    this.forget(name === null ? null : nextVersionName(name, this.taken));
+    this.changedName = name;
+    if (unusable !== null && this.keepEarlier(writes, unusable, name, false)) return;
+    this.orphaned = true;
+    writeKeptShortly();
+  }
+
+  /** The studio's project was written as a new version by a Save as. */
+  created(name: string): void {
+    this.orphaned = false;
+    this.tellChanged(name);
   }
 
   /**
@@ -188,11 +223,12 @@ export class FileFollow {
    * waiting to be written, so no file holds what the studio has: it is kept for a new version. A
    * version deleted with only a measure of its sound waiting stays deleted.
    */
-  markGone(id: string, lost: boolean): void {
+  markGone(id: string, lost: boolean, writes: LostWrites = []): void {
     const { ident } = this.h;
     if (id !== ident.id) return;
-    const { name } = ident;
+    const { name, unusable } = ident;
     this.forget();
+    if (unusable !== null && this.keepEarlier(writes, unusable, name, true)) return;
     this.orphaned = lost;
     if (this.stopWaiting === null) this.tellGone(lost);
     else if (lost) {
@@ -201,8 +237,39 @@ export class FileFollow {
     }
   }
 
-  private forget(): void {
+  /**
+   * Writes as a new version the edits in `writes` made before the time line was made again (see
+   * `keepAsNewVersion`); false when there were none. `deleted`: the version `name` was deleted, not
+   * written elsewhere.
+   */
+  private keepEarlier(
+    writes: LostWrites,
+    unusable: object,
+    name: string | null,
+    deleted: boolean,
+  ): boolean {
+    const id = newProjectId();
+    const newName = name === null ? this.h.draftName() : nextVersionName(name, this.taken);
+    // The kept writes are queued before the version is theirs: a screen taken down would stop following.
+    this.orphaned = true;
+    const { kept, rest } = keepAsNewVersion(writes, unusable, id, newName);
+    if (!kept) return false;
+    const { ident } = this.h;
+    ident.id = id;
+    ident.name = newName;
+    ident.unusable = unusable;
+    if (deleted) this.lostName = name;
+    this.keptAside = rest;
+    this.orphaned = rest;
+    if (rest) writeKeptShortly();
+    this.h.changed();
+    return true;
+  }
+
+  /** The version is a draft from now on; `name` is what it will be called. */
+  private forget(name: string | null = null): void {
     becomeDraft(this.h.ident);
+    this.h.ident.name = name;
     void call('projects.list', {}).then(
       (listed) => {
         this.taken = versionNames(listed, this.h.play);
@@ -220,12 +287,28 @@ export class FileFollow {
     );
   }
 
+  private tellChanged(name: string): void {
+    if (this.changedName === null) return;
+    tell(
+      `“${this.changedName}” was changed on another computer, so your changes are saved as a new version, “${name}”.${this.aside()}`,
+    );
+    this.changedName = null;
+  }
+
   private tellKept(name: string): void {
     if (this.lostName === null) return;
     tell(
-      `The version “${this.lostName}” was deleted. Your changes to it are saved as a new version, “${name}”.`,
+      `The version “${this.lostName}” was deleted. Your changes to it are saved as a new version, “${name}”.${this.aside()}`,
     );
     this.lostName = null;
+  }
+
+  private aside(): string {
+    const said = this.keptAside
+      ? ' Those made before its timeline was made again are kept beside it, with “.damaged” at the end of the file’s name.'
+      : '';
+    this.keptAside = false;
+    return said;
   }
 
   /** Writes what the studio holds as a new version when no file holds it (see `orphaned`). */

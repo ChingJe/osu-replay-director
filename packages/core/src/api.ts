@@ -147,6 +147,8 @@ export const API_ERROR_CODES = [
   'FOLDER_UNREACHABLE',
   /** A newer version of the application made the file, which is therefore not written over. */
   'NEWER_VERSION',
+  /** The file was written elsewhere (another computer) since this run last read or wrote it. */
+  'CHANGED_ELSEWHERE',
   /** The osu! API is not set up (no client id and secret stored). */
   'API_NOT_CONFIGURED',
   /** The osu! website refused the client id and secret (or the token they gave). */
