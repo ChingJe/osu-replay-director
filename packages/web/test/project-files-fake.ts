@@ -49,6 +49,8 @@ export function page() {
     newer: boolean;
     failGet: boolean;
     failAside: boolean;
+    /** The code every rename fails with before the file is looked for, as a name that is not one. */
+    renameError: string | null;
     asideGate: Promise<void> | null;
     /** Holds the answer to every read until it settles. */
     getGate: Promise<void> | null;
@@ -60,6 +62,7 @@ export function page() {
     newer: false,
     failGet: false,
     failAside: false,
+    renameError: null,
     asideGate: null,
     getGate: null,
     saveGate: null,
@@ -129,6 +132,9 @@ export function page() {
         return { ok: true, value: null };
       }
       if (channel === 'projects.rename') {
+        if (state.renameError !== null) {
+          return { ok: false, error: { code: state.renameError, message: 'refused' } };
+        }
         if (!files.has(request.id)) {
           return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
         }

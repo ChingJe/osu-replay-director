@@ -237,6 +237,28 @@ describe('the name of a version whose time line was made again, when the file is
     expect(projects.name).toBe('Renamed here');
     await leave();
   });
+
+  it.each([
+    ['is taken by another version', OTHER_META.name, null, 'failAside'],
+    ['is not a name', 'Renamed here', 'BAD_REQUEST', 'failAside'],
+    ['is not a name, after the file was set aside', 'Renamed here', 'BAD_REQUEST', 'fail'],
+    ['fails in a way no write does', 'Renamed here', 'INTERNAL', 'failAside'],
+  ] as const)('stays when the name %s', async (_, name, code, failing) => {
+    const { projects, main, metas, id, leave } = await remade();
+    main[failing] = true;
+    main.renameError = code;
+    await vi.advanceTimersByTimeAsync(1100);
+    await expect(projects.file.rename(name)).rejects.toMatchObject({
+      code: code ?? 'CONFLICT',
+    });
+    expect(projects.name).toBe('Song');
+    main[failing] = false;
+    main.renameError = null;
+    await flushProjects();
+    expect(metas.get(id)!.name).toBe('Song');
+    expect(projects.name).toBe('Song');
+    await leave();
+  });
 });
 
 it.each(['by a step', 'twice'] as const)(

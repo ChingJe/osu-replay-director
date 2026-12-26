@@ -26,7 +26,7 @@ import {
   writeStatusOf,
 } from '../../project/project-files.ts';
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
-import { whyNotSaved } from '../../save-problems.ts';
+import { isRefusedWrite, whyNotSaved } from '../../save-problems.ts';
 import { openProject, projectOf } from '../../project/project.ts';
 import type { OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -248,13 +248,15 @@ export class VersionOps {
    * refuses the rename too: the write that sets the file aside then makes the new one with `name`.
    */
   private async renameFile(id: string, name: string): Promise<void> {
-    renameSetAside(id, name);
+    let renamed = true;
     try {
       await call('projects.rename', { id, name });
     } catch (error) {
-      if (!(error instanceof IpcCallError) || error.code === 'CONFLICT') throw error;
-      if (error.code !== 'NOT_FOUND') renameSetAside(id, name, false);
+      const gone = error instanceof IpcCallError && error.code === 'NOT_FOUND';
+      if (!gone && !isRefusedWrite(error)) throw error;
+      renamed = gone;
     }
+    renameSetAside(id, name, renamed);
   }
 
   private ready(): StudioState {
