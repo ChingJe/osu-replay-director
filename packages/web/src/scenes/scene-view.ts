@@ -17,6 +17,8 @@ export interface SceneShown {
   readonly finalTag: boolean;
   /** The clip's own values (see `ShownValues`); absent: those the view was made with. */
   readonly own?: OwnValues | undefined;
+  /** The clip's id, by which an animation keeps the frame it shows; absent: no clip. */
+  readonly clip?: string | undefined;
 }
 
 /**

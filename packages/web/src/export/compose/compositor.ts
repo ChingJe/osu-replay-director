@@ -562,6 +562,7 @@ export class Compositor {
       live,
       finalTag,
       own: held === undefined ? layer.own : held.own,
+      clip: layer.clipId,
     });
     const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
     const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);

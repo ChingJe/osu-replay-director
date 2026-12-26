@@ -140,6 +140,8 @@ export class PackElement implements HudElement {
   private readonly stopIcons: (() => void) | null;
   /** Lets go of the skin's icons, which the store keeps while this element draws from them. */
   private readonly releaseSkin: (() => void) | null;
+  /** The clip being drawn, by whose time an animation keeps the frame it shows. */
+  private clip = '';
 
   constructor(init: PackElementInit) {
     this.media = init.media;
@@ -210,6 +212,7 @@ export class PackElement implements HudElement {
     const { player } = this.own.values;
     if (this.readsRows) this.loadRowPictures(state.widgetSources?.avatars ?? null);
     if (!this.display.visible) return;
+    this.clip = state.clipId ?? '';
     const { renderer } = this;
     renderer.frame(
       (scope) => {
@@ -293,7 +296,7 @@ export class PackElement implements HudElement {
       const texture = this.background();
       return texture === null ? null : { texture, slice: null };
     }
-    const texture = this.hold(ref.source, ref.id).textureAt(time);
+    const texture = this.hold(ref.source, ref.id).textureAt(time, this.clip);
     return texture === null ? null : { texture, slice: null };
   }
 

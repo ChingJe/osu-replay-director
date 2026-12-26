@@ -10,8 +10,8 @@
  * The frame an animation shows is a pure function of the element's time (`animationFrameAt`),
  * so that an export draws the same frame whatever it drew before. Frames are decoded when asked
  * for and kept while they fit in the window's budget of decoded frames (the least recently used
- * forgotten first): the player shows the latest decoded frame until the one asked for is there
- * (a moment later), while an export first waits for the frames of the times it draws
+ * forgotten first): in the player each clip shows its latest decoded frame until the one asked
+ * for is there, while an export first waits for the frames of the times it draws
  * (`prepare`), which are kept whatever the budget until the next frame's, so that every frame of
  * a video is exact. A frame that cannot be decoded makes its picture failed: the player stops
  * asking for it, an export fails naming the file, or goes on without a picture of the website's.
@@ -122,8 +122,8 @@ export class Picture implements FrameOwner {
   /** Decoded frames by index (which are kept is the cache's). */
   private readonly frames = new Map<number, Texture>();
   private readonly decoding = new Map<number, Promise<Texture>>();
-  /** The frame shown last: never forgotten while it may be on screen. */
-  private shown: number | null = null;
+  /** The frame each clip showed last, by clip id: never forgotten while it may be on screen. */
+  private readonly shown = new Map<string, number>();
   private closed = false;
   private readonly changed: () => void;
   private readonly cache: FrameCache;
@@ -136,7 +136,8 @@ export class Picture implements FrameOwner {
   }
 
   shows(index: number): boolean {
-    return this.shown === index;
+    for (const shown of this.shown.values()) if (shown === index) return true;
+    return false;
   }
 
   private async load(decoder: PictureDecoder): Promise<void> {
@@ -182,39 +183,28 @@ export class Picture implements FrameOwner {
   }
 
   /**
-   * What to draw `time` ms after the element began: the frame of that time once decoded; until
-   * then the one `standIn` picks (its decoding is started, unless a frame could not be decoded).
-   * Null while nothing can be drawn.
+   * What `clip` draws `time` ms after the element began: the frame of that time once decoded;
+   * until then the frame the clip showed last (its decoding is started, unless a frame could not
+   * be decoded). Null while nothing can be drawn.
    */
-  textureAt(time: number): Texture | null {
+  textureAt(time: number, clip = ''): Texture | null {
     if (this.still !== null) return this.still;
     if (this.animation === null) return null;
     const index = this.frameAt(time);
     const frame = this.frames.get(index);
-    if (frame !== undefined) return this.show(index, frame);
+    if (frame !== undefined) {
+      this.cache.touch(this, index);
+      this.shown.set(clip, index);
+      return frame;
+    }
     if (this.status === 'ready') {
       void this.decode(index).then(
         () => this.changed(),
         () => this.changed(),
       );
     }
-    return this.standIn(index);
-  }
-
-  private show(index: number, frame: Texture): Texture {
-    this.cache.touch(this, index);
-    this.shown = index;
-    return frame;
-  }
-
-  private standIn(index: number): Texture | null {
-    if (this.shown === null) return null;
-    // The nearest earlier frame before the one shown last, which another clip may have asked for.
-    for (let earlier = index - 1; earlier >= 0; earlier--) {
-      const frame = this.frames.get(earlier);
-      if (frame !== undefined) return this.show(earlier, frame);
-    }
-    return this.frames.get(this.shown) ?? null;
+    const shown = this.shown.get(clip);
+    return shown === undefined ? null : (this.frames.get(shown) ?? null);
   }
 
   /**
@@ -269,6 +259,7 @@ export class Picture implements FrameOwner {
     this.still = null;
     for (const texture of this.frames.values()) texture.destroy(true);
     this.frames.clear();
+    this.shown.clear();
     this.cache.drop(this);
     this.animation?.close();
     this.animation = null;

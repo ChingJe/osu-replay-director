@@ -155,6 +155,8 @@ export class ScenePackView implements SceneView {
   private readonly media: AssetMedia;
   /** The library's files and the website's pictures the pack shows, by key: held until the view is destroyed. */
   private readonly held = new Map<string, Picture>();
+  /** The clip being drawn, by whose time an animation keeps the frame it shows. */
+  private clip = '';
   /** Frame pixels per pixel of the pack. */
   private frameScale = 1;
 
@@ -219,7 +221,7 @@ export class ScenePackView implements SceneView {
   private pictureOf(ref: ImageRef, images: ScenePictures, time: number): DrawablePicture | null {
     if (ref.source === 'modIcon') return this.modIcons.picture(ref);
     let texture: Texture | null = null;
-    if (ref.source === 'avatar') texture = images.avatar?.textureAt(time) ?? null;
+    if (ref.source === 'avatar') texture = images.avatar?.textureAt(time, this.clip) ?? null;
     else if (ref.source === 'beatmap') texture = images.background;
     else if (ref.source === 'library' || ref.source === 'picture') {
       // The library's files by hash, and the website's downloaded pictures by hash (a cover, a
@@ -230,7 +232,7 @@ export class ScenePackView implements SceneView {
         picture = this.media.use(key);
         this.held.set(key, picture);
       }
-      texture = picture.textureAt(time);
+      texture = picture.textureAt(time, this.clip);
     }
     return texture === null ? null : { texture, slice: null };
   }
@@ -283,8 +285,9 @@ export class ScenePackView implements SceneView {
   update(
     sceneTime: number,
     duration: number,
-    { live, finalTag, own }: Readonly<SceneShown> = { live: null, finalTag: false },
+    { live, finalTag, own, clip = '' }: Readonly<SceneShown> = { live: null, finalTag: false },
   ): void {
+    this.clip = clip;
     if (this.own.take(own)) {
       this.data = sceneDataForCard(this.data, this.own.values);
       this.values = this.valuesNow(this.data);

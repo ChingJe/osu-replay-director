@@ -519,12 +519,13 @@ describe('two clips of one animation at different times', () => {
     const picture = media.use(LONG_HASH);
     await picture.loaded;
     await media.prepare(needs(LONG_HASH, [0, 300]));
-    const shown = (time: number) => label(new Sprite(picture.textureAt(time)!));
-    expect([shown(0), shown(300)]).toEqual(['frame 0', 'frame 3']);
+    const shown = (a: number, b: number) =>
+      [picture.textureAt(a, 'a'), picture.textureAt(b, 'b')].map((t) => label(new Sprite(t!)));
+    expect(shown(0, 300)).toEqual(['frame 0', 'frame 3']);
     // Frames 1 and 4 are not decoded yet: neither clip borrows the other's frame.
-    expect([shown(100), shown(400)]).toEqual(['frame 0', 'frame 3']);
+    expect(shown(100, 400)).toEqual(['frame 0', 'frame 3']);
     await nextTurn();
-    expect([shown(100), shown(400)]).toEqual(['frame 1', 'frame 4']);
+    expect(shown(100, 400)).toEqual(['frame 1', 'frame 4']);
     media.release(picture);
   });
 });
