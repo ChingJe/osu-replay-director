@@ -315,25 +315,27 @@ describe('keeping up with the folder', () => {
 });
 
 describe('what a link never does with links in the folder', () => {
-  it('does not follow a link to a file or a folder inside it', async () => {
+  it('does not follow a link to a file or a folder inside it', async (context) => {
     await writeFramedFolder(folder());
     const outside = path.join(root, 'outside');
     await mkdir(outside);
     await writeFile(path.join(outside, 'x.png'), 'x');
-    if (!(await canLink(outside, path.join(folder(), 'images2')))) return;
+    if (!(await canLink(outside, path.join(folder(), 'images2')))) {
+      context.skip('needs the right to make a link');
+    }
     const refused = await service.open(folder(), null);
     expect(refused).toMatchObject({ status: 'refused' });
     if (refused.status !== 'refused') return;
     expect(refused.problems.join('\n')).toMatch(/images2/);
   });
 
-  it('is not the same folder when the folder itself became a link', async () => {
+  it('is not the same folder when the folder itself became a link', async (context) => {
     await writeStyleFiles(folder(), comboManifest(1));
     const first = await link();
     const other = path.join(root, 'other');
     await writeStyleFiles(other, comboManifest(1));
     await rename(folder(), path.join(root, 'moved'));
-    if (!(await canLink(other, folder()))) return;
+    if (!(await canLink(other, folder()))) context.skip('needs the right to make a link');
     await reach(
       () => latest(first.link).problems.includes('The folder is not there any more.'),
       'the link to be taken for a missing folder',
@@ -497,7 +499,7 @@ describe('putting a version back into the folder', () => {
     });
   });
 
-  it('refuses to write through an images that is a link, and says which', async () => {
+  it('refuses to write through an images that is a link, and says which', async (context) => {
     await writeFramedFolder(folder());
     const first = await link(null);
     const outside = path.join(root, 'outside');
@@ -505,7 +507,9 @@ describe('putting a version back into the folder', () => {
     await writeFramedFolder(folder(), { version: '1.0.2' });
     await reach(() => latest(first.link).versions.length === 2, 'version 2');
     await rm(path.join(folder(), 'images'), { recursive: true });
-    if (!(await canLink(outside, path.join(folder(), 'images')))) return;
+    if (!(await canLink(outside, path.join(folder(), 'images')))) {
+      context.skip('needs the right to make a link');
+    }
     await expect(service.useVersion(first.link, 1, true)).rejects.toMatchObject({
       code: 'WRITE_FAILED',
       message: expect.stringContaining('images'),

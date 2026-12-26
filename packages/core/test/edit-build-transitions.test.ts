@@ -188,16 +188,18 @@ describe('transitions in a layout preset’s tracks', () => {
     ]);
   });
 
-  it('drops a saved transition whose clip is not saved, or that no longer joins', () => {
+  it('leaves out a track whose clips are not saved, with its transitions', () => {
     const base = build();
     const timeline = structuredClone(base);
     const titles = structuredClone(track(base, 'cards'));
     titles.id = 'titles';
     titles.name = 'Titles';
     timeline.video.push(titles);
+    expect(titles.transitions.length).toBeGreaterThan(0);
     // Cards cannot be saved as clips of a track: only the element clips go; so a transition
     // between non-saved clips is left out.
     const saved = layoutPresetTracksOf(timeline, CTX.frameMs);
+    expect(saved.video.map((entry) => entry.id)).not.toContain('titles');
     for (const entry of saved.video) {
       if ('clips' in entry) expect(entry.transitions).toEqual([]);
     }

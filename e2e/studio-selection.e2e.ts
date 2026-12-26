@@ -126,18 +126,22 @@ describe('clicking on nothing', () => {
   });
 
   it('between the tracks and below them clears it', async () => {
-    await selectClip();
-    const note = await stillBox(page.locator('[data-row="section-video"] .tl-lane'));
-    await page.mouse.click(note.x + note.width - 60, note.y + note.height / 2);
-    await inspectorShows('project');
-    await selectClip();
-    const scroller = await stillBox(page.locator('[data-studio="timeline-scroll"]'));
-    const rows = await stillBox(page.locator('.tl-grid'));
-    // Below the last row, when the rows leave room.
-    const below = rows.y + rows.height + 4;
-    if (below < scroller.y + scroller.height - 20) {
+    // At 1080 px the rows fill the timeline and leave no room below them.
+    await page.setViewportSize({ width: 1920, height: 1440 });
+    try {
+      await selectClip();
+      const note = await stillBox(page.locator('[data-row="section-video"] .tl-lane'));
+      await page.mouse.click(note.x + note.width - 60, note.y + note.height / 2);
+      await inspectorShows('project');
+      await selectClip();
+      const scroller = await stillBox(page.locator('[data-studio="timeline-scroll"]'));
+      const rows = await stillBox(page.locator('.tl-grid'));
+      const below = rows.y + rows.height + 4;
+      expect(below).toBeLessThan(scroller.y + scroller.height - 20);
       await page.mouse.click(scroller.x + scroller.width / 2, below);
       await inspectorShows('project');
+    } finally {
+      await page.setViewportSize({ width: 1920, height: 1080 });
     }
   });
 
