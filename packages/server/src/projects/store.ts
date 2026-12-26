@@ -341,7 +341,7 @@ export class ProjectStore {
         await this.#requireFreeName(meta.plays[0]!, meta.name, id);
       } else {
         if (opened === null) throw new OrdError('NOT_FOUND', NOT_THERE);
-        // A file whose header cannot be read is replaced as the page describes it.
+        // A file whose first line is no header is replaced as the page describes it.
         if (opened.header?.id === id) {
           const { name, plays, createdAt } = opened.header.meta;
           written = { ...meta, name, plays, createdAt };
