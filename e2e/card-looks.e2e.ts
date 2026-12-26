@@ -294,5 +294,8 @@ describe('a card clip owns its look', () => {
     expect(cardsOf(saved, 'results')[0]!.options).toEqual(first!.options);
     expect(await leaving(first!)).toBe(firstBefore);
     expect(await leaving(second!)).not.toBe(secondBefore);
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen((now) => cardsOf(now, 'results')[1]?.options.exit === second!.options.exit);
+    expect(await leaving(second!)).toBe(secondBefore);
   });
 });
