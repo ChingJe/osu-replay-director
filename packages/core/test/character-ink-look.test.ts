@@ -43,6 +43,59 @@ describe('the colours of Ink', () => {
     expect(colourOf(down.get('key-1-down-top')!)).toEqual(colourOfHex('#fedcba'));
   });
 
+  it('paints the paw on the keys as the one with the pen', () => {
+    const ids = byId(frame({ params: { paws: '#8090a0' } }));
+    for (const leg of ['pen', 'key'])
+      expect(colourOf(ids.get(`${leg}-leg-sock-paw`)!), leg).toEqual(colourOfHex('#8090a0'));
+  });
+
+  it('shades a key in its own colour, the pressed one in that of the pressed key', () => {
+    const params = { keys: '#c02020', pressed: '#2020c0' };
+    const ids = byId(frame({ params, presses: [{ key: 1, down: 0, up: 99 }], time: 20 }));
+    for (const part of ['side', 'dish', 'rim']) {
+      const down = colourOf(ids.get(`key-1-down-${part}`)!)!;
+      const up = colourOf(ids.get(`key-2-${part}`)!)!;
+      expect(down.b, part).toBeGreaterThan(down.r + 40);
+      expect(up.r, part).toBeGreaterThan(up.b + 40);
+    }
+  });
+
+  const PICKED = [
+    ...['#000000', '#16171c', '#465163', '#808080', '#c4ced9', '#ffffff'],
+    ...['#ff0000', '#00ff00', '#0000ff', '#ff00ff', '#00aa55', '#f5c542', '#ff7a3d', '#8040c0'],
+  ];
+
+  it('draws the edges and the marks of the desk and the pen apart from any colour picked', () => {
+    for (const hex of PICKED) {
+      const params = Object.fromEntries(
+        ['desk', 'tablet', 'keys', 'pressed', 'pen'].map((key) => [key, hex]),
+      );
+      const ids = byId(frame({ params, presses: [{ key: 1, down: 0, up: 99 }], time: 20 }));
+      const drawn = (id: string) => colourOf(leaf(ids.get(id)!))!;
+      for (const [id, on] of [
+        ['desk-rim', 'desk-top'],
+        ['desk-edge-line', 'desk-top'],
+        ['tablet-rim', 'tablet-top'],
+        ['button-1', 'tablet-top'],
+        ['corner-1', 'area'],
+        ['key-2-rim', 'key-2-top'],
+        ['key-1-down-rim', 'key-1-down-top'],
+        ['pen-edge', 'pen-body'],
+      ] as const) {
+        expect(contrast(drawn(id), drawn(on)), `${id} of ${hex}`).toBeGreaterThan(1.4);
+      }
+    }
+  });
+
+  it('draws the pupils apart from any colour of the eyes', () => {
+    for (const eyes of PICKED) {
+      const ids = byId(frame({ params: { eyes } }));
+      const pupil = colourOf(ids.get('left-pupil')!)!;
+      expect(contrast(pupil, colourOfHex(eyes)!), eyes).toBeGreaterThan(2);
+      expect(contrast(colourOf(ids.get('left-glint')!)!, pupil), eyes).toBeGreaterThan(2);
+    }
+  });
+
   it('keeps an edge between parts given the same colour', () => {
     for (const grey of ['#16171c', '#808080', '#f4f4f4']) {
       const all = { body: grey, eyes: grey, paws: grey, desk: grey, pressed: grey };

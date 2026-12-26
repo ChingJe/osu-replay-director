@@ -117,6 +117,13 @@ export const mapped = (map: Map2, [x, y]: Place): Place => [
   map.b * x + map.d * y + map.f,
 ];
 
+/** The place `map` puts at `at`. */
+export function inverted(map: Map2, [x, y]: Place): Place {
+  const area = map.a * map.d - map.b * map.c;
+  const [dx, dy] = [x - map.e, y - map.f];
+  return [(map.d * dx - map.c * dy) / area, (map.a * dy - map.b * dx) / area];
+}
+
 /** The map from the coordinates of each node's own points to those of the drawing. */
 export function mapsById(nodes: readonly FrameNode[]): Map<string, Map2> {
   const found = new Map<string, Map2>();

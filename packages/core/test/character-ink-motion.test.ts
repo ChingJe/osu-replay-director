@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { CHARACTER_INK } from '../src/style-packs/builtin/character/ink.ts';
 import { PEN_HOLD } from '../src/style-packs/builtin/character/ink-motion.ts';
+import { own } from '../src/style-folders/frame-affine.ts';
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import {
   byId,
   everyNumberFinite,
   frame,
   inputOf,
+  inverted,
   legOf,
   node,
   pairs,
@@ -161,6 +164,75 @@ describe('how Ink moves', () => {
 
   const pawAt = (time: number, presses: readonly Press[]) =>
     node(frame({ time, presses }), 'key-leg-fill');
+
+  /** The left, right, top and bottom of a polygon that is not in a group of its own place. */
+  function boundsOf(nodes: readonly FrameNode[], id: string) {
+    const points = pairs(polygon(nodes, id).points);
+    const [across, down] = [points.map(([x]) => x), points.map(([, y]) => y)];
+    return {
+      left: Math.min(...across),
+      right: Math.max(...across),
+      top: Math.min(...down),
+      bottom: Math.max(...down),
+    };
+  }
+
+  it('sinks the key held into the desk', () => {
+    for (const key of [1, 2] as const) {
+      const up = boundsOf(frame(), `key-${key}-top`);
+      const down = boundsOf(
+        frame({ time: 400, presses: [{ key, down: 0, up: 999 }] }),
+        `key-${key}-down-top`,
+      );
+      expect(down.top - up.top, `key ${key}`).toBeGreaterThan(12);
+      expect(down.left, `key ${key}`).toBeCloseTo(up.left, 6);
+    }
+  });
+
+  it('draws the lines of a tap for a moment, in front of the key that was tapped', () => {
+    const hits = (time: number, presses: readonly Press[]) =>
+      [...byId(frame({ time, presses })).keys()].filter((id) => /^hit-[a-z]+$/.test(id));
+    const tap = (key: 1 | 2): Press => ({ key, down: 0, up: 999 });
+    const [first, second] = ([1, 2] as const).map((key) => {
+      const group = key === 1 ? 'hit-first' : 'hit-second';
+      expect(hits(20, [tap(key)]), group).toEqual([group]);
+      expect(hits(150, [tap(key)]), group).toEqual([]);
+      const nodes = frame({ time: 20, presses: [tap(key)] });
+      const line = boundsOf(nodes, `${group}-2`);
+      const top = boundsOf(nodes, `key-${key}-down-top`);
+      return { left: line.left - top.left, front: line.bottom - top.bottom };
+    });
+    expect(first!.front).toBeGreaterThan(0);
+    expect(second!.left).toBeCloseTo(first!.left, 0);
+    expect(second!.front).toBeCloseTo(first!.front, 0);
+    expect(hits(20, [tap(1), tap(2)])).toEqual(['hit-both']);
+    expect(hits(20, [])).toEqual([]);
+  });
+
+  it('turns the shoulders with the head: each slides along one line of the body', () => {
+    for (const leg of ['pen', 'key'] as const) {
+      const shoulders = [-1, -0.5, 0, 0.5, 1].flatMap((x) =>
+        [-1, 0, 1].map((y): readonly [number, number] => {
+          const nodes = frame({ cursor: [-x, -y], smooth: [x, y] });
+          const paw = node(nodes, `${leg}-leg-fill`);
+          const angle = (paw.rotation * Math.PI) / 180;
+          const { reach } = legOf(nodes, leg);
+          const at = [paw.x + reach * Math.cos(angle), paw.y + reach * Math.sin(angle)] as const;
+          return inverted(own(node(nodes, 'eyes')), at);
+        }),
+      );
+      const [start, end] = [
+        shoulders.reduce((a, b) => (b[1] < a[1] ? b : a)),
+        shoulders.reduce((a, b) => (b[1] > a[1] ? b : a)),
+      ];
+      const length = Math.hypot(end[0] - start[0], end[1] - start[1]);
+      for (const [x, y] of shoulders) {
+        const off =
+          ((end[0] - start[0]) * (y - start[1]) - (end[1] - start[1]) * (x - start[0])) / length;
+        expect(Math.abs(off), leg).toBeLessThan(1);
+      }
+    }
+  });
 
   it('stays at the key let go of, the first or the second, and rises there', () => {
     const [first, second] = ([1, 2] as const).map((key) => {
