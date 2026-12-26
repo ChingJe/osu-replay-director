@@ -12,6 +12,11 @@ import { openAutoStudio } from './studio-elements.ts';
 import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { untilValue } from './timing.ts';
 
+interface StatusEvents {
+  seen: string[];
+  stop: () => void;
+}
+
 const STATUS = '[data-studio="status-line"]';
 const SCROLLER = '[data-studio="timeline-scroll"]';
 const SIZES = [
@@ -39,19 +44,24 @@ const said = () => page.locator(STATUS).textContent();
 const watchStatusEvents = () =>
   page.$eval(STATUS, (node) => {
     const seen: string[] = [];
-    (window as unknown as { statusEvents: string[] }).statusEvents = seen;
     const note = (event: Event) => {
       const target = event.target as Element | null;
       const name = target?.getAttribute?.('data-studio') ?? target?.tagName ?? 'document';
       seen.push(`${Math.round(event.timeStamp)} ${event.type} ${name}`);
     };
-    for (const type of ['scroll', 'focusin', 'pointerdown']) {
-      document.addEventListener(type, note, { capture: true });
-    }
-    for (const type of ['pointerover', 'pointerenter', 'pointerleave']) {
-      node.addEventListener(type, note);
-    }
+    const onDocument = ['scroll', 'focusin', 'pointerdown'];
+    const onLine = ['pointerover', 'pointerenter', 'pointerleave'];
+    for (const type of onDocument) document.addEventListener(type, note, { capture: true });
+    for (const type of onLine) node.addEventListener(type, note);
+    const stop = () => {
+      for (const type of onDocument) document.removeEventListener(type, note, { capture: true });
+      for (const type of onLine) node.removeEventListener(type, note);
+    };
+    (window as unknown as { statusEvents: StatusEvents }).statusEvents = { seen, stop };
   });
+
+const unwatchStatusEvents = () =>
+  page.evaluate(() => (window as unknown as { statusEvents?: StatusEvents }).statusEvents?.stop());
 
 /** What the status line and the page show now, for a test that waited for its tip in vain. */
 const statusReport = () =>
@@ -65,7 +75,7 @@ const statusReport = () =>
       under: under === null ? null : `${under.tagName}.${under.className}`,
       window: { width: window.innerWidth, height: window.innerHeight },
       tooltips: [...document.querySelectorAll('.tooltip')].map((tip) => tip.textContent),
-      events: (window as unknown as { statusEvents?: string[] }).statusEvents ?? [],
+      events: (window as unknown as { statusEvents?: StatusEvents }).statusEvents?.seen ?? [],
     };
   });
 
@@ -135,16 +145,23 @@ describe('a message of the timeline', () => {
     await page.keyboard.press('Control+Shift+KeyK');
     const long = await untilValue(said, (text) => (text ?? '').endsWith('was left whole'));
     await savedWhen(page, (t) => count(t) > clips);
-    const line = await page.$eval(STATUS, (node) => ({
-      cut: node.scrollWidth > node.clientWidth,
-      height: node.getBoundingClientRect().height,
-      line: Number.parseFloat(getComputedStyle(node).lineHeight),
-    }));
+    const line = await page.$eval(STATUS, (node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return {
+        cut: node.scrollWidth > node.clientWidth,
+        text: range.getBoundingClientRect().width,
+        room: node.clientWidth,
+        height: node.getBoundingClientRect().height,
+        line: Number.parseFloat(getComputedStyle(node).lineHeight),
+      };
+    });
+    expect(line.text).toBeGreaterThan(line.room);
     expect(line.cut).toBe(true);
     expect(line.height).toBeLessThan(line.line * 2);
     await watchStatusEvents();
-    await page.hover(STATUS);
     try {
+      await page.hover(STATUS);
       await untilValue(
         () => page.locator('.tooltip').first().textContent(),
         (text) => text?.trim() === long!.trim(),
@@ -153,6 +170,8 @@ describe('a message of the timeline', () => {
       throw new Error(`No tip of the status line: ${JSON.stringify(await statusReport())}`, {
         cause: error,
       });
+    } finally {
+      await unwatchStatusEvents();
     }
     await saveShot(page, 'status-line-long-1280');
     await page.locator('[data-studio="timeline"]').focus();
