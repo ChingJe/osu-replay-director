@@ -108,6 +108,7 @@ describe('a scene chosen in an installed pack', () => {
         cover: true,
         badges: true,
         playCount: true,
+        countryAs: 'flag',
         facts: true,
       },
       theme: CLASSIC_THEME,
