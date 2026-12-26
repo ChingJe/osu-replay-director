@@ -79,23 +79,23 @@ export function ffmpegPictureStart(file: string): number | null {
   ]);
 }
 
-/** Where ffmpeg plays the first sample of the first sound track of `file`, seconds. */
-export function ffmpegSoundStart(file: string): number {
+/** Where ffmpeg plays the first sample of sound track `track` of `file`, seconds. */
+export function ffmpegSoundStart(file: string, track = 0): number {
   return (
     ffprobeNumber(file, [
-      ...['-select_streams', 'a:0', '-show_frames', '-read_intervals', '%+#8'],
+      ...['-select_streams', `a:${track}`, '-show_frames', '-read_intervals', '%+#8'],
       ...['-show_entries', 'frame=pts_time'],
     ]) ?? 0
   );
 }
 
-/** Where ffmpeg plays the marks of the first sound track of `file`, seconds on the file's clock. */
-export function ffmpegMarks(file: string, shift = 0): number[] {
-  const first = ffmpegSoundStart(file);
+/** Where ffmpeg plays the marks of sound track `track` of `file`, seconds on the file's clock. */
+export function ffmpegMarks(file: string, shift = 0, track = 0): number[] {
+  const first = ffmpegSoundStart(file, track);
   const result = spawnSync(
     FFMPEG,
     [
-      ...['-v', 'error', '-i', file, '-map', '0:a:0', '-ac', '1'],
+      ...['-v', 'error', '-i', file, '-map', `0:a:${track}`, '-ac', '1'],
       ...['-ar', String(MARK_RATE), '-f', 'f32le', '-'],
     ],
     { maxBuffer: 256 * 1024 * 1024, windowsHide: true },

@@ -3,7 +3,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { ImportDone } from '@ord/core';
+import type { ImportDone, SoundChoice } from '@ord/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
 import {
@@ -36,8 +36,11 @@ afterEach(async () => {
   await removeTempRoot(root);
 });
 
-/** Converts `file` into the library and answers the path of the copy. */
-async function converted(file: string): Promise<string> {
+/** Converts `file` into the library, with the sound tracks `sounds`, and answers the path of the copy. */
+async function converted(
+  file: string,
+  sounds: SoundChoice = { tracks: [0], mix: false },
+): Promise<string> {
   const settingsFile = path.join(root, 'ffmpeg.json');
   await writeFile(settingsFile, JSON.stringify({ path: FFMPEG }));
   const done: ImportDone[] = [];
@@ -58,7 +61,7 @@ async function converted(file: string): Promise<string> {
     store: 'copy',
     quality: 'efficient',
     size: 'full',
-    sounds: { tracks: [0], mix: false },
+    sounds,
   });
   await jobs.idle();
   const asset = done.at(-1)?.asset;
@@ -66,17 +69,34 @@ async function converted(file: string): Promise<string> {
   return path.join(folder, `${asset.sha256}.${asset.type}`);
 }
 
-function made(name: string, args: readonly string[], picture = true): string {
+/** Runs ffmpeg with `args` (inputs, maps, codecs) to write the file `name` of the test's folder. */
+function ffmpegMade(name: string, args: readonly string[]): string {
   const file = path.join(root, name);
-  const maps = picture ? ['-map', '0:v', '-map', '1:a'] : ['-map', '0:a'];
-  const inputs = [...(picture ? PICTURE : []), ...markedSoundInput(4)];
-  const result = spawnSync(
-    FFMPEG,
-    ['-hide_banner', '-loglevel', 'error', '-y', ...inputs, ...maps, ...args, file],
-    { encoding: 'utf8', windowsHide: true },
-  );
+  const result = spawnSync(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-y', ...args, file], {
+    encoding: 'utf8',
+    windowsHide: true,
+  });
   if (result.status !== 0) throw new Error(`ffmpeg failed making ${name}: ${result.stderr}`);
   return file;
+}
+
+function made(name: string, args: readonly string[], picture = true): string {
+  const maps = picture ? ['-map', '0:v', '-map', '1:a'] : ['-map', '0:a'];
+  const inputs = [...(picture ? PICTURE : []), ...markedSoundInput(4)];
+  return ffmpegMade(name, [...inputs, ...maps, ...args]);
+}
+
+/** The size of the first picture track of `file` as it is stored. */
+function storedSize(file: string): string {
+  const result = spawnSync(
+    FFPROBE,
+    [
+      ...['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height'],
+      ...['-of', 'csv=p=0:s=x', file],
+    ],
+    { encoding: 'utf8', windowsHide: true },
+  );
+  return result.stdout.trim();
 }
 
 /** How many pictures the first video track of `file` has. */
@@ -92,8 +112,8 @@ function pictures(file: string): number {
   return Number.parseInt(result.stdout, 10);
 }
 
-const within = (got: readonly number[], wanted: readonly number[]): void => {
-  for (const [i, time] of got.entries()) expect(Math.abs(time - wanted[i]!)).toBeLessThan(0.0005);
+const within = (got: readonly number[], wanted: readonly number[], seconds = 0.0005): void => {
+  for (const [i, time] of got.entries()) expect(Math.abs(time - wanted[i]!)).toBeLessThan(seconds);
 };
 
 describeWithFfmpeg('the times of a converted copy', () => {
@@ -161,6 +181,65 @@ describeWithFfmpeg('the times of a converted copy', () => {
       ffmpegMarks(copy),
       ffmpegMarks(file, start).map((time) => time - start),
     );
+  }, 60_000);
+
+  it('keeps those of two sound tracks mixed into one, the second starting later', async () => {
+    const file = ffmpegMade('two.mkv', [
+      ...PICTURE,
+      ...markedSoundInput(4),
+      ...['-itsoffset', '0.5', ...markedSoundInput(4)],
+      ...['-map', '0:v', '-map', '1:a', '-map', '2:a', ...HEVC, '-c:a', 'aac'],
+    ]);
+    const copy = await converted(file, { tracks: [0, 1], mix: true });
+    within(ffmpegMarks(copy), ffmpegMarks(file));
+    within(ffmpegMarks(copy, 0.5), ffmpegMarks(file, 0.5, 1));
+    expect(Math.abs(ffmpegPictureStart(copy)! - ffmpegPictureStart(file)!)).toBeLessThan(0.0005);
+  }, 60_000);
+
+  it('keeps those of a turned video, whose copy is stored upright', async () => {
+    const flat = made('flat.mkv', [...HEVC, '-pix_fmt', 'yuv420p', '-c:a', 'aac']);
+    // The tag is added to a copy of the streams that keeps their times.
+    const file = ffmpegMade('turned.mkv', [
+      ...['-copyts', '-display_rotation:v:0', '90', '-i', flat, '-c', 'copy'],
+    ]);
+    expect(ffmpegStart(file)).toBeLessThan(0);
+    const copy = await converted(file);
+    expect(storedSize(copy)).toBe('90x160');
+    within(ffmpegMarks(copy), ffmpegMarks(file));
+    expect(Math.abs(ffmpegPictureStart(copy)! - ffmpegPictureStart(file)!)).toBeLessThan(0.0005);
+  }, 60_000);
+
+  it.each([
+    // ffmpeg's MP4 writer puts the silence before a later sound in whole milliseconds (its movie
+    // time scale), which the first AAC frame, 1,024 samples before the sound, does not end on.
+    ['the sound', ['-itsoffset', '0.5', ...markedSoundInput(4)], [...PICTURE], 0.001],
+    ['the picture', [...markedSoundInput(4)], ['-itsoffset', '0.5', ...PICTURE], 0.0005],
+  ])(
+    'keeps those of the original where %s starts half a second later',
+    async (later, sound, picture, seconds) => {
+      const file = ffmpegMade(`${later.slice(4)}-later.mkv`, [
+        ...picture,
+        ...sound,
+        ...['-map', '0:v', '-map', '1:a', ...HEVC, '-c:a', 'aac'],
+      ]);
+      const shift = later === 'the sound' ? 0.5 : 0;
+      const copy = await converted(file);
+      within(ffmpegMarks(copy, shift), ffmpegMarks(file, shift), seconds);
+      expect(Math.abs(ffmpegPictureStart(copy)! - ffmpegPictureStart(file)!)).toBeLessThan(0.0005);
+    },
+    60_000,
+  );
+
+  it('keeps those of a file cut out of another by copying its streams', async () => {
+    const whole = made('whole.mkv', [
+      ...['-c:v', 'libx265', '-x265-params', 'log-level=error:keyint=30:min-keyint=30'],
+      ...['-c:a', 'aac'],
+    ]);
+    // Cut at 0.7 s: the picture starts at the key frame before, the sound at 0.7 s.
+    const file = ffmpegMade('cut.mkv', ['-ss', '0.7', '-i', whole, '-c', 'copy']);
+    const copy = await converted(file);
+    within(ffmpegMarks(copy, -0.7), ffmpegMarks(file, -0.7));
+    expect(Math.abs(ffmpegPictureStart(copy)! - ffmpegPictureStart(file)!)).toBeLessThan(0.0005);
   }, 60_000);
 
   it('starts an MPEG-TS file at its first time, its sound moved by as much', async () => {
