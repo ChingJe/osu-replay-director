@@ -90,6 +90,16 @@ describe('two computers on one library', () => {
     expect(await a.get(ID, true)).toMatchObject({ project: { n: 3, by: 'b' } });
   });
 
+  it('takes a file of a newer version as changed, and leaves it as it is', async () => {
+    const a = computer();
+    await a.save(ID, META, {}, true);
+    const newer = `{"format":"osu-replay-director/project","version":3,"id":"${ID}","meta":{},"project":\n{}}\n`;
+    await writeFile(fileOf(), newer);
+    await expect(a.save(ID, META, { edit: 1 }, false)).rejects.toMatchObject(CHANGED);
+    await expect(a.save(ID, META, { edit: 1 }, false, true)).rejects.toMatchObject(CHANGED);
+    expect(await readFile(fileOf(), 'utf-8')).toBe(newer);
+  });
+
   it('writes over a file the other only renamed, keeping that name, and still catches a later change', async () => {
     const a = computer();
     const b = computer();

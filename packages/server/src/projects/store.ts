@@ -514,7 +514,7 @@ export class ProjectStore {
 
   /**
    * NOT_FOUND when the file is not there; CHANGED_ELSEWHERE when it is not as this run last saw
-   * it. The size and time come from the open file: an SMB client
+   * it, or a newer version wrote it. The size and time come from the open file: an SMB client
    * answers a look by path from what it cached of the file, for up to about 10 seconds.
    */
   async #openUnchanged(id: string): Promise<Opened> {
@@ -532,7 +532,7 @@ export class ProjectStore {
       const info = await handle.stat();
       if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That project is not there any more.');
       const first = await firstLineOf(handle).catch(() => null);
-      if (isNewer(first)) throw new OrdError('NEWER_VERSION', madeByNewer('This project'));
+      if (isNewer(first)) throw new OrdError('CHANGED_ELSEWHERE', madeByNewer('This project'));
       if (!(await this.#isAsSeen(id, info, handle))) {
         throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
       }
