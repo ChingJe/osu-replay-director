@@ -171,6 +171,7 @@ const VERSION_NEEDS = new Map([
   [3, 'osu-replay-director 0.3.0 or later'],
   [4, 'osu-replay-director 0.4.0 or later'],
   [5, 'osu-replay-director 0.4.0 or later'],
+  [6, 'osu-replay-director 0.5.0 or later'],
 ]);
 
 /** What each format version added to what a pack may read, after the first, as markdown. */

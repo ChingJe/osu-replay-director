@@ -17,7 +17,7 @@ import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { FOLLOW_VALUES } from './follow-names.ts';
-import { FORMAT_VERSION_3, FORMAT_VERSION_4, FORMAT_VERSION_5 } from './types.ts';
+import { FORMAT_VERSION_3, FORMAT_VERSION_4, FORMAT_VERSION_5, FORMAT_VERSION_6 } from './types.ts';
 
 /** The types an expression can have. `null` (no data) is a value of every type. */
 export type ExprType =
@@ -341,6 +341,20 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   ),
   'countdown.opacity': general('number', 'Opacity the countdown is drawn with, 0 to 1.'),
   'skip.visible': general('boolean', 'True while the skip button shows.'),
+  'cursor.x': {
+    ...general(
+      'number',
+      'Where the cursor is across the playfield: -1 at its left edge, 0 in the middle, 1 at its right, held at the edge outside it. It is the cursor the video shows at that moment, also in a failure effect; no value without a cursor (an element that shows the result of the play, a play with no cursor).',
+    ),
+    since: FORMAT_VERSION_6,
+  },
+  'cursor.y': {
+    ...general(
+      'number',
+      'Where the cursor is down the playfield: -1 at its top edge, 0 in the middle, 1 at its bottom, held at the edge outside it; no value without a cursor (see `cursor.x`).',
+    ),
+    since: FORMAT_VERSION_6,
+  },
   // Specific: lists and an element's own smoothed or laid-out data.
   'hitError.average': only('hitError', 'number', 'Mean hit error, smoothed.', {
     need: 'hits',
