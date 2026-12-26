@@ -81,6 +81,31 @@ describe('the song under two plays, fitted', () => {
     expect(songAfter([was, was], [both, both], [pieces])).toEqual([[[0, 6000, 61_000]]]);
   });
 
+  it('is not in the next piece where that is moved away from it', () => {
+    const [was, now]: Range[] = [
+      [1000, 61_000],
+      [6000, 61_000],
+    ];
+    const pieces: Piece[] = [
+      [0, 1000, 6300],
+      [10_000, 6300, 61_000],
+    ];
+    const [track] = songAfter([was!, was!], [now!, now!], [pieces]);
+    expect(track).toMatchObject([[expect.any(Number), 6300, 61_000]]);
+  });
+
+  it('keeps its end in a piece that is off', () => {
+    const extents = [
+      [1000, 20_000],
+      [1000, 50_000],
+    ] as [Range, Range];
+    const value = fields([[0, 1000, 20_000]], [[0, 1000, 50_000]], extents as never);
+    const off = { ...playAudio('s', 0, 1000, 50_000), disabled: true };
+    value.audio = [audioTrack('sound', [off])];
+    const fitted = fitTimelineToPlay(value, to([1000, 30_000], extents[1]));
+    expect(fitted.audio[0]!.clips).toEqual([off]);
+  });
+
   it('ends with the pictures of a block that has the first play only', () => {
     const value = fields(
       [[0, 1000, 40_000]],
@@ -101,5 +126,34 @@ describe('the song under two plays, fitted', () => {
       { id: 's', start: 0, inPoint: 1000, outPoint: 10_000 },
       { id: 't', disabled: true },
     ]);
+  });
+
+  it('goes on with its play up to the next piece, on any track', () => {
+    const next: Piece = [24_000, 25_000, 50_000];
+    const second: Range = [1000, 50_000];
+    const tracks: Piece[][] = [[[0, 1000, 20_000]], [next]];
+    expect(songAfter([[1000, 20_000], second], [[1000, 30_000], second], tracks)).toEqual([
+      [[0, 1000, 25_000]],
+      [next],
+    ]);
+  });
+
+  it('goes on with the pictures of a block that has the second play only', () => {
+    const extents = [
+      [1000, 50_000],
+      [1000, 20_000],
+    ] as [Range, Range];
+    const value = fields([[19_000, 1000, 50_000]], [[0, 1000, 20_000]], extents as never);
+    value.audio = [audioTrack('sound', [playAudio('s', 0, 1000, 20_000)])];
+    const fitted = fitTimelineToPlay(value, to([1000, 50_000], [1000, 30_000]));
+    expect(fitted.audio[0]!.clips).toMatchObject([{ start: 0, inPoint: 1000, outPoint: 30_000 }]);
+  });
+
+  it('is heard before pictures of which nothing is left', () => {
+    const was: Range = [1000, 50_000];
+    const value = fields([[9000, 10_000, 20_000]], [[9000, 10_000, 20_000]], [was, was] as never);
+    value.audio = [audioTrack('sound', [playAudio('s', 0, 1000, 20_000)])];
+    const fitted = fitTimelineToPlay(value, to([1000, 10_200]));
+    expect(fitted.audio[0]!.clips).toMatchObject([{ outPoint: 10_200, disabled: false }]);
   });
 });

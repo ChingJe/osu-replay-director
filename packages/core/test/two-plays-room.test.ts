@@ -148,6 +148,36 @@ describe('a title before the second play, on its track', () => {
     expect(problemWithPlays(fitted)).toBeNull();
   });
 
+  /** The second play has a piece before the one that starts sooner, 2 s earlier in the video. */
+  const twoPieces = (end: number) =>
+    fields(
+      [[15_000, 1000, 50_000]],
+      [
+        [0, 30_000, end],
+        [17_000, 3000, 61_000],
+      ],
+      [
+        [1000, 50_000],
+        [3000, 61_000],
+      ],
+    );
+
+  it('is not a failure effect, which keeps its length', () => {
+    const value = twoPieces(44_000);
+    value.video[1]!.clips.splice(1, 0, ofSecond(fail('f', 14_000)));
+    const fitted = fitTimelineToPlay(value, to([1000, 50_000], WHOLE));
+    expect(clipOf(fitted, 'f')).toMatchObject({ duration: 1500 });
+    expect(problemWithPlays(fitted)).toBeNull();
+  });
+
+  it('is shortened between two pieces', () => {
+    const value = twoPieces(40_000);
+    value.video[1]!.clips.splice(1, 0, element('title', 'text', 10_000, 6900));
+    const fitted = fitTimelineToPlay(value, to([1000, 50_000], WHOLE));
+    expect(startOf(fitted, 'b2')).toBe(15_000);
+    expect(clipOf(fitted, 'title')).toMatchObject({ start: 10_000, duration: 5000 });
+  });
+
   it('makes room with the titles before it', () => {
     const value = titled(3000, 2900);
     value.video[1]!.clips.unshift(element('early', 'text', 1000, 2000));
@@ -202,11 +232,14 @@ describe('a clip beside two plays', () => {
     ];
     const value = fields(cuts, cuts);
     value.audio = [
-      audioTrack('sound', [{ ...playAudio('off', 18_000, 19_000, 20_000), disabled: true }]),
+      audioTrack('sound', [
+        { ...playAudio('near', 11_000, 12_000, 13_000), disabled: true },
+        { ...playAudio('off', 18_000, 19_000, 20_000), disabled: true },
+      ]),
     ];
     const fitted = fitTimelineToPlay(value, to(WHOLE, WHOLE, 2));
-    // 2 s of the beatmap before the second block, as it was.
-    expect(['b1', 'off'].map((id) => startOf(fitted, id))).toEqual([15_000, 14_000]);
+    // 1 s of the beatmap after the first block, and 2 s before the second, as they were.
+    expect(['near', 'off', 'b1'].map((id) => startOf(fitted, id))).toEqual([5500, 14_000, 15_000]);
   });
 
   it('is in no block that it only shares the distance of', () => {
@@ -230,6 +263,32 @@ describe('a clip beside two plays', () => {
     );
     const fitted = fitTimelineToPlay(value, to(WHOLE, WHOLE, 2));
     expect(['h', 'b1'].map((id) => startOf(fitted, id))).toEqual([0, 15_000]);
+  });
+});
+
+describe('two clips of a track', () => {
+  it('that grow into one gap do not lie on each other', () => {
+    const value = fields(
+      [[0, 1000, 61_000]],
+      [
+        [0, 30_000, 50_000],
+        [26_000, 5000, 20_000],
+      ],
+      [WHOLE, [5000, 50_000]],
+    );
+    const fitted = fitTimelineToPlay(value, to(WHOLE));
+    expect(said(fitted).slice(1)).toEqual(['a2 0: 30000-56000', 'b2 26000: 5000-20000']);
+    expect(problemWithPlays(fitted)).toBeNull();
+  });
+
+  it('beside a play that grows go on in their order, but what is off last', () => {
+    const value = fields([[3000, 1000, 61_000]], [[3000, 1000, 30_000]], [WHOLE, [1000, 30_000]]);
+    value.video[1]!.clips.push(
+      { ...element('off', 'text', 40_000, 2000), disabled: true },
+      element('text', 'text', 42_000, 2000),
+    );
+    const fitted = fitTimelineToPlay(value, to(WHOLE));
+    expect(['text', 'off'].map((id) => startOf(fitted, id))).toEqual([63_000, 65_000]);
   });
 });
 

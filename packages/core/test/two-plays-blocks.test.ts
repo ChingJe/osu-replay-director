@@ -94,11 +94,42 @@ describe('a block of two plays', () => {
     expect(clipOf(fitted, 'h')).toMatchObject({ duration: 10_000 });
   });
 
+  it('comes after the song before it on any track, and starts under other sounds', () => {
+    const onTwoTracks = (of: (clip: ReturnType<typeof playAudio>) => typeof clip) => {
+      const value = soundRunsOn(4000);
+      value.audio = [
+        audioTrack('sound', [of(playAudio('s', 0, 1000, 11_000))]),
+        audioTrack('other', [of(playAudio('t', 10_000, 20_000, 50_000))]),
+      ];
+      return heard(fitTimelineToPlay(value, to(LONG, LONG, 0.5)));
+    };
+    expect(onTwoTracks((clip) => clip)).toEqual(['s 0: 1000-11000', 't 20000: 20000-50000']);
+    expect(onTwoTracks(ofSecond)).toEqual(['s 0: 1000-11000', 't 13000: 20000-50000']);
+  });
+
+  it('leaves the card after the play that ends last', () => {
+    const value = fields(
+      [[0, 1000, 20_000]],
+      [
+        [0, 1000, 20_000],
+        [24_000, 25_000, 30_000],
+      ],
+      [[1000, 20_000], LONG],
+    );
+    value.audio = [audioTrack('sound', [ofSecond(playAudio('s', 0, 1000, 30_000))])];
+    value.video.push(
+      videoTrack('cards', [scene('card', 29_000, 5000)]),
+      videoTrack('over', [element('text', 'text', 36_000, 2000)]),
+    );
+    const fitted = fitTimelineToPlay(value, to(LONG));
+    expect(['card', 'text'].map((id) => clipOf(fitted, id)!.start)).toEqual([49_000, 56_000]);
+  });
+
   it('starts under a sound that ran past its start before, on a track of its own', () => {
     const value = soundRunsOn(4000);
     value.audio = [
-      audioTrack('sound', [ofSecond(playAudio('s', 0, 1000, 13_000))]),
-      audioTrack('other', [ofSecond(playAudio('t', 10_000, 20_000, 50_000))]),
+      audioTrack('sound', [playAudio('s', 0, 1000, 13_000)]),
+      audioTrack('other', [playAudio('t', 10_000, 20_000, 50_000)]),
     ];
     const fitted = fitTimelineToPlay(value, to(LONG, LONG, 0.5));
     expect(heard(fitted)).toEqual(['s 0: 1000-13000', 't 13000: 20000-50000']);
@@ -110,6 +141,13 @@ describe('a block of two plays', () => {
     const fitted = fitTimelineToPlay(value, to([1000, 30_000], LONG));
     expect(said(fitted)[0]).toMatch(/ off$/);
     expect(heard(fitted)).toEqual(['s 25000: 31000-50000']);
+  });
+
+  it('of which only a sound is left that led into its pictures still begins as long before them', () => {
+    const value = fields([[20_000, 31_000, 40_000]], [[0, 1000, 11_000]], [LONG, LONG]);
+    value.audio = [audioTrack('sound', [ofSecond(playAudio('s', 18_000, 29_000, 50_000))])];
+    const fitted = fitTimelineToPlay(value, to([1000, 30_000], LONG));
+    expect(heard(fitted)).toEqual(['s 18000: 29000-50000']);
   });
 
   it('starts with the earliest moment left, of whichever play', () => {
