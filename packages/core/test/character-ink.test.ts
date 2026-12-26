@@ -27,9 +27,7 @@ describe('the character element', () => {
     expect(BUILTIN_STYLES.get('builtin:character.ink')?.type).toBe('character');
     const { box, place } = CHARACTER_INK;
     expect(box).toMatchObject({ width: 380, height: 330 });
-    expect(place!.x).toBeGreaterThan(1920 / 2);
-    expect(place!.x + box.width).toBeLessThanOrEqual(1920);
-    expect(place!.y + box.height).toBeLessThanOrEqual(1080);
+    expect(place).toMatchObject({ x: 1520, y: 520 });
     for (const preset of BUILTIN_LAYOUT_PRESETS) {
       expect(JSON.stringify(preset), preset.id).not.toContain('"character"');
     }
