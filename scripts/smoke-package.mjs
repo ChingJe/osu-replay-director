@@ -1,10 +1,10 @@
-// Starts a built package once and checks that it works: the files the app reads are in place,
-// the helper answers, the app opens its window, loads its library screen and answers the page's
-// first IPC call. Then it runs what a user does with the package: imports a made-up beatmap set,
-// plays it with Auto, opens the studio and leaves it, and exports a three second part of the
-// video twice, with the built-in encoder and with ffmpeg (when ffmpeg is installed), checking the
-// frames of each file. The windows' consoles are watched: any error, such as a worker that
-// could not load from the application archive, fails the run. Used on what `npm run dist` makes.
+// Starts a built package once and checks that it works: the files the app reads (every file of
+// the repository's built-in skins too) are in place, the helper answers, the app opens its
+// window, loads its library screen, answers the page's first IPC call and lists the built-in
+// skins. Then it does what a user does: imports a made-up beatmap set, which the app rates with
+// its helper, plays it with Auto, opens the studio and leaves it, and exports three seconds of
+// video with the built-in encoder and with ffmpeg (when installed), checking each file's frames.
+// The windows' consoles are watched: any error fails the run. Used on what `npm run dist` makes.
 //
 // Usage: node scripts/smoke-package.mjs <folder of the extracted package> [--shots <folder>]
 //   --shots   saves a screenshot of the window there
@@ -32,6 +32,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { clickTrackWav, syntheticOsuFile } from '../e2e/synthetic-map.ts';
 import { makeZip } from '../test-support/archives.ts';
+import { PLATFORMS, repoLayout } from './dist-config.mjs';
+import { root } from './lib.mjs';
 import { checkNothingLeft, endProcess, processesUnder } from './smoke-leftovers.mjs';
 
 /** A 1x1 transparent PNG. */
@@ -106,6 +108,29 @@ const expected = [
 ];
 for (const [file, what] of expected) check(existsSync(file), `has ${what}`);
 check(!existsSync(path.join(resources, 'default_app.asar')), 'has no default application');
+
+/** Relative to `folder`, spelled with `/`; none when the folder is not there. */
+async function filesUnder(folder) {
+  const entries = await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => []);
+  return entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)))
+    .map((file) => file.split(path.sep).join('/'))
+    .sort();
+}
+const { builtinSkins } = repoLayout(root, PLATFORMS[windows ? 'win' : 'linux'].helperRid);
+const skinFiles = await filesUnder(builtinSkins);
+const packagedSkins = new Set(await filesUnder(path.join(resources, 'builtin-skins')));
+const missingSkinFiles = skinFiles.filter((file) => !packagedSkins.has(file));
+check(
+  skinFiles.length > 0 && missingSkinFiles.length === 0,
+  `has every file of the repository's built-in skins (${skinFiles.length - missingSkinFiles.length} of ${skinFiles.length}${missingSkinFiles.length > 0 ? `; missing ${missingSkinFiles.slice(0, 3).join(', ')}` : ''})`,
+);
+// As in the app's own list, a folder without a skin.ini is not a skin.
+const builtinSkinIds = skinFiles
+  .filter((file) => /^[^/]+\/skin\.ini$/i.test(file))
+  .map((file) => `builtin:${file.split('/')[0]}`)
+  .sort();
 if (failures.length > 0) process.exit(1);
 
 // 2a. The Electron fuses of the executable are set as the packaging asks (see dist-config.mjs).
@@ -450,9 +475,19 @@ async function userFlow(page, session) {
   // only), so the new set is looked for by its difficulty, not by the library's size.
   const listed = await until('the imported set to be listed', async () => {
     const sets = await invoke('library.listBeatmapSets', {});
-    return sets.value?.some((set) => set.difficulties.some((d) => d.filename === DIFFICULTY));
+    for (const set of sets.value ?? []) {
+      const found = set.difficulties.find((d) => d.filename === DIFFICULTY);
+      if (found !== undefined) return { setId: set.id, md5: found.md5 };
+    }
+    return null;
   });
-  check(listed === true, 'the library lists the imported set');
+  check(listed !== null, 'the library lists the imported set');
+  // The helper answering by itself does not show that the app found it and can compute with it.
+  const stars = await invoke('pp.difficulty', { beatmap: listed, mods: [] });
+  check(
+    stars.ok === true && stars.value.starRating > 0,
+    `the app computes the star rating with its helper (${stars.ok ? stars.value.starRating.toFixed(2) : stars.error?.code})`,
+  );
 
   // Play it with Auto.
   await page.setViewportSize({ width: 1600, height: 900 });
@@ -681,6 +716,17 @@ try {
         info?.ok === true &&
           (values.version === undefined || info.value.version === values.version),
         `the page's first IPC call answers (version ${info?.value?.version})`,
+      );
+      const skins = await page
+        .evaluate(() => window.ord.invoke('library.listSkins', {}))
+        .catch(() => null);
+      const listedBuiltin = (skins?.ok === true ? skins.value : [])
+        .filter((skin) => skin.builtin)
+        .map((skin) => skin.id)
+        .sort();
+      check(
+        listedBuiltin.join() === builtinSkinIds.join(),
+        `the app lists the built-in skins (${listedBuiltin.join(', ') || 'none'})`,
       );
       // A dropped picture is inspected in a worker thread started from inside the app archive.
       const picture = path.join(tempDir, 'smoke.png');
