@@ -267,6 +267,21 @@ describe('a project taken to another computer', () => {
     expect(set!.difficulties[0]!.md5).toBe(play.md5);
   });
 
+  it('arrives with how each of its clips shows the country', async () => {
+    const project = {
+      clips: [{ options: { countryAs: 'code' } }, { options: { countryAs: 'flag' } }],
+    };
+    const a = await start('a');
+    const play = await withPlay(a, 'play-a');
+    const key = `replay:${hashOf(play.replayId)}`;
+    await create(a, key, META(play.md5), project);
+    const { file } = await exportProject(a, key, true);
+    const b = await start('b');
+    const preview = await b.projects.previewImport(file);
+    const imported = await b.projects.import(file, preview.sha256);
+    expect(await b.projects.get(imported.id)).toMatchObject({ status: 'ok', project });
+  });
+
   it('leaves the website data it keeps behind when that is not ticked, silently', async () => {
     const a = await start('a');
     const play = await withPlay(a, 'play-a');
