@@ -430,11 +430,12 @@ function constantRateOf(facts: MediaFacts): { value: number; fraction: string } 
 
 /**
  * Added to the options a copy is recorded under, so that a copy written without it is not found:
- * `|clock` when it keeps the original's times, `|frames` when its rate is made constant by filter.
+ * `|clock` when it keeps the original's times, `|frames` when a changing rate is made constant.
  */
 export function copyMark(facts: MediaFacts, start: number | null | undefined): string {
   if (keptClock(facts, start) !== null) return '|clock';
-  return convertedKind(facts) === 'mp4' && constantRateOf(facts) !== null ? '|frames' : '';
+  const changing = facts.video?.frameRate?.variable === true;
+  return convertedKind(facts) === 'mp4' && changing ? '|frames' : '';
 }
 
 /** The conversion of `request.facts` with ffmpeg (see the module's notes). */
@@ -447,11 +448,15 @@ export function convertArguments(request: ConvertRequest): string[] {
   const halved = options.size === 'half';
   const rates = video?.frameRate ?? null;
   const constant = constantRateOf(facts);
+  const filtered =
+    constant !== null && (rates?.variable === true || keptClock(facts, request.start) !== null);
   const filters: string[] = [];
   if (video?.progressive === false) {
     filters.push(tools.filters.bwdif ? 'bwdif=mode=send_frame' : 'yadif=mode=0');
   }
-  if (constant !== null) filters.push(`fps=${constant.fraction}`);
+  // `-fps_mode cfr` puts a changing rate's pictures up to a frame off their times, and fills the
+  // time from 0 to a kept first picture (packages/server/test/convert-timing.test.ts).
+  if (filtered) filters.push(`fps=${constant.fraction}`);
   const scale = scaleFilter(video, halved);
   if (scale !== null) filters.push(scale);
   const hdr = video !== null && isHdrVideo(video);
@@ -474,7 +479,9 @@ export function convertArguments(request: ConvertRequest): string[] {
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
     ...inputArguments(request),
     ...[...sound.graph, '-map', '0:v:0', ...sound.maps],
-    ...[hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'passthrough'],
+    ...(constant === null || filtered
+      ? [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'passthrough']
+      : [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'cfr', '-r', constant.fraction]),
     ...['-vf', filters.join(',')],
     ...['-pix_fmt', 'yuv420p'],
     ...(hdr ? ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'] : []),

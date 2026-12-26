@@ -227,29 +227,32 @@ describe('video conversion arguments', () => {
       video: video({ frameRate: { average: 480, min: 480, max: 480, variable: false } }),
     });
     const args = convertArguments(request({ facts: fast }));
-    expect([after(args, '-fps_mode'), filterOf(args)[0], after(args, '-g')]).toEqual([
-      'passthrough',
-      'fps=240',
+    expect([after(args, '-fps_mode'), after(args, '-r'), after(args, '-g')]).toEqual([
+      'cfr',
+      '240',
       '240',
     ]);
+    expect(filterOf(args)).toEqual(['format=yuv420p']);
   });
 
-  it('makes the rate constant with the same filter whether or not the times of the original are kept', () => {
+  it('makes a changing rate constant with a filter, and a constant one where the times are kept', () => {
     for (const start of [-0.021, 0, 600, null]) {
       for (const [average, fraction, gop] of [
         [29.98, '30000/1001', '30'],
         [480, '240', '240'],
       ] as const) {
-        const rates = { average, min: 12, max: 480, variable: average < 100 };
+        const variable = average < 100;
+        const rates = { average, min: variable ? 12 : 480, max: 480, variable };
         const args = convertArguments(
           request({ facts: facts({ video: video({ frameRate: rates }) }), start }),
         );
+        const filtered = variable || (start !== 0 && start !== null);
         expect([after(args, '-fps_mode'), after(args, '-r'), after(args, '-g')]).toEqual([
-          'passthrough',
-          undefined,
+          filtered ? 'passthrough' : 'cfr',
+          filtered ? undefined : fraction,
           gop,
         ]);
-        expect(filterOf(args)[0]).toBe(`fps=${fraction}`);
+        expect(filterOf(args)[0]).toBe(filtered ? `fps=${fraction}` : 'format=yuv420p');
       }
     }
     const interlaced = video({
@@ -277,6 +280,11 @@ describe('video conversion arguments', () => {
       ),
     ).toBe('|frames');
     expect(copyMark(facts({ kind: 'audio', video: null }), 0)).toBe('');
+    expect(copyMark(facts({ kind: 'audio', video: video({ frameRate: changing }) }), 0)).toBe('');
+    const fast = { average: 480, min: 480, max: 480, variable: false };
+    expect([copyMark(mp4(fast), 0), copyMark(mp4(fast), null), copyMark(mp4(fast), 0.021)]).toEqual(
+      ['', '', '|clock'],
+    );
   });
 
   it('deinterlaces first, with bwdif when the build has it and yadif otherwise', () => {
