@@ -16,6 +16,7 @@ import { computeLayout } from '../src/render/layout.ts';
 import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { PackElement } from '../src/render/pack/pack-element.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
+import { UndrawnLog } from '../src/render/pack/undrawn.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
 import { fillOf } from '../src/style-preview/look-draw.ts';
@@ -199,6 +200,7 @@ describe('the cursor of an element', () => {
       box: () => ({ x: 0, y: 0, width: 10, height: 10 }),
       styleOf: () => 'style',
       textLines: () => null,
+      failureOf: () => null,
       show: (_: string, _rect: unknown, _anchor: string, state: HudState) => {
         states.push(state);
         return { under: null, front: {} };
@@ -221,6 +223,7 @@ describe('the cursor of an element', () => {
       elements: new PerPlay(elements),
       results: new PerPlay({}),
       resolvedRects: new Map(),
+      undrawn: new UndrawnLog(),
     } as unknown as CompositorInput);
     const layer = {
       kind: 'element',
