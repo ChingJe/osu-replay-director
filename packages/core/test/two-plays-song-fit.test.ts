@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { AudioClip } from '../src/edit/edit-timeline.ts';
+import type { AudioClip, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { audioTrack, playAudio } from './edit-fixtures.ts';
-import { fields, to } from './two-plays-fixtures.ts';
+import { fields, ofSecond, to } from './two-plays-fixtures.ts';
 
 type Range = readonly [number, number];
 type Piece = readonly [start: number, inPoint: number, outPoint: number];
@@ -21,12 +21,17 @@ function songAfter(
       pieces.map((piece, n) => playAudio(`s${index}${n}`, ...piece)),
     ),
   );
-  return fitTimelineToPlay(value, to(...now)).audio.map(({ clips }) =>
-    (clips as Extract<AudioClip, { part: 'play' }>[])
-      .filter(({ disabled }) => !disabled)
-      .map(({ start, inPoint, outPoint }) => [start, inPoint, outPoint]),
-  );
+  return fitTimelineToPlay(value, to(...now)).audio.map(piecesOn);
 }
+
+const piecesOn = ({ clips }: { readonly clips: readonly AudioClip[] }): Piece[] =>
+  (clips as Extract<AudioClip, { part: 'play' }>[])
+    .filter(({ disabled }) => !disabled)
+    .map(({ start, inPoint, outPoint }) => [start, inPoint, outPoint]);
+
+/** The pieces of the song that are heard, track by track; the second play's sound left out. */
+const songsOf = (value: EditTimeline): Piece[] =>
+  value.audio.filter(({ id }) => id !== 'second').flatMap(piecesOn);
 
 describe('the song under two plays, fitted', () => {
   it('has no gap where it was cut inside the first play, which ends sooner', () => {
@@ -69,6 +74,74 @@ describe('the song under two plays, fitted', () => {
         pieces,
       ]);
     }
+  });
+
+  it('is heard once where the first play grows over a later piece that stays', () => {
+    const value = fields(
+      [[0, 1000, 20_000]],
+      [
+        [0, 1000, 20_000],
+        [24_000, 25_000, 50_000],
+      ],
+      [
+        [1000, 20_000],
+        [1000, 50_000],
+      ],
+    );
+    const pieces: Piece[] = [
+      [0, 1000, 20_000],
+      [24_000, 25_000, 50_000],
+    ];
+    value.audio = [
+      ...pieces.map((piece, n) => audioTrack(`song-${n}`, [playAudio(`s${n}`, ...piece)])),
+      audioTrack('second', [ofSecond(playAudio('t', 0, 1000, 50_000))]),
+    ];
+    expect(songsOf(fitTimelineToPlay(value, to([1000, 45_000], [1000, 50_000])))).toEqual([
+      [0, 1000, 25_000],
+      pieces[1],
+    ]);
+  });
+
+  it('stops with the picture over it where the second play goes on only later', () => {
+    const value = fields(
+      [[0, 1000, 20_000]],
+      [[19_000, 20_000, 50_000]],
+      [
+        [1000, 20_000],
+        [1000, 50_000],
+      ],
+    );
+    value.audio = [audioTrack('song', [playAudio('s', 0, 1000, 20_000)])];
+    expect(songsOf(fitTimelineToPlay(value, to([1000, 10_000], [1000, 50_000])))).toEqual([
+      [0, 1000, 10_000],
+    ]);
+  });
+
+  it('goes with the pictures in step with it, not with one that is not', () => {
+    const value = fields(
+      [[0, 1000, 20_000]],
+      [[0, 6000, 50_000]],
+      [
+        [1000, 20_000],
+        [1000, 50_000],
+      ],
+    );
+    value.audio = [audioTrack('song', [playAudio('s', 0, 1000, 20_000)])];
+    for (const end of [10_000, 30_000]) {
+      expect(songsOf(fitTimelineToPlay(value, to([1000, end], [1000, 50_000])))).toEqual([
+        [0, 1000, end],
+      ]);
+    }
+  });
+
+  it('is one piece where too little is left of each', () => {
+    const was: Range = [1000, 40_000];
+    const now: Range = [5000, 40_000];
+    const pieces: Piece[] = [
+      [0, 1000, 5300],
+      [4300, 5300, 5600],
+    ];
+    expect(songAfter([was, was], [now, now], [pieces])).toEqual([[[0, 5000, 5600]]]);
   });
 
   it('is in the next piece where too little is left of one', () => {

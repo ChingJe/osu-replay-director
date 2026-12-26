@@ -274,6 +274,27 @@ function settleReaders(
   return places;
 }
 
+/** A piece of the song that has grown over one that came after it ends where that one begins. */
+function endBeforeNextSong(
+  readers: readonly Reader[],
+  places: Map<string, Place>,
+  rates: Rates,
+): void {
+  const songs = readers.filter(({ clip }) => isSong(clip) && places.get(clip.id)!.settled);
+  for (const { clip, from } of songs) {
+    const place = places.get(clip.id)!;
+    const starts = songs
+      .filter((other) => other.from.start >= from.end - TIME_EPSILON)
+      .map((other) => places.get(other.clip.id)!.start);
+    const { start, range, minimum } = place;
+    const out = Math.min(range.out, range.in + (Math.min(...starts) - start) * rates.to);
+    const settled = out - range.in >= minimum - TIME_EPSILON;
+    if (out < range.out - TIME_EPSILON) {
+      places.set(clip.id, { ...place, range: settled ? { ...range, out } : range, settled });
+    }
+  }
+}
+
 function ownMap(
   readers: readonly Reader[],
   places: ReadonlyMap<string, Place>,
@@ -343,6 +364,7 @@ export function placeInStep(
     const settled = settleReaders(clips, (one) => moves.get(one)!, rates);
     for (const [id, place] of settled) places.set(id, place);
   }
+  endBeforeNextSong(on, places, rates);
 
   const own = new Map<PlayNumber, TimeMap>();
   for (const play of plays) {

@@ -21,8 +21,8 @@ function chainsOf(songs: readonly Reader[], rate: number): Reader[][] {
 }
 
 /**
- * The song under two plays, whose clips are the first play's, sounds as long as either play is on
- * screen: pieces that go on from one another have one range, and keep the borders inside it.
+ * The song under two plays, whose clips are the first play's, goes with the end of the pictures of
+ * either: pieces that go on from one another have one range, and keep the borders inside it.
  */
 export function rangesOfSong(
   readers: readonly Reader[],
@@ -39,20 +39,15 @@ export function rangesOfSong(
     const start = movedRange(first.from, soundWas, soundNow).in;
     let end = movedRange(last.from, soundWas, soundNow).out;
 
-    const pictures = on.filter(
-      (one) =>
-        rankOf(one.clip) === 0 &&
-        inStep(one, first, rate) &&
-        chain.some(({ from }) => overlaps(from, one.from) || meets(from.out, one.from.in)),
-    );
-    const left = pictures.filter(({ range }) => range.fits);
-    const pictureEnd = Math.max(...pictures.map(({ from }) => from.out));
-    const pictureEndNow = Math.max(...left.map(({ range }) => range.out));
+    const pictures = on.filter((one) => rankOf(one.clip) === 0 && inStep(one, first, rate));
+    const over = pictures.filter((one) => chain.some(({ from }) => overlaps(from, one.from)));
+    const left = over.filter(({ range }) => range.fits);
+    const overEnd = Math.max(...over.map(({ from }) => from.out));
+    const overEndNow = Math.max(...left.map(({ range }) => range.out));
     // A song that ended with the pictures goes with their end; one that ended before them stays.
-    if (meets(last.from.out, pictureEnd)) end = Math.max(end, pictureEndNow);
-    if (left.length > 0 && last.from.out <= pictureEnd + TIME_EPSILON) {
-      end = Math.min(end, pictureEndNow);
-    }
+    const goesOn = pictures.some(({ from }) => meets(last.from.out, from.in));
+    if (meets(last.from.out, overEnd) && !goesOn) end = Math.max(end, overEndNow);
+    if (left.length > 0 && last.from.out <= overEnd + TIME_EPSILON) end = Math.min(end, overEndNow);
 
     const cuts = [
       ...chain.slice(1).map(({ from }) => Math.min(end, Math.max(start, from.in))),
