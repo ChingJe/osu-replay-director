@@ -18,6 +18,8 @@ import { makeTempRoot, removeTempRoot } from './helpers.ts';
 let root: string;
 let folder: string;
 let done: ImportDone[];
+let warnings: string[];
+let ratios: (number | null)[];
 
 const FFMPEG: FfmpegInfo = {
   found: true,
@@ -84,6 +86,13 @@ function movie(): MediaFacts {
   } as MediaFacts;
 }
 
+/** The movie with a frame rate that changes, which a copy makes constant. */
+function changingRate(): MediaFacts {
+  const facts = movie();
+  const frameRate = { average: 25, min: 12, max: 50, variable: true };
+  return { ...facts, video: { ...facts.video!, frameRate } };
+}
+
 /** An MP3 file whose sound is not read as it is. */
 function sound(): MediaFacts {
   const [track] = movie().sounds;
@@ -100,6 +109,8 @@ beforeEach(async () => {
   root = await makeTempRoot();
   folder = path.join(root, 'library', 'assets');
   done = [];
+  warnings = [];
+  ratios = [];
 });
 
 afterEach(async () => {
@@ -125,6 +136,7 @@ async function setup(
     `import { appendFileSync, copyFileSync } from 'node:fs';
 const [, , fixture, ...args] = process.argv;
 appendFileSync(fixture + '.runs', 'x');
+process.stdout.write('out_time_us=500000\\nprogress=continue\\n');
 copyFileSync(fixture, args.at(-1));
 `,
   );
@@ -147,8 +159,11 @@ copyFileSync(fixture, args.at(-1));
       },
     },
     ffmpeg: { status: async () => info, testEncoders: async () => info },
-    progress: () => {},
+    progress: (entry) => {
+      if (entry.stage === 'converting') ratios.push(entry.ratio);
+    },
     done: (entry) => done.push(entry),
+    warn: (message) => warnings.push(message),
     runner: { executable: process.execPath, args: [script, fixture] },
     // ffmpeg reading the original: the earliest time it prints.
     run:
@@ -230,6 +245,12 @@ describe('a file converted the same way before', () => {
       2,
     ],
     ['kept for a sound file whose times a copy does not keep', sound(), -0.021, 1],
+    [
+      'converted again from a movie at a changing frame rate that starts at 0',
+      changingRate(),
+      0,
+      2,
+    ],
   ] as const)('is %s', async (_name, facts, start, runs) => {
     const library = await convertedBefore(facts as MediaFacts, start);
     library.start(sounds);
@@ -238,17 +259,23 @@ describe('a file converted the same way before', () => {
     expect(await library.runs()).toBe(runs);
   });
 
-  it('is converted again once only when the new copy is the same file as the old one', async () => {
-    const library = await convertedBefore(movie(), -0.021);
-    library.start(sounds);
-    await library.jobs.idle();
-    library.start(sounds);
-    await library.jobs.idle();
-    expect(done.map((entry) => entry.error)).toEqual([null, null, null]);
-    // The fake ffmpeg writes the same file each time.
-    expect(new Set(done.map((entry) => entry.asset?.sha256)).size).toBe(1);
-    expect(await library.runs()).toBe(2);
-  });
+  it.each([
+    ['that starts before 0', movie(), -0.021],
+    ['at a changing frame rate that starts at 0', changingRate(), 0],
+  ] as const)(
+    'is converted again once only when the new copy of a movie %s is the same file as the old one',
+    async (_name, facts, start) => {
+      const library = await convertedBefore(facts as MediaFacts, start);
+      library.start(sounds);
+      await library.jobs.idle();
+      library.start(sounds);
+      await library.jobs.idle();
+      expect(done.map((entry) => entry.error)).toEqual([null, null, null]);
+      // The fake ffmpeg writes the same file each time.
+      expect(new Set(done.map((entry) => entry.asset?.sha256)).size).toBe(1);
+      expect(await library.runs()).toBe(2);
+    },
+  );
 });
 
 describe('a conversion cancelled while ffmpeg reads the original', () => {
@@ -272,6 +299,7 @@ describe('a conversion cancelled while ffmpeg reads the original', () => {
     await jobs.idle();
     expect(await runs()).toBe(0);
   });
+
   it('ends cancelled when a copy made before would be kept', async () => {
     let reads = 0;
     let hold = false;
@@ -300,6 +328,66 @@ describe('a conversion cancelled while ffmpeg reads the original', () => {
     expect(done.map((entry) => entry.jobId)).toContain(id);
     expect(done.at(-1)).toMatchObject({ jobId: id, error: { code: 'CANCELLED' }, asset: null });
     expect(await runs()).toBe(1);
+  });
+});
+
+describe('the progress of a conversion', () => {
+  it.each([
+    ['that starts at 0', 0, 1000],
+    ['that starts long after 0, from its start', 600, 601_000],
+    ['whose length is shorter than its start, as that length', 600, 1000],
+  ])('is told of a movie %s', async (_name, firstTime, durationMs) => {
+    const facts = { ...movie(), durationMs };
+    const { jobs, start } = await setup(true, async () => {}, facts, firstTime);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null]);
+    expect(ratios[0]).toBeCloseTo(0.5, 3);
+  });
+});
+
+describe('a start ffmpeg does not print', () => {
+  it('is noted in the log, and the file converted', async () => {
+    const quiet: RunProgram = async () => ({ code: null, stdout: '', stderr: '' });
+    const { jobs, start, runs } = await setup(true, async () => {}, movie(), 0, quiet);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null]);
+    expect(await runs()).toBe(1);
+    expect(warnings).toEqual([expect.stringContaining('could not be read from ffmpeg')]);
+  });
+
+  it('is not noted when the copy made before is kept', async () => {
+    const quiet: RunProgram = async () => ({ code: null, stdout: '', stderr: '' });
+    const { jobs, start, runs } = await setup(true, async () => {}, movie(), 0, quiet);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null, null]);
+    expect(await runs()).toBe(1);
+    expect(warnings).toHaveLength(1);
+  });
+
+  it.each(['avi', 'mpegts'])(
+    'is not noted for a %s file, whose times a copy does not keep',
+    async (container) => {
+      const facts = { ...movie(), container };
+      const { jobs, start, runs } = await setup(true, async () => {}, facts, 0);
+      start({ tracks: [0], mix: false });
+      await jobs.idle();
+      expect(done.map((entry) => entry.error)).toEqual([null]);
+      expect(await runs()).toBe(1);
+      expect(warnings).toEqual([]);
+    },
+  );
+
+  it('is not noted when ffmpeg prints one', async () => {
+    const { jobs, start } = await setup(true, async () => {}, movie(), 0);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null]);
+    expect(warnings).toEqual([]);
   });
 });
 
