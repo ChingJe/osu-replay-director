@@ -32,8 +32,8 @@ export class PendingReveal<T> {
 
   /** Waits for `id` (resolved at once when it is already listed) until `stop` aborts. */
   wait(id: string, stop?: AbortSignal): Promise<T | null> {
-    this.settle(null);
     if (stop?.aborted === true) return Promise.resolve(null);
+    this.settle(null);
     return new Promise((resolve) => {
       const timer = window.setTimeout(() => {
         if (this.pending?.timer === timer) this.settle(null);
