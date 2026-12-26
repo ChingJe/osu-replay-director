@@ -106,6 +106,7 @@ async function keptWithStrayFile() {
   return { file, sha256: installed.sha256, folder };
 }
 
+// The renames fail with EIO here: Windows tries one refused with EPERM again.
 describe('repairing a kept pack', () => {
   it('puts the kept folder back when the repaired one cannot take its place', async () => {
     const { file, folder } = await keptWithStrayFile();
@@ -114,7 +115,7 @@ describe('repairing a kept pack', () => {
       if (failed || op !== 'rename' || to !== folder) return null;
       if (!path.basename(from).startsWith('.tmp-')) return null;
       failed = true;
-      return 'EPERM';
+      return 'EIO';
     };
     await expect(install(service(), file)).rejects.toBeDefined();
     expect(await readdir(folder)).toContain('stray.txt');
@@ -122,7 +123,7 @@ describe('repairing a kept pack', () => {
 
   it('unpacks the pack again from its file when its folder could not be put back', async () => {
     const { file, sha256, folder } = await keptWithStrayFile();
-    hooks.fail = (op, _from, to) => (op === 'rename' && to === folder ? 'EPERM' : null);
+    hooks.fail = (op, _from, to) => (op === 'rename' && to === folder ? 'EIO' : null);
     await expect(install(service(), file)).rejects.toBeDefined();
     hooks.fail = null;
     expect(await isFolder(folder)).toBe(false);
@@ -187,7 +188,7 @@ describe('installing a kept pack again', () => {
     if (!preview.ok) throw new Error('bad');
     hooks.fail = (op, target, to) => {
       if (op === 'readFile' && target.startsWith(folder + path.sep)) return 'EBUSY';
-      if (op === 'rename' && (target === folder || to === folder)) return 'EPERM';
+      if (op === 'rename' && (target === folder || to === folder)) return 'EIO';
       return null;
     };
     expect((await packs.install(file, preview.sha256, true)).sha256).toBe(installed.sha256);
@@ -248,7 +249,7 @@ describe('the file a pack was installed from', () => {
   it('repairs the file it keeps first, so that the folder can be unpacked again from it', async () => {
     const { file, sha256, folder } = await keptWithStrayFile();
     await writeFile(path.join(styles(), `${sha256}.ordstyle`), 'not a style pack');
-    hooks.fail = (op, _from, to) => (op === 'rename' && to === folder ? 'EPERM' : null);
+    hooks.fail = (op, _from, to) => (op === 'rename' && to === folder ? 'EIO' : null);
     await expect(install(service(), file)).rejects.toBeDefined();
     hooks.fail = null;
     expect(await listed()).toEqual([sha256]);
