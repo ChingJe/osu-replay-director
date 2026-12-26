@@ -156,11 +156,13 @@ function keepFrame(item: ExportQueueItem, name: string, part: keyof typeof PARTS
   extractFrame(videoFile(videos, item), PARTS[part], path.join(framesDir, `${name}-${part}.png`));
 }
 
-describeWithFfmpeg('The built-in presets', () => {
-  // This one exports every built-in preset, and one of them twice; the time grows when the machine
-  // is busy, so its limit is above the suite's (a timeout, not a speed requirement).
-  it('export every element and scene in its own style, and a second export of one draws the same pixels', async () => {
-    for (const { id } of BUILTIN_LAYOUT_PRESETS) {
+describeWithFfmpeg('the built-in preset', () => {
+  /** The hashes of the frames each preset's export drew, by preset id. */
+  const drawnOf = new Map<string, string[]>();
+
+  it.each(BUILTIN_LAYOUT_PRESETS.map(({ id }) => id))(
+    '%s exports every element and scene in its own style',
+    async (id) => {
       const name = id.replace('builtin:', '');
       const first = await runExport(page, inPreset(id, name));
       expect(first.error).toBeNull();
@@ -170,14 +172,21 @@ describeWithFfmpeg('The built-in presets', () => {
       expect(drawn.length).toBe(first.progress?.frames);
       // Not one picture over and over.
       expect(new Set(drawn).size).toBeGreaterThan(drawn.length / 2);
-      if (id === REPEATED) {
-        const second = await runExport(page, inPreset(id, `${name}-again`));
-        expect(await drawnFrameHashes(page, second)).toEqual(drawn);
-      }
+      drawnOf.set(id, drawn);
       for (const part of Object.keys(PARTS) as (keyof typeof PARTS)[]) keepFrame(first, name, part);
-    }
+      expect(render.errors).toEqual([]);
+    },
+  );
+
+  it(`${REPEATED} draws the same pixels when it is exported again`, async () => {
+    const name = REPEATED.replace('builtin:', '');
+    const drawn =
+      drawnOf.get(REPEATED) ??
+      (await drawnFrameHashes(page, await runExport(page, inPreset(REPEATED, name))));
+    const second = await runExport(page, inPreset(REPEATED, `${name}-again`));
+    expect(await drawnFrameHashes(page, second)).toEqual(drawn);
     expect(render.errors).toEqual([]);
-  }, 240_000);
+  });
 });
 
 describeWithFfmpeg('A card drawn in a style pack the job carries', () => {
