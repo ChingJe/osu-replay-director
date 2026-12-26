@@ -1,6 +1,5 @@
 // Where the page plays the sound of imported files, against where ffmpeg plays the original:
 // files it converts and files it reads as they are, of several containers, with marks at set times.
-import { appendFileSync } from 'node:fs';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { Page } from 'playwright';
@@ -141,12 +140,6 @@ async function pageMarks(key: string, shift: number): Promise<number[]> {
 
 const ms = (seconds: number): string => (seconds * 1000).toFixed(3);
 
-function report(line: string): void {
-  console.log(line);
-  const file = process.env.ORD_SOUND_TIMING_REPORT;
-  if (file) appendFileSync(file, `${line}\n`);
-}
-
 describeWithFfmpeg('the sound of imported files plays where the original has it', () => {
   for (const entry of CASES) {
     it(`${entry.name} (${entry.converted ? 'converted' : 'read as it is'})`, async () => {
@@ -156,7 +149,7 @@ describeWithFfmpeg('the sound of imported files plays where the original has it'
         const start = ['ts', 'flv', 'avi'].includes(entry.ext) ? ffmpegStart(file) : 0;
         const original = ffmpegMarks(file, start).map((time) => time - start);
         const played = await pageMarks(await imported(file, entry.converted), original[0]! - 1);
-        report(
+        console.log(
           `${entry.name}: original ${original.map(ms).join(' ')} played ${played.map(ms).join(' ')} ms`,
         );
         for (const [i, time] of played.entries()) {
