@@ -188,7 +188,7 @@ describe('transitions in a layout preset’s tracks', () => {
     ]);
   });
 
-  it('drops a saved transition whose clip is not saved, or that no longer joins', () => {
+  it('leaves out a track whose clips are not saved, with its transitions', () => {
     const base = build();
     const timeline = structuredClone(base);
     const titles = structuredClone(track(base, 'cards'));
