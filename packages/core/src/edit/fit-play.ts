@@ -34,7 +34,7 @@ import { CLOCK_RATE_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from 
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { settleTimelineRounding } from './settle-rounding.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
-import { extentOf, factsOf, playOf, playsOf, readsAPlay, soundExtentOf } from './plays.ts';
+import { extentOf, factsOf, playOf, readsAPlay, soundExtentOf } from './plays.ts';
 import type { PlayExtents, PlayNumber, PlaysFacts } from './plays.ts';
 
 type PlayAudio = Extract<AudioClip, { kind: 'gameplayAudio'; part: 'play' }>;
