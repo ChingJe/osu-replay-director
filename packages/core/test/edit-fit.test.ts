@@ -223,6 +223,17 @@ describe('fitTimelineToPlay', () => {
     ).toBe(null);
   });
 
+  it('turns off a clip left with too little where it read the play, not at the new start', () => {
+    const counter = element('e', 'score', 0, 100, { replay: { inPoint: 7160 } });
+    const value = timeline({
+      clockRate: 0.5,
+      playExtent: { start: 7160, end: 27_160 },
+      video: [videoTrack('v', [gameplay('g', 0, 7160, 27_160)]), videoTrack('hud', [counter])],
+    });
+    const fitted = fitTimelineToPlay(value, onePlay(facts({ start: 7120, end: 27_160 })));
+    expect(clip(fitted, 'e')).toMatchObject({ disabled: true, replay: { inPoint: 7160 } });
+  });
+
   it('keeps the background under the play and the overlays over it with the play, and stores the extent', () => {
     const title = element('custom-title', 'text', 10_000, 60_000, { replay: { inPoint: 1000 } });
     const value = built({}, [title]);
