@@ -1,7 +1,7 @@
 ## normal
 group#known 0,0 140x36
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 136x32 fill #2f5bea
+    rect#plate-ink 4,4 136x32 fill #2a55e6
     rect#plate-paper 0,0 136x32 fill #ff3d8b
   group#line 0,0 136x32
     group#star-slot 35,0 18x32
@@ -11,7 +11,7 @@ group#known 0,0 140x36
 ## low-health
 group#known 0,0 140x36
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 136x32 fill #2f5bea
+    rect#plate-ink 4,4 136x32 fill #2a55e6
     rect#plate-paper 0,0 136x32 fill #ff3d8b
   group#line 0,0 136x32
     group#star-slot 35,0 18x32
@@ -21,7 +21,7 @@ group#known 0,0 140x36
 ## after-break
 group#known 0,0 140x36
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 136x32 fill #2f5bea
+    rect#plate-ink 4,4 136x32 fill #2a55e6
     rect#plate-paper 0,0 136x32 fill #ff3d8b
   group#line 0,0 136x32
     group#star-slot 35,0 18x32
@@ -31,7 +31,7 @@ group#known 0,0 140x36
 ## kiai-beat
 group#known 0,0 140x36
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 136x32 fill #2f5bea
+    rect#plate-ink 4,4 136x32 fill #2a55e6
     rect#plate-paper 0,0 136x32 fill #ff3d8b
   group#line 0,0 136x32
     group#star-slot 35,0 18x32
@@ -41,7 +41,7 @@ group#known 0,0 140x36
 ## no-api
 group#known 0,0 140x36
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 136x32 fill #2f5bea
+    rect#plate-ink 4,4 136x32 fill #2a55e6
     rect#plate-paper 0,0 136x32 fill #ff3d8b
   group#line 0,0 136x32
     group#star-slot 35,0 18x32

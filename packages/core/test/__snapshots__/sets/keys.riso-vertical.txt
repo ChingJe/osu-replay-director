@@ -2,10 +2,10 @@
 group#tracks 0,0 0x0
   group#tracks-lane 0,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
   group#tracks-lane 54,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
 group#trail 0,0 104x336 clip
   group#presses 0,0 0x0
     group#press 54,42 0x0
@@ -22,10 +22,10 @@ group#keys 0,0 0x0
 group#tracks 0,0 0x0
   group#tracks-lane 0,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
   group#tracks-lane 54,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
 group#trail 0,0 104x336 clip
   group#presses 0,0 0x0
     group#press 54,42 0x0
@@ -42,10 +42,10 @@ group#keys 0,0 0x0
 group#tracks 0,0 0x0
   group#tracks-lane 0,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
   group#tracks-lane 54,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
 group#trail 0,0 104x336 clip
   group#presses 0,0 0x0
     group#press 54,0 0x0 opacity 0.93
@@ -62,10 +62,10 @@ group#keys 0,0 0x0
 group#tracks 0,0 0x0
   group#tracks-lane 0,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
   group#tracks-lane 54,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
 group#trail 0,0 104x336 clip
   group#presses 0,0 0x0
     group#press 54,42 0x0
@@ -82,10 +82,10 @@ group#keys 0,0 0x0
 group#tracks 0,0 0x0
   group#tracks-lane 0,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
   group#tracks-lane 54,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
 group#trail 0,0 104x336 clip
   group#presses 0,0 0x0
     group#press 54,42 0x0
@@ -102,10 +102,10 @@ group#keys 0,0 0x0
 group#tracks 0,0 0x0
   group#tracks-lane 0,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
   group#tracks-lane 54,0 0x0
     rect#track 0,0 50x336 fill #15181d
-    rect#track-line 0,0 50x4 fill #2f5bea
+    rect#track-line 0,0 50x4 fill #2a55e6
 group#trail 0,0 104x336 clip
   group#presses 0,0 0x0
     group#press 54,42 0x0

@@ -1,7 +1,7 @@
 ## normal
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-ink 4,4 236x52 fill #2a55e6
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
     text#value 62,26 0x0 "412" numbers 28 w900 left/middle #15181d
@@ -11,7 +11,7 @@ group#known 0,0 240x56
 ## low-health
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-ink 4,4 236x52 fill #2a55e6
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
     text#value 62,26 0x0 "412" numbers 28 w900 left/middle #15181d
@@ -21,7 +21,7 @@ group#known 0,0 240x56
 ## after-break
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-ink 4,4 236x52 fill #2a55e6
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
     text#value 76,26 0x0 "0" numbers 28 w900 left/middle #c25557
@@ -31,7 +31,7 @@ group#known 0,0 240x56
 ## kiai-beat
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-ink 4,4 236x52 fill #2a55e6
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
     text#value 62,26 0x0 "412" numbers 28 w900 left/middle #15181d
@@ -41,7 +41,7 @@ group#known 0,0 240x56
 ## no-api
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-ink 4,4 236x52 fill #2a55e6
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
     text#value 62,26 0x0 "412" numbers 28 w900 left/middle #15181d
@@ -51,7 +51,7 @@ group#known 0,0 240x56
 ## no-performance
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
+    rect#plate-ink 4,4 236x52 fill #2a55e6
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
     text#value 62,26 0x0 "412" numbers 28 w900 left/middle #15181d

@@ -6,9 +6,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #15181d
@@ -26,9 +26,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #15181d
@@ -45,9 +45,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #15181d
@@ -64,11 +64,11 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             group#plate-live 0,0 0x0
-              rect#plate-ink 3,6 301x37 fill #2f5bea
+              rect#plate-ink 3,6 301x37 fill #2a55e6
               rect#plate-live-paper 0,3 301x37 fill #ff3d8b
             text#rank 15,23 0x0 "4" display 21 w900 center/middle #15181d
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -86,9 +86,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #15181d
@@ -105,9 +105,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #15181d
@@ -121,9 +121,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #15181d
@@ -141,9 +141,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #15181d
@@ -167,9 +167,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #15181d
@@ -187,9 +187,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #15181d
@@ -206,9 +206,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #15181d
@@ -225,11 +225,11 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             group#plate-live 0,0 0x0
-              rect#plate-ink 3,6 301x37 fill #2f5bea
+              rect#plate-ink 3,6 301x37 fill #2a55e6
               rect#plate-live-paper 0,3 301x37 fill #ff3d8b
             text#rank 15,23 0x0 "4" display 21 w900 center/middle #15181d
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -247,9 +247,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #15181d
@@ -266,9 +266,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #15181d
@@ -282,9 +282,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #15181d
@@ -302,9 +302,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #15181d
@@ -328,9 +328,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #15181d
@@ -348,9 +348,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #15181d
@@ -367,9 +367,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #15181d
@@ -386,11 +386,11 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             group#plate-live 0,0 0x0
-              rect#plate-ink 3,6 301x37 fill #2f5bea
+              rect#plate-ink 3,6 301x37 fill #2a55e6
               rect#plate-live-paper 0,3 301x37 fill #ff3d8b
             text#rank 15,23 0x0 "4" display 21 w900 center/middle #15181d
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -408,9 +408,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #15181d
@@ -427,9 +427,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #15181d
@@ -443,9 +443,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #15181d
@@ -463,9 +463,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #15181d
@@ -489,9 +489,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #15181d
@@ -509,9 +509,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #15181d
@@ -528,9 +528,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #15181d
@@ -547,11 +547,11 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             group#plate-live 0,0 0x0
-              rect#plate-ink 3,6 301x37 fill #2f5bea
+              rect#plate-ink 3,6 301x37 fill #2a55e6
               rect#plate-live-paper 0,3 301x37 fill #ff3d8b
             text#rank 15,23 0x0 "4" display 21 w900 center/middle #15181d
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -569,9 +569,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #15181d
@@ -588,9 +588,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #15181d
@@ -604,9 +604,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #15181d
@@ -624,9 +624,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #15181d
@@ -656,9 +656,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #15181d
@@ -676,9 +676,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #15181d
@@ -695,9 +695,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #15181d
@@ -714,11 +714,11 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             group#plate-live 0,0 0x0
-              rect#plate-ink 3,6 453x37 fill #2f5bea
+              rect#plate-ink 3,6 453x37 fill #2a55e6
               rect#plate-live-paper 0,3 453x37 fill #ff3d8b
             text#rank 15,23 0x0 "4" display 21 w900 center/middle #15181d
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -736,9 +736,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #15181d
@@ -755,9 +755,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #15181d
@@ -771,9 +771,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #15181d
@@ -791,9 +791,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #15181d
@@ -810,9 +810,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "9" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "9" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "I" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Ivy" body 16 w700 left/middle #15181d
@@ -829,9 +829,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "10" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "10" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "J" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Juniper" body 16 w700 left/middle #15181d
@@ -849,9 +849,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "11" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "11" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "L" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Larch" body 16 w700 left/middle #15181d
@@ -868,9 +868,9 @@ group#fit 0,0 0x0
         group#content 0,0 456x46 scale 0.67,0.67 origin 0,0
           group#others 0,0 0x0
             rect#plate-flat 0,3 456x40 fill #c3c6cb
-            text#rank 15,23 0x0 "12" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "12" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "M" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Maple" body 16 w700 left/middle #15181d
@@ -894,9 +894,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #15181d
@@ -914,9 +914,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #15181d
@@ -933,9 +933,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #15181d
@@ -952,11 +952,11 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             group#plate-live 0,0 0x0
-              rect#plate-ink 3,6 301x37 fill #2f5bea
+              rect#plate-ink 3,6 301x37 fill #2a55e6
               rect#plate-live-paper 0,3 301x37 fill #ff3d8b
             text#rank 15,23 0x0 "4" display 21 w900 center/middle #15181d
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -974,9 +974,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #15181d
@@ -993,9 +993,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #15181d
@@ -1012,9 +1012,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #15181d
@@ -1032,9 +1032,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #15181d
@@ -1058,9 +1058,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #15181d
@@ -1082,9 +1082,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #15181d
@@ -1123,9 +1123,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #15181d
@@ -1148,11 +1148,11 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             group#plate-live 0,0 0x0
-              rect#plate-ink 3,6 301x37 fill #2f5bea
+              rect#plate-ink 3,6 301x37 fill #2a55e6
               rect#plate-live-paper 0,3 301x37 fill #ff3d8b
             text#rank 15,23 0x0 "4" display 21 w900 center/middle #15181d
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -1167,9 +1167,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #15181d
@@ -1190,9 +1190,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #15181d
@@ -1231,9 +1231,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #15181d
@@ -1257,9 +1257,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #15181d
@@ -1280,9 +1280,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #15181d
@@ -1311,9 +1311,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #15181d
@@ -1338,9 +1338,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #15181d
@@ -1362,11 +1362,11 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             group#plate-live 0,0 0x0
-              rect#plate-ink 3,6 301x37 fill #2f5bea
+              rect#plate-ink 3,6 301x37 fill #2a55e6
               rect#plate-live-paper 0,3 301x37 fill #ff3d8b
             text#rank 15,23 0x0 "4" display 21 w900 center/middle #15181d
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -1389,9 +1389,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #15181d
@@ -1413,9 +1413,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #15181d
@@ -1443,9 +1443,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #15181d
@@ -1474,9 +1474,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #15181d
@@ -1511,9 +1511,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "A" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Alder" body 16 w700 left/middle #15181d
@@ -1561,9 +1561,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "B" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Birch" body 16 w700 left/middle #15181d
@@ -1600,9 +1600,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "C" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Cedar" body 16 w700 left/middle #15181d
@@ -1624,11 +1624,11 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             group#plate-live 0,0 0x0
-              rect#plate-ink 3,6 301x37 fill #2f5bea
+              rect#plate-ink 3,6 301x37 fill #2a55e6
               rect#plate-live-paper 0,3 301x37 fill #ff3d8b
             text#rank 15,23 0x0 "4" display 21 w900 center/middle #15181d
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -1659,9 +1659,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "5" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "E" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Elm" body 16 w700 left/middle #15181d
@@ -1692,9 +1692,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "6" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "F" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Fir" body 16 w700 left/middle #15181d
@@ -1742,9 +1742,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "7" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "G" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Gorse" body 16 w700 left/middle #15181d
@@ -1787,9 +1787,9 @@ group#fit 0,0 0x0
         group#content 0,0 304x46
           group#others 0,0 0x0
             rect#plate-flat 0,3 304x40 fill #c3c6cb
-            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2f5bea
+            text#rank 15,23 0x0 "8" display 21 w900 center/middle #2a55e6
             group#picture 30,7 32x32
-              rect#stand-in 0,0 32x32 fill #2f5bea
+              rect#stand-in 0,0 32x32 fill #2a55e6
               text#initial 16,16.5 0x0 "H" display 17 w900 center/middle #e0e4e8
             group#name-line 0,0 0x0
               text#name 68,14.5 0x0 "Hazel" body 16 w700 left/middle #15181d
@@ -1846,9 +1846,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 1" body 16 w700 left/middle #15181d
@@ -1866,9 +1866,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 2" body 16 w700 left/middle #15181d
@@ -1885,9 +1885,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 3" body 16 w700 left/middle #15181d
@@ -1904,9 +1904,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "5" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "5" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 4" body 16 w700 left/middle #15181d
@@ -1924,9 +1924,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "6" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "6" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 5" body 16 w700 left/middle #15181d
@@ -1943,9 +1943,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "7" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "7" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 6" body 16 w700 left/middle #15181d
@@ -1959,9 +1959,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "8" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "8" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 7" body 16 w700 left/middle #15181d
@@ -1979,11 +1979,11 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               group#plate-live-follow 0,0 0x0
-                rect#plate-ink-follow 3,6 301x37 fill #2f5bea
+                rect#plate-ink-follow 3,6 301x37 fill #2a55e6
                 rect#plate-live-paper-follow 0,3 301x37 fill #ff3d8b
               text#rank-follow 15,23 0x0 "4" display 21 w900 center/middle #15181d
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -2034,9 +2034,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "19" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "19" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 19" body 16 w700 left/middle #15181d
@@ -2054,9 +2054,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "20" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "20" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 20" body 16 w700 left/middle #15181d
@@ -2073,9 +2073,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "21" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "21" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 21" body 16 w700 left/middle #15181d
@@ -2092,9 +2092,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "22" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "22" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 22" body 16 w700 left/middle #15181d
@@ -2109,9 +2109,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "23" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "23" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 23" body 16 w700 left/middle #15181d
@@ -2128,9 +2128,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "24" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "24" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 24" body 16 w700 left/middle #15181d
@@ -2147,9 +2147,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "25" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "25" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 25" body 16 w700 left/middle #15181d
@@ -2167,11 +2167,11 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               group#plate-live-follow 0,0 0x0
-                rect#plate-ink-follow 3,6 301x37 fill #2f5bea
+                rect#plate-ink-follow 3,6 301x37 fill #2a55e6
                 rect#plate-live-paper-follow 0,3 301x37 fill #ff3d8b
               text#rank-follow 15,23 0x0 "26" display 21 w900 center/middle #15181d
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -2215,9 +2215,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "19" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "19" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 19" body 16 w700 left/middle #15181d
@@ -2235,9 +2235,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "20" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "20" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 20" body 16 w700 left/middle #15181d
@@ -2254,9 +2254,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "21" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "21" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 21" body 16 w700 left/middle #15181d
@@ -2273,9 +2273,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "22" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "22" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 22" body 16 w700 left/middle #15181d
@@ -2290,9 +2290,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "23" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "23" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 23" body 16 w700 left/middle #15181d
@@ -2309,9 +2309,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "24" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "24" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 24" body 16 w700 left/middle #15181d
@@ -2328,9 +2328,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "25" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "25" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 25" body 16 w700 left/middle #15181d
@@ -2348,9 +2348,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "27" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "27" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 26" body 16 w700 left/middle #15181d
@@ -2367,11 +2367,11 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               group#plate-live-follow 0,0 0x0
-                rect#plate-ink-follow 3,6 301x37 fill #2f5bea
+                rect#plate-ink-follow 3,6 301x37 fill #2a55e6
                 rect#plate-live-paper-follow 0,3 301x37 fill #ff3d8b
               text#rank-follow 15,23 0x0 "27" display 21 w900 center/middle #15181d
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -2412,9 +2412,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "95" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "95" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 95" body 16 w700 left/middle #15181d
@@ -2431,9 +2431,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "96" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "96" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 96" body 16 w700 left/middle #15181d
@@ -2450,9 +2450,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "97" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "97" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 97" body 16 w700 left/middle #15181d
@@ -2470,9 +2470,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "98" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "98" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 98" body 16 w700 left/middle #15181d
@@ -2489,9 +2489,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "99" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "99" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 99" body 16 w700 left/middle #15181d
@@ -2508,9 +2508,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "100" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "100" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 100" body 16 w700 left/middle #15181d
@@ -2528,11 +2528,11 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               group#plate-live-follow 0,0 0x0
-                rect#plate-ink-follow 3,6 301x37 fill #2f5bea
+                rect#plate-ink-follow 3,6 301x37 fill #2a55e6
                 rect#plate-live-paper-follow 0,3 301x37 fill #ff3d8b
               text#rank-follow 15,23 0x0 "—" display 21 w900 center/middle #15181d
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -2562,9 +2562,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "90" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "90" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 90" body 16 w700 left/middle #15181d
@@ -2581,9 +2581,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "91" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "91" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 91" body 16 w700 left/middle #15181d
@@ -2601,9 +2601,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "92" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "92" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 92" body 16 w700 left/middle #15181d
@@ -2620,9 +2620,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "93" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "93" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 93" body 16 w700 left/middle #15181d
@@ -2639,9 +2639,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "94" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "94" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 94" body 16 w700 left/middle #15181d
@@ -2656,9 +2656,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "95" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "95" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 95" body 16 w700 left/middle #15181d
@@ -2675,9 +2675,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "96" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "96" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 96" body 16 w700 left/middle #15181d
@@ -2694,9 +2694,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "97" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "97" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 97" body 16 w700 left/middle #15181d
@@ -2714,9 +2714,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "98" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "98" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 98" body 16 w700 left/middle #15181d
@@ -2733,9 +2733,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "99" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "99" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 99" body 16 w700 left/middle #15181d
@@ -2752,9 +2752,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 456x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "100" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "100" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 100" body 16 w700 left/middle #15181d
@@ -2772,11 +2772,11 @@ group#fit 0,0 0x0
           group#content-follow 0,0 456x46 scale 0.67,0.67 origin 0,0
             group#others-follow 0,0 0x0
               group#plate-live-follow 0,0 0x0
-                rect#plate-ink-follow 3,6 453x37 fill #2f5bea
+                rect#plate-ink-follow 3,6 453x37 fill #2a55e6
                 rect#plate-live-paper-follow 0,3 453x37 fill #ff3d8b
               text#rank-follow 15,23 0x0 "101" display 21 w900 center/middle #15181d
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d
@@ -2806,9 +2806,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "1" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "1" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 1" body 16 w700 left/middle #15181d
@@ -2826,9 +2826,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "2" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "2" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 2" body 16 w700 left/middle #15181d
@@ -2845,9 +2845,9 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               rect#plate-flat-follow 0,3 304x40 fill #c3c6cb
-              text#rank-follow 15,23 0x0 "3" display 21 w900 center/middle #2f5bea
+              text#rank-follow 15,23 0x0 "3" display 21 w900 center/middle #2a55e6
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "R" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Rival 3" body 16 w700 left/middle #15181d
@@ -2864,11 +2864,11 @@ group#fit 0,0 0x0
           group#content-follow 0,0 304x46
             group#others-follow 0,0 0x0
               group#plate-live-follow 0,0 0x0
-                rect#plate-ink-follow 3,6 301x37 fill #2f5bea
+                rect#plate-ink-follow 3,6 301x37 fill #2a55e6
                 rect#plate-live-paper-follow 0,3 301x37 fill #ff3d8b
               text#rank-follow 15,23 0x0 "4" display 21 w900 center/middle #15181d
               group#picture-follow 30,7 32x32
-                rect#stand-in-follow 0,0 32x32 fill #2f5bea
+                rect#stand-in-follow 0,0 32x32 fill #2a55e6
                 text#initial-follow 16,16.5 0x0 "P" display 17 w900 center/middle #e0e4e8
               group#name-line-follow 0,0 0x0
                 text#name-follow 68,14.5 0x0 "Player" body 16 w700 left/middle #15181d

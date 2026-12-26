@@ -9,7 +9,7 @@ export const RISO_INKS = Object.freeze({
   /** The black ink of small text on paper. */
   ink: 'theme.text',
   /** The blue slipped beside every plate, under the pink print. */
-  secondInk: '#2f5bea',
+  secondInk: '#2a55e6',
   /** Text drawn straight on the picture, and its quieter form. */
   picture: {
     ink: `mix(${RISO_LIGHTER}, #ffffff, 0.28)`,

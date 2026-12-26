@@ -172,7 +172,7 @@ const LOOKS: readonly Look[] = [
     wanted: (now, best) => ({
       fill: 14 + now * 202,
       best: 14 + best * 202,
-      bestColour: colourOfHex('#2f5bea')!,
+      bestColour: colourOfHex('#2a55e6')!,
     }),
   },
   {

@@ -186,6 +186,7 @@ describe('small print on the grey paper', () => {
     expect(contrast(colour(GREY.colours.text), surface)).toBeGreaterThan(4.5);
     expect(contrast(muted, surface)).toBeGreaterThan(4.5);
     expect(contrast(muted, inksIn(GREY).flat)).toBeGreaterThan(4.5);
+    expect(contrast(colour(RISO_INKS.secondInk), surface)).toBeGreaterThan(4.5);
     expect(contrast(surface, inksIn(GREY).flat)).toBeGreaterThan(1.25);
   });
 

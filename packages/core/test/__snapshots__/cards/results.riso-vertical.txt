@@ -2,33 +2,33 @@
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450 opacity 0
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5 scale 1.5,1.5 opacity 0 origin 0,0
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5 scale 1.5,1.5 opacity 0 origin 0,0
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5 scale 1.5,1.5 opacity 0 origin 0,0
   group#grade-mods 236,716 600x62 translate 0,26 opacity 0
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782 translate 0,26 opacity 0
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0 translate 0,26 opacity 0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 105.5,26.4 103x102
@@ -67,7 +67,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0 translate 0,26 opacity 0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -75,7 +75,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c opacity 0
 
@@ -83,33 +83,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450 opacity 0.98
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5 scale 1.29,1.29 opacity 0.42 origin 0,0
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5 scale 1.29,1.29 opacity 0.42 origin 0,0
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5 scale 1.29,1.29 opacity 0.42 origin 0,0
   group#grade-mods 236,716 600x62 translate 0,26 opacity 0
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782 translate 0,26 opacity 0
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0 translate 0,26 opacity 0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 105.5,26.4 103x102
@@ -148,7 +148,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0 translate 0,26 opacity 0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -156,7 +156,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c opacity 0
 
@@ -164,33 +164,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62 translate 0,0.29 opacity 0.99
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782 translate 0,0.96 opacity 0.96
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0 translate 0,7.7 opacity 0.7
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -229,7 +229,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0 translate 0,26 opacity 0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -237,7 +237,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c opacity 0
 
@@ -245,33 +245,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -310,7 +310,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -318,7 +318,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c opacity 0.96
 
@@ -326,33 +326,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -391,7 +391,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -399,7 +399,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -407,33 +407,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -472,7 +472,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -480,7 +480,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -488,33 +488,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -553,7 +553,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -561,7 +561,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -569,33 +569,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -634,7 +634,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -642,7 +642,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -650,34 +650,34 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       image#grade-picture 0,0 660x422 beatmap:background cover
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -716,7 +716,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -724,7 +724,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -732,33 +732,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #3c080c@0.75
-  text#grade-letter-ink 544,531 0x0 "F" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "F" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "F" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782 translate 0,0.04 opacity 1
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0 translate 0,2.28 opacity 0.91
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff6b6b
       text#failed 157,84 0x0 "FAILED" numbers 72 w800 center/baseline #e0e4e8
       text#failed-at 157,126 0x0 "at 0:58" body 34 w700 center/baseline #e0e4e8
@@ -795,7 +795,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "14" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0 translate 0,26 opacity 0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -803,7 +803,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c opacity 0
 
@@ -811,33 +811,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #3c080c@0.75
-  text#grade-letter-ink 544,531 0x0 "F" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "F" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "F" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff6b6b
       text#failed 157,84 0x0 "FAILED" numbers 72 w800 center/baseline #e0e4e8
       text#failed-at 157,126 0x0 "at 0:58" body 34 w700 center/baseline #e0e4e8
@@ -874,7 +874,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "14" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -882,7 +882,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -890,33 +890,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 18.5,26.4 277x102
@@ -955,7 +955,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         rect#result-avatar-standin 0,0 112x112 fill #8a845a
         text#result-avatar-initial 56,56 0x0 "A" display 56 w800 center/middle #ffffff
@@ -967,33 +967,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -1032,7 +1032,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         rect#result-avatar-standin 0,0 112x112 fill #5a7a62
         text#result-avatar-initial 56,56 0x0 "N" display 56 w800 center/middle #ffffff
@@ -1044,33 +1044,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 131.5,26.4 51x102
@@ -1108,7 +1108,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -1116,7 +1116,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -1124,33 +1124,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -1189,7 +1189,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -1197,7 +1197,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -1205,33 +1205,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -1270,7 +1270,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -1278,7 +1278,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -1286,33 +1286,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -1351,7 +1351,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -1359,7 +1359,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -1367,33 +1367,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #3c080c@0.75
-  text#grade-letter-ink 544,531 0x0 "F" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "F" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "F" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff6b6b
       text#failed 157,84 0x0 "FAILED" numbers 72 w800 center/baseline #e0e4e8
       text#failed-at 157,126 0x0 "at 0:58" body 34 w700 center/baseline #e0e4e8
@@ -1430,7 +1430,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "14" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -1438,7 +1438,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -1446,33 +1446,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 18.5,26.4 277x102
@@ -1511,7 +1511,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 library:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa cover
       text#player-name 142,52 0x0 "Auto" display 47 w800 left/baseline #15181d
@@ -1525,33 +1525,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #3c080c@0.75
-  text#grade-letter-ink 544,531 0x0 "F" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "F" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "F" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff6b6b
       text#failed 157,84 0x0 "FAILED" numbers 72 w800 center/baseline #e0e4e8
       text#failed-at 157,126 0x0 "at 0:58" body 34 w700 center/baseline #e0e4e8
@@ -1588,7 +1588,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "14" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         rect#result-avatar-standin 0,0 112x112 fill #5a7a62
         text#result-avatar-initial 56,56 0x0 "N" display 56 w800 center/middle #ffffff
@@ -1600,33 +1600,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -1665,7 +1665,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -1673,7 +1673,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -1681,33 +1681,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -1746,7 +1746,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -1760,33 +1760,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 131.5,26.4 51x102
@@ -1824,7 +1824,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -1832,7 +1832,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -1840,33 +1840,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Song {x} Mix" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -1905,7 +1905,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -1913,7 +1913,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -1921,33 +1921,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "A Title So Long That It Has To…" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Somebody's Extra Insane Difficulty Name That Go…" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Somebody's Extra Insane Difficulty Name That Go…" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -1986,7 +1986,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "AVeryLongNameOk" display 47 w800 left/baseline #15181d
@@ -1994,7 +1994,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,234,567" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -2002,88 +2002,88 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 59.1,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MA" body 17 w900 left/middle #141414
       group#result-mods-chip 96.7,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MB" body 17 w900 left/middle #141414
       group#result-mods-chip 134.3,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MC" body 17 w900 left/middle #141414
       group#result-mods-chip 171.9,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MD" body 17 w900 left/middle #141414
       group#result-mods-chip 209.5,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "ME" body 17 w900 left/middle #141414
       group#result-mods-chip 247.1,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MF" body 17 w900 left/middle #141414
       group#result-mods-chip 284.7,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MG" body 17 w900 left/middle #141414
       group#result-mods-chip 322.3,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MH" body 17 w900 left/middle #141414
       group#result-mods-chip 359.9,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MI" body 17 w900 left/middle #141414
       group#result-mods-chip 397.5,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MJ" body 17 w900 left/middle #141414
       group#result-mods-chip 435.1,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MK" body 17 w900 left/middle #141414
       group#result-mods-chip 472.7,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "ML" body 17 w900 left/middle #141414
       group#result-mods-chip 510.3,19.1 30.6x23.8
-        rect#result-mods-ink 0,0 30.6x23.8 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 30.6x23.8 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 30.6x23.8 fill #b4bccb
         rect#result-mods-strut 6.8,0 0x23.8 fill none
         text#result-mods-text 6.8,11.9 0x0 "MM" body 17 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -2122,7 +2122,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         rect#result-avatar-standin 0,0 112x112 fill #5a7a62
         text#result-avatar-initial 56,56 0x0 "N" display 56 w800 center/middle #ffffff
@@ -2134,33 +2134,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -2199,7 +2199,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -2207,7 +2207,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -2215,33 +2215,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -2280,7 +2280,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -2288,7 +2288,7 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c
     text#credit 22,758 0x0 "made with osu-replay-director" body 28 w700 left/baseline #4a525c
 
@@ -2296,33 +2296,33 @@ group#card 0,0 1080x1920
 group#card 0,0 1080x1920
   group#grade-print 192,298 688x450
     group#grade-frame 0,0 0x0
-      rect#grade-frame-ink 8,8 688x450 fill #2f5bea
+      rect#grade-frame-ink 8,8 688x450 fill #2a55e6
       rect#grade-frame-paper 0,0 688x450 fill #e0e4e8
     group#grade-inside 14,14 660x422 clip
       rect#grade-base 0,0 660x422 fill #e0e4e8
       rect#grade-cover 0,0 660x422 fill #080a10@0.58
-  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2f5bea cap 273 shift 0,19.5
+  text#grade-letter-ink 544,531 0x0 "S" display 390 w800 center/middle #2a55e6 cap 273 shift 0,19.5
   text#grade-letter 536,523 0x0 "S" display 390 w800 center/middle #ff3d8b cap 273 shift 0,19.5
   group#grade-mods 236,716 600x62
     group#result-mods 0,0 600x62
       group#result-mods-chip 217.3,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #ffd36e
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "HD" body 44 w900 left/middle #141414
       group#result-mods-chip 303.5,0.2 79.2x61.6
-        rect#result-mods-ink 0,0 79.2x61.6 fill #2f5bea translate 3,3
+        rect#result-mods-ink 0,0 79.2x61.6 fill #2a55e6 translate 3,3
         rect#result-mods-plate 0,0 79.2x61.6 fill #c79cff
         rect#result-mods-strut 17.6,0 0x61.6 fill none
         text#result-mods-text 17.6,30.8 0x0 "DT" body 44 w900 left/middle #141414
   group#sheet-part 192,800 688x782
     group#sheet 0,0 0x0
-      rect#sheet-ink 8,8 688x782 fill #2f5bea
+      rect#sheet-ink 8,8 688x782 fill #2a55e6
       rect#sheet-paper 0,0 688x782 fill #e0e4e8
     text#title 344,80 0x0 "Velvet Horizon" display 58 w800 center/baseline #15181d
-    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2f5bea
+    text#version 344,128 0x0 "[Crimson Insane]" body 37 w700 center/baseline #2a55e6
     group#pp-block 22,152 0x0
-      rect#pp-ink 6,6 314x146 fill #2f5bea
+      rect#pp-ink 6,6 314x146 fill #2a55e6
       rect#pp-fill 0,0 314x146 fill #ff3d8b
       group#pp-line 0,0 314x146
         group#pp-fit 54.5,26.4 205x102
@@ -2361,7 +2361,7 @@ group#card 0,0 1080x1920
           text#counts-count 140,108 0x0 "0" numbers 58 w800 right/baseline #15181d
     group#player-row 22,584 0x0
       group#player-picture 4,4 112x112
-        rect#result-avatar-ink 2,2 120x120 fill #2f5bea
+        rect#result-avatar-ink 2,2 120x120 fill #2a55e6
         rect#result-avatar-frame -4,-4 120x120 fill #e0e4e8
         image#result-avatar-picture 0,0 112x112 avatar:4242 cover
       text#player-name 142,52 0x0 "nightwhisk" display 47 w800 left/baseline #15181d
@@ -2369,5 +2369,5 @@ group#card 0,0 1080x1920
         ellipse#globe-ring 0,0 24x24 fill none stroke 4 #15181d
         ellipse#globe-dot 8,8 8x8 fill #15181d
       text#player-rank 178,100 0x0 "#1,284" body 34 w700 left/baseline #4a525c
-      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2f5bea
+      text#place 644,58 0x0 "#1" numbers 72 w800 right/baseline #2a55e6
       text#place-label 644,102 0x0 "on this map" body 30 w700 right/baseline #4a525c

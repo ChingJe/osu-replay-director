@@ -1,7 +1,7 @@
 ## normal
 group#known 0,0 104x375
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-ink 6,6 98x369 fill #2a55e6
     rect#plate-paper 0,0 98x369 fill #e0e4e8
   rect#ok-strip 0,0 98x34 fill #7fdc8a
   text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #15181d
@@ -19,7 +19,7 @@ group#known 0,0 104x375
 ## low-health
 group#known 0,0 104x375
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-ink 6,6 98x369 fill #2a55e6
     rect#plate-paper 0,0 98x369 fill #e0e4e8
   rect#ok-strip 0,0 98x34 fill #7fdc8a
   text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #15181d
@@ -37,7 +37,7 @@ group#known 0,0 104x375
 ## after-break
 group#known 0,0 104x375
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-ink 6,6 98x369 fill #2a55e6
     rect#plate-paper 0,0 98x369 fill #e0e4e8
   rect#ok-strip 0,0 98x34 fill #7fdc8a
   text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #15181d
@@ -55,7 +55,7 @@ group#known 0,0 104x375
 ## kiai-beat
 group#known 0,0 104x375
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-ink 6,6 98x369 fill #2a55e6
     rect#plate-paper 0,0 98x369 fill #e0e4e8
   rect#ok-strip 0,0 98x34 fill #7fdc8a
   text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #15181d
@@ -73,7 +73,7 @@ group#known 0,0 104x375
 ## no-api
 group#known 0,0 104x375
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-ink 6,6 98x369 fill #2a55e6
     rect#plate-paper 0,0 98x369 fill #e0e4e8
   rect#ok-strip 0,0 98x34 fill #7fdc8a
   text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #15181d
@@ -91,7 +91,7 @@ group#known 0,0 104x375
 ## no-performance
 group#known 0,0 104x375
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 98x369 fill #2f5bea
+    rect#plate-ink 6,6 98x369 fill #2a55e6
     rect#plate-paper 0,0 98x369 fill #e0e4e8
   rect#ok-strip 0,0 98x34 fill #7fdc8a
   text#ok-label 49,27 0x0 "100" body 28 w700 center/baseline #15181d

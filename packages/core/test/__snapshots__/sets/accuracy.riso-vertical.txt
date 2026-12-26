@@ -1,71 +1,71 @@
 ## normal
 group#known 0,0 260x72
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 254x66 fill #2f5bea
+    rect#plate-ink 6,6 254x66 fill #2a55e6
     rect#plate-paper 0,0 254x66 fill #e0e4e8
   group#line 0,0 254x66
     group#line-fit 55.5,15 143x39
       text#value 0,18 0x0 "98.42%" numbers 36 w900 left/middle #15181d
       group#grade-print 122,-15 24x66
-        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2f5bea
+        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2a55e6
         text#over 0,33 0x0 "S" numbers 36 w900 left/middle #ff3d8b
 
 ## low-health
 group#known 0,0 260x72
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 254x66 fill #2f5bea
+    rect#plate-ink 6,6 254x66 fill #2a55e6
     rect#plate-paper 0,0 254x66 fill #e0e4e8
   group#line 0,0 254x66
     group#line-fit 55.5,15 143x39
       text#value 0,18 0x0 "98.42%" numbers 36 w900 left/middle #15181d
       group#grade-print 122,-15 24x66
-        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2f5bea
+        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2a55e6
         text#over 0,33 0x0 "S" numbers 36 w900 left/middle #ff3d8b
 
 ## after-break
 group#known 0,0 260x72
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 254x66 fill #2f5bea
+    rect#plate-ink 6,6 254x66 fill #2a55e6
     rect#plate-paper 0,0 254x66 fill #e0e4e8
   group#line 0,0 254x66
     group#line-fit 55.5,15 143x39
       text#value 0,18 0x0 "98.42%" numbers 36 w900 left/middle #15181d
       group#grade-print 122,-15 24x66
-        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2f5bea
+        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2a55e6
         text#over 0,33 0x0 "S" numbers 36 w900 left/middle #ff3d8b
 
 ## kiai-beat
 group#known 0,0 260x72
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 254x66 fill #2f5bea
+    rect#plate-ink 6,6 254x66 fill #2a55e6
     rect#plate-paper 0,0 254x66 fill #e0e4e8
   group#line 0,0 254x66
     group#line-fit 55.5,15 143x39
       text#value 0,18 0x0 "98.42%" numbers 36 w900 left/middle #15181d
       group#grade-print 122,-15 24x66
-        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2f5bea
+        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2a55e6
         text#over 0,33 0x0 "S" numbers 36 w900 left/middle #ff3d8b
 
 ## no-api
 group#known 0,0 260x72
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 254x66 fill #2f5bea
+    rect#plate-ink 6,6 254x66 fill #2a55e6
     rect#plate-paper 0,0 254x66 fill #e0e4e8
   group#line 0,0 254x66
     group#line-fit 55.5,15 143x39
       text#value 0,18 0x0 "98.42%" numbers 36 w900 left/middle #15181d
       group#grade-print 122,-15 24x66
-        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2f5bea
+        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2a55e6
         text#over 0,33 0x0 "S" numbers 36 w900 left/middle #ff3d8b
 
 ## no-performance
 group#known 0,0 260x72
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 254x66 fill #2f5bea
+    rect#plate-ink 6,6 254x66 fill #2a55e6
     rect#plate-paper 0,0 254x66 fill #e0e4e8
   group#line 0,0 254x66
     group#line-fit 55.5,15 143x39
       text#value 0,18 0x0 "98.42%" numbers 36 w900 left/middle #15181d
       group#grade-print 122,-15 24x66
-        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2f5bea
+        text#under 3,36 0x0 "S" numbers 36 w900 left/middle #2a55e6
         text#over 0,33 0x0 "S" numbers 36 w900 left/middle #ff3d8b

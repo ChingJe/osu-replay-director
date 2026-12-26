@@ -1,113 +1,113 @@
 ## normal
 group#known 0,0 432x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 426x124 fill #2f5bea
+    rect#plate-ink 6,6 426x124 fill #2a55e6
     rect#plate-paper 0,0 426x124 fill #e0e4e8
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #15181d
   group#line 18,70 0x42
     group#rating 0,0 120x42
-      rect#rating-ink 0,0 120x42 fill #2f5bea
+      rect#rating-ink 0,0 120x42 fill #2a55e6
       rect#rating-paper 0,0 120x42 fill #ff3d8b
       rect#rating-strut 12,0 0x42 fill none
       polygon#star 25,21 0x0 10 points 0,-13..-3.44,-4.73 #53c6ce9369 closed fill #15181d
       text#stars 46,32 0x0 "9.61" numbers 31 w900 left/baseline #15181d
-    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
+    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2a55e6
 
 ## low-health
 group#known 0,0 432x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 426x124 fill #2f5bea
+    rect#plate-ink 6,6 426x124 fill #2a55e6
     rect#plate-paper 0,0 426x124 fill #e0e4e8
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #15181d
   group#line 18,70 0x42
     group#rating 0,0 120x42
-      rect#rating-ink 0,0 120x42 fill #2f5bea
+      rect#rating-ink 0,0 120x42 fill #2a55e6
       rect#rating-paper 0,0 120x42 fill #ff3d8b
       rect#rating-strut 12,0 0x42 fill none
       polygon#star 25,21 0x0 10 points 0,-13..-3.44,-4.73 #53c6ce9369 closed fill #15181d
       text#stars 46,32 0x0 "9.61" numbers 31 w900 left/baseline #15181d
-    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
+    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2a55e6
 
 ## after-break
 group#known 0,0 432x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 426x124 fill #2f5bea
+    rect#plate-ink 6,6 426x124 fill #2a55e6
     rect#plate-paper 0,0 426x124 fill #e0e4e8
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #15181d
   group#line 18,70 0x42
     group#rating 0,0 120x42
-      rect#rating-ink 0,0 120x42 fill #2f5bea
+      rect#rating-ink 0,0 120x42 fill #2a55e6
       rect#rating-paper 0,0 120x42 fill #ff3d8b
       rect#rating-strut 12,0 0x42 fill none
       polygon#star 25,21 0x0 10 points 0,-13..-3.44,-4.73 #53c6ce9369 closed fill #15181d
       text#stars 46,32 0x0 "9.61" numbers 31 w900 left/baseline #15181d
-    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
+    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2a55e6
 
 ## kiai-beat
 group#known 0,0 432x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 426x124 fill #2f5bea
+    rect#plate-ink 6,6 426x124 fill #2a55e6
     rect#plate-paper 0,0 426x124 fill #e0e4e8
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #15181d
   group#line 18,70 0x42
     group#rating 0,0 120x42
-      rect#rating-ink 0,0 120x42 fill #2f5bea
+      rect#rating-ink 0,0 120x42 fill #2a55e6
       rect#rating-paper 0,0 120x42 fill #ff3d8b
       rect#rating-strut 12,0 0x42 fill none
       polygon#star 25,21 0x0 10 points 0,-13..-3.44,-4.73 #53c6ce9369 closed fill #15181d
       text#stars 46,32 0x0 "9.61" numbers 31 w900 left/baseline #15181d
-    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
+    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2a55e6
 
 ## no-api
 group#known 0,0 432x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 426x124 fill #2f5bea
+    rect#plate-ink 6,6 426x124 fill #2a55e6
     rect#plate-paper 0,0 426x124 fill #e0e4e8
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #15181d
   group#line 18,70 0x42
     group#rating 0,0 120x42
-      rect#rating-ink 0,0 120x42 fill #2f5bea
+      rect#rating-ink 0,0 120x42 fill #2a55e6
       rect#rating-paper 0,0 120x42 fill #ff3d8b
       rect#rating-strut 12,0 0x42 fill none
       polygon#star 25,21 0x0 10 points 0,-13..-3.44,-4.73 #53c6ce9369 closed fill #15181d
       text#stars 46,32 0x0 "9.61" numbers 31 w900 left/baseline #15181d
-    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
+    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2a55e6
 
 ## no-performance
 group#known 0,0 432x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 426x124 fill #2f5bea
+    rect#plate-ink 6,6 426x124 fill #2a55e6
     rect#plate-paper 0,0 426x124 fill #e0e4e8
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #15181d
   group#line 18,70 0x42
-    text#difficulty 0,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
+    text#difficulty 0,31 0x0 "Insane" body 30 w700 left/baseline #2a55e6
 
 ## bar-mods
 group#known 0,0 432x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 426x124 fill #2f5bea
+    rect#plate-ink 6,6 426x124 fill #2a55e6
     rect#plate-paper 0,0 426x124 fill #e0e4e8
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #15181d
   group#line 18,70 0x42
     group#rating 0,0 120x42
-      rect#rating-ink 0,0 120x42 fill #2f5bea
+      rect#rating-ink 0,0 120x42 fill #2a55e6
       rect#rating-paper 0,0 120x42 fill #ff3d8b
       rect#rating-strut 12,0 0x42 fill none
       polygon#star 25,21 0x0 10 points 0,-13..-3.44,-4.73 #53c6ce9369 closed fill #15181d
       text#stars 46,32 0x0 "9.61" numbers 31 w900 left/baseline #15181d
-    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
+    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2a55e6
 
 ## bar-mod-icons
 group#known 0,0 432x130
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 426x124 fill #2f5bea
+    rect#plate-ink 6,6 426x124 fill #2a55e6
     rect#plate-paper 0,0 426x124 fill #e0e4e8
   text#title 18,52 0x0 "Sample Song" display 42 w900 left/baseline #15181d
   group#line 18,70 0x42
     group#rating 0,0 120x42
-      rect#rating-ink 0,0 120x42 fill #2f5bea
+      rect#rating-ink 0,0 120x42 fill #2a55e6
       rect#rating-paper 0,0 120x42 fill #ff3d8b
       rect#rating-strut 12,0 0x42 fill none
       polygon#star 25,21 0x0 10 points 0,-13..-3.44,-4.73 #53c6ce9369 closed fill #15181d
       text#stars 46,32 0x0 "9.61" numbers 31 w900 left/baseline #15181d
-    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2f5bea
+    text#difficulty 132,31 0x0 "Insane" body 30 w700 left/baseline #2a55e6

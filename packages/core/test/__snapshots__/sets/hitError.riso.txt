@@ -2,7 +2,7 @@
 group#known 0,0 288x56
   group#panel 0,0 288x56
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 284x52 fill #2f5bea
+      rect#plate-ink 4,4 284x52 fill #2a55e6
       rect#plate-paper 0,0 284x52 fill #e0e4e8
     group#ur 12,0 288x0
       text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
@@ -42,7 +42,7 @@ group#known 0,0 288x56
 group#known 0,0 288x56
   group#panel 0,0 288x56
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 284x52 fill #2f5bea
+      rect#plate-ink 4,4 284x52 fill #2a55e6
       rect#plate-paper 0,0 284x52 fill #e0e4e8
     group#ur 12,0 288x0
       text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
@@ -82,7 +82,7 @@ group#known 0,0 288x56
 group#known 0,0 288x56
   group#panel 0,0 288x56
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 284x52 fill #2f5bea
+      rect#plate-ink 4,4 284x52 fill #2a55e6
       rect#plate-paper 0,0 284x52 fill #e0e4e8
     group#ur 12,0 288x0
       text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
@@ -122,7 +122,7 @@ group#known 0,0 288x56
 group#known 0,0 288x56
   group#panel 0,0 288x56
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 284x52 fill #2f5bea
+      rect#plate-ink 4,4 284x52 fill #2a55e6
       rect#plate-paper 0,0 284x52 fill #e0e4e8
     group#ur 12,0 288x0
       text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
@@ -162,7 +162,7 @@ group#known 0,0 288x56
 group#known 0,0 288x56
   group#panel 0,0 288x56
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 284x52 fill #2f5bea
+      rect#plate-ink 4,4 284x52 fill #2a55e6
       rect#plate-paper 0,0 284x52 fill #e0e4e8
     group#ur 12,0 288x0
       text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
@@ -202,7 +202,7 @@ group#known 0,0 288x56
 group#known 0,0 288x56
   group#panel 0,0 288x56
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 284x52 fill #2f5bea
+      rect#plate-ink 4,4 284x52 fill #2a55e6
       rect#plate-paper 0,0 284x52 fill #e0e4e8
     group#ur 12,0 288x0
       text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c

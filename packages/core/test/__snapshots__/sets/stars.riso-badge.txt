@@ -1,7 +1,7 @@
 ## normal
 group#known 0,0 140x36
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 136x32 fill #2f5bea
+    rect#plate-ink 4,4 136x32 fill #2a55e6
     rect#plate-paper 0,0 136x32 fill #e0e4e8
   rect#colour 0,0 50x32 fill #4aa3df
   polygon#star 25,16.5 0x0 10 points 0,-11..-2.94,-4.05 #64fbca4404 closed fill #15181d
@@ -10,7 +10,7 @@ group#known 0,0 140x36
 ## low-health
 group#known 0,0 140x36
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 136x32 fill #2f5bea
+    rect#plate-ink 4,4 136x32 fill #2a55e6
     rect#plate-paper 0,0 136x32 fill #e0e4e8
   rect#colour 0,0 50x32 fill #4aa3df
   polygon#star 25,16.5 0x0 10 points 0,-11..-2.94,-4.05 #64fbca4404 closed fill #15181d
@@ -19,7 +19,7 @@ group#known 0,0 140x36
 ## after-break
 group#known 0,0 140x36
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 136x32 fill #2f5bea
+    rect#plate-ink 4,4 136x32 fill #2a55e6
     rect#plate-paper 0,0 136x32 fill #e0e4e8
   rect#colour 0,0 50x32 fill #4aa3df
   polygon#star 25,16.5 0x0 10 points 0,-11..-2.94,-4.05 #64fbca4404 closed fill #15181d
@@ -28,7 +28,7 @@ group#known 0,0 140x36
 ## kiai-beat
 group#known 0,0 140x36
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 136x32 fill #2f5bea
+    rect#plate-ink 4,4 136x32 fill #2a55e6
     rect#plate-paper 0,0 136x32 fill #e0e4e8
   rect#colour 0,0 50x32 fill #4aa3df
   polygon#star 25,16.5 0x0 10 points 0,-11..-2.94,-4.05 #64fbca4404 closed fill #15181d
@@ -37,7 +37,7 @@ group#known 0,0 140x36
 ## no-api
 group#known 0,0 140x36
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 136x32 fill #2f5bea
+    rect#plate-ink 4,4 136x32 fill #2a55e6
     rect#plate-paper 0,0 136x32 fill #e0e4e8
   rect#colour 0,0 50x32 fill #4aa3df
   polygon#star 25,16.5 0x0 10 points 0,-11..-2.94,-4.05 #64fbca4404 closed fill #15181d

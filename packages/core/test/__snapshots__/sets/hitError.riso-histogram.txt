@@ -1,7 +1,7 @@
 ## normal
 group#known 0,0 288x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 284x52 fill #2f5bea
+    rect#plate-ink 4,4 284x52 fill #2a55e6
     rect#plate-paper 0,0 284x52 fill #e0e4e8
   polygon#early-arrow 15,10.4 0x0 3 points 2.66,-3.8..-2.66,0 #1cf557bd12 closed fill #4a525c
   text#early 22,10.5 0x0 "EARLY" body 11 w700 left/middle #4a525c
@@ -71,7 +71,7 @@ group#known 0,0 288x56
 ## low-health
 group#known 0,0 288x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 284x52 fill #2f5bea
+    rect#plate-ink 4,4 284x52 fill #2a55e6
     rect#plate-paper 0,0 284x52 fill #e0e4e8
   polygon#early-arrow 15,10.4 0x0 3 points 2.66,-3.8..-2.66,0 #1cf557bd12 closed fill #4a525c
   text#early 22,10.5 0x0 "EARLY" body 11 w700 left/middle #4a525c
@@ -141,7 +141,7 @@ group#known 0,0 288x56
 ## after-break
 group#known 0,0 288x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 284x52 fill #2f5bea
+    rect#plate-ink 4,4 284x52 fill #2a55e6
     rect#plate-paper 0,0 284x52 fill #e0e4e8
   polygon#early-arrow 15,10.4 0x0 3 points 2.66,-3.8..-2.66,0 #1cf557bd12 closed fill #4a525c
   text#early 22,10.5 0x0 "EARLY" body 11 w700 left/middle #4a525c
@@ -211,7 +211,7 @@ group#known 0,0 288x56
 ## kiai-beat
 group#known 0,0 288x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 284x52 fill #2f5bea
+    rect#plate-ink 4,4 284x52 fill #2a55e6
     rect#plate-paper 0,0 284x52 fill #e0e4e8
   polygon#early-arrow 15,10.4 0x0 3 points 2.66,-3.8..-2.66,0 #1cf557bd12 closed fill #4a525c
   text#early 22,10.5 0x0 "EARLY" body 11 w700 left/middle #4a525c
@@ -281,7 +281,7 @@ group#known 0,0 288x56
 ## no-api
 group#known 0,0 288x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 284x52 fill #2f5bea
+    rect#plate-ink 4,4 284x52 fill #2a55e6
     rect#plate-paper 0,0 284x52 fill #e0e4e8
   polygon#early-arrow 15,10.4 0x0 3 points 2.66,-3.8..-2.66,0 #1cf557bd12 closed fill #4a525c
   text#early 22,10.5 0x0 "EARLY" body 11 w700 left/middle #4a525c
@@ -351,7 +351,7 @@ group#known 0,0 288x56
 ## no-performance
 group#known 0,0 288x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 284x52 fill #2f5bea
+    rect#plate-ink 4,4 284x52 fill #2a55e6
     rect#plate-paper 0,0 284x52 fill #e0e4e8
   polygon#early-arrow 15,10.4 0x0 3 points 2.66,-3.8..-2.66,0 #1cf557bd12 closed fill #4a525c
   text#early 22,10.5 0x0 "EARLY" body 11 w700 left/middle #4a525c

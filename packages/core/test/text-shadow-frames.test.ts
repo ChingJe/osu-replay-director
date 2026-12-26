@@ -41,7 +41,7 @@ const text = (node: Json, theme: ComponentTheme, type?: string): TextFrame =>
   only(frames([{ type: 'text', text: 'abcd', size: 50, ...node }], theme, type), 'text');
 
 const OWN = { x: 3, y: 4, blur: 2, colour: '#ff0000' };
-const PRINT = { x: 4, y: 4, blur: 0, colour: '#2f5bea' };
+const PRINT = { x: 4, y: 4, blur: 0, colour: '#2a55e6' };
 
 describe('a theme without a shadow of its own', () => {
   it('has no name for one, and a text is as the style wrote it', () => {
