@@ -7,9 +7,13 @@
  */
 
 import { call } from '../ipc.ts';
-import { setInstalledPacks } from '../render/pack/installed-packs.ts';
+import { setInstalledPacks, setInstalledPacksUnread } from '../render/pack/installed-packs.ts';
 
 /** Reads the installed packs from the main process into the page. */
 export async function refreshStylePacks(): Promise<void> {
-  setInstalledPacks(await call('stylePacks.list', {}));
+  const list = await call('stylePacks.list', {}).catch((error: unknown) => {
+    setInstalledPacksUnread();
+    throw error;
+  });
+  setInstalledPacks(list);
 }

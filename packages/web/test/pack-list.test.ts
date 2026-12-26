@@ -10,6 +10,7 @@ import { refreshStylePacks } from '../src/project/pack-list.ts';
 import {
   currentStyles,
   installedPacks,
+  installedPacksUnread,
   setInstalledPacks,
 } from '../src/render/pack/installed-packs.ts';
 
@@ -85,5 +86,9 @@ describe('refreshStylePacks', () => {
     failing = true;
     await expect(refreshStylePacks()).rejects.toThrow('no answer');
     expect(installedPacks()).toEqual([mine]);
+    expect(installedPacksUnread()).toBe(true);
+    failing = false;
+    await refreshStylePacks();
+    expect(installedPacksUnread()).toBe(false);
   });
 });

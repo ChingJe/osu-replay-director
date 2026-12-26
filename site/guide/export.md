@@ -216,8 +216,9 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 
 The seven styles draw from the thumbnail's theme: its text, muted and surface colours and its three
 fonts (display for the title and the name, body for the small labels, numbers for the big figures),
-besides the accent that **Accent** above the canvas picks. Riso writes the name in the body font. Only
-Hairline and Visor use the muted colour. A new thumbnail starts in the Arc theme, which is what the
+besides the accent that **Accent** above the canvas picks. Riso writes the name in the body font.
+Hairline and Visor also write the accented words of the caption (see below) in the display font.
+Only Hairline and Visor use the muted colour. A new thumbnail starts in the Arc theme, which is what the
 Arc look has always been drawn with, and it does not follow the accent of the export settings. Picking
 another of the seven styles brings that look's theme along as long as you have not changed the theme;
 once you have, the theme stays as you made it. A thumbnail made in an earlier version is drawn exactly

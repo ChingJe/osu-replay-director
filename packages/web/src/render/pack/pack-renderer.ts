@@ -33,6 +33,8 @@ import { packResources } from './pack-resources.ts';
 import type { PackResources, PackSource } from './pack-resources.ts';
 import { PackTextMeasurer } from './pack-text.ts';
 import { PackView } from './pack-view.ts';
+import { packFailure } from './undrawn.ts';
+import type { PackFailure } from './undrawn.ts';
 import type { DrawablePicture, ViewContext } from './pack-view.ts';
 
 const programs = new WeakMap<PackSource['manifest'], PackProgram>();
@@ -75,7 +77,8 @@ export class PackRenderer {
   /** The frame as last drawn: what the lines of the pack's wrapping texts are read from. */
   private drawn: readonly FrameNode[] = [];
   private pictureTime = 0;
-  private failed = false;
+  private problem: PackFailure | null = null;
+  private warned = false;
   private resolution = 1;
 
   constructor(init: PackRendererInit) {
@@ -110,6 +113,11 @@ export class PackRenderer {
     return this.scope.params as Map<string, Value>;
   }
 
+  /** Why the last frame shows nothing of the pack; null when it drew. */
+  get failure(): PackFailure | null {
+    return this.problem;
+  }
+
   /** The frame as last drawn. */
   get nodes(): readonly FrameNode[] {
     return this.drawn;
@@ -135,6 +143,7 @@ export class PackRenderer {
    * pictures of the library are shown at. Draws nothing until the pack's resources have loaded.
    */
   frame(fill: (scope: FrameScope) => void, pictureTime: number): void {
+    this.problem = null;
     if (!this.resources.loaded) return;
     try {
       this.scope.beginFrame();
@@ -149,14 +158,15 @@ export class PackRenderer {
       });
       this.drawn = nodes;
       this.view.update(nodes, this.context);
-      this.failed = false;
+      this.warned = false;
     } catch (error) {
       this.view.clear();
       this.drawn = [];
-      if (!this.failed) {
+      this.problem = packFailure(this.manifest.id, error);
+      if (!this.warned) {
         console.warn(`The style pack ${this.manifest.id} could not be drawn.`, error);
       }
-      this.failed = true;
+      this.warned = true;
     }
   }
 

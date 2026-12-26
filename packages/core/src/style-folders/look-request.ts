@@ -4,13 +4,17 @@
  * states of the checks are lists of data in the core tests; each is turned into a request, so
  * the unit tests and the end-to-end checks look at the same states and cannot drift apart.
  */
+import { pathCursorAt } from '../edit/cursor-reading.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { SceneData } from '../scenes/scene-data.ts';
 import { PlaceTimeline } from '../style-packs/run/follow-places.ts';
 import { PackPlayData } from '../style-packs/run/play-data.ts';
 import type { PackEvent, ValueTrack } from '../style-packs/run/play-data.ts';
+import type { PackCursor } from '../style-packs/run/scope.ts';
 import type { Value } from '../style-packs/run/values.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import { cursorPathFrom } from './hud-states.ts';
+import type { PreviewCursorPath } from './hud-states.ts';
 
 /**
  * The three kinds of surface a built-in style is drawn on.
@@ -50,6 +54,7 @@ export interface HudRequest extends Common {
    * whether the place is known), for a leaderboard that follows the play; null for none.
    */
   readonly places: readonly (readonly [time: number, place: number, known: boolean])[] | null;
+  readonly cursor: PreviewCursorPath;
 }
 
 /** A thumbnail style for the facts of a play. */
@@ -86,4 +91,9 @@ export function hudPlay(request: HudRequest): PackPlayData {
     new Map(),
     timeline === null ? null : () => timeline,
   );
+}
+
+/** The cursor a HUD element's request is drawn with (`cursorSmooth` reads its past). */
+export function hudCursor(request: HudRequest): PackCursor | null {
+  return pathCursorAt(cursorPathFrom(request.cursor), request.time);
 }

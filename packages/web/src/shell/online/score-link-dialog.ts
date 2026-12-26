@@ -1,11 +1,6 @@
 /**
- * The "Paste score link…" dialog: the user pastes a link to a score on the osu! website, the
- * dialog shows what it names (`osuApi.scoreLink`: the player, grade, mods, accuracy, combo, pp,
- * the beatmap and whether the library has it), and "Download replay" downloads the replay and
- * imports it into the library (`osuApi.downloadReplay`; a replay the library already has is not
- * downloaded again). The imported replay is then selected in the library, and Play plays it
- * when the library has its beatmap. Without the API the field is turned off and the dialog says
- * how to set the API up.
+ * The "Paste score link…" dialog: a download that ends after it closed is told in a notice and
+ * selects nothing in the library.
  */
 
 import { parseScoreLink } from '@ord/core';
@@ -26,15 +21,17 @@ import {
   scoreLinkField,
 } from '../../ui/score-link-parts.ts';
 import { websiteLink } from '../detail/leaderboard-tab.ts';
-import { describeError } from '../../messages.ts';
+import { describeError, downloadedReplayNotice } from '../../messages.ts';
+import { showToast } from '../../ui/toast.ts';
 
 export interface ScoreLinkDialogOptions {
   readonly api: ApiAccess;
   /**
    * The replay `id` was imported: selects it in the library once listed, and resolves to it
-   * (null when it is not listed within a few seconds; the result is shown anyway).
+   * (null when it is not listed within a few seconds or `closed` aborts first; the result is
+   * shown anyway).
    */
-  reveal(id: string): Promise<IndexedReplay | null>;
+  reveal(id: string, closed: AbortSignal): Promise<IndexedReplay | null>;
   /** Plays a replay whose beatmap the library has. */
   play(replay: IndexedReplay): void;
 }
@@ -50,10 +47,12 @@ type Stage =
   | { kind: 'done'; preview: ScoreLinkPreview; change: string; replay: IndexedReplay | null };
 
 export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
+  const closed = new AbortController();
   const { body, footer, close } = openDialog({
     title: 'Paste score link',
     name: 'score-link',
     size: 'md',
+    onClose: () => closed.abort(),
   });
   const usable = options.api.usable;
   const input = el('input', {
@@ -122,10 +121,16 @@ export function openScoreLinkDialog(options: ScoreLinkDialogOptions): void {
     try {
       const imported: ImportResult = await call('osuApi.downloadReplay', { score: preview.link });
       if (!imported.ok) throw new IpcCallError(imported.error.code, imported.error.message);
-      const replay = await options.reveal(imported.id);
+      const replay = await options.reveal(imported.id, closed.signal);
+      if (closed.signal.aborted) {
+        const notice = downloadedReplayNotice(preview.score.user.username, imported.change);
+        showToast(notice.text, notice.kind);
+        return;
+      }
       set({ kind: 'done', preview, change: imported.change, replay });
     } catch (error) {
-      set({ kind: 'failed', error });
+      if (closed.signal.aborted) showToast(describeError(error), 'error');
+      else set({ kind: 'failed', error });
     }
   };
 

@@ -5,7 +5,7 @@
 
 import { dict } from './catalogue.ts';
 import type { ExprType } from './catalogue.ts';
-import { FORMAT_VERSION_5 } from './types.ts';
+import { FORMAT_VERSION_5, FORMAT_VERSION_6 } from './types.ts';
 
 /** The easing names an animation or `transition()` may use besides the calls in `EASING_CALLS`. */
 export const EASING_NAMES = [
@@ -45,6 +45,9 @@ export const OPERATORS_TEXT =
 
 /** The largest overshoot a back curve call may ask for (`out-back(s)`). */
 export const BACK_OVERSHOOT_MAX = 10;
+
+/** The longest past `cursorSmooth()` may average, real ms. */
+export const CURSOR_SMOOTH_MAX_MS = 1000;
 
 /** How a function is called: its argument types, and the type it gives. */
 export interface FunctionSignature {
@@ -87,6 +90,19 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
     description: '`cos(degrees)`: the cosine of the angle, in degrees.',
     args: ['number'],
     result: 'number',
+  },
+  sqrt: {
+    description: '`sqrt(x)`: the square root of x; no value below 0.',
+    args: ['number'],
+    result: 'number',
+    since: FORMAT_VERSION_6,
+  },
+  atan2: {
+    description:
+      '`atan2(y, x)`: the angle of the point (x, y) from the positive x axis, in degrees from -180 to 180 (y down the screen turns clockwise, as `rotate` does); no value at (0, 0).',
+    args: ['number', 'number'],
+    result: 'number',
+    since: FORMAT_VERSION_6,
   },
   abs: { description: 'The number without its sign.', args: ['number'], result: 'number' },
   round: { description: 'The nearest whole number.', args: ['number'], result: 'number' },
@@ -171,6 +187,12 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
       '`since(event)`: milliseconds since the event last happened; no value if it has not.',
     args: ['text'],
     result: 'number',
+  },
+  cursorSmooth: {
+    description: `\`cursorSmooth(axis, ms)\`: where the cursor was over the last ms real milliseconds, averaged with the latest moments weighing the most (the weight falls in a straight line to 0 at ms ago), on the axis \`'x'\` or \`'y'\` as \`cursor.x\` and \`cursor.y\` give it. The axis is \`'x'\` or \`'y'\` written out and ms a number written out, above 0 and at most ${CURSOR_SMOOTH_MAX_MS.toLocaleString('en-US')}. In a failure effect it slows with the picture, and a moment gives the same value however the video got there; no value where \`cursor.x\` has none.`,
+    args: ['text', 'number'],
+    result: 'number',
+    since: FORMAT_VERSION_6,
   },
   // Texts. Characters are Unicode code points; a text is at most `textValueChars` long. A
   // missing argument gives no value, and so does a call outside what a function is defined for

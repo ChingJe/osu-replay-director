@@ -18,6 +18,7 @@ import { PackRenderer } from './pack-renderer.ts';
 import type { PackRendererInit } from './pack-renderer.ts';
 import type { PackSource } from './pack-resources.ts';
 import { StillCache, stillKey } from './still-cache.ts';
+import type { PackFailure } from './undrawn.ts';
 
 /** The largest picture, pixels. */
 export const STILL_MAX = Object.freeze({ width: 3840, height: 2160 });
@@ -76,6 +77,8 @@ export class StillPack {
     bytes: () => mediaMemory.budget('stills'),
     weigh: (bitmap) => bitmap.width * bitmap.height * 4,
   });
+  /** The pictures drawn without their pack, which they keep as long as they are kept. */
+  private readonly failures = new WeakMap<ImageBitmap, PackFailure>();
   /** Drawing is one at a time: the renderer is shared. */
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -141,6 +144,11 @@ export class StillPack {
     return made;
   }
 
+  /** Why `picture`, one this gave, shows nothing of its pack; null when it drew. */
+  failureOf(picture: ImageBitmap): PackFailure | null {
+    return this.failures.get(picture) ?? null;
+  }
+
   /**
    * Draws the picture `request` asks for onto `target` at its top left (see {@link picture}).
    */
@@ -183,6 +191,7 @@ export class StillPack {
       renderer.render({ container: holder, target: texture, clear: true });
       const canvas = renderer.extract.canvas({ target: texture }) as HTMLCanvasElement;
       const bitmap = await createImageBitmap(canvas);
+      if (painter.failure !== null) this.failures.set(bitmap, painter.failure);
       this.cache.set(key, bitmap);
       return bitmap;
     } finally {

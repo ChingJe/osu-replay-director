@@ -11,7 +11,7 @@ export { guideText } from './guide.ts';
 /** @internal The tests go through every look there is. */
 export { builtinLookNames } from '../layout-presets/builtin-layout-presets.ts';
 export { newFolder, newFolderFromPreset } from './new-folder.ts';
-export { hudPlay, momentsOf } from './look-request.ts';
+export { hudCursor, hudPlay, momentsOf } from './look-request.ts';
 export type { LookRequest } from './look-request.ts';
 export { checkTextBoxes } from './frame-text-boxes.ts';
 export { previewCases } from './preview-cases.ts';

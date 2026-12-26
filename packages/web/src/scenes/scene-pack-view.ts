@@ -45,9 +45,11 @@ import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import type { ModIconStore } from '../render/media/mod-icon-store.ts';
 import { pictureKey, pictureKeyOfUrl } from '../render/media/pictures.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
+import type { PackFailure } from '../render/pack/undrawn.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import type { DrawablePicture } from '../render/pack/pack-view.ts';
 import { ShownValues } from '../render/shown-values.ts';
+import { destroyImageTexture } from '../render/skin-textures.ts';
 import { loadTexture } from './scene-images.ts';
 import { LiveValues } from './live-values.ts';
 import type { SceneShown, SceneView } from './scene-view.ts';
@@ -155,6 +157,8 @@ export class ScenePackView implements SceneView {
   private readonly media: AssetMedia;
   /** The library's files and the website's pictures the pack shows, by key: held until the view is destroyed. */
   private readonly held = new Map<string, Picture>();
+  /** The clip being drawn: an animation keeps the frame it shows for each clip. */
+  private clip = '';
   /** Frame pixels per pixel of the pack. */
   private frameScale = 1;
 
@@ -219,7 +223,7 @@ export class ScenePackView implements SceneView {
   private pictureOf(ref: ImageRef, images: ScenePictures, time: number): DrawablePicture | null {
     if (ref.source === 'modIcon') return this.modIcons.picture(ref);
     let texture: Texture | null = null;
-    if (ref.source === 'avatar') texture = images.avatar?.textureAt(time) ?? null;
+    if (ref.source === 'avatar') texture = images.avatar?.textureAt(time, this.clip) ?? null;
     else if (ref.source === 'beatmap') texture = images.background;
     else if (ref.source === 'library' || ref.source === 'picture') {
       // The library's files by hash, and the website's downloaded pictures by hash (a cover, a
@@ -230,7 +234,7 @@ export class ScenePackView implements SceneView {
         picture = this.media.use(key);
         this.held.set(key, picture);
       }
-      texture = picture.textureAt(time);
+      texture = picture.textureAt(time, this.clip);
     }
     return texture === null ? null : { texture, slice: null };
   }
@@ -264,7 +268,7 @@ export class ScenePackView implements SceneView {
     await Promise.all(
       [...this.held.values()].map(async (picture) => {
         await picture.loaded;
-        // An animation draws the frame it showed last until the one asked for is decoded.
+        // Drawn for no clip: every clip draws it until the frame of its own time is decoded.
         await picture.prepare(0).then(
           () => picture.textureAt(0),
           () => null,
@@ -283,8 +287,9 @@ export class ScenePackView implements SceneView {
   update(
     sceneTime: number,
     duration: number,
-    { live, finalTag, own }: Readonly<SceneShown> = { live: null, finalTag: false },
+    { live, finalTag, own, clip = '' }: Readonly<SceneShown> = { live: null, finalTag: false },
   ): void {
+    this.clip = clip;
     if (this.own.take(own)) {
       this.data = sceneDataForCard(this.data, this.own.values);
       this.values = this.valuesNow(this.data);
@@ -305,13 +310,17 @@ export class ScenePackView implements SceneView {
     this.renderer.frame(sceneFill(values, clock), sceneTime);
   }
 
+  failure(): PackFailure | null {
+    return this.renderer.failure;
+  }
+
   destroy(): void {
     this.unlisted?.();
     this.stopIcons?.();
     this.releaseSkin?.();
     this.renderer.destroy();
     this.display.destroy({ children: true });
-    this.images.background?.destroy(true);
+    if (this.images.background !== null) destroyImageTexture(this.images.background);
     for (const picture of this.held.values()) this.media.release(picture);
     this.held.clear();
   }
@@ -348,7 +357,7 @@ export async function createScenePackView(
   };
   const release = (): void => {
     if (loaded.avatar !== null) media.release(loaded.avatar);
-    loaded.background?.destroy(true);
+    if (loaded.background !== null) destroyImageTexture(loaded.background);
   };
   if (fonts.status === 'rejected') {
     release();

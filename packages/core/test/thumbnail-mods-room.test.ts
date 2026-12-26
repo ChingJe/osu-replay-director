@@ -1,10 +1,6 @@
 /**
- * The shape of the mods row of the five thumbnails: with any mods and fonts the plates stay in the
- * row's room (from the player block's left edge to the pp's right edge) as the unit measurer sees them, there
- * is a text for each plate, and rows of four or more badges use the form that shrinks to its room.
- * The measurer has no kerning and measures narrow, so it does not see the overflow the plain row
- * had; the real renderer's check in the look e2e (plates in the room, each chip's text on its
- * plate) is the proof of that, and this does not check that a text is on its plate.
+ * The mods row of every set's thumbnail: with any mods and fonts its plates stay in the row's room,
+ * each with a text, and four or more badges use the form that shrinks to its room.
  */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
@@ -73,6 +69,8 @@ describe.each(SETS)('the mods row of %s', (name, set) => {
             null,
             theme,
           );
+          // The unit measurer has no kerning and measures narrow, so it misses the overflow the
+          // plain row had; the look e2e checks the plates and their texts with the real renderer.
           const plates = modPlates(frame);
           expect(plates.length).toBeGreaterThan(0);
           // A hair of slack for the whole-pixel steps of the shrink.

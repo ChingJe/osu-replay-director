@@ -138,6 +138,17 @@ export function styleRequest(
   };
 }
 
+/** A thumbnail's style that draws nothing, where a file is being made. */
+export class ThumbnailStyleUndrawn extends Error {
+  override name = 'ThumbnailStyleUndrawn';
+  readonly reason: string;
+
+  constructor(style: string, reason: string) {
+    super(`The thumbnail style ${style} is not drawn: ${reason}.`);
+    this.reason = reason;
+  }
+}
+
 /**
  * The picture of `request` (see `StillPack.picture`), once the shipped fonts are loaded: a picture
  * drawn before them would be kept, in the fallback font, for every later request. Null when the
@@ -165,7 +176,12 @@ export async function styleBitmap(
     return null;
   }
   try {
-    return await stillPack().picture(request, wanted);
+    const picture = await stillPack().picture(request, wanted);
+    const failure = picture === null ? null : stillPack().failureOf(picture);
+    if (strict && failure !== null) {
+      throw new ThumbnailStyleUndrawn(request.pack.manifest.name, failure.reason);
+    }
+    return picture;
   } catch (error) {
     if (strict) throw error;
     failed.add(key);

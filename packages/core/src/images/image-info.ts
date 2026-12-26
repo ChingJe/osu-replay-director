@@ -32,7 +32,7 @@ export const SCALED_IMAGE_SIDE = 32_767;
 /** What reading a picture told about it. */
 export interface ImageInfo {
   type: ImageType;
-  /** Its size in pixels (an animation's canvas). */
+  /** Its size in pixels as shown (an animation's canvas; a JPEG turned upright by its EXIF orientation). */
   width: number;
   height: number;
   /** How many frames it has: 1 for a still picture. */

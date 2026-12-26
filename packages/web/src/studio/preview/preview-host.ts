@@ -25,6 +25,7 @@ import { PreviewMix } from './preview-mix.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
 import type { MixLoop, MixProject } from './preview-mix.ts';
 import { frameHostOf } from './frame-host.ts';
+import type { UndrawnLog } from '../../render/pack/undrawn.ts';
 import { framePicture } from './frame-picture.ts';
 import type { FramePicture } from './frame-picture.ts';
 import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
@@ -49,6 +50,7 @@ export interface PreviewPlayback {
 }
 
 export interface PreviewHostConfig {
+  readonly undrawn: UndrawnLog;
   /** The element the picture is shown in (the canvas goes in it). */
   readonly stage: HTMLElement;
   readonly state: StudioState;
@@ -375,6 +377,7 @@ export class PreviewHost {
         videoSize: { width: video.width, height: video.height },
         motionBlur: video.motionBlur,
         fps: this.fps,
+        undrawn: this.config.undrawn,
       });
       made.screen = renderer;
       if (this.disposed) {
@@ -468,6 +471,7 @@ export class PreviewHost {
       // Rows that have no picture to wait for (a library replay's) arrive with the boards alone.
       const stopBoards =
         feed?.onBoardsChange(() => {
+          this.config.undrawn.forget();
           if (!transport.playing || transport.waitingForGain) transport.invalidate();
           // The cards rank the play among the boards: their data is made again.
           this.asks.boardsChanged();
@@ -643,9 +647,9 @@ export class PreviewHost {
     if (this.scenesArrived) {
       this.scenesArrived = false;
       renderer.sync(this.projectOf(), this.scenes);
-      // The frame on show is drawn again only if it waited for them; an exact frame being worked
-      // out for another one is not wiped by the data coming.
-      if (renderer.waiting) transport.invalidate();
+      // An exact frame being worked out starts again when the picture is drawn again, so that is
+      // done only for a frame that waited for them or for the line of a clip not drawn.
+      if (renderer.waiting || !this.config.undrawn.empty) transport.invalidate();
     }
     if (this.dirty) {
       this.dirty = false;

@@ -10,7 +10,10 @@ import { pngScanlines } from '../src/images/png.ts';
 import { imageSizeProblem, probeImage, readImage } from '../src/images/probe.ts';
 import {
   SVG_FILE,
+  app1,
+  exifOrientationData,
   makeGif,
+  makeJpeg,
   makePng,
   makeWebpContainer,
   pngChunk,
@@ -126,6 +129,58 @@ describe('probeImage', () => {
     });
     expect(problem(jpeg(640, 360, false))).toMatch(/cut short/);
     expect(problem(Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]))).toMatch(/no pixels/);
+  });
+
+  describe('a JPEG with an EXIF orientation', () => {
+    const size = (bytes: Uint8Array): number[] => {
+      const probe = probeImage(bytes);
+      if (!probe.ok) throw new Error(probe.problem);
+      return [probe.info.width, probe.info.height];
+    };
+    const turned = (orientation: number, order: 'II' | 'MM' = 'II'): Uint8Array =>
+      makeJpeg(200, 100, [app1(exifOrientationData(orientation, order))]);
+
+    it.each([
+      { orientation: 1, shown: [200, 100] },
+      { orientation: 3, shown: [200, 100] },
+      { orientation: 5, shown: [100, 200] },
+      { orientation: 6, shown: [100, 200] },
+      { orientation: 7, shown: [100, 200] },
+      { orientation: 8, shown: [100, 200] },
+    ])('is $shown at orientation $orientation', ({ orientation, shown }) => {
+      expect(size(turned(orientation, 'II'))).toEqual(shown);
+      expect(size(turned(orientation, 'MM'))).toEqual(shown);
+    });
+
+    it('is as stored without EXIF data, or with an orientation out of range', () => {
+      expect(size(makeJpeg(200, 100))).toEqual([200, 100]);
+      expect(size(makeJpeg(200, 100, [app1(Uint8Array.of(1, 2, 3))]))).toEqual([200, 100]);
+      expect(size(turned(9))).toEqual([200, 100]);
+      expect(size(turned(0))).toEqual([200, 100]);
+    });
+
+    it('is as stored, and still taken, when its EXIF data cannot be read', () => {
+      const whole = exifOrientationData(6);
+      const damaged = [
+        whole.subarray(0, 20),
+        Uint8Array.from([...whole.subarray(0, 6), 0x58, 0x58, ...whole.subarray(8)]),
+        Uint8Array.from([...whole.subarray(0, 8), 43, 0, ...whole.subarray(10)]),
+        Uint8Array.from([...whole.subarray(0, 30), 4, 0, ...whole.subarray(32)]),
+        Uint8Array.from([...whole.subarray(0, 10), 0xff, 0xff, 0xff, 0x7f, ...whole.subarray(14)]),
+      ];
+      for (const data of damaged)
+        expect(size(makeJpeg(200, 100, [app1(data)]))).toEqual([200, 100]);
+    });
+
+    it('goes by the first EXIF segment, after any other APP1 segment', () => {
+      const xmp = app1(new TextEncoder().encode('http://ns.adobe.com/xap/1.0/\0<x/>'));
+      const first = app1(exifOrientationData(6));
+      const second = app1(exifOrientationData(1));
+      expect(size(makeJpeg(200, 100, [xmp, first, second]))).toEqual([100, 200]);
+      const stored = makeJpeg(200, 100);
+      const afterScan = [...stored.subarray(0, -2), ...first, 0xff, 0xd9];
+      expect(size(Uint8Array.from(afterScan))).toEqual([200, 100]);
+    });
   });
 
   it('reads a GIF animation with its delays and loop count', () => {
