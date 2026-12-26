@@ -2,7 +2,7 @@
  * Small pictures made in code for the tests (no picture files of anyone else's): PNG files of
  * plain colours, GIF files with frames, delays and a loop count, and WebP containers whose
  * bitstream headers are right (their compressed pixels are not, so only readers of the container
- * take them).
+ * take them), and JPEG structures with EXIF segments (with no real pixels either).
  */
 
 const CRC_TABLE = (() => {
@@ -257,6 +257,54 @@ export function makeWebpContainer(
     Uint8Array.from(u24(body.length).concat(body.length >>> 24)),
     body,
   ]);
+}
+
+/**
+ * A JPEG structure of `width`×`height` as stored (SOI, `segments`, a frame header, a scan with a
+ * little data, EOI); its pixels are not real ones.
+ */
+export function makeJpeg(
+  width: number,
+  height: number,
+  segments: readonly Uint8Array[] = [],
+): Uint8Array {
+  const frame = [0xff, 0xc0, 0, 11, 8, height >> 8, height & 0xff, width >> 8, width & 0xff];
+  const scan = [0xff, 0xda, 0, 8, 1, 1, 0, 0, 0x3f, 0];
+  return concat([
+    Uint8Array.of(0xff, 0xd8),
+    ...segments,
+    Uint8Array.of(...frame, 1, 1, 0x11, 0, ...scan, 0x12, 0xff, 0x00, 0x34, 0xff, 0xd9),
+  ]);
+}
+
+/** A JPEG `APP1` segment holding `data`. */
+export function app1(data: Uint8Array): Uint8Array {
+  const length = data.length + 2;
+  return concat([Uint8Array.of(0xff, 0xe1, length >> 8, length & 0xff), data]);
+}
+
+/**
+ * EXIF data (for {@link app1}) whose first directory has an Orientation of `orientation`, in
+ * the byte order `order` (`II` little-endian, `MM` big-endian), after an entry of another tag.
+ */
+export function exifOrientationData(orientation: number, order: 'II' | 'MM' = 'II'): Uint8Array {
+  const little = order === 'II';
+  const tiff = new DataView(new ArrayBuffer(8 + 2 + 2 * 12 + 4));
+  tiff.setUint8(0, order.charCodeAt(0));
+  tiff.setUint8(1, order.charCodeAt(1));
+  tiff.setUint16(2, 42, little);
+  tiff.setUint32(4, 8, little);
+  tiff.setUint16(8, 2, little);
+  // ImageWidth, a LONG, then Orientation, a SHORT.
+  tiff.setUint16(10, 0x0100, little);
+  tiff.setUint16(12, 4, little);
+  tiff.setUint32(14, 1, little);
+  tiff.setUint32(18, 640, little);
+  tiff.setUint16(22, 0x0112, little);
+  tiff.setUint16(24, 3, little);
+  tiff.setUint32(26, 1, little);
+  tiff.setUint16(30, orientation, little);
+  return concat([ascii('Exif'), Uint8Array.of(0, 0), new Uint8Array(tiff.buffer)]);
 }
 
 /** A small SVG file (refused whatever its name). */
