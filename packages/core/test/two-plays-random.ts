@@ -4,7 +4,8 @@ import { editTimelineProblem } from '../src/edit/check-edit-timeline.ts';
 import { clipDuration, clipEnd } from '../src/edit/clips.ts';
 import type { AudioClip, EditTimeline, VideoClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay, fitTimelineToPlayWithMap } from '../src/edit/fit-play.ts';
-import { playOf } from '../src/edit/plays.ts';
+import { MIN_SEGMENT_MS } from '../src/edit/play-facts.ts';
+import { playOf, soundExtentOf } from '../src/edit/plays.ts';
 import type { PlayNumber, PlaysFacts } from '../src/edit/plays.ts';
 import type { Rng } from '../../../test-support/random.ts';
 import {
@@ -28,6 +29,8 @@ export interface Shown {
   id: string;
   play: PlayNumber;
   playfield: boolean;
+  /** Whether the song of the video is heard in it. */
+  song: boolean;
   start: number;
   end: number;
   /** The beatmap time that is at video time 0. */
@@ -54,6 +57,7 @@ export function shown(value: EditTimeline): Shown[] {
         id: clip.id,
         play: playOf(clip),
         playfield: clip.kind === 'playfield',
+        song: clip.kind === 'gameplayAudio' && playOf(clip) === 1,
         start: clip.start,
         end: clipEnd(clip, rate),
         origin: from - clip.start * rate,
@@ -78,20 +82,52 @@ export function randomRound(r: Rng): { value: EditTimeline; now: PlaysFacts } {
   starts.push(r() < 0.4 ? starts[0]! : half(5000, 9));
   const ends = [half(40_000, 20), half(40_000, 20)];
   const origin = Math.min(...starts) - pick([0, 3000, 6000]);
-  const last = Math.max(...ends) - origin;
+  const longest = Math.max(...ends);
+  const cuts = Array.from({ length: Math.floor(r() * 4) }, () => half(10_000, 60));
+  const edges = [...new Set([Math.min(...starts), ...cuts, longest])].sort((a, b) => a - b);
+  // Each block may begin some time after the one before it, or later in the beatmap.
+  let gone = 0;
+  const blocks = edges.slice(1).map((end, n) => {
+    const skipped = n > 0 && r() < 0.3 ? 1500 : 0;
+    if (n > 0) gone += r() < 0.4 ? half(500, 6) : 0;
+    return { from: edges[n]! + skipped, end, origin: origin - gone };
+  });
+  // Half of the time lines are whole; in the others a block may lack a kind of clip.
+  const holes = r() < 0.5;
+  // The song of the first play may go on to the end of the longer one.
+  const songEnd = r() < 0.5 ? longest : ends[0]!;
   const sides = ([1, 2] as const).map((play) => {
-    const [start, end] = [starts[play - 1]!, ends[play - 1]!];
-    const at = start - origin;
     const own = play === 1 ? <C>(clip: C): C => clip : ofSecond;
-    // The song of the first play may go on to the end of the longer one.
-    const heard = play === 1 && r() < 0.5 ? Math.max(...ends) : end;
-    const hud = element(`e${play}`, 'score', at, end - start, { replay: { inPoint: start } });
+    const piecesTo = <C>(
+      end: number,
+      make: (at: number, from: number, to: number, n: number) => C,
+    ) =>
+      blocks.flatMap((block, n): C[] => {
+        const from = Math.max(block.from, starts[play - 1]!);
+        const to = Math.min(block.end, end);
+        if (to - from < 1000 || (holes && r() < 0.2)) return [];
+        const clip = make(from - block.origin, from, to, n);
+        return [holes && r() < 0.15 ? { ...clip, disabled: true } : clip];
+      });
+    const end = ends[play - 1]!;
+    const hud = piecesTo(end, (at, from, to, n) =>
+      own(element(`e${play}-${n}`, 'score', at, to - from, { replay: { inPoint: from } })),
+    );
     return {
-      field: videoTrack(`field-${play}`, [own(gameplay(`g${play}`, at, start, end))]),
-      hud: videoTrack(`hud-${play}`, [own(hud)]),
-      sound: audioTrack(`sound-${play}`, [own(playAudio(`s${play}`, at, start, heard))]),
+      field: videoTrack(
+        `field-${play}`,
+        piecesTo(end, (at, from, to, n) => own(gameplay(`g${play}-${n}`, at, from, to))),
+      ),
+      hud: videoTrack(`hud-${play}`, hud),
+      sound: audioTrack(
+        `sound-${play}`,
+        piecesTo(play === 1 ? songEnd : end, (at, from, to, n) =>
+          own(playAudio(`s${play}-${n}`, at, from, to)),
+        ),
+      ),
     };
   });
+  const last = longest - blocks.at(-1)!.origin;
   const fields = sides.map(({ field }) => field);
   if (r() < 0.5) fields.reverse();
   const text = (id: string) =>
@@ -111,7 +147,7 @@ export function randomRound(r: Rng): { value: EditTimeline; now: PlaysFacts } {
   });
   const was = [0, 1].map((n) => [starts[n]!, ends[n]!] as const);
   const context = { ...CTX, facts: factsOf(1, was) };
-  for (let step = 0; step < 7; step++) {
+  for (let step = 0; step < 5; step++) {
     const clip = pick(everyClip(value).filter((one) => readFrom(one) !== null));
     if (clip === undefined) break;
     const near = Math.round((r() * (r() < 0.5 ? 8000 : clipDuration(clip, 1))) / 20) * 20;
@@ -149,6 +185,63 @@ const inStep = (a: Shown, b: Shown): boolean => Math.abs(a.origin - b.origin) < 
 export function playfieldsInStep(clips: readonly Shown[]): boolean {
   const fields = clips.filter((clip) => clip.playfield);
   return fields.every((a) => fields.every((b) => !overlap(a, b) || inStep(a, b)));
+}
+
+/** Whether whatever is on together, of any kind, shows and plays the same moment. */
+const allInStep = (clips: readonly Shown[]): boolean =>
+  clips.every((a) => clips.every((b) => !overlap(a, b) || inStep(a, b)));
+
+/** The beatmap range of the pieces of the song that go on from one another around video time `t`. */
+function songAround(clips: readonly Shown[], t: number, rate: number): [number, number] {
+  const songs = clips.filter(({ song }) => song).sort((a, b) => a.start - b.start);
+  const at = songs.findIndex(({ start, end }) => t > start && t < end);
+  let [first, last] = [at, at];
+  const meet = (n: number): boolean =>
+    songs[n] !== undefined &&
+    songs[n + 1] !== undefined &&
+    songs[n + 1]!.start - songs[n]!.end < 0.01 &&
+    inStep(songs[n]!, songs[n + 1]!);
+  while (meet(first - 1)) first--;
+  while (meet(last)) last++;
+  const { origin } = songs[at]!;
+  return [origin + songs[first]!.start * rate, origin + songs[last]!.end * rate];
+}
+
+/**
+ * Where the song is not heard once while a playfield is there: `within` is the beatmap range it
+ * has. What was silent, or heard twice, before may be so.
+ */
+function lostSong(
+  before: readonly Shown[],
+  after: readonly Shown[],
+  within: { start: number; end: number },
+  rates: { from: number; to: number },
+): string[] {
+  const songsAt = (clips: readonly Shown[], t: number): number =>
+    clips.filter(({ song, start, end }) => song && t > start && t < end).length;
+  const edges = after
+    .filter(({ playfield, song }) => playfield || song)
+    .flatMap(({ id, start, end, origin }) => {
+      const was = before.find((clip) => clip.id === id)!;
+      const now = (t: number): number => (was.origin + t * rates.from - origin) / rates.to;
+      return [start, end, now(was.start), now(was.end)];
+    })
+    .sort((a, b) => a - b);
+  return edges.slice(1).flatMap((edge, n) => {
+    const t = (edges[n]! + edge) / 2;
+    const field = after.find((clip) => clip.playfield && t > clip.start && t < clip.end);
+    if (edge - edges[n]! < 0.01 || field === undefined) return [];
+    const moment = field.origin + t * rates.to;
+    if (moment < within.start || moment > within.end) return [];
+    const was = before.find(({ id }) => id === field.id)!;
+    const then = (moment - was.origin) / rates.from;
+    if (then < was.start || then > was.end || songsAt(before, then) !== 1) return [];
+    const [from, to] = songAround(before, then, rates.from);
+    // Less than the shortest sound is left of it.
+    if (Math.min(to, within.end) - Math.max(from, within.start) < MIN_SEGMENT_MS) return [];
+    const count = songsAt(after, t);
+    return count === 1 ? [] : [`the song is heard ${count} times at ${t} (${moment})`];
+  });
 }
 
 /** What the fit of `before` to `after` did to clips that were in step, or at one distance, before. */
@@ -216,6 +309,11 @@ export function brokenPromises(value: EditTimeline, now: PlaysFacts): string[] {
   const { timeline: fitted, map } = fitTimelineToPlayWithMap(value, now);
   const [before, after] = [shown(value), shown(fitted)];
   const broken = lostSteps(before, after);
+  if (allInStep(before)) {
+    const within = soundExtentOf(fitted, 1);
+    const rates = { from: value.clockRate, to: fitted.clockRate };
+    broken.push(...lostSong(before, after, within, rates));
+  }
   const problem = problemWithPlays(fitted);
   if (problem !== null) broken.push(problem);
 

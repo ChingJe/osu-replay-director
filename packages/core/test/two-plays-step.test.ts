@@ -170,7 +170,7 @@ describe('two plays stay in step', () => {
 
   it('through random cuts, whatever is off, and whatever changes', () => {
     const problems: string[] = [];
-    const next = random(536);
+    const next = random(1905);
     let together = 0;
     for (let round = 0; round < 600; round++) {
       const { value, now } = randomRound(next);
