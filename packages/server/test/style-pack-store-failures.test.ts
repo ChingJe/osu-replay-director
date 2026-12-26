@@ -171,7 +171,8 @@ describe('a pack whose folder is gone', () => {
       return held === 1 ? gate : undefined;
     };
     const both = await Promise.all([listed(), listed()]);
-    expect(held).toBe(2);
+    // Windows refuses the second one while the folder is there, and it is tried again.
+    expect(held).toBeGreaterThanOrEqual(2);
     expect(both).toEqual([[sha256], [sha256]]);
   });
 });
