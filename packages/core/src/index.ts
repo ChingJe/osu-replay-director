@@ -514,11 +514,7 @@ export {
   themeShadow,
 } from './theme/theme.ts';
 export type { BuiltinThemeId, OutlineGroup } from './theme/theme.ts';
-export {
-  themeAfterStyleChange,
-  /** @internal Not used by another package yet. */
-  themeOfStyle,
-} from './theme/style-themes.ts';
+export { themeAfterStyleChange } from './theme/style-themes.ts';
 export {
   AUTO_ITEM,
   THEME_ITEMS,
@@ -526,10 +522,6 @@ export {
   editedThemeItems,
   isThemeUnedited,
   themeItemOf,
-  /** @internal Not used by another package yet. */
-  themeItemProblem,
-  /** @internal Not used by another package yet. */
-  themeItemSamples,
   themeItemValue,
   themeResetItems,
   withBuiltinTheme,
@@ -540,8 +532,6 @@ export {
 export type {
   ThemeItem,
   ThemeItemId,
-  /** @internal Not used by another package yet. */
-  ThemeItemSection,
   ThemeItemValue,
   ThemeResetTarget,
 } from './theme/theme-items.ts';

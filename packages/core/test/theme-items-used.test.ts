@@ -2,7 +2,7 @@
 // renderer's defaults, the roles its options hold, the branches the option values select). A row of
 // the inspector is greyed for an item that is not in it.
 import { describe, expect, it } from 'vitest';
-import { themeItemsUsedBy, themeItemsUsedByAny } from '../src/edit/index.ts';
+import { themeItemsUsedBy, themeItemsUsedByAny } from '../src/edit/clip-theme.ts';
 import type { SceneClip } from '../src/edit/edit-timeline.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { packStyleDefinition } from '../src/style-packs/pack-style.ts';
