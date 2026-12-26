@@ -10,7 +10,7 @@
  * `problems`: the preview tells of it, an export stops.
  */
 
-import { EXPORT_SAMPLE_RATE } from '@ord/core';
+import { EXPORT_SAMPLE_RATE, playedMs } from '@ord/core';
 import type { AssetRef } from '@ord/core';
 import type { EditTimeline } from '@ord/core/edit';
 
@@ -77,12 +77,7 @@ async function openContainer(sha256: string, stream: number): Promise<DecodedFil
   const file = await fromLibrary(MediaFile.open(sha256));
   const { video, sounds } = file.header;
   const track = sounds[stream];
-  const durationMs =
-    video !== null
-      ? video.durationUs / 1000
-      : track === undefined
-        ? 0
-        : (Math.max(0, track.outputFrames - track.primingFrames) * 1000) / track.sampleRate;
+  const durationMs = playedMs(video, track);
   if (track === undefined) {
     file.close();
     return { durationMs, sound: null, windows: null };

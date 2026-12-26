@@ -660,6 +660,7 @@ export { buildMediaIndex } from './media/index-file/build.ts';
 export { MEDIA_LIMITS, spaceMargin } from './media/limits.ts';
 export {
   SOUND_WINDOW_FRAMES,
+  playedMs,
   soundEndFrame,
   soundFirstFrame,
   soundWindowCount,

@@ -47,10 +47,12 @@ describe('the version in the key of a mix', () => {
     expect(await mixKey(plan())).not.toBe(await keyOf(null));
     // Version 2 played the AAC and MP3 of Matroska files late by the encoder's delay.
     expect(await mixKey(plan())).not.toBe(await keyOf(2));
+    // Version 3 played Vorbis from its silent first packet's time, and MP4 Opus in its pre-skip.
+    expect(await mixKey(plan())).not.toBe(await keyOf(3));
   });
 
   it('goes up with the version of the index, which says where the sounds of media files lie', async () => {
-    const mixing: Record<number, number> = { 3: 3 };
+    const mixing: Record<number, number> = { 3: 3, 4: 4 };
     expect(await mixKey(plan())).toBe(await keyOf(mixing[MEDIA_INDEX_VERSION]!));
   });
 });

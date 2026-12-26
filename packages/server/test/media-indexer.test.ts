@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { quietFor } from '../../../test-support/timing.ts';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { makeMp4, makeWebm } from '../../../test-support/videos.ts';
+import { vorbisConfig } from '../../../test-support/vorbis-headers.ts';
 import { temporaryName } from '../src/media/index-temporary.ts';
 import { createMediaIndexer, indexTimeoutMs } from '../src/media/media-indexer.ts';
 import type { MediaIndexer } from '../src/media/media-indexer.ts';
@@ -142,6 +143,38 @@ describe('media indexer', () => {
     await writeFile(out, Buffer.concat([length, json, made.bytes.subarray(4 + made.length)]));
     await indexer.ensure(KEY);
     expect((await headerOf()).bytes.equals(made.bytes)).toBe(true);
+  });
+
+  it('makes the index of version 3 again, which had Vorbis start at its silent first packet', async () => {
+    const file = path.join(root, 'recording.webm');
+    const media = makeWebm({
+      frames: [{ time: 0, key: true, size: 10 }],
+      codecId: 'V_VP8',
+      sounds: [
+        {
+          codecId: 'A_VORBIS',
+          codecPrivate: vorbisConfig({ channels: 1, modes: [false, true] }),
+          sampleRate: 44_100,
+          blocks: [3, 43, 67, 91].map((time, i) => ({ time, sizes: [8], fill: i === 0 ? 0 : 2 })),
+        },
+      ],
+    });
+    await mkdir(root, { recursive: true });
+    await writeFile(file, media);
+    files.set(KEY, file);
+    await indexer.ensure(KEY);
+    const out = indexer.fileOf(KEY);
+    const made = await readFile(out);
+    const length = made.readUInt32LE(0);
+    const header = JSON.parse(made.toString('utf8', 4, 4 + length));
+    expect(header.sounds[0].startUs).toBe(43_000);
+    const old = { ...header, version: 3, sounds: [{ ...header.sounds[0], startUs: 3000 }] };
+    const json = Buffer.from(JSON.stringify(old));
+    const oldLength = Buffer.alloc(4);
+    oldLength.writeUInt32LE(json.length);
+    await writeFile(out, Buffer.concat([oldLength, json, made.subarray(4 + length)]));
+    await indexer.ensure(KEY);
+    expect((await readFile(out)).equals(made)).toBe(true);
   });
 
   it('removes the half-written files a crash left, and makes the index of a file given by its path', async () => {

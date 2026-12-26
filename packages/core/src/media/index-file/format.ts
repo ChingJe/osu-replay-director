@@ -20,7 +20,7 @@ import type { PcmLayout } from '../sound-codecs.ts';
 
 /** The format name a header carries. */
 export const MEDIA_INDEX_FORMAT = 'osu-replay-director/media-index';
-export const MEDIA_INDEX_VERSION = 3;
+export const MEDIA_INDEX_VERSION = 4;
 
 /** The most frames or packets in a page. */
 export const PAGE_FRAMES = 4096;
