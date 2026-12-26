@@ -1047,6 +1047,7 @@
     "packages/web/src/studio/preview/preview-audio.ts": 4,
     "packages/web/src/studio/preview/preview-measure-feed.ts": 3,
     "packages/web/src/studio/preview/preview-mix.ts": 13,
+    "packages/web/src/studio/preview/preview-renderer.ts": 9,
     "packages/web/src/studio/preview/preview-result.ts": 3,
     "packages/web/src/studio/preview/preview-screen.ts": 11,
     "packages/web/src/studio/preview/preview-stream-gains.ts": 4,
