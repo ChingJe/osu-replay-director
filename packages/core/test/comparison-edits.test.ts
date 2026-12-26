@@ -1,6 +1,7 @@
 /** The edits of a comparison whose first play starts later and ends sooner than the second. */
 import { describe, expect, it } from 'vitest';
 import type { EditTimeline, ElementClip, VideoTransition } from '../src/edit/edit-timeline.ts';
+import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
 import { stepOfClip } from '../src/edit/replay.ts';
 import { STRUCTURE_IDS } from '../src/edit/structure-tracks.ts';
@@ -93,6 +94,20 @@ describe('a comparison of plays of different lengths', () => {
     });
   });
 
+  it('reads the replay again from where it is, also where only the second play goes on', () => {
+    for (const [start, duration, inPoint] of [
+      [3500, 1000, 1500],
+      [45_000, 5000, 43_000],
+      // Held so that it ends with the longer play.
+      [45_000, 30_000, 31_000],
+    ] as const) {
+      const value = compared(start, duration, null);
+      expect(edited(value, setReplay({ source: 'replay' })).replay, `at ${start}`).toEqual({
+        inPoint,
+      });
+    }
+  });
+
   it('has source for a transition as long as either play goes on', () => {
     const joined = (cut: number, join: Partial<VideoTransition['at']>) => {
       const track = videoTrack(
@@ -144,5 +159,15 @@ describe('a comparison of plays of different lengths', () => {
     };
     expect(lengthOf('comparison')).toEqual([7000, 56_000]);
     expect(lengthOf('score')).toEqual([7000, 35_000]);
+  });
+
+  it('keeps what it shows of the longer play when the plays are fitted again', () => {
+    const value = compared(3000, 60_000, 1000);
+    const same = versusIn(fitTimelineToPlay(value, to(FIRST, SECOND)));
+    expect(same).toEqual(versusIn(value));
+    const shorter = versusIn(fitTimelineToPlay(value, to([5000, 30_000], SECOND)));
+    expect(shorter).toMatchObject({ start: 3000, duration: 60_000, replay: { inPoint: 1000 } });
+    const longer = versusIn(fitTimelineToPlay(value, to(FIRST, [1000, 70_000])));
+    expect(longer).toMatchObject({ start: 3000, duration: 69_000, replay: { inPoint: 1000 } });
   });
 });
