@@ -61,7 +61,7 @@ export function countryCases(manifest: StylePackManifest, asWritten: string): Co
   const options = [
     {},
     ...params
-      .filter((param) => param.key !== COUNTRY_AS_KEY)
+      .filter((param) => param.key !== COUNTRY_AS_KEY && param.key !== 'exit')
       .flatMap((param) => changes(param).map((value) => ({ [param.key]: value }))),
   ] as Record<string, boolean | number | string>[];
   const own = themeOf(manifest);

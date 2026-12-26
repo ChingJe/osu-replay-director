@@ -140,6 +140,7 @@ describe('the timing of a scene’s pack', () => {
       settle: 0,
       in: 500,
       out: 400,
+      fade: true,
       background: { blur: 28, dim: 0.7, colour: '#0c1220' },
     });
   });

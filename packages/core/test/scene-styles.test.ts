@@ -51,6 +51,16 @@ describe('scene styles', () => {
     );
     const options = (id: string): string[] =>
       BUILTIN_STYLES.get(id)!.options.map((o) => `${o.key}=${String(o.default)}`);
+    // The way out a new card takes, of its look's own.
+    const exit = {
+      arc: 'rewind',
+      block: 'blockByBlock',
+      hairline: 'drawBack',
+      arcade: 'split',
+      riso: 'misprint',
+      visor: 'bracketsClose',
+      facet: 'split',
+    };
     for (const look of looks) {
       expect(options(`builtin:playerCard.${look}`)).toEqual([
         'accent=accent',
@@ -60,12 +70,14 @@ describe('scene styles', () => {
         'badges=true',
         'playCount=true',
         'facts=true',
+        `exit=${exit[look]}`,
       ]);
       expect(options(`builtin:beatmapCard.${look}`)).toEqual([
         'accent=accent',
         'showMods=true',
         'chart=true',
         'facts=true',
+        `exit=${exit[look]}`,
       ]);
       expect(options(`builtin:results.${look}`)).toEqual([
         'accent=accent',
@@ -74,6 +86,7 @@ describe('scene styles', () => {
         'topPlays=true',
         'ppSource=true',
         'credit=true',
+        `exit=${exit[look]}`,
         // The board the card ranks the play among (see board-query.test.ts).
         'order=pp',
         'boardSize=100',
@@ -146,6 +159,7 @@ describe('resolveSceneLooks', () => {
         badges: true,
         playCount: true,
         facts: true,
+        exit: 'rewind',
       },
       theme: CLASSIC_THEME,
     });
@@ -172,6 +186,7 @@ describe('resolveSceneLooks', () => {
         badges: true,
         playCount: true,
         facts: true,
+        exit: 'rewind',
       },
       theme: CLASSIC_THEME,
     });
@@ -204,6 +219,7 @@ describe('resolveSceneLooks', () => {
       ppSource: true,
       credit: true,
       ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
+      exit: 'blockByBlock',
     });
     expect(warnings).toEqual([]);
   });
@@ -250,6 +266,7 @@ describe('resolveSceneLooks', () => {
         badges: true,
         playCount: true,
         facts: true,
+        exit: 'rewind',
       },
       theme: CLASSIC_THEME,
     });
@@ -268,6 +285,7 @@ describe('resolveSceneLooks', () => {
         badges: true,
         playCount: true,
         facts: true,
+        exit: 'rewind',
       },
       theme: CLASSIC_THEME,
     });

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { SceneClip } from '../src/edit/edit-timeline.ts';
 import { builtinAsLayoutPreset } from '../src/layout-presets/builtin-layout-preset.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
-import { layoutPresetChanges } from '../src/layout-presets/layout-preset-changes.ts';
+import { layoutPresetChanges, madeChangesOf } from '../src/layout-presets/layout-preset-changes.ts';
 import type { LayoutPresetParts } from '../src/layout-presets/layout-preset.ts';
 import { readMadeChanges } from '../src/layout-presets/made-changes.ts';
 import type { MadeChanges } from '../src/layout-presets/made-changes.ts';
@@ -17,6 +17,7 @@ import {
 import { lookFolderToPreset, presetToLookFolder } from '../src/style-folders/layout-convert.ts';
 import { readLayoutFile } from '../src/style-folders/layout-file.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { createStyleRegistry } from '../src/styles/registry.ts';
 import { CLASSIC_THEME } from '../src/theme/theme.ts';
 import { clipOf, ok } from './edit-ops-fixtures.ts';
 import { scene, timeline, videoTrack } from './edit-fixtures.ts';
@@ -107,6 +108,26 @@ describe.each(BUILTIN_LAYOUT_PRESETS.map((preset) => [preset.id, preset] as cons
       const chosen = structuredClone(parts) as LayoutPresetParts;
       for (const look of leaving(chosen)) look.options[KEY] = 'fade';
       expect(changes(parts, chosen, null)).not.toEqual([]);
+    });
+
+    it('keeps a record made before the option existed', () => {
+      const older = createStyleRegistry(
+        BUILTIN_STYLES.styles.map((style) => ({
+          ...style,
+          options: style.options.filter((spec) => spec.key !== KEY),
+        })),
+      );
+      // The project differed from the layout preset when it was made: a card option was changed.
+      const stored = structuredClone(old);
+      const [card] = stored.scenes!.results;
+      const options = card!.options as Record<string, unknown>;
+      options.showMods = options.showMods === false;
+      const record = madeChangesOf(before(parts), stored, CONTEXT, older);
+      const later = projectWithAddedOptions(
+        { ...projectOf(stored), madeChanges: record },
+        BUILTIN_STYLES,
+      ) as Read;
+      expect(changes(parts, partsOf(parts, later), readMadeChanges(later.madeChanges))).toEqual([]);
     });
 
     it('writes the exit into a look folder, and reads a folder that says nothing as fading', () => {

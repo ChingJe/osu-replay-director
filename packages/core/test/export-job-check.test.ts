@@ -103,12 +103,13 @@ describe('builtinSceneChoices', () => {
           badges: true,
           playCount: true,
           facts: true,
+          exit: 'rewind',
         },
         theme: CLASSIC_THEME,
       },
       beatmapCard: {
         styleId: 'builtin:beatmapCard.arc',
-        options: { accent: 'accent', showMods: true, chart: true, facts: true },
+        options: { accent: 'accent', showMods: true, chart: true, facts: true, exit: 'rewind' },
         theme: CLASSIC_THEME,
       },
       results: {
@@ -120,6 +121,7 @@ describe('builtinSceneChoices', () => {
           ppSource: true,
           credit: true,
           ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
+          exit: 'rewind',
         },
         theme: CLASSIC_THEME,
       },

@@ -91,7 +91,9 @@ describe('the way out a scene pack says', () => {
     expect(problems(pack({ fade: 'var(--leaves)' }))).toEqual([
       expect.stringMatching(/^scene\.fade: is text, where boolean is wanted/),
     ]);
-    expect(problems(pack({ fade: 1 }))).toEqual(['scene.fade: must be a boolean or an expression']);
+    expect(problems(pack({ fade: 1 }))).toEqual([
+      'scene.fade: must be true or false or an expression',
+    ]);
     expect(problems(pack({ out: 2001 }))).toEqual(['scene.out: must be a number from 0 to 2000']);
   });
 });
