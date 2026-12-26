@@ -5,11 +5,17 @@ const DARK_TEXT = 'luma(theme.text) < luma(theme.surfaceSolid)';
 export const RISO_DARKER = `(${DARK_TEXT} ? theme.text : theme.surfaceSolid)`;
 export const RISO_LIGHTER = `(${DARK_TEXT} ? theme.surfaceSolid : theme.text)`;
 
+const SECOND_INK = '#2a55e6';
+// The blue reads better than the pink on a light plate only (WCAG luminance above 0.18).
+const LIGHT_PLATE = `${DARK_TEXT} and luma(theme.surfaceSolid) > 0.18`;
+
 export const RISO_INKS = Object.freeze({
   /** The black ink of small text on paper. */
   ink: 'theme.text',
   /** The blue slipped beside every plate, under the pink print. */
-  secondInk: '#2a55e6',
+  secondInk: SECOND_INK,
+  /** A unit that stands after a counter. */
+  unit: `${LIGHT_PLATE} ? ${SECOND_INK} : theme.accent`,
   /** Text drawn straight on the picture, and its quieter form. */
   picture: {
     ink: `mix(${RISO_LIGHTER}, #ffffff, 0.28)`,

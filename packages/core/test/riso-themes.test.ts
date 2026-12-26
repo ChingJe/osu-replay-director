@@ -310,3 +310,44 @@ describe('the pp of the results card on a picked accent', () => {
     }
   });
 });
+
+/** The colour of the text `id`. */
+function inkOf(nodes: readonly FrameNode[], id: string): Colour {
+  const found = painting.paintedOf(nodes).find(({ node }) => node.id === id)?.node;
+  if (found?.type !== 'text' || !isColour(found.colour)) throw new Error(`no text ${id}`);
+  return found.colour;
+}
+
+const picked = (theme: Readonly<ComponentTheme>, colours: Partial<ComponentTheme['colours']>) =>
+  ({ ...theme, colours: { ...theme.colours, ...colours } }) as ComponentTheme;
+
+describe('the units after a counter on a picked plate', () => {
+  const UNITS = [
+    ['builtin:combo.riso', 'mark'],
+    ['builtin:combo.riso-track', 'mark'],
+    ['builtin:pp.riso', 'mark'],
+    ['builtin:combo.riso-vertical', 'unit'],
+    ['builtin:pp.riso-vertical', 'unit'],
+  ] as const;
+
+  it.each([
+    ['light text on a dark plate', { text: '#eef1f5', surface: '#1c212b' }],
+    ['dark text on a dark plate', { surface: '#202020' }],
+    ['dark text on a red plate', { surface: '#d04040' }],
+    ['white text on a red plate', { text: '#ffffff', surface: '#c02040' }],
+  ])('are in the accent with %s', (_, colours) => {
+    const theme = picked(GREY, colours);
+    for (const [styleId, id] of UNITS) {
+      expect(rounded(inkOf(drawnIn(styleId, theme), id)), styleId).toEqual(channels(GREY.accent));
+    }
+  });
+
+  it('keep the second ink with dark text on a light plate of any colour', () => {
+    const theme = picked(GREY, { surface: '#f0c000' });
+    for (const [styleId, id] of UNITS) {
+      expect(rounded(inkOf(drawnIn(styleId, theme), id)), styleId).toEqual(
+        channels(RISO_INKS.secondInk),
+      );
+    }
+  });
+});

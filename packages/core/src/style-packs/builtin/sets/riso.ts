@@ -204,7 +204,7 @@ export const RISO_TOKENS: SetTokens = {
     comboMark: 'x',
     markPlace: 'apart-end',
     ppUnit: 'apart',
-    unitInk: SECOND_INK,
+    unitInk: RISO_INKS.unit,
     pop: { scale: 1.12, duration: 150, easing: 'ease-out' },
     breakFlash: 'text',
   },
