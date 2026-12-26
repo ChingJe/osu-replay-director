@@ -198,6 +198,24 @@ async function readFirstLine(file: string): Promise<Header | NewerHeader | null>
   }
 }
 
+/**
+ * What the file written as `text` at `temporary` is, from the open file; undefined when it cannot
+ * be looked at.
+ */
+async function seenOf(temporary: string, text: string): Promise<Seen | undefined> {
+  try {
+    const handle = await open(temporary, 'r');
+    try {
+      const info = await handle.stat();
+      return { size: info.size, modifiedMs: info.mtimeMs, bodyHash: bodyHashOf(text) };
+    } finally {
+      await handle.close();
+    }
+  } catch {
+    return undefined;
+  }
+}
+
 async function readAll(handle: FileHandle, bytes: number): Promise<Buffer> {
   const buffer = Buffer.alloc(bytes);
   let at = 0;
@@ -514,8 +532,11 @@ export class ProjectStore {
       const timeBefore = keepTime && opened !== null ? Math.floor(opened.info.mtimeMs) : null;
       if (opened?.header?.version === 1) await this.#keepVersion1(id);
       const text = projectFileText(id, written, project, version);
-      await writeFileAtomic(this.#file(id), text, timeBefore === null ? {} : atTime(timeBefore));
-      await this.#wrote(id, bodyHashOf(text));
+      const checked = opened?.info;
+      await this.#write(id, text, {
+        ...(timeBefore === null ? {} : atTime(timeBefore)),
+        ...(checked === undefined ? {} : { check: () => this.#requireStill(id, checked) }),
+      });
     });
   }
 
@@ -525,16 +546,7 @@ export class ProjectStore {
    * answers a look by path from what it cached of the file, for up to about 10 seconds.
    */
   async #openUnchanged(id: string): Promise<Opened> {
-    const file = this.#file(id);
-    let handle: FileHandle;
-    try {
-      handle = await retryWhileLocked(() => open(file, 'r'), { delaysMs: OPEN_RETRY_DELAYS_MS });
-    } catch (error) {
-      const { code } = error as NodeJS.ErrnoException;
-      if (code !== 'ENOENT' && code !== 'EISDIR') throw error;
-      await this.#requireLibrary(NOT_SAVED);
-      throw new OrdError('NOT_FOUND', 'That project is not there any more.');
-    }
+    const handle = await this.#openToSave(id);
     try {
       const info = await handle.stat();
       if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That project is not there any more.');
@@ -558,13 +570,56 @@ export class ProjectStore {
     return bodyHashOf(await readAll(handle, info.size)) === seen.bodyHash;
   }
 
-  async #wrote(id: string, bodyHash: string): Promise<void> {
+  /** NOT_FOUND when the file is not there. */
+  async #openToSave(id: string): Promise<FileHandle> {
     try {
-      const info = await stat(this.#file(id));
-      this.#seen.set(id, { size: info.size, modifiedMs: info.mtimeMs, bodyHash });
-    } catch {
-      this.#seen.delete(id);
+      return await retryWhileLocked(() => open(this.#file(id), 'r'), {
+        delaysMs: OPEN_RETRY_DELAYS_MS,
+      });
+    } catch (error) {
+      const { code } = error as NodeJS.ErrnoException;
+      if (code !== 'ENOENT' && code !== 'EISDIR') throw error;
+      await this.#requireLibrary(NOT_SAVED);
+      throw new OrdError('NOT_FOUND', 'That project is not there any more.');
     }
+  }
+
+  /** CHANGED_ELSEWHERE when the file of `id` is no longer the one `checked` describes. */
+  async #requireStill(id: string, checked: Stats): Promise<void> {
+    const handle = await this.#openToSave(id);
+    try {
+      const info = await handle.stat();
+      if (info.size !== checked.size || info.mtimeMs !== checked.mtimeMs) {
+        throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
+      }
+    } finally {
+      await handle.close();
+    }
+  }
+
+  /**
+   * Replaces the file of `id` with `text` and keeps what the new file is as seen; `check` runs
+   * right before the replacing (and before each retry of it).
+   */
+  async #write(
+    id: string,
+    text: string,
+    options: { modifiedAt?: number; check?: () => Promise<void> } = {},
+  ): Promise<void> {
+    let written: Seen | undefined;
+    await writeFileAtomic(this.#file(id), text, {
+      ...options,
+      beforeRename: async (temporary) => {
+        await options.check?.();
+        written = await seenOf(temporary, text);
+      },
+    });
+    this.#remember(id, written);
+  }
+
+  #remember(id: string, seen: Seen | undefined): void {
+    if (seen === undefined) this.#seen.delete(id);
+    else this.#seen.set(id, seen);
   }
 
   #forget<T>(id: string, answer: T): T {
@@ -669,15 +724,14 @@ export class ProjectStore {
     await this.#serial(async () => {
       const { meta, version, shape, rest, modifiedMs } = await this.#readForCopy(id);
       await this.#requireFreeName(meta.plays[0]!, wanted, id);
-      await writeFileAtomic(
-        this.#file(id),
+      const seen = this.#seen.get(id);
+      await this.#write(
+        id,
         `${headerLine(id, { ...meta, name: wanted }, shape, version)}\n${rest}`,
         atTime(modifiedMs),
       );
       // The rename keeps a body written elsewhere, which must still stop the studio's next save.
-      const bodyHash = bodyHashOf(`\n${rest}`);
-      const seen = this.#seen.get(id);
-      if (seen === undefined || seen.bodyHash === bodyHash) await this.#wrote(id, bodyHash);
+      if (seen !== undefined && seen.bodyHash !== bodyHashOf(`\n${rest}`)) this.#seen.set(id, seen);
     });
     return this.#summaryOf(id);
   }
@@ -693,11 +747,10 @@ export class ProjectStore {
       await this.#requireFreeName(meta.plays[0]!, wanted, null);
       let copyId = newProjectId();
       while (await this.#exists(copyId)) copyId = newProjectId();
-      await writeFileAtomic(
-        this.#file(copyId),
+      await this.#write(
+        copyId,
         `${headerLine(copyId, { ...meta, name: wanted, createdAt: Date.now() }, shape, version)}\n${rest}`,
       );
-      await this.#wrote(copyId, bodyHashOf(`\n${rest}`));
       return copyId;
     });
     return this.#summaryOf(copy);

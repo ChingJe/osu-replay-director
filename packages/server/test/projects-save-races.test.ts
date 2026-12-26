@@ -131,3 +131,21 @@ it('waits out a project file another program holds for a moment', async () => {
   expect(injected.lockedOpens).toBe(0);
   expect(await store.get(ID, true)).toMatchObject({ project: { n: 1 } });
 });
+
+it('refuses a save when the file is written elsewhere while the save writes, and leaves it', async () => {
+  const store = await opened();
+  injected.afterTemporary = writeElsewhere;
+  await expect(store.save(ID, META, { n: 1 }, false)).rejects.toMatchObject(CHANGED);
+  expect(injected.afterTemporary).toBeNull();
+  expect(await readFile(fileOf(), 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
+  expect(readdirSync(projects)).toEqual([`${ID}.json`]);
+});
+
+it('catches a change made right after a save, at the next save', async () => {
+  const store = await opened();
+  injected.afterRename = writeElsewhere;
+  await store.save(ID, META, { n: 1 }, false);
+  expect(injected.afterRename).toBeNull();
+  await expect(store.save(ID, META, { n: 2 }, false)).rejects.toMatchObject(CHANGED);
+  expect(await readFile(fileOf(), 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
+});

@@ -6,7 +6,7 @@ import type { ProjectMeta } from '@ord/core';
 import { ProjectStore } from '../src/projects/store.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
-const counted = vi.hoisted(() => ({ opens: 0, bytesRead: 0, looks: 0 }));
+const counted = vi.hoisted(() => ({ opens: 0, bytesRead: 0, looks: 0, temporaryOpens: 0 }));
 
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof import('node:fs/promises')>();
@@ -24,6 +24,7 @@ vi.mock('node:fs/promises', async (original) => {
     },
     open: async (file: string, flags?: string) => {
       const handle = await actual.open(file, flags);
+      if (String(file).endsWith('.tmp')) counted.temporaryOpens++;
       if (!isProject(file)) return handle;
       counted.opens++;
       const read = handle.read.bind(handle) as (
@@ -63,7 +64,7 @@ afterEach(() => removeTempRoot(root));
 it.each([
   ['an edit', false],
   ['a measure', true],
-])('reads one first line and looks once more after writing, for %s', async (_, keepTime) => {
+])('reads one first line and looks again only at the open files, for %s', async (_, keepTime) => {
   const store = new ProjectStore(
     () => path.join(root, 'library', 'projects'),
     () => {},
@@ -72,8 +73,9 @@ it.each([
   await store.save(ID, META, big, true);
   expect(await store.get(ID)).toMatchObject({ status: 'ok' });
   for (let n = 0; n < 5; n++) {
-    Object.assign(counted, { opens: 0, bytesRead: 0, looks: 0 });
+    Object.assign(counted, { opens: 0, bytesRead: 0, looks: 0, temporaryOpens: 0 });
     await store.save(ID, META, { ...big, n }, false, keepTime);
-    expect(counted).toEqual({ opens: 1, bytesRead: 16 * 1024, looks: 1 });
+    // Opened to check it, and again right before it is replaced; the new file is looked at open.
+    expect(counted).toEqual({ opens: 2, bytesRead: 16 * 1024, looks: 0, temporaryOpens: 1 });
   }
 });
