@@ -252,6 +252,16 @@ builtin:keys.arcade-vertical
 builtin:accuracy.arcade-vertical
 builtin:hitError.arcade-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.arcade
+builtin:playerInfo.arcade-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.arcade-pair
+builtin:mapInfo.arcade-pair
+builtin:comparison.arcade-vertical
+builtin:playerInfo.arcade-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.arcade-pair-vertical
+builtin:mapInfo.arcade-pair-vertical
 builtin:health.riso
 builtin:playerInfo.riso
 builtin:stars.riso

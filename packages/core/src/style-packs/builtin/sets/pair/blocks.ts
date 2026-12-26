@@ -16,7 +16,7 @@ import {
   songTitle,
 } from '../vertical/top-parts.ts';
 import { centredLine, cornerPlayer } from './around.ts';
-import { GAP_TEXT, leads, ppText } from './compare-vars.ts';
+import { GAP_TEXT, leads, lit, onLit, ppText } from './compare-vars.ts';
 import type { Side } from './compare-vars.ts';
 import type { FigureRow, PairDrawing } from './drawing.ts';
 import { centredOn, rowOf } from './geometry.ts';
@@ -119,12 +119,6 @@ const WIDE = {
   gap: { height: 50, over: 6, pad: 15, least: 140, size: 38, rule: 5 },
 } as const;
 
-const lit = (side: Side): string => `(${leads(side)} ? min(1, 8 * var(--lead)) : 0)`;
-
-/** The colour of a writing on a block that may be filled with the accent. */
-const onLit = (side: Side, shape: PairBlocks, colour: string): string =>
-  `var(--${side}Lit) > 0.5 ? ${plateInk(ACCENT, shape.ink)} : ${colour}`;
-
 interface FigureAt {
   readonly side: Side;
   readonly size: string;
@@ -141,14 +135,14 @@ function ppWords(tokens: SetTokens, shape: PairBlocks, at: FigureAt): StyleNode[
       y: baseline,
       size,
       weight: WEIGHT,
-      colour: onLit(side, shape, 'theme.text'),
+      colour: onLit(side, shape.ink, 'theme.text'),
     }),
     words(tokens, {
       id: `${side}-unit`,
       text: tokens.units.pp.trim(),
       y: baseline,
       size: unitSize,
-      colour: onLit(side, shape, ACCENT),
+      colour: onLit(side, shape.ink, ACCENT),
     }),
   ];
 }
@@ -288,7 +282,7 @@ function overEachOther(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
             text: GAP_TEXT,
             y: `${middle} + ${centredOn(0, gap.size)}`,
             size: gap.size,
-            colour: onLit(side, shape, ACCENT),
+            colour: onLit(side, shape.ink, ACCENT),
           }),
           visible: leads(side),
         },

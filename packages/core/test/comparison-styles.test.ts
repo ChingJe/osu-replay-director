@@ -1,10 +1,15 @@
 /** What every comparison draws of two pp: the figures, their difference, who leads, and its shapes. */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
-import { packIdOf, TWO_PLAY_LOOKS } from '../../../test-support/two-play-looks.ts';
+import { packIdOf, sameColour, TWO_PLAY_LOOKS } from '../../../test-support/two-play-looks.ts';
 import type { TwoPlayLook } from '../../../test-support/two-play-looks.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
-import type { FrameNode, RectFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
+import type {
+  FrameNode,
+  PolygonFrame,
+  RectFrame,
+  TextFrame,
+} from '../src/style-packs/run/frame-types.ts';
 import type { ScopeSide } from '../src/style-packs/run/scope.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
@@ -217,16 +222,40 @@ function nodesOf(look: LookId, shape: TwoPlayLook['shape'], left: number, right:
 const inkOf = ({ node }: { readonly node: FrameNode }): Colour => (node as TextFrame).colour;
 const light = ({ r, g, b }: Colour): number => (r + g + b) / 3;
 
-describe('the blocks of Block', () => {
-  it.each(['horizontal', 'vertical'] as const)(
-    'write the pp of the play ahead dark on the accent, %s',
-    (shape) => {
-      const { node } = nodesOf('block', shape, 500, 400);
-      expect(light(inkOf(node('left-pp')))).toBeLessThan(light(inkOf(node('right-pp'))));
-      expect(light(inkOf(node('left-unit')))).toBeLessThan(light(inkOf(node('right-unit'))));
-    },
-  );
+const FILLED: readonly (readonly [LookId, TwoPlayLook['shape']])[] = [
+  ['block', 'horizontal'],
+  ['block', 'vertical'],
+  ['arcade', 'horizontal'],
+  ['arcade', 'vertical'],
+];
 
+describe('a shape filled with the accent', () => {
+  it.each(FILLED)('has the pp of the play ahead written dark on it, %s %s', (look, shape) => {
+    const { node } = nodesOf(look, shape, 500, 400);
+    expect(light(inkOf(node('left-pp')))).toBeLessThan(light(inkOf(node('right-pp'))));
+    expect(light(inkOf(node('left-unit')))).toBeLessThan(light(inkOf(node('right-unit'))));
+  });
+});
+
+describe('the notches of Arcade', () => {
+  it('light from the slabs outwards, the same at both ends of a row', () => {
+    const { theme, node } = nodesOf('arcade', 'vertical', 400, 444);
+    const fill = (id: string): Colour => (node(id).node as PolygonFrame).fill as Colour;
+    for (const [side, lit] of [
+      ['left', 0],
+      ['right', 4],
+    ] as const) {
+      for (const way of ['before', 'after']) {
+        const shown = Array.from({ length: 8 }, (_, i) => fill(`${side}-notch-${way}-${i}`)).map(
+          (colour) => sameColour(colour, theme.accent),
+        );
+        expect(shown, `${side} ${way}`).toEqual(Array.from({ length: 8 }, (_, i) => i < lit));
+      }
+    }
+  });
+});
+
+describe('the blocks of Block', () => {
   it('carry the difference on the block of the play ahead, however high that is', () => {
     for (const [left, right] of [
       [406, 400],

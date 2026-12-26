@@ -2,6 +2,7 @@
 import type { LookId } from '../packages/core/src/theme/looks.ts';
 import type {
   FrameNode,
+  PolygonFrame,
   RectFrame,
   TextFrame,
 } from '../packages/core/src/style-packs/run/frame-types.ts';
@@ -44,7 +45,7 @@ const found = (all: readonly Shown[], id: string): Shown => {
   return one;
 };
 
-const sameColour = (a: Colour, hex: string): boolean => {
+export const sameColour = (a: Colour, hex: string): boolean => {
   const b = colourOfHex(hex)!;
   return a.r === b.r && a.g === b.g && a.b === b.b;
 };
@@ -72,6 +73,29 @@ const figure: TwoPlayLook['read'] = (all, side, accent) => {
   const { size, colour } = node as TextFrame;
   return { size, middle: x, lit: sameColour(colour, accent) };
 };
+
+/** The notches lit for the side among `ids`, and the slab of the pp filled with the accent. */
+const notches =
+  (ids: (side: Side) => readonly string[]): TwoPlayLook['read'] =>
+  (all, side, accent) => {
+    const lit = ids(side).filter((id) =>
+      sameColour((found(all, id).node as PolygonFrame).fill as Colour, accent),
+    );
+    const fill = all.find((one) => one.node.id === `${side}-fill`);
+    const { x } = found(all, `${side}-pp`);
+    return { size: lit.length, middle: x, lit: (fill?.node.opacity ?? 0) > 0.5 };
+  };
+
+const each = (count: number, id: (i: number) => string): string[] =>
+  Array.from({ length: count }, (_, i) => id(i));
+
+/** A share of `count` notches, at least one of them, and none without a lead. */
+const lighting =
+  (count: number) =>
+  (lead: number): readonly [number, number] => [
+    lead === 0 ? 0 : Math.max(1, Math.ceil(count * lead)),
+    0,
+  ];
 
 const shortened =
   (full: number) =>
@@ -104,5 +128,19 @@ export const TWO_PLAY_LOOKS: readonly TwoPlayLook[] = [
     shape: 'vertical',
     sizes: (lead) => [55 + 7 * lead, 55 - 9 * lead],
     read: figure,
+  },
+  {
+    look: 'arcade',
+    shape: 'horizontal',
+    oneGap: true,
+    sizes: lighting(12),
+    // The ring lights from its top: clockwise towards the right, the other way towards the left.
+    read: notches((side) => each(12, (i) => `notch-${side === 'right' ? i : 23 - i}`)),
+  },
+  {
+    look: 'arcade',
+    shape: 'vertical',
+    sizes: lighting(8),
+    read: notches((side) => each(8, (i) => `${side}-notch-before-${i}`)),
   },
 ];

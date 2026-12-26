@@ -28,7 +28,7 @@ export interface SetVariants {
 
 /** The styles for videos of two plays: the comparison, and the player, the small figures and the song around it. */
 export interface PairTokens {
-  readonly shape: PairPlain | PairBlocks | PairLines;
+  readonly shape: PairPlain | PairBlocks | PairLines | PairSlants;
   /** The edge of what has no plate, as `edges` of the set. */
   readonly edge: LineEdge;
 }
@@ -46,6 +46,15 @@ export interface PairLines {
   readonly edgeColour: string;
   /** The share of the ink, 0 to 1, in the quieter texts. */
   readonly muted: number;
+}
+
+/** Leaning slabs with hard shadows, and a ring of notches that lights towards the leader. */
+export interface PairSlants {
+  readonly kind: 'slants';
+  /** The ink on a slab in the accent. */
+  readonly ink: PlateInk;
+  /** A notch that is not lit. */
+  readonly off: string;
 }
 
 /** A bar for each play, and figures on rounded plates. */

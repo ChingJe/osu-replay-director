@@ -7,6 +7,7 @@ import { comparisonStyle } from './comparison.ts';
 import type { PairDrawing } from './drawing.ts';
 import { linePairDrawing } from './lines.ts';
 import { plainDrawing } from './plain.ts';
+import { slantPairDrawing } from './slants.ts';
 
 function drawingOf({ shape }: PairTokens): PairDrawing {
   switch (shape.kind) {
@@ -16,6 +17,8 @@ function drawingOf({ shape }: PairTokens): PairDrawing {
       return blockPairDrawing(shape);
     case 'lines':
       return linePairDrawing(shape);
+    case 'slants':
+      return slantPairDrawing(shape);
   }
 }
 
