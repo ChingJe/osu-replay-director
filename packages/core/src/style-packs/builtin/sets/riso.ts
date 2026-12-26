@@ -149,6 +149,7 @@ export const RISO_TOKENS: SetTokens = {
       kind: 'paper',
       secondInk: SECOND_INK,
       flat: RISO_INKS.flat,
+      rankInk: RISO_INKS.rank,
       plate: { y: 3, height: 40, off: 3 },
       rank: { x: 15, y: 23, size: 21, maxWidth: 28, tightWidth: 22 },
       avatar: { x: 30, y: 7, side: 32, initialY: 16.5, initialSize: 17 },

@@ -13,6 +13,11 @@ const LIGHT_PLATE = `${DARK_TEXT} and luma(theme.surfaceSolid) > 0.18`;
 const notBelow = (ink: string, floor: string) =>
   `(luma(${ink}) > luma(${floor}) ? ${ink} : ${floor})`;
 
+const FLAT = 'mix(theme.surfaceSolid, theme.text, 0.145)';
+// Under dark text the flat stays about as light as that of the built-in paper with such a muted
+// colour (cream's is lighter than grey's), so that the small print on it still reads.
+const FLAT_FLOOR = '(luma(theme.muted) > 0.11 ? #cfc7b7 : #c2c5ca)';
+
 export const RISO_INKS = Object.freeze({
   /** The black ink of small text on paper. */
   ink: 'theme.text',
@@ -26,7 +31,9 @@ export const RISO_INKS = Object.freeze({
     muted: notBelow(`mix(${RISO_LIGHTER}, ${RISO_DARKER}, 0.185)`, '#b9bdc1'),
   },
   /** The flat paper of the plates that carry no second ink, and of the bars that are spent. */
-  flat: 'mix(theme.surfaceSolid, theme.text, 0.145)',
+  flat: `(luma(theme.text) < 0.18 ? ${notBelow(FLAT, FLAT_FLOOR)} : ${FLAT})`,
+  /** A rank of the leaderboard, on the flat paper. */
+  rank: `(${LIGHT_PLATE} ? ${SECOND_INK} : theme.text)`,
   /** Between the cells of a panel. */
   divider: 'alpha(theme.text, 0.15)',
   /** A miss printed on the picture. */

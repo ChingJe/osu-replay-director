@@ -360,3 +360,56 @@ describe('the units after a counter on a picked plate', () => {
     }
   });
 });
+
+/** The lowest contrast of any text `id` with what is under it, off the plates of the accent. */
+function lowestOffAccent(nodes: readonly FrameNode[], id: string, accent: string): number {
+  const painted = painting.paintedOf(nodes);
+  const shapes = painted.filter((other) => other.node.type !== 'text');
+  const ratios = painted.flatMap(({ node, map, opacity }) => {
+    if (node.id !== id || node.type !== 'text' || node.text === '') return [];
+    return painting.textPoints(node).flatMap((point) => {
+      const under: Rgb = painting.colourAt(shapes, [0, 0, 0], painting.toFrame(map, point));
+      if (under.every((value, at) => Math.round(value) === channels(accent)[at])) return [];
+      return [painting.contrast(under, painting.over(under, node.colour, opacity))];
+    });
+  });
+  if (ratios.length === 0) throw new Error(`no text ${id} off the accent`);
+  return Math.min(...ratios);
+}
+
+describe('text on the flat paper of a picked plate', () => {
+  // What these read at in 0.4.1, whose flat paper was one cream whatever plate was picked.
+  const BEFORE = {
+    'builtin:leaderboard.riso': {
+      name: 10.37,
+      pp: 10.37,
+      score: 3.32,
+      combo: 3.32,
+      accuracy: 3.32,
+      rank: 3.33,
+    },
+    'builtin:results.riso-vertical': { accuracy: 10.37, 'counts-count': 10.37 },
+    'builtin:playerInfo.riso-vertical': { 'mod-acronym': 10.37 },
+  };
+
+  it.each([
+    ['dark text on mid grey', { surface: '#808080' }],
+    ['dark text on red', { surface: '#d04040' }],
+    ['dark text on a dark plate', { surface: '#202020' }],
+    ['light text on a dark plate', { text: '#eef1f5', muted: '#a8b0ba', surface: '#1c212b' }],
+  ])('reads at 4.5:1 or as it did: %s', (_, colours) => {
+    for (const paper of [GREY, CREAM]) {
+      const theme = picked(paper, colours);
+      for (const [styleId, texts] of Object.entries(BEFORE)) {
+        const nodes = drawnIn(styleId, theme);
+        for (const [id, was] of Object.entries(texts)) {
+          // The worked-out cream itself reads 0.06 under the written-out one.
+          expect(
+            lowestOffAccent(nodes, id, theme.accent),
+            `${paper.baseId} ${styleId} ${id}`,
+          ).toBeGreaterThanOrEqual(Math.min(4.5, was - 0.1));
+        }
+      }
+    }
+  });
+});
