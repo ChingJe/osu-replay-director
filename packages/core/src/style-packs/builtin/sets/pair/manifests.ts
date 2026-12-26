@@ -2,6 +2,7 @@ import type { StylePackManifest } from '../../../types.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairTokens } from '../variant-token-types.ts';
 import { pairFigures, pairPlayer, pairSong } from './around.ts';
+import { blockPairDrawing } from './blocks.ts';
 import { comparisonStyle } from './comparison.ts';
 import type { PairDrawing } from './drawing.ts';
 import { plainDrawing } from './plain.ts';
@@ -10,6 +11,8 @@ function drawingOf({ shape }: PairTokens): PairDrawing {
   switch (shape.kind) {
     case 'plain':
       return plainDrawing(shape);
+    case 'blocks':
+      return blockPairDrawing(shape);
   }
 }
 

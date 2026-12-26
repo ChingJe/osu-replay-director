@@ -1,5 +1,6 @@
 /** Which of the application's styles a project of each shape of video lists. */
 import { describe, expect, it } from 'vitest';
+import { packIdOf, TWO_PLAY_LOOKS } from '../../../test-support/two-play-looks.ts';
 import { applyEdit } from '../src/edit/ops/apply-edit.ts';
 import { elementClipsOf, newElementLook } from '../src/edit/element-look.ts';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
@@ -48,16 +49,9 @@ const offered = (type: StyledType, shape: FrameShape): string[] =>
     .map((style) => style.id);
 
 /** The styles for videos of two plays, which no project lists yet. */
-const FOR_TWO_PLAYS = [
-  'builtin:accuracy.arc-pair',
-  'builtin:accuracy.arc-pair-vertical',
-  'builtin:comparison.arc',
-  'builtin:comparison.arc-vertical',
-  'builtin:mapInfo.arc-pair',
-  'builtin:mapInfo.arc-pair-vertical',
-  'builtin:playerInfo.arc-pair',
-  'builtin:playerInfo.arc-pair-vertical',
-];
+const FOR_TWO_PLAYS = TWO_PLAY_LOOKS.flatMap(({ look, shape }) =>
+  ['accuracy', 'comparison', 'mapInfo', 'playerInfo'].map((type) => packIdOf(type, look, shape)),
+);
 
 const stylesOf = (type: StyledType) =>
   BUILTIN_STYLES.stylesOf(type).filter(({ id }) => !FOR_TWO_PLAYS.includes(id));
@@ -82,7 +76,7 @@ describe('the styles a project lists', () => {
     const unlisted = BUILTIN_STYLES.styles
       .filter(({ id, type }) => type !== THUMBNAIL_TYPE && !listed.includes(id))
       .map(({ id }) => id);
-    expect(unlisted.sort()).toEqual(FOR_TWO_PLAYS);
+    expect(unlisted.sort()).toEqual([...FOR_TWO_PLAYS].sort());
   });
 
   it('gives a comparison the style of the shape, though no list has it', () => {

@@ -1,86 +1,89 @@
-/** What the comparison draws of two pp: the figures, their difference, who leads, and the bars. */
+/** What every comparison draws of two pp: the figures, their difference, who leads, and its shapes. */
 import { describe, expect, it } from 'vitest';
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
+import { packIdOf, TWO_PLAY_LOOKS } from '../../../test-support/two-play-looks.ts';
+import type { TwoPlayLook } from '../../../test-support/two-play-looks.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
-import type { FrameNode, RectFrame } from '../src/style-packs/run/frame-types.ts';
+import type { FrameNode, RectFrame, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import type { ScopeSide } from '../src/style-packs/run/scope.ts';
-import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 import { validateStylePack } from '../src/style-packs/validate.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { themeIdOfLook } from '../src/theme/looks.ts';
+import type { LookId } from '../src/theme/looks.ts';
 import { themeValues } from './builtin-pack-fixtures.ts';
 import { placed } from './card-fixtures.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 import { framesOf, playData } from './style-pack-run-fixtures.ts';
 import type { FrameInput } from './style-pack-run-fixtures.ts';
 
-const THEME = BUILTIN_THEMES[themeIdOfLook('arc')];
-const SHAPES = ['arc', 'arc-vertical'] as const;
-type Shape = (typeof SHAPES)[number];
-const FULL = { arc: 800, 'arc-vertical': 680 } as const;
+const themeOf = ({ look }: TwoPlayLook) => BUILTIN_THEMES[themeIdOfLook(look)];
 
-const packOf = (shape: Shape) =>
-  BUILTIN_PACKS.find(({ manifest }) => manifest.id === `builtin:comparison.${shape}`)!.manifest;
+const packOf = ({ look, shape }: TwoPlayLook) =>
+  BUILTIN_PACKS.find(({ manifest }) => manifest.id === packIdOf('comparison', look, shape))!
+    .manifest;
 
-const input = (left: number | null, right: number | null, more: FrameInput = {}): FrameInput => ({
+const input = (
+  look: TwoPlayLook,
+  left: number | null,
+  right: number | null,
+  more: FrameInput = {},
+): FrameInput => ({
   values: { 'left.pp': left, 'right.pp': right },
-  theme: themeValues(THEME),
-  measurer: fontMeasurer(THEME.fonts),
+  theme: themeValues(themeOf(look)),
+  measurer: fontMeasurer(themeOf(look).fonts),
   ...more,
 });
 
-const sameColour = (a: Colour, hex: string): boolean => {
-  const b = colourOfHex(hex)!;
-  return a.r === b.r && a.g === b.g && a.b === b.b;
-};
-
-function read(nodes: readonly FrameNode[]) {
-  const all = placed(nodes).filter(({ node }) => node.opacity > 0);
+function read(look: TwoPlayLook, nodes: readonly FrameNode[]) {
+  const every = placed(nodes);
+  const all = every.filter(({ node }) => node.opacity > 0);
   const text = (id: string): string | null => {
     const found = all.find(({ node }) => node.id === id && node.type === 'text');
     return found?.node.type === 'text' ? found.node.text : null;
-  };
-  const bar = (side: string) => {
-    const { node, x } = all.find((entry) => entry.node.id === `${side}-bar`)!;
-    const { width, fill } = node as RectFrame;
-    return { x, width, accent: sameColour(fill as Colour, THEME.accent) };
   };
   const gap = text('gap') ?? text('left-gap') ?? text('right-gap');
   return {
     pp: [text('left-pp'), text('right-pp')],
     gap,
     gapAt: text('left-gap') === null ? (text('right-gap') === null ? null : 'right') : 'left',
-    left: bar('left'),
-    right: bar('right'),
+    left: look.read(every, 'left', themeOf(look).accent),
+    right: look.read(every, 'right', themeOf(look).accent),
   };
 }
 
-const drawn = (shape: Shape, left: number | null, right: number | null) =>
-  read(framesOf(packOf(shape), [input(left, right)])[0]!);
+const drawn = (look: TwoPlayLook, left: number | null, right: number | null) =>
+  read(look, framesOf(packOf(look), [input(look, left, right)])[0]!);
 
 const whole = (text: string | null): number => Number(text!.replaceAll(/[^0-9]/gu, ''));
 
-describe.each(SHAPES)('the comparison %s', (shape) => {
-  const full = FULL[shape];
+const CASES = TWO_PLAY_LOOKS.map(
+  (look) => [packIdOf('comparison', look.look, look.shape), look] as const,
+);
+
+describe.each(CASES)('%s', (_id, look) => {
+  const { shape, sizes } = look;
+  const even = sizes(0)[0];
 
   it('writes both pp and what the leader is ahead by', () => {
-    const one = drawn(shape, 346.4, 335.6);
+    const one = drawn(look, 346.4, 335.6);
     expect(one.pp).toEqual(['346', '336']);
-    expect(one.gap).toMatch(/^\+10( pp)?$/u);
-    expect([one.left.accent, one.right.accent]).toEqual([true, false]);
-    const other = drawn(shape, 335.6, 346.4);
+    expect(one.gap).toMatch(/^\+10( pp)?$/iu);
+    expect([one.left.lit, one.right.lit]).toEqual([true, false]);
+    const other = drawn(look, 335.6, 346.4);
     expect(other.pp).toEqual(['336', '346']);
     expect(other.gap).toBe(one.gap);
-    expect([other.left.accent, other.right.accent]).toEqual([false, true]);
-    expect(other.left.width).toBeCloseTo(one.right.width, 9);
-    if (shape === 'arc-vertical') expect([one.gapAt, other.gapAt]).toEqual(['left', 'right']);
+    expect([other.left.lit, other.right.lit]).toEqual([false, true]);
+    expect(other.left.size).toBeCloseTo(one.right.size, 9);
+    // Arc writes one difference under both bars where the plays stand side by side.
+    if (shape === 'vertical' || look.look !== 'arc')
+      expect([one.gapAt, other.gapAt]).toEqual(['left', 'right']);
   });
 
   it('takes the difference of the numbers as written', () => {
-    expect(whole(drawn(shape, 100.49, 98.51).gap)).toBe(1);
-    expect(whole(drawn(shape, 1500.4, 9).gap)).toBe(1491);
-    expect(drawn(shape, 1500.4, 9).pp[0]).toBe('1,500');
+    expect(whole(drawn(look, 100.49, 98.51).gap)).toBe(1);
+    expect(whole(drawn(look, 1500.4, 9).gap)).toBe(1491);
+    expect(drawn(look, 1500.4, 9).pp[0]).toBe('1,500');
   });
 
   it('has no leader where the numbers written are the same', () => {
@@ -89,11 +92,11 @@ describe.each(SHAPES)('the comparison %s', (shape) => {
       [100.4, 99.6],
       [812, 812],
     ] as const) {
-      const even = drawn(shape, left, right);
-      expect(even.gap).toBeNull();
-      expect([even.left, even.right].map(({ width, accent }) => [width, accent])).toEqual([
-        [full, false],
-        [full, false],
+      const level = drawn(look, left, right);
+      expect(level.gap).toBeNull();
+      expect([level.left, level.right].map(({ size, lit }) => [size, lit])).toEqual([
+        [even, false],
+        [even, false],
       ]);
     }
   });
@@ -104,33 +107,26 @@ describe.each(SHAPES)('the comparison %s', (shape) => {
       [120, null],
       [null, 120],
     ] as const) {
-      const unknown = drawn(shape, left, right);
+      const unknown = drawn(look, left, right);
       expect(unknown.pp).toEqual([left, right].map((pp) => (pp === null ? '—' : String(pp))));
       expect(unknown.gap).toBeNull();
-      expect([unknown.left.width, unknown.right.width]).toEqual([full, full]);
+      expect([unknown.left.size, unknown.right.size]).toEqual([even, even]);
     }
   });
 
-  it('shortens the bar behind by the difference, up to three fifths', () => {
-    // A whole difference is a fifth of the higher pp, and 30 pp at least.
-    for (const [left, right, lost] of [
+  it('tells the two apart by their sizes as far as a whole lead', () => {
+    // A whole lead is a fifth of the higher pp, and 30 pp at least.
+    for (const [left, right, lead] of [
       [500, 450, 0.5],
       [500, 400, 1],
       [500, 20, 1],
       [90, 75, 0.5],
       [5, 0, 5 / 30],
     ] as const) {
-      const { left: ahead, right: behind } = drawn(shape, left, right);
-      expect(ahead.width).toBe(full);
-      expect(behind.width, `${left} to ${right}`).toBeCloseTo(full * (1 - 0.6 * lost), 6);
-      if (shape === 'arc-vertical')
-        expect(behind.x + behind.width / 2).toBeCloseTo(ahead.x + full / 2, 6);
-    }
-    if (shape === 'arc') {
-      const [far, near] = [drawn(shape, 400, 500), drawn(shape, 500, 400)];
-      // Either bar is drawn from the middle of the picture outwards.
-      expect(far.left.x + far.left.width).toBeCloseTo(near.left.x + near.left.width, 6);
-      expect(near.right.x).toBe(far.right.x);
+      const { left: ahead, right: behind } = drawn(look, left, right);
+      const [more, less] = sizes(lead);
+      expect(ahead.size, `${left} to ${right}`).toBeCloseTo(more, 6);
+      expect(behind.size, `${left} to ${right}`).toBeCloseTo(less, 6);
     }
   });
 
@@ -143,9 +139,9 @@ describe.each(SHAPES)('the comparison %s', (shape) => {
     });
     const at = (time: number) =>
       // The clip's own time says nothing of either glide.
-      input(time < 1000 ? 100 : 180, time < 850 ? 100 : 140, { time: 0, sides: sides(time) });
+      input(look, time < 1000 ? 100 : 180, time < 850 ? 100 : 140, { time: 0, sides: sides(time) });
     const times = [840, 860, 900, 1000, 1020, 1060, 1150, 1300, 1400, 2000, 1020];
-    const frames = framesOf(packOf(shape), times.map(at)).map(read);
+    const frames = framesOf(packOf(look), times.map(at)).map((frame) => read(look, frame));
     for (const [index, frame] of frames.entries()) {
       const [left, right] = frame.pp.map(whole) as [number, number];
       const gap = Math.abs(left - right);
@@ -168,7 +164,7 @@ describe.each(SHAPES)('the comparison %s', (shape) => {
     // Its last miss is what it fails by.
     const failed = playData({}, { pp: { initial: 412, times: [900], values: [371] } });
     const at = (time: number) =>
-      input(time < 900 ? 412 : 371, 400, {
+      input(look, time < 900 ? 412 : 371, 400, {
         time,
         sides: {
           left: { play: failed, glideTime: time },
@@ -176,7 +172,7 @@ describe.each(SHAPES)('the comparison %s', (shape) => {
         },
       });
     const times = [899, 900, 950, 1300, 5000, 950];
-    const frames = framesOf(packOf(shape), times.map(at)).map(read);
+    const frames = framesOf(packOf(look), times.map(at)).map((frame) => read(look, frame));
     expect(frames[0]!.pp).toEqual(['412', '400']);
     expect(frames[1]).toEqual(frames[0]);
     expect(whole(frames[2]!.pp[0]!)).toBeGreaterThan(371);
@@ -184,9 +180,64 @@ describe.each(SHAPES)('the comparison %s', (shape) => {
     for (const frame of frames.slice(3, 5)) {
       expect(frame.pp).toEqual(['371', '400']);
       expect(whole(frame.gap)).toBe(29);
-      expect([frame.left.accent, frame.right.accent]).toEqual([false, true]);
+      expect([frame.left.lit, frame.right.lit]).toEqual([false, true]);
     }
     expect(frames[5]).toEqual(frames[2]);
+  });
+});
+
+describe('the bars of Arc', () => {
+  const [wide, tall] = TWO_PLAY_LOOKS.filter(({ look }) => look === 'arc') as [
+    TwoPlayLook,
+    TwoPlayLook,
+  ];
+
+  it('keep their middles where the plays stand one over the other', () => {
+    const { left, right } = drawn(tall, 500, 400);
+    expect(right.middle).toBeCloseTo(left.middle, 6);
+  });
+
+  it('are drawn from the middle of the picture outwards where they stand side by side', () => {
+    const [far, near] = [drawn(wide, 400, 500), drawn(wide, 500, 400)];
+    expect(far.left.middle + far.left.size / 2).toBeCloseTo(near.left.middle + 400, 6);
+    expect(near.right.middle - near.right.size / 2).toBeCloseTo(far.right.middle - 400, 6);
+  });
+});
+
+/** What is drawn of the two pp, by id. */
+function nodesOf(look: LookId, shape: TwoPlayLook['shape'], left: number, right: number) {
+  const one = TWO_PLAY_LOOKS.find((each) => each.look === look && each.shape === shape)!;
+  const all = placed(framesOf(packOf(one), [input(one, left, right)])[0]!);
+  return {
+    theme: themeOf(one),
+    node: (id: string) => all.find(({ node }) => node.id === id)!,
+  };
+}
+
+const inkOf = ({ node }: { readonly node: FrameNode }): Colour => (node as TextFrame).colour;
+const light = ({ r, g, b }: Colour): number => (r + g + b) / 3;
+
+describe('the blocks of Block', () => {
+  it.each(['horizontal', 'vertical'] as const)(
+    'write the pp of the play ahead dark on the accent, %s',
+    (shape) => {
+      const { node } = nodesOf('block', shape, 500, 400);
+      expect(light(inkOf(node('left-pp')))).toBeLessThan(light(inkOf(node('right-pp'))));
+      expect(light(inkOf(node('left-unit')))).toBeLessThan(light(inkOf(node('right-unit'))));
+    },
+  );
+
+  it('carry the difference on the block of the play ahead, however high that is', () => {
+    for (const [left, right] of [
+      [406, 400],
+      [500, 400],
+    ] as const) {
+      const { node } = nodesOf('block', 'horizontal', left, right);
+      const [chip, block] = [node('left-ahead-block'), node('left-block')];
+      const over = block.y - (chip.y + (chip.node as RectFrame).height);
+      expect(over, `${left} to ${right}`).toBeCloseTo(6, 6);
+      expect(chip.x).toBeCloseTo(block.x, 6);
+    }
   });
 });
 

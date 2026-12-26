@@ -146,6 +146,16 @@ builtin:keys.block-vertical
   keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
 builtin:hitError.block-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.block
+builtin:playerInfo.block-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.block-pair
+builtin:mapInfo.block-pair
+builtin:comparison.block-vertical
+builtin:playerInfo.block-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.block-pair-vertical
+builtin:mapInfo.block-pair-vertical
 builtin:health.hairline
 builtin:playerInfo.hairline
 builtin:stars.hairline

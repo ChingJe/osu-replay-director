@@ -1,6 +1,7 @@
 // Which styles come with a theme: the hundred and nineteen styles of the seven sets and their
 // optional styles, and no other.
 import { describe, expect, it } from 'vitest';
+import { TWO_PLAY_LOOKS } from '../../../test-support/two-play-looks.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { themeAfterStyleChange, themeOfStyle } from '../src/theme/style-themes.ts';
 import { ARC_THEME, BLOCK_THEME, BUILTIN_THEMES, CLASSIC_THEME } from '../src/theme/theme.ts';
@@ -100,6 +101,8 @@ describe('themeOfStyle', () => {
       ['builtin:accuracy.arc-pair-vertical', 'arc'],
       ['builtin:accuracy.arc-vertical', 'arc'],
       ['builtin:accuracy.arcade-vertical', 'arcade'],
+      ['builtin:accuracy.block-pair', 'block'],
+      ['builtin:accuracy.block-pair-vertical', 'block'],
       ['builtin:accuracy.hairline-vertical', 'hairline'],
       ['builtin:accuracy.riso-vertical', 'riso'],
       ['builtin:accuracy.visor-vertical', 'visor'],
@@ -119,6 +122,8 @@ describe('themeOfStyle', () => {
       ['builtin:combo.visor-vertical', 'visor'],
       ['builtin:comparison.arc', 'arc'],
       ['builtin:comparison.arc-vertical', 'arc'],
+      ['builtin:comparison.block', 'block'],
+      ['builtin:comparison.block-vertical', 'block'],
       ['builtin:health.hairline-vertical', 'hairline'],
       ['builtin:health.visor-vertical', 'visor'],
       ['builtin:hitError.arc-histogram', 'arc'],
@@ -167,6 +172,8 @@ describe('themeOfStyle', () => {
       ['builtin:mapInfo.arc-pair-vertical', 'arc'],
       ['builtin:mapInfo.arc-vertical', 'arc'],
       ['builtin:mapInfo.arcade-vertical', 'arcade'],
+      ['builtin:mapInfo.block-pair', 'block'],
+      ['builtin:mapInfo.block-pair-vertical', 'block'],
       ['builtin:mapInfo.block-vertical', 'block'],
       ['builtin:mapInfo.facet-vertical', 'facet'],
       ['builtin:mapInfo.hairline-vertical', 'hairline'],
@@ -176,6 +183,8 @@ describe('themeOfStyle', () => {
       ['builtin:playerInfo.arc-pair-vertical', 'arc'],
       ['builtin:playerInfo.arc-vertical', 'arc'],
       ['builtin:playerInfo.arcade-vertical', 'arcade'],
+      ['builtin:playerInfo.block-pair', 'block'],
+      ['builtin:playerInfo.block-pair-vertical', 'block'],
       ['builtin:playerInfo.block-vertical', 'block'],
       ['builtin:playerInfo.facet-vertical', 'facet'],
       ['builtin:playerInfo.hairline-vertical', 'hairline'],
@@ -211,7 +220,8 @@ describe('themeOfStyle', () => {
     const sets = ids.filter((id) => themeOfStyle(id) !== null);
     // A look for vertical videos has eight elements and two cards; some looks draw the accuracy
     // again too (five of them), and two of them the health and the strain graph. Eight are for videos of two plays.
-    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10 + 5 + 4 + 8);
+    const forTwoPlays = 8 * new Set(TWO_PLAY_LOOKS.map(({ look }) => look)).size;
+    expect(sets).toHaveLength(119 + 27 + VERTICAL_LOOKS.length * 10 + 5 + 4 + forTwoPlays);
     expect(ids.filter((id) => themeOfStyle(id) === null)).toEqual(IN_NO_SET);
     for (const id of IN_NO_SET) expect(themeOfStyle(id), id).toBeNull();
   });

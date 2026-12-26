@@ -25,6 +25,8 @@ const BESIDE = [
   ...each((look) => `builtin:playerInfo.${look}-vertical`),
   'builtin:playerInfo.arc-pair',
   'builtin:playerInfo.arc-pair-vertical',
+  'builtin:playerInfo.block-pair',
+  'builtin:playerInfo.block-pair-vertical',
   'builtin:mapInfo.broadcast',
   'builtin:playerInfo.classic',
 ];

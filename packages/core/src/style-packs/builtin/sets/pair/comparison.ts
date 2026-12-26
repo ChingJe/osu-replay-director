@@ -17,7 +17,7 @@ export function comparisonStyle(
   const spec = {
     description: drawing.describes[shape].comparison,
     ...pairPlace(drawing.boxes[shape].comparison, shape),
-    vars: { ...COMPARE_VARS },
+    vars: { ...COMPARE_VARS, ...drawing.vars?.(shape) },
     root: drawing.comparison(tokens, shape),
   };
   return setManifest(tokens, 'comparison', spec, shape === 'vertical' ? VERTICAL : undefined);

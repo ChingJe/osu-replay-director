@@ -1,7 +1,6 @@
 /** Arc for two plays: a bar for each, the difference between them, and figures on rounded plates. */
 
 import type { StyleNode } from '../../../types.ts';
-import { OWN_SPEED } from '../../shared.ts';
 import { edged } from '../../edge-draw.ts';
 import { platePalette, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
@@ -9,7 +8,6 @@ import type { PairPlain } from '../variant-token-types.ts';
 import { fittedRow, onBaseline } from '../vertical/geometry.ts';
 import {
   STARS_SHOWN,
-  playerMods,
   playerName,
   playerPicture,
   songDifficulty,
@@ -23,6 +21,8 @@ import type { Side } from './compare-vars.ts';
 import type { FigureRow, PairDrawing } from './drawing.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
+import { EDGE, cap, edgeOf, modPlates, modsRoom } from './parts.ts';
+import type { ModPlates, Rect } from './parts.ts';
 
 const BOXES = {
   horizontal: {
@@ -42,34 +42,13 @@ const BOXES = {
 /** How much of its bar the play behind has lost at a whole lead. */
 const LOST = 0.6;
 
-const EDGE = '#000000';
-/** How wide it is round a bar, and the room for it round what reaches the sides of the box. */
-const BAR_EDGE = 1.5;
+/** The room for the edge round what reaches the sides of the box. */
 const INSET = 2;
-
-interface Bar {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
-
-/** A dark line round `bar`, which has the picture under it. */
-const edgeOf = (id: string, { x, y, width, height }: Bar): StyleNode => ({
-  type: 'rect',
-  id: `${id}-edge`,
-  x: x - BAR_EDGE,
-  y: y - BAR_EDGE,
-  width: width + 2 * BAR_EDGE,
-  height: height + 2 * BAR_EDGE,
-  stroke: { width: BAR_EDGE, colour: EDGE },
-  outlineEdge: { auto: true },
-});
 
 /** The bar of a side: its bed, and what it has kept, from the edge `from` or out of the middle. */
 function bar(
   side: Side,
-  at: Bar,
+  at: Rect,
   { bed, bar: colour }: PairPlain,
   from: 'left' | 'right' | 'middle',
 ): StyleNode[] {
@@ -244,30 +223,17 @@ function overEachOther(tokens: SetTokens, pair: PairPlain): StyleNode[] {
   return [lineOf('left'), ...barOf('left'), ...barOf('right'), lineOf('right')];
 }
 
-interface ModSizes {
-  readonly width: number;
-  readonly height: number;
-  readonly size: number;
-}
-
-const MOD_GAP = 5;
-const SPEED = { lead: 6, width: 80 } as const;
-
-const modsOf = (tokens: SetTokens, pair: PairPlain, sizes: ModSizes): StyleNode =>
-  playerMods(tokens, {
-    filled: true,
-    ...sizes,
-    gap: MOD_GAP,
-    speed: SPEED,
-    weight: 800,
-    plate: {
-      type: 'rect',
-      width: sizes.width,
-      height: sizes.height,
-      radius: pair.modRadius,
-      fill: platePalette(tokens).raised,
-    },
-  });
+const arcMods = (
+  tokens: SetTokens,
+  pair: PairPlain,
+  sizes: Pick<ModPlates, 'width' | 'height' | 'size'>,
+): ModPlates => ({
+  ...sizes,
+  gap: 5,
+  radius: pair.modRadius,
+  fill: platePalette(tokens).raised,
+  speed: { lead: 6, width: 80 },
+});
 
 const CORNER = {
   /** What a picture that shakes needs round it. */
@@ -315,7 +281,7 @@ function arcCornerPlayer(tokens: SetTokens, pair: PairPlain): StyleNode[] {
         gap: 0,
         ...(left ? {} : { align: 'end' }),
         keeps: '50%',
-        children: [modsOf(tokens, pair, mods)],
+        children: [modPlates(tokens, arcMods(tokens, pair, mods))],
       }),
     ],
   });
@@ -333,7 +299,7 @@ function arcLinePlayer(tokens: SetTokens, pair: PairPlain): StyleNode[] {
   const { width, height } = BOXES.vertical.playerInfo;
   const { picture, gap, name, mods } = LINE;
   const middle = height / 2;
-  const modsWidth = `(length(play.modList) ?? 0) * ${mods.width + MOD_GAP} + (${OWN_SPEED} ? ${SPEED.lead + SPEED.width} : 0)`;
+  const plates = arcMods(tokens, pair, mods);
   return [
     centredLine({ width, height }, gap, [
       playerPicture(tokens, {
@@ -349,9 +315,9 @@ function arcLinePlayer(tokens: SetTokens, pair: PairPlain): StyleNode[] {
         y: centredOn(middle, name.size),
         size: name.size,
         weight: 700,
-        room: `max(120, ${width - picture - 2 * gap} - (${modsWidth}))`,
+        room: `max(120, ${width - picture - 2 * gap} - (${modsRoom(plates)}))`,
       }),
-      { ...modsOf(tokens, pair, mods), y: middle - mods.height / 2 },
+      { ...modPlates(tokens, plates), y: middle - mods.height / 2 },
     ]),
   ];
 }
@@ -384,9 +350,6 @@ function figures(tokens: SetTokens, height: number): StyleNode[] {
     ]),
   ];
 }
-
-/** `text` taking up no more height than its capitals, so that it does not stretch a plate. */
-const cap = (text: StyleNode): StyleNode => ({ ...text, textEdge: 'cap' });
 
 /** The star and the rating beside it, both centred on `middle`. */
 function rating(tokens: SetTokens, height: number, middle: number, size: number): StyleNode {

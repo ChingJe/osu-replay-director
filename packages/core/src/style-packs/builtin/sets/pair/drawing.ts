@@ -16,6 +16,8 @@ export interface PairDrawing {
   readonly platedSong: readonly PairShape[];
   /** The player of a vertical video is drawn from one side or the other too. */
   readonly mirrored?: true;
+  /** The values of the comparison beside those every look has. */
+  vars?(shape: PairShape): Readonly<Record<string, string>>;
   comparison(tokens: SetTokens, shape: PairShape): StyleNode[];
   player(tokens: SetTokens, shape: PairShape): StyleNode[];
   figures(tokens: SetTokens, shape: PairShape): FigureRow;

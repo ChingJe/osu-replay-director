@@ -28,9 +28,15 @@ export interface SetVariants {
 
 /** The styles for videos of two plays: the comparison, and the player, the small figures and the song around it. */
 export interface PairTokens {
-  readonly shape: PairPlain;
+  readonly shape: PairPlain | PairBlocks;
   /** The edge of what has no plate, as `edges` of the set. */
   readonly edge: LineEdge;
+}
+
+/** A block for each play, taller for the one that leads, and everything else on blocks. */
+export interface PairBlocks {
+  readonly kind: 'blocks';
+  readonly ink: PlateInk;
 }
 
 /** A bar for each play, and figures on rounded plates. */

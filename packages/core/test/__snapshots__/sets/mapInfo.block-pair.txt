@@ -1,0 +1,83 @@
+## normal
+group#known 0,0 600x104
+  group#rating 0,0 0x0
+    rect#stars-block 0,0 138x66 fill #ffd200
+    polygon#star 28,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 92,46.49 0x0 "9.61" numbers 38 w800 center/baseline #000000 cap 26.6 shift 0,0
+  rect#title-block 138,0 462x66 fill #0b0b0c
+  text#title 369,47.91 0x0 "SAMPLE SONG" display 42 w800 center/baseline #f4f4f0 cap 29.4 shift 0,0
+  rect#difficulty-block 138,66 462x38 fill #26262a
+  text#difficulty 369,93.52 0x0 "INSANE" body 24 w800 center/baseline #8d8d93 cap 16.8 shift 0,0
+
+## low-health
+group#known 0,0 600x104
+  group#rating 0,0 0x0
+    rect#stars-block 0,0 138x66 fill #ffd200
+    polygon#star 28,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 92,46.49 0x0 "9.61" numbers 38 w800 center/baseline #000000 cap 26.6 shift 0,0
+  rect#title-block 138,0 462x66 fill #0b0b0c
+  text#title 369,47.91 0x0 "SAMPLE SONG" display 42 w800 center/baseline #f4f4f0 cap 29.4 shift 0,0
+  rect#difficulty-block 138,66 462x38 fill #26262a
+  text#difficulty 369,93.52 0x0 "INSANE" body 24 w800 center/baseline #8d8d93 cap 16.8 shift 0,0
+
+## after-break
+group#known 0,0 600x104
+  group#rating 0,0 0x0
+    rect#stars-block 0,0 138x66 fill #ffd200
+    polygon#star 28,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 92,46.49 0x0 "9.61" numbers 38 w800 center/baseline #000000 cap 26.6 shift 0,0
+  rect#title-block 138,0 462x66 fill #0b0b0c
+  text#title 369,47.91 0x0 "SAMPLE SONG" display 42 w800 center/baseline #f4f4f0 cap 29.4 shift 0,0
+  rect#difficulty-block 138,66 462x38 fill #26262a
+  text#difficulty 369,93.52 0x0 "INSANE" body 24 w800 center/baseline #8d8d93 cap 16.8 shift 0,0
+
+## kiai-beat
+group#known 0,0 600x104
+  group#rating 0,0 0x0
+    rect#stars-block 0,0 138x66 fill #ffd200
+    polygon#star 28,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 92,46.49 0x0 "9.61" numbers 38 w800 center/baseline #000000 cap 26.6 shift 0,0
+  rect#title-block 138,0 462x66 fill #0b0b0c
+  text#title 369,47.91 0x0 "SAMPLE SONG" display 42 w800 center/baseline #f4f4f0 cap 29.4 shift 0,0
+  rect#difficulty-block 138,66 462x38 fill #26262a
+  text#difficulty 369,93.52 0x0 "INSANE" body 24 w800 center/baseline #8d8d93 cap 16.8 shift 0,0
+
+## no-api
+group#known 0,0 600x104
+  group#rating 0,0 0x0
+    rect#stars-block 0,0 138x66 fill #ffd200
+    polygon#star 28,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 92,46.49 0x0 "9.61" numbers 38 w800 center/baseline #000000 cap 26.6 shift 0,0
+  rect#title-block 138,0 462x66 fill #0b0b0c
+  text#title 369,47.91 0x0 "SAMPLE SONG" display 42 w800 center/baseline #f4f4f0 cap 29.4 shift 0,0
+  rect#difficulty-block 138,66 462x38 fill #26262a
+  text#difficulty 369,93.52 0x0 "INSANE" body 24 w800 center/baseline #8d8d93 cap 16.8 shift 0,0
+
+## no-performance
+group#known 0,0 600x104
+  rect#title-block 0,0 600x66 fill #0b0b0c
+  text#title 300,47.91 0x0 "SAMPLE SONG" display 42 w800 center/baseline #f4f4f0 cap 29.4 shift 0,0
+  rect#difficulty-block 0,66 600x38 fill #26262a
+  text#difficulty 300,93.52 0x0 "INSANE" body 24 w800 center/baseline #8d8d93 cap 16.8 shift 0,0
+
+## bar-mods
+group#known 0,0 600x104
+  group#rating 0,0 0x0
+    rect#stars-block 0,0 138x66 fill #ffd200
+    polygon#star 28,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 92,46.49 0x0 "9.61" numbers 38 w800 center/baseline #000000 cap 26.6 shift 0,0
+  rect#title-block 138,0 462x66 fill #0b0b0c
+  text#title 369,47.91 0x0 "SAMPLE SONG" display 42 w800 center/baseline #f4f4f0 cap 29.4 shift 0,0
+  rect#difficulty-block 138,66 462x38 fill #26262a
+  text#difficulty 369,93.52 0x0 "INSANE" body 24 w800 center/baseline #8d8d93 cap 16.8 shift 0,0
+
+## bar-mod-icons
+group#known 0,0 600x104
+  group#rating 0,0 0x0
+    rect#stars-block 0,0 138x66 fill #ffd200
+    polygon#star 28,33 0x0 10 points 0,-16..-4.23,-5.82 #f317b755a2 closed fill #000000
+    text#stars 92,46.49 0x0 "9.61" numbers 38 w800 center/baseline #000000 cap 26.6 shift 0,0
+  rect#title-block 138,0 462x66 fill #0b0b0c
+  text#title 369,47.91 0x0 "SAMPLE SONG" display 42 w800 center/baseline #f4f4f0 cap 29.4 shift 0,0
+  rect#difficulty-block 138,66 462x38 fill #26262a
+  text#difficulty 369,93.52 0x0 "INSANE" body 24 w800 center/baseline #8d8d93 cap 16.8 shift 0,0
