@@ -19,7 +19,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs osu-replay-director 0.4.0 or later.
 - Version 5 adds `item.speed` of `leaderboard.rows`, `beatmap.stars`, `beatmap.stars.text`, `keys.used`, `keys.usedPresses`, `scene.finalTag`, `opacity()`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos, `onChip` of a text, `shadowIsPrint` of a text, `outlineEdge` of a rectangle, ellipse or polygon; a pack of this version needs osu-replay-director 0.4.0 or later.
-- Version 6 adds `player.flag`, `player.flag.ratio`, `cursor.x`, `cursor.y`, `token.flag`, `token.flag.ratio`, `sqrt()`, `atan2()`, `cursorSmooth()`, `under` of a parameter; a pack of this version needs osu-replay-director 0.5.0 or later.
+- Version 6 adds `player.flag`, `player.flag.ratio`, `k1.sinceDown`, `k2.sinceDown`, `k1.sinceUp`, `k2.sinceUp`, `cursor.x`, `cursor.y`, `token.flag`, `token.flag.ratio`, `sqrt()`, `atan2()`, `cursorSmooth()`, `under` of a parameter, the element type `character`; a pack of this version needs osu-replay-director 0.5.0 or later.
 
 ## Values
 
@@ -78,10 +78,14 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `k1.count` | `number` | - | `keys` | Presses of the first key so far. |
 | `k1.label` | `text` | - | `keys` | Label of the first key (`K1`). |
 | `k1.pressed` | `boolean` | - | `keys` | True while the first key is down. |
+| `k1.sinceDown` | `number` | ms | `keys` | Real ms since the first key last went down, counted or not (as `since()` measures it, of one key); no value before the first time, nor without key data. Needs `formatVersion` 6. |
+| `k1.sinceUp` | `number` | ms | `keys` | Real ms since the first key last came up (as `since()` measures it, of one key); no value before the first time, nor without key data. Needs `formatVersion` 6. |
 | `k2.bpm` | `number` | BPM | `keys` | How fast the second key is pressed (see `k1.bpm`). |
 | `k2.count` | `number` | - | `keys` | Presses of the second key so far. |
 | `k2.label` | `text` | - | `keys` | Label of the second key (`K2`). |
 | `k2.pressed` | `boolean` | - | `keys` | True while the second key is down. |
+| `k2.sinceDown` | `number` | ms | `keys` | Real ms since the second key last went down, counted or not (as `since()` measures it, of one key); no value before the first time, nor without key data. Needs `formatVersion` 6. |
+| `k2.sinceUp` | `number` | ms | `keys` | Real ms since the second key last came up (as `since()` measures it, of one key); no value before the first time, nor without key data. Needs `formatVersion` 6. |
 | `kiai` | `boolean` | - | - | True while the timing point in effect has kiai time on. |
 | `leaderboard.filter` | `text` | - | `online`, `performance`, `board` | The mods the leaderboard lists, as combinations joined by `, ` (`NM` for none); empty for all scores; no value without a leaderboard. |
 | `leaderboard.liveRank` | `number` | - | `online`, `performance`, `board` | Rank of the play on the leaderboard right now, among the first 50 or 100 scores the osu! API gave; no value where it is not known (below all of them, when the API had more). |
@@ -735,7 +739,9 @@ element, which is not drawn. A limit with no unit counts things.
 | `zipBytes` | 20971520 | bytes | The `.ordstyle` file. |
 | `unpackedBytes` | 67108864 | bytes | All entries of the archive unpacked, together. |
 | `entries` | 64 | - | Entries of the archive. |
-| `jsonBytes` | 262144 | bytes | The `style.json` file. |
+| `jsonBytes` | 524288 | bytes | The `style.json` file of a pack of format version 6. |
+| `jsonBytesBefore6` | 262144 | bytes | The `style.json` file of a pack of format version 1 to 5. |
+| `licenseBytes` | 262144 | bytes | The `LICENSE.txt` file. |
 | `previewWidth` | 640 | px | Width of the preview picture. |
 | `previewHeight` | 360 | px | Height of the preview picture. |
 | `images` | 32 | - | Images in the archive. |

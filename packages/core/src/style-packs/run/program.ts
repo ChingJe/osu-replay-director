@@ -204,7 +204,14 @@ const COMPOUND: Readonly<Record<string, readonly string[]>> = Object.freeze(
 );
 
 /** The values that are read from the play's history rather than from the frame's state. */
-const HISTORY_VALUES: ReadonlySet<string> = new Set(['failed', 'count.sliderBreak']);
+const HISTORY_VALUES: ReadonlySet<string> = new Set([
+  'failed',
+  'count.sliderBreak',
+  'k1.sinceDown',
+  'k2.sinceDown',
+  'k1.sinceUp',
+  'k2.sinceUp',
+]);
 
 const CURSOR_VALUES: ReadonlySet<string> = new Set(['cursor.x', 'cursor.y']);
 

@@ -20,6 +20,7 @@ import {
   builtinLookNames,
   builtinLookNamesForText,
 } from '../src/layout-presets/builtin-layout-presets.ts';
+import { styleJsonText } from '../src/style-folders/style-json-text.ts';
 import { newFolder } from '../src/style-folders/new-folder.ts';
 import { LAYOUT_SCHEMA_TEXT, STYLE_SCHEMA_TEXT } from '../src/style-folders/schemas.ts';
 import { VALUES_TEXT } from '../src/style-folders/values-text.ts';
@@ -66,6 +67,49 @@ describe('the folder a new look starts from', () => {
       const checked = validateStylePack(json, ['style.json'], { maxErrors: 1000 });
       expect(checked.ok ? [] : checked.errors, manifest.id).toEqual([]);
     }
+  });
+
+  it('writes each point on one line and the rest a line for each value', () => {
+    const long = 'x'.repeat(60);
+    const value = {
+      points: [
+        [1, 2.5],
+        ['var(--a) + 1', 'lerp(1, 2, var(--b))'],
+      ],
+      three: [1, 2, 3],
+      one: [1],
+      long: [long, long],
+      nodes: [{ a: 1 }, { b: [] }],
+    };
+    const written = styleJsonText(value);
+    expect(JSON.parse(written)).toEqual(value);
+    expect(written).toBe(`{
+  "points": [
+    [1, 2.5],
+    ["var(--a) + 1", "lerp(1, 2, var(--b))"]
+  ],
+  "three": [
+    1,
+    2,
+    3
+  ],
+  "one": [
+    1
+  ],
+  "long": [
+    "${long}",
+    "${long}"
+  ],
+  "nodes": [
+    {
+      "a": 1
+    },
+    {
+      "b": []
+    }
+  ]
+}
+`);
   });
 
   it('lists the looks in the text of the guide and the help in one order', () => {

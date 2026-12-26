@@ -53,6 +53,7 @@ const IN_NO_SET = [
   'builtin:text.plain',
   'builtin:image.plain',
   'builtin:health.avatar',
+  'builtin:character.ink',
 ];
 
 /**

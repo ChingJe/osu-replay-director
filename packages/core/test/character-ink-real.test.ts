@@ -1,0 +1,203 @@
+/** Ink over whole real plays (local data): the pen, the keys, the paw and the reach of both legs. */
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
+import { expect, it } from 'vitest';
+import { LOCAL_FILES, describeWithLocalData, localPath } from '../../../test-support/local-data.ts';
+import { stableBeatmapIndex } from '../../../test-support/osu-songs.ts';
+import { framesFromInputs } from '../src/game/frames.ts';
+import { generateAutoInputs } from '../src/auto/auto.ts';
+import { parseBeatmap } from '../src/beatmap/parser.ts';
+import { cursorPathOf } from '../src/edit/cursor-path.ts';
+import { pathCursorAt } from '../src/edit/cursor-reading.ts';
+import type { GameFrame } from '../src/game/types.ts';
+import { keyStateAt } from '../src/hud/hud-values.ts';
+import { autoKeyFrames, keyOverlayFrames, recordKeys } from '../src/hud/key-record.ts';
+import type { KeyFrame, KeyRecord } from '../src/hud/key-record.ts';
+import type { PlayRecord } from '../src/hud/play-record.ts';
+import { processBeatmap } from '../src/objects/process.ts';
+import type { ProcessedBeatmap } from '../src/objects/types.ts';
+import { replayFrames } from '../src/replay/frames.ts';
+import { parseOsr } from '../src/replay/osr.ts';
+import { CHARACTER_INK } from '../src/style-packs/builtin/character/ink.ts';
+import { PackBeatmap } from '../src/style-packs/run/beatmap-facts.ts';
+import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
+import { buildPackPlayData } from '../src/style-packs/run/play-data.ts';
+import type { PackPlayData } from '../src/style-packs/run/play-data.ts';
+import type { FrameInput } from './style-pack-run-fixtures.ts';
+import { byId, inputOf, node, tipOf } from './character-ink-fixtures.ts';
+import { framesOf, programOf } from './style-pack-run-fixtures.ts';
+
+const TIMEOUT = 900_000;
+/** How many replays of each client are looked at. */
+const SAMPLE = { stable: 2, lazer: 2 };
+const RATES = [1, 1.5] as const;
+/** Real ms of a play that are drawn whole; the rest is worked out from its numbers only. */
+const DRAWN_MS = 5_000;
+/** The farthest the paw may move on a frame on which no key goes down (see the tests of the motion). */
+const FARTHEST = 18;
+/** Two bones of 200 each, never quite straight. */
+const LONGEST = 397;
+
+interface Play {
+  readonly name: string;
+  readonly client: 'stable' | 'lazer';
+  readonly frames: readonly GameFrame[];
+  readonly keyFrames: readonly KeyFrame[];
+  readonly beatmap: ProcessedBeatmap;
+}
+
+const EMPTY_RECORD = {
+  hits: [],
+  counts: [],
+  combos: [],
+  scores: [],
+  health: [],
+  initialHealth: 1,
+  accuracy: [],
+  initialAccuracy: 1,
+};
+
+function historyOf(play: Play, keys: KeyRecord, clockRate: number): PackPlayData {
+  return buildPackPlayData({
+    record: { ...EMPTY_RECORD, clockRate } as unknown as PlayRecord,
+    keys,
+    beatmap: new PackBeatmap(play.beatmap),
+    events: [],
+  });
+}
+
+/** The place on the tablet of the cursor at `time`, from a plain walk over the recorded frames. */
+function walkedTip(frames: readonly GameFrame[], time: number): readonly [number, number] {
+  let before = frames[0]!;
+  let after = before;
+  for (const frame of frames) {
+    if (frame.position === null) continue;
+    after = frame;
+    if (frame.time > time) break;
+    before = frame;
+  }
+  const span = after.time - before.time;
+  const part = span > 0 ? Math.min(1, Math.max(0, (time - before.time) / span)) : 0;
+  const on = (axis: 'x' | 'y', size: number) => {
+    const [a, b] = [before, after].map(({ position }) =>
+      Math.min(1, Math.max(0, position![axis] / size)),
+    );
+    return a! + (b! - a!) * part;
+  };
+  return tipOf(on('x', 512), on('y', 384));
+}
+
+function check(play: Play, clockRate: number) {
+  const { frames, name } = play;
+  const placed = frames.filter(({ position }) => position !== null);
+  const cursorPath = cursorPathOf(frames);
+  const [start, end] = [placed[0]!.time, placed.at(-1)!.time];
+  const keys = recordKeys(play.keyFrames, play.beatmap, { client: play.client, endTime: end });
+  const history = historyOf(play, keys, clockRate);
+  const inputAt = (time: number): FrameInput => {
+    const cursor = pathCursorAt(cursorPath, time)!;
+    const { down } = keyStateAt(keys, time);
+    const values = Object.fromEntries(
+      ([1, 2] as const).flatMap((key) => [
+        [`k${key}.pressed`, down[key - 1]!],
+        [`k${key}.sinceDown`, history.since(`k${key}.down`, time)],
+        [`k${key}.sinceUp`, history.since(`k${key}.up`, time)],
+      ]),
+    );
+    const input = inputOf({ time, cursor: [cursor.x, cursor.y] }, history);
+    return { ...input, cursor, values: { ...input.values, ...values, time: time / clockRate } };
+  };
+
+  const times: number[] = [];
+  for (let time = start; time < end; time += (1000 / 60) * clockRate) times.push(time);
+  const shown = times.filter((time) => time < start + DRAWN_MS * clockRate);
+  framesOf(CHARACTER_INK, shown.map(inputAt)).forEach((nodes, i) => {
+    const time = shown[i]!;
+    const where = `${name} at ${time}, ${clockRate}x`;
+    const pen = node(nodes, 'pen');
+    const [x, y] = walkedTip(placed, time);
+    expect(Math.hypot(pen.x - x, pen.y - y), where).toBeLessThan(0.05);
+    const ids = byId(nodes);
+    const { down } = keyStateAt(keys, time);
+    expect([ids.has('key-1-down'), ids.has('key-2-down')], where).toEqual([...down]);
+  });
+
+  const scope = new FrameScope(programOf(CHARACTER_INK).vars);
+  scope.box = CHARACTER_INK.box;
+  let last: { x: number; y: number; time: number } | null = null;
+  let farthest = 0;
+  let reach = 0;
+  for (const time of times) {
+    const input = inputAt(time);
+    scope.values = new Map(Object.entries(input.values!));
+    scope.params = new Map(Object.entries(input.params!));
+    scope.time = time;
+    scope.play = history;
+    scope.cursor = input.cursor!;
+    scope.beginFrame();
+    const read = (variable: string) => scope.variable(variable) as number;
+    for (const leg of ['p', 'k'])
+      reach = Math.max(reach, Math.hypot(read(`${leg}Dx`), read(`${leg}Dy`)));
+    const paw = { x: read('kHx'), y: read('kHy'), time };
+    const from = last?.time ?? time;
+    const pressed = [1, 2].some((key) => {
+      const pressedAt = history.lastEvent(`k${key}.down`, time)?.time;
+      return pressedAt !== undefined && pressedAt > from;
+    });
+    if (last !== null && !pressed)
+      farthest = Math.max(farthest, Math.hypot(paw.x - last.x, paw.y - last.y));
+    last = paw;
+  }
+  expect(farthest, `the paw in ${name}, ${clockRate}x`).toBeLessThan(FARTHEST);
+  expect(reach, `a leg in ${name}, ${clockRate}x`).toBeLessThan(LONGEST);
+  return { farthest, reach, presses: keys.presses[0].length + keys.presses[1].length };
+}
+
+describeWithLocalData(
+  'Ink over real plays (local data)',
+  [LOCAL_FILES.osuPaths, LOCAL_FILES.replaySetR1],
+  () => {
+    it(
+      'holds the pen at the cursor and the keys the play holds, with no jump and no stretched leg',
+      () => {
+        const beatmaps = stableBeatmapIndex(localPath(LOCAL_FILES.osuPaths));
+        const folder = localPath(LOCAL_FILES.replaySetR1);
+        const taken = { stable: 0, lazer: 0 };
+        const plays: Play[] = [];
+        for (const file of readdirSync(folder).sort()) {
+          if (taken.stable >= SAMPLE.stable && taken.lazer >= SAMPLE.lazer) break;
+          if (!file.endsWith('.osr')) continue;
+          const replay = parseOsr(readFileSync(path.join(folder, file)));
+          const map = replay.beatmapMd5 ? beatmaps.get(replay.beatmapMd5) : undefined;
+          if (map === undefined || taken[replay.client] >= SAMPLE[replay.client]) continue;
+          const parsed = parseBeatmap(readFileSync(map, 'utf8'), replay.client);
+          const beatmap = processBeatmap(parsed, { mods: replay.mods });
+          const frames = replayFrames(replay, beatmap.timeOffset);
+          if (frames.length < 1000) continue;
+          const name = `${replay.client} play ${++taken[replay.client]}`;
+          const { timeOffset } = beatmap;
+          const keyFrames = keyOverlayFrames(replay, frames, {
+            timeOffset,
+            showAssistClicks: false,
+          });
+          plays.push({ name, client: replay.client, frames, keyFrames, beatmap });
+        }
+        expect(taken).toEqual(SAMPLE);
+        const { beatmap } = plays[0]!;
+        const frames = framesFromInputs(generateAutoInputs(beatmap));
+        const keyFrames = autoKeyFrames(frames);
+        plays.push({ name: 'Auto', client: 'stable', frames, keyFrames, beatmap });
+        for (const play of plays) {
+          for (const rate of RATES) {
+            const found = check(play, rate);
+            expect(found.presses, play.name).toBeGreaterThan(50);
+            console.log(
+              `${play.name}, ${rate}x: ${found.presses} presses, paw up to ${found.farthest.toFixed(1)}, leg up to ${found.reach.toFixed(1)}`,
+            );
+          }
+        }
+      },
+      TIMEOUT,
+    );
+  },
+);

@@ -43,8 +43,8 @@ export const FORMAT_VERSION_4 = 4;
 export const FORMAT_VERSION_5 = 5;
 
 /**
- * The first format version with the cursor (`cursor.x`, `cursorSmooth()`), `sqrt()`, `atan2()`, a
- * country's flag and `under` of a parameter.
+ * The first format version with the cursor (`cursor.x`, `cursorSmooth()`), `k1.sinceDown` and its
+ * like, `sqrt()`, `atan2()`, a country's flag and `under` of a parameter.
  */
 export const FORMAT_VERSION_6 = 6;
 
