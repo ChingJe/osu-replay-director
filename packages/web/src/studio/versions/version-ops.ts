@@ -21,6 +21,7 @@ import {
   flushProjects,
   isBeingWritten,
   loadStoredProject,
+  waitsToSetAside,
   writeStatusOf,
 } from '../../project/project-files.ts';
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
@@ -213,8 +214,13 @@ export class VersionOps {
       await flushProjects();
     }
     const id = ident.id;
-    // Those writes failed: they are tried again, the last with the new name.
-    if (id === null || !ident.hasFile || (ident.unusable !== null && writeStatusOf(id).edited)) {
+    // Those writes failed: they are tried again, the last with the new name. Edits from before the
+    // time line was made again only wait for the file, which is renamed.
+    if (
+      id === null ||
+      !ident.hasFile ||
+      (ident.unusable !== null && waitsToSetAside(id, ident.unusable))
+    ) {
       if (this.h.state() === null) throw new Error('The project has not loaded yet');
       ident.name = wanted;
       await this.h.keep();

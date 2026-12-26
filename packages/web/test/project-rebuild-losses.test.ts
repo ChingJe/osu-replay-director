@@ -134,3 +134,18 @@ it.each([
     ]);
   },
 );
+
+it('only renames the file of a version whose writes failed when its time line was made again', async () => {
+  const { projects, state, timeline, main, files, metas, aside, leave } = await opened();
+  const id = projects.id!;
+  main.fail = true;
+  expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+  await vi.advanceTimersByTimeAsync(1100);
+  expect(projects.attach(SLOWER, context, LOAD_LOOK).instead).toBe('timeline');
+  await projects.file.rename('Renamed');
+  main.fail = false;
+  await leave();
+  expect(aside).toEqual([]);
+  expect(files.get(id)).toMatchObject({ timeline });
+  expect(metas.get(id)!.name).toBe('Renamed');
+});

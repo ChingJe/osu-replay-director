@@ -136,6 +136,11 @@ export function writeStatusOf(id: string | null): WriteStatus {
   };
 }
 
+/** Whether a write waiting for the project `id` sets its file aside for `setAside` (see `saveProject`). */
+export function waitsToSetAside(id: string, setAside: object): boolean {
+  return pending.get(id)?.some((entry) => entry.setAside === setAside) === true;
+}
+
 /** Whether the project `id` is being written now (a write sent and not yet answered). */
 export function isBeingWritten(id: string): boolean {
   return writingId === id;
