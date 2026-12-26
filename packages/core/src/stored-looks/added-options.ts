@@ -9,7 +9,7 @@
  *   before it could dim the other rows it drew them as they were (a new one dims them).
  * - No look was a gem before `gemFacets`. A results card stored before 0.2.0 has no credit line.
  * - The Classic, Compact and Cards leaderboards, the Broadcast bar and the beatmap card did not
- *   write the mods before they could (`showMods`), and a look stored then keeps not writing them.
+ *   write the mods before they could (`showMods`); a country was a code before `countryAs`.
  * - The Arc leaderboard once dimmed the other rows by a look of its own (`otherRowsLook`), which
  *   the editor offered only to leaderboards that had it: it is gone, and such a leaderboard dims
  *   its other rows the way a new one does.
@@ -26,6 +26,14 @@ import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
 import type { LookStep } from './stored-owners.ts';
 
 const GEM_FACETS_KEY = 'gemFacets';
+
+/** The key of the option that says whether a country is drawn as its flag or written as its code. */
+const COUNTRY_AS_KEY = 'countryAs';
+const COUNTRY_AS_CODE = 'code';
+const COUNTRY_STYLE_TYPES: readonly string[] = ['playerInfo', 'playerCard', 'thumbnail'];
+
+/** The options of which a project notes that one of its looks was stored before them. */
+const NOTED_KEYS = [GEM_FACETS_KEY, COUNTRY_AS_KEY] as const;
 
 /** Under it, a project keeps the value its looks stored before `option` existed hold of it. */
 export const predatesKey = (option: string) => `predates:${option}` as const;
@@ -103,6 +111,7 @@ export function addedValues(
   if (style.type === 'mapInfo' || style.type === 'beatmapCard') return { [SHOW_MODS_KEY]: false };
   if (style.type === 'results') return { credit: false, [GEM_FACETS_KEY]: false };
   if (style.type === 'pp') return { [GEM_FACETS_KEY]: false };
+  if (COUNTRY_STYLE_TYPES.includes(style.type)) return { [COUNTRY_AS_KEY]: COUNTRY_AS_CODE };
   return FORMER_DEFAULTS[style.id] ?? {};
 }
 
@@ -112,7 +121,9 @@ export function addedValues(
  * the option existed says nothing of it.
  */
 export function unsaidInLayout(styleId: string): Readonly<Record<string, OptionValue>> {
-  return styleId.startsWith('builtin:') ? { [GEM_FACETS_KEY]: false } : {};
+  return styleId.startsWith('builtin:')
+    ? { [GEM_FACETS_KEY]: false, [COUNTRY_AS_KEY]: COUNTRY_AS_CODE }
+    : {};
 }
 
 /**
@@ -143,27 +154,29 @@ export function addedOptionsStep(styles: StyleRegistry): LookStep {
 }
 
 /**
- * `step`, and the note a project then keeps with what it was made with: that one of its looks was
- * stored before it could be a gem, so that being flat is not told as a change of the layout preset
- * it was made with.
+ * `step`, and the note a project then keeps with what it was made with: the options one of its
+ * looks was stored before, so that drawing as it did then is not told as a change of the layout
+ * preset it was made with.
  */
 export function notingEarlierLooks(step: LookStep): {
   step: LookStep;
   noted: (project: Record<string, unknown>) => Record<string, unknown>;
 } {
-  let earlier = false;
+  const earlier: Record<string, string> = {};
   return {
     step: (look) => {
       const options = step(look);
-      earlier ||=
-        Object.hasOwn(options, GEM_FACETS_KEY) && !Object.hasOwn(look.options, GEM_FACETS_KEY);
+      for (const key of NOTED_KEYS) {
+        if (Object.hasOwn(options, key) && !Object.hasOwn(look.options, key)) {
+          earlier[predatesKey(key)] = String(options[key]);
+        }
+      }
       return options;
     },
     noted: (project) => {
-      if (!earlier) return project;
+      if (Object.keys(earlier).length === 0) return project;
       const made = isPlainObject(project.madeChanges) ? project.madeChanges : {};
-      const note = { [predatesKey(GEM_FACETS_KEY)]: String(false) };
-      return { ...project, madeChanges: { ...made, ...note } };
+      return { ...project, madeChanges: { ...made, ...earlier } };
     },
   };
 }

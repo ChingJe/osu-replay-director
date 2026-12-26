@@ -27,6 +27,7 @@ import {
 } from './parts/index.ts';
 import type { PanelRow, PanelSpec, PaperFrame, PartContext } from './parts/index.ts';
 import { ACCENT_PARAM, showModsParam } from '../shared.ts';
+import { countryAsParam } from '../flag-draw.ts';
 import { nameBlock, OFFLINE_CHIPS, standing } from './player-name.ts';
 import type { CardTokens } from './token-types.ts';
 
@@ -461,6 +462,7 @@ export function playerCard(tokens: CardTokens): StylePackManifest {
     params: [
       ACCENT_PARAM,
       showModsParam('The mods of the play, on the card without website data. NM when it has none.'),
+      countryAsParam(tokens.id === 'hairline' ? 'code' : 'flag'),
       {
         key: 'cover',
         kind: 'boolean',

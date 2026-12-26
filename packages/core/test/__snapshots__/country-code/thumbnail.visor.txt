@@ -1,0 +1,168 @@
+project, fc | fixed | #3ee8c4 | {} | fc3cc7c165935c04
+replay without the website, fc | fixed | #3ee8c4 | {} | 14f07b65eb2b89bd
+project, 3-misses | fixed | #3ee8c4 | {} | b124b0d01bb46278
+replay without the website, 3-misses | fixed | #3ee8c4 | {} | ed7c520197265e4a
+project, 3-misses-2-slider-breaks | fixed | #3ee8c4 | {} | 027df2547d97d2db
+replay without the website, 3-misses-2-slider-breaks | fixed | #3ee8c4 | {} | 813291f6076c69de
+project, 1-slider-break | fixed | #3ee8c4 | {} | 3864056d8e116343
+replay without the website, 1-slider-break | fixed | #3ee8c4 | {} | 8df5cd1a17c0511c
+beatmap only | fixed | #3ee8c4 | {} | bc399570ffd32d15
+failed play | fixed | #3ee8c4 | {} | bd83bc7e58b9e7e0
+Auto | fixed | #3ee8c4 | {} | d8a6cb9e3cf67359
+no picture of the player | fixed | #3ee8c4 | {} | ad519e750ba750a8
+no mods | fixed | #3ee8c4 | {} | d4e57b060c196286
+a very long title and name | fixed | #3ee8c4 | {} | 0e7ab7318b334254
+extreme, long-latin | fixed | #3ee8c4 | {} | 5448cb9196fe4ded
+extreme, narrow | fixed | #3ee8c4 | {} | 134ff1b1e4ff2825
+extreme, cjk | fixed | #3ee8c4 | {} | e01a985402c25a2b
+extreme, big-numbers | fixed | #3ee8c4 | {} | 5ac882d0c0c4c4ac
+extreme, heavy-mods | fixed | #3ee8c4 | {} | 9fc0937750699f1a
+extreme, long-caption | fixed | #3ee8c4 | {} | e30597e0346ea858
+extreme, old-replay | fixed | #3ee8c4 | {} | 3b2c1bd4d7d0c1d9
+extreme, empty | fixed | #3ee8c4 | {} | ffe0ee95709bc219
+extreme, board-first | fixed | #3ee8c4 | {} | 3b2c1bd4d7d0c1d9
+extreme, board-last | fixed | #3ee8c4 | {} | fa6fec665dbf2a80
+extreme, board-outside | fixed | #3ee8c4 | {} | ecd9229554d21264
+extreme, perfect | fixed | #3ee8c4 | {} | 6a357597d9326b0b
+extreme, perfect-silver | fixed | #3ee8c4 | {} | ca1ba0fe65402362
+extreme, failed | fixed | #3ee8c4 | {} | e361a4f9766f4512
+project, fc | fonts | #3ee8c4 | {} | a0c8ba8eb6438a46
+replay without the website, fc | fonts | #3ee8c4 | {} | 7c044958ca7f29f4
+project, 3-misses | fonts | #3ee8c4 | {} | a594cc564afaf5c6
+replay without the website, 3-misses | fonts | #3ee8c4 | {} | 94afe5e342fadaf9
+project, 3-misses-2-slider-breaks | fonts | #3ee8c4 | {} | 70e4bc45d7471d09
+replay without the website, 3-misses-2-slider-breaks | fonts | #3ee8c4 | {} | 54a53cb60ef052f3
+project, 1-slider-break | fonts | #3ee8c4 | {} | b6325f753369fa10
+replay without the website, 1-slider-break | fonts | #3ee8c4 | {} | 53b253b28a6a857b
+beatmap only | fonts | #3ee8c4 | {} | e0adb62f13449ee8
+failed play | fonts | #3ee8c4 | {} | c658ed927ee46d64
+Auto | fonts | #3ee8c4 | {} | d0a911f57e9ba64f
+no picture of the player | fonts | #3ee8c4 | {} | 090d8c8adddadba2
+no mods | fonts | #3ee8c4 | {} | 864edd7d24dc59f7
+a very long title and name | fonts | #3ee8c4 | {} | 54c466ed5f18b731
+extreme, long-latin | fonts | #3ee8c4 | {} | c159f13bcc34736d
+extreme, narrow | fonts | #3ee8c4 | {} | a4df9b1a92c6cf46
+extreme, cjk | fonts | #3ee8c4 | {} | eb28c6faaacd4c00
+extreme, big-numbers | fonts | #3ee8c4 | {} | 9c37dbc08e493fbb
+extreme, heavy-mods | fonts | #3ee8c4 | {} | 44cca6ec0d460845
+extreme, long-caption | fonts | #3ee8c4 | {} | 51b514726c93f0ea
+extreme, old-replay | fonts | #3ee8c4 | {} | 0c1cbe525fdb1578
+extreme, empty | fonts | #3ee8c4 | {} | 85bd36fad866119a
+extreme, board-first | fonts | #3ee8c4 | {} | 0c1cbe525fdb1578
+extreme, board-last | fonts | #3ee8c4 | {} | b4d8c1331fa05cda
+extreme, board-outside | fonts | #3ee8c4 | {} | c574fcb6859ab7cd
+extreme, perfect | fonts | #3ee8c4 | {} | bc821e16af95bc3f
+extreme, perfect-silver | fonts | #3ee8c4 | {} | c27a40ec5a166462
+extreme, failed | fonts | #3ee8c4 | {} | 50c1214f27185d71
+project, fc | fixed | #3ee8c4 | {"modsSize":96} | 2facd128051945f7
+replay without the website, fc | fixed | #3ee8c4 | {"modsSize":96} | 51fad9e215d87367
+project, 3-misses | fixed | #3ee8c4 | {"modsSize":96} | f71c9a435f9beb6e
+replay without the website, 3-misses | fixed | #3ee8c4 | {"modsSize":96} | 2298bdf67adee982
+project, 3-misses-2-slider-breaks | fixed | #3ee8c4 | {"modsSize":96} | bbc1d8c02a432334
+replay without the website, 3-misses-2-slider-breaks | fixed | #3ee8c4 | {"modsSize":96} | 2104278b880c4b4f
+project, 1-slider-break | fixed | #3ee8c4 | {"modsSize":96} | 3b47e25bd8b5b3bf
+replay without the website, 1-slider-break | fixed | #3ee8c4 | {"modsSize":96} | e0edd0c9a4f45ac6
+beatmap only | fixed | #3ee8c4 | {"modsSize":96} | cb11a54296c7dac2
+failed play | fixed | #3ee8c4 | {"modsSize":96} | 23c171bbe3980507
+Auto | fixed | #3ee8c4 | {"modsSize":96} | 211c57bbeedfdaf2
+no picture of the player | fixed | #3ee8c4 | {"modsSize":96} | 5aab197d159961a8
+no mods | fixed | #3ee8c4 | {"modsSize":96} | 70b3654162ccb699
+a very long title and name | fixed | #3ee8c4 | {"modsSize":96} | b3b519e400a5a972
+extreme, long-latin | fixed | #3ee8c4 | {"modsSize":96} | 7e44ea410643ecb5
+extreme, narrow | fixed | #3ee8c4 | {"modsSize":96} | 1d45390890e33a07
+extreme, cjk | fixed | #3ee8c4 | {"modsSize":96} | 5343b24ee62a7b12
+extreme, big-numbers | fixed | #3ee8c4 | {"modsSize":96} | f9ef90aa7bdbc795
+extreme, heavy-mods | fixed | #3ee8c4 | {"modsSize":96} | a0525f0651b7703d
+extreme, long-caption | fixed | #3ee8c4 | {"modsSize":96} | 850f45866489355b
+extreme, old-replay | fixed | #3ee8c4 | {"modsSize":96} | a57e156d61f0a931
+extreme, empty | fixed | #3ee8c4 | {"modsSize":96} | 003f31b6e8fcf8e5
+extreme, board-first | fixed | #3ee8c4 | {"modsSize":96} | a57e156d61f0a931
+extreme, board-last | fixed | #3ee8c4 | {"modsSize":96} | d312db6912ca0a71
+extreme, board-outside | fixed | #3ee8c4 | {"modsSize":96} | 0c4b40e82e0e08f7
+extreme, perfect | fixed | #3ee8c4 | {"modsSize":96} | c08ce290ee977835
+extreme, perfect-silver | fixed | #3ee8c4 | {"modsSize":96} | 88e585671a4db975
+extreme, failed | fixed | #3ee8c4 | {"modsSize":96} | b8330c2fca263d83
+project, fc | fonts | #3ee8c4 | {"modsSize":96} | 4a9462409f33718a
+replay without the website, fc | fonts | #3ee8c4 | {"modsSize":96} | 0cb79ba59e8f2f71
+project, 3-misses | fonts | #3ee8c4 | {"modsSize":96} | 5ecda835f3afba80
+replay without the website, 3-misses | fonts | #3ee8c4 | {"modsSize":96} | af94c562ed8184cd
+project, 3-misses-2-slider-breaks | fonts | #3ee8c4 | {"modsSize":96} | a2632d2821df3a8f
+replay without the website, 3-misses-2-slider-breaks | fonts | #3ee8c4 | {"modsSize":96} | 00878693882cfa94
+project, 1-slider-break | fonts | #3ee8c4 | {"modsSize":96} | f67b5d412338b3ce
+replay without the website, 1-slider-break | fonts | #3ee8c4 | {"modsSize":96} | 2243367a6647814b
+beatmap only | fonts | #3ee8c4 | {"modsSize":96} | d4b3fc941f674c77
+failed play | fonts | #3ee8c4 | {"modsSize":96} | c60ef5f1ed58de06
+Auto | fonts | #3ee8c4 | {"modsSize":96} | 226dec97d98efcb5
+no picture of the player | fonts | #3ee8c4 | {"modsSize":96} | 71612cb5f858f370
+no mods | fonts | #3ee8c4 | {"modsSize":96} | b46a32f544da2927
+a very long title and name | fonts | #3ee8c4 | {"modsSize":96} | cad887f5c673a4b3
+extreme, long-latin | fonts | #3ee8c4 | {"modsSize":96} | ed13a6bb5994e646
+extreme, narrow | fonts | #3ee8c4 | {"modsSize":96} | d3efdfb2a3fe05f4
+extreme, cjk | fonts | #3ee8c4 | {"modsSize":96} | f3c098fc33af32e9
+extreme, big-numbers | fonts | #3ee8c4 | {"modsSize":96} | 6c32e6bbca1ca3b9
+extreme, heavy-mods | fonts | #3ee8c4 | {"modsSize":96} | 621f71a48d4a7108
+extreme, long-caption | fonts | #3ee8c4 | {"modsSize":96} | 68508698a208b52f
+extreme, old-replay | fonts | #3ee8c4 | {"modsSize":96} | be097fb6a96f74a2
+extreme, empty | fonts | #3ee8c4 | {"modsSize":96} | 7183d584c042d6bc
+extreme, board-first | fonts | #3ee8c4 | {"modsSize":96} | be097fb6a96f74a2
+extreme, board-last | fonts | #3ee8c4 | {"modsSize":96} | 476b869d73ee7540
+extreme, board-outside | fonts | #3ee8c4 | {"modsSize":96} | ef4b877e8eb6dabe
+extreme, perfect | fonts | #3ee8c4 | {"modsSize":96} | a7ee3e471bfc0f2b
+extreme, perfect-silver | fonts | #3ee8c4 | {"modsSize":96} | b31a0e4d764c5b2e
+extreme, failed | fonts | #3ee8c4 | {"modsSize":96} | 8ddc73e5dd0adf7a
+project, fc | fixed | #ffd200 | {} | 5676b3391c807d4c
+replay without the website, fc | fixed | #ffd200 | {} | 377c702306a2a38a
+project, 3-misses | fixed | #ffd200 | {} | 6ceae6d57565659b
+replay without the website, 3-misses | fixed | #ffd200 | {} | 7c0e6b36ad8036b7
+project, 3-misses-2-slider-breaks | fixed | #ffd200 | {} | d81c430cd9951d1e
+replay without the website, 3-misses-2-slider-breaks | fixed | #ffd200 | {} | 943074f0cd669343
+project, 1-slider-break | fixed | #ffd200 | {} | a436c6878b356339
+replay without the website, 1-slider-break | fixed | #ffd200 | {} | 223401b70549ba51
+beatmap only | fixed | #ffd200 | {} | b98e16b78224faf4
+failed play | fixed | #ffd200 | {} | 89fe1fa407273ef0
+Auto | fixed | #ffd200 | {} | 5c4aa968156dfc64
+no picture of the player | fixed | #ffd200 | {} | b037b1ccedf75709
+no mods | fixed | #ffd200 | {} | 8abff651f4965720
+a very long title and name | fixed | #ffd200 | {} | b2e2ee3898fcbaff
+extreme, long-latin | fixed | #ffd200 | {} | a19076a260c4c15e
+extreme, narrow | fixed | #ffd200 | {} | 65ca2413145ddd37
+extreme, cjk | fixed | #ffd200 | {} | c55c3c51ce669f32
+extreme, big-numbers | fixed | #ffd200 | {} | c7050ea29cc31b1a
+extreme, heavy-mods | fixed | #ffd200 | {} | 0c29abf5ddc1d373
+extreme, long-caption | fixed | #ffd200 | {} | c9cd092053bc58d0
+extreme, old-replay | fixed | #ffd200 | {} | 2bec69ce69e9f512
+extreme, empty | fixed | #ffd200 | {} | d66de7eedb820a25
+extreme, board-first | fixed | #ffd200 | {} | 2bec69ce69e9f512
+extreme, board-last | fixed | #ffd200 | {} | b28396c252a903f9
+extreme, board-outside | fixed | #ffd200 | {} | 1c060b1d1ae4fe95
+extreme, perfect | fixed | #ffd200 | {} | 7fa1cc98f34e272a
+extreme, perfect-silver | fixed | #ffd200 | {} | c719252cc57fe117
+extreme, failed | fixed | #ffd200 | {} | a1ac8dadbefe6250
+project, fc | fonts | #ffd200 | {} | 441252c5a7a6ba85
+replay without the website, fc | fonts | #ffd200 | {} | 224b02ad8599820e
+project, 3-misses | fonts | #ffd200 | {} | 0d098d1f36ec7690
+replay without the website, 3-misses | fonts | #ffd200 | {} | 089521e8e3894c48
+project, 3-misses-2-slider-breaks | fonts | #ffd200 | {} | a072e705d2312297
+replay without the website, 3-misses-2-slider-breaks | fonts | #ffd200 | {} | 73edc6e104892849
+project, 1-slider-break | fonts | #ffd200 | {} | 8efff8c4b003449a
+replay without the website, 1-slider-break | fonts | #ffd200 | {} | 66d5cf24de82b97e
+beatmap only | fonts | #ffd200 | {} | df8ec35e77382ffb
+failed play | fonts | #ffd200 | {} | 8a31dd25d5af4396
+Auto | fonts | #ffd200 | {} | 40ff12a3776f49d7
+no picture of the player | fonts | #ffd200 | {} | ade9817180bda099
+no mods | fonts | #ffd200 | {} | 19ea1062b51464da
+a very long title and name | fonts | #ffd200 | {} | 757b1c0d798629d5
+extreme, long-latin | fonts | #ffd200 | {} | 5301a29cc84d042d
+extreme, narrow | fonts | #ffd200 | {} | f9fdade5101b34c2
+extreme, cjk | fonts | #ffd200 | {} | 1c7dc0ee5d321fdd
+extreme, big-numbers | fonts | #ffd200 | {} | eccd29eadf2b4e34
+extreme, heavy-mods | fonts | #ffd200 | {} | a8f2256b17e97bbc
+extreme, long-caption | fonts | #ffd200 | {} | bc0816768ee95ae6
+extreme, old-replay | fonts | #ffd200 | {} | 3fa02d126ac6e50b
+extreme, empty | fonts | #ffd200 | {} | f03654be4d26b29d
+extreme, board-first | fonts | #ffd200 | {} | 3fa02d126ac6e50b
+extreme, board-last | fonts | #ffd200 | {} | ecbc36d421d53806
+extreme, board-outside | fonts | #ffd200 | {} | ce28512a1a25fb56
+extreme, perfect | fonts | #ffd200 | {} | b79ce29ee6db00a4
+extreme, perfect-silver | fonts | #ffd200 | {} | 040dbf4791ee184a
+extreme, failed | fonts | #ffd200 | {} | d159c49451e92026

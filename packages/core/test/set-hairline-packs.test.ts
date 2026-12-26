@@ -285,7 +285,7 @@ describe('the player', () => {
       y: 87,
     });
     expect(text(normal, 'name')).toBe('Player');
-    expect(text(normal, 'country-rank-label')).toBe('COUNTRY · XX');
+    expect(text(normal, 'country-rank-label')).toBe('COUNTRY · FI');
     expect(text(normal, 'country-rank-number')).toBe('#3');
     expect(text(normal, 'global-rank-label')).toBe('GLOBAL');
     expect(text(normal, 'global-rank-number')).toBe('#12');

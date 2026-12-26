@@ -89,6 +89,7 @@ const MEDIA = (() => {
     release: () => {},
     releaseVideo: () => {},
     announce: () => {},
+    peek: () => undefined,
   } as unknown as AssetMedia;
 })();
 const LIBRARY_FILE = 'f'.repeat(64);

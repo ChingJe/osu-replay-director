@@ -1,0 +1,476 @@
+online, 0 | fixed | #c6f432 | {} | 91e87a9009450e25
+online, 400 | fixed | #c6f432 | {} | 57cc454f4afbd1ea
+online, 1200 | fixed | #c6f432 | {} | ced990fbf80e89db
+online, settle | fixed | #c6f432 | {} | 14cd7262d6126ee4
+online, exit | fixed | #c6f432 | {} | 14cd7262d6126ee4
+online with the pictures, settled | fixed | #c6f432 | {} | 8195e892f0dbbf4c
+online with the pictures, entering | fixed | #c6f432 | {} | 49a57da24c8c0e2b
+without the osu! API, entering | fixed | #c6f432 | {} | 104afcd2bf7edb8f
+without the osu! API, settled | fixed | #c6f432 | {} | e0a73d36e4ecb8c8
+without the osu! API, on the way out | fixed | #c6f432 | {} | e0a73d36e4ecb8c8
+Auto, settled | fixed | #c6f432 | {} | 662eacb9dc4657a2
+32 mods, settled | fixed | #c6f432 | {} | 50efe8f7144ce205
+without the cover, the badges and the plays | fixed | #c6f432 | {} | df7a952fe58f4aff
+one month of plays | fixed | #c6f432 | {} | eb4ecb0d8f841abe
+a name of ten characters and a rank of six digits | fixed | #c6f432 | {} | 0be92ae1f0df02f2
+a long name | fixed | #c6f432 | {} | 54393388ecd83138
+a long name and a rank of seven digits | fixed | #c6f432 | {} | 529805e28315e4d7
+without the osu! API, a long title and artist | fixed | #c6f432 | {} | c5ae51b8895f676d
+every switch off | fixed | #c6f432 | {} | fc09392ef6868296
+a custom accent | fixed | #c6f432 | {} | 14cd7262d6126ee4
+extreme, long-latin, settled | fixed | #c6f432 | {} | 9c1acf0f432cf792
+extreme, narrow, settled | fixed | #c6f432 | {} | 5bc36e36198e6144
+extreme, cjk, settled | fixed | #c6f432 | {} | 8b968f3d4d12335e
+extreme, big-numbers, settled | fixed | #c6f432 | {} | 70d6813cbc97d97a
+extreme, heavy-mods, settled | fixed | #c6f432 | {} | 14cd7262d6126ee4
+extreme, offline-six-mods, settled | fixed | #c6f432 | {} | cc8ebd0378d66fec
+extreme, old-replay, settled | fixed | #c6f432 | {} | 14cd7262d6126ee4
+extreme, empty, settled | fixed | #c6f432 | {} | 7aac8bbe7ec857fe
+extreme, board-first, settled | fixed | #c6f432 | {} | 14cd7262d6126ee4
+extreme, board-last, settled | fixed | #c6f432 | {} | 14cd7262d6126ee4
+extreme, board-outside, settled | fixed | #c6f432 | {} | 14cd7262d6126ee4
+extreme, perfect, settled | fixed | #c6f432 | {} | 14cd7262d6126ee4
+extreme, perfect-silver, settled | fixed | #c6f432 | {} | 14cd7262d6126ee4
+extreme, failed, settled | fixed | #c6f432 | {} | 14cd7262d6126ee4
+online, 0 | fonts | #c6f432 | {} | 025b35e4b1872a27
+online, 400 | fonts | #c6f432 | {} | c0584bd0a9ec9ae3
+online, 1200 | fonts | #c6f432 | {} | 092efa71ff239a99
+online, settle | fonts | #c6f432 | {} | dc8adf70622fefc7
+online, exit | fonts | #c6f432 | {} | dc8adf70622fefc7
+online with the pictures, settled | fonts | #c6f432 | {} | 2c4ced3151906ce1
+online with the pictures, entering | fonts | #c6f432 | {} | 831f60c42bfb936d
+without the osu! API, entering | fonts | #c6f432 | {} | b911634e1c989076
+without the osu! API, settled | fonts | #c6f432 | {} | d4dc7afc14bbb0b5
+without the osu! API, on the way out | fonts | #c6f432 | {} | d4dc7afc14bbb0b5
+Auto, settled | fonts | #c6f432 | {} | 85a4c803efa3e0c6
+32 mods, settled | fonts | #c6f432 | {} | 29fe71b1e81d451a
+without the cover, the badges and the plays | fonts | #c6f432 | {} | 4348e9d162b241f2
+one month of plays | fonts | #c6f432 | {} | 870da0f5673b0cb7
+a name of ten characters and a rank of six digits | fonts | #c6f432 | {} | 19cc1df0bd2aab1e
+a long name | fonts | #c6f432 | {} | 55fddbb6521fbc03
+a long name and a rank of seven digits | fonts | #c6f432 | {} | e3278869499711e0
+without the osu! API, a long title and artist | fonts | #c6f432 | {} | a13d783911456d4f
+every switch off | fonts | #c6f432 | {} | 2f1c69dff2b4352b
+a custom accent | fonts | #c6f432 | {} | dc8adf70622fefc7
+extreme, long-latin, settled | fonts | #c6f432 | {} | 9c7838c02634573f
+extreme, narrow, settled | fonts | #c6f432 | {} | 11fa9150e1a1d028
+extreme, cjk, settled | fonts | #c6f432 | {} | d022706da1e86c31
+extreme, big-numbers, settled | fonts | #c6f432 | {} | 14621c9137a684e6
+extreme, heavy-mods, settled | fonts | #c6f432 | {} | dc8adf70622fefc7
+extreme, offline-six-mods, settled | fonts | #c6f432 | {} | c26e269536695a11
+extreme, old-replay, settled | fonts | #c6f432 | {} | dc8adf70622fefc7
+extreme, empty, settled | fonts | #c6f432 | {} | 3e980228c77e51d1
+extreme, board-first, settled | fonts | #c6f432 | {} | dc8adf70622fefc7
+extreme, board-last, settled | fonts | #c6f432 | {} | dc8adf70622fefc7
+extreme, board-outside, settled | fonts | #c6f432 | {} | dc8adf70622fefc7
+extreme, perfect, settled | fonts | #c6f432 | {} | dc8adf70622fefc7
+extreme, perfect-silver, settled | fonts | #c6f432 | {} | dc8adf70622fefc7
+extreme, failed, settled | fonts | #c6f432 | {} | dc8adf70622fefc7
+online, 0 | fixed | #c6f432 | {"showMods":false} | 91e87a9009450e25
+online, 400 | fixed | #c6f432 | {"showMods":false} | 57cc454f4afbd1ea
+online, 1200 | fixed | #c6f432 | {"showMods":false} | ced990fbf80e89db
+online, settle | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+online, exit | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+online with the pictures, settled | fixed | #c6f432 | {"showMods":false} | 8195e892f0dbbf4c
+online with the pictures, entering | fixed | #c6f432 | {"showMods":false} | 49a57da24c8c0e2b
+without the osu! API, entering | fixed | #c6f432 | {"showMods":false} | 411d0f5c322c0f7b
+without the osu! API, settled | fixed | #c6f432 | {"showMods":false} | a194edb08de2a7ec
+without the osu! API, on the way out | fixed | #c6f432 | {"showMods":false} | a194edb08de2a7ec
+Auto, settled | fixed | #c6f432 | {"showMods":false} | 3b98dcf01ff4d780
+32 mods, settled | fixed | #c6f432 | {"showMods":false} | a194edb08de2a7ec
+without the cover, the badges and the plays | fixed | #c6f432 | {"showMods":false} | df7a952fe58f4aff
+one month of plays | fixed | #c6f432 | {"showMods":false} | eb4ecb0d8f841abe
+a name of ten characters and a rank of six digits | fixed | #c6f432 | {"showMods":false} | 0be92ae1f0df02f2
+a long name | fixed | #c6f432 | {"showMods":false} | 54393388ecd83138
+a long name and a rank of seven digits | fixed | #c6f432 | {"showMods":false} | 529805e28315e4d7
+without the osu! API, a long title and artist | fixed | #c6f432 | {"showMods":false} | 5af3ea7eaf4c09f5
+every switch off | fixed | #c6f432 | {"showMods":false} | fc09392ef6868296
+a custom accent | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+extreme, long-latin, settled | fixed | #c6f432 | {"showMods":false} | 9c1acf0f432cf792
+extreme, narrow, settled | fixed | #c6f432 | {"showMods":false} | 5bc36e36198e6144
+extreme, cjk, settled | fixed | #c6f432 | {"showMods":false} | 8b968f3d4d12335e
+extreme, big-numbers, settled | fixed | #c6f432 | {"showMods":false} | 70d6813cbc97d97a
+extreme, heavy-mods, settled | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+extreme, offline-six-mods, settled | fixed | #c6f432 | {"showMods":false} | c9a7de7f123e4eca
+extreme, old-replay, settled | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+extreme, empty, settled | fixed | #c6f432 | {"showMods":false} | 828d70c1aa235fc3
+extreme, board-first, settled | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+extreme, board-last, settled | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+extreme, board-outside, settled | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+extreme, perfect, settled | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+extreme, perfect-silver, settled | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+extreme, failed, settled | fixed | #c6f432 | {"showMods":false} | 14cd7262d6126ee4
+online, 0 | fonts | #c6f432 | {"showMods":false} | 025b35e4b1872a27
+online, 400 | fonts | #c6f432 | {"showMods":false} | c0584bd0a9ec9ae3
+online, 1200 | fonts | #c6f432 | {"showMods":false} | 092efa71ff239a99
+online, settle | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+online, exit | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+online with the pictures, settled | fonts | #c6f432 | {"showMods":false} | 2c4ced3151906ce1
+online with the pictures, entering | fonts | #c6f432 | {"showMods":false} | 831f60c42bfb936d
+without the osu! API, entering | fonts | #c6f432 | {"showMods":false} | f2498331453539e8
+without the osu! API, settled | fonts | #c6f432 | {"showMods":false} | 91c5623bcf4015af
+without the osu! API, on the way out | fonts | #c6f432 | {"showMods":false} | 91c5623bcf4015af
+Auto, settled | fonts | #c6f432 | {"showMods":false} | fe70d386ecc1c04b
+32 mods, settled | fonts | #c6f432 | {"showMods":false} | 91c5623bcf4015af
+without the cover, the badges and the plays | fonts | #c6f432 | {"showMods":false} | 4348e9d162b241f2
+one month of plays | fonts | #c6f432 | {"showMods":false} | 870da0f5673b0cb7
+a name of ten characters and a rank of six digits | fonts | #c6f432 | {"showMods":false} | 19cc1df0bd2aab1e
+a long name | fonts | #c6f432 | {"showMods":false} | 55fddbb6521fbc03
+a long name and a rank of seven digits | fonts | #c6f432 | {"showMods":false} | e3278869499711e0
+without the osu! API, a long title and artist | fonts | #c6f432 | {"showMods":false} | 904d74f7effd412e
+every switch off | fonts | #c6f432 | {"showMods":false} | 2f1c69dff2b4352b
+a custom accent | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+extreme, long-latin, settled | fonts | #c6f432 | {"showMods":false} | 9c7838c02634573f
+extreme, narrow, settled | fonts | #c6f432 | {"showMods":false} | 11fa9150e1a1d028
+extreme, cjk, settled | fonts | #c6f432 | {"showMods":false} | d022706da1e86c31
+extreme, big-numbers, settled | fonts | #c6f432 | {"showMods":false} | 14621c9137a684e6
+extreme, heavy-mods, settled | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+extreme, offline-six-mods, settled | fonts | #c6f432 | {"showMods":false} | 71a7ea3669287c1d
+extreme, old-replay, settled | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+extreme, empty, settled | fonts | #c6f432 | {"showMods":false} | cc330aef1bccce14
+extreme, board-first, settled | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+extreme, board-last, settled | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+extreme, board-outside, settled | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+extreme, perfect, settled | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+extreme, perfect-silver, settled | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+extreme, failed, settled | fonts | #c6f432 | {"showMods":false} | dc8adf70622fefc7
+online, 0 | fixed | #c6f432 | {"cover":false} | 91e87a9009450e25
+online, 400 | fixed | #c6f432 | {"cover":false} | 57cc454f4afbd1ea
+online, 1200 | fixed | #c6f432 | {"cover":false} | ced990fbf80e89db
+online, settle | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+online, exit | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+online with the pictures, settled | fixed | #c6f432 | {"cover":false} | 194ce3374b70356e
+online with the pictures, entering | fixed | #c6f432 | {"cover":false} | 157bd2528d375cef
+without the osu! API, entering | fixed | #c6f432 | {"cover":false} | 104afcd2bf7edb8f
+without the osu! API, settled | fixed | #c6f432 | {"cover":false} | e0a73d36e4ecb8c8
+without the osu! API, on the way out | fixed | #c6f432 | {"cover":false} | e0a73d36e4ecb8c8
+Auto, settled | fixed | #c6f432 | {"cover":false} | 662eacb9dc4657a2
+32 mods, settled | fixed | #c6f432 | {"cover":false} | 50efe8f7144ce205
+without the cover, the badges and the plays | fixed | #c6f432 | {"cover":false} | df7a952fe58f4aff
+one month of plays | fixed | #c6f432 | {"cover":false} | eb4ecb0d8f841abe
+a name of ten characters and a rank of six digits | fixed | #c6f432 | {"cover":false} | 0be92ae1f0df02f2
+a long name | fixed | #c6f432 | {"cover":false} | 54393388ecd83138
+a long name and a rank of seven digits | fixed | #c6f432 | {"cover":false} | 529805e28315e4d7
+without the osu! API, a long title and artist | fixed | #c6f432 | {"cover":false} | c5ae51b8895f676d
+every switch off | fixed | #c6f432 | {"cover":false} | fc09392ef6868296
+a custom accent | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+extreme, long-latin, settled | fixed | #c6f432 | {"cover":false} | 9c1acf0f432cf792
+extreme, narrow, settled | fixed | #c6f432 | {"cover":false} | 5bc36e36198e6144
+extreme, cjk, settled | fixed | #c6f432 | {"cover":false} | 8b968f3d4d12335e
+extreme, big-numbers, settled | fixed | #c6f432 | {"cover":false} | 70d6813cbc97d97a
+extreme, heavy-mods, settled | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+extreme, offline-six-mods, settled | fixed | #c6f432 | {"cover":false} | cc8ebd0378d66fec
+extreme, old-replay, settled | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+extreme, empty, settled | fixed | #c6f432 | {"cover":false} | 7aac8bbe7ec857fe
+extreme, board-first, settled | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+extreme, board-last, settled | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+extreme, board-outside, settled | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+extreme, perfect, settled | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+extreme, perfect-silver, settled | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+extreme, failed, settled | fixed | #c6f432 | {"cover":false} | 14cd7262d6126ee4
+online, 0 | fonts | #c6f432 | {"cover":false} | 025b35e4b1872a27
+online, 400 | fonts | #c6f432 | {"cover":false} | c0584bd0a9ec9ae3
+online, 1200 | fonts | #c6f432 | {"cover":false} | 092efa71ff239a99
+online, settle | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+online, exit | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+online with the pictures, settled | fonts | #c6f432 | {"cover":false} | 788a0d2f1e5323b9
+online with the pictures, entering | fonts | #c6f432 | {"cover":false} | 4613414d1eb99d47
+without the osu! API, entering | fonts | #c6f432 | {"cover":false} | b911634e1c989076
+without the osu! API, settled | fonts | #c6f432 | {"cover":false} | d4dc7afc14bbb0b5
+without the osu! API, on the way out | fonts | #c6f432 | {"cover":false} | d4dc7afc14bbb0b5
+Auto, settled | fonts | #c6f432 | {"cover":false} | 85a4c803efa3e0c6
+32 mods, settled | fonts | #c6f432 | {"cover":false} | 29fe71b1e81d451a
+without the cover, the badges and the plays | fonts | #c6f432 | {"cover":false} | 4348e9d162b241f2
+one month of plays | fonts | #c6f432 | {"cover":false} | 870da0f5673b0cb7
+a name of ten characters and a rank of six digits | fonts | #c6f432 | {"cover":false} | 19cc1df0bd2aab1e
+a long name | fonts | #c6f432 | {"cover":false} | 55fddbb6521fbc03
+a long name and a rank of seven digits | fonts | #c6f432 | {"cover":false} | e3278869499711e0
+without the osu! API, a long title and artist | fonts | #c6f432 | {"cover":false} | a13d783911456d4f
+every switch off | fonts | #c6f432 | {"cover":false} | 2f1c69dff2b4352b
+a custom accent | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+extreme, long-latin, settled | fonts | #c6f432 | {"cover":false} | 9c7838c02634573f
+extreme, narrow, settled | fonts | #c6f432 | {"cover":false} | 11fa9150e1a1d028
+extreme, cjk, settled | fonts | #c6f432 | {"cover":false} | d022706da1e86c31
+extreme, big-numbers, settled | fonts | #c6f432 | {"cover":false} | 14621c9137a684e6
+extreme, heavy-mods, settled | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+extreme, offline-six-mods, settled | fonts | #c6f432 | {"cover":false} | c26e269536695a11
+extreme, old-replay, settled | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+extreme, empty, settled | fonts | #c6f432 | {"cover":false} | 3e980228c77e51d1
+extreme, board-first, settled | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+extreme, board-last, settled | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+extreme, board-outside, settled | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+extreme, perfect, settled | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+extreme, perfect-silver, settled | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+extreme, failed, settled | fonts | #c6f432 | {"cover":false} | dc8adf70622fefc7
+online, 0 | fixed | #c6f432 | {"badges":false} | b3f44396d5ff9ffe
+online, 400 | fixed | #c6f432 | {"badges":false} | 1c9638b5d5462566
+online, 1200 | fixed | #c6f432 | {"badges":false} | 34650ebbf0f49eec
+online, settle | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+online, exit | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+online with the pictures, settled | fixed | #c6f432 | {"badges":false} | 7f5e5cf8d68e66b1
+online with the pictures, entering | fixed | #c6f432 | {"badges":false} | a56e3c67ced6d7ac
+without the osu! API, entering | fixed | #c6f432 | {"badges":false} | 104afcd2bf7edb8f
+without the osu! API, settled | fixed | #c6f432 | {"badges":false} | e0a73d36e4ecb8c8
+without the osu! API, on the way out | fixed | #c6f432 | {"badges":false} | e0a73d36e4ecb8c8
+Auto, settled | fixed | #c6f432 | {"badges":false} | 662eacb9dc4657a2
+32 mods, settled | fixed | #c6f432 | {"badges":false} | 50efe8f7144ce205
+without the cover, the badges and the plays | fixed | #c6f432 | {"badges":false} | df7a952fe58f4aff
+one month of plays | fixed | #c6f432 | {"badges":false} | df7a952fe58f4aff
+a name of ten characters and a rank of six digits | fixed | #c6f432 | {"badges":false} | af4e86cf61a712f0
+a long name | fixed | #c6f432 | {"badges":false} | d6f706e6008282a7
+a long name and a rank of seven digits | fixed | #c6f432 | {"badges":false} | 43f558e65150c3e4
+without the osu! API, a long title and artist | fixed | #c6f432 | {"badges":false} | c5ae51b8895f676d
+every switch off | fixed | #c6f432 | {"badges":false} | fc09392ef6868296
+a custom accent | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+extreme, long-latin, settled | fixed | #c6f432 | {"badges":false} | 5a3fbf08caf17a86
+extreme, narrow, settled | fixed | #c6f432 | {"badges":false} | 6cd7e9b279039594
+extreme, cjk, settled | fixed | #c6f432 | {"badges":false} | f433e39cff34e430
+extreme, big-numbers, settled | fixed | #c6f432 | {"badges":false} | fca9ce33cea4bb41
+extreme, heavy-mods, settled | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+extreme, offline-six-mods, settled | fixed | #c6f432 | {"badges":false} | cc8ebd0378d66fec
+extreme, old-replay, settled | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+extreme, empty, settled | fixed | #c6f432 | {"badges":false} | 7aac8bbe7ec857fe
+extreme, board-first, settled | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+extreme, board-last, settled | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+extreme, board-outside, settled | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+extreme, perfect, settled | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+extreme, perfect-silver, settled | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+extreme, failed, settled | fixed | #c6f432 | {"badges":false} | 604fbfea7d998f71
+online, 0 | fonts | #c6f432 | {"badges":false} | 05fa4a6265eab1b7
+online, 400 | fonts | #c6f432 | {"badges":false} | 8d106a65945665a7
+online, 1200 | fonts | #c6f432 | {"badges":false} | 3bdb3c35a5404539
+online, settle | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+online, exit | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+online with the pictures, settled | fonts | #c6f432 | {"badges":false} | a17f2ad94ea79041
+online with the pictures, entering | fonts | #c6f432 | {"badges":false} | 4e1a2c9e7d1fa893
+without the osu! API, entering | fonts | #c6f432 | {"badges":false} | b911634e1c989076
+without the osu! API, settled | fonts | #c6f432 | {"badges":false} | d4dc7afc14bbb0b5
+without the osu! API, on the way out | fonts | #c6f432 | {"badges":false} | d4dc7afc14bbb0b5
+Auto, settled | fonts | #c6f432 | {"badges":false} | 85a4c803efa3e0c6
+32 mods, settled | fonts | #c6f432 | {"badges":false} | 29fe71b1e81d451a
+without the cover, the badges and the plays | fonts | #c6f432 | {"badges":false} | 4348e9d162b241f2
+one month of plays | fonts | #c6f432 | {"badges":false} | 4348e9d162b241f2
+a name of ten characters and a rank of six digits | fonts | #c6f432 | {"badges":false} | c906a0547fa5384e
+a long name | fonts | #c6f432 | {"badges":false} | ae1b6c9001d3584c
+a long name and a rank of seven digits | fonts | #c6f432 | {"badges":false} | 686a26cc8950f69e
+without the osu! API, a long title and artist | fonts | #c6f432 | {"badges":false} | a13d783911456d4f
+every switch off | fonts | #c6f432 | {"badges":false} | 2f1c69dff2b4352b
+a custom accent | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+extreme, long-latin, settled | fonts | #c6f432 | {"badges":false} | 2ceaa84004c56997
+extreme, narrow, settled | fonts | #c6f432 | {"badges":false} | 1b2d149f71c20037
+extreme, cjk, settled | fonts | #c6f432 | {"badges":false} | 4f2e5fa88ef18837
+extreme, big-numbers, settled | fonts | #c6f432 | {"badges":false} | 2c55bb45f411adea
+extreme, heavy-mods, settled | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+extreme, offline-six-mods, settled | fonts | #c6f432 | {"badges":false} | c26e269536695a11
+extreme, old-replay, settled | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+extreme, empty, settled | fonts | #c6f432 | {"badges":false} | 3e980228c77e51d1
+extreme, board-first, settled | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+extreme, board-last, settled | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+extreme, board-outside, settled | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+extreme, perfect, settled | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+extreme, perfect-silver, settled | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+extreme, failed, settled | fonts | #c6f432 | {"badges":false} | 2493388ac7bdcb3b
+online, 0 | fixed | #c6f432 | {"playCount":false} | d6a2b0e7414cd448
+online, 400 | fixed | #c6f432 | {"playCount":false} | d159600b484aaffb
+online, 1200 | fixed | #c6f432 | {"playCount":false} | e22e2a23f073a428
+online, settle | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+online, exit | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+online with the pictures, settled | fixed | #c6f432 | {"playCount":false} | 0718017227a29e8a
+online with the pictures, entering | fixed | #c6f432 | {"playCount":false} | 663ec3e1a14320d5
+without the osu! API, entering | fixed | #c6f432 | {"playCount":false} | 104afcd2bf7edb8f
+without the osu! API, settled | fixed | #c6f432 | {"playCount":false} | e0a73d36e4ecb8c8
+without the osu! API, on the way out | fixed | #c6f432 | {"playCount":false} | e0a73d36e4ecb8c8
+Auto, settled | fixed | #c6f432 | {"playCount":false} | 662eacb9dc4657a2
+32 mods, settled | fixed | #c6f432 | {"playCount":false} | 50efe8f7144ce205
+without the cover, the badges and the plays | fixed | #c6f432 | {"playCount":false} | df7a952fe58f4aff
+one month of plays | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+a name of ten characters and a rank of six digits | fixed | #c6f432 | {"playCount":false} | f62f06554a4b6934
+a long name | fixed | #c6f432 | {"playCount":false} | 31d34db30fb0afba
+a long name and a rank of seven digits | fixed | #c6f432 | {"playCount":false} | d289a796396fe611
+without the osu! API, a long title and artist | fixed | #c6f432 | {"playCount":false} | c5ae51b8895f676d
+every switch off | fixed | #c6f432 | {"playCount":false} | fc09392ef6868296
+a custom accent | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+extreme, long-latin, settled | fixed | #c6f432 | {"playCount":false} | 02bd85e6d7ee3e5e
+extreme, narrow, settled | fixed | #c6f432 | {"playCount":false} | eeeddf5c23cec020
+extreme, cjk, settled | fixed | #c6f432 | {"playCount":false} | 4be4f9fe341e2419
+extreme, big-numbers, settled | fixed | #c6f432 | {"playCount":false} | b610ee114da728be
+extreme, heavy-mods, settled | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+extreme, offline-six-mods, settled | fixed | #c6f432 | {"playCount":false} | cc8ebd0378d66fec
+extreme, old-replay, settled | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+extreme, empty, settled | fixed | #c6f432 | {"playCount":false} | 7aac8bbe7ec857fe
+extreme, board-first, settled | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+extreme, board-last, settled | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+extreme, board-outside, settled | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+extreme, perfect, settled | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+extreme, perfect-silver, settled | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+extreme, failed, settled | fixed | #c6f432 | {"playCount":false} | eb4ecb0d8f841abe
+online, 0 | fonts | #c6f432 | {"playCount":false} | ffda6696eff6c42a
+online, 400 | fonts | #c6f432 | {"playCount":false} | d9c16e1d9076d548
+online, 1200 | fonts | #c6f432 | {"playCount":false} | fb58f0958ed54522
+online, settle | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+online, exit | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+online with the pictures, settled | fonts | #c6f432 | {"playCount":false} | 5ba5a4dd93d658e1
+online with the pictures, entering | fonts | #c6f432 | {"playCount":false} | 89408f283bcff708
+without the osu! API, entering | fonts | #c6f432 | {"playCount":false} | b911634e1c989076
+without the osu! API, settled | fonts | #c6f432 | {"playCount":false} | d4dc7afc14bbb0b5
+without the osu! API, on the way out | fonts | #c6f432 | {"playCount":false} | d4dc7afc14bbb0b5
+Auto, settled | fonts | #c6f432 | {"playCount":false} | 85a4c803efa3e0c6
+32 mods, settled | fonts | #c6f432 | {"playCount":false} | 29fe71b1e81d451a
+without the cover, the badges and the plays | fonts | #c6f432 | {"playCount":false} | 4348e9d162b241f2
+one month of plays | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+a name of ten characters and a rank of six digits | fonts | #c6f432 | {"playCount":false} | 971c6ea1bf873944
+a long name | fonts | #c6f432 | {"playCount":false} | 9b85c2c42830dfad
+a long name and a rank of seven digits | fonts | #c6f432 | {"playCount":false} | a97081915076ba77
+without the osu! API, a long title and artist | fonts | #c6f432 | {"playCount":false} | a13d783911456d4f
+every switch off | fonts | #c6f432 | {"playCount":false} | 2f1c69dff2b4352b
+a custom accent | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+extreme, long-latin, settled | fonts | #c6f432 | {"playCount":false} | 3778c53e8a89e46f
+extreme, narrow, settled | fonts | #c6f432 | {"playCount":false} | 99e8ff21f7af3ef8
+extreme, cjk, settled | fonts | #c6f432 | {"playCount":false} | f00627c3f2905ae3
+extreme, big-numbers, settled | fonts | #c6f432 | {"playCount":false} | aa5af0f46574bc45
+extreme, heavy-mods, settled | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+extreme, offline-six-mods, settled | fonts | #c6f432 | {"playCount":false} | c26e269536695a11
+extreme, old-replay, settled | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+extreme, empty, settled | fonts | #c6f432 | {"playCount":false} | 3e980228c77e51d1
+extreme, board-first, settled | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+extreme, board-last, settled | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+extreme, board-outside, settled | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+extreme, perfect, settled | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+extreme, perfect-silver, settled | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+extreme, failed, settled | fonts | #c6f432 | {"playCount":false} | 870da0f5673b0cb7
+online, 0 | fixed | #c6f432 | {"facts":false} | 126d60ff18d4c677
+online, 400 | fixed | #c6f432 | {"facts":false} | 5383a9727204dd55
+online, 1200 | fixed | #c6f432 | {"facts":false} | c9ff8dc3976ee043
+online, settle | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+online, exit | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+online with the pictures, settled | fixed | #c6f432 | {"facts":false} | f57a029db3bfdb11
+online with the pictures, entering | fixed | #c6f432 | {"facts":false} | 39ea345de73b8083
+without the osu! API, entering | fixed | #c6f432 | {"facts":false} | 104afcd2bf7edb8f
+without the osu! API, settled | fixed | #c6f432 | {"facts":false} | e0a73d36e4ecb8c8
+without the osu! API, on the way out | fixed | #c6f432 | {"facts":false} | e0a73d36e4ecb8c8
+Auto, settled | fixed | #c6f432 | {"facts":false} | 662eacb9dc4657a2
+32 mods, settled | fixed | #c6f432 | {"facts":false} | 50efe8f7144ce205
+without the cover, the badges and the plays | fixed | #c6f432 | {"facts":false} | fc09392ef6868296
+one month of plays | fixed | #c6f432 | {"facts":false} | 8ef5e6ce72478cca
+a name of ten characters and a rank of six digits | fixed | #c6f432 | {"facts":false} | d55ea8a6aec713bc
+a long name | fixed | #c6f432 | {"facts":false} | 5138ec2665253dea
+a long name and a rank of seven digits | fixed | #c6f432 | {"facts":false} | 33c5d512d0deb4f3
+without the osu! API, a long title and artist | fixed | #c6f432 | {"facts":false} | c5ae51b8895f676d
+every switch off | fixed | #c6f432 | {"facts":false} | fc09392ef6868296
+a custom accent | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+extreme, long-latin, settled | fixed | #c6f432 | {"facts":false} | 64b7a2640bf62752
+extreme, narrow, settled | fixed | #c6f432 | {"facts":false} | 555ff2888815ffa6
+extreme, cjk, settled | fixed | #c6f432 | {"facts":false} | 9e0f76fbe7b89dd4
+extreme, big-numbers, settled | fixed | #c6f432 | {"facts":false} | fd93947acf01d684
+extreme, heavy-mods, settled | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+extreme, offline-six-mods, settled | fixed | #c6f432 | {"facts":false} | cc8ebd0378d66fec
+extreme, old-replay, settled | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+extreme, empty, settled | fixed | #c6f432 | {"facts":false} | 7aac8bbe7ec857fe
+extreme, board-first, settled | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+extreme, board-last, settled | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+extreme, board-outside, settled | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+extreme, perfect, settled | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+extreme, perfect-silver, settled | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+extreme, failed, settled | fixed | #c6f432 | {"facts":false} | 3e7376c7dac79ae4
+online, 0 | fonts | #c6f432 | {"facts":false} | 4b466cb99fd37bb9
+online, 400 | fonts | #c6f432 | {"facts":false} | ee71a8af4feaea4f
+online, 1200 | fonts | #c6f432 | {"facts":false} | 9697e7bed1a040cd
+online, settle | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+online, exit | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+online with the pictures, settled | fonts | #c6f432 | {"facts":false} | 65d3a74ad041b062
+online with the pictures, entering | fonts | #c6f432 | {"facts":false} | 0fbdd224cc631c8f
+without the osu! API, entering | fonts | #c6f432 | {"facts":false} | b911634e1c989076
+without the osu! API, settled | fonts | #c6f432 | {"facts":false} | d4dc7afc14bbb0b5
+without the osu! API, on the way out | fonts | #c6f432 | {"facts":false} | d4dc7afc14bbb0b5
+Auto, settled | fonts | #c6f432 | {"facts":false} | 85a4c803efa3e0c6
+32 mods, settled | fonts | #c6f432 | {"facts":false} | 29fe71b1e81d451a
+without the cover, the badges and the plays | fonts | #c6f432 | {"facts":false} | 2f1c69dff2b4352b
+one month of plays | fonts | #c6f432 | {"facts":false} | 892324f3c4b87cf7
+a name of ten characters and a rank of six digits | fonts | #c6f432 | {"facts":false} | 92bd82610e4793e3
+a long name | fonts | #c6f432 | {"facts":false} | 50c38326bed99499
+a long name and a rank of seven digits | fonts | #c6f432 | {"facts":false} | 754e4c5bcd4a293e
+without the osu! API, a long title and artist | fonts | #c6f432 | {"facts":false} | a13d783911456d4f
+every switch off | fonts | #c6f432 | {"facts":false} | 2f1c69dff2b4352b
+a custom accent | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+extreme, long-latin, settled | fonts | #c6f432 | {"facts":false} | e77a7f17521c4531
+extreme, narrow, settled | fonts | #c6f432 | {"facts":false} | 9095186ee1a09d59
+extreme, cjk, settled | fonts | #c6f432 | {"facts":false} | 04075689cc5248b7
+extreme, big-numbers, settled | fonts | #c6f432 | {"facts":false} | fb7ac8d27e7c955a
+extreme, heavy-mods, settled | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+extreme, offline-six-mods, settled | fonts | #c6f432 | {"facts":false} | c26e269536695a11
+extreme, old-replay, settled | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+extreme, empty, settled | fonts | #c6f432 | {"facts":false} | 3e980228c77e51d1
+extreme, board-first, settled | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+extreme, board-last, settled | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+extreme, board-outside, settled | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+extreme, perfect, settled | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+extreme, perfect-silver, settled | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+extreme, failed, settled | fonts | #c6f432 | {"facts":false} | c7e62db69b2be4fc
+online, 0 | fixed | #ffd200 | {} | f2edecbade86af70
+online, 400 | fixed | #ffd200 | {} | b6bcffd6b514c00d
+online, 1200 | fixed | #ffd200 | {} | ded7179ed9d619d6
+online, settle | fixed | #ffd200 | {} | b20180908e6c93fa
+online, exit | fixed | #ffd200 | {} | b20180908e6c93fa
+online with the pictures, settled | fixed | #ffd200 | {} | bca98b64544d1e86
+online with the pictures, entering | fixed | #ffd200 | {} | dfb473083c40a775
+without the osu! API, entering | fixed | #ffd200 | {} | 199903580585445f
+without the osu! API, settled | fixed | #ffd200 | {} | 5752a64ea0632ccc
+without the osu! API, on the way out | fixed | #ffd200 | {} | 5752a64ea0632ccc
+Auto, settled | fixed | #ffd200 | {} | 9620589db5825da7
+32 mods, settled | fixed | #ffd200 | {} | d365388ef0e1468c
+without the cover, the badges and the plays | fixed | #ffd200 | {} | f9afca7e9c291fae
+one month of plays | fixed | #ffd200 | {} | 4c6ff0f4e28de299
+a name of ten characters and a rank of six digits | fixed | #ffd200 | {} | 5b05ae065b58ca46
+a long name | fixed | #ffd200 | {} | 8b0c012e8bd41258
+a long name and a rank of seven digits | fixed | #ffd200 | {} | 26636a9f4d706553
+without the osu! API, a long title and artist | fixed | #ffd200 | {} | 138961e1ae14bae4
+every switch off | fixed | #ffd200 | {} | 285383be09bf638e
+a custom accent | fixed | #ffd200 | {} | b20180908e6c93fa
+extreme, long-latin, settled | fixed | #ffd200 | {} | 78b1d2ffa0a32e9e
+extreme, narrow, settled | fixed | #ffd200 | {} | 1eb9a4f5a18427a5
+extreme, cjk, settled | fixed | #ffd200 | {} | 6dd718c50bc75e1d
+extreme, big-numbers, settled | fixed | #ffd200 | {} | f028c7c03d7ba179
+extreme, heavy-mods, settled | fixed | #ffd200 | {} | b20180908e6c93fa
+extreme, offline-six-mods, settled | fixed | #ffd200 | {} | 1ce9f09a53919282
+extreme, old-replay, settled | fixed | #ffd200 | {} | b20180908e6c93fa
+extreme, empty, settled | fixed | #ffd200 | {} | 9c18ae852e0c6869
+extreme, board-first, settled | fixed | #ffd200 | {} | b20180908e6c93fa
+extreme, board-last, settled | fixed | #ffd200 | {} | b20180908e6c93fa
+extreme, board-outside, settled | fixed | #ffd200 | {} | b20180908e6c93fa
+extreme, perfect, settled | fixed | #ffd200 | {} | b20180908e6c93fa
+extreme, perfect-silver, settled | fixed | #ffd200 | {} | b20180908e6c93fa
+extreme, failed, settled | fixed | #ffd200 | {} | b20180908e6c93fa
+online, 0 | fonts | #ffd200 | {} | 92a7789e581f0717
+online, 400 | fonts | #ffd200 | {} | 6c09afb77ac9812b
+online, 1200 | fonts | #ffd200 | {} | 8ebe0482d2b85d7a
+online, settle | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3
+online, exit | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3
+online with the pictures, settled | fonts | #ffd200 | {} | da54d84a8dbf4ed4
+online with the pictures, entering | fonts | #ffd200 | {} | 642fcae199212672
+without the osu! API, entering | fonts | #ffd200 | {} | 35345c12cc76d367
+without the osu! API, settled | fonts | #ffd200 | {} | b55aad56bcda87a4
+without the osu! API, on the way out | fonts | #ffd200 | {} | b55aad56bcda87a4
+Auto, settled | fonts | #ffd200 | {} | 1506e5ca44af0e77
+32 mods, settled | fonts | #ffd200 | {} | ff8fd4e075a9e781
+without the cover, the badges and the plays | fonts | #ffd200 | {} | 1df81080ea16adc7
+one month of plays | fonts | #ffd200 | {} | 85012bfe4acfa97c
+a name of ten characters and a rank of six digits | fonts | #ffd200 | {} | 27f80a0464281b55
+a long name | fonts | #ffd200 | {} | 57d64b333f05b123
+a long name and a rank of seven digits | fonts | #ffd200 | {} | 4fad1a8951f3ef56
+without the osu! API, a long title and artist | fonts | #ffd200 | {} | 0e646a5c41fcc850
+every switch off | fonts | #ffd200 | {} | 6f15afa6b25ecbb5
+a custom accent | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3
+extreme, long-latin, settled | fonts | #ffd200 | {} | daba1d22dc336025
+extreme, narrow, settled | fonts | #ffd200 | {} | 416c270328bf1b73
+extreme, cjk, settled | fonts | #ffd200 | {} | 895f54382cf4e468
+extreme, big-numbers, settled | fonts | #ffd200 | {} | 935d5e0502ca4a41
+extreme, heavy-mods, settled | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3
+extreme, offline-six-mods, settled | fonts | #ffd200 | {} | da841119f7b0b183
+extreme, old-replay, settled | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3
+extreme, empty, settled | fonts | #ffd200 | {} | 9d9f82cf728b6eba
+extreme, board-first, settled | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3
+extreme, board-last, settled | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3
+extreme, board-outside, settled | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3
+extreme, perfect, settled | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3
+extreme, perfect-silver, settled | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3
+extreme, failed, settled | fonts | #ffd200 | {} | 2e5edfb6c8c91ce3

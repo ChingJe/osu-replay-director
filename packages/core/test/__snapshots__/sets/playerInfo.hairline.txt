@@ -5,7 +5,7 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
   text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
   group#country-rank 0,0 0x0
-    text#country-rank-label 75,44 0x0 "COUNTRY · XX" body 12 w500 center/middle #f2efe8@0.62
+    text#country-rank-label 75,44 0x0 "COUNTRY · FI" body 12 w500 center/middle #f2efe8@0.62
     text#country-rank-number 75,62 0x0 "#3" numbers 26 w300 center/middle #f2efe8
   group#global-rank 0,0 0x0
     text#global-rank-label 305,44 0x0 "GLOBAL" body 12 w500 center/middle #f2efe8@0.62
@@ -18,7 +18,7 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
   text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
   group#country-rank 0,0 0x0
-    text#country-rank-label 75,44 0x0 "COUNTRY · XX" body 12 w500 center/middle #f2efe8@0.62
+    text#country-rank-label 75,44 0x0 "COUNTRY · FI" body 12 w500 center/middle #f2efe8@0.62
     text#country-rank-number 75,62 0x0 "#3" numbers 26 w300 center/middle #f2efe8
   group#global-rank 0,0 0x0
     text#global-rank-label 305,44 0x0 "GLOBAL" body 12 w500 center/middle #f2efe8@0.62
@@ -31,7 +31,7 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
   text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
   group#country-rank 0,0 0x0
-    text#country-rank-label 75,44 0x0 "COUNTRY · XX" body 12 w500 center/middle #f2efe8@0.62
+    text#country-rank-label 75,44 0x0 "COUNTRY · FI" body 12 w500 center/middle #f2efe8@0.62
     text#country-rank-number 75,62 0x0 "#3" numbers 26 w300 center/middle #f2efe8
   group#global-rank 0,0 0x0
     text#global-rank-label 305,44 0x0 "GLOBAL" body 12 w500 center/middle #f2efe8@0.62
@@ -44,7 +44,7 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
   text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
   group#country-rank 0,0 0x0
-    text#country-rank-label 75,44 0x0 "COUNTRY · XX" body 12 w500 center/middle #f2efe8@0.62
+    text#country-rank-label 75,44 0x0 "COUNTRY · FI" body 12 w500 center/middle #f2efe8@0.62
     text#country-rank-number 75,62 0x0 "#3" numbers 26 w300 center/middle #f2efe8
   group#global-rank 0,0 0x0
     text#global-rank-label 305,44 0x0 "GLOBAL" body 12 w500 center/middle #f2efe8@0.62
@@ -64,7 +64,7 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 34 w200 center/middle #eeeeee
   text#name 190,87 0x0 "Player" display 21 w400 italic center/middle #f2efe8
   group#country-rank 0,0 0x0
-    text#country-rank-label 75,44 0x0 "COUNTRY · XX" body 12 w500 center/middle #f2efe8@0.62
+    text#country-rank-label 75,44 0x0 "COUNTRY · FI" body 12 w500 center/middle #f2efe8@0.62
     text#country-rank-number 75,62 0x0 "#3" numbers 26 w300 center/middle #f2efe8
   group#global-rank 0,0 0x0
     text#global-rank-label 305,44 0x0 "GLOBAL" body 12 w500 center/middle #f2efe8@0.62

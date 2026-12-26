@@ -45,6 +45,7 @@ describe('the thumbnail styles of the sets', () => {
       expect(BUILTIN_STYLES.get(set.id)!.options.map((option) => option.key)).toEqual([
         'accent',
         'modsSize',
+        'countryAs',
         ...BOARD_DATA_KEYS,
       ]);
     }
@@ -190,12 +191,15 @@ describe('the big grade of the sets', () => {
   });
 });
 
-describe('the country code of the sets', () => {
+describe.each([
+  ['code', 'country'],
+  ['flag', 'flag-unit'],
+])('the country %s of the sets', (countryAs, id) => {
   it('is under the picture in Hairline, which has no plate, and in Visor, which says so, and on its foot in the others', () => {
     for (const set of SETS) {
-      const frame = thumbnailFrame(set, {}, played(0, 0), { avatar: true });
+      const frame = thumbnailFrame(set, { countryAs }, played(0, 0), { avatar: true });
       const picture = find(frame, 'avatar')!;
-      const country = find(frame, 'country') ?? find(frame, 'country-lean');
+      const country = find(frame, id) ?? find(frame, `${id}-lean`);
       expect(country).toBeDefined();
       const top = (country as { y: number }).y;
       if (set === THUMBNAIL_BY_LOOK.hairline || set === THUMBNAIL_BY_LOOK.visor)

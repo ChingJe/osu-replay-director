@@ -1,7 +1,12 @@
 // The frames of the 0.4.0 samples that depend on something newer than 0.3.0. The snapshots are a
 // record of how an old file draws: they are not accepted anew (`vitest -u`) to make a test pass.
 import { describe, expect, it } from 'vitest';
-import { cardChangesOf, sceneDataForCard } from '@ord/core';
+import {
+  BUILTIN_STYLES,
+  cardChangesOf,
+  projectWithAddedOptions,
+  sceneDataForCard,
+} from '@ord/core';
 import type { ComponentTheme } from '@ord/core';
 import type { FrameNode } from '../../core/src/style-packs/run/frame-types.ts';
 import { cardFrame, ONLINE } from '../../core/test/card-fixtures.ts';
@@ -18,8 +23,11 @@ import {
 import { sampleJson } from './format-sample-read.ts';
 import type { Json } from './format-sample-read.ts';
 
-const wide = sampleJson('v0.4.0', 'project-horizontal.json').project as Json;
-const tall = sampleJson('v0.4.0', 'project-vertical.json').project as Json;
+/** The sample's project, its looks completed as they are when the application reads it. */
+const read = (name: string): Json =>
+  projectWithAddedOptions(sampleJson('v0.4.0', name).project, BUILTIN_STYLES) as Json;
+const wide = read('project-horizontal.json');
+const tall = read('project-vertical.json');
 
 const snapshot = (name: string) => `__snapshots__/v0.4.0/${name}.txt`;
 

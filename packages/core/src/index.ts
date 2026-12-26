@@ -396,6 +396,8 @@ export { ELEMENT_TYPES, ELEMENT_TYPE_INFO, THUMBNAIL_TYPE } from './styles/eleme
 export type { StyledType } from './styles/element-types.ts';
 export * from './styles/beatmap-overrides.ts';
 export * from './styles/player-overrides.ts';
+export { COUNTRY_CODES } from './country-codes.ts';
+export { flagRatio, flagValue } from './style-packs/run/flags.ts';
 export * from './styles/picture-frame.ts';
 export * from './styles/picture-framing.ts';
 export { defaultOptions, resolveOptions } from './styles/option-schema.ts';

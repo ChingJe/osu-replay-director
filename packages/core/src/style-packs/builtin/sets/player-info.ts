@@ -3,6 +3,16 @@ import { READY, onChip, standInPicture } from '../shared.ts';
 import { brackets } from '../bracket-draw.ts';
 import { bracketRanks } from './bracket-player-info.ts';
 import { cutAvatarFrame, cutName, cutRanks } from './cut-player-info.ts';
+import { countryAsParam } from '../flag-draw.ts';
+import type { FlagUnit } from '../flag-draw.ts';
+import {
+  CODE_ON,
+  FLAG_ON,
+  flagAt,
+  playerFlag,
+  ringFlagRank,
+  roomBeside,
+} from './flag-player-info.ts';
 import { boxAndPlace } from './geometry.ts';
 import { paperAvatarChildren, paperPlayerNodes } from './paper-player-info.ts';
 import {
@@ -29,7 +39,7 @@ function countryTag(tokens: SetTokens, shape: PlayerPlain): StyleNode {
   return {
     type: 'group',
     id: 'country',
-    visible: 'var(--country) and player.country != null',
+    visible: CODE_ON,
     y: rankY - tag.height / 2,
     width: tag.width,
     height: tag.height,
@@ -94,6 +104,7 @@ function plainRanks(tokens: SetTokens, shape: PlayerPlain, frame: Frame): StyleN
   const { rankY } = shape;
   const left = frame.left - shape.rankGap;
   const right = frame.right + shape.rankGap;
+  const flag = playerFlag(tokens);
   return [
     {
       // The country rank ends at the picture: its number, then the code, run from the right.
@@ -110,11 +121,12 @@ function plainRanks(tokens: SetTokens, shape: PlayerPlain, frame: Frame): StyleN
           align: 'right',
           size: tokens.ramp.secondary,
           weight: tokens.numberWeight,
-          // What lies left of the tag, less a margin at the box's edge.
-          maxWidth: left - shape.tag.width - 6 - 4,
+          // What lies left of the tag or the flag, less a margin at the box's edge.
+          maxWidth: roomBeside(flag, left - 6 - 4, left - shape.tag.width - 6 - 4),
           shrink: 'both',
         }),
         countryTag(tokens, shape),
+        flagAt(flag, rankY),
       ],
     },
     {
@@ -152,6 +164,8 @@ function rankBlock(
     readonly labelVisible?: string;
     /** The most the label may be wide: its text is squeezed to it, and the number gets the rest. */
     readonly labelWidth: number;
+    /** A flag that stands where the label does, when it is drawn. */
+    readonly flag?: FlagUnit;
   },
 ): StyleNode {
   const { width, y, height, gap, pad } = shape.rank;
@@ -160,6 +174,7 @@ function rankBlock(
   // A rank above 99,999 is the usual case, so the number is squeezed to what the label leaves of
   // the block rather than left to overhang it.
   const numberWidth = width - 2 * pad - gap - spec.labelWidth;
+  const { flag } = spec;
   // Both texts stand on the block.
   return onChip({
     type: 'group',
@@ -188,7 +203,10 @@ function rankBlock(
             y: middle,
             size: secondary,
             weight: tokens.numberWeight,
-            maxWidth: numberWidth,
+            maxWidth:
+              flag === undefined
+                ? numberWidth
+                : roomBeside(flag, width - 2 * pad - gap, numberWidth),
             shrink: 'both',
           }),
           setLabel(tokens, {
@@ -199,6 +217,7 @@ function rankBlock(
             maxWidth: spec.labelWidth,
             ...(spec.labelVisible === undefined ? {} : { visible: spec.labelVisible }),
           }),
+          ...(flag === undefined ? [] : [flagAt(flag, middle)]),
         ],
       },
     ],
@@ -216,7 +235,8 @@ function blockRanks(tokens: SetTokens, shape: PlayerBlocks, frame: Frame): Style
       number: "{'#' + thousands(player.countryRank)}",
       label: '{player.country}',
       labelWidth: shape.rank.labels.country,
-      labelVisible: 'var(--country) and player.country != null',
+      labelVisible: CODE_ON,
+      flag: playerFlag(tokens),
     }),
     rankBlock(tokens, shape, {
       id: 'global-rank',
@@ -239,8 +259,20 @@ function stackedRank(
     readonly visible: string;
     readonly label: string;
     readonly number: string;
+    /** A flag that stands before the number, when it is drawn. */
+    readonly flag?: FlagUnit;
   },
 ): StyleNode {
+  const { flag } = spec;
+  const number = (id: string): StyleNode =>
+    setText(tokens, {
+      id,
+      text: spec.number,
+      y: shape.numberY,
+      size: shape.numberSize,
+      weight: tokens.numberWeight,
+      shrink: 'both',
+    });
   // What lies between the picture and the end of the box, less a margin, is the room a rank has.
   const room = 2 * (shape.offset - tokens.playerInfo.avatar.side / 2 - 8);
   return {
@@ -256,17 +288,29 @@ function stackedRank(
         align: 'center',
         maxWidth: room,
       }),
-      setText(tokens, {
-        id: `${spec.id}-number`,
-        text: spec.number,
+      {
+        ...number(`${spec.id}-number`),
         x: spec.x,
-        y: shape.numberY,
         align: 'center',
-        size: shape.numberSize,
-        weight: tokens.numberWeight,
         maxWidth: room,
-        shrink: 'both',
-      }),
+        ...(flag === undefined ? {} : { visible: `not (${FLAG_ON})` }),
+      },
+      ...(flag === undefined
+        ? []
+        : [
+            {
+              type: 'group',
+              id: `${spec.id}-flag-line`,
+              visible: FLAG_ON,
+              x: spec.x - room / 2,
+              width: room,
+              layout: { direction: 'row', gap: 8, align: 'center' },
+              children: [
+                flagAt(flag, shape.numberY + 1),
+                { ...number(`${spec.id}-flag-number`), maxWidth: `${room - 8} - (${flag.width})` },
+              ],
+            } satisfies StyleNode,
+          ]),
     ],
   };
 }
@@ -278,8 +322,9 @@ function stackedRanks(tokens: SetTokens, shape: PlayerStacked, centre: number): 
       id: 'country-rank',
       x: centre - shape.offset,
       visible: 'var(--ranks) and player.countryRank != null',
-      label: "Country{var(--country) and player.country != null ? ' · ' + player.country : ''}",
+      label: `Country{${CODE_ON} ? ' · ' + player.country : ''}`,
       number: "{'#' + thousands(player.countryRank)}",
+      flag: playerFlag(tokens),
     }),
     stackedRank(tokens, shape, {
       id: 'global-rank',
@@ -341,13 +386,16 @@ function ringRank(
 
 /** The ranks of a set with rings: a light block at either end of the box, the country's with its code. */
 function ringRanks(tokens: SetTokens, shape: PlayerRing, boxWidth: number): StyleNode[] {
+  const ranked = 'var(--ranks) and player.countryRank != null';
+  const number = "{'#' + thousands(player.countryRank)}";
   return [
     ringRank(tokens, shape, {
       id: 'country-rank',
       x: shape.rank.edge,
-      visible: 'var(--ranks) and player.countryRank != null',
-      text: "{'#' + thousands(player.countryRank) + (var(--country) and player.country != null ? ' ' + player.country : '')}",
+      visible: `${ranked} and not (${FLAG_ON})`,
+      text: `{'#' + thousands(player.countryRank) + (${CODE_ON} ? ' ' + player.country : '')}`,
     }),
+    ringFlagRank(tokens, shape, { visible: `${ranked} and ${FLAG_ON}`, text: number }),
     ringRank(tokens, shape, {
       id: 'global-rank',
       x: boxWidth - shape.rank.edge - shape.rank.width,
@@ -465,10 +513,11 @@ export function playerInfoSet(tokens: SetTokens): StylePackManifest {
       {
         key: 'country',
         kind: 'boolean',
-        label: 'Country code',
+        label: 'Country',
         default: true,
         enabledIf: 'var(--ranks)',
       },
+      countryAsParam(tokens.id === 'hairline' ? 'code' : 'flag', 'var(--ranks) and var(--country)'),
       { key: 'shake', kind: 'boolean', label: 'Shake on a miss', default: true },
       ...(shape.kind === 'ring' ? [PULSE_PARAM] : []),
     ],

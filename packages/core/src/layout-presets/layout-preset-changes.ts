@@ -444,7 +444,9 @@ function compare(
       {
         label: 'Thumbnail style options',
         key: 'thumb:styleOptions',
-        same: sameData(withoutKept(before.options), withoutKept(after.options)),
+        same: sameData(
+          ...comparedSinceMade(withoutKept(before.options), withoutKept(after.options), memory),
+        ),
         content: () => [
           after.styleId,
           ownOptions(withoutKept(after.options), after.styleId, registry),

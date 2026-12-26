@@ -48,10 +48,11 @@ group#rank 471,476.6 70x48.3
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #7cc4ff
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+group#flag-unit 606,518 68.67x59
+  rect#flag-block 0,0 68.67x54 fill #0b0b0c
+  rect#flag-bar 0,54 68.67x5 fill #7cc4ff
+  image#flag 5,5 58.67x44 flag:FI fill
+  rect#flag-edge 5,5 58.67x44 fill none stroke 1 #8d8d93
 rect#name-plate 739,398 470x72 fill #0b0b0c
 rect#name-bar 739,398 10x72 fill #7cc4ff
 text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
@@ -197,10 +198,11 @@ group#rank 471,476.6 70x48.3
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #7cc4ff
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+group#flag-unit 606,518 68.67x59
+  rect#flag-block 0,0 68.67x54 fill #0b0b0c
+  rect#flag-bar 0,54 68.67x5 fill #7cc4ff
+  image#flag 5,5 58.67x44 flag:FI fill
+  rect#flag-edge 5,5 58.67x44 fill none stroke 1 #8d8d93
 rect#name-plate 739,398 470x72 fill #0b0b0c
 rect#name-bar 739,398 10x72 fill #7cc4ff
 text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
@@ -348,10 +350,11 @@ group#rank 471,476.6 70x48.3
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #7cc4ff
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+group#flag-unit 606,518 68.67x59
+  rect#flag-block 0,0 68.67x54 fill #0b0b0c
+  rect#flag-bar 0,54 68.67x5 fill #7cc4ff
+  image#flag 5,5 58.67x44 flag:FI fill
+  rect#flag-edge 5,5 58.67x44 fill none stroke 1 #8d8d93
 rect#name-plate 739,398 470x72 fill #0b0b0c
 rect#name-bar 739,398 10x72 fill #7cc4ff
 text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
@@ -499,10 +502,11 @@ group#rank 471,476.6 70x48.3
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #7cc4ff
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+group#flag-unit 606,518 68.67x59
+  rect#flag-block 0,0 68.67x54 fill #0b0b0c
+  rect#flag-bar 0,54 68.67x5 fill #7cc4ff
+  image#flag 5,5 58.67x44 flag:FI fill
+  rect#flag-edge 5,5 58.67x44 fill none stroke 1 #8d8d93
 rect#name-plate 739,398 470x72 fill #0b0b0c
 rect#name-bar 739,398 10x72 fill #7cc4ff
 text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
@@ -677,10 +681,11 @@ group#rank 471,476.6 70x48.3
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #7cc4ff
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+group#flag-unit 606,518 68.67x59
+  rect#flag-block 0,0 68.67x54 fill #0b0b0c
+  rect#flag-bar 0,54 68.67x5 fill #7cc4ff
+  image#flag 5,5 58.67x44 flag:FI fill
+  rect#flag-edge 5,5 58.67x44 fill none stroke 1 #8d8d93
 rect#name-plate 739,398 470x72 fill #0b0b0c
 rect#name-bar 739,398 10x72 fill #7cc4ff
 text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
@@ -814,10 +819,11 @@ group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #7cc4ff
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+group#flag-unit 606,518 68.67x59
+  rect#flag-block 0,0 68.67x54 fill #0b0b0c
+  rect#flag-bar 0,54 68.67x5 fill #7cc4ff
+  image#flag 5,5 58.67x44 flag:FI fill
+  rect#flag-edge 5,5 58.67x44 fill none stroke 1 #8d8d93
 rect#name-plate 739,398 470x72 fill #0b0b0c
 rect#name-bar 739,398 10x72 fill #7cc4ff
 text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
@@ -892,10 +898,11 @@ group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #7cc4ff
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+group#flag-unit 606,518 68.67x59
+  rect#flag-block 0,0 68.67x54 fill #0b0b0c
+  rect#flag-bar 0,54 68.67x5 fill #7cc4ff
+  image#flag 5,5 58.67x44 flag:FI fill
+  rect#flag-edge 5,5 58.67x44 fill none stroke 1 #8d8d93
 rect#name-plate 739,398 470x72 fill #0b0b0c
 rect#name-bar 739,398 10x72 fill #7cc4ff
 text#name 771,410.45 0x46 "Sample Player" saira-semi-condensed 46 w600 left/middle #f4f4f0
@@ -959,10 +966,11 @@ group#rank 471,476.6 70x48.3
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   rect#avatar-ring 0,0 150x150 fill none stroke 4 #0b0b0c
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #7cc4ff
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,5.74 0x22 "FI" saira-semi-condensed 22 w700 left/middle #0b0b0c
+group#flag-unit 606,518 68.67x59
+  rect#flag-block 0,0 68.67x54 fill #0b0b0c
+  rect#flag-bar 0,54 68.67x5 fill #7cc4ff
+  image#flag 5,5 58.67x44 flag:FI fill
+  rect#flag-edge 5,5 58.67x44 fill none stroke 1 #8d8d93
 rect#name-plate 739,398 470x72 fill #0b0b0c
 rect#name-bar 739,398 10x72 fill #7cc4ff
 text#name 771,410.45 0x46 "AVeryLongNameOk" saira-semi-condensed 46 w600 left/middle #f4f4f0

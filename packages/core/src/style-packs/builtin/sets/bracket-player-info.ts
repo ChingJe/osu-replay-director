@@ -1,6 +1,7 @@
 /** The ranks beside the player's picture in a bracket set: the country rank to its left, the global rank to its right. */
 
 import type { StyleNode } from '../../types.ts';
+import { CODE_ON, flagAt, playerFlag, roomBeside } from './flag-player-info.ts';
 import { setLabel, setText } from './tokens.ts';
 import type { SetTokens } from './token-types.ts';
 import type { PlayerBracket } from './player-token-types.ts';
@@ -44,7 +45,7 @@ function rank(
     readonly id: string;
     readonly text: string;
     readonly align?: 'right';
-    readonly maxWidth: number;
+    readonly maxWidth: number | string;
   },
 ): StyleNode {
   return setText(tokens, {
@@ -58,6 +59,7 @@ function rank(
 
 /** The two ranks: the code of the country in the accent before its rank, a globe before the global one. */
 export function bracketRanks(tokens: SetTokens, shape: PlayerBracket): StyleNode[] {
+  const flag = playerFlag(tokens);
   return [
     {
       type: 'group',
@@ -79,13 +81,14 @@ export function bracketRanks(tokens: SetTokens, shape: PlayerBracket): StyleNode
               y: shape.rankY,
               size: shape.codeSize,
               colour: 'theme.accent',
-              visible: 'var(--country) and player.country != null',
+              visible: CODE_ON,
             }),
+            flagAt(flag, shape.rankY),
             rank(tokens, shape, {
               id: 'country-rank-number',
               text: "{'#' + thousands(player.countryRank)}",
               align: 'right',
-              maxWidth: 110,
+              maxWidth: roomBeside(flag, shape.leftWidth - 6, 110),
             }),
           ],
         },

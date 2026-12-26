@@ -43,10 +43,9 @@ group#rank 493,474.07 48x50.83
   text#rank-text 48,0 0x46 "#3" nunito 46 w400 right/middle #ffcc4d shadow 0,2 blur 12 #000000@0.6
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #f0f0f0
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #16181b
+group#flag-unit 610,522 60.67x46
+  image#flag 1,1 58.67x44 flag:FI fill
+  rect#flag-edge 1,1 58.67x44 fill none stroke 1 #f0f0f0@0.34
 rect#name-plate 739,398 470x72 fill #16181b@0.72
 rect#name-bar 739,398 6x72 fill #7cc4ff
 text#name 767,407.32 0x46 "Sample Player" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
@@ -183,10 +182,9 @@ group#rank 493,474.07 48x50.83
   text#rank-text 48,0 0x46 "#3" nunito 46 w400 right/middle #ffcc4d shadow 0,2 blur 12 #000000@0.6
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #f0f0f0
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #16181b
+group#flag-unit 610,522 60.67x46
+  image#flag 1,1 58.67x44 flag:FI fill
+  rect#flag-edge 1,1 58.67x44 fill none stroke 1 #f0f0f0@0.34
 rect#name-plate 739,398 470x72 fill #16181b@0.72
 rect#name-bar 739,398 6x72 fill #7cc4ff
 text#name 767,407.32 0x46 "Sample Player" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
@@ -325,10 +323,9 @@ group#rank 493,474.07 48x50.83
   text#rank-text 48,0 0x46 "#3" nunito 46 w400 right/middle #ffcc4d shadow 0,2 blur 12 #000000@0.6
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #f0f0f0
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #16181b
+group#flag-unit 610,522 60.67x46
+  image#flag 1,1 58.67x44 flag:FI fill
+  rect#flag-edge 1,1 58.67x44 fill none stroke 1 #f0f0f0@0.34
 rect#name-plate 739,398 470x72 fill #16181b@0.72
 rect#name-bar 739,398 6x72 fill #7cc4ff
 text#name 767,407.32 0x46 "Sample Player" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
@@ -467,10 +464,9 @@ group#rank 493,474.07 48x50.83
   text#rank-text 48,0 0x46 "#3" nunito 46 w400 right/middle #ffcc4d shadow 0,2 blur 12 #000000@0.6
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #f0f0f0
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #16181b
+group#flag-unit 610,522 60.67x46
+  image#flag 1,1 58.67x44 flag:FI fill
+  rect#flag-edge 1,1 58.67x44 fill none stroke 1 #f0f0f0@0.34
 rect#name-plate 739,398 470x72 fill #16181b@0.72
 rect#name-bar 739,398 6x72 fill #7cc4ff
 text#name 767,407.32 0x46 "Sample Player" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
@@ -636,10 +632,9 @@ group#rank 493,474.07 48x50.83
   text#rank-text 48,0 0x46 "#3" nunito 46 w400 right/middle #ffcc4d shadow 0,2 blur 12 #000000@0.6
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #f0f0f0
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #16181b
+group#flag-unit 610,522 60.67x46
+  image#flag 1,1 58.67x44 flag:FI fill
+  rect#flag-edge 1,1 58.67x44 fill none stroke 1 #f0f0f0@0.34
 rect#name-plate 739,398 470x72 fill #16181b@0.72
 rect#name-bar 739,398 6x72 fill #7cc4ff
 text#name 767,407.32 0x46 "Sample Player" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
@@ -764,10 +759,9 @@ group#rank 493,474.07 48x50.83
 group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #f0f0f0
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #16181b
+group#flag-unit 610,522 60.67x46
+  image#flag 1,1 58.67x44 flag:FI fill
+  rect#flag-edge 1,1 58.67x44 fill none stroke 1 #f0f0f0@0.34
 rect#name-plate 739,398 470x72 fill #16181b@0.72
 rect#name-bar 739,398 6x72 fill #7cc4ff
 text#name 767,407.32 0x46 "Sample Player" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
@@ -837,10 +831,9 @@ group#rank 493,474.07 48x50.83
 group#avatar 565,396 150x150
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #f0f0f0
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #16181b
+group#flag-unit 610,522 60.67x46
+  image#flag 1,1 58.67x44 flag:FI fill
+  rect#flag-edge 1,1 58.67x44 fill none stroke 1 #f0f0f0@0.34
 rect#name-plate 739,398 470x72 fill #16181b@0.72
 rect#name-bar 739,398 6x72 fill #7cc4ff
 text#name 767,407.32 0x46 "Sample Player" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6
@@ -899,10 +892,9 @@ group#rank 493,474.07 48x50.83
   text#rank-text 48,0 0x46 "#3" nunito 46 w400 right/middle #ffcc4d shadow 0,2 blur 12 #000000@0.6
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #f0f0f0
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #16181b
+group#flag-unit 610,522 60.67x46
+  image#flag 1,1 58.67x44 flag:FI fill
+  rect#flag-edge 1,1 58.67x44 fill none stroke 1 #f0f0f0@0.34
 rect#name-plate 739,398 470x72 fill #16181b@0.72
 rect#name-bar 739,398 6x72 fill #7cc4ff
 text#name 767,407.32 0x46 "AVeryLongNameOk" nunito 46 w600 left/middle #f0f0f0 shadow 0,2 blur 12 #000000@0.6

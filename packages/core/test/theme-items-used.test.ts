@@ -115,12 +115,14 @@ describe('the items the built-in styles are drawn from', () => {
     }
   });
 
-  it('are the accent, the text and surface colours and the three fonts for each built-in thumbnail, and the muted colour for Hairline alone', () => {
+  it('are the accent, the text and surface colours and the three fonts for each built-in thumbnail, and the muted colour for Hairline and for the looks whose flag is edged with it', () => {
     const own = ['accent', 'fonts.body', 'fonts.display', 'fonts.numbers', 'surface', 'text'];
-    for (const set of ['arc', 'block', 'arcade', 'riso']) {
+    for (const set of ['arc', 'riso']) {
       expect(used(`builtin:thumbnail.${set}`), set).toEqual(own);
     }
-    expect(used('builtin:thumbnail.hairline')).toEqual([...own, 'muted'].sort());
+    for (const set of ['block', 'hairline', 'arcade']) {
+      expect(used(`builtin:thumbnail.${set}`), set).toEqual([...own, 'muted'].sort());
+    }
   });
 
   it('follow the role an option holds: the accent of a card is the theme’s accent, or what it names, or nothing', () => {

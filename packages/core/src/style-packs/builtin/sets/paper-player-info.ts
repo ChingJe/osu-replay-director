@@ -4,6 +4,7 @@ import type { StyleNode } from '../../types.ts';
 import { onChip, standInPicture } from '../shared.ts';
 import { paperChip, paperLabel, paperNumber } from './paper.ts';
 import { inkRect, rect } from '../paper-draw.ts';
+import { CODE_ON, flagAt, playerFlag, roomBeside } from './flag-player-info.ts';
 import type { SetTokens } from './token-types.ts';
 import type { PlayerPaper } from './paper-token-types.ts';
 
@@ -109,7 +110,7 @@ export function paperPlayerNodes(
     padX: tag.padX,
     off: 0,
     fill: secondInk,
-    visible: 'var(--country) and player.country != null',
+    visible: CODE_ON,
     y: tag.y,
     children: [onChip(code)],
   });
@@ -121,6 +122,9 @@ export function paperPlayerNodes(
     padding: [0, 0, 0, 0],
     children,
   });
+  const flag = playerFlag(tokens);
+  // The room of the number beside the flag: what it has beside the code's tag, about 2 characters.
+  const beside = rank.countryRoom + 2 * tag.padX + Math.round(1.5 * tag.size);
   const countryChip = paperChip(shape, 'country-chip', {
     height: rank.height,
     padX: shape.chip.padX - 1,
@@ -128,12 +132,13 @@ export function paperPlayerNodes(
     children: [
       row('country-line', [
         tagChip,
+        flagAt(flag, rank.height / 2),
         paperNumber(tokens, {
           id: 'country-number',
           text: "{'#' + thousands(player.countryRank)}",
           y: rank.height / 2,
           size: rank.size,
-          maxWidth: rank.countryRoom,
+          maxWidth: roomBeside(flag, beside, rank.countryRoom),
           shrink: 'both',
         }),
       ]),

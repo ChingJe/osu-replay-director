@@ -15,9 +15,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0 translate -40,0 opacity 0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -298,9 +300,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0 translate -13.27,0 opacity 0.67
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -581,9 +585,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -864,9 +870,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -1147,9 +1155,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -1431,9 +1441,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -1723,9 +1735,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -2270,9 +2284,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -2322,9 +2338,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -2380,9 +2398,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "Mochimochi" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -2663,14 +2683,16 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 594.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 594.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 96.23 w900 right/top #ffffff shadow 3,3 blur 0 #000000
+      text#global-rank 1584,22 0x0 "#1,284" numbers 97.13 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
       rect#panel-plate 0,0 1320x380 fill #111111
@@ -2946,14 +2968,16 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 515.77,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 520.45,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 144.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 79.07 w900 right/top #ffffff shadow 3,3 blur 0 #000000
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 79.82 w900 right/top #ffffff shadow 3,3 blur 0 #000000
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w900 right/top #ffffff shadow 3,3 blur 0 #000000
     group#panel-clip 300,440 1320x412 clip
       rect#panel-plate 0,0 1320x380 fill #111111
@@ -3274,9 +3298,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000
@@ -3301,9 +3327,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w900 left/top #ffffff shadow 3,3 blur 0 #000000
-        group#country 404.24,28 44x34
-          rect#country-strut 10,0 0x34 fill none
-          text#country-text 10,17 0x0 "FI" body 24 w800 left/middle #ffffff cap 16.8 shift 0,1.2 plate -10,-17 44x34 slant 10 fill #111111@0.92
+        group#flag-unit 404.24,19 81.33x52
+          polygon#flag-slant 0,0 0x0 4 points 12,0..0,52 #c98bf6021f closed fill #111111
+          polygon#flag-slant-edge 0,0 0x0 4 points 12,0..0,52 #3595e0be1a closed fill #c6f432
+          image#flag 16,6 53.33x40 flag:FI fill
+          rect#flag-edge 16,6 53.33x40 fill none stroke 1 #cfcfcf@0.6
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #ffffff shadow 3,3 blur 0 #000000
         text#country-name 64.24,0 0x0 "Finland" body 32 w700 left/top #cfcfcf shadow 3,3 blur 0 #000000

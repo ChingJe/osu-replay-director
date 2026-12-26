@@ -244,7 +244,7 @@ another state of the play does.
 
 A pack of version 5 needs osu-replay-director 0.4.0 or later, like one of version 4.
 
-Version 6 adds the cursor and three functions:
+Version 6 adds the cursor, three functions and the flag of a country:
 
 - `cursor.x` and `cursor.y`: where the cursor is on the playfield, from -1 at its left (top) edge to
   1 at its right (bottom) edge, 0 in the middle, held at the edge outside it. The replay records the
@@ -260,6 +260,12 @@ Version 6 adds the cursor and three functions:
   counts towards `frameWork`, one unit for every 8 ms it averages.
 - `sqrt(x)` and `atan2(y, x)`, the angle of a point in degrees (turning the way `rotate` does). A
   square root of a number below 0, and the angle of (0, 0), have no value.
+- `player.flag` (`token.flag` in a thumbnail): the flag of the player's country, a picture, with
+  its width over its height in `player.flag.ratio` (`token.flag.ratio`). A country with no flag has
+  no picture, and its code can still be written.
+- `"under": "country"` of a parameter: its row is shown below **Country** where the player's data
+  are typed, not with the style's other options. A parameter of kind `asset` cannot be
+  placed there.
 
 The previews of a style that reads the cursor draw a made-up cursor that goes round a circle, stops,
 then goes fast back and forth. A pack of version 6 needs osu-replay-director 0.5.0 or later.

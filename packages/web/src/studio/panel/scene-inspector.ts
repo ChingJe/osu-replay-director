@@ -19,7 +19,7 @@ import { commonLook, drawnValuesIn } from './common-look.ts';
 import { lookEdits, themeEdits } from './look-edits.ts';
 import { clipBeatmapRows } from './beatmap-data.ts';
 import { clipBoardDataRows } from './board-data.ts';
-import { clipPlayerRows } from './player-data.ts';
+import { clipPlayerRows, shownUnderCountry } from './player-data.ts';
 import { clipTopPlayRows } from './top-plays-list.ts';
 import { sourceRows } from './clip-replay.ts';
 import { cardBehindRows } from './card-behind-rows.ts';
@@ -134,6 +134,7 @@ export function cardStyleRows(ctx: PanelContext, cards: readonly SceneClip[]): H
     hidden: (spec) =>
       // Several cards are not given one file together: a card's file is its own.
       (single === null && spec.kind === 'asset') ||
+      shownUnderCountry(spec, first) ||
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
     before: () =>

@@ -5,12 +5,18 @@
  * way of storing what is chosen.
  */
 
-import { PLAYER_PICTURE_TYPES, countryNameOf, isChosenPicture, shownPicture } from '@ord/core';
-import type { AssetRef, PictureWrite } from '@ord/core';
+import {
+  COUNTRY_CODES,
+  PLAYER_PICTURE_TYPES,
+  countryNameOf,
+  isChosenPicture,
+  shownPicture,
+} from '@ord/core';
+import type { AssetRef, OptionSpec, OptionValue, OptionValues, PictureWrite } from '@ord/core';
 import { assetName, assetType } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
-import { COUNTRY_CODES } from './country-codes.ts';
 import { icon } from './icons.ts';
+import { optionRows } from './options-form.ts';
 import type { FileChooser } from './options-form.ts';
 import { framingEditor } from './picture-framing-editor.ts';
 import type { PictureField, PictureTarget } from './picture-framing-editor.ts';
@@ -147,6 +153,36 @@ export interface CountryControlConfig {
 const NO_COUNTRY = '-';
 /** The value of the "Mixed" choice shown when the clips differ. */
 const MIXED = 'mixed';
+
+export interface CountryOptionConfig {
+  /** The option a style puts under `Country` (`under`), and every option of that style. */
+  readonly spec: OptionSpec;
+  readonly schema: readonly OptionSpec[];
+  readonly values: OptionValues;
+  /** The clips it is for differ. */
+  readonly mixed: boolean;
+  /** No country is drawn: there is nothing to choose a way of showing. */
+  readonly off: boolean;
+  choose(value: OptionValue): void;
+}
+
+/** The row of a style's option under `Country` (`Shown as`). */
+export function countryOptionRow(config: CountryOptionConfig): HTMLElement {
+  const { spec } = config;
+  const [row] = optionRows(
+    [spec],
+    config.values,
+    (_key, value) => config.choose(value),
+    null,
+    config.schema,
+    undefined,
+    config.mixed ? new Set([spec.key]) : undefined,
+  );
+  row!.classList.add('studio-row--player');
+  row!.classList.toggle('studio-row--off', config.off);
+  row!.inert = config.off;
+  return row!;
+}
 
 /** A country chosen from the ISO codes; the data's own is selected while the target follows it. */
 export function countryControl(config: CountryControlConfig): HTMLElement {

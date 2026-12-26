@@ -60,6 +60,44 @@ describe('a results card that writes whether its result is the final one', () =>
   });
 });
 
+describe('the flag of a country', () => {
+  const drawing = (version: number): Json => ({
+    ...minimalPack(),
+    formatVersion: version,
+    root: [{ type: 'image', src: 'player.flag', width: '30 * player.flag.ratio', height: 30 }],
+  });
+
+  it('is of version 6', () => {
+    expect(problems(drawing(6))).toEqual([]);
+    const refused = problems(drawing(5));
+    expect(refused).toContainEqual(expect.stringMatching(/player\.flag,.*formatVersion 6/));
+    expect(refused).toContainEqual(expect.stringMatching(/player\.flag\.ratio.*formatVersion 6/));
+  });
+
+  const placing = (version: number, under: string): Json => ({
+    ...minimalPack(),
+    formatVersion: version,
+    params: [{ key: 'as', kind: 'boolean', label: 'As', default: true, under }],
+  });
+
+  it('lets a parameter be placed under Country, from version 6', () => {
+    expect(problems(placing(6, 'country'))).toEqual([]);
+    expect(problems(placing(5, 'country'))).toEqual([
+      expect.stringMatching(/params\[0\]\.under.*6/),
+    ]);
+    expect(problems(placing(6, 'name'))).toEqual(['params[0].under: must be "country"']);
+  });
+
+  it('does not place a parameter whose file is chosen under Country', () => {
+    const file = { key: 'as', kind: 'asset', label: 'As', default: '', types: ['png'] };
+    const pack = (param: Json): Json => ({ ...minimalPack(), formatVersion: 6, params: [param] });
+    expect(problems(pack(file))).toEqual([]);
+    expect(problems(pack({ ...file, under: 'country' }))).toEqual([
+      expect.stringMatching(/params\[0\]\.under: cannot be used on an asset parameter/),
+    ]);
+  });
+});
+
 describe('the format versions of a style pack', () => {
   it('knows version 6 and refuses a later one', () => {
     expect(STYLE_PACK_FORMAT_VERSION).toBe(6);

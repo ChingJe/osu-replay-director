@@ -266,7 +266,23 @@ describe('the built-in style packs', () => {
           counts,
         ],
       },
-      'builtin:playerInfo.classic': { name: 'Classic', needs: ['online'], options: [] },
+      'builtin:playerInfo.classic': {
+        name: 'Classic',
+        needs: ['online'],
+        options: [
+          {
+            key: 'countryAs',
+            kind: 'enum',
+            label: 'Shown as',
+            under: 'country',
+            default: 'flag',
+            choices: [
+              { value: 'flag', label: 'Flag' },
+              { value: 'code', label: 'Code' },
+            ],
+          },
+        ],
+      },
       // The old drawing also listed `hits`; nothing loads for it, and what the bar reads (the
       // score, the accuracy, the grade) is the engine's own, so the pack's reads give none.
       'builtin:mapInfo.broadcast': {

@@ -180,7 +180,10 @@ export function lookFolderToPreset(
     note(layout.thumbnail, role);
     const design: ThumbnailDesign = {
       styleId: chosen.styleId,
-      options: thumbnailOptions(chosen.schema, layout.thumbnail.options ?? {}),
+      options: thumbnailOptions(chosen.schema, {
+        ...unsaidInLayout(layout.thumbnail.style ?? FOLDER_STYLE),
+        ...layout.thumbnail.options,
+      }),
       theme: mergeTheme(layout.theme, layout.thumbnail.theme),
       styleHidden: false,
       layers: [],

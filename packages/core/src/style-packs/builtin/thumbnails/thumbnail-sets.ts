@@ -16,6 +16,7 @@ import { LOOK_IDS } from '../../../theme/looks.ts';
 import type { SetLook } from './thumbnail-set-looks.ts';
 import { THUMBNAIL_LOOKS } from './thumbnail-set-looks.ts';
 import { brackets, cornerBrackets } from '../bracket-draw.ts';
+import { FLAG_FRAMES, codeShown, countryAsParam, flagShown, flagUnit } from '../flag-draw.ts';
 import { CUT_COLOURS, CUT_INSET, CUT_STROKE, cutPoints } from '../cut-draw.ts';
 import { avatarBrackets, ruleTicks } from './thumbnail-bracket.ts';
 import { halves, inRow, plateOf, setText } from './thumbnail-set-plates.ts';
@@ -523,12 +524,44 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
   return [...plate, ...bar, ...frame];
 }
 
+/** The flag's height and where it stands: on the picture's foot, under it, or lower under it. */
+const FLAG_PLACES = {
+  foot: { height: 44, scale: 2, middle: 545 },
+  under: { height: 36, scale: 1, y: 551 },
+  low: { height: 32, scale: 1, y: 560 },
+} as const;
+
+function countryFlag(look: SetLook, place: keyof typeof FLAG_PLACES): StyleNode {
+  const spot = FLAG_PLACES[place];
+  const flag = flagUnit({
+    frame: FLAG_FRAMES[look.id],
+    height: spot.height,
+    scale: spot.scale,
+    of: 'token',
+    accent: 'var(--accent)',
+    visible: flagShown('token'),
+  });
+  return {
+    ...flag.node,
+    ...('middle' in spot
+      ? {
+          x: `round(${CENTRE_X} - (${flag.width}) / 2)`,
+          y: Math.round(spot.middle - flag.top - spot.height / 2),
+        }
+      : { x: AVATAR_X, y: spot.y }),
+  };
+}
+
 /** The player: the picture with the country under it, and the name and the mods beside it. */
 function player(look: SetLook): StyleNode[] {
   const { nameBox: name, avatar: face, country } = look;
   const barWidth = name.bar?.width ?? name.reserve ?? 0;
   const { paper } = look;
   const textX = NAME_X + barWidth + 22;
+  // Across the picture's foot where the code stands on a plate, under the picture otherwise; lower
+  // and smaller under a look whose picture has marks below it.
+  const onFoot = country.fill !== null && country.below !== true;
+  const flag = countryFlag(look, onFoot ? 'foot' : country.below === true ? 'low' : 'under');
   return [
     avatar({
       visible: 'true',
@@ -547,7 +580,7 @@ function player(look: SetLook): StyleNode[] {
     {
       ...plateOf({
         id: 'country',
-        visible: 'token.country != null',
+        visible: `token.country != null and (${codeShown('token')})`,
         plate: { fill: country.fill, border: null, radius: country.radius ?? 4, lean: 0 },
         padX: COUNTRY_PAD_X,
         height: 34,
@@ -568,10 +601,9 @@ function player(look: SetLook): StyleNode[] {
       }),
       // On a plate the code overlaps the picture's foot; a set without one (Hairline) puts it just
       // under the picture, where it is not drawn on a picture that may be light.
-      ...(country.fill === null || country.below === true
-        ? { x: AVATAR_X, y: PLAYER_TOP + AVATAR_SIZE + 6 }
-        : { x: AVATAR_X + 50, y: 528 }),
+      ...(onFoot ? { x: AVATAR_X + 50, y: 528 } : { x: AVATAR_X, y: PLAYER_TOP + AVATAR_SIZE + 6 }),
     },
+    flag,
     ...namePlate(look, name),
     setText({
       outline: look.outline,
@@ -695,7 +727,7 @@ function setThumbnail(look: SetLook): StylePackManifest {
     description: look.description,
     box: { width: 1280, height: 720, resize: 'scale' },
     place: { x: 0, y: 0 },
-    params: PARAMS,
+    params: [...PARAMS, countryAsParam(look.id === 'hairline' ? 'code' : 'flag')],
     vars: {
       resSize: `result.kind == 'sb' ? 110 : ${big}`,
       resTop: `result.kind == 'sb' ? 30 : ${top}`,

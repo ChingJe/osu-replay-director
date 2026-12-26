@@ -7,6 +7,7 @@
 
 import { tokensFor } from '../text-template.ts';
 import { dict, typesOf } from './catalogue.ts';
+import { FORMAT_VERSION_6 } from './types.ts';
 import type { ExprType, NameInfo } from './catalogue.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 
@@ -54,6 +55,20 @@ export const THUMBNAIL_VALUE_INFO: Readonly<Record<string, NameInfo>> = dict<Nam
       ),
     ]),
   ),
+  'token.flag': {
+    ...info(
+      'image',
+      'The flag of the country `token.country` writes; no value when the application has no flag for it.',
+    ),
+    since: FORMAT_VERSION_6,
+  },
+  'token.flag.ratio': {
+    ...info(
+      'number',
+      'Width over height of the flag: 4:3 for most, 1 for Switzerland, narrower for Nepal; 1 when there is no flag.',
+    ),
+    since: FORMAT_VERSION_6,
+  },
   'status.top': info(
     'text',
     'The most notable fact of the play’s status (`#1`, `NEW TOP PLAY`, `FC`, `FAILED` or the misses), the text an automatic badge shows; no value when nothing is known.',
@@ -119,6 +134,8 @@ const THUMBNAIL_NEEDS: Readonly<Record<string, readonly StyleNeed[]>> = dict<rea
   'token.fcpp': ['performance'],
   'token.sliderbreaks': ['performance'],
   'token.country': ['online'],
+  'token.flag': ['online'],
+  'token.flag.ratio': ['online'],
   'result.kind': ['performance'],
   'result.text': ['performance'],
   'result.sub': ['performance'],
@@ -136,9 +153,14 @@ const THUMBNAIL_NEEDS: Readonly<Record<string, readonly StyleNeed[]>> = dict<rea
  */
 export function thumbnailName(
   name: string,
-): { type: ExprType; need?: readonly StyleNeed[] } | undefined {
+): { type: ExprType; need?: readonly StyleNeed[]; since?: number } | undefined {
   const type = THUMBNAIL_VALUES[name];
   if (type === undefined) return undefined;
   const need = THUMBNAIL_NEEDS[name];
-  return need === undefined ? { type } : { type, need };
+  const since = THUMBNAIL_VALUE_INFO[name]?.since;
+  return {
+    type,
+    ...(need === undefined ? {} : { need }),
+    ...(since === undefined ? {} : { since }),
+  };
 }

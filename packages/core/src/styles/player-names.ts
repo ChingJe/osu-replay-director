@@ -16,6 +16,8 @@ const NAME_FIELDS: Readonly<Record<string, PlayerField>> = Object.freeze({
   'player.avatar': 'avatar',
   'player.country': 'country',
   'player.countryName': 'country',
+  'player.flag': 'country',
+  'player.flag.ratio': 'country',
   'player.globalRank': 'globalRank',
   'player.countryRank': 'countryRank',
   'player.pp': 'pp',

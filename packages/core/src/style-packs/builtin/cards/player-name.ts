@@ -4,6 +4,9 @@
  */
 
 import type { StyleNode } from '../../types.ts';
+import type { LookId } from '../../../theme/looks.ts';
+import { FLAG_FRAMES, codeShown, flagShown, flagUnit } from '../flag-draw.ts';
+import type { FlagUnit } from '../flag-draw.ts';
 import { num } from './expr.ts';
 import { BANNER_RIGHT } from './geometry.ts';
 import { lookFigures, lookNameGlyph } from './look-faces.ts';
@@ -21,12 +24,41 @@ const NAME_X = 526;
 const COUNTRY_LABEL = 110;
 const COUNTRY_GAP = 30;
 const ROW_ROOM = BANNER_RIGHT - NAME_X - COUNTRY_LABEL - COUNTRY_GAP;
+const FLAG_HEIGHTS: Readonly<Record<LookId, number>> = Object.freeze({
+  arc: 44,
+  block: 40,
+  hairline: 40,
+  arcade: 40,
+  riso: 40,
+  visor: 38,
+  facet: 42,
+});
 /** The least share the rank is drawn at, however long the name. */
 const RANK_FLOOR = 0.6;
+/** The room kept free beside a flag, px: unlike the written code it is a solid plate. */
+const FLAG_CLEARANCE = 20;
 /** The room of the name on the card without the API: the mods stand to the right of it. */
 const OFFLINE_ROW_ROOM = BANNER_RIGHT - NAME_X - COUNTRY_GAP;
 /** The row of mod chips on the card without the API; the name leaves the room the chips are estimated to take. */
 export const OFFLINE_CHIPS = { size: 40, width: 600 } as const;
+
+function cardFlag(tokens: CardTokens): FlagUnit {
+  return flagUnit({
+    frame: FLAG_FRAMES[tokens.id],
+    height: FLAG_HEIGHTS[tokens.id],
+    scale: 2,
+    of: 'player',
+    accent: 'var(--accent)',
+    visible: flagShown('player'),
+  });
+}
+
+/** The row's room beside the country as it is written: the flag takes what it really takes. */
+function rowRoom(context: PartContext, tokens: CardTokens): string {
+  const { width } = cardFlag(tokens);
+  const beside = `${ROW_ROOM + COUNTRY_LABEL - FLAG_CLEARANCE} - (${width})`;
+  return context.tests.use(`(${flagShown('player')} ? ${beside} : ${ROW_ROOM})`);
+}
 
 /**
  * What the name and the rank are estimated to take of their row, px, as expressions: a name is
@@ -59,7 +91,8 @@ function estimates(
  */
 function rankShare(context: PartContext, tokens: CardTokens): string {
   const { name, rank } = estimates(context, tokens);
-  return context.tests.use(`clamp(${ROW_ROOM} / max(1, ${name} + ${rank}), ${RANK_FLOOR}, 1)`);
+  const room = rowRoom(context, tokens);
+  return context.tests.use(`clamp(${room} / max(1, ${name} + ${rank}), ${RANK_FLOOR}, 1)`);
 }
 
 /**
@@ -69,7 +102,8 @@ function rankShare(context: PartContext, tokens: CardTokens): string {
  */
 function nameRoom(context: PartContext, tokens: CardTokens): string {
   const { widest } = estimates(context, tokens);
-  return context.tests.use(`${ROW_ROOM} - ${widest} * ${rankShare(context, tokens)}`);
+  const room = rowRoom(context, tokens);
+  return context.tests.use(`${room} - ${widest} * ${rankShare(context, tokens)}`);
 }
 
 /**
@@ -117,17 +151,21 @@ export function nameBlock(
     }),
   ];
   if (online) {
-    row.push({
-      ...label(context, {
-        id: `${k}country`,
-        value: 'player.country.text',
-        size: 24,
-        weight: 800,
-        fill: tokens.inks.country.fill,
-        ink: tokens.inks.country.ink,
-      }),
-      y: Math.round(size * 0.37),
+    const code = label(context, {
+      id: `${k}country`,
+      value: 'player.country.text',
+      size: 24,
+      weight: 800,
+      fill: tokens.inks.country.fill,
+      ink: tokens.inks.country.ink,
     });
+    const flag = cardFlag(tokens);
+    // The label is 34 px high; the flag's middle is the label's.
+    const labelTop = Math.round(size * 0.37);
+    row.push(
+      { ...code, visible: `player.country.text != null and (${codeShown('player')})`, y: labelTop },
+      { ...flag.node, y: Math.round(labelTop + 17 - flag.top - FLAG_HEIGHTS[tokens.id] / 2) },
+    );
   }
   const second: StyleNode[] = online
     ? [

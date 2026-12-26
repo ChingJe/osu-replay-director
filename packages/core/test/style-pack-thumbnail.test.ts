@@ -138,13 +138,17 @@ describe('what a thumbnail may read', () => {
   it('reads every token and every value only thumbnails have, in the form its type needs', () => {
     expect(Object.keys(THUMBNAIL_VALUES)).toEqual(Object.keys(THUMBNAIL_VALUE_INFO));
     for (const [name, type] of Object.entries(THUMBNAIL_VALUES)) {
-      const pack =
+      const node =
         type === 'list'
-          ? thumbnailPack({
-              root: [{ type: 'repeat', each: name, max: 3, item: { type: 'text', text: 'a' } }],
-            })
-          : thumbnailPack({}, `{${name}}`);
-      expect(type === 'text' || type === 'list', name).toBe(true);
+          ? { type: 'repeat', each: name, max: 3, item: { type: 'text', text: 'a' } }
+          : type === 'image'
+            ? { type: 'image', src: name, width: 10, height: 10 }
+            : null;
+      const version = { formatVersion: THUMBNAIL_VALUE_INFO[name]!.since ?? 1 };
+      const pack =
+        node === null
+          ? thumbnailPack(version, `{${name}}`)
+          : thumbnailPack({ ...version, root: [node] });
       expect(problems(pack), name).toEqual([]);
     }
   });
@@ -161,7 +165,10 @@ describe('what a thumbnail may read', () => {
   });
 
   it('has a token for each short token of a thumbnail’s text, and none for the file name’s', () => {
-    const names = Object.keys(THUMBNAIL_VALUES).filter((name) => name.startsWith('token.'));
+    // The flag and its shape are pictures of `token.country`, not words a text can hold.
+    const names = Object.keys(THUMBNAIL_VALUES).filter(
+      (name) => name.startsWith('token.') && !name.startsWith('token.flag'),
+    );
     expect(names.map((name) => name.slice('token.'.length)).sort()).toEqual(
       [...tokensFor('thumbnail')].sort(),
     );
@@ -270,7 +277,15 @@ describe('thumbnailValues', () => {
       // The mods are lists, and whether the thumbnail's skin has an icon for one is a flag.
       const type = THUMBNAIL_VALUES[name] ?? (name === 'play.hasModIcons' ? 'other' : 'list');
       if (value === null) continue;
-      const actual = Array.isArray(value) ? 'list' : typeof value === 'string' ? 'text' : 'other';
+      const actual = Array.isArray(value)
+        ? 'list'
+        : typeof value === 'string'
+          ? 'text'
+          : typeof value === 'number'
+            ? 'number'
+            : typeof value === 'object'
+              ? 'image'
+              : 'other';
       expect(actual, name).toBe(type);
     }
   });

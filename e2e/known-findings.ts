@@ -55,7 +55,6 @@ export const KNOWN_STYLE_FINDINGS: string[] = [
   'builtin:playerCard.hairline, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 269.0] to [1052.5, 311.8] is shrunk to 0.43',
   'builtin:playerCard.arcade, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
   'builtin:playerCard.riso, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1133.1, 304.3] is shrunk to 0.47',
-  'builtin:playerCard.facet, long-names: squashed: name: "WWWWWWWWWWWWWWW" [526.0, 262.0] to [1075.3, 306.4] is shrunk to 0.52',
   'builtin:results.arcade, long-names: squashed: creator: "WWWWWWWWWWWWWWW" [689.2, 158.2] to [929.2, 175.7] is shrunk to 0.55',
   ...RESULTS_GRADED.map(
     (state) =>

@@ -132,10 +132,14 @@ group#avatar 565,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 555,552 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+group#flag-unit 565,560 51.67x41
+  image#flag 4.5,4.5 42.67x32 flag:FI fill
+  group#flag-corners 0,0 51.67x41
+    polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff
+    polygon#flag-corners-tr 45.92,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,1 translate 5.75,0 origin 0,0
+    polygon#flag-corners-bl 0,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale 1,-1 translate 0,5.75 origin 0,0
+    polygon#flag-corners-br 45.92,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,-1 translate 5.75,5.75 origin 0,0
+  rect#flag-edge 4.5,4.5 42.67x32 fill none stroke 1 #7cc4ff@0.4
 rect#name-plate 739,398 470x72 fill #03120f@0.78
 group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
@@ -474,10 +478,14 @@ group#avatar 565,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 555,552 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+group#flag-unit 565,560 51.67x41
+  image#flag 4.5,4.5 42.67x32 flag:FI fill
+  group#flag-corners 0,0 51.67x41
+    polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff
+    polygon#flag-corners-tr 45.92,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,1 translate 5.75,0 origin 0,0
+    polygon#flag-corners-bl 0,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale 1,-1 translate 0,5.75 origin 0,0
+    polygon#flag-corners-br 45.92,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,-1 translate 5.75,5.75 origin 0,0
+  rect#flag-edge 4.5,4.5 42.67x32 fill none stroke 1 #7cc4ff@0.4
 rect#name-plate 739,398 470x72 fill #03120f@0.78
 group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
@@ -818,10 +826,14 @@ group#avatar 565,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 555,552 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+group#flag-unit 565,560 51.67x41
+  image#flag 4.5,4.5 42.67x32 flag:FI fill
+  group#flag-corners 0,0 51.67x41
+    polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff
+    polygon#flag-corners-tr 45.92,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,1 translate 5.75,0 origin 0,0
+    polygon#flag-corners-bl 0,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale 1,-1 translate 0,5.75 origin 0,0
+    polygon#flag-corners-br 45.92,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,-1 translate 5.75,5.75 origin 0,0
+  rect#flag-edge 4.5,4.5 42.67x32 fill none stroke 1 #7cc4ff@0.4
 rect#name-plate 739,398 470x72 fill #03120f@0.78
 group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
@@ -1162,10 +1174,14 @@ group#avatar 565,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 555,552 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+group#flag-unit 565,560 51.67x41
+  image#flag 4.5,4.5 42.67x32 flag:FI fill
+  group#flag-corners 0,0 51.67x41
+    polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff
+    polygon#flag-corners-tr 45.92,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,1 translate 5.75,0 origin 0,0
+    polygon#flag-corners-bl 0,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale 1,-1 translate 0,5.75 origin 0,0
+    polygon#flag-corners-br 45.92,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,-1 translate 5.75,5.75 origin 0,0
+  rect#flag-edge 4.5,4.5 42.67x32 fill none stroke 1 #7cc4ff@0.4
 rect#name-plate 739,398 470x72 fill #03120f@0.78
 group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
@@ -1609,10 +1625,14 @@ group#avatar 565,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 555,552 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+group#flag-unit 565,560 51.67x41
+  image#flag 4.5,4.5 42.67x32 flag:FI fill
+  group#flag-corners 0,0 51.67x41
+    polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff
+    polygon#flag-corners-tr 45.92,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,1 translate 5.75,0 origin 0,0
+    polygon#flag-corners-bl 0,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale 1,-1 translate 0,5.75 origin 0,0
+    polygon#flag-corners-br 45.92,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,-1 translate 5.75,5.75 origin 0,0
+  rect#flag-edge 4.5,4.5 42.67x32 fill none stroke 1 #7cc4ff@0.4
 rect#name-plate 739,398 470x72 fill #03120f@0.78
 group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
@@ -1931,10 +1951,14 @@ group#avatar 565,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 555,552 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+group#flag-unit 565,560 51.67x41
+  image#flag 4.5,4.5 42.67x32 flag:FI fill
+  group#flag-corners 0,0 51.67x41
+    polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff
+    polygon#flag-corners-tr 45.92,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,1 translate 5.75,0 origin 0,0
+    polygon#flag-corners-bl 0,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale 1,-1 translate 0,5.75 origin 0,0
+    polygon#flag-corners-br 45.92,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,-1 translate 5.75,5.75 origin 0,0
+  rect#flag-edge 4.5,4.5 42.67x32 fill none stroke 1 #7cc4ff@0.4
 rect#name-plate 739,398 470x72 fill #03120f@0.78
 group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
@@ -2105,10 +2129,14 @@ group#avatar 565,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 555,552 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+group#flag-unit 565,560 51.67x41
+  image#flag 4.5,4.5 42.67x32 flag:FI fill
+  group#flag-corners 0,0 51.67x41
+    polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff
+    polygon#flag-corners-tr 45.92,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,1 translate 5.75,0 origin 0,0
+    polygon#flag-corners-bl 0,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale 1,-1 translate 0,5.75 origin 0,0
+    polygon#flag-corners-br 45.92,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,-1 translate 5.75,5.75 origin 0,0
+  rect#flag-edge 4.5,4.5 42.67x32 fill none stroke 1 #7cc4ff@0.4
 rect#name-plate 739,398 470x72 fill #03120f@0.78
 group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4
@@ -2260,10 +2288,14 @@ group#avatar 565,396 150x150
     polygon#avatar-frame-tr 140.5,0 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,1 translate 29.5,0 origin 0,0
     polygon#avatar-frame-bl 0,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale 1,-1 translate 0,29.5 origin 0,0
     polygon#avatar-frame-br 140.5,140.5 0x0 3 points 28,1.5..1.5,28 #3dff9aff45 open fill none stroke 3 #3ee8c4 scale -1,-1 translate 29.5,29.5 origin 0,0
-group#country 555,552 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #03120f@0.85
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" jetbrains-mono 22 w600 left/middle #e6fff8
+group#flag-unit 565,560 51.67x41
+  image#flag 4.5,4.5 42.67x32 flag:FI fill
+  group#flag-corners 0,0 51.67x41
+    polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff
+    polygon#flag-corners-tr 45.92,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,1 translate 5.75,0 origin 0,0
+    polygon#flag-corners-bl 0,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale 1,-1 translate 0,5.75 origin 0,0
+    polygon#flag-corners-br 45.92,35.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #7cc4ff scale -1,-1 translate 5.75,5.75 origin 0,0
+  rect#flag-edge 4.5,4.5 42.67x32 fill none stroke 1 #7cc4ff@0.4
 rect#name-plate 739,398 470x72 fill #03120f@0.78
 group#name-br 739,398 470x72
   polygon#name-br-tl 0,0 0x0 3 points 14,1..1,14 #05f9fd09f2 open fill none stroke 2 #3ee8c4

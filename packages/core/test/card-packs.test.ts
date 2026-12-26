@@ -374,9 +374,12 @@ describe('the room the texts of the cards keep', () => {
     return node.align === 'right' ? found.x - node.textWidth : found.x;
   };
 
-  it('the long name and its country label end before a rank of seven digits', () => {
-    const frame = settled(PLAYER, LONG_AND_WIDE);
-    const tag = byId(frame, 'country')!;
+  it.each([
+    ['code', 'country'],
+    ['flag', 'flag-unit'],
+  ])('the long name and its country %s end before a rank of seven digits', (countryAs, id) => {
+    const frame = settled(PLAYER, LONG_AND_WIDE, { countryAs });
+    const tag = byId(frame, id)!;
     expect(tag.x + tag.node.width).toBeLessThan(textLeft(frame, 'global-rank'));
     expect(textRight(frame, 'name')).toBeLessThan(tag.x);
   });

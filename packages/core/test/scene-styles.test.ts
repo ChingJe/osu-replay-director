@@ -55,6 +55,7 @@ describe('scene styles', () => {
       expect(options(`builtin:playerCard.${look}`)).toEqual([
         'accent=accent',
         'showMods=true',
+        `countryAs=${look === 'hairline' ? 'code' : 'flag'}`,
         'cover=true',
         'badges=true',
         'playCount=true',
@@ -140,6 +141,7 @@ describe('resolveSceneLooks', () => {
       options: {
         accent: 'accent',
         showMods: true,
+        countryAs: 'flag',
         cover: true,
         badges: true,
         playCount: true,
@@ -165,6 +167,7 @@ describe('resolveSceneLooks', () => {
       options: {
         accent: 'accent',
         showMods: true,
+        countryAs: 'flag',
         cover: true,
         badges: true,
         playCount: true,
@@ -242,6 +245,7 @@ describe('resolveSceneLooks', () => {
       options: {
         accent: 'accent',
         showMods: true,
+        countryAs: 'flag',
         cover: true,
         badges: true,
         playCount: true,
@@ -259,6 +263,7 @@ describe('resolveSceneLooks', () => {
       options: {
         accent: 'accent',
         showMods: true,
+        countryAs: 'flag',
         cover: true,
         badges: true,
         playCount: true,

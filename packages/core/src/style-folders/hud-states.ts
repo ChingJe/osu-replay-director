@@ -6,6 +6,7 @@
  * (names, ranks and numbers belong to no one). Every set of `SETS` is checked in the same states:
  * a set added there needs nothing more here.
  */
+import { countryValues } from '../style-packs/run/flags.ts';
 import { cursorAt } from '../edit/cursor-path.ts';
 import type { CursorPath } from '../edit/cursor-path.ts';
 import { modIconRef } from '../style-packs/run/mod-icon-items.ts';
@@ -288,7 +289,7 @@ export const PACK_STATES: readonly PackState[] = [
     name: 'no-api',
     values: {
       'player.avatar': NOTHING,
-      'player.country': NOTHING,
+      ...countryValues(NOTHING),
       'player.countryRank': NOTHING,
       'player.globalRank': NOTHING,
       'leaderboard.rows': NOTHING,
