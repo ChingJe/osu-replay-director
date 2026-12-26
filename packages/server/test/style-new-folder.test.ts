@@ -1,7 +1,7 @@
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { STYLE_PACK_LIMITS } from '@ord/core';
+import { BUILTIN_PACKS, STYLE_PACK_LIMITS } from '@ord/core';
 import { newFolder } from '@ord/core/style-commands';
 import { framedPack } from '../../../test-support/style-packs.ts';
 import { isFreeFolder, prepareStyleFolder, writeStyleFolder } from '../src/index.ts';
@@ -70,6 +70,14 @@ describe('what a new folder starts from', () => {
 });
 
 describe('writing a new folder', () => {
+  it('of every built-in style gives a folder the check has nothing against', async () => {
+    for (const { manifest } of BUILTIN_PACKS) {
+      const prepared = await prepareStyleFolder(manifest.id, source());
+      const written = await writeStyleFolder(path.join(root, manifest.id.slice(8)), prepared);
+      expect(written.problems, manifest.id).toEqual([]);
+    }
+  });
+
   it('writes the files, makes the folder when it is not there, and finds nothing wrong with it', async () => {
     const prepared = await prepareStyleFolder('builtin:combo.arc', source());
     const target = path.join(root, 'deep', 'my-combo');

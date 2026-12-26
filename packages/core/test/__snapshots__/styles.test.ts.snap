@@ -269,5 +269,6 @@ exports[`the style registry > keeps the ids of the built-in styles (stored layou
   "builtin:thumbnail.riso",
   "builtin:thumbnail.visor",
   "builtin:thumbnail.facet",
+  "builtin:character.ink",
 ]
 `;

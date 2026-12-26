@@ -229,6 +229,7 @@ function versionAdditions() {
     '`under` of a parameter',
     '`scene.fade`',
     'an expression as `scene.out`',
+    'the element type `character`',
   ]);
   return added;
 }

@@ -90,7 +90,7 @@ exports[`reading a style pack file > refuses a manifest that is not text, not JS
 
 exports[`reading a style pack file > refuses a manifest that is not text, not JSON or not what the format holds > not text 1`] = `"answer: style.json is not valid JSON text"`;
 
-exports[`reading a style pack file > refuses a manifest that is not text, not JSON or not what the format holds > other 1`] = `"answer: format must be "osu-replay-director/style" | formatVersion must be a whole number from 1 | id must look like namespace:type.name (for example mine:health.slim) | type must be one of score, accuracy, combo, pp, stars, bpm, keys, hitError, judgements, health, progress, strainGraph, leaderboard, playerInfo, mapInfo, mods, skip, countdown, text, image, playerCard, beatmapCard, results, thumbnail | name must be a text of 1 to 40 characters | version must be a version such as 1.0.0 | author must be a text of 1 to 80 characters | license must be a text of 1 to 80 characters | box must be { width, height } | place must be { x, y } | root must be a list of at least one node"`;
+exports[`reading a style pack file > refuses a manifest that is not text, not JSON or not what the format holds > other 1`] = `"answer: format must be "osu-replay-director/style" | formatVersion must be a whole number from 1 | id must look like namespace:type.name (for example mine:health.slim) | type must be one of score, accuracy, combo, pp, stars, bpm, keys, hitError, judgements, health, progress, strainGraph, leaderboard, playerInfo, mapInfo, mods, character, skip, countdown, text, image, playerCard, beatmapCard, results, thumbnail | name must be a text of 1 to 40 characters | version must be a version such as 1.0.0 | author must be a text of 1 to 80 characters | license must be a text of 1 to 80 characters | box must be { width, height } | place must be { x, y } | root must be a list of at least one node"`;
 
 exports[`reading a style pack file > refuses a name that is not UTF-8 1`] = `"answer: (file) a file in it has a name that is not UTF-8"`;
 
@@ -108,7 +108,7 @@ exports[`reading a style pack file > refuses a name with no place, a folder, a s
 
 exports[`reading a style pack file > refuses a name with no place, a folder, a symbolic link and a name used twice > twice 1`] = `"answer: (file) style.json is listed twice"`;
 
-exports[`reading a style pack file > refuses a size beyond the limit, a lie about the size and a bomb > huge 1`] = `"answer: (file) style.json is larger than 262144 bytes"`;
+exports[`reading a style pack file > refuses a size beyond the limit, a lie about the size and a bomb > huge 1`] = `"answer: (file) style.json is larger than 524288 bytes"`;
 
 exports[`reading a style pack file > refuses a size beyond the limit, a lie about the size and a bomb > lie 1`] = `"answer: (file) it is damaged"`;
 

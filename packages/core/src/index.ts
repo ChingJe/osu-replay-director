@@ -421,6 +421,7 @@ export {
   STYLE_PACK_JSON_NAME,
   fontBytesMatch,
   styleArchiveProblem,
+  styleJsonLimit,
   styleEntryKind,
 } from './style-packs/archive.ts';
 export { isEnabled } from './style-packs/evaluate.ts';

@@ -320,8 +320,12 @@ export function buildPackPlayData(input: PackPlayInput): PackPlayData {
   }
   keys.presses.forEach((presses, index) => {
     for (const press of presses) {
-      add('key.down', press.down, { key: index + 1 });
-      if (Number.isFinite(press.up)) add('key.up', press.up, { key: index + 1 });
+      const key = index + 1;
+      add('key.down', press.down, { key });
+      add(`k${key}.down`, press.down);
+      if (!Number.isFinite(press.up)) continue;
+      add('key.up', press.up, { key });
+      add(`k${key}.up`, press.up);
     }
   });
   const failure = gameEvents.find(

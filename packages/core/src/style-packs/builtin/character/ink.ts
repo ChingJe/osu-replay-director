@@ -1,0 +1,368 @@
+/**
+ * Ink, the black cat behind a desk. Every piece is drawn a size larger in the outline colour, under
+ * the pieces filled, so that head, trunk and front legs show one outline with no seams.
+ */
+
+import type { StyleNode, StyleParam } from '../../types.ts';
+import { builtinManifest } from '../shared.ts';
+import { AREA_COLOUR, DESK_VARS, backEdgeLine, deskNodes, hitMarks } from './desk.ts';
+import {
+  EYES,
+  HEAD,
+  LEAN_CENTRE,
+  TAIL,
+  eyeShape,
+  glintShape,
+  lidBand,
+  pupilShape,
+  shutLine,
+} from './ink-shapes.ts';
+import { INK_VARS, PEN_HOLD } from './ink-motion.ts';
+import { PAW_HALF, elbowOf, legAtEdge, legShape, onDeskEdge, trunk } from './ink-outline.ts';
+import type { Point } from './projection.ts';
+import { written } from './projection.ts';
+import { apart, contrast, line, shade } from './tones.ts';
+
+/** The part of the drawing the element shows, in drawing units. */
+const VIEW = { x: 232, y: 318, width: 1402, height: 1216 } as const;
+const BOX = { width: 380, height: 330 } as const;
+
+const RIM = 9;
+const SOCK = { middle: 24, sides: 8, reach: PAW_HALF + 1.5 } as const;
+
+const sockLine = (across: number): number =>
+  -(SOCK.middle + SOCK.sides * (across / (PAW_HALF - 12)) ** 2);
+
+const SOCK_CORNER = (() => {
+  let inside = 0;
+  let outside = SOCK.reach;
+  for (let i = 0; i < 40; i++) {
+    const across = (inside + outside) / 2;
+    if (Math.hypot(sockLine(across), across) < SOCK.reach) inside = across;
+    else outside = across;
+  }
+  return inside;
+})();
+
+const SOCK_SHAPE: Point[] = (() => {
+  const from = Math.atan2(SOCK_CORNER, sockLine(SOCK_CORNER));
+  const arc = Array.from({ length: 41 }, (_, i): Point => {
+    const angle = from - (2 * from * i) / 40;
+    return [SOCK.reach * Math.cos(angle), SOCK.reach * Math.sin(angle)];
+  });
+  const cut = Array.from({ length: 11 }, (_, i): Point => {
+    const across = -SOCK_CORNER + (2 * SOCK_CORNER * (i + 0.5)) / 11;
+    return [sockLine(across), across];
+  });
+  return [...arc, ...cut];
+})();
+
+const SOCK_EDGE: Point[] = Array.from({ length: 9 }, (_, i): Point => {
+  const across = (SOCK_CORNER - 4) * (i / 4 - 1);
+  return [sockLine(across) + 2, across];
+});
+
+const BODY = 'var(--body)';
+const OUTLINE = 'var(--outline)';
+const EYE = 'var(--eyes)';
+const PAWS = 'var(--paws)';
+const PEN = 'var(--pen)';
+
+const v = (name: string) => `var(--${name})`;
+
+function placed(id: string, points: readonly Point[], fill: string): StyleNode {
+  const left = Math.floor(Math.min(...points.map((p) => p[0])));
+  const top = Math.floor(Math.min(...points.map((p) => p[1])));
+  return { type: 'polygon', id, x: left, y: top, points: written(points, [left, top]), fill };
+}
+
+const LEAN = {
+  type: 'group',
+  origin: [LEAN_CENTRE[0], LEAN_CENTRE[1]],
+  rotate: v('la'),
+  translate: [v('ldx'), v('ldy')],
+} as const;
+
+const FILLED = { fill: BODY } as const;
+const RIMMED = {
+  fill: OUTLINE,
+  stroke: { width: RIM * 2, colour: OUTLINE, join: 'round' },
+} as const;
+
+const head = (id: string, look: Partial<StyleNode>): StyleNode =>
+  ({
+    ...LEAN,
+    id: `${id}-lean`,
+    children: [{ type: 'polygon', id, points: written(HEAD), ...look }],
+  }) as StyleNode;
+
+function tail(): StyleNode {
+  const pieces = TAIL.map((piece) =>
+    piece.map(({ point, share }) => {
+      const swing = `sin(time * 0.1116 - ${Math.round(share * 85.94 * 100) / 100})`;
+      const reach = Math.round(38 * share ** 1.4 * 100) / 100;
+      return [
+        `${Math.round(point[0] * 10) / 10} + ${reach} * ${swing}`,
+        `${Math.round(point[1] * 10) / 10} + ${Math.round(44 * 0.12 * share * 100) / 100} * abs(${swing})`,
+      ] as [string, string];
+    }),
+  );
+  const drawn = (part: string, look: Partial<StyleNode>) =>
+    pieces.map(
+      (points, i) =>
+        ({ type: 'polygon', id: `tail-${i + 1}${part}`, points, ...look }) as StyleNode,
+    );
+  return { type: 'group', id: 'tail', children: [...drawn('-rim', RIMMED), ...drawn('', FILLED)] };
+}
+
+function leg(leg: 'p' | 'k', part: 'shadow' | 'rim' | 'fill' | 'sock'): StyleNode {
+  const name = leg === 'p' ? 'pen-leg' : 'key-leg';
+  const shape = (): StyleNode => {
+    if (part === 'shadow')
+      return legShape(leg, `${name}-shade`, 'shadow', { fill: 'alpha(#07080c, 0.34)' });
+    return legShape(leg, `${name}-${part}-shape`, 'leg', part === 'rim' ? RIMMED : FILLED);
+  };
+  const sock = (): StyleNode => ({
+    type: 'group',
+    id: `${name}-sock-turn`,
+    rotate: `atan2(0 - ${elbowOf(leg)}, 0 - ${v(`${leg}L`)} / 2) ?? 180`,
+    origin: [0, 0],
+    children: [
+      { type: 'polygon', id: `${name}-sock-paw`, points: written(SOCK_SHAPE), fill: PAWS },
+      {
+        type: 'polygon',
+        id: `${name}-sock-edge`,
+        visible: `${contrast(PAWS, BODY)} < 1.25`,
+        points: written(SOCK_EDGE),
+        close: 'none',
+        stroke: { width: 4, colour: apart(PAWS), cap: 'round', join: 'round' },
+      },
+    ],
+  });
+  return {
+    type: 'group',
+    id: `${name}-${part}`,
+    x: v(`${leg}Hx`),
+    y: v(`${leg}Hy`),
+    ...(part === 'shadow' ? { translate: [9, 15] as [number, number] } : {}),
+    rotate: `atan2(${v(`${leg}Dy`)}, ${v(`${leg}Dx`)}) ?? 0`,
+    origin: [0, 0],
+    children: [part === 'sock' ? sock() : shape()],
+  };
+}
+
+function edge(node: StyleNode, when: string, colour: string): StyleNode {
+  const { fill: _fill, ...rest } = node;
+  return { ...rest, visible: when, stroke: { width: 4, colour, join: 'round' } };
+}
+
+function eye(side: 'left' | 'right'): StyleNode {
+  const { centre, width, height } = EYES[side];
+  const outline = eyeShape(width, height);
+  const look = [`(${v('eu')} - 0.86) * 34`, `(${v('ev')} - 0.25) * 22`];
+  const cut = outline.filter((p) => p[1] < -height * 0.2 + 4);
+  const cover: Point[] = [
+    ...cut.sort((a, b) => a[0] - b[0]),
+    [width * 0.5, -height * 0.7],
+    [-width * 0.5, -height * 0.7],
+  ];
+  const shut = `mod(time, 2700) >= ${v('blinkAt')} and mod(time, 2700) < ${v('blinkAt')} + 120`;
+  return {
+    type: 'group',
+    id: `${side}-eye`,
+    x: Math.round(centre[0] * 10) / 10,
+    y: Math.round(centre[1] * 10) / 10,
+    rotate: Math.round(EYES.tilt * 100) / 100,
+    origin: [0, 0],
+    children: [
+      {
+        type: 'group',
+        id: `${side}-eye-open`,
+        visible: `not (${shut})`,
+        children: [
+          placed(`${side}-eye-white`, outline, EYE),
+          placed(`${side}-eye-lid`, lidBand(width, height), shade(EYE, 0.28)),
+          {
+            type: 'group',
+            id: `${side}-eye-look`,
+            translate: look,
+            children: [
+              placed(`${side}-pupil`, pupilShape(width, height), v('pupil')),
+              placed(
+                `${side}-glint`,
+                glintShape(width, height),
+                `luma(${v('pupil')}) > 0.5 ? mix(${v('pupil')}, #000000, 0.7) : #ffffff`,
+              ),
+            ],
+          },
+          placed(`${side}-eye-cover`, cover, BODY),
+          edge(
+            placed(`${side}-eye-edge`, outline, EYE),
+            `${contrast(EYE, BODY)} < 1.6`,
+            apart(EYE),
+          ),
+        ],
+      },
+      {
+        type: 'polygon',
+        id: `${side}-eye-shut`,
+        visible: shut,
+        x: -width / 2 - 10,
+        y: -10,
+        points: written(shutLine(width), [-width / 2 - 10, -10]),
+        fill: EYE,
+        stroke: { width: 2, colour: EYE, join: 'round' },
+      },
+    ],
+  };
+}
+
+function pen(): StyleNode {
+  const w = 27;
+  const h = w / 2;
+  const length = 250;
+  const r = h * 0.7;
+  const body: Point[] = [
+    [w * 1.5, h * 0.86],
+    [w * 2.6, h],
+    [length - r, h],
+    [length - r * 0.3, h - r * 0.3],
+    [length, h - r],
+    [length, -h + r],
+    [length - r * 0.3, -h + r * 0.3],
+    [length - r, -h],
+    [w * 2.6, -h],
+    [w * 1.5, -h * 0.86],
+  ];
+  const nib: Point[] = [
+    [0, 0],
+    [w * 1.5, h * 0.86],
+    [w * 1.5, -h * 0.86],
+  ];
+  const penLine = line(PEN);
+  const penShade = shade(PEN, 0.26);
+  const edged = (id: string, points: Point[]): StyleNode => ({
+    ...placed(id, points, penLine),
+    stroke: { width: 8, colour: penLine, join: 'round' },
+  });
+  return {
+    type: 'group',
+    id: 'pen',
+    x: `${v('pHx')} + ${PEN_HOLD}`,
+    y: `${v('pHy')} + ${PEN_HOLD}`,
+    rotate: -102,
+    origin: [0, 0],
+    children: [
+      edged('pen-edge', body),
+      edged('pen-nib-edge', nib),
+      placed('pen-body', body, PEN),
+      placed(
+        'pen-shade',
+        [
+          [w * 2.6, -h],
+          [length - r, -h],
+          [length - r, -h * 0.25],
+          [w * 2.6, -h * 0.25],
+        ],
+        penShade,
+      ),
+      placed('pen-nib', nib, penShade),
+      placed(
+        'pen-point',
+        [
+          [0, 0],
+          [w * 0.62, h * 0.36],
+          [w * 0.62, -h * 0.36],
+        ],
+        `luma(${AREA_COLOUR}) < 0.18 ? mix(${PEN}, #ffffff, 0.82) : mix(${PEN}, #14121c, 0.9)`,
+      ),
+      placed(
+        'pen-band',
+        [
+          [length * 0.82, -h],
+          [length * 0.86, -h],
+          [length * 0.86, h],
+          [length * 0.82, h],
+        ],
+        penLine,
+      ),
+    ],
+  };
+}
+
+/**
+ * The order hides what is behind: the desk covers the body, and the part of the trunk above the
+ * desk's edge, drawn again, covers the outline of the legs where it runs inside the body.
+ */
+function drawing(): StyleNode[] {
+  return [
+    tail(),
+    head('head-rim', RIMMED),
+    trunk('trunk-rim', true, RIMMED),
+    head('head', FILLED),
+    ...deskNodes(),
+    leg('p', 'shadow'),
+    leg('k', 'shadow'),
+    hitMarks(),
+    leg('p', 'rim'),
+    leg('k', 'rim'),
+    trunk('trunk', false, FILLED),
+    onDeskEdge('desk-edge', [backEdgeLine('desk-edge-line', legAtEdge('p'), legAtEdge('k'))]),
+    leg('p', 'fill'),
+    leg('k', 'fill'),
+    leg('k', 'sock'),
+    leg('p', 'sock'),
+    { ...LEAN, id: 'eyes', children: [eye('left'), eye('right')] },
+    pen(),
+  ];
+}
+
+const colour = (key: string, label: string, fallback: string, group: string): StyleParam => ({
+  key,
+  kind: 'colour',
+  label,
+  default: fallback,
+  group,
+});
+
+export const CHARACTER_INK = builtinManifest({
+  styleId: 'character.ink',
+  type: 'character',
+  name: 'Ink',
+  description: 'A black cat at a desk: the pen follows the cursor, a paw presses the keys.',
+  box: BOX,
+  place: { x: 1520, y: 520 },
+  params: [
+    colour('body', 'Body', '#16171c', 'Cat'),
+    colour('outline', 'Outline', '#a9b6c4', 'Cat'),
+    colour('eyes', 'Eyes', '#f5c542', 'Cat'),
+    colour('paws', 'Paws', '#dfe6ee', 'Cat'),
+    colour('desk', 'Desk', '#465163', 'Desk'),
+    colour('tablet', 'Tablet', '#222833', 'Desk'),
+    colour('keys', 'Keys', '#c4ced9', 'Desk'),
+    colour('pressed', 'Pressed key', '#ff7a3d', 'Desk'),
+    colour('pen', 'Pen', '#ff7a3d', 'Desk'),
+  ],
+  vars: {
+    ...INK_VARS,
+    ...DESK_VARS,
+    pupil: `${contrast(`mix(${BODY}, #14121c, 0.88)`, EYE)} >= 2.2 ? mix(${BODY}, #14121c, 0.88) : mix(${EYE}, #ffffff, 0.78)`,
+  },
+  root: [
+    {
+      type: 'group',
+      id: 'ink',
+      scale: BOX.width / VIEW.width,
+      origin: [0, 0],
+      children: [
+        {
+          type: 'group',
+          id: 'drawing',
+          x: -VIEW.x,
+          y: -VIEW.y,
+          children: drawing(),
+        },
+      ],
+    },
+  ],
+});

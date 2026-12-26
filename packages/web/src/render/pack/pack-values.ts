@@ -182,6 +182,10 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
       f.state.keyHistory == null ? null : keyBpmAt(f.state.keyHistory.presses, 0, f.time, f.rate),
     'k2.bpm': (f: Frame) =>
       f.state.keyHistory == null ? null : keyBpmAt(f.state.keyHistory.presses, 1, f.time, f.rate),
+    'k1.sinceDown': (f: Frame) => f.play?.since('k1.down', f.time) ?? null,
+    'k2.sinceDown': (f: Frame) => f.play?.since('k2.down', f.time) ?? null,
+    'k1.sinceUp': (f: Frame) => f.play?.since('k1.up', f.time) ?? null,
+    'k2.sinceUp': (f: Frame) => f.play?.since('k2.up', f.time) ?? null,
     'k1.label': (f: Frame) => f.state.keys.labels[0],
     'k2.label': (f: Frame) => f.state.keys.labels[1],
     'keys.presses': (f: Frame) => pressItems(f.state.keyHistory, f.time, f.rate),

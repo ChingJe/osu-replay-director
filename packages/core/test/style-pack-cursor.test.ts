@@ -41,6 +41,8 @@ describe('the cursor and the functions that version 6 added', () => {
       ['{fixed(cursor.x, 2)}', 'cursor.x'],
       ['{fixed(cursor.y, 2)}', 'cursor.y'],
       ["{fixed(cursorSmooth('x', 200), 2)}", 'cursorSmooth()'],
+      ['{fixed(k1.sinceDown, 0)}', 'k1.sinceDown'],
+      ['{fixed(k2.sinceUp, 0)}', 'k2.sinceUp'],
       ['{fixed(sqrt(4), 0)}', 'sqrt()'],
       ['{fixed(atan2(1, 1), 0)}', 'atan2()'],
     ];
@@ -50,6 +52,16 @@ describe('the cursor and the functions that version 6 added', () => {
         `formatVersion: reads ${name}, which needs formatVersion 6 or later (this pack says 5)`,
       ]);
     }
+  });
+
+  it('asks for the history of the play when a key is timed', () => {
+    const asks = (text: string) => {
+      const result = validateStylePack(textPack(6, text), ['style.json']);
+      return result.ok && compilePack(result.pack.manifest).needsPlay;
+    };
+    for (const name of ['k1.sinceDown', 'k2.sinceDown', 'k1.sinceUp', 'k2.sinceUp'])
+      expect(asks(`{fixed(${name}, 0)}`), name).toBe(true);
+    expect(asks('{k1.count}')).toBe(false);
   });
 
   it('gives the cursor of the frame, and no value without one', () => {

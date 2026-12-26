@@ -77,6 +77,8 @@ describe('the built-in style packs', () => {
       ...CARD_MANIFESTS.map((manifest) => manifest.id),
       // And the thumbnails'.
       ...THUMBNAIL_MANIFESTS.map((manifest) => manifest.id),
+      // And the characters.
+      'builtin:character.ink',
     ]);
     for (const { manifest } of BUILTIN_PACKS) {
       const result = validateStylePack(manifest, ['style.json'], { allowBuiltin: true });

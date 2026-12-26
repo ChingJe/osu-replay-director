@@ -332,6 +332,10 @@ const BIG_NUMBERS = variant(
     'k2.count': 99_999,
     'k1.bpm': 999,
     'k2.bpm': 999,
+    'k1.sinceDown': 3_725_000,
+    'k2.sinceDown': 3_725_000,
+    'k1.sinceUp': 3_724_900,
+    'k2.sinceUp': 3_724_900,
     'hitError.unstableRate': 999.99,
     'hitError.bins': fullBins(),
     'leaderboard.rows': board(8, 3, many('W', 15), 2_147_483_647).map((entry, index) => ({

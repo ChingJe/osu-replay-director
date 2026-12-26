@@ -36,6 +36,7 @@ import { guideText } from './guide.ts';
 import { presetToLookFolder, styleIdsByRole } from './layout-convert.ts';
 import type { FolderStyle } from './layout-convert.ts';
 import { LAYOUT_SCHEMA_TEXT, STYLE_SCHEMA_TEXT } from './schemas.ts';
+import { styleJsonText } from './style-json-text.ts';
 import { VALUES_TEXT } from './values-text.ts';
 import type { FolderStyleChoice, LayoutFile } from './layout-file.ts';
 
@@ -78,7 +79,7 @@ function ownManifest(manifest: StylePackManifest): StylePackManifest {
 function styleText(manifest: StylePackManifest, folder = '', name?: string): string {
   const own = ownManifest(manifest);
   if (name !== undefined) own.name = name;
-  return json({ $schema: schemaFrom(folder, SCHEMA_STYLE), ...own });
+  return styleJsonText({ $schema: schemaFrom(folder, SCHEMA_STYLE), ...own });
 }
 
 /** The built-in pack with the id `id`, or undefined (a native style has none). */
