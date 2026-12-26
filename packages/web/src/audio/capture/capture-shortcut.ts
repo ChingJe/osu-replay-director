@@ -17,16 +17,19 @@ export interface CaptureShortcutHost {
 export function installCaptureShortcut(target: Window, host: CaptureShortcutHost): () => void {
   const capture = audioCapture;
   if (capture === null) return () => {};
-  const listener = (event: KeyboardEvent): void => {
-    if (!(event.ctrlKey && event.altKey && event.shiftKey && event.code === 'KeyD')) return;
-    event.preventDefault();
-    event.stopPropagation();
+  const write = async (): Promise<string> => {
     capture.event('page', 'capture written');
     const files = capture.files().map(({ name, data }) => ({
       name,
       data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer,
     }));
-    host.save(files).then(
+    return host.save(files);
+  };
+  const listener = (event: KeyboardEvent): void => {
+    if (!(event.ctrlKey && event.altKey && event.shiftKey && event.code === 'KeyD')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    write().then(
       (folder) => host.say(`Audio capture saved to ${folder}`, 'info'),
       (error: unknown) =>
         host.say(`The audio capture could not be saved: ${String(error)}`, 'error'),

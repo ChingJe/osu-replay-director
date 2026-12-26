@@ -25,6 +25,7 @@ import { clipHints } from './clip-hints.ts';
 import { styleRows } from './element-rows.ts';
 import { stemRows } from './stem-rows.ts';
 import { gameSoundSkinRow, hitsoundsRow, selectionSkinRows, skinRows } from './skin-rows.ts';
+import { pictureRows } from './picture-rows.ts';
 import { transformHeading } from './transform-rows.ts';
 import { cardStyleRows } from './scene-inspector.ts';
 import { clipRowRows } from './board-rows.ts';
@@ -59,6 +60,15 @@ export function multiPanel(ctx: PanelContext, clips: readonly string[]): HTMLEle
       found.map((place) => place.clip),
     ),
   );
+  // A selection of background and storyboard clips shares their rows. A storyboard's sounds, which
+  // its pictures bring into a selection through their link, do not count against it.
+  const dimmable = found.flatMap((place) =>
+    place.clip.kind === 'background' || place.clip.kind === 'storyboard' ? [place.clip] : [],
+  );
+  const sounds = found.filter((place) => place.clip.kind === 'storyboardAudio').length;
+  if (dimmable.length > 0 && dimmable.length + sounds === found.length) {
+    rows.push(...pictureRows(ctx, dimmable));
+  }
   // Element clips of one type: their style and options are changed together (one step).
   const elements = found.flatMap((place) => (place.clip.kind === 'element' ? [place.clip] : []));
   let styled = false;
