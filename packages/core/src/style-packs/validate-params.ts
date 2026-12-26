@@ -162,7 +162,10 @@ function checkPlace(context: PackContext, param: Record<string, unknown>, path: 
   if (!Object.hasOwn(param, 'under') || !context.has(`${path}.under`, FORMAT_VERSION_6)) return;
   if (param.under !== 'country') context.report(`${path}.under`, 'must be "country"');
   else if (param.kind === 'asset') {
-    context.report(`${path}.under`, 'cannot place an asset parameter, whose file is chosen here');
+    context.report(
+      `${path}.under`,
+      'cannot be used on an asset parameter: no file can be chosen there',
+    );
   }
 }
 

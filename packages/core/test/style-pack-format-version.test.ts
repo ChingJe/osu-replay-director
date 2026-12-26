@@ -93,7 +93,7 @@ describe('the flag of a country', () => {
     const pack = (param: Json): Json => ({ ...minimalPack(), formatVersion: 6, params: [param] });
     expect(problems(pack(file))).toEqual([]);
     expect(problems(pack({ ...file, under: 'country' }))).toEqual([
-      expect.stringMatching(/params\[0\]\.under: cannot place an asset parameter/),
+      expect.stringMatching(/params\[0\]\.under: cannot be used on an asset parameter/),
     ]);
   });
 });
