@@ -19,17 +19,25 @@ import {
   overriddenFields,
   playerFieldsOf,
   playerValues,
+  resolveOptions,
   sceneDataForCard,
   shownTopPlays,
 } from '@ord/core';
-import type { FramedPicture, PlayerField, PlayerOverrides } from '@ord/core';
+import type {
+  FramedPicture,
+  OptionSpec,
+  OptionValues,
+  PlayerField,
+  PlayerOverrides,
+} from '@ord/core';
 import { clipsShowingPlayer, styledLookKey } from '@ord/core/edit';
 import type { ElementClip, SceneClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { framedSites } from '../../render/pack/framed-sites.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { icon } from '../../ui/icons.ts';
-import { countryControl, pictureControl } from '../../ui/player-controls.ts';
+import { countryControl, countryOptionRow, pictureControl } from '../../ui/player-controls.ts';
+import { rowEnabled } from '../../ui/options-form.ts';
 import { playerFill } from '../../ui/player-fill-list.ts';
 import type { PlayerFillParts } from '../../ui/player-fill-list.ts';
 import { NUMBER_KINDS } from '../../ui/player-numbers.ts';
@@ -151,6 +159,14 @@ function typedText(field: PlayerField, value: unknown): string {
   return typeof value === 'number' ? NUMBER_KINDS[field]!.format(value) : '';
 }
 
+/** One clip's value of an option its style puts under `Country`. */
+interface CountryChoice {
+  readonly clip: StyledClip;
+  readonly spec: OptionSpec;
+  readonly schema: readonly OptionSpec[];
+  readonly values: OptionValues;
+}
+
 /** The frame the style puts the clip's picture `sha256` in now (its size in any unit); undefined when it draws none. */
 export function drawnFrameOf(
   clip: StyledClip,
@@ -208,8 +224,56 @@ export function clipPlayerRows(ctx: PanelContext, clips: readonly StyledClip[]):
           )
         : null;
     rows.push(fieldRow(ctx, field, those, data, clips.length, off));
+    if (field === 'country') rows.push(...underCountryRows(ctx, those, data));
   }
   return rows;
+}
+
+/** Whether the Player section draws the option `spec` of the clip's style, under `Country`. */
+export function shownUnderCountry(spec: OptionSpec, clip: StyledClip): boolean {
+  return (
+    spec.under === 'country' && playerFieldsOf(currentStyles(), ownerOf(clip)).includes('country')
+  );
+}
+
+/** Whether the clip draws no country: none typed for it, and none in the data. */
+function drawsNoCountry(clip: StyledClip, data: ReturnType<typeof playerValues> | null): boolean {
+  const typed = typedOf(clip, 'country');
+  if (typed === undefined) return data !== null && data.country === null;
+  return typed === null;
+}
+
+/** The rows of the options the styles of `those` put under `Country`, one for each key. */
+function underCountryRows(
+  ctx: PanelContext,
+  those: readonly { clip: StyledClip }[],
+  data: ReturnType<typeof playerValues> | null,
+): HTMLElement[] {
+  const byKey = new Map<string, CountryChoice[]>();
+  for (const { clip } of those) {
+    const schema = currentStyles().get(clip.styleId)?.options ?? [];
+    const { values } = resolveOptions(schema, clip.options);
+    for (const spec of schema) {
+      if (spec.under !== 'country') continue;
+      byKey.set(spec.key, [...(byKey.get(spec.key) ?? []), { clip, spec, schema, values }]);
+    }
+  }
+  return [...byKey].map(([key, choices]) => {
+    const { spec, schema, values } = choices[0]!;
+    const clips = choices.map((choice) => choice.clip.id);
+    return countryOptionRow({
+      spec,
+      schema,
+      values,
+      mixed: !allSame(choices.map((choice) => choice.values[key])),
+      off: choices.every(
+        (choice) =>
+          !rowEnabled(choice.spec, choice.schema, choice.values) ||
+          drawsNoCountry(choice.clip, data),
+      ),
+      choose: (value) => void ctx.state.edit({ op: 'setLook', clips, option: { key, value } }),
+    });
+  });
 }
 
 /** Filling in from a player looked up before; null when the clips offer none of what it writes. */

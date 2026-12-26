@@ -35,6 +35,8 @@ export interface DataPanelConfig {
   setPlayer(player: ThumbnailDesign['player'], label: string): void;
   /** What the data gives for each token, before anything typed by hand; null while it is read. */
   sourceValues(): TextValues | null;
+  /** The rows the thumbnail's style puts under `Country`, greyed when `off`. */
+  countryRows(off: boolean): HTMLElement[];
   readonly files: FileChooser;
   toast(message: string): void;
   /** What the tab's values lack of the osu! website, above everything; null when nothing. */
@@ -250,9 +252,15 @@ function playerSection(config: DataPanelConfig): HTMLElement {
       without('country', 'Thumbnail country'),
     ),
   );
+  const fromData = config.sourceValues();
+  const noCountry =
+    player !== undefined && Object.hasOwn(player, 'country')
+      ? player.country === null
+      : fromData !== null && !fromData.country;
   const heading = section('Player', [
     tokenRow(config, 'player', false),
     countryRow,
+    ...config.countryRows(noCountry),
     avatarRow,
     ...(avatar.framing === null ? [] : [avatar.framing]),
     tokenRow(config, 'rank', true),

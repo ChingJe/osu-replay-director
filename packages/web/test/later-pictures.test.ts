@@ -92,6 +92,7 @@ describe('a picture chosen while something else changed', () => {
       player: () => player,
       setPlayer: (next) => (player = next),
       sourceValues: () => null,
+      countryRows: () => [],
       files,
       toast: () => {},
       boardRows: () => [],
