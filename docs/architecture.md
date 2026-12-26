@@ -150,6 +150,26 @@ other steps that share it. The person's own steps on a look (`layout-presets/loo
 `layout-presets/look-steps.ts`) are steps of the history and refuse a locked track. A look is put
 only in a project of its own shape (`lookMisfit`): a version saved for the other one is not taken.
 
+**Vertical versions.** The project of a play holds versions of either shape, horizontal or
+vertical (`EditTimeline.shape`). The header's `16:9 | 9:16` (`studio/versions/shape-switch.ts`)
+opens the version of the other shape edited last, and makes one when there is none. A vertical
+version is made from the horizontal one (`studio/versions/vertical-start.ts`). Core first turns the
+time line for the vertical frame (`edit/vertical-timeline.ts`, with `vertical-transform.ts`,
+`vertical-crop.ts` and `vertical-frame.ts`): each clip has its place in a picture 0.5625 times as
+large in the middle, and what filled the horizontal frame (the beatmap's picture, storyboard and
+video, and the failure effect) fills the vertical one. The elements the vertical look does not take
+are left out (`edit/vertical-carried.ts`), and the look of the layout preset chosen for vertical
+videos, or else of the horizontal version, is laid on what is left.
+
+**The website's data of a play.** Everything that draws, writes or exports a play asks the osu!
+website through one `PlayWebsite` (`playback/play-website.ts`). It asks each question once and
+keeps the answer with its date, so whoever asks again gets the same one; an answer older than the
+settings allow is still used, marked expired. A project can keep the answers it was made with
+(`StudioProject.website`, of the shape `KeptWebsite` in `core/src/export/kept-website.ts`, with the
+pictures by the SHA-256 of their bytes). What it keeps comes before the website, which is not asked
+for any of it. An export takes the answers and the kept data as they are when it starts
+(`PlayWebsite.forJob`), so a later change of the project is not the export's.
+
 The tiers are listed in `packages/web/folder-tiers.json`, and `npm run lint:layers` fails for a
 folder that is in none. The modules at the top of `packages/web/src` (`ipc.ts`, `dom.ts`,
 `messages.ts`, ...) are shared by every folder and import none.
