@@ -9,12 +9,12 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
-import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { DEFAULT_TIMELINE_RULES, MAX_VIDEO_MS } from '@ord/core/edit';
 import { anotherComputer, projectFolder } from '../../../test-support/project-folder.ts';
 import { createProjectNow, flushProjects } from '../src/project/project-files.ts';
 import { saveProblem } from '../src/save-problems.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
-import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
+import { FACTS, LOAD_LOOK, withElement } from './project-fixtures.ts';
 import { ID_A, ID_B, META, OTHER_META, PLAY } from './project-files-fake.ts';
 
 const toasts: string[] = [];
@@ -200,6 +200,35 @@ describe('a version written on another computer while an edit waits', () => {
     expect(toasts).toEqual([
       '“Song” was changed on another computer, so your changes are saved as a new version, “Song 3”.',
     ]);
+  });
+});
+
+describe('a version whose time line was made again at opening, written elsewhere before its first edit', () => {
+  const NEWER = `{"format":"osu-replay-director/project","version":3,"id":"${ID_A}","meta":{},"project":\n{}}\n`;
+
+  /** The version holds a text that a play at half the speed moves past the longest video. */
+  async function remade(): Promise<void> {
+    const state = host.state!;
+    const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+    expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+    await flushProjects();
+    const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
+    expect(host.attach(slower, context, LOAD_LOOK).instead).toBe('timeline');
+  }
+
+  it.each([
+    ['saved there', () => writtenElsewhere()],
+    ['written by a newer version', () => writeFile(fileOf(ID_A), NEWER).then(() => NEWER)],
+  ])('keeps the file %s byte for byte, and the edit as a new version', async (_, change) => {
+    await remade();
+    const theirs = await change();
+    edit('mine');
+    await leave();
+    expect(saveProblem()).toBeNull();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect((await readdir(folder)).filter((name) => name.includes('.damaged'))).toEqual([]);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
+    expect(toasts).toEqual([KEPT_APART]);
   });
 });
 

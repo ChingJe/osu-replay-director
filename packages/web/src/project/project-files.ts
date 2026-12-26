@@ -260,8 +260,10 @@ async function writePending(): Promise<void> {
       }
       fileEvent({ kind: 'written', id, meta, created: entry.create, setAside: entry.setAside });
     } catch (error) {
-      const code = error instanceof IpcCallError && !entry.create ? error.code : null;
-      if (code === 'NOT_FOUND' || code === 'CHANGED_ELSEWHERE') {
+      const code = error instanceof IpcCallError ? error.code : null;
+      // A file to set aside is refused as one to replace is.
+      const replaces = !entry.create || (code === 'CHANGED_ELSEWHERE' && entry.setAside !== null);
+      if (replaces && (code === 'NOT_FOUND' || code === 'CHANGED_ELSEWHERE')) {
         // The version was deleted or written elsewhere: nothing is written, and it is not a failed
         // write. Its project keeps the changes in memory for a version of its own. Only edits are
         // kept for a new version: a measure of the loudness waiting alone is dropped, so a version

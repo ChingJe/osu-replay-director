@@ -149,6 +149,9 @@ export function page() {
       if (channel === 'projects.setAside') {
         await state.asideGate;
         if (state.failAside) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
+        if (changedElsewhere.has(request.id)) {
+          return { ok: false, error: { code: 'CHANGED_ELSEWHERE', message: 'changed' } };
+        }
         if (files.has(request.id)) aside.push(files.get(request.id));
         files.delete(request.id);
         return { ok: true, value: { fileName: 'abc.json.damaged' } };
