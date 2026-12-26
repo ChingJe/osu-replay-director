@@ -87,6 +87,7 @@ export {
   EXPORT_VIDEO_STALL_MS,
   EXPORT_WEBSITE_WAIT_MS,
   MAX_EXPORT_WARNINGS,
+  cappedWarnings,
 } from './api-export.ts';
 export { usableEncoders } from './usable-encoders.ts';
 export { hasUnnamedVideo, isFinishedItem, isUnfinishedItem } from './export/queue-item.ts';

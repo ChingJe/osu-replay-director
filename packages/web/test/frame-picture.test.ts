@@ -269,7 +269,8 @@ describe('a frame saved as a picture', () => {
       offline: { names: new Map() },
       scenes: { data: (scenes as { data: unknown }).data },
     } as never);
-    expect(exported.warnings).toEqual([
+    expect(exported.warnings).toEqual([]);
+    expect(exported.leftOut).toEqual([
       'Second play (Ann): Combo (style example:combo.heavy) is not drawn in some frames, first at 1:12: this style draws too much in one frame.',
     ]);
   });

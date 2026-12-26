@@ -46,10 +46,11 @@ export interface FrameRenderer {
   frameSource(layout: YuvLayout): FrameSource;
   /**
    * What the video draws otherwise than the job says, for the user: elements in styles this
-   * version does not draw (`describeStyleWarning`), and those a frame drawn so far is without
-   * (`leftOutLine`).
+   * version does not draw (`describeStyleWarning`).
    */
   readonly warnings: readonly string[];
+  /** A line for each element and card a frame drawn so far is without (`leftOutLine`). */
+  readonly leftOut: readonly string[];
   /** The graphics adapter drawing the frames, as its driver names it; null when it gives no name. */
   readonly adapter: string | null;
   dispose(): void;
@@ -112,12 +113,15 @@ class ExportFrameRenderer implements FrameRenderer {
   }
 
   get warnings(): readonly string[] {
-    const leftOut = this.renderer
+    return this.renderer.warnings;
+  }
+
+  get leftOut(): readonly string[] {
+    return this.renderer
       .undrawnClips()
       .map(({ clip, found }) =>
         this.plays.of(playOf(clip)).told(leftOutLine(clip, found, 'video')),
       );
-    return [...this.renderer.warnings, ...leftOut];
   }
 
   get adapter(): string | null {
