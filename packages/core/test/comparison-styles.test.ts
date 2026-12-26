@@ -255,6 +255,40 @@ describe('the notches of Arcade', () => {
   });
 });
 
+/** The nodes of the player of `side` in `look`, with one mod and no picture. */
+function playerNodes(look: LookId, shape: TwoPlayLook['shape'], side: 'left' | 'right') {
+  const theme = BUILTIN_THEMES[themeIdOfLook(look)]!;
+  const manifest = BUILTIN_PACKS.find(
+    (pack) => pack.manifest.id === packIdOf('playerInfo', look, shape),
+  )!.manifest;
+  const frame = framesOf(manifest, [
+    {
+      values: { 'progress.total': 100, 'player.name': 'Vey', 'play.modList': [{ acronym: 'HD' }] },
+      theme: themeValues(theme),
+      params: { ...paramsOf(manifest, theme, { name: 'one', values: {} }), side },
+      measurer: fontMeasurer(theme.fonts),
+    },
+  ])[0]!;
+  return {
+    theme,
+    node: (id: string): FrameNode =>
+      placed(frame).find(({ node }) => node.id === id || node.id === `${side}-${id}`)!.node,
+  };
+}
+
+describe('the mods on filled plates', () => {
+  it.each(
+    (['arcade', 'riso'] as const).flatMap((look) =>
+      (['horizontal', 'vertical'] as const).map((shape) => [look, shape] as const),
+    ),
+  )('have no edge round their letters, %s %s', (look, shape) => {
+    for (const side of ['left', 'right'] as const) {
+      const acronym = playerNodes(look, shape, side).node('mod-acronym') as TextFrame;
+      expect(acronym.outline, side).toBeUndefined();
+    }
+  });
+});
+
 describe('the two inks of Riso', () => {
   const inked = (shape: TwoPlayLook['shape'], left: number | null, right: number | null) => {
     const { theme, node } = nodesOf('riso', shape, left ?? 0, right ?? 0);
@@ -275,34 +309,13 @@ describe('the two inks of Riso', () => {
   );
 
   it.each(['horizontal', 'vertical'] as const)(
-    'give a play without a picture its own, and leave the mods on their paper bare, %s',
+    'give a play without a picture its own, %s',
     (shape) => {
-      const theme = themeOf(TWO_PLAY_LOOKS.find(({ look }) => look === 'riso')!);
-      const manifest = BUILTIN_PACKS.find(
-        (pack) => pack.manifest.id === packIdOf('playerInfo', 'riso', shape),
-      )!.manifest;
-      const drawn = (side: 'left' | 'right') => {
-        const frame = framesOf(manifest, [
-          {
-            values: {
-              'progress.total': 100,
-              'player.name': 'Vey',
-              'play.modList': [{ acronym: 'HD' }],
-            },
-            theme: themeValues(theme),
-            params: { ...paramsOf(manifest, theme, { name: 'one', values: {} }), side },
-            measurer: fontMeasurer(theme.fonts),
-          },
-        ])[0]!;
-        const named = (id: string): FrameNode =>
-          placed(frame).find(({ node }) => node.id === id || node.id === `${side}-${id}`)!.node;
-        return {
-          accented: sameColour((named('stand-in') as RectFrame).fill as Colour, theme.accent),
-          mod: (named('mod-acronym') as TextFrame).outline,
-        };
-      };
-      expect(drawn('left')).toEqual({ accented: true, mod: undefined });
-      expect(drawn('right')).toEqual({ accented: false, mod: undefined });
+      const accented = (['left', 'right'] as const).map((side) => {
+        const { theme, node } = playerNodes('riso', shape, side);
+        return sameColour((node('stand-in') as RectFrame).fill as Colour, theme.accent);
+      });
+      expect(accented).toEqual([true, false]);
     },
   );
 

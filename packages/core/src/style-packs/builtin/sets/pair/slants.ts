@@ -108,6 +108,7 @@ function mods(
     weight: WEIGHT,
     ink: 'theme.text',
     plate: plate('mod-plate', size.width),
+    filled: true,
     speed: { lead: 0, width: 80, plate: plate('mod-speed-plate', 80) },
   });
 }
