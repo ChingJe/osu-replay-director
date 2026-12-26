@@ -31,6 +31,7 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { closeOpenDialogs, PANEL, putRowOnTimeline } from './media-panel.ts';
 import { waitForPlayback } from './player.ts';
+import { previewHash, waitForPreview } from './preview-rig.ts';
 import { waitForInspector } from './inspector.ts';
 import { savedClipIdsOfType } from './studio-elements.ts';
 import { markAt, rulerBox } from './timeline-parts.ts';
@@ -238,6 +239,8 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
 let launched: LaunchedApp;
 let page: Page;
 let maps: SiteMaps;
+/** Where the horizontal version stood when the vertical one was opened, video ms. */
+let horizontalAtMs = 0;
 const shown = new Set<string>();
 
 /** A rectangle of the page, in CSS pixels. */
@@ -362,6 +365,24 @@ async function selectInLibrary(choice: SiteMapChoice): Promise<void> {
   });
   expect(reached).toBe(true);
   await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+}
+
+/** Opens the version of `shape` from the studio's header (the first time it is made). */
+async function openShape(shape: 'horizontal' | 'vertical'): Promise<void> {
+  const side = `[data-studio="shape"] [data-shape="${shape}"]`;
+  await page.click(side);
+  await page.waitForSelector(`${side}[aria-pressed="true"]`, { timeout: 60_000 });
+  await page.waitForSelector('[data-studio="shape"]:not([aria-busy])');
+  await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
+}
+
+/** Applies the built-in vertical layout preset of `look` and waits until the studio is calm. */
+async function applyVertical(look: string): Promise<void> {
+  const row = `[data-layout-preset="builtin:${look}-vertical"]`;
+  await page.click(row);
+  await page.waitForSelector(`${row}[aria-pressed="true"]`);
+  await calm();
+  await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
 }
 
 /** Opens a category of the settings. */
@@ -545,6 +566,42 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await calm();
     await settle(['.playback-stage .preview-canvas', '[data-studio="timeline"]']);
     await save('studio-overview');
+  };
+
+  steps['studio-vertical'] = async () => {
+    horizontalAtMs = await page.evaluate(() => window.__ordTestPreview!.time());
+    await openShape('vertical');
+    await page.click('[data-tab="layouts"]');
+    await applyVertical('arc');
+    await previewHash(page, 60_000);
+    await settle(['.playback-stage .preview-canvas', '[data-studio="timeline"]']);
+    await save('studio-vertical');
+  };
+
+  steps['layout-presets-vertical'] = async () => {
+    // One moment of the video in three looks, side by side with a clear gap between them.
+    const frames: string[] = [];
+    for (const look of ['arc', 'hairline', 'facet']) {
+      await applyVertical(look);
+      await previewHash(page, 20_000);
+      const url = await page.evaluate(() => window.__ordTestPreview!.png());
+      const file = path.join(launched.tempDir, `vertical-${look}.png`);
+      await writeFile(file, Buffer.from(url!.split(',')[1]!, 'base64'));
+      frames.push(file);
+    }
+    const small = 'scale=540:960:flags=lanczos,format=rgba';
+    const gap = 'pad=570:960:0:0:color=black@0';
+    ffmpeg([
+      ...frames.flatMap((file) => ['-i', file]),
+      '-filter_complex',
+      `[0]${small},${gap}[a];[1]${small},${gap}[b];[2]${small}[c];[a][b][c]hstack=3`,
+      path.join(outDir, 'layout-presets-vertical.png'),
+    ]);
+    shown.add('layout-presets-vertical');
+    // The next steps go on in the horizontal version, where it was left.
+    await openShape('horizontal');
+    await page.waitForSelector('[data-layout-preset="builtin:showcase"][aria-pressed="true"]');
+    await previewHash(page, horizontalAtMs);
   };
 
   steps['studio-select-element'] = async () => {
