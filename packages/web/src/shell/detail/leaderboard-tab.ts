@@ -32,7 +32,7 @@ import {
   modBadges,
   statusText,
 } from '../../ui/score-parts.ts';
-import { describeError } from '../../messages.ts';
+import { describeError, downloadedReplayNotice } from '../../messages.ts';
 import { formatReplayDate } from '../../library/replay-model.ts';
 import { formatCount } from '../../text-format.ts';
 
@@ -476,12 +476,8 @@ export class LeaderboardTab {
       .then((result: ImportResult) => {
         if (!result.ok) throw new IpcCallError(result.error.code, result.error.message);
         this.downloaded.set(score.scoreId, result.id);
-        showToast(
-          result.change === 'unchanged'
-            ? `The replay of ${score.user.username} is already in the library.`
-            : `Downloaded the replay of ${score.user.username}.`,
-          result.change === 'unchanged' ? 'info' : 'success',
-        );
+        const notice = downloadedReplayNotice(score.user.username, result.change);
+        showToast(notice.text, notice.kind);
       })
       .catch((error: unknown) => showToast(describeError(error), 'error'))
       .finally(() => {

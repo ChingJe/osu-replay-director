@@ -16,10 +16,16 @@ export const REVEAL_WAIT_MS = 5000;
 
 /**
  * The replay just downloaded, selected as soon as the library lists it: `wait` resolves to it,
- * or to null when it is not listed within `REVEAL_WAIT_MS` (or another replay is waited for).
+ * or to null when it is not listed within `REVEAL_WAIT_MS` (or another replay is waited for, or
+ * the wait is stopped).
  */
 export class PendingReveal<T> {
-  private pending: { id: string; resolve(item: T | null): void; timer: number } | null = null;
+  private pending: {
+    id: string;
+    resolve(item: T | null): void;
+    timer: number;
+    release(): void;
+  } | null = null;
 
   private readonly find: (id: string) => T | null;
   private readonly show: (item: T) => void;
@@ -29,14 +35,24 @@ export class PendingReveal<T> {
     this.show = show;
   }
 
-  /** Waits for `id` (resolved at once when it is already listed). */
-  wait(id: string): Promise<T | null> {
+  /** Waits for `id` (resolved at once when it is already listed) until `stop` aborts. */
+  wait(id: string, stop?: AbortSignal): Promise<T | null> {
+    if (stop?.aborted === true) return Promise.resolve(null);
     this.settle(null);
     return new Promise((resolve) => {
       const timer = window.setTimeout(() => {
         if (this.pending?.timer === timer) this.settle(null);
       }, REVEAL_WAIT_MS);
-      this.pending = { id, resolve, timer };
+      const onAbort = (): void => {
+        if (this.pending?.timer === timer) this.settle(null);
+      };
+      stop?.addEventListener('abort', onAbort);
+      this.pending = {
+        id,
+        resolve,
+        timer,
+        release: () => stop?.removeEventListener('abort', onAbort),
+      };
       this.listed();
     });
   }
@@ -56,6 +72,7 @@ export class PendingReveal<T> {
     if (pending === null) return;
     this.pending = null;
     window.clearTimeout(pending.timer);
+    pending.release();
     pending.resolve(item);
   }
 }
@@ -104,7 +121,7 @@ export class LibraryOnline {
   openScoreLink(): void {
     openScoreLinkDialog({
       api: this.api,
-      reveal: (id) => this.pending.wait(id),
+      reveal: (id, closed) => this.pending.wait(id, closed),
       play: (replay) => {
         if (replay.difficulty !== null) this.options.play(replay.difficulty, replay);
       },
