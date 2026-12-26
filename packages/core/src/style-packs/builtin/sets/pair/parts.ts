@@ -86,13 +86,13 @@ export const modsRoom = ({
 }: Pick<ModPlates, 'width' | 'gap' | 'speed'>): string =>
   `(length(play.modList) ?? 0) * ${width + gap} + (${OWN_SPEED} ? ${speed.lead + speed.width} : 0)`;
 
-/** A rule across the frame, with a dark edge over and under it alone. */
+/** A rule across the frame, and the dark edge that shows over and under it. */
 export const ruleAcross = (
   id: string,
   { y, width, height }: Omit<Rect, 'x'>,
   colours: { readonly fill: string; readonly edge: string },
-): StyleNode[] => [
-  {
+): { readonly edge: StyleNode; readonly rule: StyleNode } => ({
+  edge: {
     type: 'rect',
     id: `${id}-edge`,
     y: y - EDGE_WIDTH,
@@ -101,5 +101,5 @@ export const ruleAcross = (
     fill: colours.edge,
     outlineEdge: { auto: true },
   },
-  { type: 'rect', id, y, width, height, fill: colours.fill },
-];
+  rule: { type: 'rect', id, y, width, height, fill: colours.fill },
+});

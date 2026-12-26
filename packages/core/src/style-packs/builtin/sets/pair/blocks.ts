@@ -295,11 +295,16 @@ function overEachOther(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
       ],
     });
   };
+  const over = ruleAcross('rule-top', { y: 0, width, height: rule }, rules);
+  const under = ruleAcross('rule-bottom', { y: height - rule, width, height: rule }, rules);
   return [
+    // The edges lie under the blocks, so that they show on the outer side of each rule alone.
+    over.edge,
+    under.edge,
     { type: 'rect', id: 'band', width, height, fill: SURFACE },
     ...SIDES.map(rowFill),
-    ...ruleAcross('rule-top', { y: 0, width, height: rule }, rules),
-    ...ruleAcross('rule-bottom', { y: height - rule, width, height: rule }, rules),
+    over.rule,
+    under.rule,
     ...SIDES.map(lineOf),
   ];
 }

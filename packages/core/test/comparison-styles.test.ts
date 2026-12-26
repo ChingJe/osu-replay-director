@@ -239,6 +239,20 @@ describe('the blocks of Block', () => {
       expect(chip.x).toBeCloseTo(block.x, 6);
     }
   });
+
+  it('show the dark edge of a rule over the picture alone, none where a block meets it', () => {
+    const one = TWO_PLAY_LOOKS.find(({ look, shape }) => look === 'block' && shape === 'vertical')!;
+    const drawn = placed(framesOf(packOf(one), [input(one, 500, 400)])[0]!).map(
+      ({ node }) => node.id,
+    );
+    // What is drawn later covers what is drawn before.
+    for (const rule of ['rule-top', 'rule-bottom']) {
+      for (const block of ['band', 'left-fill', 'right-fill']) {
+        expect(drawn.indexOf(`${rule}-edge`), block).toBeLessThan(drawn.indexOf(block));
+        expect(drawn.indexOf(rule), block).toBeGreaterThan(drawn.indexOf(block));
+      }
+    }
+  });
 });
 
 describe('the figures of Hairline', () => {

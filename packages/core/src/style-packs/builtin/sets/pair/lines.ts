@@ -190,14 +190,12 @@ function overEachOther(tokens: SetTokens, shape: PairLines): StyleNode[] {
       ],
     });
   };
-  return [
-    ...ruleAcross(
-      'line',
-      { y: line.y, width, height: line.height },
-      { fill: INK, edge: shape.edgeColour },
-    ),
-    ...SIDES.map(lineOf),
-  ];
+  const across = ruleAcross(
+    'line',
+    { y: line.y, width, height: line.height },
+    { fill: INK, edge: shape.edgeColour },
+  );
+  return [across.edge, across.rule, ...SIDES.map(lineOf)];
 }
 
 const picture = (tokens: SetTokens, y: number, side: number): StyleNode =>
