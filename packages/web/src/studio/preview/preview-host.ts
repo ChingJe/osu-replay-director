@@ -647,9 +647,8 @@ export class PreviewHost {
     if (this.scenesArrived) {
       this.scenesArrived = false;
       renderer.sync(this.projectOf(), this.scenes);
-      // The frame on show is drawn again only if it waited for them; an exact frame being worked
-      // out for another one is not wiped by the data coming.
-      // Or if a line is on show: a frame has to be drawn for it to be judged again.
+      // An exact frame being worked out starts again when the picture is drawn again, so that is
+      // done only for a frame that waited for them or for the line of a clip not drawn.
       if (renderer.waiting || !this.config.undrawn.empty) transport.invalidate();
     }
     if (this.dirty) {

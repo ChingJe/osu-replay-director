@@ -1108,19 +1108,21 @@ describe('what a style could not draw', () => {
     const layers = [heavy, copy, light].map((clip) =>
       element(lookKey(clip), { clipId: clip.id, type: clip.type }),
     );
-    for (drawnAt of [0, 12_000, 14_000]) {
+    const draw = (drawn: Layer[]): void => {
       rigged.compositor.beginFrame();
-      rigged.compositor.compose(planOf(...layers), drawnAt, null);
+      rigged.compositor.compose(planOf(...drawn), drawnAt, null);
       rigged.compositor.endFrame();
-    }
+    };
+    drawnAt = 12_000;
+    draw([{ ...layers[0]!, placement: placement({ opacity: 0 }) } as Layer]);
+    expect(undrawn.clipsIn(video)).toEqual([]);
+    for (drawnAt of [0, 12_000, 14_000]) draw(layers);
     expect(undrawn.clipsIn(video).map(({ clip, found }) => [clip.id, found.atMs])).toEqual([
       [heavy.id, 12_000],
     ]);
     healed = true;
     drawnAt = 12_000;
-    rigged.compositor.beginFrame();
-    rigged.compositor.compose(planOf(...layers), drawnAt, null);
-    rigged.compositor.endFrame();
+    draw(layers);
     expect(undrawn.clipsIn(video)).toEqual([]);
   });
 });

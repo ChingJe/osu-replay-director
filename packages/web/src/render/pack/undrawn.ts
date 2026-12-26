@@ -53,16 +53,25 @@ export class UndrawnLog {
     this.forget();
   }
 
-  forget(): void {
-    for (const [id, record] of this.found) this.earlier.set(id, record);
-    this.found.clear();
+  /** Forgets the records of `clipIds`, or every one. */
+  forget(clipIds: Iterable<string> = [...this.found.keys()]): void {
+    for (const id of clipIds) {
+      const record = this.found.get(id);
+      if (record !== undefined) this.earlier.set(id, record);
+      this.found.delete(id);
+    }
   }
 
-  /** A frame has been drawn: what was forgotten before it and not met again is gone. */
-  settle(): void {
-    if (this.earlier.size === 0) return;
-    this.earlier.clear();
-    this.changes++;
+  /**
+   * A frame has been drawn: what was forgotten before it and not met again is gone, except of the
+   * clips the frame could not judge.
+   */
+  settle(unjudged: ReadonlySet<string> = new Set()): void {
+    for (const id of this.earlier.keys()) {
+      if (unjudged.has(id)) continue;
+      this.earlier.delete(id);
+      this.changes++;
+    }
   }
 
   note(clipId: string, atMs: number, failure: PackFailure): void {
@@ -73,7 +82,6 @@ export class UndrawnLog {
     this.changes++;
   }
 
-  /** The clip drew at `atMs`. */
   drew(clipId: string, atMs: number): void {
     if (this.of({ id: clipId })?.atMs !== atMs) return;
     this.found.delete(clipId);
@@ -102,7 +110,6 @@ function timeOf({ atMs }: Undrawn): string {
   return formatClockTime(atMs / 1000, 'floor', true);
 }
 
-/** The line of the Inspector's Style section. */
 export function notDrawnAt(found: Undrawn): string {
   return `Not drawn at ${timeOf(found)}: ${found.reason}.`;
 }

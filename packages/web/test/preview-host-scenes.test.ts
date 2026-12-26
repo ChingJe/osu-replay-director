@@ -391,7 +391,20 @@ describe('the picture of the preview when the boards change', () => {
     expect(screen.draws).toBeGreaterThan(drawn);
   });
 
-  it('forgets what it could not draw, at the next frame drawn', async () => {
+  it('is drawn again for the line of a clip not drawn when the scene data comes', async () => {
+    const made = { data: { beatmap: { backgroundUrl: null } }, avatarUrl: null };
+    const undrawn = new UndrawnLog();
+    const { host } = await started(['gameplay', 'element'], made, null, undefined, undrawn);
+    vi.useFakeTimers();
+    await settle(host);
+    const drawn = screen.draws;
+    undrawn.note('a', 100, { styleId: 'example:combo.heavy', reason: 'it draws too much' });
+    host.wantScenes();
+    await settle(host);
+    expect(screen.draws).toBeGreaterThan(drawn);
+  });
+
+  it('forgets what it could not draw once the boards changed', async () => {
     const feed = boardFeed();
     const undrawn = new UndrawnLog();
     const clip = { id: 'a' } as never;

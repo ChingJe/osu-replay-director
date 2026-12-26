@@ -41,7 +41,6 @@ function rebuild(): void {
   for (const listener of [...listeners]) listener();
 }
 
-/** Whether the last read of the installed packs failed. */
 let unread = false;
 
 /** Replaces the list of installed packs; the registry is made again (the drafts stay). */

@@ -255,7 +255,6 @@ export class Inspector {
     readonly clips: readonly (ElementClip | SceneClip)[];
   } | null = null;
 
-  /** The element and card clips selected. */
   private styledClips(): readonly (ElementClip | SceneClip)[] {
     const { timeline, selected } = this.config.state;
     const of = [timeline, selected];

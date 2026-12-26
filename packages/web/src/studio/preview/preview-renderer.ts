@@ -137,6 +137,8 @@ export class PreviewRenderer {
    * until the view of its new look is made.
    */
   private shownClips = new Map<string, CardShown>();
+  /** The cards whose look has no view yet: a frame says nothing of whether their style can draw. */
+  private readonly viewless = new Set<string>();
   /** Lets go of the pictures of the parts made before, once a frame is drawn by the new ones. */
   private letGo: () => void = () => {};
   /** The scene data as text, by the object made: data made again with the same content is the same. */
@@ -380,7 +382,8 @@ export class PreviewRenderer {
     const views = new Map<string, SceneView>();
     const looks = new Map<string, SceneView>();
     const shown = new Map<string, string>();
-    for (const [lookKey, { kind, look, own }] of cardLooks(project.timeline)) {
+    this.viewless.clear();
+    for (const [lookKey, { kind, look, own, cards }] of cardLooks(project.timeline)) {
       const wanted = this.viewKey(kind, look, own, scenes);
       // Until the view of a card's new data is made, the card shows the one it had (not nothing,
       // which the video playing past it would show as a gap); one that could not be made leaves it
@@ -396,6 +399,9 @@ export class PreviewRenderer {
         looks.set(lookKey, view);
         shown.set(lookKey, key);
       }
+      const ids = cards.map(({ id }) => id);
+      if (view === undefined) for (const id of ids) this.viewless.add(id);
+      else if (earlier !== undefined && earlier !== key) this.input.undrawn?.forget(ids);
     }
     this.shownViews = shown;
     const held = this.holdViews(project, looks, shown);
@@ -536,7 +542,7 @@ export class PreviewRenderer {
     this.drawing++;
     try {
       const whole = await this.drawFrame(index, how);
-      if (!how.abandon()) this.input.undrawn?.settle();
+      if (!how.abandon()) this.input.undrawn?.settle(this.viewless);
       return whole;
     } finally {
       this.drawing--;

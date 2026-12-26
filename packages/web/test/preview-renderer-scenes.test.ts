@@ -284,6 +284,43 @@ describe('what the preview could not draw', () => {
     expect(undrawn.of(clip)).toBeDefined();
   });
 
+  it('stays for a card while the view of its new look is made', async () => {
+    const undrawn = new UndrawnLog();
+    const scenes = scenesOf({});
+    const renderer = await rendererOf(withCards({ a: 'global' }), undrawn);
+    renderer.sync(withCards({ a: 'global' }), scenes);
+    await renderer.draw(0, how);
+    await until(() => renderer.scenesPrepared, { what: 'the first view' });
+    undrawn.note('a', 100, failure);
+    fakes.hold = true;
+    renderer.sync(withCards({ a: 'country' }), scenes);
+    await renderer.draw(1, how);
+    expect(undrawn.of(clip)).toBeDefined();
+    fakes.made.at(-1)!.finish();
+    await until(() => shown('country') !== undefined, { what: 'the view of the new look' });
+    await renderer.draw(1, how);
+    expect(undrawn.of(clip)).toBeUndefined();
+  });
+
+  it('is forgotten for a card, and no other, when the view of its new data is there', async () => {
+    const undrawn = new UndrawnLog();
+    const project = projectOf('global', 'country');
+    const renderer = await rendererOf(project, undrawn);
+    renderer.sync(project, scenesOf({ global: 5, country: 2 }));
+    await renderer.draw(0, how);
+    await until(() => renderer.scenesPrepared, { what: 'the first views' });
+    fakes.hold = true;
+    renderer.sync(project, scenesOf({ global: 6, country: 2 }));
+    await renderer.draw(1, how);
+    undrawn.note('global', 100, failure);
+    undrawn.note('country', 100, failure);
+    fakes.made.at(-1)!.finish();
+    await until(() => shown('global')?.rank === 6, { what: 'the view of the new data' });
+    await renderer.draw(2, how);
+    expect(undrawn.of({ id: 'global' })).toBeUndefined();
+    expect(undrawn.of({ id: 'country' })).toBeDefined();
+  });
+
   it('is forgotten by the renderer made for another replay', async () => {
     const undrawn = new UndrawnLog();
     const before = await rendererOf(projectOf('global'), undrawn);
