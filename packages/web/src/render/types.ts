@@ -160,7 +160,6 @@ export function createObjectPlayStates(beatmap: ProcessedBeatmap): ObjectPlaySta
   return beatmap.hitObjects.map(() => createObjectPlayState());
 }
 
-/** Values shown by the HUD. */
 /** A play a comparison shows, as an element of that play alone would be given it. */
 export interface HudSide {
   readonly state: Readonly<HudState>;
@@ -168,6 +167,7 @@ export interface HudSide {
   readonly time: number;
 }
 
+/** Values shown by the HUD. */
 export interface HudState {
   score: number;
   /** The player's current combo. */
