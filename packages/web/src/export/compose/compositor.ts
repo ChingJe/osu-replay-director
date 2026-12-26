@@ -666,12 +666,24 @@ export class Compositor {
   }
 
   /** What `data` shows of `play`: the play at a time, or its result. */
-  private playShown(data: SideData, play: PlayNumber, time: number): HudSide | null {
+  private playShown(
+    data: ElementLayer['data'],
+    play: PlayNumber,
+    time: number,
+  ): { state: Readonly<HudState>; time: number } | null {
     if (data.kind === 'result') {
       return { state: this.input.results.of(play), time: this.input.facts.of(play).play.end };
     }
     const state = this.hudOf(data, time);
     return state === null ? null : { state, time: data.time };
+  }
+
+  private sideShown(data: SideData, time: number): HudSide | null {
+    const shown = this.playShown(data, playOf(data), time);
+    if (shown === null) return null;
+    // A result has the last values: every glide is over.
+    const glideTime = data.kind === 'replay' ? data.glideTime : Number.POSITIVE_INFINITY;
+    return { state: shown.state, glideTime };
   }
 
   /** The state an element layer shows, and the beatmap time it shows. */
@@ -688,7 +700,7 @@ export class Compositor {
       if (cursor !== null) found = { ...found, state: { ...found.state, cursor } };
     }
     if (layer.sides !== undefined) {
-      const [left, right] = layer.sides.map((side) => this.playShown(side, playOf(side), time));
+      const [left, right] = layer.sides.map((side) => this.sideShown(side, time));
       if (left == null || right == null) return null;
       return { ...found, state: { ...found.state, sides: { left, right } } };
     }

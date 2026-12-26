@@ -163,8 +163,8 @@ export function createObjectPlayStates(beatmap: ProcessedBeatmap): ObjectPlaySta
 /** A play a comparison shows, as an element of that play alone would be given it. */
 export interface HudSide {
   readonly state: Readonly<HudState>;
-  /** Beatmap ms. */
-  readonly time: number;
+  /** Where in the play its numbers glide, beatmap ms; goes on past the end, where the state stays. */
+  readonly glideTime: number;
 }
 
 /** Values shown by the HUD. */

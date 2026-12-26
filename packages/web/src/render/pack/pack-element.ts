@@ -119,12 +119,12 @@ function collectLines(
   }
 }
 
-/** The histories the values with a side glide by, each at its own play's time. */
+/** The histories the values with a side glide by. */
 function sidesOf({ sides }: Readonly<HudState>): Record<SideName, ScopeSide> | null {
   if (sides === undefined) return null;
-  const sideOf = ({ state, time }: HudSide): ScopeSide => ({
+  const sideOf = ({ state, glideTime }: HudSide): ScopeSide => ({
     play: state.packPlay?.get() ?? null,
-    time,
+    glideTime,
   });
   return { left: sideOf(sides.left), right: sideOf(sides.right) };
 }

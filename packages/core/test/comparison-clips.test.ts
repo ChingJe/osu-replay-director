@@ -131,6 +131,32 @@ describe('the frame plan of a comparison', () => {
     ]);
   });
 
+  it('goes on past the end of a play with the time its numbers glide at, not with its state', () => {
+    const glides = (value: EditTimeline, t: number) =>
+      layerAt(value, t).sides!.map((side) => {
+        const { time, glideTime } = side as Extract<typeof side, { kind: 'replay' }>;
+        return [time, glideTime];
+      });
+    // The second play fails at 40 s, 42 s into the video, and its effect is over at 43.5 s.
+    for (const [t, first, other] of [
+      [3000, [1000, 1000], [5000, 5000]],
+      [41_900, [39_900, 39_900], [39_900, 39_900]],
+      [42_000, [40_000, 40_000], [40_000, 40_000]],
+      [42_100, [40_100, 40_100], [40_000, 40_100]],
+      [50_000, [48_000, 48_000], [40_000, 48_000]],
+      [42_100, [40_100, 40_100], [40_000, 40_100]],
+    ] as const) {
+      expect(glides(compared(), t), `at ${t}`).toEqual([first, other]);
+    }
+    expect(glides(compared({ left: 'second' }), 42_100)[0]).toEqual([40_000, 40_100]);
+    const fast = compared();
+    fast.clockRate = 1.5;
+    expect(glides(fast, 33_000)).toEqual([
+      [46_000, 46_000],
+      [40_000, 46_000],
+    ]);
+  });
+
   it('is the same after a jump back', () => {
     const value = compared();
     const before = layerAt(value, 20_000);

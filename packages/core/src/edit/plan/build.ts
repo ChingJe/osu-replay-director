@@ -106,8 +106,13 @@ export function planOfSelection(
   };
 
   const sidesAt = (clip: Readonly<ElementClip>): [SideData, SideData] => {
-    const sideOf = (play: PlayNumber): SideData =>
-      readsReplay(clip) ? readAt(clip, play) : { kind: 'result', ...playField(play) };
+    const sideOf = (play: PlayNumber): SideData => {
+      if (!readsReplay(clip)) return { kind: 'result', ...playField(play) };
+      const data = readAt(clip, play);
+      const { end } = extentOf(timeline, play);
+      const past = replayInPoint(clip) + (time - clip.start) * rate;
+      return { ...data, glideTime: data.time < end ? data.time : Math.max(end, past) };
+    };
     const [left, right] = sidesOf(clip);
     return [sideOf(left), sideOf(right)];
   };

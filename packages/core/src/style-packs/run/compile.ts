@@ -636,8 +636,11 @@ function compileTransition(args: readonly Expr[]): Evaluator {
     const current = read(scope);
     const ms = length(scope);
     if (typeof current !== 'number' || typeof ms !== 'number') return null;
-    const from = sided === null ? scope : scope.sides?.[sided.side];
-    const lag = from?.play?.lag(sided?.name ?? name, from.time, ms, ease(scope));
+    const side = sided === null ? null : scope.sides?.[sided.side];
+    const lag =
+      sided === null
+        ? scope.play?.lag(name, scope.time, ms, ease(scope))
+        : side?.play?.lag(sided.name, side.glideTime, ms, ease(scope));
     return current - (lag ?? 0);
   };
 }

@@ -138,9 +138,8 @@ describe.each(SHAPES)('the comparison %s', (shape) => {
     const pp = (at: number, from: number, to: number) =>
       playData({}, { pp: { initial: 0, times: [500, at], values: [from, to] } });
     const sides = (time: number): Record<'left' | 'right', ScopeSide> => ({
-      left: { play: pp(1000, 100, 180), time },
-      // Its play ended at 900 and stays there.
-      right: { play: pp(850, 100, 140), time: Math.min(time, 900) },
+      left: { play: pp(1000, 100, 180), glideTime: time },
+      right: { play: pp(850, 100, 140), glideTime: time },
     });
     const at = (time: number) =>
       input(time < 1000 ? 100 : 180, time < 850 ? 100 : 140, { time, sides: sides(time) });
@@ -160,8 +159,33 @@ describe.each(SHAPES)('the comparison %s', (shape) => {
     expect(frames.at(-1)).toEqual(frames[4]);
     const rights = frames.map(({ pp: [, right] }) => whole(right!));
     expect(rights[1]).toBeLessThan(140);
-    // It is held in the middle of its glide, where its play ended.
-    expect(new Set(rights.slice(2, 10)).size).toBe(1);
+    expect(rights.slice(7, 10)).toEqual([140, 140, 140]);
+  });
+
+  it('comes to the last pp of a play that has ended, and to who leads by it', () => {
+    const steady = playData({}, { pp: { initial: 400, times: [], values: [] } });
+    // Its last miss is what it fails by.
+    const failed = playData({}, { pp: { initial: 412, times: [900], values: [371] } });
+    const at = (time: number) =>
+      input(time < 900 ? 412 : 371, 400, {
+        time,
+        sides: {
+          left: { play: failed, glideTime: time },
+          right: { play: steady, glideTime: time },
+        },
+      });
+    const times = [899, 900, 950, 1300, 5000, 950];
+    const frames = framesOf(packOf(shape), times.map(at)).map(read);
+    expect(frames[0]!.pp).toEqual(['412', '400']);
+    expect(frames[1]).toEqual(frames[0]);
+    expect(whole(frames[2]!.pp[0]!)).toBeGreaterThan(371);
+    expect(whole(frames[2]!.pp[0]!)).toBeLessThan(412);
+    for (const frame of frames.slice(3, 5)) {
+      expect(frame.pp).toEqual(['371', '400']);
+      expect(whole(frame.gap)).toBe(29);
+      expect([frame.left.accent, frame.right.accent]).toEqual([false, true]);
+    }
+    expect(frames[5]).toEqual(frames[2]);
   });
 });
 

@@ -26,8 +26,8 @@ const PROGRESS = { fraction: 0.5, elapsedMs: 1000, totalMs: 60_000, intro: false
 function play(at: number, from: number, to: number) {
   const track = { initial: 0, times: [0, at], values: [from, to] };
   const data = new PackPlayData(1, new Map(), new Map([['pp', track]]), null);
-  return (time: number) => ({
-    time,
+  return (time: number, glideTime = time) => ({
+    glideTime,
     state: {
       client: 'lazer',
       widgets: { pp: { current: time < at ? from : to }, progress: PROGRESS },
@@ -72,16 +72,17 @@ describe('a comparison', () => {
     let gliding = 0;
     // The last time is a jump back.
     for (const time of [900, 1050, 1150, 1250, 1400, 3000, 1150]) {
-      // The second play ends at 1,200 ms.
-      const sides = { left: one(time), right: two(Math.min(time, 1200)) };
+      // The second play ends at 1,200 ms: its state stays, and its pp comes to the last value.
+      const sides = { left: one(time), right: two(Math.min(time, 1200), time) };
       update(versus, { time, hud: { ...sides.left.state, sides } });
       const pps = [sides.left, sides.right].map((side, index) => {
-        update(alone[index]!, { time: side.time, hud: side.state });
+        update(alone[index]!, { time: side.glideTime, hud: side.state });
         return numbers(alone[index]!)[0]!;
       });
       const [first, second] = pps as [number, number];
       const expected = [Math.abs(first - second), first, second].sort((a, b) => a - b);
       expect(numbers(versus), `at ${time}`).toEqual(expected);
+      if (time === 3000) expect(second).toBe(1250);
       if (first > 1200 && first < 1300) gliding += 1;
     }
     expect(gliding).toBeGreaterThan(1);

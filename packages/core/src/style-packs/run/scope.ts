@@ -47,10 +47,11 @@ export interface PackCursor {
   smooth(axis: 'x' | 'y', ms: number): number;
 }
 
-/** The play on one side of a comparison, at its own time (beatmap ms). */
+/** The play on one side of a comparison. */
 export interface ScopeSide {
   readonly play: PackPlayData | null;
-  readonly time: number;
+  /** Beatmap ms; goes on past the end of the play. */
+  readonly glideTime: number;
 }
 
 export interface EvalScope {

@@ -197,7 +197,12 @@ export type ClipLayer =
     };
 
 /** One side of a comparison: a play at a time, or its result. */
-export type SideData = ReplayData | { kind: 'result'; play?: OtherPlay };
+export type SideData =
+  | (ReplayData & {
+      /** As `time`, going on past the end of the play, where `time` stays: a glide comes to its end. */
+      glideTime: number;
+    })
+  | { kind: 'result'; play?: OtherPlay };
 
 /** The playback `session` at beatmap `time`. */
 export interface ReplayData {
