@@ -22,6 +22,11 @@ const HEVC = ['-c:v', 'libx265', '-tag:v', 'hvc1', '-x265-params', 'log-level=er
 /** 15 pictures a second for the first second, then 30: a copy is made at one rate. */
 const VARIABLE = ['-vf', 'select=gte(t\\,1)+not(mod(n\\,2))', '-fps_mode', 'passthrough'];
 const PICTURE = ['-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=30:duration=4'];
+/**
+ * ffmpeg's MP4 writer puts the silence before a track in whole milliseconds (its movie time
+ * scale); at 44.1 kHz the 1,024 samples of the first AAC frame are no whole number of them.
+ */
+const MP4_SILENCE = 0.0015;
 
 let root: string;
 let folder: string;
@@ -110,6 +115,29 @@ function pictures(file: string): number {
     { encoding: 'utf8', windowsHide: true },
   );
   return Number.parseInt(result.stdout, 10);
+}
+
+/** How many seconds of sound the first sound track of `file` stores, an edit list's skip included. */
+function storedSoundSeconds(file: string): number {
+  const result = spawnSync(
+    FFPROBE,
+    [
+      ...['-v', 'error', '-ignore_editlist', '1', '-select_streams', 'a:0'],
+      ...['-show_entries', 'packet=duration_time', '-of', 'csv=p=0', file],
+    ],
+    { encoding: 'utf8', windowsHide: true },
+  );
+  return result.stdout
+    .split(/\r?\n/)
+    .map((line) => Number.parseFloat(line))
+    .filter((value) => Number.isFinite(value))
+    .reduce((sum, value) => sum + value, 0);
+}
+
+/** Where the marks of `file` play from its first picture, seconds. */
+function fromPicture(file: string, shift = 0): number[] {
+  const picture = ffmpegPictureStart(file)!;
+  return ffmpegMarks(file, shift).map((time) => time - picture);
 }
 
 const within = (got: readonly number[], wanted: readonly number[], seconds = 0.0005): void => {
@@ -216,9 +244,29 @@ describeWithFfmpeg('the times of a converted copy', () => {
       const moved = (times: readonly number[]) => times.map((time) => time - start);
       within(ffmpegMarks(copy), moved(ffmpegMarks(file, start)));
       within(ffmpegMarks(copy, 0.5), moved(ffmpegMarks(file, start + 0.5, 1)));
+      within(fromPicture(copy), fromPicture(file, start), MP4_SILENCE);
+      // The tracks are 4 and 4.5 s long: no silence from before the start is stored and skipped.
+      expect(storedSoundSeconds(copy)).toBeLessThan(5);
     },
     60_000,
   );
+
+  it('starts a copy of one 44.1 kHz sound track at 0 when the original starts later, the picture as far from it', async () => {
+    const file = made('late-44.mkv', [
+      ...[...HEVC, '-c:a', 'aac', '-ar', '44100'],
+      ...['-output_ts_offset', '600'],
+    ]);
+    const start = ffmpegStart(file);
+    expect(start).toBeGreaterThan(599);
+    const copy = await converted(file);
+    expect(ffmpegStart(copy)).toBeLessThan(0.05);
+    within(
+      ffmpegMarks(copy),
+      ffmpegMarks(file, start).map((time) => time - start),
+      MP4_SILENCE,
+    );
+    within(fromPicture(copy), fromPicture(file, start), MP4_SILENCE);
+  }, 60_000);
 
   it('keeps those of a turned video, whose copy is stored upright', async () => {
     const flat = made('flat.mkv', [...HEVC, '-pix_fmt', 'yuv420p', '-c:a', 'aac']);
