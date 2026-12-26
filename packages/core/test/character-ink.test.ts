@@ -11,6 +11,7 @@ import type { Colour, Value } from '../src/style-packs/run/values.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { ELEMENT_TYPE_INFO, ELEMENT_TYPES } from '../src/styles/element-types.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
+import { minimalPack } from './style-pack-fixtures.ts';
 import { frameOf, framesOf, playData } from './style-pack-run-fixtures.ts';
 import type { FrameInput } from './style-pack-run-fixtures.ts';
 
@@ -175,6 +176,26 @@ describe('the character element', () => {
     const result = validateStylePack(own, ['style.json']);
     expect(result.ok ? [] : result.errors.map(formatStylePackError)).toEqual([]);
     expect(JSON.stringify(CHARACTER_INK.root)).not.toContain('builtin:');
+  });
+
+  it('is refused by a pack of a format version before 6, naming the one it needs', () => {
+    const plain = (formatVersion: number) => ({
+      ...minimalPack(),
+      formatVersion,
+      id: 'test:character.plain',
+      type: 'character',
+      root: [{ type: 'rect', x: 0, y: 0, width: 10, height: 10, fill: '#000000' }],
+    });
+    const problems = (pack: Record<string, unknown>) => {
+      const result = validateStylePack(pack, ['style.json']);
+      return result.ok ? [] : result.errors.map(formatStylePackError);
+    };
+    expect(problems(plain(6))).toEqual([]);
+    for (const version of [1, 2, 3, 4, 5]) {
+      expect(problems(plain(version))).toEqual([
+        `type: needs formatVersion 6 or later (this pack says ${version})`,
+      ]);
+    }
   });
 
   it('has a colour row for each part, the cat and the desk under their own headings', () => {
