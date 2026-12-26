@@ -62,7 +62,8 @@ The files these commands treat apart are listed in `scripts/test-sets.mjs`:
 In CI the Windows check is split: one job runs `npm run check:static` (everything but the rest of
 the unit tests) and three jobs each run a third of those tests. The job `check (windows-latest)`
 passes only when all of them did. To run a failed part again, use "Re-run failed jobs" on the
-workflow run.
+workflow run. The Linux check installs ffmpeg and sets `ORD_REQUIRE_FFMPEG=1`, so the tests that
+run ffmpeg fail there instead of skipping; the Windows check has no ffmpeg and skips them.
 
 Suites that skip are not failures. A real-data suite skips when the files it reads are not on
 your computer (see [Tests that need real data](#tests-that-need-real-data)), and a suite that
