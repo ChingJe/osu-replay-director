@@ -40,7 +40,7 @@ beforeEach(() => {
         });
       }),
   );
-  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.useFakeTimers({ toFake: ['Date', 'performance'] });
 });
 
 afterEach(() => {
@@ -102,5 +102,29 @@ describe('the size of a picture', () => {
     expect(pictureSizeOf('made-up-moved', again)).toBeUndefined();
     await answer(1, picture(20, 30), () => again.mock.calls.length === 1);
     expect(pictureSizeOf('made-up-moved', vi.fn())).toEqual({ w: 20, h: 30 });
+  });
+
+  it('reads one again a while after it failed, even when the clock was set back', async () => {
+    const loaded = vi.fn();
+    pictureSizeOf('made-up-clock', loaded);
+    await answer(0, null, () => loaded.mock.calls.length === 1);
+    vi.setSystemTime(Date.now() - 3_600_000);
+    vi.advanceTimersByTime(5000);
+    expect(pictureSizeOf('made-up-clock', loaded)).toBeUndefined();
+    await answer(1, picture(8, 8), () => loaded.mock.calls.length === 2);
+    expect(pictureSizeOf('made-up-clock', loaded)).toEqual({ w: 8, h: 8 });
+  });
+
+  it('forgets only the oldest sizes when it keeps too many, not the others', async () => {
+    const loaded = vi.fn();
+    const before = requests.length;
+    for (let index = 0; index < 128; index++) {
+      pictureSizeOf(`made-up-many-${index}`, loaded);
+      await answer(before + index, picture(index + 1, 1), () => loaded.mock.calls.length > index);
+    }
+    for (let index = 64; index < 128; index++) {
+      expect(pictureSizeOf(`made-up-many-${index}`, loaded)).toEqual({ w: index + 1, h: 1 });
+    }
+    expect(pictureSizeOf('made-up-many-63', loaded)).toBeUndefined();
   });
 });

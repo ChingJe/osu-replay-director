@@ -1,5 +1,5 @@
 // The GPU's texture side, asked once of a WebGL 2 context made only for the question and given
-// back at once; null when it cannot be asked.
+// back at once; null when it cannot be asked, which is asked again a while later.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 let made = 0;
@@ -70,5 +70,23 @@ describe('the GPU’s texture side', () => {
     vi.stubGlobal('OffscreenCanvas', undefined);
     limits = await import('../src/render/gpu-limits.ts');
     expect(limits.askedTextureSide()).toBeNull();
+  });
+
+  it('is asked again a while after it could not be, as a GPU process starts again', async () => {
+    vi.useFakeTimers({ toFake: ['performance'] });
+    try {
+      let context: unknown = null;
+      const limits = await limitsWith(() => context);
+      expect(limits.askedTextureSide()).toBeNull();
+      context = contextOf(8192);
+      expect(limits.askedTextureSide()).toBeNull();
+      expect(made).toBe(1);
+      vi.advanceTimersByTime(5000);
+      expect(limits.askedTextureSide()).toBe(8192);
+      expect(limits.askedTextureSide()).toBe(8192);
+      expect(made).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

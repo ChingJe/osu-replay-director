@@ -13,7 +13,7 @@ const RETRY_AFTER_MS = 5000;
 interface Reading {
   /** Null while it loads, or when it could not be read. */
   size: { w: number; h: number } | null;
-  /** When it was found unreadable (`Date.now()`); null while it loads or once it is read. */
+  /** When it was found unreadable (`performance.now()`); null while it loads or once it is read. */
   failedAt: number | null;
   readonly askers: (() => void)[];
 }
@@ -41,18 +41,19 @@ export function pictureSizeOf(
   const kept = readings.get(sha256);
   if (
     kept !== undefined &&
-    (kept.failedAt === null || Date.now() - kept.failedAt < RETRY_AFTER_MS)
+    (kept.failedAt === null || performance.now() - kept.failedAt < RETRY_AFTER_MS)
   ) {
     if (kept.size === null && kept.failedAt === null) kept.askers.push(loaded);
     return kept.size ?? undefined;
   }
-  if (readings.size >= KEPT) readings.clear();
+  readings.delete(sha256);
+  if (readings.size >= KEPT) readings.delete(readings.keys().next().value!);
   const reading: Reading = { size: null, failedAt: null, askers: [loaded] };
   readings.set(sha256, reading);
   void read(sha256)
     .catch(() => null)
     .then((size) => {
-      if (size === null) reading.failedAt = Date.now();
+      if (size === null) reading.failedAt = performance.now();
       else reading.size = size;
       for (const asker of reading.askers.splice(0)) asker();
     });
