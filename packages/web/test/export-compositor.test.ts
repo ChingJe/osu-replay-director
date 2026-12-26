@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PLAYFIELD_SEED, clipLayers } from '@ord/core/edit';
+import { DEFAULT_PLAYFIELD_SEED, PerPlay, clipLayers } from '@ord/core/edit';
 import type { ClipLayer, FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
 import { croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
@@ -253,9 +253,9 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
   };
   const games = { host: game, of: () => game };
   const input = {
-    games,
+    games: new PerPlay(games),
     timeline: { video: [{ clips: [{ kind: 'fail', id: 'fail', duration: 1 }] }] },
-    facts: { play: { start: 0, end: 60_000, failTime: null, clockRate: 1 } },
+    facts: new PerPlay({ play: { start: 0, end: 60_000, failTime: null, clockRate: 1 } }),
     size: SIZE,
     makeShot: (index: number) => ({
       session: {
@@ -274,8 +274,8 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     sceneData: null,
     theme: {},
     storyboard: null,
-    elements,
-    result: {},
+    elements: new PerPlay(elements),
+    results: new PerPlay({}),
     playfieldAnchor: 'auto',
     resolvedRects: new Map(),
     ...extra,
@@ -362,10 +362,10 @@ describe('the plays', () => {
     const a = fakeGame('a');
     const b = fakeGame('b');
     const rigged = rig({
-      games: {
+      games: new PerPlay({
         host: a,
         of: (look: { skinId: string }) => (look.skinId === 'imported:b' ? b : a),
-      } as never,
+      } as never),
     });
     const first = { ...DEFAULT_PLAYFIELD_SEED.look, cursorSize: 1.5 };
     const second = { ...DEFAULT_PLAYFIELD_SEED.look, skinId: 'imported:b', hideHit300: false };
@@ -702,10 +702,10 @@ describe('the storyboard', () => {
   it("draws and loads the storyboard in the play's state at the layer's time", () => {
     const rigged = rig({
       storyboard: source(false),
-      facts: {
+      facts: new PerPlay({
         play: { start: 0, end: 60_000, failTime: null, clockRate: 1 },
         storyboardFailing: [{ start: 5500, end: 6500 }],
-      } as unknown as CompositorInput['facts'],
+      }) as unknown as CompositorInput['facts'],
     });
     frame(
       rigged,
@@ -820,10 +820,10 @@ describe('the failure effect', () => {
     const b = fakeGame('b');
     const own = { ...DEFAULT_PLAYFIELD_SEED.look, skinId: 'imported:b', cursorSize: 2.5 };
     const rigged = rig({
-      games: {
+      games: new PerPlay({
         host: a,
         of: (look: { skinId: string }) => (look.skinId === 'imported:b' ? b : a),
-      } as never,
+      } as never),
       timeline: {
         video: [
           {
@@ -856,7 +856,7 @@ describe('the failure effect', () => {
       trackShot() {},
     };
     const rigged = rig({
-      games: { host: game, of: () => game } as never,
+      games: new PerPlay({ host: game, of: () => game } as never),
       timeline: {
         video: [
           {
@@ -1123,10 +1123,10 @@ describe('the cards', () => {
     const view = { display: { name: 'card' }, update: vi.fn() };
     const rigged = rig({
       scenes: new Map([['look-a', view]]) as unknown as CompositorInput['scenes'],
-      facts: {
+      facts: new PerPlay({
         play: { start: 0, end: 60_000, failTime: null, clockRate: 1 },
         decidedAt: 9000,
-      } as unknown as CompositorInput['facts'],
+      }) as unknown as CompositorInput['facts'],
     });
     const card = (time: number, track: number): Layer =>
       ({

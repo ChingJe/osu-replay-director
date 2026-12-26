@@ -1,7 +1,7 @@
 import { jobAssetHashes } from '@ord/core';
 import type { SceneData, WidgetSources } from '@ord/core';
-import { MEDIA_ELEMENT_TYPES, elementClipFile } from '@ord/core/edit';
-import type { ClipLayer, EditTimeline } from '@ord/core/edit';
+import { MEDIA_ELEMENT_TYPES, elementClipFile, playOf } from '@ord/core/edit';
+import type { ClipLayer, EditTimeline, PerPlay } from '@ord/core/edit';
 import { picturesOf } from '../project/website-needs.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { avatarOf, pictureKey } from '../render/media/pictures.ts';
@@ -72,12 +72,13 @@ export function mediaSources(timeline: EditTimeline): ReadonlyMap<string, ClipMe
 
 /**
  * The frames the layers of `plans` show of `sources`, at the times the layers give: of the picture
- * and video clips' own files, and of the pictures inside other clips (with those of `website`).
+ * and video clips' own files, and of the pictures inside other clips (with those of `website`, by
+ * play).
  */
 export function mediaNeeds(
   sources: ReadonlyMap<string, ClipMedia>,
   plans: readonly (readonly ClipLayer[])[],
-  website: WebsitePictures,
+  website: PerPlay<WebsitePictures>,
 ): { files: MediaNeed[]; pictures: MediaNeed[] } {
   const files: MediaNeed[] = [];
   const pictures: MediaNeed[] = [];
@@ -90,7 +91,8 @@ export function mediaNeeds(
       const clip = layer.clipId;
       const time = layer.kind === 'scene' ? layer.sceneTime : layer.clock;
       if (source.file !== null) files.push({ ...source.file, clip, time });
-      const drawn = [...source.pictures, ...source.website.flatMap((of) => website[of])];
+      const own = website.of(playOf(layer));
+      const drawn = [...source.pictures, ...source.website.flatMap((of) => own[of])];
       for (const file of drawn) pictures.push({ file, loop: false, clip, time });
     }
   }

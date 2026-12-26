@@ -55,7 +55,7 @@ async function folderEntries(folder: string, prefix = ''): Promise<ZipEntry[]> {
 }
 
 /** A real replay and the `.osu` file it was played on (in its beatmap set's folder). */
-interface RealPlay {
+export interface RealPlay {
   readonly replayFile: string;
   readonly beatmapFile: string;
 }
