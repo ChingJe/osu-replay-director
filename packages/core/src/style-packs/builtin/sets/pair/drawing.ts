@@ -1,0 +1,23 @@
+import type { StyleNode } from '../../../types.ts';
+import type { SetTokens } from '../token-types.ts';
+import type { PairBoxes, PairShape, PairType } from './geometry.ts';
+
+/** The row of the accuracy, the combo and the misses of one play. */
+export interface FigureRow {
+  readonly gap: number;
+  readonly children: readonly StyleNode[];
+}
+
+/** How one look draws the four styles of a video of two plays. */
+export interface PairDrawing {
+  readonly boxes: PairBoxes;
+  readonly describes: Readonly<Record<PairShape, Readonly<Record<PairType, string>>>>;
+  /** The shapes whose song stands on a plate of its own and takes no edges. */
+  readonly platedSong: readonly PairShape[];
+  /** The player of a vertical video is drawn from one side or the other too. */
+  readonly mirrored?: true;
+  comparison(tokens: SetTokens, shape: PairShape): StyleNode[];
+  player(tokens: SetTokens, shape: PairShape): StyleNode[];
+  figures(tokens: SetTokens, shape: PairShape): FigureRow;
+  song(tokens: SetTokens, shape: PairShape): StyleNode[];
+}

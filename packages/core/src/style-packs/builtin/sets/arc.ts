@@ -169,11 +169,13 @@ export const ARC_TOKENS: SetTokens = {
       edges: { mapInfo: ON_PICTURE, playerInfo: ON_PICTURE },
     },
     pair: {
-      kind: 'plain',
-      plateRadius: 4,
-      modRadius: 2,
-      bar: '#c4cbd4',
-      bed: 'alpha(#ffffff, 0.2)',
+      shape: {
+        kind: 'plain',
+        plateRadius: 4,
+        modRadius: 2,
+        bar: '#c4cbd4',
+        bed: 'alpha(#ffffff, 0.2)',
+      },
       edge: { ...ON_PICTURE, bareChips: true },
     },
     comboTrack: {

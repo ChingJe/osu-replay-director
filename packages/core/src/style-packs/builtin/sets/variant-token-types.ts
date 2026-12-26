@@ -28,6 +28,13 @@ export interface SetVariants {
 
 /** The styles for videos of two plays: the comparison, and the player, the small figures and the song around it. */
 export interface PairTokens {
+  readonly shape: PairPlain;
+  /** The edge of what has no plate, as `edges` of the set. */
+  readonly edge: LineEdge;
+}
+
+/** A bar for each play, and figures on rounded plates. */
+export interface PairPlain {
   readonly kind: 'plain';
   readonly plateRadius: number;
   readonly modRadius: number;
@@ -35,8 +42,6 @@ export interface PairTokens {
   readonly bar: string;
   /** What a bar lies on, over its whole length. */
   readonly bed: string;
-  /** The edge of what has no plate, as `edges` of the set. */
-  readonly edge: LineEdge;
 }
 
 /** The styles for vertical videos: the song, the player, the combo, the pp and the place on the leaderboard. */
