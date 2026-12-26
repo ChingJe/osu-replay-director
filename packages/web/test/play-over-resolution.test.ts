@@ -13,6 +13,7 @@ interface Inside {
   readonly layout: Layout;
   readonly fit: Fit;
   readonly views: { rescale(): void };
+  prepare(frame: RenderFrame, hud?: boolean): void;
   drawPlayOver(frame: RenderFrame, layout: Layout, fit: Fit): void;
 }
 
@@ -33,7 +34,7 @@ describe('the play of a second skin drawn over the player’s renderer', () => {
     const games = new UnpaintedRenderers();
     const host = inside(games.of('builtin:host'));
     const second = games.of('imported:second');
-    second.prepare = () => {};
+    inside(second).prepare = () => {};
     const rescaled = vi.spyOn(inside(second).views, 'rescale');
     const { scale } = host.fit;
     inside(second).drawPlayOver(FRAME, host.layout, { resolution: 1, scale });
