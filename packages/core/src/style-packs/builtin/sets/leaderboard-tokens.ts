@@ -269,6 +269,8 @@ export interface LeaderboardCut extends LeaderboardPictured {
   readonly height: number;
   readonly cut: number;
   readonly liveMuted: string;
+  /** The misses of the play's row, on the accent, unless the person picked a colour for misses. */
+  readonly liveMiss: string;
   /** The contrast the look's own theme gives the secondary text and the misses of the play's row. */
   readonly liveContrast: { readonly muted: number; readonly miss: number };
 }

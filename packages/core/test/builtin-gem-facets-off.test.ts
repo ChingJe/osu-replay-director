@@ -1,7 +1,8 @@
 /**
  * With `Gem facets` off the Facet styles draw exactly what they drew before they had the option, so
  * that a project or a layout preset made then keeps its frames. The files pin a digest of each
- * whole frame, recorded from the styles as they were before the option.
+ * whole frame, recorded from the styles as they were before the option. The two leaderboards were
+ * recorded again for the dark red of the misses in the play's own row, the only difference.
  */
 import { createHash } from 'node:crypto';
 import { describe, it } from 'vitest';

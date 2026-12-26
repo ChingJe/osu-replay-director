@@ -16,9 +16,17 @@ import { CHECKED_SETS, frameIn } from './set-pack-states.ts';
 import { SET_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
 
 const THEMES: Readonly<Record<string, (own: ComponentTheme) => ComponentTheme>> = {
+  'its own': (own) => own,
   'its own with a light surface': (own) => withThemeItem(own, 'surface', '#f4f2ea'),
   'its own with a grey surface': (own) => withThemeItem(own, 'surface', '#7a7a7a'),
   'the light one of another look': () => withBuiltinTheme('riso'),
+  // Between light and dark, where a tint of the colour pulls the ink towards the plate.
+  ...Object.fromEntries(
+    ['#9aa0a6', '#4aa3df', '#ff7722', '#8fb9b0', '#a49dbb', '#c08a5a'].map((surface) => [
+      `its own with a ${surface} surface`,
+      (own: ComponentTheme) => withThemeItem(own, 'surface', surface),
+    ]),
+  ),
 };
 
 /** The plate under each text, by the look and the text (`rank` stands on one of its own). */
@@ -64,15 +72,20 @@ describe.each(CHECKED_SETS.filter(({ tokens }) => PLATES[tokens.id] !== undefine
         const live = (rows[index] as { live?: boolean }).live === true;
         const nodes = all(row);
         for (const id of TEXTS) {
-          // On the accent the misses are as the look's own theme has them.
-          if (id === 'misses' && live && tokens.id !== 'block') continue;
           const text = nodes.find((node) => node.id === id);
           if (text?.type !== 'text') throw new Error(`No text ${id}`);
           const plate = fillOf(
             nodes.find((node) => node.id === plates[id === 'rank' ? 'rank' : 'body']),
           );
           // The secondary text of the play's row keeps the contrast of the look's own theme.
-          const least = live && tokens.id === 'facet' ? 4 : live && id === 'misses' ? 2.5 : 4.5;
+          const least =
+            live && tokens.id === 'facet'
+              ? id === 'misses'
+                ? 4.5
+                : 4
+              : live && id === 'misses'
+                ? 2.5
+                : 4.5;
           expect(contrast(text.colour, plate), `row ${index + 1}, ${id}`).toBeGreaterThanOrEqual(
             least,
           );
@@ -105,16 +118,17 @@ describe('a colour a person picked', () => {
     'count.miss': 3,
   }));
 
+  function drawnAs(colour: unknown, hex: string): boolean {
+    const { r, g, b } = colourOfHex(hex)!;
+    const one = colour as Partial<Colour> | null | undefined;
+    return one?.r === r && one.g === g && one.b === b;
+  }
+
   /** The texts and the fills drawn in `hex`, by their place in the frame and their id. */
   function drawnIn(frame: readonly FrameNode[], hex: string): string[] {
-    const { r, g, b } = colourOfHex(hex)!;
-    const same = (colour: unknown): boolean => {
-      const one = colour as Partial<Colour> | null | undefined;
-      return one?.r === r && one.g === g && one.b === b;
-    };
     return frame.flatMap(all).flatMap((node, at) => {
       const colour = node.type === 'text' ? node.colour : 'fill' in node ? node.fill : null;
-      return same(colour) ? [`${at} ${node.id}`] : [];
+      return drawnAs(colour, hex) ? [`${at} ${node.id}`] : [];
     });
   }
 
@@ -142,6 +156,17 @@ describe('a colour a person picked', () => {
           for (const nodes of seen) expect(nodes).toEqual(seen[0]);
         });
       }
+
+      it('is drawn on the row of the play where the other rows have it: judgement.miss', () => {
+        const picked = '#0a0b0c';
+        const state = { name: 'picked', values: { 'leaderboard.rows': rows } };
+        const frame = frameIn(manifest, state, withThemeItem(base, 'judgement.miss', picked));
+        const drawn = (frame.flatMap(all).filter(({ id: node }) => node === 'row') as GroupFrame[])
+          .map((row) => all(row).find(({ id: node }) => node === 'misses'))
+          .flatMap((node) => (node?.type === 'text' ? [node.colour] : []));
+        const asPicked = drawn.map((colour) => drawnAs(colour, picked));
+        expect(new Set(asPicked).size).toBeLessThanOrEqual(1);
+      });
     },
   );
 });
