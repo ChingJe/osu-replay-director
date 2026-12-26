@@ -232,6 +232,7 @@ describe('a pack of a thumbnail', () => {
     expect(thumbnailOf(arc).options).toEqual({
       accent: 'accent',
       modsSize: 52,
+      countryAs: 'flag',
       ...BOARD_DATA_DEFAULTS,
     });
     await shot('thumbnail-style-arc-with-layer');
@@ -324,7 +325,12 @@ describe('a pack of a thumbnail', () => {
     const block = thumbnailOf(
       await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === BLOCK_ID),
     );
-    expect(block.options).toEqual({ accent: 'accent', modsSize: 52, ...BOARD_DATA_DEFAULTS });
+    expect(block.options).toEqual({
+      accent: 'accent',
+      modsSize: 52,
+      countryAs: 'flag',
+      ...BOARD_DATA_DEFAULTS,
+    });
     expect(block.layers).toEqual(before.layers);
     expect(block.fields).toEqual(before.fields);
     // What the style says about itself is the tip of its tile.
@@ -346,7 +352,12 @@ describe('a pack of a thumbnail', () => {
     const arc = thumbnailOf(
       await savedProjectWhen(page, (project) => thumbnailOf(project).styleId === ARC_ID),
     );
-    expect(arc.options).toEqual({ accent: 'accent', modsSize: 52, ...BOARD_DATA_DEFAULTS });
+    expect(arc.options).toEqual({
+      accent: 'accent',
+      modsSize: 52,
+      countryAs: 'flag',
+      ...BOARD_DATA_DEFAULTS,
+    });
     expect(arc.layers).toEqual(before.layers);
     await expectRowsFit();
     await shot('thumbnail-style-arc');

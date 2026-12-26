@@ -108,7 +108,7 @@ export const REAL_FONT_ALLOWED: readonly Allowed[] = [
       reason: NAME_SHRUNK_TO_FIT,
     },
   ),
-  ...allow('builtin:playerCard', ['arc', 'arcade', 'facet', 'hairline', 'riso'], {
+  ...allow('builtin:playerCard', ['arc', 'arcade', 'hairline', 'riso'], {
     rule: 'squashed',
     a: 'name',
     measurers: ['real-font'],
