@@ -93,7 +93,11 @@ function addPlay(
   facts: Readonly<PlaysFacts>,
 ): void {
   const { cursor: path, play } = factsOf(facts, playOf(clip));
-  if (path === undefined || path.times.length === 0) return;
+  if (path === undefined || path.times.length === 0) {
+    sum.moveTo(from - time, 0, 0);
+    sum.lineTo(to - time, 0, 0);
+    return;
+  }
   const range = extentOf(timeline, playOf(clip));
   const rate = timeline.clockRate;
   // The beatmap time is held within these, and a fail holds it at the upper one.

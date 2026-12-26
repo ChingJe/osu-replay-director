@@ -9,14 +9,29 @@
  * where it would show and its sound is silent (`findOfflineMedia`).
  */
 
-import { DEFAULT_BOARD_QUERY, findOfflineMedia, frameCount, offlineWarning } from '@ord/core';
-import { elementClipsOf, primaryPlayfieldLook, timelineEnd } from '@ord/core/edit';
-import type { EditTimeline, PlayFacts } from '@ord/core/edit';
+import {
+  DEFAULT_BOARD_QUERY,
+  findListed,
+  findOfflineMedia,
+  frameCount,
+  jobPlays,
+  messageOfPlay,
+  offlineWarning,
+} from '@ord/core';
+import {
+  PerPlay,
+  clipsOfPlay,
+  elementClipsOf,
+  primaryPlayfieldLook,
+  timelineEnd,
+} from '@ord/core/edit';
+import type { EditTimeline, OtherPlay, PlayFacts, PlayNumber } from '@ord/core/edit';
 import type {
   AssetRef,
   AvatarRef,
   BoardQuery,
   ExportJob,
+  JobPlay,
   OfflineMedia,
   PictureRef,
   SceneData,
@@ -35,17 +50,25 @@ import { BoardPool } from '../playback/board-pool.ts';
 import { lacksCardRows, missingCardBoards } from './card-boards.ts';
 import { boardLacks } from './job-lacks.ts';
 import { ExportFailure } from './export-failure.ts';
-import { SkinLoadError } from '../playback/load.ts';
+import { PlayLoadError, SkinLoadError } from '../playback/load.ts';
 import { skinFailure } from './skin-failure.ts';
 import { exportPlayFacts, loadExportPlay } from './export-play.ts';
 import type { ExportPlay } from './export-play.ts';
 import { playSceneInput } from './scene-play.ts';
 
+export interface LoadedPlay {
+  readonly play: ExportPlay;
+  /** What the time line is drawn from: the play's extent and speed (the song's length is not known here, and not read). */
+  readonly facts: PlayFacts;
+  readonly widgets: WidgetSources;
+  /** A message about this play as the user is told it: with whose it is, where there are two. */
+  readonly told: (message: string) => string;
+}
+
 /** Everything loaded for one export (the beatmap, skin, replay frames, pp, scene data). */
 export interface LoadedExport {
   readonly job: ExportJob;
-  /** What the time line is drawn from: the play's extent and speed (the song's length is not known here, and not read). */
-  readonly facts: PlayFacts;
+  readonly plays: PerPlay<LoadedPlay>;
   /** The video's length, ms (`timelineEnd`), whole whatever the job's range. */
   readonly durationMs: number;
   /** The index of the first frame the export draws (the range's start, else 0). */
@@ -56,12 +79,8 @@ export interface LoadedExport {
   readonly offline: OfflineMedia;
   /** The hashes of all the job's files the library does not have (used or not). */
   readonly absent: ReadonlySet<string>;
-  /** The play. */
-  readonly play: ExportPlay;
-  /** What the information widgets show. */
-  readonly widgets: WidgetSources;
   /**
-   * What the scenes show (`data`, and `dataFor` for a card that ranks the play among a board of
+   * What the scenes show of the first play (`data`, and `dataFor` for a card that ranks the play among a board of
    * its own); null when the time line has none.
    */
   readonly scenes: {
@@ -81,7 +100,7 @@ export interface LoadedExport {
 }
 
 /** Whether the time line shows scenes (which need the scene data). */
-function hasScenes(timeline: Readonly<EditTimeline>): boolean {
+function hasScenes(timeline: Readonly<Pick<EditTimeline, 'video'>>): boolean {
   return timeline.video.some((track) => track.clips.some((clip) => clip.kind === 'scene'));
 }
 
@@ -91,7 +110,7 @@ function hasScenes(timeline: Readonly<EditTimeline>): boolean {
  * leaderboard), or a scene (the cards show the stars and the pp). Without it the export does not
  * ask for pp at all.
  */
-export function exportNeedsPerformance(timeline: Readonly<EditTimeline>): boolean {
+export function exportNeedsPerformance(timeline: Readonly<Pick<EditTimeline, 'video'>>): boolean {
   const needs = elementClipsOf(timeline).some(
     (clip) => currentStyles().get(clip.styleId)?.needs.includes('performance') === true,
   );
@@ -180,6 +199,30 @@ function lostPictures(avatars: number, others: number): string[] {
   return warnings;
 }
 
+type WebsitePictures = Pick<LoadedPictures, 'release' | 'avatars' | 'website' | 'warnings'>;
+
+async function loadWebsitePictures(
+  online: Pick<ExportJob['online'], 'avatars' | 'pictures'>,
+): Promise<WebsitePictures> {
+  const media = windowAssetMedia();
+  const avatars = await media.loadWebsite(online.avatars);
+  try {
+    const others = await media.loadWebsite(online.pictures);
+    return {
+      release: () => {
+        avatars.release();
+        others.release();
+      },
+      avatars: avatars.loaded,
+      website: others.loaded,
+      warnings: lostPictures(avatars.lost.length, others.lost.length),
+    };
+  } catch (error) {
+    avatars.release();
+    throw error;
+  }
+}
+
 /**
  * Loads the pictures of the job's elements and the website's pictures it lists (profile pictures,
  * covers, badges), so that every frame draws them. A file of an element that is not in the
@@ -191,31 +234,25 @@ export async function loadPictures(job: {
   readonly look: { readonly assets: readonly AssetRef[] };
   readonly online: Pick<ExportJob['online'], 'avatars' | 'pictures'>;
 }): Promise<LoadedPictures> {
-  const media = windowAssetMedia();
   const present = await libraryHashes();
   const absent = new Set(
     present === null
       ? []
       : job.look.assets.map((asset) => asset.sha256).filter((hash) => !present.has(hash)),
   );
-  const releases = [await loadFiles(job.look.assets, absent)];
-  const release = (): void => {
-    for (const each of releases) each();
-  };
+  const releaseFiles = await loadFiles(job.look.assets, absent);
   try {
-    const avatars = await media.loadWebsite(job.online.avatars);
-    releases.push(avatars.release);
-    const others = await media.loadWebsite(job.online.pictures);
-    releases.push(others.release);
+    const website = await loadWebsitePictures(job.online);
     return {
-      release,
-      avatars: avatars.loaded,
-      website: others.loaded,
-      warnings: lostPictures(avatars.lost.length, others.lost.length),
+      ...website,
+      release: () => {
+        releaseFiles();
+        website.release();
+      },
       absent,
     };
   } catch (error) {
-    release();
+    releaseFiles();
     throw error;
   }
 }
@@ -244,11 +281,25 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
   }
   const packProblems = prepared.problems;
   const pictures = await loadPictures(job);
+  const releases = [pictures.release];
+  const release = (): void => {
+    for (const each of releases) each();
+  };
   try {
+    const others: [OtherPlay, WebsitePictures][] = [];
+    for (const { play, online } of job.others ?? []) {
+      const own = await loadWebsitePictures(online);
+      releases.push(own.release);
+      others.push([play, own]);
+    }
+    const website = new PerPlay<WebsitePictures>(pictures, others);
     const offline = findOfflineMedia(job, (hash) => !pictures.absent.has(hash));
-    // What the website told of the play is the job's, with the pictures still kept.
-    const online = { ...job.online, avatars: pictures.avatars, pictures: pictures.website };
-    const parts = await loadExportParts(job, online, offline, pictures.absent);
+    // What the website told of a play is the job's, with the pictures still kept.
+    const kept = jobPlays(job).map((own, play) => {
+      const { avatars, website: rest } = website.of(play);
+      return { ...own, online: { ...own.online, avatars, pictures: rest } };
+    });
+    const parts = await loadExportParts(job, kept, offline, pictures.absent);
     const missing = offlineWarning(offline);
     const styles = currentStyles();
     const unranked =
@@ -257,56 +308,90 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
         : missingCardBoards(job.timeline, job.online, parts.scenes.data, styles);
     const unlisted =
       parts.scenes !== null && lacksCardRows(job.timeline, job.local, parts.scenes.data, styles);
+    const cards = [
+      ...(unranked.length === 0 ? [] : [MISSING_CARD_BOARD_MESSAGE]),
+      ...(unlisted ? [MISSING_CARD_ROWS_MESSAGE] : []),
+    ];
+    const toldOf = (of: (play: PlayNumber) => readonly string[]): string[] =>
+      parts.plays
+        .map(({ told }, play) => of(play).map(told))
+        .all()
+        .flat();
     return {
       ...parts,
       warnings: [
         ...(missing === null ? [] : [missing]),
-        ...pictures.warnings,
+        ...toldOf((play) => website.of(play).warnings),
         ...packProblems,
-        ...(unranked.length === 0 ? [] : [MISSING_CARD_BOARD_MESSAGE]),
-        ...(unlisted ? [MISSING_CARD_ROWS_MESSAGE] : []),
-        ...boardLacks(job.online.boards),
+        ...toldOf((play) => (play === 1 ? cards : [])),
+        ...toldOf((play) => boardLacks(kept.of(play).online.boards)),
       ],
-      releasePictures: pictures.release,
+      releasePictures: release,
     };
   } catch (error) {
-    pictures.release();
+    release();
     throw error;
   }
 }
 
-async function loadExportParts(
+/** The player of `source` as the library lists its replay; null where it does not tell. */
+async function listedPlayer(source: ExportJob['source']): Promise<string | null> {
+  if (source.kind !== 'replay') return null;
+  try {
+    const replays = await call('library.listReplays', { beatmapMd5: source.beatmap.md5 });
+    return findListed(replays, source.replayId)?.playerName ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Loads `number` of `job`, which keeps `own` of it, with the part of the time line that is its own.
+ * `beside`: the first play, for another one.
+ */
+async function loadPlayOf(
   job: ExportJob,
-  online: ExportJob['online'],
-  offline: OfflineMedia,
-  absent: ReadonlySet<string>,
-): Promise<Omit<LoadedExport, 'releasePictures' | 'warnings'>> {
-  const { timeline } = job;
-  const look = primaryPlayfieldLook(job.timeline);
-  const play = await loadExportPlay({ source: job.source, look }).catch(async (error: unknown) => {
-    if (error instanceof SkinLoadError) throw skinFailure(await skinNames(), look.skinId, error);
-    throw error;
-  });
+  number: PlayNumber,
+  own: JobPlay,
+  beside?: LoadedPlay,
+): Promise<LoadedPlay> {
+  const { source, online } = own;
+  const timeline = clipsOfPlay(job.timeline, number);
+  const look = primaryPlayfieldLook(timeline);
+  const play = await loadExportPlay({ source, look }, beside?.play).catch(
+    async (error: unknown) => {
+      const player = job.others === undefined ? null : await listedPlayer(source);
+      const told = (message: string): string => messageOfPlay(job, number, message, player);
+      if (error instanceof SkinLoadError) {
+        throw skinFailure(await skinNames(), look.skinId, error, told);
+      }
+      if (job.others !== undefined && error instanceof PlayLoadError) {
+        throw new PlayLoadError(told(error.message), { cause: error });
+      }
+      throw error;
+    },
+  );
   const { replayInfo, events } = play;
   const { data, rules, replay, startTime } = play.play;
-  if (Math.abs(timeline.clockRate - play.extent.clockRate) > 1e-9) {
+  const playerName = replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? '');
+  const told = (message: string): string => messageOfPlay(job, number, message, playerName);
+  if (Math.abs(job.timeline.clockRate - play.extent.clockRate) > 1e-9) {
     throw new ExportFailure(
-      'The time line of this export was made for another speed of the play than the play has.',
+      told(
+        'The time line of this export was made for another speed of the play than the play has.',
+      ),
     );
   }
-  // The song's length is not read by the plan or the schedule (only a new time line is built with it).
-  const facts = exportPlayFacts(play);
-  const playerName = replay === null ? 'Auto' : (replayInfo?.playerName ?? replay.playerName ?? '');
   const boards = new BoardPool(
     online.beatmap,
     rules.mods.map((mod) => mod.acronym),
     rules.client,
   );
-  boards.seed(online.boards, job.local ?? null);
+  boards.seed(online.boards, own.local ?? null);
   const names = await skinNames();
   const widgets = await loadWidgetSources({
     bridge: window.ord!,
-    beatmapKey: job.source.beatmap,
+    beatmapKey: source.beatmap,
     parsed: data.parsed,
     beatmap: data.beatmap,
     client: rules.client,
@@ -317,23 +402,39 @@ async function loadExportParts(
     playerName,
     // The job's own date of an Auto play, so that every export of it writes the same `{date}`,
     // in the zone of the computer the job was made on.
-    playedAt:
-      replay !== null ? replay.timestamp : job.source.kind === 'auto' ? job.source.playedAt : null,
-    utcOffset: job.source.utcOffset,
+    playedAt: replay !== null ? replay.timestamp : source.kind === 'auto' ? source.playedAt : null,
+    utcOffset: source.utcOffset,
     skinName: names.get(look.skinId) ?? '',
     skinNames: names,
     online,
     performance: exportNeedsPerformance(timeline),
     boards,
   });
+  // The song's length is not read by the plan or the schedule (only a new time line is built with it).
+  return { play, facts: exportPlayFacts(play), widgets, told };
+}
+
+async function loadExportParts(
+  job: ExportJob,
+  kept: PerPlay<JobPlay>,
+  offline: OfflineMedia,
+  absent: ReadonlySet<string>,
+): Promise<Omit<LoadedExport, 'releasePictures' | 'warnings'>> {
+  const { timeline } = job;
+  const first = await loadPlayOf(job, 1, kept.first);
+  const others: [OtherPlay, LoadedPlay][] = [];
+  for (const { play } of job.others ?? []) {
+    others.push([play, await loadPlayOf(job, play, kept.of(play), first)]);
+  }
   let scenes: LoadedExport['scenes'] = null;
   let avatarUrl: string | null = null;
   if (hasScenes(timeline)) {
-    const avatar = avatarOf(widgets, online.player?.userId);
+    const { online } = kept.first;
+    const avatar = avatarOf(first.widgets, online.player?.userId);
     avatarUrl = avatar === null ? null : pictureUrl(avatar);
     const dataFor = sceneDataFor({
-      widgets,
-      ...playSceneInput(play, job.source.utcOffset),
+      widgets: first.widgets,
+      ...playSceneInput(first.play, job.source.utcOffset),
       onlineBeatmap: online.beatmap,
       topPlays: online.topPlays,
       pictures: online.pictures,
@@ -347,14 +448,12 @@ async function loadExportParts(
   const { fps } = job.video;
   return {
     job,
-    facts,
+    plays: new PerPlay(first, others),
     durationMs,
     firstFrame: Math.round((start * fps) / 1000),
     frameCount: frameCount(Math.max(0, end - start), fps),
     offline,
     absent,
-    play,
-    widgets,
     scenes,
     avatarUrl,
   };

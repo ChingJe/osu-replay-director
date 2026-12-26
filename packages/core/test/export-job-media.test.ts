@@ -140,7 +140,7 @@ describe('parseExportJob', () => {
 
   it('refuses a job of another format, saying whether a newer or an earlier version made it', () => {
     expect(EXPORT_JOB_VERSION).toBe(2);
-    for (const version of [0, 1, 3, 99]) {
+    for (const version of [0, 1, 4, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error:
           version > EXPORT_JOB_VERSION

@@ -3,7 +3,7 @@
 // plan makes for it, over time lines with a split of two skins, a gap, a muted track, a disabled
 // clip, a failure, two tracks and a faster clock.
 import { describe, expect, it } from 'vitest';
-import { audioSchedule, gameSoundIndex, onePlay } from '@ord/core/edit';
+import { PerPlay, audioSchedule, gameSoundIndex, onePlay } from '@ord/core/edit';
 import type { EditTimeline, GameSoundIndex, GameplayAudioClip, PlayFacts } from '@ord/core/edit';
 import type { HitSoundInfo } from '@ord/core';
 import { planMix } from '../src/export/audio/mix-plan.ts';
@@ -60,10 +60,12 @@ function exported(line: EditTimeline, facts: PlayFacts, sounds: readonly TimedSo
   });
   const plan = planMix({
     schedule,
-    sounds,
-    ...setsOf('own'),
-    speed: { rate: facts.play.clockRate, pitch: 1 },
-    skins: new Map(SKINS.map((skin) => [skin, setsOf(skin)])),
+    plays: new PerPlay({
+      sounds,
+      ...setsOf('own'),
+      speed: { rate: facts.play.clockRate, pitch: 1 },
+      skins: new Map(SKINS.map((skin) => [skin, setsOf(skin)])),
+    }),
     files: new Map(),
   });
   const heard = sounds.map((): Set<string> => new Set());

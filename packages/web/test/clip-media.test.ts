@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { PerPlay } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline } from '@ord/core/edit';
 import { mediaNeeds, mediaSources, websitePicturesOf } from '../src/export/clip-media.ts';
 import { pictureKey } from '../src/render/media/pictures.ts';
@@ -102,7 +103,7 @@ describe('the pictures inside the other clips of a time line', () => {
     const tag = (clock: number) => ({ kind: 'element', clipId: 'tag', clock, offline: null });
     const card = { kind: 'scene', clipId: 'card', sceneTime: 40 };
     const plans = [[tag(20)], [tag(30), card]] as unknown as ClipLayer[][];
-    const { files, pictures } = mediaNeeds(sources, plans, NONE);
+    const { files, pictures } = mediaNeeds(sources, plans, new PerPlay(NONE));
     expect(files).toEqual([]);
     expect(pictures.map(({ clip, file, time }) => [clip, file[0], time])).toEqual([
       ['tag', 'a', 20],
@@ -137,7 +138,11 @@ describe('the website’s pictures a video shows', () => {
   });
   const shownBy = (clips: object[], layer: object): [string, number][] => {
     const plan = [layer] as unknown as ClipLayer[];
-    const { files, pictures } = mediaNeeds(mediaSources(timeline(clips)), [plan], website);
+    const { files, pictures } = mediaNeeds(
+      mediaSources(timeline(clips)),
+      [plan],
+      new PerPlay(website),
+    );
     expect(files).toEqual([]);
     return pictures.map(({ file, time }) => [file, time]);
   };
@@ -148,6 +153,25 @@ describe('the website’s pictures a video shows', () => {
     expect(shownBy([tag], elementLayer('tag'))).toEqual([[pictureKey(PLAYER), 50]]);
     const text = clip('text', 'text', { text: 'hello' });
     expect(shownBy([text], elementLayer('text'))).toEqual([]);
+  });
+
+  it('are those of the play the clip reads', () => {
+    const classic = { styleId: 'builtin:playerInfo.classic' };
+    const clips = ['tag', 'tag-2'].map((id) => ({ ...clip(id, 'playerInfo', {}), ...classic }));
+    const plan = [elementLayer('tag'), { ...elementLayer('tag-2'), play: 2 }];
+    const second = websitePicturesOf(
+      { player: { userId: 8 }, avatars: [{ userId: 8, sha256: RIVAL }] } as never,
+      null,
+    );
+    const { pictures } = mediaNeeds(
+      mediaSources(timeline(clips)),
+      [plan as unknown as ClipLayer[]],
+      new PerPlay(website, [[2, second]]),
+    );
+    expect(pictures.map(({ clip: id, file }) => [id, file])).toEqual([
+      ['tag', pictureKey(PLAYER)],
+      ['tag-2', pictureKey(RIVAL)],
+    ]);
   });
 
   it('are needed by a leaderboard that draws those of its rows', () => {

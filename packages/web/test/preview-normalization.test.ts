@@ -2,6 +2,7 @@
  * The loudness normalisation of the preview is the export's: once the gain of the whole mix is
  * known, the sound the stream plays is the export's mix times that gain, sample for sample.
  */
+import { PerPlay } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { mixPlanOf } from '../src/export/audio/audio-plan.ts';
 import type { PlaySounds } from '../src/export/audio/audio-plan.ts';
@@ -44,10 +45,10 @@ describe('the preview’s loudness normalisation', () => {
   it('plays the export’s normalised mix once its gain is known', async () => {
     const plan = mixPlanOf({
       timeline: newTimeline(),
-      facts: FACTS,
+      facts: new PerPlay(FACTS),
       frameMs: 1000 / 60,
       offline: new Set(),
-      sounds: sounds(),
+      sounds: new PerPlay(sounds()),
       media: { files: new Map() },
       solo: { preview: false, tracks: new Set() },
       range: null,
@@ -88,10 +89,10 @@ describe('the preview’s loudness normalisation', () => {
     async function measured(timeline: ReturnType<typeof newTimeline>) {
       const plan = mixPlanOf({
         timeline,
-        facts: FACTS,
+        facts: new PerPlay(FACTS),
         frameMs: 1000 / 60,
         offline: new Set(),
-        sounds: sounds(),
+        sounds: new PerPlay(sounds()),
         media: { files: new Map() },
         solo: { preview: false, tracks: new Set() },
         range: null,
