@@ -3,6 +3,7 @@
  * its end, where the time line and the waveform say it ends, and loops it over the same length.
  */
 import type { AssetRef } from '@ord/core';
+import { PerPlay } from '@ord/core/edit';
 import type { AudioSchedule } from '@ord/core/edit';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { mixMediaOf } from '../src/export/audio/media-sources.ts';
@@ -96,13 +97,15 @@ function sources(files: MixSources['files'], duration: number, loop: boolean): M
   };
   return {
     schedule,
-    sounds: [],
-    loops: [],
-    samplesOf: () => [],
-    speed: { rate: 1, pitch: 1 },
-    failSound: 'fail',
-    storyboardSample: (name) => name,
-    skinOnly: { samplesOf: () => [], failSound: 'fail' },
+    plays: new PerPlay({
+      sounds: [],
+      loops: [],
+      samplesOf: () => [],
+      speed: { rate: 1, pitch: 1 },
+      failSound: 'fail',
+      storyboardSample: (name) => name,
+      skinOnly: { samplesOf: () => [], failSound: 'fail' },
+    }),
     files,
   };
 }
