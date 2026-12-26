@@ -59,6 +59,12 @@ export function withoutUnchosenSource<T>(
   );
 }
 
+/** Defaults that have changed: what a project's record of its changes still counts from. */
+const FORMER_DEFAULTS: Readonly<Record<string, Readonly<Record<string, OptionValue>>>> = {
+  'builtin:health.riso': { danger: '#2f5bea' },
+  'builtin:strainGraph.riso': { speed: '#2f5bea' },
+};
+
 /** The value a look of `style` had for each option that did not exist when it was stored. */
 export function addedValues(
   style: Pick<StyleDefinition, 'id' | 'type'>,
@@ -76,7 +82,7 @@ export function addedValues(
   if (style.type === 'mapInfo' || style.type === 'beatmapCard') return { [SHOW_MODS_KEY]: false };
   if (style.type === 'results') return { credit: false, [GEM_FACETS_KEY]: false };
   if (style.type === 'pp') return { [GEM_FACETS_KEY]: false };
-  return {};
+  return FORMER_DEFAULTS[style.id] ?? {};
 }
 
 /**
