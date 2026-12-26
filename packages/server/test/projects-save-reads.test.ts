@@ -18,7 +18,7 @@ vi.mock('node:fs/promises', async (original) => {
       return actual.stat(file);
     },
     readFile: async (file: string, options?: BufferEncoding) => {
-      const text = await actual.readFile(file, options);
+      const text = await actual.readFile(file, options ?? null);
       if (isProject(file)) counted.bytesRead += text.length;
       return text;
     },

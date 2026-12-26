@@ -10,8 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import type { ApiErrorCode } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
-import { projectFolder } from '../../../test-support/project-folder.ts';
-import { ProjectStore } from '../../server/src/projects/store.ts';
+import { anotherComputer, projectFolder } from '../../../test-support/project-folder.ts';
 import { createProjectNow, flushProjects } from '../src/project/project-files.ts';
 import { saveProblem } from '../src/save-problems.ts';
 import { ProjectHost } from '../src/studio/versions/project-host.ts';
@@ -36,7 +35,7 @@ let fileOf: (id: string) => string;
 let before: (channel: string) => Promise<ApiErrorCode | null>;
 let host: ProjectHost;
 /** The app of the other computer, on the same folder. */
-let other: ProjectStore;
+let other: ReturnType<typeof anotherComputer>;
 
 function newHost(id?: string): ProjectHost {
   return new ProjectHost(
@@ -64,10 +63,7 @@ beforeEach(async () => {
   probe.dispose();
   await createProjectNow(ID_A, META, { ...project, layoutPresetId: 'a' });
   await createProjectNow(ID_B, OTHER_META, { ...project, layoutPresetId: 'b' });
-  other = new ProjectStore(
-    () => folder,
-    () => {},
-  );
+  other = anotherComputer(folder);
   host = newHost(ID_A);
   await host.ready();
   host.attach(FACTS, context, LOAD_LOOK);

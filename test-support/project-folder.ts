@@ -48,3 +48,11 @@ export function projectFolder(
     fileOf: (id) => path.join(folder, `${id}.json`),
   };
 }
+
+/** The projects in `folder` as another computer's app sees them: a store of its own. */
+export function anotherComputer(folder: string): ProjectStore {
+  return new ProjectStore(
+    () => folder,
+    () => {},
+  );
+}
