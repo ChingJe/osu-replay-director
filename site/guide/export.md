@@ -214,24 +214,24 @@ The **Thumbnail** workspace of the studio (the switch at its top) designs a thum
 6. Choose an **Export size**, then **Export PNG**. The picture is drawn again at that size, not
    scaled up.
 
-The five styles draw from the thumbnail's theme: its text, muted and surface colours and its three
+The seven styles draw from the thumbnail's theme: its text, muted and surface colours and its three
 fonts (display for the title and the name, body for the small labels, numbers for the big figures),
-besides the accent that **Accent** above the canvas picks. Hairline is the only look that uses the
-muted colour. A new thumbnail starts in the Arc theme, which is what the Arc look has always been
-drawn with, and it does not follow the accent of the export settings. Picking another of the five
-styles brings that look's theme along as long as you have not changed the theme; once you have, the
-theme stays as you made it. A thumbnail made in an earlier version is drawn exactly as it was: when
-it is opened, the colours and fonts its look used to draw with are written into its theme once, and
-nothing about the picture changes.
+besides the accent that **Accent** above the canvas picks. Riso writes the name in the body font. Only
+Hairline and Visor use the muted colour. A new thumbnail starts in the Arc theme, which is what the
+Arc look has always been drawn with, and it does not follow the accent of the export settings. Picking
+another of the seven styles brings that look's theme along as long as you have not changed the theme;
+once you have, the theme stays as you made it. A thumbnail made in an earlier version is drawn exactly
+as it was: when it is opened, the colours and fonts its look used to draw with are written into its
+theme once, and nothing about the picture changes.
 
-The five styles write how the play went in the top left corner (`FC`, the misses as
+The seven styles write how the play went in the top left corner (`FC`, the misses as
 `3x`, and the slider breaks as `2xSB`; a miss count and a slider break count typed in the **Data**
 tab change it too) and a sentence at the foot, the `{caption}`. The caption starts as the place on
 the leaderboard, the mods and the result (`#2 {FL} FC`); type your own in **Data**. Words inside
 `{…}` are drawn in the accent colour, and the braces themselves are not drawn. A brace without a
 partner stays as you typed it, and an empty caption is not drawn.
 
-The mods row of the five styles is **Mods size** high (40 to 96 px) in the style's **Properties**:
+The mods row of the seven styles is **Mods size** high (40 to 96 px) in the style's **Properties**:
 a new thumbnail starts at 72, **Reset options** and another style give 52, which is what the
 thumbnails drew before the option existed, so a thumbnail made earlier is drawn as it was. A row
 wider than its room is drawn smaller as a whole, so that it fits. **Mod icons**, after **Accent**

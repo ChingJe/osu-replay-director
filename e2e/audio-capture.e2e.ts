@@ -85,9 +85,14 @@ describe('the audio capture', () => {
     await page.waitForFunction(() => !window.__ordTestPreview!.status().playing);
 
     await page.keyboard.press('Control+Alt+Shift+D');
-    const toast = page.locator('.toast .msg', { hasText: 'Audio capture saved to ' });
+    // Either message: a capture that fails says so at once, and the error goes away again.
+    const toast = page.locator('.toast .msg', {
+      hasText: /^(Audio capture saved to |The audio capture could not be saved: )/,
+    });
     await toast.waitFor({ timeout: 60_000 });
-    const folder = (await toast.textContent())!.replace('Audio capture saved to ', '').trim();
+    const said = (await toast.textContent())!;
+    expect(said).toMatch(/^Audio capture saved to /);
+    const folder = said.replace('Audio capture saved to ', '').trim();
     expect(path.basename(path.dirname(folder))).toBe('audio-captures');
     expect(path.basename(path.dirname(path.dirname(folder)))).toBe('logs');
 
