@@ -1,7 +1,7 @@
 // End-to-end check of the country shown as its flag, on a synthetic map played by Auto: `Shown as`
 // stands under `Country` in the Player section and is greyed while no country is drawn, it belongs
 // to the clip it is set on, and the frames an export writes have the flag of the one clip and the
-// code of the other.
+// code of the other, and the preview draws them as the export does.
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { elementClipsOf } from '@ord/core/edit';
@@ -11,6 +11,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import { waitForInspector } from './inspector.ts';
+import { comparePreviewWithExport, glowTolerance, onFrameGrid } from './preview-rig.ts';
 import { savedProjectWhen } from './saved.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
@@ -22,6 +23,7 @@ import {
   frameRange,
   selectClip,
 } from './studio-elements.ts';
+import { markAt } from './timeline-parts.ts';
 import { untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
@@ -160,6 +162,27 @@ describeWithFfmpeg('a country shown as its flag', () => {
     // The other flag is as large again: the clip left as it was is drawn as it was.
     expect(two).toBeGreaterThan(one * 1.8);
     expect(two).toBeLessThan(one * 2.2);
+    expect(launched.consoleErrors).toEqual([]);
+  });
+
+  it('is in the preview as the export draws it', async () => {
+    const clip = elementClipsOf((await playerJob(page)).timeline).find(
+      (entry) => entry.id === second,
+    )!;
+    await markAt(page, clip.start + 1000, 'KeyI');
+    await markAt(page, clip.start + 1500, 'KeyO');
+    const saved = await savedProjectWhen(page, ({ project }) => {
+      const { in: from, out } = project.inOut;
+      return from !== null && out !== null && out > from;
+    });
+    const { inOut } = saved.project;
+    const span = inOut.out! - inOut.in!;
+    const { unequal } = await comparePreviewWithExport(page, inOut.in!, {
+      scenarios: [{ name: 'a flag and a code', at: onFrameGrid(span / 2) }],
+      span,
+      ...glowTolerance(200),
+    });
+    expect(unequal).toEqual([]);
     expect(launched.consoleErrors).toEqual([]);
   });
 
