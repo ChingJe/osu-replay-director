@@ -17,6 +17,22 @@ import { ProjectHost } from '../src/studio/versions/project-host.ts';
 import { FACTS, LOAD_LOOK, withElement } from './project-fixtures.ts';
 import { ID_A, ID_B, META, OTHER_META, PLAY } from './project-files-fake.ts';
 
+/** How the next writes of project files go: `lost` fails once it is done, `failed` leaves the file. */
+const writes = vi.hoisted(() => ({ next: [] as ('lost' | 'failed')[] }));
+vi.mock('node:fs/promises', async (original) => {
+  const actual = await original<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    rename: async (from: string, to: string) => {
+      const goes = to.endsWith('.json') ? writes.next.shift() : undefined;
+      const error = Object.assign(new Error('EIO: i/o error, rename'), { code: 'EIO' });
+      if (goes === 'failed') throw error;
+      await actual.rename(from, to);
+      if (goes === 'lost') throw error;
+    },
+  };
+});
+
 const toasts: string[] = [];
 vi.mock('../src/ui/toast.ts', () => ({
   showToast: (message: string) => {
@@ -68,6 +84,7 @@ beforeEach(async () => {
   await host.ready();
   host.attach(FACTS, context, LOAD_LOOK);
   toasts.length = 0;
+  writes.next = [];
 });
 afterEach(async () => {
   before = async () => null;
@@ -88,6 +105,9 @@ async function writtenElsewhere(layoutPresetId = 'theirs'): Promise<string> {
   await other.save(ID_A, stored.meta, { ...(stored.project as object), layoutPresetId }, false);
   return readFile(fileOf(ID_A), 'utf8');
 }
+
+const asideFiles = async (): Promise<string[]> =>
+  (await readdir(folder)).filter((name) => name.includes('.damaged'));
 
 /** Each version's name and what its project holds, by the files of the folder. */
 async function versions(): Promise<{ name: string; edit: unknown }[]> {
@@ -203,18 +223,18 @@ describe('a version written on another computer while an edit waits', () => {
   });
 });
 
+/** The version holds a text that a play at half the speed moves past the longest video. */
+async function remade(): Promise<void> {
+  const state = host.state!;
+  const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+  expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+  await flushProjects();
+  const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
+  expect(host.attach(slower, context, LOAD_LOOK).instead).toBe('timeline');
+}
+
 describe('a version whose time line was made again at opening, written elsewhere before its first edit', () => {
   const NEWER = `{"format":"osu-replay-director/project","version":3,"id":"${ID_A}","meta":{},"project":\n{}}\n`;
-
-  /** The version holds a text that a play at half the speed moves past the longest video. */
-  async function remade(): Promise<void> {
-    const state = host.state!;
-    const { timeline } = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
-    expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
-    await flushProjects();
-    const slower = { ...FACTS, play: { ...FACTS.play, clockRate: 0.5 } };
-    expect(host.attach(slower, context, LOAD_LOOK).instead).toBe('timeline');
-  }
 
   it.each([
     ['saved there', () => writtenElsewhere()],
@@ -226,7 +246,7 @@ describe('a version whose time line was made again at opening, written elsewhere
     await leave();
     expect(saveProblem()).toBeNull();
     expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
-    expect((await readdir(folder)).filter((name) => name.includes('.damaged'))).toEqual([]);
+    expect(await asideFiles()).toEqual([]);
     expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
     expect(toasts).toEqual([KEPT_APART]);
   });
@@ -302,6 +322,105 @@ describe('the library folder taken away while an edit waits', () => {
     await leave();
     expect(saveProblem()).toBeNull();
     expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
+    expect(toasts).toEqual([KEPT_APART]);
+  });
+});
+
+describe('writes told as failed', () => {
+  const NOT_SAVED = 'Not saved — its folder cannot be reached.';
+
+  /** An edit whose write goes as `goes` says. */
+  async function told(goes: 'lost' | 'failed', layoutPresetId: string): Promise<void> {
+    writes.next = [goes];
+    edit(layoutPresetId);
+    await flushProjects();
+    expect(saveProblem()?.short).toBe(NOT_SAVED);
+  }
+
+  it('writes on in the new version whose first write was done all the same', async () => {
+    const theirs = await writtenElsewhere();
+    await told('lost', 'mine');
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
+    edit('mine later');
+    await leave();
+    expect(saveProblem()).toBeNull();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toEqual([
+      { name: 'Other cut', edit: 'b' },
+      { name: 'Song', edit: 'theirs' },
+      { name: 'Song 2', edit: 'mine later' },
+    ]);
+    expect(toasts).toEqual([KEPT_APART]);
+  });
+
+  it('keeps both when the other computer goes on in that new version meanwhile', async () => {
+    await writtenElsewhere();
+    await told('lost', 'mine');
+    const made = (await other.list()).find((entry) => entry.meta?.name === 'Song 2')!;
+    const stored = await other.get(made.id);
+    if (stored.status !== 'ok') throw new Error('Song 2 is not there');
+    const project = { ...(stored.project as object), layoutPresetId: 'theirs on mine' };
+    await other.save(made.id, stored.meta, project, false);
+    edit('mine later');
+    await leave();
+    expect(saveProblem()).toBeNull();
+    expect(await versions()).toEqual([
+      { name: 'Other cut', edit: 'b' },
+      { name: 'Song', edit: 'theirs' },
+      { name: 'Song 2', edit: 'theirs on mine' },
+      { name: 'Song 3', edit: 'mine later' },
+    ]);
+  });
+
+  it.each([
+    ['done, then a rename', async () => (await told('lost', 'mine'), host.file.rename('Renamed'))],
+    ['done, then one not done', () => told('lost', 'mine').then(() => told('failed', 'mine 2'))],
+    ['not done, then one done', () => told('failed', 'mine').then(() => told('lost', 'mine 2'))],
+  ])('makes no version and says nothing with one computer: a write %s', async (_, fail) => {
+    await fail();
+    edit('mine at last');
+    await leave();
+    expect(saveProblem()).toBeNull();
+    expect(host.id).toBe(ID_A);
+    expect(await versions()).toEqual([
+      { name: 'Other cut', edit: 'b' },
+      { name: host.name, edit: 'mine at last' },
+    ]);
+    expect(toasts).toEqual([]);
+  });
+
+  it.each(['lost', 'failed'] as const)(
+    'makes the new project with the name it is given after its first write was %s',
+    async (goes) => {
+      host.dispose();
+      await rm(fileOf(ID_A));
+      await rm(fileOf(ID_B));
+      host = newHost();
+      await host.ready();
+      host.attach(FACTS, context, LOAD_LOOK);
+      await told(goes, 'mine');
+      await host.file.rename('Renamed');
+      edit('mine later');
+      await leave();
+      expect(await versions()).toEqual([{ name: 'Renamed', edit: 'mine later' }]);
+      expect(toasts).toEqual([]);
+    },
+  );
+
+  it('keeps the file that comes back after the old one was set aside, and the edit as a new version', async () => {
+    await remade();
+    await told('failed', 'mine');
+    const [aside] = await asideFiles();
+    const theirs = (await readFile(path.join(folder, aside!), 'utf8')).replace(
+      '"layoutPresetId":"a"',
+      '"layoutPresetId":"theirs"',
+    );
+    await writeFile(fileOf(ID_A), theirs);
+    await leave();
+    expect(saveProblem()).toBeNull();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await asideFiles()).toEqual([aside]);
     expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
     expect(toasts).toEqual([KEPT_APART]);
   });
