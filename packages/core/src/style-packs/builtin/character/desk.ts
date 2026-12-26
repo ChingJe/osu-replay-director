@@ -30,7 +30,7 @@ const DESK_LIP = 1.5;
 
 export const DESK_VARS = {
   area: `luma(var(--tablet)) > 0.3 ? mix(var(--tablet), #000000, 0.12) : mix(var(--tablet), #ffffff, 0.17)`,
-  mark: lip(lip('var(--area)')),
+  mark: lip('var(--area)', 2),
 } as const;
 export const AREA_COLOUR = 'var(--area)';
 

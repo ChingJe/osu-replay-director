@@ -12,8 +12,14 @@ export const lift = (colour: string, k: number): string =>
 export const line = (colour: string): string =>
   `luma(${colour}) < 0.02 ? mix(${colour}, #ffffff, 0.36) : mix(${colour}, #14121c, 0.82)`;
 
-export const lip = (colour: string): string =>
-  `luma(${colour}) > 0.3 ? mix(${colour}, #000000, 0.3) : mix(${colour}, #ffffff, 0.26)`;
+/** Darker or lighter than `colour`, whichever is further from it; `times` over for more. */
+export const lip = (colour: string, times = 1): string => {
+  const share = (once: number) => Math.round((1 - (1 - once) ** times) * 1000) / 1000;
+  const dark = `mix(${colour}, #000000, ${share(0.3)})`;
+  const light = `mix(${colour}, #ffffff, ${share(0.26)})`;
+  const own = `(luma(${colour}) + 0.05)`;
+  return `${own} * ${own} > (luma(${dark}) + 0.05) * (luma(${light}) + 0.05) ? ${dark} : ${light}`;
+};
 
 /** The WCAG contrast ratio of two colours, 1 to 21. */
 export const contrast = (a: string, b: string): string =>
