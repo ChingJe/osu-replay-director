@@ -40,6 +40,16 @@ describe('the layout of a Vorbis stream', () => {
     ).toBeNull();
   });
 
+  it('is nothing for a rate of 0, which the headers may not give, or one past those taken', () => {
+    const at = (rate: number) => readVorbisLayout(config({ channels: 2, modes: [false], rate }));
+    expect(at(0)).toBeNull();
+    expect(at(999)).toBeNull();
+    expect(at(0xffff_ffff)).toBeNull();
+    expect(at(768_001)).toBeNull();
+    expect(at(1000)?.sampleRate).toBe(1000);
+    expect(at(768_000)?.sampleRate).toBe(768_000);
+  });
+
   it('is nothing for headers that are not Vorbis, cut, or without the framing bit', () => {
     const good = config({ channels: 2, modes: [false, true] });
     expect(readVorbisLayout(good.subarray(0, good.length - 6))).toBeNull();

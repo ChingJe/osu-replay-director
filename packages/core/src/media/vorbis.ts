@@ -174,6 +174,9 @@ function splitHeaders(config: Uint8Array): [Uint8Array, Uint8Array, Uint8Array] 
 
 const PREFIX = [0x76, 0x6f, 0x72, 0x62, 0x69, 0x73] as const;
 
+/** The sample rates taken, Hz (those of a WAV file); the headers may not give 0. */
+const RATES = { low: 1000, high: 768_000 } as const;
+
 /**
  * What the headers in a Matroska track's `CodecPrivate` say of the stream; null when they cannot
  * be read as the three Vorbis headers.
@@ -198,7 +201,8 @@ export function readVorbisLayout(config: Uint8Array): VorbisLayout | null {
     id.skip(96);
     const small = id.read(4);
     const large = id.read(4);
-    if (channels < 1 || small < 6 || large < small || large > 13) return null;
+    if (channels < 1 || !(sampleRate >= RATES.low && sampleRate <= RATES.high)) return null;
+    if (small < 6 || large < small || large > 13) return null;
     const bits = new Bits(setup.subarray(7));
     const books = bits.read(8) + 1;
     for (let i = 0; i < books; i++) codebook(bits);

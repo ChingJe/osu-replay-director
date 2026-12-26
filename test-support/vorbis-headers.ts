@@ -36,6 +36,8 @@ export interface SetupOptions {
   floorType?: 0 | 1;
   /** The dimensions of the codebook (1 by default). */
   dimensions?: number;
+  /** The sample rate the identification header gives (44,100 by default). */
+  rate?: number;
 }
 
 /** A setup header with one codebook, one floor, one residue, one mapping and the given modes. */
@@ -100,6 +102,10 @@ function codecPrivate(...headers: Uint8Array[]): Uint8Array {
 }
 
 const comment = withPrefix(3, new Uint8Array(8));
-/** The three headers of a stream of 44.1 kHz with a short block of 256 and a long one of 2048. */
+/** The three headers of a stream (of 44.1 kHz unless `rate` says) with a short block of 256 and a long one of 2048. */
 export const vorbisConfig = (options: SetupOptions): Uint8Array =>
-  codecPrivate(identification(options.channels, 44100, 8, 11), comment, setup(options));
+  codecPrivate(
+    identification(options.channels, options.rate ?? 44100, 8, 11),
+    comment,
+    setup(options),
+  );
