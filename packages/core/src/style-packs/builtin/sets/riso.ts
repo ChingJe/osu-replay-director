@@ -1,13 +1,8 @@
 import { RISO_THEME } from '../../../theme/theme.ts';
-import { RISO_INKS } from '../riso-inks.ts';
+import { RISO_DARKER as DARKER, RISO_INKS, RISO_LIGHTER as LIGHTER } from '../riso-inks.ts';
 import type { PlateInk, SetTokens } from './token-types.ts';
 
 const { ink: INK, secondInk: SECOND_INK } = RISO_INKS;
-
-// Not simply the text and the paper: a theme with light text on dark would swap them.
-const DARK_TEXT = 'luma(theme.text) < luma(theme.surfaceSolid)';
-const DARKER = `(${DARK_TEXT} ? theme.text : theme.surfaceSolid)`;
-const LIGHTER = `(${DARK_TEXT} ? theme.surfaceSolid : theme.text)`;
 
 const ON_COLOUR: PlateInk = {
   threshold: 0.18,
@@ -235,7 +230,7 @@ export const RISO_TOKENS: SetTokens = {
     standIn: SECOND_INK,
     standInInk: 'theme.surfaceSolid',
     neutral: '#c9ced4',
-    divider: '#1d1b1826',
+    divider: RISO_INKS.divider,
     mark: INK,
     mean: '#ff3d8b',
     track: 'surface',
