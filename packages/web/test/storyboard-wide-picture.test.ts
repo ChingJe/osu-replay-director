@@ -106,11 +106,13 @@ it('decodes no storyboard picture over the longest side, the pixels or the bytes
   textures.destroy();
 });
 
-it('still refuses a wide picture of a skin or a background before decoding it', async () => {
+it('takes a wide picture of a skin or a background as far as a storyboard’s', async () => {
   files.set('a.png', png(10_000, 40));
-  await expect(loadImageTexture('a.png', 1)).rejects.toThrow(/8192 pixels a side/);
-  expect(decoded).toEqual([]);
-  files.set('a.png', png(IMAGE_LIMITS.side, 40));
-  destroyImageTexture(await loadImageTexture('a.png', 1));
+  const wide = await loadImageTexture('a.png', 1, 4096);
+  expect([wide.source.pixelWidth, wide.source.pixelHeight]).toEqual([4096, 16]);
+  expect([wide.width, wide.height]).toEqual([10_000, 40]);
+  destroyImageTexture(wide);
+  files.set('a.png', png(SCALED_IMAGE_SIDE + 1, 40));
+  await expect(loadImageTexture('a.png', 1, 4096)).rejects.toThrow(/32767 pixels a side/);
   expect(decoded).toHaveLength(1);
 });

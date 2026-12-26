@@ -6,9 +6,9 @@
  */
 import { CLASSIC_THEME, DEFAULT_BOARD_QUERY, validateStylePack } from '@ord/core';
 import type { BoardQuery, SceneData, StylePackManifest } from '@ord/core';
-import { Texture, Text } from 'pixi.js';
+import { ImageSource, Texture, Text } from 'pixi.js';
 import type { Container } from 'pixi.js';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
@@ -22,6 +22,14 @@ import { useRecordingCanvases } from './recording-canvas.ts';
 
 fakeTextMeasuring();
 useRecordingCanvases();
+
+class Bitmap {
+  readonly width = 4;
+  readonly height = 4;
+  readonly close = vi.fn();
+}
+beforeEach(() => vi.stubGlobal('ImageBitmap', Bitmap));
+afterEach(() => vi.unstubAllGlobals());
 
 /** A scene pack that writes its clock, the time since each of its events and a few values. */
 function manifest(scene: Record<string, unknown>): StylePackManifest {
@@ -318,6 +326,22 @@ describe('the clock of a scene drawn from a pack', () => {
     half.view.update(100, 4000);
     expect(texts(half.view.display)[5]).toBe('no avatar background');
     half.view.destroy();
+  });
+
+  it('lets go of the decoded background with the view', async () => {
+    const bitmap = new Bitmap();
+    const source = new ImageSource({ resource: bitmap as unknown as ImageBitmap });
+    const { view } = await open(
+      { natural: 4000 },
+      sampleSceneData({ online: true, failed: false }),
+      {
+        avatar: null,
+        background: new Texture({ source }),
+      },
+    );
+    expect(bitmap.close).not.toHaveBeenCalled();
+    view.destroy();
+    expect(bitmap.close).toHaveBeenCalledTimes(1);
   });
 
   it('is a function of the moment alone: a frame is the same however the view got there', async () => {
