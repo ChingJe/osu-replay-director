@@ -15,7 +15,7 @@
 
 import type { Stats } from 'node:fs';
 import { constants } from 'node:fs';
-import { copyFile, mkdir, open, readFile, readdir, rm, stat } from 'node:fs/promises';
+import { copyFile, mkdir, open, readdir, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -86,6 +86,9 @@ function atTime(ms: number): { modifiedAt: number } {
 }
 
 const OPEN_RETRY_DELAYS_MS = [25, 50, 100, 200, 400, 500, 500];
+
+/** How many times a rename reads and writes the file when it is saved elsewhere meanwhile. */
+const RENAME_TRIES = 3;
 
 const CHANGED_ELSEWHERE = 'This project was changed elsewhere since it was opened here.';
 
@@ -472,22 +475,29 @@ export class ProjectStore {
     }
   }
 
-  /** The header and the rest of the file of the project `id` (the project as it was written). */
+  /** The header and the rest of the project file `id` as written, and the file as it was read. */
   async #readForCopy(id: string): Promise<{
     meta: ProjectMeta;
     version: number;
     shape: FrameShape;
     rest: string;
     modifiedMs: number;
+    checked: Checked;
   }> {
     const file = this.#file(id);
     let text: string;
-    let modifiedMs: number;
+    let checked: Checked;
     try {
-      const info = await stat(file);
-      if (!info.isFile() || info.size > MAX_PROJECT_BYTES * 2) throw new Error('not a project');
-      modifiedMs = Math.floor(info.mtimeMs);
-      text = await readFile(file, 'utf-8');
+      const handle = await open(file, 'r');
+      try {
+        const info = await handle.stat();
+        if (!info.isFile() || info.size > MAX_PROJECT_BYTES * 2) throw new Error('not a project');
+        const bytes = await readAll(handle, info.size);
+        text = bytes.toString('utf-8');
+        checked = { size: info.size, modifiedMs: info.mtimeMs, bodyHash: bodyHashOf(bytes) };
+      } finally {
+        await handle.close();
+      }
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         await this.#requireLibrary(NOT_READ);
@@ -507,7 +517,8 @@ export class ProjectStore {
       version: header.version,
       shape: shapeOfBody(rest, header),
       rest,
-      modifiedMs,
+      modifiedMs: Math.floor(checked.modifiedMs),
+      checked,
     };
   }
 
@@ -527,17 +538,31 @@ export class ProjectStore {
   async rename(id: string, name: string): Promise<ProjectSummary> {
     const wanted = checkedName(name);
     await this.#serial(async () => {
-      const { meta, version, shape, rest, modifiedMs } = await this.#readForCopy(id);
-      await this.#requireFreeName(meta.plays[0]!, wanted, id);
-      const seen = this.#seen.get(id);
-      await this.#write(
-        id,
-        `${headerLine(id, { ...meta, name: wanted }, shape, version)}\n${rest}`,
-        atTime(modifiedMs),
-      );
-      // The rename keeps a body written elsewhere, which must still stop the studio's next save.
-      if (seen !== undefined && seen.bodyHash !== bodyHashOf(`\n${rest}`))
-        this.#seen.keep(id, seen);
+      for (let tries = 1; ; tries++) {
+        const { meta, version, shape, rest, modifiedMs, checked } = await this.#readForCopy(id);
+        await this.#requireFreeName(meta.plays[0]!, wanted, id);
+        const seen = this.#seen.get(id);
+        try {
+          await this.#write(
+            id,
+            `${headerLine(id, { ...meta, name: wanted }, shape, version)}\n${rest}`,
+            { ...atTime(modifiedMs), check: () => this.#requireStill(id, checked) },
+          );
+        } catch (error) {
+          // Saved elsewhere since it was read: the new name goes on what was saved there.
+          if (
+            tries < RENAME_TRIES &&
+            error instanceof OrdError &&
+            error.code === 'CHANGED_ELSEWHERE'
+          )
+            continue;
+          throw error;
+        }
+        // The rename keeps a body written elsewhere, which must still stop the studio's next save.
+        if (seen !== undefined && seen.bodyHash !== bodyHashOf(`\n${rest}`))
+          this.#seen.keep(id, seen);
+        return;
+      }
     });
     return this.#summaryOf(id);
   }

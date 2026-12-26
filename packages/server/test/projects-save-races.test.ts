@@ -2,7 +2,7 @@
 import { readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectMeta } from '@ord/core';
 import { ProjectStore } from '../src/projects/store.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -20,6 +20,8 @@ const injected = vi.hoisted(() => ({
   holdRead: null as null | { opened: () => void; until: Promise<void> },
   /** Holds the next opening of a project file to read, before it opens, until it resolves. */
   holdOpen: null as null | { reached: () => void; until: Promise<void> },
+  /** Runs at every listing of the projects folder, before it is read. */
+  onReaddir: null as null | (() => Promise<void>),
 }));
 
 vi.mock('node:fs/promises', async (original) => {
@@ -32,6 +34,10 @@ vi.mock('node:fs/promises', async (original) => {
   };
   return {
     ...actual,
+    readdir: async (...args: Parameters<typeof actual.readdir>) => {
+      if (String(args[0]).endsWith('projects')) await injected.onReaddir?.();
+      return actual.readdir(...args);
+    },
     utimes: async (...args: Parameters<typeof actual.utimes>) => {
       if (isProject(args[0]) && injected.failedTimes > 0) {
         injected.failedTimes--;
@@ -105,6 +111,7 @@ beforeEach(async () => {
     afterRename: null,
     holdRead: null,
     holdOpen: null,
+    onReaddir: null,
   });
 });
 afterEach(() => removeTempRoot(root));
@@ -226,4 +233,41 @@ it('keeps what the later of two overlapping openings read, a file saved elsewher
   expect(await later).toMatchObject({ status: 'ok', project: { n: 5 } });
   await store.save(ID, META, { n: 6 }, false);
   expect(await store.get(ID, true)).toMatchObject({ project: { n: 6 } });
+});
+
+describe('a rename while another computer saves the file', () => {
+  const elsewhere = (project: unknown): Promise<void> =>
+    new ProjectStore(
+      () => projects,
+      () => {},
+    ).save(ID, META, project, false);
+
+  it('takes the name on what was saved there, and the next save here still finds it changed', async () => {
+    const store = await opened();
+    let once = true;
+    injected.onReaddir = async () => {
+      if (once) await elsewhere({ n: 'elsewhere' });
+      once = false;
+    };
+    await store.rename(ID, 'Renamed');
+    injected.onReaddir = null;
+    expect(await store.get(ID, true)).toMatchObject({
+      meta: { name: 'Renamed' },
+      project: { n: 'elsewhere' },
+    });
+    await expect(store.save(ID, META, { n: 1 }, false)).rejects.toMatchObject(CHANGED);
+  });
+
+  it('is refused as changed elsewhere, leaving the file, when it is saved there at every try', async () => {
+    const store = await opened();
+    let saves = 0;
+    injected.onReaddir = () => elsewhere({ n: ++saves });
+    await expect(store.rename(ID, 'Renamed')).rejects.toMatchObject(CHANGED);
+    injected.onReaddir = null;
+    expect(saves).toBe(3);
+    expect(await store.get(ID, true)).toMatchObject({
+      meta: { name: 'Final cut' },
+      project: { n: 3 },
+    });
+  });
 });
