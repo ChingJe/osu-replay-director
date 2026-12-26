@@ -1,9 +1,8 @@
 /**
  * The open version's file as the library has it, followed for the project host (`ProjectHost`):
- * the name a write gave it, a rename made elsewhere, its deletion, found by a write or by a
- * listing of the library that no longer has it, and a write made elsewhere (another computer),
- * found by a write. A deleted version leaves what the studio holds in memory as a draft, written
- * as a new version later; one written elsewhere has it written as a new version at once.
+ * the name a write gave it, a rename made elsewhere, and its deletion, found by a write or by a
+ * listing of the library that no longer has it, or a write made elsewhere (another computer).
+ * Either leaves what the studio holds in memory to be written as a new version.
  */
 
 import { nextVersionName, versionNames } from '@ord/core';
