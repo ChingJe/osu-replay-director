@@ -199,12 +199,15 @@ export async function loadImageTexture(
     const full = bitmap;
     // Not by a lower resolution: a short side rounded to whole pixels would be drawn too large.
     drawn = new Rectangle(0, 0, full.width / scale, full.height / scale);
-    bitmap = await createImageBitmap(full, {
-      resizeWidth: fitted.width,
-      resizeHeight: fitted.height,
-      resizeQuality: 'high',
-    });
-    full.close();
+    try {
+      bitmap = await createImageBitmap(full, {
+        resizeWidth: fitted.width,
+        resizeHeight: fitted.height,
+        resizeQuality: 'high',
+      });
+    } finally {
+      full.close();
+    }
   }
   const source = new ImageSource({
     resource: bitmap,

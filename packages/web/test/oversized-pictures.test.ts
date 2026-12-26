@@ -1,5 +1,5 @@
 // A skin's picture or a background over the GPU's side (64 here) is scaled down to it, drawn at
-// its file's size; one the GPU takes, or any when the GPU cannot be asked, is given as decoded.
+// its file's size; one the GPU takes, or one of up to 8192 when the GPU cannot be asked, is as decoded.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SCALED_IMAGE_SIDE, defaultSkinIni } from '@ord/core';
 import type { FileIndex, SkinManifest } from '@ord/core';
@@ -14,7 +14,7 @@ vi.mock('../src/render/gpu-limits.ts', () => ({
   maxTextureSide: () => gpu.side ?? 4096,
 }));
 
-const { loadSkinTextures } = await import('../src/render/skin-textures.ts');
+const { loadImageTexture, loadSkinTextures } = await import('../src/render/skin-textures.ts');
 const { loadRendererParts } = await import('../src/render/renderer-load.ts');
 
 const files = new Map<string, Uint8Array>();
@@ -23,15 +23,22 @@ let decoded: Bitmap[] = [];
 class Bitmap {
   readonly width: number;
   readonly height: number;
+  closed = false;
   constructor(width: number, height: number) {
     this.width = width;
     this.height = height;
   }
-  close(): void {}
+  close(): void {
+    this.closed = true;
+  }
 }
+
+/** Set to make scaling a decoded picture down fail. */
+let scalingFails = false;
 
 beforeEach(() => {
   gpu.side = 64;
+  scalingFails = false;
   files.clear();
   decoded = [];
   vi.stubGlobal('ImageBitmap', Bitmap);
@@ -44,7 +51,10 @@ beforeEach(() => {
   vi.stubGlobal(
     'createImageBitmap',
     async (from: Blob | Bitmap, options?: { resizeWidth: number; resizeHeight: number }) => {
-      if (from instanceof Bitmap) return new Bitmap(options!.resizeWidth, options!.resizeHeight);
+      if (from instanceof Bitmap) {
+        if (scalingFails) throw new Error('out of memory');
+        return new Bitmap(options!.resizeWidth, options!.resizeHeight);
+      }
       const header = new DataView(await from.arrayBuffer());
       const bitmap = new Bitmap(header.getUint32(16), header.getUint32(20));
       decoded.push(bitmap);
@@ -113,6 +123,13 @@ describe('a skin’s pictures', () => {
     expect(circle.source.resource).toBe(decoded[0]);
     expect(pixels(circle)).toEqual([6000, 100]);
     textures.destroy();
+  });
+
+  it('lets go of the decoded picture when it cannot be scaled down', async () => {
+    scalingFails = true;
+    files.set('hitcircle.png', png(200, 100));
+    await expect(loadImageTexture('ord://skin/hitcircle.png', 1)).rejects.toThrow(/out of memory/);
+    expect(decoded.map((bitmap) => bitmap.closed)).toEqual([true]);
   });
 
   it('gives one the GPU takes as it was decoded', async () => {
