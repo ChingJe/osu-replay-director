@@ -17,7 +17,7 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import type { SavedProjectData } from './saved.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
-import { LOOK_IDS } from '../packages/core/src/theme/looks.ts';
+import { LOOK_IDS, themeIdOfLook } from '../packages/core/src/theme/looks.ts';
 import { writeResult } from './shots.ts';
 
 /**
@@ -128,7 +128,7 @@ describe('the mods element in its four looks', () => {
       const id = clip!.id;
       for (const look of LOOK_IDS) {
         await edit(page, { op: 'setLook', clips: [id], styleId: `builtin:mods.${look}` });
-        await edit(page, { op: 'setThemeBase', clips: [id], base: look });
+        await edit(page, { op: 'setThemeBase', clips: [id], base: themeIdOfLook(look) });
         if (one.spaced === true) {
           await edit(page, { op: 'setThemeItem', clips: [id], item: 'letterSpacing', value: 0.5 });
           await edit(page, {
