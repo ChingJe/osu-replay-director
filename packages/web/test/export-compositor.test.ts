@@ -1139,6 +1139,38 @@ describe('the cards', () => {
       placement: placement(),
     }) as Layer;
 
+  describe('whose style could not draw it', () => {
+    const failing = { styleId: 'example:results.heavy', reason: 'it draws too much' };
+    const view = { display: { name: 'card' }, update: vi.fn(), failure: () => failing };
+    const card = (opacity: number) =>
+      ({ ...cardLayer('look-a', 200, 1500), placement: placement({ opacity }) }) as Layer;
+
+    it('is recorded, but not while the card is transparent', () => {
+      const undrawn = new UndrawnLog();
+      const rigged = rig({
+        scenes: new Map([['look-a', view]]) as unknown as CompositorInput['scenes'],
+        undrawn,
+      });
+      frame(rigged, planOf(card(0)));
+      expect(undrawn.of({ id: 's0' })).toBeUndefined();
+      frame(rigged, planOf(card(0.5)));
+      expect(undrawn.of({ id: 's0' })).toMatchObject(failing);
+    });
+
+    it('is not recorded for the picture the card holds while its new one is made', () => {
+      const undrawn = new UndrawnLog();
+      const rigged = rig({
+        heldScenes: new Map([
+          ['s0', { view, own: undefined }],
+        ]) as unknown as CompositorInput['heldScenes'],
+        undrawn,
+      });
+      frame(rigged, planOf(card(1)));
+      expect(callsOf('drawMapped')).toHaveLength(1);
+      expect(undrawn.of({ id: 's0' })).toBeUndefined();
+    });
+  });
+
   it('draws a scene card over the whole frame, cropped by the frame', () => {
     const own = placement({ crop: [0, 0.5, 0, 0], opacity: 0.9 });
     const view = { display: { name: 'card' }, update: vi.fn() };
