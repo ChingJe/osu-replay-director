@@ -266,6 +266,46 @@ Version 6 adds the cursor, three functions and the flag of a country:
 - `"under": "country"` of a parameter: its row is shown below **Country** where the player's data
   are typed, not with the style's other options. A parameter of kind `asset` cannot be
   placed there.
+- `scene.fade` of a card: with `false` the program does not fade the whole card out and enlarge it
+  at its end, so how the card leaves is up to the animations on `scene.exit`. It and `scene.out`
+  may be expressions of the parameters.
+
+A card that leaves by a movement of its own, or fades, as its **Exit** option says. `scene.out` is
+how long before the end of the clip `scene.exit` happens, in milliseconds:
+
+```json
+"scene": {
+  "natural": 4500,
+  "out": "var(--exit) == 'slide' ? 700 : 400",
+  "fade": "var(--exit) == 'fade'"
+},
+"params": [
+  {
+    "key": "exit",
+    "label": "Exit",
+    "kind": "enum",
+    "default": "slide",
+    "choices": [
+      { "value": "fade", "label": "Fade" },
+      { "value": "slide", "label": "Slide out" }
+    ]
+  }
+],
+"keyframes": { "slide-out": { "100%": { "translate": [1400, 0] } } }
+```
+
+and on the node that leaves:
+
+```json
+"animations": [
+  {
+    "keyframes": "slide-out",
+    "on": "scene.exit",
+    "duration": "var(--exit) == 'slide' ? 400 : 0",
+    "easing": "ease-in"
+  }
+]
+```
 
 The previews of a style that reads the cursor draw a made-up cursor that goes round a circle, stops,
 then goes fast back and forth. A pack of version 6 needs osu-replay-director 0.5.0 or later.

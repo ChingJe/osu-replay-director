@@ -341,7 +341,9 @@ The same goes for the cards: the intro cards (the player and the beatmap) and th
 have their own style and options. Select a card clip and the inspector chooses its Style, as for an
 element; select several cards of one kind (Ctrl+click) to change them together. Splitting a card
 copies its style and options, so the two halves can then look different, and a second results card
-can be in another style than the first.
+can be in another style than the first. **Exit** says how a player card, a beatmap card of a
+horizontal video or a results card leaves at the end of its clip: **Fade**, or one of two movements
+of its own look. A new card takes the first of those two.
 
 A card you add from the **Media** tab (the **Project** items) takes the look of the first card of
 its kind on the timeline, or, when the timeline has none, the first look the project's layout
