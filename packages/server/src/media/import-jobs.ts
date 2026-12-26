@@ -410,11 +410,6 @@ export class ImportJobs {
       ? await startWithFfmpeg(info, request.file, this.#options.run ?? runProgram, signal)
       : null;
     throwIfAborted(signal);
-    if (start === null && info.found && hasOwnClock(facts)) {
-      this.#options.warn?.(
-        `The start of ${request.file} could not be read from ffmpeg; it is converted without keeping its times.`,
-      );
-    }
     const plain = `${request.quality}|${request.size}|${JSON.stringify(request.sounds)}`;
     const options = `${plain}${copyMark(facts, start)}`;
     const print = await fingerprintOf(request.file);
@@ -426,6 +421,11 @@ export class ImportJobs {
     }
     if (!info.found || info.path === null) {
       throw new OrdError('FFMPEG_UNAVAILABLE', blockedMessage('noFfmpeg'));
+    }
+    if (start === null && hasOwnClock(facts)) {
+      this.#options.warn?.(
+        `The start of ${request.file} could not be read from ffmpeg; it is converted without keeping its times.`,
+      );
     }
     const needsVideo =
       facts.kind === 'video' || facts.kind === 'other' || facts.image?.sequence === true;

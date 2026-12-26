@@ -356,6 +356,18 @@ describe('a start ffmpeg does not print', () => {
     expect(warnings).toEqual([expect.stringContaining('could not be read from ffmpeg')]);
   });
 
+  it('is not noted when the copy made before is kept', async () => {
+    const quiet: RunProgram = async () => ({ code: null, stdout: '', stderr: '' });
+    const { jobs, start, runs } = await setup(true, async () => {}, movie(), 0, quiet);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null, null]);
+    expect(await runs()).toBe(1);
+    expect(warnings).toHaveLength(1);
+  });
+
   it('is not noted when ffmpeg prints one', async () => {
     const { jobs, start } = await setup(true, async () => {}, movie(), 0);
     start({ tracks: [0], mix: false });
