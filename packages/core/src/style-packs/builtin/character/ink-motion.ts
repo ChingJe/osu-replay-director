@@ -63,34 +63,38 @@ const KEY_SECOND = keyTop(1, 4);
 const KEY_MIDDLE: Point = [(KEY_FIRST[0] + KEY_SECOND[0]) / 2, (KEY_FIRST[1] + KEY_SECOND[1]) / 2];
 const KEY_REST: Point = [KEY_MIDDLE[0] + 44, KEY_MIDDLE[1] - 84];
 
-/**
- * The longest a key's last press is counted back, ms. A glide of the count over this window gives
- * the time since its last press exactly while one press is in the window, and less with more.
- */
-const PRESS_MEMORY = 240;
+/** Longer ago than anything here looks back, ms. */
+const LONG_AGO = 10_000_000;
+const since = (k: 1 | 2, way: 'Down' | 'Up') => `(k${k}.since${way} ?? ${LONG_AGO})`;
 
-const sinceDown = (k: 1 | 2) =>
-  `k${k}.count == null ? ${PRESS_MEMORY} : (transition(k${k}.count, ${PRESS_MEMORY}, linear) - k${k}.count + 1) * ${PRESS_MEMORY}`;
+/** How long the paw takes from between the keys to the one still held, ms. */
+const GLIDE = 90;
+/** How far the paw still is from key `k` towards the other one, let go of while `k` was held. */
+const stillAway = (k: 1 | 2) => {
+  const letGo = since(k === 1 ? 2 : 1, 'Up');
+  return `(${letGo} < ${since(k, 'Down')} ? 0.5 * (1 - ${smoothstep(`${letGo} / ${GLIDE}`)}) : 0)`;
+};
+
+const BOTH_HELD = 'k1.pressed == true and k2.pressed == true';
+/** The paw is at the key held, and with none held at the last one it let go of. */
+const AT_FIRST = `k1.pressed == true or k2.pressed != true and ${since(1, 'Up')} <= ${since(2, 'Up')}`;
 
 /** The cat faces us: the playfield lies on the tablet turned by 180°, as its paw would move. */
-const turnedAbout = (value: string, rest: number, beyond: number) =>
-  `clamp((1 - (${value} ?? ${n(1 - rest * 2)})) / 2, ${-beyond}, ${1 + beyond})`;
+const turnedAbout = (value: string, rest: number) => `(1 - (${value} ?? ${n(1 - rest * 2)})) / 2`;
 
 const onTablet = (axis: 0 | 1) =>
-  `${n(PEN_PLANE.origin[axis] - PEN_HOLD)} + ${turnedAbout('cursor.x', REST.u, 0.03)} * ${n(PEN_PLANE.across[axis])} + ${turnedAbout('cursor.y', REST.v, 0.04)} * ${n(PEN_PLANE.down[axis])}`;
+  `${n(PEN_PLANE.origin[axis] - PEN_HOLD)} + ${turnedAbout('cursor.x', REST.u)} * ${n(PEN_PLANE.across[axis])} + ${turnedAbout('cursor.y', REST.v)} * ${n(PEN_PLANE.down[axis])}`;
 
 const onKeys = (axis: 0 | 1) =>
   `${n(KEY_SECOND[axis])} + ${n(KEY_FIRST[axis] - KEY_SECOND[axis])} * (0.5 + (${v('side')} - 0.5) * 0.84)`;
 
 export const INK_VARS: Record<string, string> = {
-  hu: turnedAbout(`cursorSmooth('x', 540)`, REST.u, 0),
-  hv: turnedAbout(`cursorSmooth('y', 540)`, REST.v, 0),
-  eu: turnedAbout(`cursorSmooth('x', 255)`, REST.u, 0),
-  ev: turnedAbout(`cursorSmooth('y', 255)`, REST.v, 0),
-  s1: sinceDown(1),
-  s2: sinceDown(2),
-  raw: `k1.pressed == true and k2.pressed == true ? (${v('s2')} > ${v('s1')} ? 0.5 * ${smoothstep(`min(${v('s1')}, ${v('s2')}) / 45`)} : 1 - 0.5 * ${smoothstep(`min(${v('s1')}, ${v('s2')}) / 45`)}) : k2.pressed == true ? 0 : k1.pressed == true ? 1 : ${v('s2')} < ${v('s1')} ? 0 : 1`,
-  side: `${v('raw')} + (0.5 - ${v('raw')}) * (1 - ${smoothstep(`(max(${v('s1')}, ${v('s2')}) - 110) / 110`)})`,
+  hu: turnedAbout(`cursorSmooth('x', 540)`, REST.u),
+  hv: turnedAbout(`cursorSmooth('y', 540)`, REST.v),
+  eu: turnedAbout(`cursorSmooth('x', 255)`, REST.u),
+  ev: turnedAbout(`cursorSmooth('y', 255)`, REST.v),
+  raw: `${BOTH_HELD} ? 0.5 : ${AT_FIRST} ? 1 - ${stillAway(1)} : ${stillAway(2)}`,
+  side: `${v('raw')} + (0.5 - ${v('raw')}) * (1 - ${smoothstep(`(max(${since(1, 'Down')}, ${since(2, 'Down')}) - 110) / 110`)})`,
   press: `k1.pressed == true or k2.pressed == true ? 1 : 1 - ${smoothstep(`(since(key.up) ?? 1000) / 140`)}`,
   lift: `k1.pressed == true or k2.pressed == true ? 0 : ${smoothstep(`(since(key.up) ?? 100000) / 90`)} * (0.18 + 0.82 * ${smoothstep(`((since(key.up) ?? 100000) - 80) / 420`)})`,
   ldx: `(${v('hu')} - 0.45) * 56 - (${v('hv')} - 0.5) * 16 + (${v('side')} - 0.5) * 8`,
