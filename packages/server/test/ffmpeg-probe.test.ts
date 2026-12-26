@@ -249,6 +249,16 @@ describe('the earliest time ffmpeg reads in a file', () => {
     expect(parseStart(BROKEN)).toBeNull();
   });
 
+  it('is read from the length line only, not from metadata that looks like it', () => {
+    const tagged = READS.replace(
+      '    major_brand     : qt\n',
+      '    major_brand     : qt\n    comment         : cut at 1:00, start: 999\n',
+    );
+    expect(tagged).toContain(', start: 999');
+    expect(parseStart(tagged)).toBe(0);
+    expect(parseStart(tagged.replace(', start: 0.000000', ''))).toBeNull();
+  });
+
   it('is asked of the ffmpeg found, and unknown without one or when it cannot run', async () => {
     let seen: readonly string[] = [];
     const spy: RunProgram = async (program, args) => {
