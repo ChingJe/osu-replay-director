@@ -88,6 +88,7 @@ async function open(
   images: ScenePictures = { avatar: null, background: null },
   board?: BoardQuery,
   source: StylePackManifest = manifest(scene),
+  options: Record<string, string> = {},
 ): Promise<{ view: ScenePackView; pack: ScenePackSource }> {
   const result = validateStylePack(JSON.parse(JSON.stringify(source)), [], {
     allowBuiltin: false,
@@ -97,7 +98,7 @@ async function open(
   await preparePacks([pack as PackSource]);
   const view = new ScenePackView({
     pack,
-    options: {},
+    options,
     theme: CLASSIC_THEME,
     data,
     images,
@@ -419,6 +420,59 @@ describe('the card’s own entrance and exit', () => {
     expect(card(view).alpha).toBe(1);
     expect(card(view).scale.x).toBe(1);
     view.destroy();
+  });
+});
+
+describe('a card that chooses its Exit', () => {
+  const scene = {
+    natural: 4000,
+    out: "var(--exit) == 'fade' ? 400 : 1000",
+    fade: "var(--exit) == 'fade'",
+  };
+  const pack = (): StylePackManifest =>
+    ({
+      ...manifest(scene),
+      formatVersion: 6,
+      params: [
+        {
+          key: 'exit',
+          label: 'Exit',
+          kind: 'enum',
+          default: 'slide',
+          choices: ['fade', 'slide', 'sink'].map((value) => ({ value, label: value })),
+        },
+      ],
+    }) as unknown as StylePackManifest;
+
+  /** The card at `time` of a 4000 ms clip: how opaque it is and how long ago it began to leave. */
+  async function at(
+    exit: string | null,
+    time: number,
+    cardLength?: number,
+  ): Promise<{ alpha: number; leaving: string }> {
+    const options: Record<string, string> = exit === null ? {} : { exit };
+    const { view } = await open(scene, DATA, undefined, undefined, pack(), options);
+    view.update(time, 4000, { live: null, finalTag: false, cardLength });
+    const shown = { alpha: card(view).alpha, leaving: texts(view.display)[3]! };
+    view.destroy();
+    return shown;
+  }
+
+  it('fades by Fade, when the program’s fade does', async () => {
+    expect((await at('fade', 3800)).alpha).toBeLessThan(1);
+    expect(await at('fade', 3200)).toEqual({ alpha: 1, leaving: '-1' });
+  });
+
+  it('leaves by any other way at the pack’s time, at full opacity', async () => {
+    for (const exit of [null, 'slide', 'sink']) {
+      expect(await at(exit, 3200)).toEqual({ alpha: 1, leaving: '200' });
+      expect((await at(exit, 3800)).alpha).toBe(1);
+    }
+  });
+
+  it('goes on past the end of an earlier piece of a cut card, unless it fades', async () => {
+    expect(await at('slide', 3800, 6000)).toEqual({ alpha: 1, leaving: '-1' });
+    expect((await at('fade', 3800, 6000)).alpha).toBeLessThan(1);
   });
 });
 
