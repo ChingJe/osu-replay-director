@@ -151,7 +151,7 @@ beforeAll(async () => {
   await edit({
     op: 'setClipSkin',
     clips: [scores(await timelineNow())[1]!.id],
-    skinId: 'builtin:flat',
+    skinId: 'builtin:neon',
   });
 
   const tracks = (await timelineNow()).video.length;
@@ -178,7 +178,7 @@ beforeAll(async () => {
       look: plays(timeline)[0]!.look,
     },
   });
-  await edit({ op: 'setPlayfieldLook', clips: [fail], patch: { skinId: 'builtin:flat' } });
+  await edit({ op: 'setPlayfieldLook', clips: [fail], patch: { skinId: 'builtin:neon' } });
 
   const card = resultsCards(timeline)[0]!;
   await edit({ op: 'move', clips: [card.id], delta: from + CARD_AT - card.start, alone: true });
@@ -227,10 +227,14 @@ describe('the project', () => {
     ]);
     expect(elementsOf(timeline, 'score', 'builtin:score.skin').map((clip) => clip.skinId)).toEqual([
       'builtin:clean',
-      'builtin:flat',
+      'builtin:neon',
     ]);
     const fail = timeline.video.flatMap((track) => track.clips).find((c) => c.kind === 'fail');
-    expect(fail).toMatchObject({ start: from + FAIL_AT, look: { skinId: 'builtin:flat' } });
+    expect(fail).toMatchObject({
+      start: from + FAIL_AT,
+      duration: FAIL_MS,
+      look: { skinId: 'builtin:neon' },
+    });
     const cards = resultsCards(timeline).slice(0, 2);
     expect(cards.map((clip) => clip.skinId)).toEqual([iconSkin, iconSkin]);
     expect(Math.abs(cards[0]!.start - from - CARD_AT)).toBeLessThan(FRAME_MS);
