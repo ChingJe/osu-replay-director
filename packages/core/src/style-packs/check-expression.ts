@@ -403,9 +403,10 @@ function checkCursorSmooth(args: readonly Expr[], scope: ExprScope): ExprType {
     );
   }
   const length = literalNumber(ms);
-  if (length === null || !(length > 0) || length > CURSOR_SMOOTH_MAX_MS) {
+  const inTime = ms?.kind === 'num' && (ms.unit === null || ms.unit === 'ms' || ms.unit === 's');
+  if (!inTime || length === null || !(length > 0) || length > CURSOR_SMOOTH_MAX_MS) {
     throw new ExpressionError(
-      `calls cursorSmooth() with a length that is not a number written out above 0 and at most ${CURSOR_SMOOTH_MAX_MS}`,
+      `calls cursorSmooth() with a length that is not a number of ms written out, above 0 and at most ${CURSOR_SMOOTH_MAX_MS}`,
     );
   }
   return 'number';

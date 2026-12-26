@@ -243,14 +243,16 @@ another state of the play does.
 
 A pack of version 5 needs osu-replay-director 0.4.0 or later, like one of version 4.
 
-Version 6 adds the cursor and two functions:
+Version 6 adds the cursor and three functions:
 
 - `cursor.x` and `cursor.y`: where the cursor is on the playfield, from -1 at its left (top) edge to
-  1 at its right (bottom) edge, 0 in the middle, held at the edge outside it. It is where the
-  replay's cursor is at that moment, between its records: a clip cut in two, a play at another speed
-  and the slow motion of a failure read it at the same moment as the playfield. Without a cursor (an
-  element that shows the result, a play with no cursor) it has no value. A card and a thumbnail
-  cannot read it.
+  1 at its right (bottom) edge, 0 in the middle, held at the edge outside it. The replay records the
+  cursor at moments; between two of them the place is worked out from both. A clip cut in two, a play
+  at another speed and the slow motion of a failure read it at the same moment as the playfield.
+  Without a cursor (an element that shows the result, a play with no cursor) it has no value. A card
+  and a thumbnail cannot read it. The playfield is wider than it is high (4:3), so multiply
+  `cursor.y` by 0.75 before you work out an angle or a distance:
+  `atan2(cursor.y * 0.75, cursor.x)`.
 - `cursorSmooth('x', 300)`: where the cursor was over the last 300 real milliseconds, averaged with
   the latest moments weighing the most. The axis is `'x'` or `'y'` and the length a number written
   out, at most 1,000. At 1.5x the same length covers 1.5 times as much of the beatmap. Each call

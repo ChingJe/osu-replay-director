@@ -94,7 +94,7 @@ function cursorPack(): StylePackManifest {
     root: [
       {
         type: 'text',
-        text: "{fixed(cursor.x ?? -9, 2)} {fixed(cursorSmooth('x', 400) ?? -9, 2)}",
+        text: "{fixed(cursor.x ?? -9, 2)} {fixed(cursor.y ?? -9, 2)} {fixed(cursorSmooth('x', 400) ?? -9, 2)}",
         x: 0,
         y: 40,
         size: 20,
@@ -111,7 +111,7 @@ describe('the cursor of an element', () => {
   beforeAll(() => preparePacks([source]));
   afterAll(() => packResources(source).retire(true));
 
-  it('is what a style reads as cursor.x and cursorSmooth, and no value without one', () => {
+  it('is what a style reads as cursor.x, cursor.y and cursorSmooth, and no value without one', () => {
     const part = new PackElement({
       pack: source,
       options: {},
@@ -122,12 +122,12 @@ describe('the cursor of an element', () => {
     });
     part.setVisible(true);
     part.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
-    const cursor: PackCursor = { x: 0.25, y: 0, smooth: (_, ms) => ms / 1000 };
+    const cursor: PackCursor = { x: 0.25, y: -0.5, smooth: (_, ms) => ms / 1000 };
     const state = { client: 'lazer', cursor } as unknown as HudState;
     part.update(state, 1000);
-    expect(textsShown(part)).toEqual(['0.25 0.40']);
+    expect(textsShown(part)).toEqual(['0.25 -0.50 0.40']);
     part.update({ ...state, cursor: null }, 1000);
-    expect(textsShown(part)).toEqual(['-9.00 -9.00']);
+    expect(textsShown(part)).toEqual(['-9.00 -9.00 -9.00']);
     part.destroy();
   });
 
@@ -135,7 +135,7 @@ describe('the cursor of an element', () => {
     const installed = { manifest: source.manifest, sha256: 'c'.repeat(64) };
     setInstalledPacks([{ ...installed, needs: [] }]);
     await preparePacks([installed]);
-    const cursor: PackCursor = { x: 0.5, y: 0, smooth: () => 0.75 };
+    const cursor: PackCursor = { x: 0.5, y: 0.25, smooth: () => 0.75 };
     const clip = added('e', 'score', source.manifest.id, {});
     const look = videoLook([clip]);
     const hud = new Hud(
@@ -151,7 +151,7 @@ describe('the cursor of an element', () => {
     try {
       hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
       hud.update(PLAYER_STATE, 1000);
-      expect(textsIn(hud.stack.over)).toContain('0.50 0.75');
+      expect(textsIn(hud.stack.over)).toContain('0.50 0.25 0.75');
     } finally {
       hud.destroy();
       setInstalledPacks([]);

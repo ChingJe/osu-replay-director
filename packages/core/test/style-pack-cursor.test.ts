@@ -89,8 +89,11 @@ describe('the cursor and the functions that version 6 added', () => {
     expect(problems(textPack(6, "{cursorSmooth('y', 1s)}"))).toEqual([]);
     const refused = (text: string) => problems(textPack(6, `{${text}}`));
     expect(refused("cursorSmooth('x', 1001)")[0]).toContain(
-      'calls cursorSmooth() with a length that is not a number written out above 0 and at most 1000',
+      'calls cursorSmooth() with a length that is not a number of ms written out, above 0 and at most 1000',
     );
+    for (const wrong of ['50%', '50px', '1em', '90deg']) {
+      expect(refused(`cursorSmooth('x', ${wrong})`)[0], wrong).toContain('a number of ms');
+    }
     expect(refused("cursorSmooth('x', 0)")[0]).toContain('above 0 and at most 1000');
     expect(refused("cursorSmooth('x', 100 + 100)")[0]).toContain('above 0 and at most 1000');
     expect(refused("cursorSmooth('x', combo)")[0]).toContain('above 0 and at most 1000');

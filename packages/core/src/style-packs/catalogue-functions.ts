@@ -189,7 +189,7 @@ export const FUNCTIONS: Readonly<Record<string, FunctionSignature>> = dict<Funct
     result: 'number',
   },
   cursorSmooth: {
-    description: `\`cursorSmooth(axis, ms)\`: where the cursor was over the last ms real milliseconds, averaged with the latest moments weighing the most (the weight falls in a straight line to 0 at ms ago), on the axis \`'x'\` or \`'y'\` as \`cursor.x\` and \`cursor.y\` give it. The axis is \`'x'\` or \`'y'\` written out and ms a number written out, above 0 and at most ${CURSOR_SMOOTH_MAX_MS.toLocaleString('en-US')}. It follows the cursor the video showed, a failure effect included, so a moment gives the same value however the video got there; no value where \`cursor.x\` has none.`,
+    description: `\`cursorSmooth(axis, ms)\`: where the cursor was over the last ms real milliseconds, averaged with the latest moments weighing the most (the weight falls in a straight line to 0 at ms ago), on the axis \`'x'\` or \`'y'\` as \`cursor.x\` and \`cursor.y\` give it. The axis is \`'x'\` or \`'y'\` written out and ms a number written out, above 0 and at most ${CURSOR_SMOOTH_MAX_MS.toLocaleString('en-US')}. In a failure effect it slows with the picture, and a moment gives the same value however the video got there; no value where \`cursor.x\` has none.`,
     args: ['text', 'number'],
     result: 'number',
     since: FORMAT_VERSION_6,

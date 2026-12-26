@@ -468,7 +468,7 @@ function textCost(value: Value, chars = 100): number {
 
 /**
  * `cursorSmooth(axis, ms)`, both literals (the checker refuses anything else); no value without
- * a cursor. Each call counts `ms / CURSOR_SMOOTH_MS_PER_UNIT`, rounded up, towards `work`.
+ * a cursor.
  */
 function compileCursorSmooth(args: readonly Expr[]): Evaluator {
   const [axis, span] = args;
