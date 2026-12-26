@@ -1292,7 +1292,7 @@
     "packages/core/src/edit/clips.ts": 8,
     "packages/core/src/edit/edit-timeline.ts": 57,
     "packages/core/src/edit/fail-clock.ts": 8,
-    "packages/core/src/edit/fit-play.ts": 31,
+    "packages/core/src/edit/fit-play.ts": 29,
     "packages/core/src/edit/frame-plan.ts": 12,
     "packages/core/src/edit/keyframes.ts": 5,
     "packages/core/src/edit/limits.ts": 4,
