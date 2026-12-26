@@ -219,7 +219,12 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
       const own = extentOf(before, play).end;
       const runsOn = reader.kind === 'gameplayAudio' && old.out > own + TIME_EPSILON;
       const extent = runsOn ? soundExtentOf : extentOf;
-      ranges.set(clip.id, refitRange(old, extent(before, play), extent(now, play), minimum));
+      const range = refitRange(old, extent(before, play), extent(now, play), minimum);
+      // Cut where its play ended, the song goes on from where that play ends now.
+      if (runsOn && Math.abs(old.in - own) <= TIME_EPSILON) {
+        range.in = Math.min(range.in, extentOf(now, play).end);
+      }
+      ranges.set(clip.id, range);
     }
   }
 

@@ -83,11 +83,13 @@ export function randomRound(r: Rng): { value: EditTimeline; now: PlaysFacts } {
     const [start, end] = [starts[play - 1]!, ends[play - 1]!];
     const at = start - origin;
     const own = play === 1 ? <C>(clip: C): C => clip : ofSecond;
+    // The song of the first play may go on to the end of the longer one.
+    const heard = play === 1 && r() < 0.5 ? Math.max(...ends) : end;
     const hud = element(`e${play}`, 'score', at, end - start, { replay: { inPoint: start } });
     return {
       field: videoTrack(`field-${play}`, [own(gameplay(`g${play}`, at, start, end))]),
       hud: videoTrack(`hud-${play}`, [own(hud)]),
-      sound: audioTrack(`sound-${play}`, [own(playAudio(`s${play}`, at, start, end))]),
+      sound: audioTrack(`sound-${play}`, [own(playAudio(`s${play}`, at, start, heard))]),
     };
   });
   const fields = sides.map(({ field }) => field);

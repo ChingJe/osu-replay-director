@@ -147,7 +147,7 @@ describe('two plays stay in step', () => {
     expect(new Set(shown(fitted).map(({ origin }) => origin))).toEqual(new Set([0]));
     const [s, t] = fitted.audio[0]!.clips as { inPoint: number; outPoint: number }[];
     expect(s!.outPoint).toBe(t!.inPoint);
-    expect(t!.outPoint).toBeGreaterThanOrEqual(48_000);
+    expect(t!.outPoint).toBe(Math.max(end, 50_000));
   });
 
   it('on one track, where a play that lasts longer takes only the room it has', () => {
