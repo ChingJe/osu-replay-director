@@ -322,11 +322,10 @@ const OWN_CLOCK: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * How a copy keeps the original's times: null when it is made as before, else the seconds taken
- * off them at the output. Without `-copyts` ffmpeg moves the input's earliest time to 0 before the
+ * The seconds taken off a copy that keeps the original's times (`-copyts`); null when it does not:
+ * a start of 0 or none read. Without `-copyts` ffmpeg moves the earliest time to 0 before the
  * encoder puts the first picture on a frame of its rate, up to a frame off the sound
- * (https://ffmpeg.org/ffmpeg.html#Advanced-options). A codec's delay before 0 is kept; a later
- * start is taken off after the encoders. A start at 0, or none printed, gives the copy made before.
+ * (https://ffmpeg.org/ffmpeg.html#Advanced-options); a later start is taken off after the encoders.
  */
 function keptClock(facts: MediaFacts, start: number | null | undefined): { shift: number } | null {
   if (!hasOwnClock(facts) || start === null || start === undefined || start === 0) return null;
@@ -339,18 +338,16 @@ export function copyLengthMs(facts: MediaFacts, start: number | null | undefined
   return Math.max(0, facts.durationMs - (keptClock(facts, start)?.shift ?? 0) * 1000);
 }
 
-/** The output option that takes the kept clock's shift off (see `keptClock`). */
 function shiftArguments(request: ConvertRequest): string[] {
   const shift = keptClock(request.facts, request.start)?.shift ?? 0;
   return shift > 0 ? ['-output_ts_offset', String(-shift)] : [];
 }
 
-/** The input's earliest time when the copy keeps the original's times (see `keptClock`), seconds. */
+/** Seconds; null when the copy does not keep the original's times. */
 function keptStart(request: ConvertRequest): number | null {
   return keptClock(request.facts, request.start) === null ? null : (request.start ?? null);
 }
 
-/** Whether the application reads the times of `facts`' container itself (so that a copy may keep them). */
 export function hasOwnClock(facts: MediaFacts): boolean {
   return OWN_CLOCK.has(facts.container);
 }
