@@ -135,6 +135,20 @@ it.each([
   },
 );
 
+it('keeps the edits made before and after the time line is made again when their version was deleted elsewhere', async () => {
+  const { projects, state, timeline, files, metas, aside, leave } = await opened();
+  const deleted = projects.id!;
+  files.delete(deleted);
+  metas.delete(deleted);
+  expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+  expect(projects.attach(SLOWER, context, LOAD_LOOK).instead).toBe('timeline');
+  state.commit({ layoutPresetId: 'later' }, 'Edit');
+  await flushProjects();
+  await leave();
+  expect(files.get(projects.id!)).toMatchObject({ layoutPresetId: 'later' });
+  expect(aside).toEqual([expect.objectContaining({ timeline })]);
+});
+
 it('only renames the file of a version whose writes failed when its time line was made again', async () => {
   const { projects, state, timeline, refuse, files, metas, aside, leave } = await opened();
   const id = projects.id!;
