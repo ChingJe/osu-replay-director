@@ -142,7 +142,8 @@ describe.each(SHAPES)('the comparison %s', (shape) => {
       right: { play: pp(850, 100, 140), glideTime: time },
     });
     const at = (time: number) =>
-      input(time < 1000 ? 100 : 180, time < 850 ? 100 : 140, { time, sides: sides(time) });
+      // The clip's own time says nothing of either glide.
+      input(time < 1000 ? 100 : 180, time < 850 ? 100 : 140, { time: 0, sides: sides(time) });
     const times = [840, 860, 900, 1000, 1020, 1060, 1150, 1300, 1400, 2000, 1020];
     const frames = framesOf(packOf(shape), times.map(at)).map(read);
     for (const [index, frame] of frames.entries()) {
