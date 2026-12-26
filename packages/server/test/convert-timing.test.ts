@@ -196,6 +196,30 @@ describeWithFfmpeg('the times of a converted copy', () => {
     expect(Math.abs(ffmpegPictureStart(copy)! - ffmpegPictureStart(file)!)).toBeLessThan(0.0005);
   }, 60_000);
 
+  it.each([
+    ['48', []],
+    ['44.1', ['-ar', '44100']],
+  ])(
+    'starts a copy of two %s kHz sound tracks mixed into one at 0 when the original starts later',
+    async (rate, sampled) => {
+      const file = ffmpegMade(`late-two-${rate}.mkv`, [
+        ...PICTURE,
+        ...markedSoundInput(4),
+        ...['-itsoffset', '0.5', ...markedSoundInput(4)],
+        ...['-map', '0:v', '-map', '1:a', '-map', '2:a', ...HEVC, '-c:a', 'aac', ...sampled],
+        ...['-output_ts_offset', '600'],
+      ]);
+      const start = ffmpegStart(file);
+      expect(start).toBeGreaterThan(599);
+      const copy = await converted(file, { tracks: [0, 1], mix: true });
+      expect(ffmpegStart(copy)).toBeLessThan(0.05);
+      const moved = (times: readonly number[]) => times.map((time) => time - start);
+      within(ffmpegMarks(copy), moved(ffmpegMarks(file, start)));
+      within(ffmpegMarks(copy, 0.5), moved(ffmpegMarks(file, start + 0.5, 1)));
+    },
+    60_000,
+  );
+
   it('keeps those of a turned video, whose copy is stored upright', async () => {
     const flat = made('flat.mkv', [...HEVC, '-pix_fmt', 'yuv420p', '-c:a', 'aac']);
     // The tag is added to a copy of the streams that keeps their times.

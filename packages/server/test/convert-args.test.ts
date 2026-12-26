@@ -634,6 +634,37 @@ describe('the clock of a conversion', () => {
     expect(of('matroska')).not.toContain('-output_ts_offset');
   });
 
+  it('pads the tracks it mixes from the earliest time of a kept clock', () => {
+    const [track] = facts().sounds;
+    const tracks = [track!, { ...track!, index: 1 }];
+    const mixed = (start: number | null, kind: MediaFacts['kind'] = 'video') =>
+      after(
+        convertArguments(
+          request({
+            facts: facts({
+              kind,
+              container: 'matroska',
+              sounds: tracks,
+              ...(kind === 'audio' ? { video: null } : {}),
+            }),
+            output: kind === 'audio' ? 'out.m4a' : 'out.mp4',
+            options: { quality: 'balanced', size: 'full', sounds: { tracks: [0, 1], mix: true } },
+            start,
+          }),
+        ),
+        '-filter_complex',
+      );
+    const graph = (pad: string) =>
+      `[0:a:0]aresample=48000${pad},aformat=channel_layouts=stereo[s0];` +
+      `[0:a:1]aresample=48000${pad},aformat=channel_layouts=stereo[s1];` +
+      '[s0][s1]amix=inputs=2:normalize=0[mixed]';
+    expect(mixed(599.979)).toBe(graph(',aresample=first_pts=28798992'));
+    expect(mixed(599.979, 'audio')).toBe(graph(',aresample=first_pts=28798992'));
+    expect(mixed(EARLY)).toBe(graph(',aresample=first_pts=-1008'));
+    expect(mixed(0)).toBe(graph(''));
+    expect(mixed(null)).toBe(graph(''));
+  });
+
   it('makes the copy as before when the original starts at 0 or ffmpeg cannot tell', () => {
     for (const start of [0, null]) {
       for (const args of [of('matroska', 'video', start), sound('mka', start)]) {

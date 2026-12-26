@@ -200,19 +200,29 @@ function encoderArgs(
   }
 }
 
-/** The sound tracks of the output: ffmpeg's `-map` options, and a filter graph when they are mixed. */
+/**
+ * The sound tracks of the output: ffmpeg's `-map` options, and a filter graph when they are mixed.
+ * `first`: the input's earliest time, seconds, when the copy keeps the original's times.
+ */
 function soundArgs(
   facts: MediaFacts,
   sounds: SoundChoice,
   tools: FfmpegMediaSupport,
+  first: number | null = null,
 ): { maps: string[]; graph: string[]; any: boolean; mono: number[]; held: SoundChoice } {
   const count = Math.min(facts.sounds.length, MEDIA_LIMITS.soundTracks);
   const picked = sounds.tracks.filter((track) => track < count);
   if (picked.length === 0)
     return { maps: [], graph: [], any: false, mono: [], held: { tracks: [], mix: false } };
   if (sounds.mix && tools.filters.amix && picked.length > 1) {
+    // With the input's times kept, amix puts a track that starts later up to its codec's delay
+    // early (ffmpeg 6.1, seen on inputs that start after 0); padding every track with silence from
+    // the input's earliest time, no later than any track's start, lines them up. first_pts counts
+    // samples at the rate going in: one counted at another rate cuts a track away and stalls the
+    // mix, so it follows the 48 kHz resample (https://ffmpeg.org/ffmpeg-resampler.html).
+    const padded = first === null ? '' : `,aresample=first_pts=${Math.round(first * 48_000)}`;
     const inputs = picked.map(
-      (track) => `[0:a:${track}]aresample=48000,aformat=channel_layouts=stereo[s${track}]`,
+      (track) => `[0:a:${track}]aresample=48000${padded},aformat=channel_layouts=stereo[s${track}]`,
     );
     const joined = picked.map((track) => `[s${track}]`).join('');
     const graph = `${inputs.join(';')};${joined}amix=inputs=${picked.length}:normalize=0[mixed]`;
@@ -332,6 +342,11 @@ function shiftArguments(request: ConvertRequest): string[] {
   return shift > 0 ? ['-output_ts_offset', String(-shift)] : [];
 }
 
+/** The input's earliest time when the copy keeps the original's times (see `keptClock`), seconds. */
+function keptStart(request: ConvertRequest): number | null {
+  return keptClock(request.facts, request.start) === null ? null : (request.start ?? null);
+}
+
 /** Whether the application reads the times of `facts`' container itself (so that a copy may keep them). */
 export function hasOwnClock(facts: MediaFacts): boolean {
   return OWN_CLOCK.has(facts.container);
@@ -352,7 +367,7 @@ export function demuxerOf(facts: MediaFacts): string | null {
 
 function soundPlan(request: ConvertRequest): string[] {
   const { facts, options, tools } = request;
-  const sound = soundArgs(facts, soundOnlyChoice(options.sounds), tools);
+  const sound = soundArgs(facts, soundOnlyChoice(options.sounds), tools, keptStart(request));
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
@@ -440,7 +455,7 @@ export function convertArguments(request: ConvertRequest): string[] {
           String(Math.max(1, Math.round(fps))),
         ];
 
-  const sound = soundArgs(facts, options.sounds, tools);
+  const sound = soundArgs(facts, options.sounds, tools, keptStart(request));
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
