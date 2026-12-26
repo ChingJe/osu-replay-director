@@ -38,25 +38,26 @@ import { killProcessTree } from './kill.ts';
 export type RunProgram = (
   file: string,
   args: readonly string[],
-  options: { timeoutMs: number },
+  options: { timeoutMs: number; signal?: AbortSignal },
 ) => Promise<{ code: number | null; stdout: string; stderr: string }>;
 
 /**
  * Runs a program without a shell and collects its output. A non-zero exit code is an answer
- * (`code`); a run past `timeoutMs` is killed (with its child processes on Windows, see
- * `killProcessTree`) and answers `code: null` at once, without its output; a program that cannot
- * be started rejects.
+ * (`code`); a run past `timeoutMs`, or still running when `signal` is aborted, is killed (with its
+ * child processes on Windows, see `killProcessTree`) and answers `code: null` at once, without its
+ * output; a program that cannot be started rejects.
  */
-export const runProgram: RunProgram = (file, args, { timeoutMs }) =>
+export const runProgram: RunProgram = (file, args, { timeoutMs, signal }) =>
   new Promise((resolve, reject) => {
-    let timedOut = false;
+    let stopped = false;
     const child = execFile(
       file,
       [...args],
       { windowsHide: true, maxBuffer: 4 * 1024 * 1024, encoding: 'utf8', killSignal: 'SIGKILL' },
       (error, stdout, stderr) => {
         clearTimeout(timer);
-        if (timedOut) return;
+        signal?.removeEventListener('abort', stop);
+        if (stopped) return;
         if (!error) resolve({ code: 0, stdout, stderr });
         else if (typeof error.code === 'number') resolve({ code: error.code, stdout, stderr });
         else if (error.killed) resolve({ code: null, stdout, stderr });
@@ -65,13 +66,19 @@ export const runProgram: RunProgram = (file, args, { timeoutMs }) =>
     );
     // Not execFile's own timeout: it kills the process only, and then waits for the output to
     // close, which a child process left running (a shim's ffmpeg) can hold open.
-    const timer = setTimeout(() => {
-      timedOut = true;
+    function stop(): void {
+      if (stopped) return;
+      stopped = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', stop);
       killProcessTree(child);
       child.stdout?.destroy();
       child.stderr?.destroy();
       resolve({ code: null, stdout: '', stderr: '' });
-    }, timeoutMs);
+    }
+    const timer = setTimeout(stop, timeoutMs);
+    if (signal?.aborted) stop();
+    else signal?.addEventListener('abort', stop, { once: true });
   });
 
 export interface FfmpegLocatorOptions {

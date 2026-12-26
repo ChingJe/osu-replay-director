@@ -327,16 +327,21 @@ export function parseStart(output: string): number | null {
   return start === null ? null : Number(start[1]);
 }
 
-/** The earliest time of `file` as ffmpeg reads it (see `parseStart`); null when it cannot tell. */
+/**
+ * The earliest time of `file` as ffmpeg reads it (see `parseStart`); null when it cannot tell, also
+ * when `signal` is aborted, which stops ffmpeg.
+ */
 export async function startWithFfmpeg(
   ffmpeg: FfmpegInfo,
   file: string,
   run: RunProgram = runProgram,
+  signal?: AbortSignal,
 ): Promise<number | null> {
   if (!ffmpeg.found || ffmpeg.path === null) return null;
   try {
     const { code, stderr } = await run(ffmpeg.path, probeArguments(file), {
       timeoutMs: PROBE_TIMEOUT_MS,
+      ...(signal === undefined ? {} : { signal }),
     });
     return code === null ? null : parseStart(stderr);
   } catch {

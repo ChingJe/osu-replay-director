@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { inProcessChecks } from '../src/assets/media-check.ts';
+import type { RunProgram } from '../src/ffmpeg/detect.ts';
 import { ImportJobs } from '../src/media/import-jobs.ts';
 import { Lane } from '../src/media/lane.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -112,6 +113,7 @@ async function setup(
   inspected: (file: string) => Promise<void> = async () => {},
   facts: MediaFacts = movie(),
   firstTime = -0.021,
+  read?: RunProgram,
 ) {
   const original = path.join(root, 'movie.mov');
   await writeFile(original, new Uint8Array(64));
@@ -149,11 +151,13 @@ copyFileSync(fixture, args.at(-1));
     done: (entry) => done.push(entry),
     runner: { executable: process.execPath, args: [script, fixture] },
     // ffmpeg reading the original: the earliest time it prints.
-    run: async () => ({
-      code: 1,
-      stdout: '',
-      stderr: `Input #0, mov, from 'movie.mov':\n  Duration: 00:00:01.00, start: ${firstTime.toFixed(6)}, bitrate: 8 kb/s\n`,
-    }),
+    run:
+      read ??
+      (async () => ({
+        code: 1,
+        stdout: '',
+        stderr: `Input #0, mov, from 'movie.mov':\n  Duration: 00:00:01.00, start: ${firstTime.toFixed(6)}, bitrate: 8 kb/s\n`,
+      })),
   });
   const start = (sounds: SoundChoice, file = original): string =>
     jobs.start({ file, store: 'copy', quality: 'balanced', size: 'full', sounds });
@@ -244,6 +248,29 @@ describe('a file converted the same way before', () => {
     // The fake ffmpeg writes the same file each time.
     expect(new Set(done.map((entry) => entry.asset?.sha256)).size).toBe(1);
     expect(await library.runs()).toBe(2);
+  });
+});
+
+describe('a conversion cancelled while ffmpeg reads the original', () => {
+  it('stops at once, and converts nothing', async () => {
+    let reads = 0;
+    // An ffmpeg that answers only when it is stopped, as one held up by a slow disk would.
+    const held: RunProgram = (_program, _args, { signal }) => {
+      reads++;
+      return new Promise((resolve) => {
+        signal?.addEventListener('abort', () => resolve({ code: null, stdout: '', stderr: '' }));
+      });
+    };
+    const { jobs, start, runs } = await setup(true, async () => {}, movie(), 0, held);
+    const id = start({ tracks: [0], mix: false });
+    await vi.waitFor(() => expect(reads).toBe(1), { timeout: 10_000 });
+    jobs.cancel(id);
+    await vi.waitFor(() => expect(done.map((entry) => entry.jobId)).toEqual([id]), {
+      timeout: 5_000,
+    });
+    expect(done[0]!.error).toMatchObject({ code: 'CANCELLED' });
+    await jobs.idle();
+    expect(await runs()).toBe(0);
   });
 });
 

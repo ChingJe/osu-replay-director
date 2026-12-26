@@ -275,6 +275,17 @@ describe('the earliest time ffmpeg reads in a file', () => {
     const slow: RunProgram = async () => ({ code: null, stdout: '', stderr: '' });
     expect(await startWithFfmpeg(found(), FILE, slow)).toBeNull();
   });
+
+  it('stops ffmpeg when it is no longer wanted', async () => {
+    const stop = new AbortController();
+    const waiting: RunProgram = (_program, _args, { signal }) =>
+      new Promise((resolve) => {
+        signal?.addEventListener('abort', () => resolve({ code: null, stdout: '', stderr: '' }));
+      });
+    const asked = startWithFfmpeg(found(), FILE, waiting, stop.signal);
+    stop.abort();
+    expect(await asked).toBeNull();
+  });
 });
 
 describe('the judgement of a file the application cannot read', () => {

@@ -31,7 +31,7 @@ import type {
 import { OrdError, toIpcError } from '../errors.ts';
 import type { AssetLibrary } from '../assets/asset-library.ts';
 import { TEMPORARY_PREFIX } from '../assets/asset-files.ts';
-import { untilAborted } from '../assets/file-io.ts';
+import { throwIfAborted, untilAborted } from '../assets/file-io.ts';
 import { isNetworkPath } from '../fs/local-path.ts';
 import { requireSpace } from './disk-space.ts';
 import {
@@ -406,8 +406,9 @@ export class ImportJobs {
     const { facts, info } = work;
     const { assets } = this.#options;
     const start = hasOwnClock(facts)
-      ? await startWithFfmpeg(info, request.file, this.#options.run ?? runProgram)
+      ? await startWithFfmpeg(info, request.file, this.#options.run ?? runProgram, signal)
       : null;
+    throwIfAborted(signal);
     // The same file converted the same way before is kept: it is not converted again. A copy
     // made before copies kept the original's times is not the same way.
     const plain = `${request.quality}|${request.size}|${JSON.stringify(request.sounds)}`;
