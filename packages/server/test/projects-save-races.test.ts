@@ -14,6 +14,8 @@ const injected = vi.hoisted(() => ({
   lockedOpens: 0,
   /** Runs once, right after a temporary file of a project file is written. */
   afterTemporary: null as null | (() => void),
+  /** Runs once, right after a temporary file of a project file is opened. */
+  afterTemporaryOpen: null as null | (() => void),
   /** Runs once, right after a temporary file is renamed onto a project file. */
   afterRename: null as null | (() => void),
   /** Holds the first read of the next project file opened to read until it resolves. */
@@ -33,7 +35,7 @@ const injected = vi.hoisted(() => ({
 vi.mock('node:fs/promises', async (original) => {
   const actual = await original<typeof import('node:fs/promises')>();
   const isProject = (file: unknown): boolean => /\.json(\.[^.]+\.tmp)?$/.test(String(file));
-  const take = (key: 'afterTemporary' | 'afterRename'): void => {
+  const take = (key: 'afterTemporary' | 'afterTemporaryOpen' | 'afterRename'): void => {
     const run = injected[key];
     injected[key] = null;
     run?.();
@@ -79,6 +81,7 @@ vi.mock('node:fs/promises', async (original) => {
         throw Object.assign(new Error('EBUSY: resource busy or locked, open'), { code: 'EBUSY' });
       }
       const handle = await actual.open(file, flags);
+      if (String(file).endsWith('.tmp')) take('afterTemporaryOpen');
       const hold = injected.holdRead;
       if (hold === null || !String(file).endsWith('.json')) return handle;
       injected.holdRead = null;
@@ -129,6 +132,7 @@ beforeEach(async () => {
     failedTimes: 0,
     lockedOpens: 0,
     afterTemporary: null,
+    afterTemporaryOpen: null,
     afterRename: null,
     holdRead: null,
     holdOpen: null,
@@ -207,6 +211,14 @@ it('refuses a save when the file is written elsewhere while the save writes, and
   expect(injected.afterTemporary).toBeNull();
   expect(await readFile(fileOf(), 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
   expect(readdirSync(projects)).toEqual([`${ID}.json`]);
+});
+
+it('looks at the file last of all before replacing it, after the new file was looked at', async () => {
+  const store = await opened();
+  injected.afterTemporaryOpen = writeElsewhere;
+  await expect(store.save(ID, META, { n: 1 }, false)).rejects.toMatchObject(CHANGED);
+  expect(injected.afterTemporaryOpen).toBeNull();
+  expect(await readFile(fileOf(), 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
 });
 
 it('refuses a save when the file is written elsewhere to the same size while the save writes', async () => {

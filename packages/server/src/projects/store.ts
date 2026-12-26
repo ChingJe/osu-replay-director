@@ -427,8 +427,9 @@ export class ProjectStore {
     await writeFileAtomic(this.#file(id), text, {
       ...options,
       beforeRename: async (temporary) => {
-        await options.check?.();
         written = await seenOf(temporary, text);
+        // Last: what is saved elsewhere between this look and the rename is written over.
+        await options.check?.();
         this.#seen.tries(id, written);
       },
     });
