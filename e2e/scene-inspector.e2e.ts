@@ -171,6 +171,40 @@ describe('the inspector of a card clip', () => {
     await saveShot(page, 'scene-inspector-results');
     await showCard('player-card');
   });
+
+  it('says and marks the same of a card that was cut as of the whole card', async () => {
+    const whole = sceneClip(await savedProjectWhen(page, () => true), 'player-card');
+    const said = (await lengthText()).split(' · ')[1]!;
+    const settled = Number(
+      await page.locator('[data-clip="player-card"] .tl-settle').getAttribute('data-settle'),
+    );
+    const half = whole.duration / 2;
+    const refused = await page.evaluate(
+      (at) => window.__ordTestEdit!({ op: 'split', clips: ['player-card'], at, alone: false }),
+      whole.start + half,
+    );
+    expect(refused).toBeNull();
+    const cut = await savedProjectWhen(page, (p) => sceneClip(p, 'player-card').duration === half);
+    const later = (cut.project.timeline as unknown as EditTimeline).video
+      .flatMap((track) => track.clips as { id: string; kind: string; start: number }[])
+      .find((clip) => clip.kind === 'scene' && clip.start === whole.start + half)!;
+    const marked: number[] = [];
+    for (const [id, from] of [
+      ['player-card', 0],
+      [later.id, half],
+    ] as const) {
+      await showCard(id);
+      expect((await lengthText()).split(' · ')[1]).toBe(said);
+      for (const mark of await page.locator(`[data-clip="${id}"] .tl-settle`).all()) {
+        marked.push(from + Number(await mark.getAttribute('data-settle')));
+      }
+    }
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toBeCloseTo(settled, 6);
+    await page.keyboard.press('Control+KeyZ');
+    await savedProjectWhen(page, (p) => sceneClip(p, 'player-card').duration === whole.duration);
+    await showCard('player-card');
+  });
 });
 
 describe('a pack of a card', () => {

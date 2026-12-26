@@ -20,6 +20,7 @@ export { resolveClipLooks } from './resolve-clip-looks.ts';
 export { cursorPathOf } from './cursor-path.ts';
 export { clipCursorAt } from './cursor-reading.ts';
 export { cursorShiftAt, pictureShiftOf } from './plan/follow.ts';
+export { cardTimedLength } from './plan/card-timing.ts';
 export {
   elementClipFile,
   elementClipsOf,

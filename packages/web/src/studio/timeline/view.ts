@@ -117,8 +117,9 @@ function settleNodes(model: ViewModel, clip: Extract<VideoClip, { kind: 'scene' 
   if (timing === null) return [];
   // The card is as long as its clip and what trimming skipped of its start; the mark is left out
   // when the entrance was trimmed away.
-  const at = sceneSettleAt(timing, clip.inPoint + clip.duration) - clip.inPoint;
-  if (at < 0) return [];
+  const timed = model.timedLength(clip);
+  const at = sceneSettleAt(timing, timed) - clip.inPoint;
+  if (at < 0 || at > clip.duration) return [];
   const mark = place(
     el('i', {
       class: 'tl-settle',
