@@ -1,8 +1,6 @@
 /**
- * The mods row of the five thumbnail styles: its height is the option `Mods size` (52 before the
- * option existed, 72 for a new thumbnail), the badges and the icons of the thumbnail's skin are
- * as high as the row, a row wider than its room is drawn smaller as a whole, and a mod written
- * with its rate stays a badge.
+ * The mods row of every thumbnail style: `Mods size` sets its height, badges and skin icons are as
+ * high as the row, a row too wide shrinks as a whole, and a mod with a rate stays a badge.
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
