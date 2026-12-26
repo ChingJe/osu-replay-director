@@ -220,11 +220,11 @@ screen, answers the page's first IPC call and lists the built-in skins. Then it 
 does: it imports a made-up beatmap set, which the app rates with its helper, plays it with Auto,
 opens the studio and leaves it, and exports three seconds of video with the built-in encoder and
 with ffmpeg (when installed), checking each file's frames; last, it gives the thumbnail a country
-and looks for the flag on it. The windows' consoles are watched: any error fails the run. The app gets its own library, cache, settings and video folders
-(`ORD_DATA_DIR`, `ORD_CACHE_DIR`, Chromium's `--user-data-dir`, which Electron takes for the
-settings, logs and single-instance lock alike, and an output folder saved in its settings); none of
-the user's own is touched, and the run proves it (its start-up lines in the log under that folder,
-a second start handing over). ffmpeg and ffprobe are taken from `PATH` (`ORD_FFMPEG_PATH` and
+and looks for the flag on it. The windows' consoles are watched: any error fails the run. The app
+gets its own library, cache, settings and video folders (`ORD_DATA_DIR`, `ORD_CACHE_DIR`,
+Chromium's `--user-data-dir`, which Electron takes for the settings, logs and single-instance lock
+alike, and an output folder saved in its settings); none of the user's own is touched, and the run
+proves it (its start-up lines in the log under that folder, a second start handing over). ffmpeg and ffprobe are taken from `PATH` (`ORD_FFMPEG_PATH` and
 `ORD_FFPROBE_PATH` name others); without ffmpeg the ffmpeg export is skipped and the run says so.
 No process of the package may be left running after the style commands or after the app is
 stopped. `ORD_SMOKE_ARGS` adds command-line switches for the app, for CI only: a hosted Linux
