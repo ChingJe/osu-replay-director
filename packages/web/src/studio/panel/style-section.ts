@@ -84,6 +84,8 @@ export interface StyleSectionInput {
   readonly onReset: () => void;
   /** Options the caller shows elsewhere; they are left out of the form. */
   readonly hidden?: (spec: OptionSpec) => boolean;
+  /** The line about a clip the preview could not draw (`notDrawnAt`); absent or null: none. */
+  readonly undrawn?: string | null;
   /** Rows the caller puts between the note and the form for the style in use (the leaderboard's data). */
   readonly before?: (style: StyleDefinition) => HTMLElement[];
   /** Rows the caller puts after the form of the style's options (the clips' `Mod icons`). */
@@ -365,9 +367,10 @@ function removePackRow(state: StudioState, style: StyleDefinition): HTMLElement[
  */
 export function styleDetails(input: StyleSectionInput): HTMLElement[] {
   const { styles } = input;
-  if (input.styleId === null) return [];
-  const style = styles.find((entry) => entry.id === input.styleId);
   const parts: HTMLElement[] = [];
+  if (input.undrawn !== null && input.undrawn !== undefined) parts.push(problem(input.undrawn));
+  if (input.styleId === null) return parts;
+  const style = styles.find((entry) => entry.id === input.styleId);
   // A style that is not installed: it is drawn in the type's default.
   const { warning } = resolveStyle(currentStyles(), input.type, input.styleId);
   if (warning !== null) parts.push(problem(describeStyleWarning(warning)));

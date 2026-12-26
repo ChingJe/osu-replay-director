@@ -6,6 +6,7 @@
  */
 
 import type { BoardQuery, CardPlaceJudge, LayoutRect, SceneData } from '@ord/core';
+import { UndrawnLog } from '../../render/pack/undrawn.ts';
 import { cardPlaceJudge } from '../../scenes/card-places.ts';
 import { timelineEnd } from '@ord/core/edit';
 import type { TransportDelegate } from '../../playback/transport.ts';
@@ -62,6 +63,8 @@ export interface PreviewOwner {
   place(): void;
   /** The play's scene data was made: what the studio shows of it (a card's board mark) is drawn again. */
   sceneDataMade(): void;
+  /** The preview met a clip its style could not draw: what says so is drawn again. */
+  undrawnFound(): void;
 }
 
 export class StudioPreview {
@@ -69,6 +72,9 @@ export class StudioPreview {
   private host: PreviewHost;
   /** What the preview has measured of the mix's loudness (it outlives the host, which is made again with the video's size). */
   readonly loudness = new LoudnessStatus();
+  private readonly undrawn = new UndrawnLog();
+  /** The log's `version` the studio was last told of. */
+  private toldUndrawn = 0;
   /** What was measured of the loudness of earlier mixes, with the project's own (it outlives the host as well). */
   private readonly memory: LoudnessMemory;
   /** Whether it has the player's commands (it is made and the studio is open). */
@@ -108,6 +114,7 @@ export class StudioPreview {
       solo: () => this.studio.solo(),
       loudness: this.loudness,
       loudnessMemory: this.memory,
+      undrawn: this.undrawn,
       loop: () => this.loopRange(),
       seekPlayhead: (ms) => this.studio.seekVideo(ms),
       toast: (message, kind) => config.toast(message, kind),
@@ -248,6 +255,11 @@ export class StudioPreview {
     return boxes;
   }
 
+  /** What the preview could not draw of `clip`, as it is now. */
+  undrawnOf(clip: Parameters<UndrawnLog['of']>[0]): ReturnType<UndrawnLog['of']> {
+    return this.undrawn.of(clip);
+  }
+
   // ---- Opening and closing ----------------------------------------------------------------
 
   /** The studio opened: the preview is shown (made the first time). */
@@ -275,6 +287,9 @@ export class StudioPreview {
       this.studio.playhead.adoptPlayer(this.studio.config.controller.current?.session.time ?? 0);
     }
     this.studio.place();
+    if (this.toldUndrawn === this.undrawn.version) return;
+    this.toldUndrawn = this.undrawn.version;
+    this.studio.undrawnFound();
   }
 
   // ---- The player's commands --------------------------------------------------------------

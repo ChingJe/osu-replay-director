@@ -67,6 +67,7 @@ function inspector(
     boxes: () => new Map(),
     sceneData: () => data,
     scenesLoad,
+    undrawnOf: () => undefined,
     sceneDataFor,
     playhead: () => 0,
     seek: () => undefined,

@@ -25,6 +25,7 @@ import { PreviewMix } from './preview-mix.ts';
 import type { LoudnessMemory } from './loudness-memory.ts';
 import type { MixLoop, MixProject } from './preview-mix.ts';
 import { frameHostOf } from './frame-host.ts';
+import type { UndrawnLog } from '../../render/pack/undrawn.ts';
 import { framePicture } from './frame-picture.ts';
 import type { FramePicture } from './frame-picture.ts';
 import type { PreviewProject, PreviewRendererInput, PreviewScenes } from './preview-renderer.ts';
@@ -49,6 +50,7 @@ export interface PreviewPlayback {
 }
 
 export interface PreviewHostConfig {
+  readonly undrawn: UndrawnLog;
   /** The element the picture is shown in (the canvas goes in it). */
   readonly stage: HTMLElement;
   readonly state: StudioState;
@@ -375,6 +377,7 @@ export class PreviewHost {
         videoSize: { width: video.width, height: video.height },
         motionBlur: video.motionBlur,
         fps: this.fps,
+        undrawn: this.config.undrawn,
       });
       made.screen = renderer;
       if (this.disposed) {

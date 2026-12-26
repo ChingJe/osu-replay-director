@@ -51,6 +51,7 @@ function studio() {
         sceneData: null,
         wantScenes: () => undefined,
         scenesLoad: () => null,
+        undrawnOf: () => undefined,
         files: {},
         monthYear,
         websiteLine: () => null,
