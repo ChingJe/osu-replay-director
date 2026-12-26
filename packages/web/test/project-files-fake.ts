@@ -32,7 +32,7 @@ export interface Call {
   };
 }
 
-/** A page whose main process keeps projects in memory; `fail` makes the writes fail. */
+/** A page whose main process keeps projects in memory; `fail` makes the writes and renames fail. */
 export function page() {
   const calls: Call[] = [];
   /** The projects by id. */
@@ -127,6 +127,7 @@ export function page() {
         if (!files.has(request.id)) {
           return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
         }
+        if (state.fail) return { ok: false, error: { code: 'WRITE_FAILED', message: 'read-only' } };
         const wanted = request.name!;
         if ([...metas].some(([other, meta]) => other !== request.id && meta.name === wanted)) {
           return { ok: false, error: { code: 'CONFLICT', message: `${wanted} is taken` } };

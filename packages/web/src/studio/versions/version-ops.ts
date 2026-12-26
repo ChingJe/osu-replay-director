@@ -243,13 +243,17 @@ export class VersionOps {
     }
   }
 
-  /** Renames the file of `id` unless it was set aside already. */
+  /**
+   * Renames the file of `id` unless it was set aside already. A folder that refuses the writes
+   * refuses the rename too: the write that sets the file aside then makes the new one with `name`.
+   */
   private async renameFile(id: string, name: string): Promise<void> {
     renameSetAside(id, name);
     try {
       await call('projects.rename', { id, name });
     } catch (error) {
-      if (!(error instanceof IpcCallError) || error.code !== 'NOT_FOUND') throw error;
+      if (!(error instanceof IpcCallError) || error.code === 'CONFLICT') throw error;
+      if (error.code !== 'NOT_FOUND') renameSetAside(id, name, false);
     }
   }
 

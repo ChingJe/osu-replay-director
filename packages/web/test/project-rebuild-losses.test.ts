@@ -136,14 +136,14 @@ it.each([
 );
 
 it('only renames the file of a version whose writes failed when its time line was made again', async () => {
-  const { projects, state, timeline, main, files, metas, aside, leave } = await opened();
+  const { projects, state, timeline, refuse, files, metas, aside, leave } = await opened();
   const id = projects.id!;
-  main.fail = true;
+  refuse.add(id);
   expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
   await vi.advanceTimersByTimeAsync(1100);
   expect(projects.attach(SLOWER, context, LOAD_LOOK).instead).toBe('timeline');
   await projects.file.rename('Renamed');
-  main.fail = false;
+  refuse.delete(id);
   await leave();
   expect(aside).toEqual([]);
   expect(files.get(id)).toMatchObject({ timeline });
@@ -173,14 +173,16 @@ describe('the name of a version whose time line was made again, when the file is
   });
 
   it.each([
-    ['before it is set aside', 'failAside'],
-    ['after it was set aside', 'fail'],
+    ['before it is set aside', ['failAside']],
+    ['after it was set aside', ['fail']],
+    ['while the write and the rename both fail', ['failAside', 'fail']],
   ] as const)('is the one it is given here %s', async (_, failing) => {
     const { projects, main, metas, id, leave } = await remade();
-    main[failing] = true;
+    for (const flag of failing) main[flag] = true;
     await vi.advanceTimersByTimeAsync(1100);
     await projects.file.rename('Renamed here');
-    main[failing] = false;
+    expect(projects.name).toBe('Renamed here');
+    for (const flag of failing) main[flag] = false;
     await flushProjects();
     expect(metas.get(id)!.name).toBe('Renamed here');
     expect(projects.name).toBe('Renamed here');

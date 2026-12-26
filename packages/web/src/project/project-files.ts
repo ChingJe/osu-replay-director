@@ -191,22 +191,29 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
 
 /** The names the files set aside by writes still waiting had (they are no longer listed). */
 const asideNames = new Map<string, string>();
+/** The names given here to versions whose file could not be renamed, for the writes that set it aside. */
+const givenNames = new Map<string, string>();
 
 /**
- * `entry`'s meta with the name of the file it sets aside, which may have been renamed elsewhere
- * since the write was asked for (`entry` makes a new file that takes the name it is given).
+ * `entry`'s meta with the name of the file it sets aside, which may have been renamed here or
+ * elsewhere since the write was asked for (`entry` makes a new file that takes the name it is given).
  */
 async function metaOfSetAside(id: string, entry: Pending): Promise<ProjectMeta> {
   if (entry.setAside === null) return entry.meta;
   const listed = (await call('projects.list', {})).find((summary) => summary.id === id);
   if (listed?.meta != null) asideNames.set(id, listed.meta.name);
-  const name = asideNames.get(id);
+  const name = givenNames.get(id) ?? asideNames.get(id);
   return name === undefined ? entry.meta : { ...entry.meta, name };
 }
 
-/** The version `id` was renamed here: the file a waiting write set aside takes `name` too. */
-export function renameSetAside(id: string, name: string): void {
+/**
+ * The version `id` is renamed here: the file a waiting write set aside takes `name` too, and so
+ * does the file that write makes when the rename is refused (`renamed` false).
+ */
+export function renameSetAside(id: string, name: string, renamed = true): void {
   if (asideNames.has(id)) asideNames.set(id, name);
+  if (renamed) givenNames.delete(id);
+  else givenNames.set(id, name);
 }
 
 async function writePending(): Promise<void> {
@@ -242,7 +249,10 @@ async function writePending(): Promise<void> {
       else pending.delete(id);
       savedAt.set(id, Date.now());
       failedIds.delete(id);
-      if (entry.setAside !== null) asideNames.delete(id);
+      if (entry.setAside !== null) {
+        asideNames.delete(id);
+        givenNames.delete(id);
+      }
       fileEvent({ kind: 'written', id, meta, created: entry.create, setAside: entry.setAside });
     } catch (error) {
       const code = error instanceof IpcCallError && !entry.create ? error.code : null;
