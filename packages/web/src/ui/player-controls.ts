@@ -5,11 +5,16 @@
  * way of storing what is chosen.
  */
 
-import { PLAYER_PICTURE_TYPES, countryNameOf, isChosenPicture, shownPicture } from '@ord/core';
+import {
+  COUNTRY_CODES,
+  PLAYER_PICTURE_TYPES,
+  countryNameOf,
+  isChosenPicture,
+  shownPicture,
+} from '@ord/core';
 import type { AssetRef, PictureWrite } from '@ord/core';
 import { assetName, assetType } from '../assets/asset-catalogue.ts';
 import { el } from '../dom.ts';
-import { COUNTRY_CODES } from './country-codes.ts';
 import { icon } from './icons.ts';
 import type { FileChooser } from './options-form.ts';
 import { framingEditor } from './picture-framing-editor.ts';

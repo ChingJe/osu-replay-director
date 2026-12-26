@@ -34,6 +34,7 @@ import { beatmapValues } from '../../scenes/beatmap-values.ts';
 import type { BeatmapValues } from '../../scenes/beatmap-values.ts';
 import { playerValues, shownPlace, typedWebsiteValues } from '../../scenes/player-values.ts';
 import type { PlayerValues } from '../../scenes/player-values.ts';
+import { flagRatio, flagValue } from '../../flags.ts';
 import { playerPictureValue } from './player-picture.ts';
 import { topPlayRank } from '../../scenes/scene-pictures.ts';
 import { SCENE_FIELDS, sceneText } from '../../scenes/scene-data.ts';
@@ -322,6 +323,9 @@ export function sceneValues(
       user === null ? null : { kind: 'image', source: 'avatar', id: String(user.userId) },
     ),
   );
+  const country = shownPlayer(data).country;
+  set('player.flag', flagValue(country));
+  set('player.flag.ratio', flagRatio(country));
   set(
     'beatmap.background',
     data.beatmap.backgroundUrl === null

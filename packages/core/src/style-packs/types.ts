@@ -42,7 +42,10 @@ export const FORMAT_VERSION_4 = 4;
 /** The first format version with `orientation`. */
 export const FORMAT_VERSION_5 = 5;
 
-/** The first format version with the cursor (`cursor.x`, `cursorSmooth()`), `sqrt()` and `atan2()`. */
+/**
+ * The first format version with the cursor (`cursor.x`, `cursorSmooth()`), `sqrt()`, `atan2()`, a
+ * country's flag and `under` of a parameter.
+ */
 export const FORMAT_VERSION_6 = 6;
 
 /**

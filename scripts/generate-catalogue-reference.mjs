@@ -184,7 +184,8 @@ function versionAdditions() {
     }
   }
   // The values a later version added (`play.hasModIcons`, `leaderboard.rowMods`).
-  for (const [name, { since }] of Object.entries({ ...catalogue.VALUES, ...SCENE_VALUE_INFO })) {
+  const values = { ...catalogue.VALUES, ...SCENE_VALUE_INFO, ...THUMBNAIL_VALUE_INFO };
+  for (const [name, { since }] of Object.entries(values)) {
     if (since === undefined || since === FOLLOW_SINCE) continue;
     added.set(since, [...(added.get(since) ?? []), code(name)]);
   }
@@ -396,7 +397,9 @@ function thumbnailSection() {
     code(name),
     code(THUMBNAIL_VALUE_INFO[name].type),
     unitOf(THUMBNAIL_VALUE_INFO[name]),
-    THUMBNAIL_VALUE_INFO[name].description,
+    THUMBNAIL_VALUE_INFO[name].since === undefined
+      ? THUMBNAIL_VALUE_INFO[name].description
+      : `${THUMBNAIL_VALUE_INFO[name].description} Needs \`formatVersion\` ${THUMBNAIL_VALUE_INFO[name].since}.`,
   ]);
   return [
     '## Thumbnails',

@@ -128,6 +128,22 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'player.country': general('text', 'The player’s country code (`JP`), from the osu! API.', {
     need: 'online',
   }),
+  'player.flag': {
+    ...general(
+      'image',
+      'The flag of the player’s country at its own shape; no value without the osu! API, or when the application has no flag for the code.',
+      { need: 'online' },
+    ),
+    since: FORMAT_VERSION_6,
+  },
+  'player.flag.ratio': {
+    ...general(
+      'number',
+      'Width over height of the flag: 4:3 for most, 1 for Switzerland, narrower for Nepal; 1 when there is no flag.',
+      { need: 'online' },
+    ),
+    since: FORMAT_VERSION_6,
+  },
   hp: general('number', 'Health, from 0 (empty) to 1 (full).'),
   combo: general('number', 'Current combo.', { need: 'hits' }),
   'combo.max': general('number', 'Highest combo of the play so far.', { need: 'hits' }),

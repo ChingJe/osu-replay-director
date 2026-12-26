@@ -1,6 +1,6 @@
 /**
  * The ISO 3166-1 alpha-2 codes a country can be chosen from (the osu! website's own, with Kosovo's
- * `xk`), for the inspector's and the thumbnail's country field. Kept in lower case, as the names of
+ * `xk`): what a player's country can be chosen from and what has a flag. Kept in lower case, as the names of
  * flag picture sets are, and put in capitals when read: a stored country code is in capitals.
  */
 
