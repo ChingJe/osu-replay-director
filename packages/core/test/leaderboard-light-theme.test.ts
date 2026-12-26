@@ -19,6 +19,13 @@ const THEMES: Readonly<Record<string, (own: ComponentTheme) => ComponentTheme>> 
   'its own with a light surface': (own) => withThemeItem(own, 'surface', '#f4f2ea'),
   'its own with a grey surface': (own) => withThemeItem(own, 'surface', '#7a7a7a'),
   'the light one of another look': () => withBuiltinTheme('riso'),
+  // Between light and dark, where a tint of the colour pulls the ink towards the plate.
+  ...Object.fromEntries(
+    ['#9aa0a6', '#4aa3df', '#ff7722', '#8fb9b0', '#a49dbb', '#c08a5a'].map((surface) => [
+      `its own with a ${surface} surface`,
+      (own: ComponentTheme) => withThemeItem(own, 'surface', surface),
+    ]),
+  ),
 };
 
 /** The plate under each text, by the look and the text (`rank` stands on one of its own). */

@@ -26,7 +26,15 @@ import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { leaderboardPaper } from './paper-leaderboard.ts';
 import { CUT_COLOURS, cutPlate } from '../cut-draw.ts';
 import { GEM_FACETS_PARAM, gemOr, gemRow, insetCut, settingTone, whenGem } from '../gem-draw.ts';
-import { platePalette, readableOn, rowInks, setLabel, setManifest, setText } from './tokens.ts';
+import {
+  platePalette,
+  readableOn,
+  readableVars,
+  rowInks,
+  setLabel,
+  setManifest,
+  setText,
+} from './tokens.ts';
 import type { LeaderboardBlocks, LeaderboardCut, LeaderboardPlain } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -89,8 +97,11 @@ function plateInks(tokens: SetTokens, shape: LeaderboardBlocks | LeaderboardCut)
     ...inks,
     rank: cut ? inks.ink : readableOn(raised, 'theme.text', { stays: 'theme.edited.text' }),
     inkLive: readableOn(live, onLight),
-    mutedLive: readableOn(live, shape.liveMuted, { least: shape.liveContrast.muted, keep: 0.3 }),
-    missLive: readableOn(live, miss.colour, {
+    ...readableVars('mutedLive', live, shape.liveMuted, {
+      least: shape.liveContrast.muted,
+      keep: 0.3,
+    }),
+    ...readableVars('missLive', live, miss.colour, {
       least: shape.liveContrast.miss,
       keep: 0.5,
       stays: miss.stays,

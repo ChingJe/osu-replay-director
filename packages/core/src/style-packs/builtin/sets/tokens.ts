@@ -66,42 +66,89 @@ export function contrastOf(one: string, other: string): string {
   return `(max(${a}, ${b}) + 0.05) / (min(${a}, ${b}) + 0.05)`;
 }
 
+/** Black or white, whichever `plate` takes, with a share `keep` of `colour` (less near the middle). */
+function inkWith(plate: string, colour: string, keep: number): string {
+  const under = `luma(${plate})`;
+  const ink = `(${under} > 0.179 ? #000000 : #ffffff)`;
+  return keep === 0 ? ink : `mix(${ink}, ${colour}, ${keep} * min(1, abs(${under} - 0.179) * 6))`;
+}
+
 /**
  * `colour` as a text on `plate` is written in: itself where its contrast (WCAG 2, 1 to 21) is `least`
  * or more, else black or white, whichever the plate takes, with a share `keep` of the colour in it:
  * less on a plate between light and dark, where only the plain ink reads.
  */
-export function readableOn(
+export function readableOn(plate: string, colour: string, how: Readable = {}): string {
+  return readableWith(plate, colour, how, inkWith(plate, colour, how.keep ?? 0));
+}
+
+function readableWith(
   plate: string,
   colour: string,
-  { least = 4.5, keep = 0, stays }: Readable = {},
+  { least = 4.5, stays }: Readable,
+  other: string,
 ): string {
-  const under = `luma(${plate})`;
-  const ink = `(${under} > 0.179 ? #000000 : #ffffff)`;
-  const other =
-    keep === 0 ? ink : `mix(${ink}, ${colour}, ${keep} * min(1, abs(${under} - 0.179) * 6))`;
   const kept = `${stays === undefined ? '' : `${stays} or `}${contrastOf(plate, colour)} >= ${least}`;
   return `(${kept} ? ${colour} : ${other})`;
 }
 
-/** `readableOn` for the theme's surface, which can be drawn too faint to change a colour for. */
-export function readableOnSurface(colour: string, { stays, ...how }: Readable = {}): string {
+function onSurface({ stays, ...how }: Readable): Readable {
   const faint = `theme.surfaceAlpha < ${SOLID_PLATE}`;
-  return readableOn('theme.surface', colour, {
-    ...how,
-    stays: stays === undefined ? faint : `${stays} or ${faint}`,
-  });
+  return { ...how, stays: stays === undefined ? faint : `${stays} or ${faint}` };
+}
+
+/** `readableOn` for the theme's surface, which can be drawn too faint to change a colour for. */
+export function readableOnSurface(colour: string, how: Readable = {}): string {
+  return readableOn('theme.surface', colour, onSurface(how));
+}
+
+/**
+ * `readableOn` as variables of a pack, the colour in `name`. A tint that keeps `keep` of the
+ * colour can still fall short of `least` (the tint pulls the ink towards the plate): then it keeps
+ * half that share, and where that falls short too, none.
+ */
+export function readableVars(
+  name: string,
+  plate: string,
+  colour: string,
+  how: Readable = {},
+): Record<string, string> {
+  const { least = 4.5, keep = 0 } = how;
+  if (keep === 0) return { [name]: readableOn(plate, colour, how) };
+  const [tint, half] = [`${name}Tint`, `${name}Half`];
+  const reads = (variable: string): string =>
+    `${contrastOf(plate, `var(--${variable})`)} >= ${least}`;
+  const other = `(var(--${tint}Reads) ? var(--${tint}) : var(--${half}Reads) ? var(--${half}) : ${inkWith(plate, colour, 0)})`;
+  return {
+    [tint]: inkWith(plate, colour, keep),
+    [`${tint}Reads`]: reads(tint),
+    [half]: inkWith(plate, colour, keep / 2),
+    [`${half}Reads`]: reads(half),
+    [name]: readableWith(plate, colour, how, other),
+  };
+}
+
+function readableVarsOnSurface(
+  name: string,
+  colour: string,
+  how: Readable = {},
+): Record<string, string> {
+  return readableVars(name, 'theme.surface', colour, onSurface(how));
 }
 
 /**
  * The colours of the texts on the rows of a leaderboard that are plates in the theme's surface, as
- * variables. A colour the person picked is written as picked, whatever its contrast.
+ * variables (`ink`, `muted`, `miss` and the tints they fall back to). A colour the person picked is
+ * written as picked, whatever its contrast.
  */
-export function rowInks(miss: { readonly colour: string; readonly stays?: string }) {
+export function rowInks(miss: {
+  readonly colour: string;
+  readonly stays?: string;
+}): Record<string, string> & { readonly ink: string } {
   return {
     ink: readableOnSurface('theme.text', { stays: 'theme.edited.text' }),
-    muted: readableOnSurface('theme.muted', { stays: 'theme.edited.muted', keep: 0.3 }),
-    miss: readableOnSurface(miss.colour, {
+    ...readableVarsOnSurface('muted', 'theme.muted', { stays: 'theme.edited.muted', keep: 0.3 }),
+    ...readableVarsOnSurface('miss', miss.colour, {
       keep: 0.5,
       ...(miss.stays === undefined ? {} : { stays: miss.stays }),
     }),

@@ -24,6 +24,7 @@ import {
   plateInk,
   readableOn,
   readableOnSurface,
+  readableVars,
   rowInks,
   setManifest,
   setText,
@@ -311,7 +312,7 @@ export function leaderboardSlabs(tokens: SetTokens, shape: LeaderboardSlabs): St
       ...boardVars(tokens),
       ...rowInks({ colour: shape.missColour }),
       // The look's own accent is this close to the red of the misses.
-      missLive: readableOn('theme.accent', shape.missColour, { least: 2.6, keep: 0.5 }),
+      ...readableVars('missLive', 'theme.accent', shape.missColour, { least: 2.6, keep: 0.5 }),
       rank: readableOn(shape.rank.fill, 'theme.text', { stays: 'theme.edited.text' }),
     },
     root: setBoardRoot([
