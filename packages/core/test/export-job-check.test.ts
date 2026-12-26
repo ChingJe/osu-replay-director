@@ -39,7 +39,7 @@ describe('parseExportJob', () => {
 
   it('refuses a job of any other version, saying whether a newer or an earlier one made it', () => {
     expect(EXPORT_JOB_VERSION).toBe(2);
-    for (const version of [0, 1, 3, 99]) {
+    for (const version of [0, 1, 4, 99]) {
       expect(parseExportJob({ ...sampleExportJob(), version })).toEqual({
         error:
           version > EXPORT_JOB_VERSION
@@ -48,7 +48,7 @@ describe('parseExportJob', () => {
       });
     }
     // Whatever else the job holds: a job of another version is not read, not even to say what is wrong with it.
-    expect(parseExportJob({ version: 3, timeline: { clips: [], spans: [] } })).toEqual({
+    expect(parseExportJob({ version: 4, timeline: { clips: [], spans: [] } })).toEqual({
       error:
         'This export was made by a newer version of osu-replay-director. Update the app to open it.',
     });

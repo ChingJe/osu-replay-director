@@ -2,7 +2,18 @@ import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { READY, onChip } from '../shared.ts';
 import { boxAndPlace } from './geometry.ts';
 import { brackets } from '../bracket-draw.ts';
-import { cutEdge, cutPlate } from '../cut-draw.ts';
+import { CUT_INSET, cutEdge, cutPlate } from '../cut-draw.ts';
+import {
+  GEM,
+  GEM_FACETS_PARAM,
+  gemRoom,
+  gemSetting,
+  gemStone,
+  insetCut,
+  onGem,
+  whenFlat,
+  whenGem,
+} from '../gem-draw.ts';
 import { paperPlate } from './paper.ts';
 import {
   PP_GLIDE,
@@ -128,6 +139,9 @@ function counterRoot(
     readonly numbers?: Partial<StyleNode>;
     /** Nodes drawn over the numbers (the red frame of a break). */
     readonly over?: readonly StyleNode[];
+    readonly stone?: readonly StyleNode[];
+    /** The width the line of numbers is kept to on the stone. */
+    readonly stoneRoom?: string;
   },
 ): StyleNode[] {
   const { backing } = tokens;
@@ -138,7 +152,9 @@ function counterRoot(
   const rule =
     backing.kind === 'plate' ? backing.rule : backing.kind === 'rule' ? backing.thickness : 0;
   const middle = rule + (height - rule) / 2;
-  const under = counterBacking(tokens, spec);
+  const backed = counterBacking(tokens, spec);
+  const under =
+    spec.stone === undefined ? backed : [...backed.map(whenFlat), ...spec.stone.map(whenGem)];
   return [
     {
       type: 'group',
@@ -154,6 +170,8 @@ function counterRoot(
           width,
           layout: { direction: 'row', align: 'center' },
           ...spec.numbers,
+          // A group that hugs keeps its children in place and can be drawn smaller as a whole.
+          ...(spec.stoneRoom === undefined ? {} : { hug: GEM, fitWidth: spec.stoneRoom }),
           children: [
             { ...spec.primary, y: middle },
             ...(spec.afterPrimary ?? []).map((node) => ({ ...node, y: middle })),
@@ -402,13 +420,45 @@ export function onFlashingPlate(breakFlash: unknown, nodes: StyleNode[]): StyleN
   return breakFlash === 'plate' ? nodes.map((node) => onChip(node, WHILE_FLASHING)) : nodes;
 }
 
+const PP_STONE_GAP = 4;
+
+function ppStone(cut: number, width: number, height: number): StyleNode[] {
+  const setting = {
+    x0: CUT_INSET,
+    y0: CUT_INSET,
+    x1: width - CUT_INSET,
+    y1: height - CUT_INSET,
+    cut: { tr: cut, br: cut },
+  };
+  const inner = insetCut(cut, PP_STONE_GAP);
+  const stone = {
+    x0: PP_STONE_GAP,
+    y0: PP_STONE_GAP,
+    x1: width - PP_STONE_GAP,
+    y1: height - PP_STONE_GAP,
+    cut: { tr: inner, br: inner },
+  };
+  const sizes = { bright: 32, top: 3, bottom: 5, left: 7, lower: 13, right: 8, dark: 20 };
+  return [
+    gemSetting('gem-setting', setting, 'theme.accent'),
+    ...gemStone('gem', stone, 'theme.accent', sizes),
+  ];
+}
+
 /** The pp so far and the pp the play would have as a full combo from here, both gliding. */
 export function ppSet(tokens: SetTokens): StylePackManifest {
   const { width, height } = boxAndPlace('pp').box;
+  const { backing } = tokens;
+  const gem = backing.kind === 'cut' ? ppStone(backing.cut, width, height) : undefined;
+  const written = (text: StyleNode): StyleNode =>
+    gem === undefined ? text : onGem(text, 'theme.accent');
   return setManifest(tokens, 'pp', {
     description: `The pp so far and the pp as a full combo from here ${placedFromHere(tokens.backing)}.`,
     ...boxAndPlace('pp'),
-    params: [{ key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true }],
+    params: [
+      { key: 'fc', kind: 'boolean', label: 'Full combo pp', default: true },
+      ...(gem === undefined ? [] : [GEM_FACETS_PARAM]),
+    ],
     vars: {
       now: PP_GLIDE,
       fcNow: 'transition(pp.fcNow, 400ms, out-quint)',
@@ -417,23 +467,28 @@ export function ppSet(tokens: SetTokens): StylePackManifest {
       side: 'right',
       width,
       height,
-      primary: setText(tokens, {
-        id: 'value',
-        text: "{var(--now) == null ? '—' : thousands(var(--now))}",
-        y: 0,
-        size: tokens.ramp.primary,
-        weight: tokens.primaryWeight,
-        tabular: true,
-      }),
-      secondary: setText(tokens, {
-        id: 'rest',
-        text: ppRest(tokens),
-        y: 0,
-        size: tokens.ramp.secondary,
-        weight: tokens.numberWeight,
-        colour: inkMuted(tokens),
-        tabular: true,
-      }),
+      primary: written(
+        setText(tokens, {
+          id: 'value',
+          text: "{var(--now) == null ? '—' : thousands(var(--now))}",
+          y: 0,
+          size: tokens.ramp.primary,
+          weight: tokens.primaryWeight,
+          tabular: true,
+        }),
+      ),
+      secondary: written(
+        setText(tokens, {
+          id: 'rest',
+          text: ppRest(tokens),
+          y: 0,
+          size: tokens.ramp.secondary,
+          weight: tokens.numberWeight,
+          colour: inkMuted(tokens),
+          tabular: true,
+        }),
+      ),
+      ...(gem === undefined ? {} : { stone: gem, stoneRoom: gemRoom('theme.accent', 216, 192) }),
       ...(tokens.counters.ppUnit === 'accent'
         ? {
             after: [

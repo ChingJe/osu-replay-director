@@ -23,6 +23,13 @@ const CARD_CEILING_BYTES = 256 * 1024 * 1024;
 /** The most pictures of shapes a card may draw over its entrance (see the check that uses it). */
 const MOST_PICTURES_OF_AN_ENTRANCE = 30;
 
+/** The cards cut like a gem draw a picture for each face: 51 and 36, and over 100 if every frame drew its own. */
+const MOST_PICTURES_OF_A_GEM_ENTRANCE = 60;
+const GEM_CARDS: readonly string[] = ['results.facet', 'results.facet-vertical'];
+
+const mostPicturesOf = (look: string): number =>
+  GEM_CARDS.includes(look) ? MOST_PICTURES_OF_A_GEM_ENTRANCE : MOST_PICTURES_OF_AN_ENTRANCE;
+
 let harness: HarnessPage;
 
 beforeAll(async () => {
@@ -154,7 +161,7 @@ describe('the pictures of a card while its elements enter', () => {
           )
           .join('; ')}`,
       );
-      expect(rows.length).toBeGreaterThan(0);
+      expect(rows.map((row) => row.look)).toEqual(expect.arrayContaining([...GEM_CARDS]));
       expect(
         rows.filter((row) => row.made === 0).map((row) => row.look),
         'looks whose entrance draws no picture',
@@ -166,9 +173,12 @@ describe('the pictures of a card while its elements enter', () => {
       // now), so the bound sits between the two.
       expect(
         rows
-          .filter((row) => row.made > MOST_PICTURES_OF_AN_ENTRANCE)
-          .map((row) => `${row.look}: ${row.made} pictures over ${row.frames} frames`),
-        `looks drawing more than ${MOST_PICTURES_OF_AN_ENTRANCE} pictures over their entrance`,
+          .filter((row) => row.made > mostPicturesOf(row.look))
+          .map(
+            (row) =>
+              `${row.look}: ${row.made} pictures over ${row.frames} frames, at most ${mostPicturesOf(row.look)}`,
+          ),
+        'looks drawing too many pictures over their entrance',
       ).toEqual([]);
     }, 900_000);
   }

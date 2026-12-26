@@ -7,7 +7,7 @@
  *
  * - A leaderboard stored before it could rank by pp ranked by score (a new one ranks by pp), and
  *   before it could dim the other rows it drew them as they were (a new one dims them).
- * - A results card stored before 0.2.0 has no credit line.
+ * - No look was a gem before `gemFacets`. A results card stored before 0.2.0 has no credit line.
  * - The Classic, Compact and Cards leaderboards, the Broadcast bar and the beatmap card did not
  *   write the mods before they could (`showMods`), and a look stored then keeps not writing them.
  * - The Arc leaderboard once dimmed the other rows by a look of its own (`otherRowsLook`), which
@@ -24,6 +24,11 @@ import { OTHER_ROWS_KEY } from '../widgets/leaderboard-other-rows.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { stepScenes, stepThumbnail, stepTracks } from './stored-owners.ts';
 import type { LookStep } from './stored-owners.ts';
+
+const GEM_FACETS_KEY = 'gemFacets';
+
+/** Under it, a project keeps the value its looks stored before `option` existed hold of it. */
+export const predatesKey = (option: string) => `predates:${option}` as const;
 
 /** The key of the option that writes the mods in the styles that did not always write them. */
 const SHOW_MODS_KEY = 'showMods';
@@ -64,12 +69,23 @@ export function addedValues(
       order: MISSING_LEADERBOARD_ORDER,
       [OTHER_ROWS_KEY]: OTHER_ROWS_UNDIMMED,
       [SHOW_MODS_KEY]: false,
+      [GEM_FACETS_KEY]: false,
     };
   }
   // The results and player cards always drew their mods: a look stored without the option is read as on.
   if (style.type === 'mapInfo' || style.type === 'beatmapCard') return { [SHOW_MODS_KEY]: false };
-  if (style.type === 'results') return { credit: false };
+  if (style.type === 'results') return { credit: false, [GEM_FACETS_KEY]: false };
+  if (style.type === 'pp') return { [GEM_FACETS_KEY]: false };
   return {};
+}
+
+/**
+ * What a `layout.json` means by saying nothing of an option of the built-in style `styleId`,
+ * where that is not the style's default: the file holds only what differs, so one written before
+ * the option existed says nothing of it.
+ */
+export function unsaidInLayout(styleId: string): Readonly<Record<string, OptionValue>> {
+  return styleId.startsWith('builtin:') ? { [GEM_FACETS_KEY]: false } : {};
 }
 
 /**
@@ -96,6 +112,32 @@ export function addedOptionsStep(styles: StyleRegistry): LookStep {
       delete next[OTHER_ROWS_LOOK_KEY];
     }
     return next ?? options;
+  };
+}
+
+/**
+ * `step`, and the note a project then keeps with what it was made with: that one of its looks was
+ * stored before it could be a gem, so that being flat is not told as a change of the layout preset
+ * it was made with.
+ */
+export function notingEarlierLooks(step: LookStep): {
+  step: LookStep;
+  noted: (project: Record<string, unknown>) => Record<string, unknown>;
+} {
+  let earlier = false;
+  return {
+    step: (look) => {
+      const options = step(look);
+      earlier ||=
+        Object.hasOwn(options, GEM_FACETS_KEY) && !Object.hasOwn(look.options, GEM_FACETS_KEY);
+      return options;
+    },
+    noted: (project) => {
+      if (!earlier) return project;
+      const made = isPlainObject(project.madeChanges) ? project.madeChanges : {};
+      const note = { [predatesKey(GEM_FACETS_KEY)]: String(false) };
+      return { ...project, madeChanges: { ...made, ...note } };
+    },
   };
 }
 
@@ -137,7 +179,7 @@ export function jobTracksWithAddedOptions(video: unknown, styles: StyleRegistry)
  */
 export function projectWithAddedOptions(stored: unknown, styles: StyleRegistry): unknown {
   if (!isPlainObject(stored)) return stored;
-  const step = addedOptionsStep(styles);
+  const { step, noted } = notingEarlierLooks(addedOptionsStep(styles));
   let next: Record<string, unknown> = stored;
   if (isPlainObject(stored.timeline)) {
     next = replaced(
@@ -149,7 +191,7 @@ export function projectWithAddedOptions(stored: unknown, styles: StyleRegistry):
   if ('scenes' in stored) next = replaced(next, 'scenes', stepScenes(stored.scenes, step));
   if ('thumbnail' in stored)
     next = replaced(next, 'thumbnail', stepThumbnail(stored.thumbnail, step));
-  return next;
+  return noted(next);
 }
 
 /** The parts of a stored layout preset (`parts`) completed the same way; the very value when nothing changes. */

@@ -20,7 +20,7 @@ export function finalTag(
   context: PartContext,
   at: {
     readonly x: number;
-    readonly y: number;
+    readonly y: number | string;
     readonly width: number;
     readonly height: number;
     readonly size: number;

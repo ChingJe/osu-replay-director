@@ -3,7 +3,7 @@
  * drawn before, as an export needs.
  */
 import { defaultSkinIni } from '@ord/core';
-import { applyEdit, clipLayers, lookKey } from '@ord/core/edit';
+import { PerPlay, applyEdit, clipLayers, lookKey } from '@ord/core/edit';
 import type { EditTimeline, OwnValues } from '@ord/core/edit';
 import { describe, expect, it } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
@@ -125,7 +125,8 @@ describe('an animated picture in an element of a video', () => {
     const shown: (number | null)[] = [];
     for (const time of times) {
       const plan = clipLayers(planAt(input(value), time).layers);
-      await media.prepare(mediaNeeds(sources, [plan], websitePicturesOf(null, null)).pictures);
+      const website = new PerPlay(websitePicturesOf(null, null));
+      await media.prepare(mediaNeeds(sources, [plan], website).pictures);
       const layer = plan.find((one) => one.kind === 'element')!;
       const { front } = layers.show(layer.look, null, 'auto', STATE, 500, layer.clock);
       shown.push(frameShown(front));

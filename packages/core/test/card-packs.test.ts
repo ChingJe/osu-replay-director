@@ -159,7 +159,7 @@ describe('the new cards as packs', () => {
           arcade: 1100,
           riso: 1100,
           visor: 700,
-          facet: 800,
+          facet: 850,
         }[look(manifest)];
         expect(nodes.length, `${manifest.id} ${state.name}`).toBeLessThanOrEqual(limit);
         // Every picture, plate and line is drawn inside the card's frame.
@@ -664,8 +664,10 @@ describe('the results card', () => {
 
   it('keeps the plate of the pp the same width while it counts, in every look', () => {
     for (const manifest of HORIZONTAL_CARDS.filter((entry) => entry.type === 'results')) {
-      const width = (time: number): number | undefined =>
-        byId(cardFrame(manifest, ONLINE, {}, time, themeOf(manifest)), 'pp-label')?.node.width;
+      const width = (time: number): number | undefined => {
+        const frame = cardFrame(manifest, ONLINE, {}, time, themeOf(manifest));
+        return (byId(frame, 'pp-gem') ?? byId(frame, 'pp-label'))?.node.width;
+      };
       expect(width(640), manifest.id).toBe(width(2200));
       expect(width(640), manifest.id).toBeGreaterThan(0);
     }

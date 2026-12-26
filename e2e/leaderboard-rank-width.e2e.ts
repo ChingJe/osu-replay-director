@@ -84,11 +84,13 @@ interface RankText {
 }
 
 /**
- * The room a rank has: `(item.rank ?? 0) >= 100 ? <tight> : <room>` (see `rankRoom`), or one
- * number for a style whose rank of three digits has the room of the others.
+ * The room a rank has: `(item.rank ?? 0) >= 100 ? <tight> : <room>` (see `rankRoom`), one number,
+ * or `var(--gemFacets) ? <on> : <off>`, where the narrower of the two is checked.
  */
 function roomsOf(value: unknown): { room: number; tight: number } {
   if (typeof value === 'number') return { room: value, tight: value };
+  const gem = /^var\(--gemFacets\) \? ([\d.]+) : ([\d.]+)$/.exec(String(value));
+  if (gem !== null) return roomsOf(Math.min(Number(gem[1]), Number(gem[2])));
   const match = /^\(item\.rank \?\? 0\) >= 100 \? ([\d.]+) : ([\d.]+)$/.exec(String(value));
   expect(match, `a rank room this check knows: ${String(value)}`).not.toBeNull();
   return { tight: Number(match![1]), room: Number(match![2]) };

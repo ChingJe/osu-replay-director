@@ -17,7 +17,7 @@
 
 import type { ExportLoudness } from './loudness.ts';
 import type { NormalizedAutoCursor } from '../auto/auto-cursor.ts';
-import type { EditTimeline } from '../edit/edit-timeline.ts';
+import type { EditTimeline, OtherPlay } from '../edit/edit-timeline.ts';
 import type { AppliedMod } from '../mods.ts';
 import type { TextToken } from '../text-template.ts';
 import type { AssetRef } from '../asset-refs.ts';
@@ -27,11 +27,14 @@ import type { ExportOnline } from './online.ts';
 import type { ExportLocal } from '../widgets/local-rows.ts';
 
 /**
- * The version of the job format. `parseExportJob` reads only this version; a job of any other
- * version is rejected (a job of version 1, made by 0.1.0 to 0.2.2, is not converted: the queue
- * drops it and a job file of it is made again with this version).
+ * The version of a job of one play. `parseExportJob` reads this version and
+ * `NEWEST_EXPORT_JOB_VERSION`; a job of any other version is rejected (a job of version 1, made by
+ * 0.1.0 to 0.2.2, is not converted: the queue drops it and a job file of it is made again).
  */
 export const EXPORT_JOB_VERSION = 2;
+
+/** The version of a job whose time line holds more than one play (`others`), and of no other. */
+export const NEWEST_EXPORT_JOB_VERSION = 3;
 
 // ---------------------------------------------------------------------------
 // What is played
@@ -372,8 +375,10 @@ export interface OutputSettings {
 // ---------------------------------------------------------------------------
 
 export interface ExportJob {
-  version: typeof EXPORT_JOB_VERSION;
+  version: typeof EXPORT_JOB_VERSION | typeof NEWEST_EXPORT_JOB_VERSION;
   source: ExportSource;
+  /** The plays the time line names besides the first, in its order; there exactly when it has some. */
+  others?: OtherJobPlay[];
   look: ExportLook;
   timeline: EditTimeline;
   video: VideoSettings;
@@ -404,4 +409,12 @@ export interface ExportJob {
   placeCards?: string[];
   /** What the preview measured of the whole video's loudness; absent or null when it has not. */
   loudness?: ExportLoudness | null;
+}
+
+export type JobPlay = Pick<ExportJob, 'source' | 'online' | 'local'>;
+
+/** A play of the first one's difficulty, at its speed. */
+export interface OtherJobPlay extends JobPlay {
+  play: OtherPlay;
+  source: Extract<ExportSource, { kind: 'replay' }>;
 }

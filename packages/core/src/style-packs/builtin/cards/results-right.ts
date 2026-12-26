@@ -9,6 +9,8 @@ import { ACCENT, fitSize, lengthOf, inkOn, num } from './expr.ts';
 import { lookFigures } from './look-faces.ts';
 import {
   cardText,
+  drawsGems,
+  gemLabel,
   gradeFrame,
   judgementCells,
   label,
@@ -18,6 +20,7 @@ import {
   placed,
 } from './parts/index.ts';
 import type { PartContext } from './parts/index.ts';
+import { whenFlat, whenGem } from '../gem-draw.ts';
 
 const DANGER = 'theme.judgement.miss';
 const RIGHT_X = 1490;
@@ -103,6 +106,36 @@ export function rightColumn(context: PartContext): StyleNode {
     }),
     visible,
   });
+  const ppShown = 'play.failedAt == null and play.pp != null';
+  const ppCounting = `countUp(play.pp.text, ${motions.progress({ delay: 620, duration: 1200 })})`;
+  const ppFlat = ppLabel(
+    'pp-label',
+    ppCounting,
+    ACCENT,
+    ppShown,
+    'play.pp.text',
+    paper.kind === 'none' ? undefined : { fill: paper.secondInk, off: paper.results.ppLabel.off },
+  );
+  const ppNodes = drawsGems(context.tokens)
+    ? [
+        whenFlat(ppFlat),
+        whenGem({
+          ...gemLabel(context, {
+            id: 'pp-gem',
+            value: ppCounting,
+            size: PP_SIZE,
+            weight: 900,
+            font: 'numbers',
+            fill: ACCENT,
+            ink: inkOn(ACCENT),
+            height: 1.32,
+            big: true,
+            sizer: 'play.pp.text',
+          }),
+          visible: ppShown,
+        }),
+      ]
+    : [ppFlat];
   // The two halves of the combo line share the column's width.
   const comboSize = fitSize(40, 360, {
     widths: lookFigures(context.tokens),
@@ -226,16 +259,7 @@ export function rightColumn(context: PartContext): StyleNode {
           height: 0,
           layout: { direction: 'row', gap: trail.gap },
           children: [
-            ppLabel(
-              'pp-label',
-              `countUp(play.pp.text, ${motions.progress({ delay: 620, duration: 1200 })})`,
-              ACCENT,
-              'play.failedAt == null and play.pp != null',
-              'play.pp.text',
-              paper.kind === 'none'
-                ? undefined
-                : { fill: paper.secondInk, off: paper.results.ppLabel.off },
-            ),
+            ...ppNodes,
             ppLabel('failed-label', "'FAILED'", DANGER, 'play.failedAt != null'),
             fullCombo('pp-fc', { y: 10, beside: true }),
             cardText(context, {

@@ -9,6 +9,7 @@
 
 import type { StyleNode, StylePackManifest } from '../../types.ts';
 import { brackets } from '../bracket-draw.ts';
+import { GEM_FACETS_PARAM } from '../gem-draw.ts';
 import { inkRect, textInk } from '../paper-draw.ts';
 import type { BracketFrame, TickBars } from './card-bracket-tokens.ts';
 import { cardPack } from './card-pack.ts';
@@ -22,6 +23,7 @@ import {
   mapperRow,
   PLAIN,
   placed,
+  drawsGems,
   drawsPlainStars,
   plainStars,
   strut,
@@ -454,6 +456,7 @@ export function resultsCard(tokens: CardTokens): StylePackManifest {
     params: [
       ACCENT_PARAM,
       showModsParam('The mods of the play under the grade. NM when it has none.'),
+      ...(drawsGems(tokens) ? [GEM_FACETS_PARAM] : []),
       {
         key: 'topPlays',
         kind: 'boolean',
