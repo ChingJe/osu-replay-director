@@ -124,9 +124,9 @@ interface FakeOnline {
 
 /**
  * Answers every `osuApi.*` channel, and the `updates.*` channels, in the main process: a made-up
- * API client that is never connected to a real account and knows one beatmap and its leaderboard
- * of made-up players (no other beatmap, score, player or picture exists for it), and an update
- * check that finds nothing. Through these channels no request goes to osu! or GitHub.
+ * API client that is never connected to a real account and knows one player, one beatmap and its
+ * leaderboard (no other beatmap, score or player exists for it), and an update check that finds
+ * nothing. Through these channels no request goes to osu! or GitHub.
  */
 async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<void> {
   await app.evaluate(({ ipcMain }, known) => {
@@ -412,7 +412,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   });
 
   // Page order of the app: the welcome (nothing imported yet), the settings, the library, the
-  // player, then the studio (one map, played by Auto), the dialog and the thumbnail.
+  // player, then the studio (one play), the dialog and the thumbnail.
   steps['getting-started-welcome'] = async () => {
     await page.waitForSelector('#onboarding');
     await settle(['#onboarding']);

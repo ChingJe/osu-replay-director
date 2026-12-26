@@ -20,7 +20,7 @@ export interface SiteMapDifficulty {
   readonly stars: number;
 }
 
-/** One beatmap set: the archive, what the library shows of it, and which Auto replays to make. */
+/** One beatmap set: the archive, what the library shows of it, and its replays. */
 export interface SiteMap {
   /** Absolute path of the `.osz` file. */
   readonly archive: string;
@@ -228,9 +228,9 @@ function lastHitObjectSeconds(osu: string): number {
 }
 
 /**
- * Checks, in the archives, every difficulty a picture selects or makes an Auto replay of: its
- * `.osu` file exists and its `Version:` line is the name the manifest gives. A mismatch would
- * otherwise show up as a selector that finds nothing.
+ * Checks, in the archives, every difficulty a picture selects: its `.osu` file exists and its
+ * `Version:` line is the name the manifest gives. A mismatch would otherwise show up as a
+ * selector that finds nothing.
  */
 export async function checkSiteMapArchives(maps: SiteMaps): Promise<void> {
   const checked = new Set<string>();
