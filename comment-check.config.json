@@ -1570,7 +1570,7 @@
     "packages/server/src/media/media-indexer.ts": 4,
     "packages/server/src/media/worker-thread.ts": 4,
     "packages/server/src/projects/project-header.ts": 5,
-    "packages/server/src/projects/store.ts": 18,
+    "packages/server/src/projects/store.ts": 17,
     "packages/server/src/projects/transfer.ts": 12,
     "packages/server/src/style-folders/draft-sweep.ts": 12,
     "packages/server/src/style-folders/folder-link.ts": 4,

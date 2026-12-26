@@ -1,6 +1,6 @@
 /** A save that fails half way, meets a locked file, or overlaps another write or an opening. */
 import { readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
-import { mkdir, readFile } from 'node:fs/promises';
+import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProjectMeta } from '@ord/core';
@@ -24,8 +24,11 @@ const injected = vi.hoisted(() => ({
   holdOpen: null as null | { reached: () => void; until: Promise<void> },
   /** How many of the next openings of a temporary file fail as a locked file does. */
   lockedTemporaries: 0,
-  /** How many of the next renames onto a project file fail once they are done, as a lost reply does. */
-  lostRenames: 0,
+  /**
+   * How the next renames onto a project file go: `lost` fails once it is done, as a lost reply
+   * does; `failed` leaves the file.
+   */
+  renames: [] as ('done' | 'lost' | 'failed')[],
   /** How long the waits asked for took in all, ms: none is waited out. */
   slept: 0,
   /** Runs at every listing of the projects folder, before it is read. */
@@ -58,12 +61,12 @@ vi.mock('node:fs/promises', async (original) => {
       if (String(args[0]).endsWith('.tmp')) take('afterTemporary');
     },
     rename: async (from: string, to: string) => {
+      const goes = to.endsWith('.json') ? injected.renames.shift() : 'done';
+      const error = Object.assign(new Error('EIO: i/o error, rename'), { code: 'EIO' });
+      if (goes === 'failed') throw error;
       await actual.rename(from, to);
       if (to.endsWith('.json')) take('afterRename');
-      if (to.endsWith('.json') && injected.lostRenames > 0) {
-        injected.lostRenames--;
-        throw Object.assign(new Error('EIO: i/o error, rename'), { code: 'EIO' });
-      }
+      if (goes === 'lost') throw error;
     },
     open: async (file: string, flags?: string) => {
       const waiting = injected.holdOpen;
@@ -137,7 +140,7 @@ beforeEach(async () => {
     holdRead: null,
     holdOpen: null,
     lockedTemporaries: 0,
-    lostRenames: 0,
+    renames: [],
     slept: 0,
     onReaddir: null,
   });
@@ -164,6 +167,15 @@ async function opened(): Promise<ProjectStore> {
     () => {},
   );
   await store.save(ID, META, { n: 0 }, true);
+  expect(await store.get(ID)).toMatchObject({ status: 'ok' });
+  return store;
+}
+
+async function anotherOpened(): Promise<ProjectStore> {
+  const store = new ProjectStore(
+    () => projects,
+    () => {},
+  );
   expect(await store.get(ID)).toMatchObject({ status: 'ok' });
   return store;
 }
@@ -256,13 +268,113 @@ it('still catches a change elsewhere after a save whose new file could not be lo
 
 it('takes the file a save reported failed after it replaced it as its own, and still catches a change', async () => {
   const store = await opened();
-  injected.lostRenames = 1;
+  injected.renames = ['lost'];
   await expect(store.save(ID, META, { n: 1 }, false)).rejects.toThrow();
   expect(await store.get(ID, true)).toMatchObject({ project: { n: 1 } });
   await store.save(ID, META, { n: 1 }, false);
   await store.save(ID, META, { n: 2 }, false);
   writeElsewhere();
   await expect(store.save(ID, META, { n: 3 }, false)).rejects.toMatchObject(CHANGED);
+});
+
+describe('one computer whose writes fail, some of them after they were done', () => {
+  const save = (store: ProjectStore, n: unknown, create = false): Promise<unknown> =>
+    store.save(ID, META, { n }, create).then(
+      () => 'saved',
+      (error: { code?: string }) => error.code,
+    );
+  const REPORTED = 'FOLDER_UNREACHABLE';
+
+  it.each([
+    [['failed']],
+    [['lost']],
+    [['lost', 'failed']],
+    [['lost', 'lost', 'failed', 'failed']],
+    [['failed', 'lost', 'failed']],
+  ] as const)('saves on as ever after %j, and still catches a change elsewhere', async (goes) => {
+    for (const create of [false, true]) {
+      const store = await opened();
+      if (create) await store.delete(ID, (file) => rm(file));
+      injected.renames = [...goes];
+      for (const n of goes.keys()) {
+        // Of other lengths, so that no two are the same file by size and time.
+        expect(await save(store, 'x'.repeat(n + 2), create)).toBe(REPORTED);
+      }
+      expect(await save(store, 'saved', create)).toBe('saved');
+      expect(await store.get(ID, true)).toMatchObject({ project: { n: 'saved' } });
+      writeElsewhere();
+      expect(await save(store, 'more')).toBe('CHANGED_ELSEWHERE');
+      await rm(projects, { recursive: true });
+    }
+  });
+
+  it('renames a file whose last save was told as failed, and saves on', async () => {
+    for (const goes of ['lost', 'failed'] as const) {
+      const store = await opened();
+      injected.renames = [goes];
+      expect(await save(store, 'tried')).toBe(REPORTED);
+      await store.rename(ID, 'Renamed');
+      expect(await save(store, 'saved')).toBe('saved');
+      expect(await store.get(ID, true)).toMatchObject({
+        meta: { name: 'Renamed' },
+        project: { n: 'saved' },
+      });
+      await rm(projects, { recursive: true });
+    }
+  });
+
+  it('saves on after an opening that began before a save told as failed ended after it', async () => {
+    const store = await opened();
+    let release = (): void => {};
+    const until = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const isOpen = new Promise<void>((resolve) => {
+      injected.holdRead = { opened: resolve, until };
+    });
+    const opening = store.get(ID);
+    await isOpen;
+    injected.renames = ['lost'];
+    expect(await save(store, 'tried')).toBe(REPORTED);
+    release();
+    await opening;
+    expect(await save(store, 'saved')).toBe('saved');
+  });
+
+  it('gives a new file the name asked for last, though a try told as failed made it', async () => {
+    const store = await opened();
+    await store.delete(ID, (file) => rm(file));
+    injected.renames = ['lost'];
+    expect(await save(store, 'tried', true)).toBe(REPORTED);
+    await store.save(ID, { ...META, name: 'Renamed' }, { n: 1 }, true);
+    expect(await store.get(ID, true)).toMatchObject({
+      meta: { name: 'Renamed' },
+      project: { n: 1 },
+    });
+  });
+});
+
+it('refuses a new file over one that another computer saved after a try told as failed, a failed rename or not', async () => {
+  const store = await opened();
+  await store.delete(ID, (file) => rm(file));
+  injected.renames = ['lost'];
+  await expect(store.save(ID, META, { n: 1 }, true)).rejects.toThrow();
+  const other = await anotherOpened();
+  await other.save(ID, META, { n: 'on the other' }, false);
+  await expect(store.save(ID, META, { n: 2 }, true)).rejects.toMatchObject(CHANGED);
+  // A rename that is told as failed does not make the other's text this computer's own.
+  injected.renames = ['lost'];
+  await expect(store.rename(ID, 'Renamed')).rejects.toThrow();
+  await expect(store.save(ID, META, { n: 2 }, false)).rejects.toMatchObject(CHANGED);
+  expect(await other.get(ID, true)).toMatchObject({ project: { n: 'on the other' } });
+});
+
+it('refuses a new file when another is put in its place while it is written', async () => {
+  const store = await opened();
+  await store.delete(ID, (file) => rm(file));
+  injected.afterTemporary = writeElsewhere;
+  await expect(store.save(ID, META, { n: 1 }, true)).rejects.toMatchObject(CHANGED);
+  expect(await readFile(fileOf(), 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
 });
 
 it('catches a change made right after a save, at the next save', async () => {

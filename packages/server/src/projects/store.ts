@@ -59,8 +59,8 @@ import {
   shapeOfBody,
 } from './project-header.ts';
 import type { Header, NewerHeader } from './project-header.ts';
-import { SeenFiles, bodyHashOf, isSameFile, readAll, seenOf } from './seen-files.ts';
-import type { Checked, Seen } from './seen-files.ts';
+import { SeenFiles, bodyHashOf, readAll, seenOf } from './seen-files.ts';
+import type { Found, Seen } from './seen-files.ts';
 
 function isKeptCopy(name: string): boolean {
   return copiedFrom(name)?.endsWith('.json') === true;
@@ -68,7 +68,7 @@ function isKeptCopy(name: string): boolean {
 
 interface Opened {
   readonly info: Stats;
-  readonly checked: Checked;
+  readonly found: Found;
   /** Null when the first line is not one of a project file of a readable version. */
   readonly header: Header | null;
 }
@@ -91,6 +91,7 @@ const OPEN_RETRY_DELAYS_MS = [25, 50, 100, 200, 400, 500, 500];
 const RENAME_TRIES = 3;
 
 const CHANGED_ELSEWHERE = 'This project was changed elsewhere since it was opened here.';
+const NOT_THERE = 'That project is not there any more.';
 
 const LIBRARY_FOLDER = 'The library folder';
 const NOT_SAVED = 'the project was not saved';
@@ -266,7 +267,7 @@ export class ProjectStore {
       try {
         await this.#refuseWrites();
         const aside = await setAside(file);
-        this.#seen.keep(id, undefined);
+        this.#seen.removed(id);
         this.#warn(
           `The project file ${path.basename(file)} was set aside as ${path.basename(aside)}: ${again}.`,
         );
@@ -283,15 +284,10 @@ export class ProjectStore {
    */
   async setAside(id: string): Promise<string | null> {
     return this.#serial(async () => {
-      try {
-        await this.#openUnchanged(id);
-      } catch (error) {
-        if (error instanceof OrdError && error.code === 'NOT_FOUND') return null;
-        throw error;
-      }
+      if ((await this.#openUnchanged(id)) === null) return null;
       try {
         const aside = path.basename(await setAside(this.#file(id)));
-        this.#seen.keep(id, undefined);
+        this.#seen.removed(id);
         return aside;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -312,15 +308,14 @@ export class ProjectStore {
   }
 
   /**
-   * Writes the project `id`, replacing the one there. With `create` it must be a new project:
-   * CONFLICT when the id is taken or another version of the same play has the name (the checks and
-   * the write are one step, however many saves are asked for). Without it the project must be
-   * there: NOT_FOUND when it was deleted meanwhile; its name, play and creation time stay as the
-   * file has them (another window may have renamed it), and the rest of `meta` and the project
-   * are replaced. With `keepTime` (and no `create`) the file keeps the time it was saved last:
-   * the change is no edit of the user's, so it does not make the version the play opens with.
-   * `version` is the format of `project`: the page's own writes are the current one; an imported
-   * project of version 1 is written as it came, for the page to upgrade when it first opens it.
+   * Writes the project `id`. CHANGED_ELSEWHERE, the file left as it is, when that is not as this
+   * run expects it. With `create`: CONFLICT when another project has the id (a file that a try
+   * told as failed made is no other: it is replaced), or another version of the play the name; the
+   * checks and the write are one step. Without it: NOT_FOUND when there is no file; the name, play
+   * and creation time stay as the file has them (another window may have renamed it). With
+   * `keepTime` (and no `create`) the file keeps its time: a change that is no edit of the user's
+   * does not make the version the play opens with. `version` is the format of `project`: an
+   * imported version 1 is written as it came, for the page to upgrade when it first opens it.
    */
   async save(
     id: string,
@@ -337,103 +332,112 @@ export class ProjectStore {
     }
     await this.#serial(async () => {
       await this.#requireLibrary(NOT_SAVED);
+      const opened = await this.#openUnchanged(id);
       let written = meta;
-      let opened: Opened | null = null;
       if (create) {
-        if (await this.#exists(id)) {
-          throw new OrdError('CONFLICT', 'A project with this id already exists.');
-        }
-        await this.#requireFreeName(meta.plays[0]!, meta.name, null);
+        this.#requireNoOther(id, opened);
+        await this.#requireFreeName(meta.plays[0]!, meta.name, id);
       } else {
-        opened = await this.#openUnchanged(id);
+        if (opened === null) throw new OrdError('NOT_FOUND', NOT_THERE);
         // A file whose header cannot be read is replaced as the page describes it.
-        const own = opened.header;
-        if (own?.id === id) {
-          const { name, plays, createdAt } = own.meta;
+        if (opened.header?.id === id) {
+          const { name, plays, createdAt } = opened.header.meta;
           written = { ...meta, name, plays, createdAt };
         }
+        if (opened.header?.version === 1) await this.#keepVersion1(id);
       }
       await mkdir(this.#folder(), { recursive: true });
-      const timeBefore = keepTime && opened !== null ? Math.floor(opened.info.mtimeMs) : null;
-      if (opened?.header?.version === 1) await this.#keepVersion1(id);
       const text = projectFileText(id, written, project, version);
-      const checked = opened?.checked;
-      await this.#write(id, text, {
-        ...(timeBefore === null ? {} : atTime(timeBefore)),
-        ...(checked === undefined ? {} : { check: () => this.#requireStill(id, checked) }),
+      const seen = await this.#write(id, text, {
+        ...(keepTime && !create && opened !== null ? atTime(Math.floor(opened.info.mtimeMs)) : {}),
+        lastLook: async (next) => {
+          await this.#requireStill(id, opened?.found ?? null);
+          this.#seen.tries(id, next.bodyHash);
+        },
       });
+      this.#seen.written(id, seen);
     });
   }
 
-  /**
-   * NOT_FOUND when the file is not there; CHANGED_ELSEWHERE when it is not as this run last saw
-   * it, or a newer version wrote it. The size and time come from the open file: the Windows SMB
-   * client answers a look by path from a cache kept 10 seconds by default (FileInfoCacheLifetime,
-   * https://learn.microsoft.com/en-us/windows-server/administration/performance-tuning/role/file-server/).
-   */
-  async #openUnchanged(id: string): Promise<Opened> {
-    const handle = await this.#openToSave(id);
-    try {
-      const info = await handle.stat();
-      if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That project is not there any more.');
-      const first = await firstLineOf(handle).catch(() => null);
-      if (isNewer(first)) throw new OrdError('CHANGED_ELSEWHERE', madeByNewer('This project'));
-      const checked = await this.#seen.asSeen(id, info, handle);
-      if (checked === null) throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
-      return { info, checked, header: first };
-    } finally {
-      await handle.close();
+  /** CONFLICT when `opened` (null: no file) is another project than the new one `id`. */
+  #requireNoOther(id: string, opened: Opened | null): void {
+    if (opened === null) this.#seen.missed(id);
+    else if (!this.#seen.hasTried(id, opened.found.bodyHash)) {
+      throw new OrdError('CONFLICT', 'A project with this id already exists.');
     }
   }
 
-  /** NOT_FOUND when the file is not there. */
-  async #openToSave(id: string, waitOutLocks = true): Promise<FileHandle> {
+  /**
+   * The file of `id`, null when it is not there; CHANGED_ELSEWHERE when it is not as this run
+   * expects it, or a newer version wrote it. The size and time come from the open file: the
+   * Windows SMB client answers a look by path from a cache kept 10 seconds by default
+   * (FileInfoCacheLifetime,
+   * https://learn.microsoft.com/en-us/windows-server/administration/performance-tuning/role/file-server/).
+   */
+  #openUnchanged(id: string): Promise<Opened | null> {
     const opening = (): Promise<FileHandle> => open(this.#file(id), 'r');
+    const waiting = retryWhileLocked(opening, { delaysMs: OPEN_RETRY_DELAYS_MS });
+    return this.#lookAt(waiting, async (handle, info) => {
+      const header = await firstLineOf(handle).catch(() => null);
+      if (isNewer(header)) throw new OrdError('CHANGED_ELSEWHERE', madeByNewer('This project'));
+      const found = await this.#seen.look(id, info, handle);
+      if (found === null) throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
+      return { info, found, header };
+    });
+  }
+
+  /** Runs `look` on the project file being opened, and closes it; null when it is not there. */
+  async #lookAt<T>(
+    opening: Promise<FileHandle>,
+    look: (handle: FileHandle, info: Stats) => Promise<T>,
+  ): Promise<T | null> {
+    let handle: FileHandle;
     try {
-      return waitOutLocks
-        ? await retryWhileLocked(opening, { delaysMs: OPEN_RETRY_DELAYS_MS })
-        : await opening();
+      handle = await opening;
     } catch (error) {
       const { code } = error as NodeJS.ErrnoException;
       if (code !== 'ENOENT' && code !== 'EISDIR') throw error;
       await this.#requireLibrary(NOT_SAVED);
-      throw new OrdError('NOT_FOUND', 'That project is not there any more.');
+      return null;
     }
-  }
-
-  /** CHANGED_ELSEWHERE when the file of `id` is no longer the one `checked` describes. */
-  async #requireStill(id: string, checked: Checked): Promise<void> {
-    // A lock is not waited out here: the rename this runs before waits it out, and runs this again.
-    const handle = await this.#openToSave(id, false);
     try {
-      if (!(await isSameFile(checked, await handle.stat(), handle))) {
-        throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
-      }
+      const info = await handle.stat();
+      return info.isFile() ? await look(handle, info) : null;
     } finally {
       await handle.close();
     }
   }
 
+  /** Throws when the file of `id` is no longer the one `found` describes (null: no file). */
+  async #requireStill(id: string, found: Found | null): Promise<void> {
+    // A lock is not waited out here: the rename this runs before waits it out, and runs this again.
+    const still = await this.#lookAt(open(this.#file(id), 'r'), (handle, info) =>
+      this.#seen.isStill(id, found, info, handle),
+    );
+    if (still === null && found !== null) throw new OrdError('NOT_FOUND', NOT_THERE);
+    if (still === false) throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
+  }
+
   /**
-   * Replaces the file of `id` with `text` and keeps what the new file is as seen; `check` runs
-   * right before the replacing (and before each retry of it).
+   * Replaces the file of `id` with `text`; resolves to what the new file is. `lastLook` is given
+   * that right before the replacing, and before each retry of it.
    */
   async #write(
     id: string,
     text: string,
-    options: { modifiedAt?: number; check?: () => Promise<void> } = {},
-  ): Promise<void> {
-    let written: Seen | undefined;
+    options: { modifiedAt?: number; lastLook?: (next: Seen) => Promise<void> } = {},
+  ): Promise<Seen> {
+    const { lastLook, ...times } = options;
+    let next!: Seen;
     await writeFileAtomic(this.#file(id), text, {
-      ...options,
+      ...times,
       beforeRename: async (temporary) => {
-        written = await seenOf(temporary, text);
+        next = await seenOf(temporary, text);
         // Last: what is saved elsewhere between this look and the rename is written over.
-        await options.check?.();
-        this.#seen.tries(id, written);
+        await lastLook?.(next);
       },
     });
-    this.#seen.keep(id, written);
+    return next;
   }
 
   /**
@@ -483,11 +487,11 @@ export class ProjectStore {
     shape: FrameShape;
     rest: string;
     modifiedMs: number;
-    checked: Checked;
+    found: Found;
   }> {
     const file = this.#file(id);
     let text: string;
-    let checked: Checked;
+    let found: Found;
     try {
       const handle = await open(file, 'r');
       try {
@@ -495,7 +499,7 @@ export class ProjectStore {
         if (!info.isFile() || info.size > MAX_PROJECT_BYTES * 2) throw new Error('not a project');
         const bytes = await readAll(handle, info.size);
         text = bytes.toString('utf-8');
-        checked = { size: info.size, modifiedMs: info.mtimeMs, bodyHash: bodyHashOf(bytes) };
+        found = { size: info.size, modifiedMs: info.mtimeMs, bodyHash: bodyHashOf(bytes) };
       } finally {
         await handle.close();
       }
@@ -518,8 +522,8 @@ export class ProjectStore {
       version: header.version,
       shape: shapeOfBody(rest, header),
       rest,
-      modifiedMs: Math.floor(checked.modifiedMs),
-      checked,
+      modifiedMs: Math.floor(found.modifiedMs),
+      found,
     };
   }
 
@@ -540,15 +544,16 @@ export class ProjectStore {
     const wanted = checkedName(name);
     await this.#serial(async () => {
       for (let tries = 1; ; tries++) {
-        const { meta, version, shape, rest, modifiedMs, checked } = await this.#readForCopy(id);
+        const { meta, version, shape, rest, modifiedMs, found } = await this.#readForCopy(id);
         await this.#requireFreeName(meta.plays[0]!, wanted, id);
-        const seen = this.#seen.get(id);
         try {
-          await this.#write(
+          const renamed = await this.#write(
             id,
             `${headerLine(id, { ...meta, name: wanted }, shape, version)}\n${rest}`,
-            { ...atTime(modifiedMs), check: () => this.#requireStill(id, checked) },
+            { ...atTime(modifiedMs), lastLook: () => this.#requireStill(id, found) },
           );
+          this.#seen.renamed(id, renamed);
+          return;
         } catch (error) {
           // Saved elsewhere since it was read: the new name goes on what was saved there.
           if (
@@ -559,10 +564,6 @@ export class ProjectStore {
             continue;
           throw error;
         }
-        // The rename keeps a body written elsewhere, which must still stop the studio's next save.
-        if (seen !== undefined && seen.bodyHash !== bodyHashOf(`\n${rest}`))
-          this.#seen.keep(id, seen);
-        return;
       }
     });
     return this.#summaryOf(id);
@@ -579,10 +580,11 @@ export class ProjectStore {
       await this.#requireFreeName(meta.plays[0]!, wanted, null);
       let copyId = newProjectId();
       while (await this.#exists(copyId)) copyId = newProjectId();
-      await this.#write(
+      const written = await this.#write(
         copyId,
         `${headerLine(copyId, { ...meta, name: wanted, createdAt: Date.now() }, shape, version)}\n${rest}`,
       );
+      this.#seen.written(copyId, written);
       return copyId;
     });
     return this.#summaryOf(copy);
@@ -602,7 +604,7 @@ export class ProjectStore {
         await this.#requireLibrary(NOT_DELETED);
         throw trashError(error);
       });
-      this.#seen.keep(id, undefined);
+      this.#seen.removed(id);
       // The copy kept of a version 1 file goes with the project, which is gone even when this fails.
       const backup = `${this.#file(id)}${V1_BACKUP_SUFFIX}`;
       await rm(backup, { force: true }).catch((error: unknown) =>

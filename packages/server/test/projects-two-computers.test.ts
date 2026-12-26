@@ -232,11 +232,38 @@ describe('a file set aside for a project made again', () => {
     await open(a);
     expect(await a.setAside(ID)).toBe(`${ID}.json.damaged`);
     expect(await a.setAside(ID)).toBeNull();
-    await computer().save(ID, META, { edit: 'unread' }, true);
-    expect(await a.setAside(ID)).toBe(`${ID}.json.damaged-2`);
+    await a.save(ID, META, { edit: 'unread' }, true);
+    expect(await computer().setAside(ID)).toBe(`${ID}.json.damaged-2`);
     await writeFile(fileOf(), 'not a project');
-    expect(await a.setAside(ID)).toBe(`${ID}.json.damaged-3`);
+    expect(await computer().setAside(ID)).toBe(`${ID}.json.damaged-3`);
   });
+
+  it.each([
+    ['set aside', (a: ProjectStore) => a.setAside(ID)],
+    ['deleted', (a: ProjectStore) => a.delete(ID, (file) => rename(file, `${file}.trash`))],
+  ])(
+    'is changed elsewhere when another file is there after it was %s, and stays byte for byte',
+    async (_, remove) => {
+      for (const read of [true, false]) {
+        await computer().save(ID, META, { edit: 1 }, true);
+        const a = computer();
+        if (read) await open(a);
+        await remove(a);
+        await computer().save(ID, META, { edit: 'on the other' }, true);
+        const written = await bytesOf();
+        await expect(a.setAside(ID)).rejects.toMatchObject(CHANGED);
+        for (const create of [true, false]) {
+          await expect(a.save(ID, META, { edit: 'on a' }, create)).rejects.toMatchObject(CHANGED);
+        }
+        expect(await bytesOf()).toEqual(written);
+        expect(await readdir(path.join(library, 'projects'))).not.toContain(`${ID}.json.damaged-2`);
+        // Opened, it is what the computer goes on from.
+        await open(a);
+        await a.save(ID, META, { edit: 'on a' }, false);
+        await rm(path.join(library, 'projects'), { recursive: true });
+      }
+    },
+  );
 });
 
 describe('a file read while it is away or of a newer version', () => {

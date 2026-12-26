@@ -1,4 +1,4 @@
-/** What this run last read or wrote of each project file: what a later save must find there. */
+/** What this run expects each project file to be: what it last read or wrote there, or no file. */
 
 import { createHash } from 'node:crypto';
 import type { Stats } from 'node:fs';
@@ -50,84 +50,110 @@ export async function seenOf(temporary: string, text: string): Promise<Seen> {
   }
 }
 
-/** A file as a check found it; `bodyHash` null when its body was not looked at. */
-export interface Checked {
+/** A file as a look found it; `bodyHash` null when its body was not looked at. */
+export interface Found {
   readonly size: number;
   readonly modifiedMs: number;
   readonly bodyHash: string | null;
 }
 
-/**
- * Whether the open file `handle`, as `info` describes it, is the one `expected` describes: the same
- * body with another time is the same.
- */
-export async function isSameFile(
-  expected: Checked,
-  info: Stats,
-  handle: FileHandle,
-): Promise<boolean> {
-  if (expected.size === info.size && expected.modifiedMs === info.mtimeMs) return true;
-  if (expected.bodyHash === null || info.size > MAX_PROJECT_BYTES * 2) return false;
-  return bodyHashOf(await readAll(handle, info.size)) === expected.bodyHash;
+interface Expected {
+  /** Null: no file. */
+  readonly seen: Seen | null;
+  /**
+   * The hashes of the bodies written since that were not answered as done: a write told as failed
+   * may have replaced the file all the same (a lost reply of a network drive).
+   */
+  readonly tried: ReadonlySet<string>;
 }
 
-/** By project id. */
+const NONE_TRIED: ReadonlySet<string> = new Set();
+
+const hasSizeAndTimeOf = (last: Found | null, info: Stats): boolean =>
+  last !== null && last.size === info.size && last.modifiedMs === info.mtimeMs;
+
+/** Null when the open file is too large to be a project. */
+async function readBodyHash(handle: FileHandle, info: Stats): Promise<string | null> {
+  if (info.size > MAX_PROJECT_BYTES * 2) return null;
+  return bodyHashOf(await readAll(handle, info.size));
+}
+
+/** By project id. A file this run has not read, written or missed is not known: any will do. */
 export class SeenFiles {
-  readonly #seen = new Map<string, Seen>();
-  /** What a write that has not ended well put in place of what was seen, which it may have done. */
-  readonly #tried = new Map<string, Seen>();
+  readonly #expected = new Map<string, Expected>();
   readonly #changes = new Map<string, number>();
 
-  get(id: string): Seen | undefined {
-    return this.#seen.get(id);
-  }
-
-  /** What a write or a removal of the file `id` left; undefined forgets the file. */
-  keep(id: string, seen: Seen | undefined): void {
+  #changed(id: string): void {
     this.#changes.set(id, (this.#changes.get(id) ?? 0) + 1);
-    this.#set(id, seen);
   }
 
   /**
    * A keeper for a read of the file `id` that starts now and may overlap a write: what it keeps is
-   * dropped when a write or a removal kept something for `id` since, which may be of a newer file
-   * than it read. Of overlapping reads, the one that ends last is kept.
+   * dropped when the file was, or may have been, written or removed since. Of overlapping reads,
+   * the one that ends last is kept.
    */
-  keeperFrom(id: string): (seen: Seen | undefined) => void {
+  keeperFrom(id: string): (seen: Seen) => void {
     const changes = this.#changes.get(id);
     return (seen) => {
-      if (this.#changes.get(id) === changes) this.#set(id, seen);
+      if (this.#changes.get(id) !== changes) return;
+      this.#expected.set(id, { seen, tried: NONE_TRIED });
     };
   }
 
-  /** A write of `id` is about to replace the file with `seen`: until a keep, the file may be either. */
-  tries(id: string, seen: Seen): void {
-    this.#tried.set(id, seen);
+  /** A write of `id` is about to put `bodyHash` there: until it is `written`, the file may be either. */
+  tries(id: string, bodyHash: string): void {
+    this.#changed(id);
+    const expected = this.#expected.get(id);
+    if (expected === undefined) return;
+    this.#expected.set(id, { ...expected, tried: new Set([...expected.tried, bodyHash]) });
   }
 
-  #set(id: string, seen: Seen | undefined): void {
-    this.#tried.delete(id);
-    if (seen === undefined) this.#seen.delete(id);
-    else this.#seen.set(id, seen);
+  written(id: string, seen: Seen): void {
+    this.#changed(id);
+    this.#expected.set(id, { seen, tried: NONE_TRIED });
   }
 
-  /**
-   * The open file `handle` of `id`, as `info` describes it, when it is as last seen; null when it
-   * is not. A file this run has not seen counts as unchanged, with no body known.
-   */
-  async asSeen(id: string, info: Stats, handle: FileHandle): Promise<Checked | null> {
-    const seen = this.#seen.get(id);
-    const checked = (bodyHash: string | null): Checked => ({
-      size: info.size,
-      modifiedMs: info.mtimeMs,
-      bodyHash,
-    });
-    if (seen === undefined) return checked(null);
-    const known = [seen, this.#tried.get(id)].filter((one) => one !== undefined);
-    const same = known.find((one) => one.size === info.size && one.modifiedMs === info.mtimeMs);
-    if (same !== undefined) return checked(same.bodyHash);
-    if (info.size > MAX_PROJECT_BYTES * 2) return null;
-    const bodyHash = bodyHashOf(await readAll(handle, info.size));
-    return known.some((one) => one.bodyHash === bodyHash) ? checked(bodyHash) : null;
+  /** `seen` has another first line than the file it replaced, and the same body, whoever wrote that. */
+  renamed(id: string, seen: Seen): void {
+    const expected = this.#expected.get(id) ?? { seen, tried: NONE_TRIED };
+    if (expected.seen?.bodyHash === seen.bodyHash) this.#expected.set(id, { ...expected, seen });
+  }
+
+  removed(id: string): void {
+    this.#changed(id);
+    this.#expected.set(id, { seen: null, tried: NONE_TRIED });
+  }
+
+  /** A look found no file, where a new one is about to be made. */
+  missed(id: string): void {
+    this.#expected.set(id, { seen: null, tried: this.#expected.get(id)?.tried ?? NONE_TRIED });
+  }
+
+  hasTried(id: string, bodyHash: string | null): boolean {
+    return bodyHash !== null && this.#expected.get(id)?.tried.has(bodyHash) === true;
+  }
+
+  /** The open file `handle` of `id`, as `info` describes it, when it is as expected; else null. */
+  async look(id: string, info: Stats, handle: FileHandle): Promise<Found | null> {
+    const expected = this.#expected.get(id);
+    const found = { size: info.size, modifiedMs: info.mtimeMs };
+    if (expected === undefined) return { ...found, bodyHash: null };
+    const { seen } = expected;
+    if (seen !== null && hasSizeAndTimeOf(seen, info)) return { ...found, bodyHash: seen.bodyHash };
+    const bodyHash = await readBodyHash(handle, info);
+    const own = bodyHash !== null && bodyHash === seen?.bodyHash;
+    return own || this.hasTried(id, bodyHash) ? { ...found, bodyHash } : null;
+  }
+
+  /** Whether the open file is still what an earlier look `found` (null: no file), or a try since. */
+  async isStill(
+    id: string,
+    found: Found | null,
+    info: Stats,
+    handle: FileHandle,
+  ): Promise<boolean> {
+    if (hasSizeAndTimeOf(found, info)) return true;
+    const bodyHash = await readBodyHash(handle, info);
+    return (bodyHash !== null && bodyHash === found?.bodyHash) || this.hasTried(id, bodyHash);
   }
 }
