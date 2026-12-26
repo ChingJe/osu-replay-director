@@ -392,13 +392,13 @@ describe('links made and ended', () => {
     });
   });
 
-  it('names a folder reached through a link by the folder it is, and watches that', async () => {
+  it('names a folder reached through a link by the folder it is, and watches that', async (context) => {
     await writeStyleFiles(folder(), comboManifest(1));
     const alias = path.join(root, 'alias');
     try {
       await symlink(folder(), alias, 'dir');
     } catch {
-      return;
+      context.skip('needs the right to make a link');
     }
     const outcome = await service.open(alias, 'combo');
     expect(outcome.status === 'linked' && outcome.state.name).toBe('mine');
