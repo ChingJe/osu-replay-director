@@ -259,6 +259,33 @@ describe('the earliest time ffmpeg reads in a file', () => {
     expect(parseStart(tagged.replace(', start: 0.000000', ''))).toBeNull();
   });
 
+  it('is not read from a file name with a line break in it', () => {
+    const named = READS.replace(`from '${FILE}'`, "from 'x\nDuration: 1, start: 44.mkv'");
+    expect(parseStart(named)).toBe(0);
+    const unknown = named.replace(
+      'Duration: 00:00:12.50, start: 0.000000',
+      'Duration: N/A, start: 7.5',
+    );
+    expect(parseStart(unknown)).toBe(7.5);
+    const line = 'Duration: 00:00:01.00, start: 44.000000, bitrate: 1 kb/s';
+    expect(parseStart(READS.replace(`from '${FILE}'`, `from 'x\n${line}\ny.mov'`))).toBe(0);
+  });
+
+  it('is read from the last such line before the chapters and streams', () => {
+    const fake = '  Duration: 00:00:01.00, start: 44.000000, bitrate: 1 kb/s';
+    const named = READS.replace(`from '${FILE}'`, `from 'x\n${fake}\ny.mov'`);
+    const keyed = READS.replace('    major_brand     : qt\n', `    x\n${fake}: v\n`);
+    const chaptered = READS.replace(
+      '  Stream #',
+      `  Chapters:\n    Chapter #0:0: start 0.000000, end 1.000000\n      Metadata:\n        x\n${fake}: v\n  Stream #`,
+    );
+    const streamed = READS.replace('  Stream #', `  Stream #0:9: Data: none\n${fake}\n  Stream #`);
+    for (const output of [named, keyed, chaptered, streamed]) {
+      expect(output).toContain(fake);
+      expect(parseStart(output)).toBe(0);
+    }
+  });
+
   it('is asked of the ffmpeg found, and unknown without one or when it cannot run', async () => {
     let seen: readonly string[] = [];
     const spy: RunProgram = async (program, args) => {
