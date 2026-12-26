@@ -31,12 +31,13 @@ interface DraftSet {
   lengthSeconds: number;
   rankedStatus: string;
   difficulties: { name: string; file: string; stars: unknown }[];
-  autoReplays?: string[];
+  replays?: string[];
 }
 
 interface Draft {
   version: number;
-  shots: Record<'play' | 'detail', { file: string; difficulty: string }>;
+  shots: Record<'play' | 'detail', { file: string; difficulty: string; momentMs?: number }>;
+  player: { picture: string };
   sets: DraftSet[];
 }
 
@@ -46,9 +47,10 @@ function manifestWith(change: (manifest: Draft) => void = () => {}): string {
   const manifest: Draft = {
     version: 1,
     shots: {
-      play: { file: 'sets/a.osz', difficulty: 'Hard' },
+      play: { file: 'sets/a.osz', difficulty: 'Hard', momentMs: 20_000 },
       detail: { file: 'sets/b.osz', difficulty: 'Easy' },
     },
+    player: { picture: 'player.png' },
     sets: [
       {
         file: 'sets/a.osz',
@@ -58,7 +60,7 @@ function manifestWith(change: (manifest: Draft) => void = () => {}): string {
         lengthSeconds: 100,
         rankedStatus: 'ranked',
         difficulties: [difficulty('Easy'), difficulty('Hard')],
-        autoReplays: ['Hard'],
+        replays: ['play.osr'],
       },
       {
         file: 'sets/b.osz',
@@ -82,6 +84,8 @@ async function writeManifest(text: string): Promise<void> {
 beforeAll(async () => {
   folder = await mkdtemp(path.join(os.tmpdir(), 'ord-site-maps-'));
   await mkdir(path.join(folder, 'sets'));
+  await writeFile(path.join(folder, 'play.osr'), 'a replay');
+  await writeFile(path.join(folder, 'player.png'), 'a picture');
   const osu = (version: string, lastMs = 60_000) =>
     `[Metadata]\nVersion:${version}\n\n[HitObjects]\n100,100,1000,1,0,0:0:0:0:\n200,100,${lastMs},1,0,0:0:0:0:\n`;
   await writeFile(
@@ -111,10 +115,12 @@ describe('the site maps manifest reader', () => {
     const maps = readSiteMaps(folder);
     expect(maps.sets.map((set) => set.title)).toEqual(['Title A', 'Title B']);
     expect(maps.sets[0]!.archive).toBe(path.join(folder, 'sets', 'a.osz'));
-    expect(maps.sets[0]!.autoReplays).toEqual(['Hard']);
-    expect(maps.sets[1]!.autoReplays).toEqual([]);
+    expect(maps.sets[0]!.replays).toEqual([path.join(folder, 'play.osr')]);
+    expect(maps.sets[1]!.replays).toEqual([]);
+    expect(maps.playerPicture).toBe(path.join(folder, 'player.png'));
     expect(maps.play.set).toBe(maps.sets[0]);
     expect(maps.play.difficulty.name).toBe('Hard');
+    expect(maps.playMomentMs).toBe(20_000);
     expect(maps.detail.set).toBe(maps.sets[1]);
   });
 
@@ -174,9 +180,24 @@ describe('the site maps manifest reader', () => {
       /sets\[0\] must be an object/,
     ],
     [
-      'an Auto replay of an unknown difficulty',
-      (m: Draft) => (m.sets[0]!.autoReplays = ['Nope']),
-      /names no difficulty/,
+      'a replay that is missing',
+      (m: Draft) => (m.sets[0]!.replays = ['gone.osr']),
+      /sets\[0\]\.replays\[0\] gone\.osr is missing/,
+    ],
+    [
+      'a replay outside the folder',
+      (m: Draft) => (m.sets[0]!.replays = ['../play.osr']),
+      /sets\[0\]\.replays\[0\] leaves the folder/,
+    ],
+    [
+      'a play without a moment',
+      (m: Draft) => delete m.shots.play.momentMs,
+      /shots\.play\.momentMs must be a positive number/,
+    ],
+    [
+      'a player without a picture',
+      (m: Draft) => (m.player.picture = 'gone.png'),
+      /player\.picture gone\.png is missing/,
     ],
     [
       'a set with the title of another',
@@ -271,7 +292,6 @@ describe('checking the archives of the picked difficulties', () => {
         m.sets[0]!.file = 'sets/short.osz';
         m.shots.play.file = 'sets/short.osz';
         m.sets[0]!.lengthSeconds = 300;
-        m.sets[0]!.autoReplays = [];
       }),
     );
     await expect(checkSiteMapArchives(readSiteMaps(folder))).rejects.toThrow(
@@ -290,16 +310,6 @@ describe('checking the archives of the picked difficulties', () => {
     await expect(checkSiteMapArchives(readSiteMaps(folder))).rejects.toThrow(
       /cannot be read from broken\.osz \(.+\)/,
     );
-  });
-
-  it('refuses an Auto replay of a difficulty that differs too', async () => {
-    await writeManifest(
-      manifestWith((m) => {
-        m.sets[0]!.difficulties[0]!.name = 'Easier';
-        m.sets[0]!.autoReplays = ['Easier'];
-      }),
-    );
-    await expect(checkSiteMapArchives(readSiteMaps(folder))).rejects.toThrow(/not "Easier"/);
   });
 });
 
