@@ -91,8 +91,9 @@ function drawnIn(leg: Leg): string {
   return `max(0, 8 + ${leg === 'p' ? `${own} - (${body})` : `${body} - (${own})`})`;
 }
 
+/** Whole steps: a row rounded in the expressions moves the outline of a leg square to the edge. */
 const ROWS = 29;
-const TOP_ROW = -440;
+const TOP_ROW = -15 * ROWS;
 const ROUNDING = { p: 95, k: 45 } as const;
 
 /** On each row the outline is whichever is further out, body or leg, rounded where they meet. */

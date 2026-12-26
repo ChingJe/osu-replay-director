@@ -526,9 +526,10 @@ describe('the outline of Ink', () => {
     });
   }
 
-  /** The cursor on a 5 by 5 grid, the head with it or at the far side, and each way of pressing. */
-  const stances: Stance[] = [-1, -0.5, 0, 0.5, 1].flatMap((x) =>
-    [-1, -0.5, 0, 0.5, 1].flatMap((y) =>
+  const places = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+  /** The cursor on a 9 by 9 grid, the head with it or at the far side, and each way of pressing. */
+  const stances: Stance[] = places.flatMap((x) =>
+    places.flatMap((y) =>
       [1, -1].flatMap((lag) =>
         [[], [1], [2], [1, 2]].map((held) => ({
           time: 300,
@@ -558,7 +559,7 @@ describe('the outline of Ink', () => {
         keyInner,
       };
       for (const [name, line] of Object.entries(lines))
-        expect(Math.max(...turns(line)), `${name} at ${named(stance)}`).toBeLessThan(12);
+        expect(Math.max(...turns(line)), `${name} at ${named(stance)}`).toBeLessThan(11);
     }
   });
 
