@@ -384,27 +384,29 @@ describe('project files', () => {
     });
   });
 
-  it('tell why a project could not be written, keep the old file, and write again later', async () => {
-    if (process.platform === 'win32' || process.getuid?.() === 0) return;
-    const { handlers } = setup();
-    await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
-    const folder = path.join(root, 'projects');
-    await chmod(folder, 0o555);
-    try {
-      await expect(
-        handlers['projects.save']({ id: ID, meta: META, project: { a: 2 }, create: false }),
-      ).rejects.toMatchObject({
-        code: 'WRITE_FAILED',
-        message: expect.stringMatching(/permission denied.*the project was not saved/),
-      });
-    } finally {
-      await chmod(folder, 0o755);
-    }
-    expect(await handlers['projects.get']({ id: ID })).toMatchObject({ project: { a: 1 } });
-    expect((await readdir(folder)).filter((name) => name.endsWith('.tmp'))).toEqual([]);
-    await handlers['projects.save']({ id: ID, meta: META, project: { a: 2 }, create: false });
-    expect(await handlers['projects.get']({ id: ID })).toMatchObject({ project: { a: 2 } });
-  });
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'tell why a project could not be written, keep the old file, and write again later',
+    async () => {
+      const { handlers } = setup();
+      await handlers['projects.save']({ id: ID, meta: META, project: { a: 1 }, create: true });
+      const folder = path.join(root, 'projects');
+      await chmod(folder, 0o555);
+      try {
+        await expect(
+          handlers['projects.save']({ id: ID, meta: META, project: { a: 2 }, create: false }),
+        ).rejects.toMatchObject({
+          code: 'WRITE_FAILED',
+          message: expect.stringMatching(/permission denied.*the project was not saved/),
+        });
+      } finally {
+        await chmod(folder, 0o755);
+      }
+      expect(await handlers['projects.get']({ id: ID })).toMatchObject({ project: { a: 1 } });
+      expect((await readdir(folder)).filter((name) => name.endsWith('.tmp'))).toEqual([]);
+      await handlers['projects.save']({ id: ID, meta: META, project: { a: 2 }, create: false });
+      expect(await handlers['projects.get']({ id: ID })).toMatchObject({ project: { a: 2 } });
+    },
+  );
 
   it('are made once: a new project needs a free id and a name no other version of its play has', async () => {
     const { handlers, projects } = setup();
@@ -849,7 +851,7 @@ describe('project files', () => {
     }
   });
 
-  it('are found by the hashes their files hold, and cannot be forgotten by a file that cannot be read', async () => {
+  async function twoProjectsWithHashes() {
     const root2 = path.join(root, 'lib');
     await mkdir(root2);
     const projects = new ProjectService({
@@ -864,11 +866,22 @@ describe('project files', () => {
     });
     await projects.save(ID, META, { picture: { sha256: 'c'.repeat(64) } }, true);
     await projects.save(idOf(5), metaOf(5), { other: 'd'.repeat(64) }, true);
+    return { projects, root2 };
+  }
+
+  it('are found by the hashes their files hold', async () => {
+    const { projects } = await twoProjectsWithHashes();
     expect([...(await projects.assetHashes())].sort()).toEqual(['c'.repeat(64), 'd'.repeat(64)]);
-    if (process.platform === 'win32' || process.getuid?.() === 0) return;
-    const [first] = await projects.list();
-    await chmod(path.join(root2, 'projects', `${first!.id}.json`), 0o000);
-    await expect(projects.assetHashes()).rejects.toThrow();
-    await chmod(path.join(root2, 'projects', `${first!.id}.json`), 0o644);
   });
+
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'cannot be forgotten by a file that cannot be read',
+    async () => {
+      const { projects, root2 } = await twoProjectsWithHashes();
+      const [first] = await projects.list();
+      await chmod(path.join(root2, 'projects', `${first!.id}.json`), 0o000);
+      await expect(projects.assetHashes()).rejects.toThrow();
+      await chmod(path.join(root2, 'projects', `${first!.id}.json`), 0o644);
+    },
+  );
 });

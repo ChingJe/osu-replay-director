@@ -2,7 +2,7 @@
 // optional styles, and no other.
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { themeAfterStyleChange, themeOfStyle } from '../src/index.ts';
+import { themeAfterStyleChange, themeOfStyle } from '../src/theme/style-themes.ts';
 import { ARC_THEME, BLOCK_THEME, BUILTIN_THEMES, CLASSIC_THEME } from '../src/theme/theme.ts';
 import { withBuiltinTheme, withThemeItem } from '../src/index.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';

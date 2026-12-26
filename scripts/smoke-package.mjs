@@ -1,27 +1,5 @@
-// Starts a built package once and checks that it works: the files the app reads are in place,
-// the helper answers, the app opens its window, loads its library screen and answers the page's
-// first IPC call. Then it runs what a user does with the package: imports a made-up beatmap set,
-// plays it with Auto, opens the studio and leaves it, and exports a three second part of the
-// video twice, with the built-in encoder and with ffmpeg (when ffmpeg is installed), checking the
-// frames of each file. The windows' consoles are watched: any error, such as a worker that
-// could not load from the application archive, fails the run. Used on what `npm run dist` makes.
-//
-// Usage: node scripts/smoke-package.mjs <folder of the extracted package> [--shots <folder>]
-//   --shots   saves a screenshot of the window there
-//   --version also checks that the app reports this version
-//
-// The app gets its own library, cache, settings and video folders (ORD_DATA_DIR, ORD_CACHE_DIR,
-// Chromium's `--user-data-dir`, which Electron takes for the settings, logs and single-instance
-// lock alike, and an output folder saved in its settings); none of the user's own is touched, and
-// the run proves it (its start-up lines in the log under that folder, a second start handing
-// over). ffmpeg and ffprobe are taken from PATH (ORD_FFMPEG_PATH and ORD_FFPROBE_PATH name
-// others); without ffmpeg the ffmpeg export is skipped and the run says so. No process of the
-// package may be left running after the style commands or after the app is stopped.
-//
-// Environment: ORD_SMOKE_ARGS adds command-line switches for the app (space separated), for CI
-// only: a hosted Linux runner may not allow the app's sandbox (`--no-sandbox`); on a computer,
-// set the sandbox up as the README's Download section says. Audio is muted; on Linux the app
-// gets a virtual display (xvfb-run is needed) so that no window opens on the desktop.
+// Starts a built package once and does what a user does with it, failing on any fault on the way;
+// what it checks, its options and its environment are in docs/development.md (Packaging on GitHub).
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
@@ -32,7 +10,9 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { clickTrackWav, syntheticOsuFile } from '../e2e/synthetic-map.ts';
 import { makeZip } from '../test-support/archives.ts';
+import { hostPlatform } from './dist-config.mjs';
 import { checkNothingLeft, endProcess, processesUnder } from './smoke-leftovers.mjs';
+import { compareBuiltinSkins } from './smoke-skins.mjs';
 
 /** A 1x1 transparent PNG. */
 const TINY_PNG = Buffer.from(
@@ -51,6 +31,8 @@ if (packageDir === null) {
   );
   process.exit(2);
 }
+
+if (hostPlatform() === null) throw new Error('Packages run on Windows x64 and Linux x64 only.');
 
 // On Linux the window must not open on the user's desktop: run again inside a virtual display.
 if (process.platform === 'linux' && process.env.ORD_SMOKE_IN_XVFB !== '1') {
@@ -106,6 +88,12 @@ const expected = [
 ];
 for (const [file, what] of expected) check(existsSync(file), `has ${what}`);
 check(!existsSync(path.join(resources, 'default_app.asar')), 'has no default application');
+
+const skins = await compareBuiltinSkins(resources);
+check(
+  skins.count > 0 && skins.missing.length === 0,
+  `has every file of the repository's built-in skins (${skins.count - skins.missing.length} of ${skins.count}${skins.missing.length > 0 ? `; missing ${skins.missing.slice(0, 3).join(', ')}` : ''})`,
+);
 if (failures.length > 0) process.exit(1);
 
 // 2a. The Electron fuses of the executable are set as the packaging asks (see dist-config.mjs).
@@ -450,9 +438,19 @@ async function userFlow(page, session) {
   // only), so the new set is looked for by its difficulty, not by the library's size.
   const listed = await until('the imported set to be listed', async () => {
     const sets = await invoke('library.listBeatmapSets', {});
-    return sets.value?.some((set) => set.difficulties.some((d) => d.filename === DIFFICULTY));
+    for (const set of sets.value ?? []) {
+      const found = set.difficulties.find((d) => d.filename === DIFFICULTY);
+      if (found !== undefined) return { setId: set.id, md5: found.md5 };
+    }
+    return null;
   });
-  check(listed === true, 'the library lists the imported set');
+  check(listed !== null, 'the library lists the imported set');
+  // The helper answering by itself does not show that the app found it and can compute with it.
+  const stars = await invoke('pp.difficulty', { beatmap: listed, mods: [] });
+  check(
+    stars.ok === true && stars.value.starRating > 0,
+    `the app computes the star rating with its helper (${stars.ok ? stars.value.starRating.toFixed(2) : stars.error?.code})`,
+  );
 
   // Play it with Auto.
   await page.setViewportSize({ width: 1600, height: 900 });
@@ -681,6 +679,17 @@ try {
         info?.ok === true &&
           (values.version === undefined || info.value.version === values.version),
         `the page's first IPC call answers (version ${info?.value?.version})`,
+      );
+      const listedSkins = await page
+        .evaluate(() => window.ord.invoke('library.listSkins', {}))
+        .catch(() => null);
+      const listedBuiltin = (listedSkins?.ok === true ? listedSkins.value : [])
+        .filter((skin) => skin.builtin)
+        .map((skin) => skin.id)
+        .sort();
+      check(
+        listedBuiltin.join() === skins.ids.join(),
+        `the app lists the built-in skins (${listedBuiltin.join(', ') || 'none'})`,
       );
       // A dropped picture is inspected in a worker thread started from inside the app archive.
       const picture = path.join(tempDir, 'smoke.png');

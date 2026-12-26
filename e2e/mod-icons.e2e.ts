@@ -1,32 +1,11 @@
-// End-to-end checks of the skin of the mod icons, in the running studio on a synthetic map played
-// by Auto with the mods HD and NF, and two skins made at test time (one has the icon of HD, drawn
-// with transparent edges; the other has no mod icon at all). Three places draw mod icons:
-//  - a leaderboard clip in the Arc look has a Mod icons row, as one in the Classic look does
-//    (every built-in leaderboard draws its rows' mods); the clip split in two: choosing a skin for the first half changes its picture and
-//    leaves the second half's picture and stored fields as they were (the other half is another
-//    clip), and the gameplay clip's skin is not followed; a skin with no mod icon says so and
-//    draws the text badges; both halves selected: the row reads Mixed when they differ, and a
-//    choice goes to both; the application's own lists (library, inspector's rows) never read a
-//    skin's mod icons; an export of the same frames draws the icons as the preview does, bit for
-//    bit;
-//  - a results card has the same row and the same rules, and a leaderboard clip and a results
-//    card selected together read Mixed when they differ, one choice goes to both, and one undo
-//    takes it back from both;
-//  - the thumbnail has a Mod icons choice after its Accent, which starts at Text badges, is one
-//    step of the project's history and is the thumbnail's own; the skin's icon changes the
-//    picture of the canvas and the exported PNG, which is the same bytes each time; the Mods size
-//    of the style is in its Properties, a new thumbnail has 72, Reset options gives 52, and a
-//    change of it changes the picture.
-// The clips and the cards share one app launch: the library and the two skins are made once, and
-// the project is put back as the play first made it before the cards are looked at. The thumbnail
-// has its own launch, on its own beatmap.
+// The skin of the mod icons of leaderboard clips, results cards and the thumbnail, in the running
+// studio (the export is compared in export-like-preview).
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import type { ThumbnailDesign } from '@ord/core';
 import type { EditTimeline, ElementClip, SceneClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { waitForInspector } from './inspector.ts';
 import { invoke, launchApp } from './launch.ts';
@@ -37,7 +16,7 @@ import {
   clearSelection as clearSelectionOf,
   settle as settleOf,
 } from './mod-icons-wait.ts';
-import { comparePreviewWithExport, onFrameGrid, playStart, previewHash } from './preview-rig.ts';
+import { onFrameGrid, playStart, previewHash } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProject, SavedProjectData } from './saved.ts';
@@ -50,13 +29,10 @@ import { untilValue } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
-let render: { log: string[]; errors: string[] };
-/** Where the exported range starts, ms: the first frame of the clip or card looked at. */
+/** Where the clip or card looked at starts, ms. */
 let from = 0;
 /** The first half of the clip or card is this long, ms. */
 let cutMs = 2000;
-/** The part of the video that is exported, ms. */
-let spanMs = 4000;
 /** What the application asked for that names a mod icon of a skin. */
 const iconRequests: string[] = [];
 
@@ -188,7 +164,7 @@ describe('mod icons of the clips and the cards', () => {
   let firstSaved: SavedProjectData;
 
   beforeAll(async () => {
-    ({ launched, page, render } = await launchWithLongMap());
+    ({ launched, page } = await launchWithLongMap());
     await fakeOnlineAnswers(launched, {});
     page.on('request', (request) => {
       if (/selection-mod/i.test(decodeURIComponent(request.url()))) {
@@ -211,15 +187,6 @@ describe('mod icons of the clips and the cards', () => {
     );
     firstSaved = structuredClone((await savedProject(page)).project);
     from = onFrameGrid(playStart(firstSaved.timeline));
-    // The range of the export is marked in the project, so the studio is opened again on it.
-    await openStudioWith(
-      page,
-      false,
-      () => undefined,
-      (project) => {
-        project.inOut = { in: from, out: from + spanMs };
-      },
-    );
     await page.setViewportSize({ width: 1920, height: 1080 });
     await settle();
   }, 300_000);
@@ -228,13 +195,12 @@ describe('mod icons of the clips and the cards', () => {
     await launched?.close();
   });
 
-  /** Puts the project back as the play first made it, with the range of the export on the first results card. */
+  /** Puts the project back as the play first made it, and looks at its first results card. */
   async function openFirstCard(): Promise<void> {
     cutMs = 1000;
-    spanMs = 2000;
     const [card] = cards(firstSaved.timeline);
     if (card === undefined) throw new Error('The project has no results card');
-    expect(card.duration).toBeGreaterThan(spanMs + 200);
+    expect(card.duration).toBeGreaterThan(2 * cutMs);
     from = onFrameGrid(card.start);
     await openStudioWith(
       page,
@@ -242,9 +208,7 @@ describe('mod icons of the clips and the cards', () => {
       () => undefined,
       (project) => {
         for (const key of Object.keys(project)) delete (project as Record<string, unknown>)[key];
-        Object.assign(project, structuredClone(firstSaved), {
-          inOut: { in: from, out: from + spanMs },
-        });
+        Object.assign(project, structuredClone(firstSaved));
       },
     );
     await settle();
@@ -367,34 +331,6 @@ describe('mod icons of the clips and the cards', () => {
       await page.keyboard.press('Control+KeyZ');
       const undone = boards(await savedWhen(page, (t) => boards(t)[1]!.skinId === undefined));
       expect(undone.map((clip) => clip.skinId)).toEqual([await skinIdOf(PLAIN_SKIN), undefined]);
-    });
-  });
-
-  describeWithFfmpeg('the icons in an export', () => {
-    it('are drawn as the preview draws them, bit for bit, in both clips', async () => {
-      const iconSkin = await skinIdOf(ICON_SKIN);
-      const [one, two] = boards(await savedTimeline(page));
-      await edit({ op: 'setModIcons', clips: [one!.id, two!.id], skinId: iconSkin });
-      // Both clips draw from one skin: once the selected clip's row says it is read, both can draw it.
-      await clickClip(page, one!.id);
-      await waitForInspector(page, [one!.id]);
-      await waitForModIcons(page, 'some');
-      await clearSelection();
-      await settle();
-      const { unequal, identical } = await comparePreviewWithExport(page, from, {
-        span: spanMs,
-        scenarios: [
-          { name: 'first clip', at: cutMs / 2 },
-          { name: 'second clip', at: cutMs + cutMs / 2 },
-        ],
-      });
-      expect(unequal).toEqual([]);
-      expect(identical).toBe(2);
-      expect(render.errors).toEqual([]);
-    }, 900_000);
-
-    it('logged no console errors', () => {
-      expect(launched.consoleErrors).toEqual([]);
     });
   });
 
@@ -534,32 +470,8 @@ describe('mod icons of the clips and the cards', () => {
       });
     });
 
-    describeWithFfmpeg('the icons of a card in an export', () => {
-      it('are drawn as the preview draws them, bit for bit, in both cards', async () => {
-        const iconSkin = await skinIdOf(ICON_SKIN);
-        const [one, two] = cards(await savedTimeline(page));
-        await edit({ op: 'setModIcons', clips: [one!.id, two!.id], skinId: iconSkin });
-        // Both cards draw from one skin: once the selected card's row says it is read, both can draw it.
-        await clickFreeSpot(one!.id);
-        await waitForInspector(page, [one!.id]);
-        await waitForModIcons(page, 'some');
-        await clearSelection();
-        await settle();
-        const { unequal, identical } = await comparePreviewWithExport(page, from, {
-          span: spanMs,
-          scenarios: [
-            { name: 'first card', at: cutMs / 2 },
-            { name: 'second card', at: cutMs + cutMs / 2 },
-          ],
-        });
-        expect(unequal).toEqual([]);
-        expect(identical).toBe(2);
-        expect(render.errors).toEqual([]);
-      }, 900_000);
-
-      it('logged no console errors', () => {
-        expect(launched.consoleErrors).toEqual([]);
-      });
+    it('logged no console errors', () => {
+      expect(launched.consoleErrors).toEqual([]);
     });
   });
 });

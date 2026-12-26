@@ -31,6 +31,7 @@ import { filesystemFailure } from '../fs/failures.ts';
 import { tooLarge, writeStyleArchive } from './write-archive.ts';
 import { readStylePackArchive } from './archive.ts';
 import type { FolderPack } from './folder.ts';
+import { packJsonValue } from './pack-files.ts';
 import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';
 
 /** What keeping a draft gave. */
@@ -85,15 +86,15 @@ export function draftContentHash(root: string, files: ReadonlyMap<string, Uint8A
 async function lookUpPackId(
   folder: string,
 ): Promise<{ kind: 'id'; id: string } | { kind: 'none' | 'unreadable' }> {
-  let text: string;
+  let bytes: Buffer;
   try {
-    text = await readFile(path.join(folder, STYLE_PACK_JSON_NAME), 'utf-8');
+    bytes = await readFile(path.join(folder, STYLE_PACK_JSON_NAME));
   } catch (error) {
     const code = (error as NodeJS.ErrnoException).code;
     return { kind: code === 'ENOENT' || code === 'ENOTDIR' ? 'none' : 'unreadable' };
   }
   try {
-    const json = JSON.parse(text) as { id?: unknown };
+    const json = packJsonValue(bytes) as { id?: unknown };
     return typeof json.id === 'string' ? { kind: 'id', id: json.id } : { kind: 'none' };
   } catch {
     return { kind: 'none' };
@@ -163,7 +164,7 @@ export class DraftStore {
     const id = draftStyleId(draftContentHash(root, pack.files), pack.pack.manifest.id);
     const original = pack.files.get(STYLE_PACK_JSON_NAME);
     if (original === undefined) throw new OrdError('BAD_REQUEST', 'The folder has no style.json.');
-    const manifest = JSON.parse(original.toString('utf-8')) as Record<string, unknown>;
+    const manifest = packJsonValue(original) as Record<string, unknown>;
     manifest.id = id;
     const files = new Map(pack.files);
     files.set(STYLE_PACK_JSON_NAME, Buffer.from(JSON.stringify(manifest)));

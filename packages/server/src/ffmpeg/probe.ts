@@ -298,6 +298,39 @@ export async function probeWithFfmpeg(
   }
 }
 
+/**
+ * The earliest time of the input that ffmpeg's `-i` prints (`Duration: ..., start: -0.021000`),
+ * seconds: the earliest time of any of its streams, before 0 when a codec's delay is. Null when it
+ * prints none.
+ */
+export function parseStart(output: string): number | null {
+  const line = output.split(/\r?\n/).find((text) => /^\s*Duration:/.test(text)) ?? '';
+  const start = /,\s*start:\s*(-?\d+(?:\.\d+)?)/.exec(line);
+  return start === null ? null : Number(start[1]);
+}
+
+/**
+ * The earliest time of `file` as ffmpeg reads it (see `parseStart`); null when it cannot tell, also
+ * when `signal` is aborted, which stops ffmpeg.
+ */
+export async function startWithFfmpeg(
+  ffmpeg: FfmpegInfo,
+  file: string,
+  run: RunProgram = runProgram,
+  signal?: AbortSignal,
+): Promise<number | null> {
+  if (!ffmpeg.found || ffmpeg.path === null) return null;
+  try {
+    const { code, stderr } = await run(ffmpeg.path, probeArguments(file), {
+      timeoutMs: PROBE_TIMEOUT_MS,
+      ...(signal === undefined ? {} : { signal }),
+    });
+    return code === null ? null : parseStart(stderr);
+  } catch {
+    return null;
+  }
+}
+
 /** The facts of a file ffmpeg read, as the application's judgement takes them (the file is converted, never read as it is). */
 export function factsFromRead(read: FfmpegRead): MediaFacts {
   const sounds: SoundFacts[] = read.sounds.map((sound, index) => ({

@@ -1,13 +1,5 @@
-// End-to-end check that each clip is drawn and heard with its own skin, in the preview and in an
-// export of the same range:
-//  - two skin elements (the halves of a split score): changing the Skin of one changes the picture
-//    where it is drawn and no other picture;
-//  - a failure effect whose look has another skin than the gameplay clip draws its slowed play in
-//    its own skin;
-//  - two game sound clips (the halves of a split) with two skins mix each part's hit sounds from
-//    its own skin: the audio hash of each window of the export is the one of an export whose
-//    clips both have that skin;
-//  - the pictures of the export are the preview's, bit for bit.
+// Each clip is drawn and heard with its own skin: two skin elements, a failure effect and two
+// game sound clips (the export's pictures are compared in export-like-preview).
 import { elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import type { AnyClip, EditTimeline, ElementClip, GameplayAudioClip } from '@ord/core/edit';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -24,13 +16,7 @@ import { answerImportDialog, invoke } from './launch.ts';
 import { untilValue } from './timing.ts';
 import { clickTimeline, pausePlayback, waitForPlayback } from './player.ts';
 import type { LaunchedApp } from './launch.ts';
-import {
-  comparePreviewWithExport,
-  onFrameGrid,
-  playStart,
-  previewHash,
-  waitForPreview,
-} from './preview-rig.ts';
+import { onFrameGrid, playStart, previewHash, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
@@ -43,10 +29,11 @@ let from = 0;
 
 /** Where the clips are cut: the first part is the first two seconds of the range. */
 const CUT_MS = 2000;
-const SPAN_MS = 6000;
+/** The marked range, ms: it ends where the failure effect starts. */
+const SPAN_MS = 5000;
 /** Where the game sound is cut: hit sounds are heard in both parts. */
 const SOUND_CUT_MS = 3000;
-/** The failure effect covers the last second of the range (it winds the music down, so no sound is compared there). */
+/** The failure effect, after the marked range: it winds the music down, so no export holds it. */
 const FAIL_AT = 5000;
 const FAIL_MS = 1000;
 /** The two skins that are told apart by what their hit sounds sound like. */
@@ -112,19 +99,12 @@ beforeAll(async () => {
   await openStudioWith(
     page,
     true,
-    () => undefined,
-    () => {},
-  );
-  from = onFrameGrid(playStart((await savedProject(page)).project.timeline));
-  // The range of the export is marked in the project, so the studio is opened again on it.
-  await openStudioWith(
-    page,
-    false,
-    () => undefined,
-    (project) => {
-      project.inOut = { in: from, out: from + SPAN_MS };
+    (saved) => onFrameGrid(playStart(saved.project.timeline)),
+    (project, start) => {
+      project.inOut = { in: start, out: start + SPAN_MS };
     },
   );
+  from = onFrameGrid(playStart((await savedProject(page)).project.timeline));
   await page.setViewportSize({ width: 1920, height: 1080 });
   await settled();
 }, 300_000);
@@ -274,22 +254,6 @@ describe('the look of a failure effect', () => {
     const playfield = playfieldClipsOf(await timelineNow());
     expect(playfield.every((clip) => clip.look.skinId === 'builtin:clean')).toBe(true);
   });
-});
-
-describeWithFfmpeg('the pictures of the export', () => {
-  it('are the preview’s, bit for bit, for the two skin elements and the failure effect', async () => {
-    const { unequal, identical } = await comparePreviewWithExport(page, from, {
-      span: SPAN_MS,
-      scenarios: [
-        { name: 'first score', at: CUT_MS / 2 },
-        { name: 'second score', at: CUT_MS + CUT_MS / 2 },
-        { name: 'failure effect', at: FAIL_AT + FAIL_MS / 2 },
-      ],
-    });
-    expect(unequal).toEqual([]);
-    expect(identical).toBe(3);
-    expect(render.errors).toEqual([]);
-  }, 900_000);
 });
 
 /** The samples of `windows` ([from, to) in ms of the export) of the mix of export `id`, both channels one after the other. */

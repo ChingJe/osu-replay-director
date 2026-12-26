@@ -467,6 +467,26 @@ describe('the gradient colour of a text', () => {
     view.destroy();
   });
 
+  it('takes each new gradient, and keeps filling the glyphs with it, when it changes twice', () => {
+    const view = new PackView();
+    const glyphs = () => view.display.children[0]!.children[0] as Text;
+    const stops = () =>
+      (glyphs().style.fill as unknown as FillGradient).colorStops.map((stop) => stop.color);
+    const withEnd = (colour: typeof RED | typeof BLUE, width: number) =>
+      textFrame({
+        gradient: { ...linear, stops: [linear.stops[0], { colour, at: null }] },
+        colourBox: { ...box, width },
+      });
+    view.update([withEnd(RED, 15)], CONTEXT);
+    const red = stops();
+    view.update([withEnd(RED, 20)], CONTEXT);
+    expect(stops()).toEqual(red);
+    view.update([withEnd(BLUE, 20)], CONTEXT);
+    expect(stops()).not.toEqual(red);
+    expect(stops()).toHaveLength(2);
+    view.destroy();
+  });
+
   it('leaves the stops’ own alpha to the gradient and multiplies only the tint’s', () => {
     const [glyphs] = layersOf(
       textFrame({ gradient: linear, colourBox: box, colour: { ...WHITE, a: 0.3 } }),

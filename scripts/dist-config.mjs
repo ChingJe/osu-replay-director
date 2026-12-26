@@ -7,6 +7,7 @@
 // extracting one never spreads files over the folder it is extracted into; its name has the
 // version, the archive's has not. The application's own folders are
 // found by the packaged app in `resources/` (packages/desktop/src/app/app-paths.ts).
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { mkdir, readdir, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
@@ -132,18 +133,35 @@ export function buildRequest({ platform, dir, config }, { Platform, Arch }) {
   };
 }
 
+/** The built-in skins of the repository at `root`: the same for every platform. */
+export function builtinSkinsFolder(root) {
+  return path.join(root, 'packages', 'builtin-skin', 'skins');
+}
+
 /** The folders and files of the repository the package takes its resources from. */
 export function repoLayout(root, helperRid) {
   const packages = path.join(root, 'packages');
   return {
     webDist: path.join(packages, 'web', 'dist'),
-    builtinSkins: path.join(packages, 'builtin-skin', 'skins'),
+    builtinSkins: builtinSkinsFolder(root),
     desktopDist: path.join(packages, 'desktop', 'dist'),
     assets: path.join(packages, 'desktop', 'assets'),
     helper: path.join(root, 'helpers', 'ord-helper', 'dist', helperRid),
     license: path.join(root, 'LICENSE'),
     notices: path.join(root, 'THIRD_PARTY_NOTICES.md'),
   };
+}
+
+/**
+ * The extra resources of `config` whose source is not there or is an empty folder:
+ * electron-builder only logs a warning for such a source and leaves it out of the package
+ * (`app-builder-lib/out/fileMatcher.js`).
+ */
+export function missingResources(config) {
+  return config.extraResources.filter(
+    ({ from }) =>
+      !existsSync(from) || (statSync(from).isDirectory() && readdirSync(from).length === 0),
+  );
 }
 
 /** The `package.json` of the staged application folder: what Electron reads at start. */

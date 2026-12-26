@@ -41,9 +41,23 @@ const IMAGE_EXTENSIONS: Readonly<Record<string, string>> = {
   webp: 'webp',
 };
 
+/**
+ * The value of a pack's `style.json`, read as UTF-8 without a byte order mark. Throws a
+ * `SyntaxError` for bytes that are not UTF-8 text or not JSON.
+ */
+export function packJsonValue(content: Uint8Array): unknown {
+  let text: string;
+  try {
+    text = utf8Strict.decode(content);
+  } catch {
+    throw new SyntaxError(`${STYLE_PACK_JSON_NAME} is not UTF-8 text`);
+  }
+  return JSON.parse(text);
+}
+
 function parseJson(content: Buffer, problems: StylePackError[]): unknown {
   try {
-    return JSON.parse(utf8Strict.decode(content));
+    return packJsonValue(content);
   } catch {
     problems.push({ path: STYLE_PACK_JSON_NAME, message: 'is not valid JSON text' });
     return undefined;

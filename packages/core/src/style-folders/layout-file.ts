@@ -56,7 +56,7 @@ export interface FolderStyleChoice {
    * built-in style (`builtin:combo.arc`).
    */
   style?: string;
-  /** Option values over the style's defaults. */
+  /** Option values over the style's defaults, but for what `unsaidInLayout` reads otherwise. */
   options?: OptionValues;
   /** What of the shared `theme` this entry changes. */
   theme?: ThemeOverride;

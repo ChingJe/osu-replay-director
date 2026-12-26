@@ -298,6 +298,7 @@ export function buildTimeline(config: StudioTimelineConfig, hooks: TimelineHooks
     },
     setReorder: (marks) => hooks.setReorder(marks),
   });
+  if (__ORD_TEST_HOOKS__) window.__ordTestEndDoublePress = () => router.endDoublePress();
   const menus: MenuHost = {
     state,
     split: (alone) => splitSelection(state, onFrame(hooks.playhead(), config.frameMs()), alone),

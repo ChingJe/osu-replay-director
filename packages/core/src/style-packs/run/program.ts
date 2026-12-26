@@ -543,9 +543,10 @@ class Builder {
       ];
       const expressions = (parts: readonly unknown[]): Expr[] =>
         parts.filter((part) => typeof part === 'string').map((part) => parseExpression(part));
+      const ofPoints = expressions([source.pointX, source.pointY]);
       return {
         reads: polygonReads({
-          ofPoints: expressions([source.pointX, source.pointY]),
+          ofPoints,
           around: expressions([source.untilX, ...ends.flat()]),
         }),
         fixed: null,

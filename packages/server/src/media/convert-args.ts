@@ -49,6 +49,8 @@ export interface ConvertRequest {
   encoder: ConversionEncoder;
   /** The ffmpeg's version (`-fps_mode` needs 5.1; an older one says `-vsync`); unknown is taken as new. */
   version?: string | null;
+  /** The earliest time of the input as ffmpeg reads it, seconds; null or absent when not known. */
+  start?: number | null;
 }
 
 /** Whether an ffmpeg of `version` knows `-fps_mode` (5.1 and later; a build named by a date or commit count is taken as new). */
@@ -198,19 +200,29 @@ function encoderArgs(
   }
 }
 
-/** The sound tracks of the output: ffmpeg's `-map` options, and a filter graph when they are mixed. */
+/**
+ * The sound tracks of the output: ffmpeg's `-map` options, and a filter graph when they are mixed.
+ * `first`: the input's earliest time, seconds, when the copy keeps the original's times.
+ */
 function soundArgs(
   facts: MediaFacts,
   sounds: SoundChoice,
   tools: FfmpegMediaSupport,
+  first: number | null = null,
 ): { maps: string[]; graph: string[]; any: boolean; mono: number[]; held: SoundChoice } {
   const count = Math.min(facts.sounds.length, MEDIA_LIMITS.soundTracks);
   const picked = sounds.tracks.filter((track) => track < count);
   if (picked.length === 0)
     return { maps: [], graph: [], any: false, mono: [], held: { tracks: [], mix: false } };
   if (sounds.mix && tools.filters.amix && picked.length > 1) {
+    // With the input's times kept, amix puts a track that starts later up to its codec's delay
+    // early (ffmpeg 6.1, seen on inputs that start after 0); padding every track with silence from
+    // the input's earliest time, no later than any track's start, lines them up. first_pts counts
+    // samples at the rate going in: one counted at another rate cuts a track away and stalls the
+    // mix, so it follows the 48 kHz resample (https://ffmpeg.org/ffmpeg-resampler.html).
+    const padded = first === null ? '' : `,aresample=first_pts=${Math.round(first * 48_000)}`;
     const inputs = picked.map(
-      (track) => `[0:a:${track}]aresample=48000,aformat=channel_layouts=stereo[s${track}]`,
+      (track) => `[0:a:${track}]aresample=48000${padded},aformat=channel_layouts=stereo[s${track}]`,
     );
     const joined = picked.map((track) => `[s${track}]`).join('');
     const graph = `${inputs.join(';')};${joined}amix=inputs=${picked.length}:normalize=0[mixed]`;
@@ -289,12 +301,55 @@ export function convertedKind(facts: MediaFacts): ConvertedKind {
 function inputArguments(request: ConvertRequest): string[] {
   const demuxer = demuxerOf(request.facts);
   return [
+    ...(keptClock(request.facts, request.start) === null ? [] : ['-copyts']),
     '-protocol_whitelist',
     'file',
     ...(demuxer === null ? [] : ['-f', demuxer]),
     '-i',
     request.input,
   ];
+}
+
+/** The containers whose times this application reads as they are, so that a copy keeps them. */
+const OWN_CLOCK: ReadonlySet<string> = new Set([
+  'mp4',
+  'm4v',
+  'mov',
+  'm4a',
+  'webm',
+  'matroska',
+  'mka',
+]);
+
+/**
+ * How a copy keeps the original's times: null when it is made as before, else the seconds taken
+ * off them at the output. Without `-copyts` ffmpeg moves the input's earliest time to 0 before the
+ * encoder puts the first picture on a frame of its rate, up to a frame off the sound
+ * (https://ffmpeg.org/ffmpeg.html#Advanced-options). A codec's delay before 0 is kept; a later
+ * start is taken off after the encoders. A start at 0, or none printed, gives the copy made before.
+ */
+export function keptClock(
+  facts: MediaFacts,
+  start: number | null | undefined,
+): { shift: number } | null {
+  if (!hasOwnClock(facts) || start === null || start === undefined || start === 0) return null;
+  return { shift: Math.max(0, start) };
+}
+
+/** The output option that takes the kept clock's shift off (see `keptClock`). */
+function shiftArguments(request: ConvertRequest): string[] {
+  const shift = keptClock(request.facts, request.start)?.shift ?? 0;
+  return shift > 0 ? ['-output_ts_offset', String(-shift)] : [];
+}
+
+/** The input's earliest time when the copy keeps the original's times (see `keptClock`), seconds. */
+function keptStart(request: ConvertRequest): number | null {
+  return keptClock(request.facts, request.start) === null ? null : (request.start ?? null);
+}
+
+/** Whether the application reads the times of `facts`' container itself (so that a copy may keep them). */
+export function hasOwnClock(facts: MediaFacts): boolean {
+  return OWN_CLOCK.has(facts.container);
 }
 
 /**
@@ -312,7 +367,7 @@ export function demuxerOf(facts: MediaFacts): string | null {
 
 function soundPlan(request: ConvertRequest): string[] {
   const { facts, options, tools } = request;
-  const sound = soundArgs(facts, soundOnlyChoice(options.sounds), tools);
+  const sound = soundArgs(facts, soundOnlyChoice(options.sounds), tools, keptStart(request));
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
@@ -320,6 +375,7 @@ function soundPlan(request: ConvertRequest): string[] {
     ...['-vn', ...sound.graph, ...sound.maps],
     ...audioEncode(sound.mono),
     ...(downmix ? ['-ac', '2'] : []),
+    ...shiftArguments(request),
     ...['-movflags', '+faststart', '-map_metadata', '-1', request.output],
   ];
 }
@@ -369,16 +425,6 @@ export function convertArguments(request: ConvertRequest): string[] {
   if (kind === 'm4a') return soundPlan(request);
   const video = facts.video;
   const halved = options.size === 'half';
-  const filters: string[] = [];
-  if (video?.progressive === false) {
-    filters.push(tools.filters.bwdif ? 'bwdif=mode=send_frame' : 'yadif=mode=0');
-  }
-  const scale = scaleFilter(video, halved);
-  if (scale !== null) filters.push(scale);
-  const hdr = video !== null && isHdrVideo(video);
-  if (hdr) filters.push(...toneMapFilters(tools));
-  filters.push('format=yuv420p');
-
   // The frame rate: constant when the source's varies or is past the limit; the key frames come
   // every second of it (or of the video's time when the rate is not known).
   const rates = video?.frameRate ?? null;
@@ -386,10 +432,22 @@ export function convertArguments(request: ConvertRequest): string[] {
     rates !== null && (rates.variable || rates.average > MEDIA_LIMITS.fps)
       ? constantFrameRate(rates.average)
       : null;
+  // `-fps_mode cfr` fills the time from 0 to a kept first picture; the filter starts there.
+  const filtered = constant !== null && keptClock(facts, request.start) !== null;
+  const filters: string[] = [];
+  if (video?.progressive === false) {
+    filters.push(tools.filters.bwdif ? 'bwdif=mode=send_frame' : 'yadif=mode=0');
+  }
+  if (filtered) filters.push(`fps=${constant.fraction}`);
+  const scale = scaleFilter(video, halved);
+  if (scale !== null) filters.push(scale);
+  const hdr = video !== null && isHdrVideo(video);
+  if (hdr) filters.push(...toneMapFilters(tools));
+  filters.push('format=yuv420p');
   const fps = constant?.value ?? rates?.average ?? 30;
   const gop =
     rates === null
-      ? ['-force_key_frames', 'expr:gte(t,n_forced*1)']
+      ? ['-force_key_frames', 'expr:if(isnan(prev_forced_t),1,gte(t-prev_forced_t,1))']
       : [
           '-g',
           String(Math.max(1, Math.round(fps))),
@@ -397,13 +455,13 @@ export function convertArguments(request: ConvertRequest): string[] {
           String(Math.max(1, Math.round(fps))),
         ];
 
-  const sound = soundArgs(facts, options.sounds, tools);
+  const sound = soundArgs(facts, options.sounds, tools, keptStart(request));
   const downmix = facts.sounds.some((track) => (track.channels ?? 0) > 2);
   return [
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
     ...inputArguments(request),
     ...[...sound.graph, '-map', '0:v:0', ...sound.maps],
-    ...(constant === null
+    ...(constant === null || filtered
       ? [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'passthrough']
       : [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'cfr', '-r', constant.fraction]),
     ...['-vf', filters.join(',')],
@@ -411,6 +469,7 @@ export function convertArguments(request: ConvertRequest): string[] {
     ...(hdr ? ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'] : []),
     ...encoderArgs(request.encoder, options, gop, bitrateFor(video, fps, options)),
     ...(sound.any ? [...audioEncode(sound.mono), ...(downmix ? ['-ac', '2'] : [])] : ['-an']),
+    ...shiftArguments(request),
     ...MP4_OUTPUT,
     request.output,
   ];

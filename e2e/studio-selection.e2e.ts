@@ -7,9 +7,9 @@ import type { LaunchedApp } from './launch.ts';
 import { stillBox, waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedProjectWhen } from './saved.ts';
-import { rulerBox } from './timeline-parts.ts';
+import { pressesApart, rulerBox } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
-import { quietFor, spacedBy } from './timing.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -19,8 +19,6 @@ const CONTROLS = '[data-player="controls"] .controls';
 const MONITOR = '[data-studio="monitor"]';
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 500;
-/** A pause longer than the time in which two presses of a button make a double press. */
-const CLICK_GAP_MS = 700;
 /** Where the playhead's line is on the page (px): the video time it stands at, on the lanes. */
 const playheadX = async (): Promise<number> =>
   (await page.locator('[data-studio="playhead"]').boundingBox())!.x;
@@ -128,18 +126,22 @@ describe('clicking on nothing', () => {
   });
 
   it('between the tracks and below them clears it', async () => {
-    await selectClip();
-    const note = await stillBox(page.locator('[data-row="section-video"] .tl-lane'));
-    await page.mouse.click(note.x + note.width - 60, note.y + note.height / 2);
-    await inspectorShows('project');
-    await selectClip();
-    const scroller = await stillBox(page.locator('[data-studio="timeline-scroll"]'));
-    const rows = await stillBox(page.locator('.tl-grid'));
-    // Below the last row, when the rows leave room.
-    const below = rows.y + rows.height + 4;
-    if (below < scroller.y + scroller.height - 20) {
+    // At 1080 px the rows fill the timeline and leave no room below them.
+    await page.setViewportSize({ width: 1920, height: 1440 });
+    try {
+      await selectClip();
+      const note = await stillBox(page.locator('[data-row="section-video"] .tl-lane'));
+      await page.mouse.click(note.x + note.width - 60, note.y + note.height / 2);
+      await inspectorShows('project');
+      await selectClip();
+      const scroller = await stillBox(page.locator('[data-studio="timeline-scroll"]'));
+      const rows = await stillBox(page.locator('.tl-grid'));
+      const below = rows.y + rows.height + 4;
+      expect(below).toBeLessThan(scroller.y + scroller.height - 20);
       await page.mouse.click(scroller.x + scroller.width / 2, below);
       await inspectorShows('project');
+    } finally {
+      await page.setViewportSize({ width: 1920, height: 1080 });
     }
   });
 
@@ -196,9 +198,7 @@ describe('a gap', () => {
     const gap = page.locator('[data-lane="cards"] [data-gap]').first();
     await gap.click();
     await inspectorShows('project');
-    // Not a double press: the gap between the two presses is longer than a double press allows,
-    // so the second click is a single press again.
-    await spacedBy(CLICK_GAP_MS);
+    await pressesApart(page);
     await gap.dblclick();
     await inspectorShows('empty space');
     // A click elsewhere on empty space goes back to the Project.

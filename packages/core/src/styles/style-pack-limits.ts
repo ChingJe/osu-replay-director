@@ -1,10 +1,7 @@
 /**
- * The limits of a style pack: what an archive, its `style.json` and the picture a frame draws
- * may hold. A pack beyond any of them is refused whole at install, never cut.
- *
- * Names: a limit on how many there may be is the plural of what is counted (`images`,
- * `keyPresses`); a limit on a size is the thing and its unit (`imageBytes`, `nameChars`,
- * `boxWidth`) or, for a size in pixels, the thing alone (`shadowBlur`, `boxWidth`).
+ * The limits of a style pack. Beyond a limit of its files a pack is refused whole at install;
+ * beyond `frameNodes`, `framePoints` or `frameWork` the element is left out of that frame.
+ * Names: a count is the plural of what it counts; a size is the thing and its unit, or alone in px.
  */
 
 /** One limit: its value, the unit of a size (none for a count), and what it limits. */
@@ -23,6 +20,29 @@ function size(value: number, unit: string, description: string): LimitInfo {
 }
 
 const MIB = 1024 * 1024;
+
+/** The characters of a text one unit of work stands for, by function (100 for the rest). */
+export const TEXT_CHARS_PER_UNIT: Readonly<Record<string, number>> = Object.freeze({
+  countUp: 3,
+  initials: 15,
+  ellipsis: 15,
+  slice: 20,
+  length: 50,
+  initial: 50,
+});
+
+/**
+ * The items of a list that `indexOf`, or `take` with a field past the items it gives, looks through
+ * for one unit.
+ */
+export const SCANNED_ITEMS_PER_UNIT = 16;
+
+/** The characters of each text that `==` and `!=` compare for one unit. */
+export const COMPARED_CHARS_PER_UNIT = 1600;
+
+const CHARS_BY_FUNCTION = Object.entries(TEXT_CHARS_PER_UNIT)
+  .map(([name, chars]) => `\`${name}\` ${chars}`)
+  .join(', ');
 
 /** Every limit with its note, by name. */
 export const STYLE_PACK_LIMIT_INFO = Object.freeze({
@@ -47,6 +67,24 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   edges: count(
     2000,
     'The edges (`outlineEdge`) one frame may expand to, counted apart from shapes.',
+  ),
+  frameNodes: count(
+    50_000,
+    'The nodes one frame draws, each time it draws one (a group that holds texts with `endBefore` is drawn again for them); an element that would draw more is not drawn.',
+  ),
+  framePoints: count(
+    200_000,
+    'The points of all the polygons one frame draws, each counting one more for every item of a list and every 100 characters of a text (rounded up; fewer for the text functions that do more with each: ' +
+      CHARS_BY_FUNCTION +
+      ') its calls and `+` read. A `slice` of a list and `take` count the items they give; the list `indexOf` looks through, and the rest of it past what `take` with a field gives, count one for every ' +
+      SCANNED_ITEMS_PER_UNIT +
+      ' items, and `==` and `!=` one for every ' +
+      COMPARED_CHARS_PER_UNIT.toLocaleString('en-US') +
+      ' characters of the texts they compare (not rounded). The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn.',
+  ),
+  frameWork: count(
+    200_000,
+    'What everything one frame works out (properties, variables, repeats, follow options, keyframes) reads, counted as for `framePoints`; what the points of polygons read counts there instead. A frame that would read more is not drawn.',
   ),
   params: count(32, 'Parameters of the pack.'),
   vars: count(64, 'Variables of the pack.'),

@@ -31,21 +31,14 @@ import {
 } from '@ord/core';
 import type { StylePackError, ValidatedStylePack } from '@ord/core';
 import type yauzl from 'yauzl';
-import { checkPackFiles } from './pack-files.ts';
+import { checkPackFiles, packJsonValue } from './pack-files.ts';
 import type { PackFile, PackFilesChecked } from './pack-files.ts';
 import { OrdError } from '../errors.ts';
 import { hashFile } from '../fs/file-hash.ts';
 import { filesystemFailure } from '../fs/failures.ts';
 import type { FileAccess } from '../fs/failures.ts';
 import { isRecord } from '../fs/json-guards.ts';
-import {
-  existingFile,
-  openZip,
-  readDirectory,
-  readEntryBytes,
-  streamEntry,
-  utf8Strict,
-} from '../fs/zip.ts';
+import { existingFile, openZip, readDirectory, readEntryBytes, streamEntry } from '../fs/zip.ts';
 import type { Streamed } from '../fs/zip.ts';
 
 /** What reading a `.ordstyle` file gave. */
@@ -180,9 +173,7 @@ async function newerPack(
   if (entry === undefined) return null;
   let json: unknown;
   try {
-    json = JSON.parse(
-      utf8Strict.decode(await readEntryBytes(zip, entry, STYLE_ENTRY_LIMITS.json, refused)),
-    );
+    json = packJsonValue(await readEntryBytes(zip, entry, STYLE_ENTRY_LIMITS.json, refused));
   } catch {
     return null;
   }

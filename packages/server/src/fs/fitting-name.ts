@@ -16,7 +16,19 @@ export function fittingName(name: string, ending: string): string {
   return kept + ending;
 }
 
+export const TEMPORARY_MARK = '.ord-tmp-';
+
+/** How many hexadecimal digits {@link temporaryDigits} gives. */
+export const TEMPORARY_DIGITS = 12;
+
+/** What {@link temporaryBeside} ends a name with. */
+export const TEMPORARY_ENDING = new RegExp(
+  `${TEMPORARY_MARK.replaceAll('.', '\\.')}[0-9a-f]{${TEMPORARY_DIGITS}}$`,
+);
+
+export const temporaryDigits = (): string => randomBytes(TEMPORARY_DIGITS / 2).toString('hex');
+
 export function temporaryBeside(target: string): string {
-  const ending = `.ord-tmp-${randomBytes(6).toString('hex')}`;
+  const ending = TEMPORARY_MARK + temporaryDigits();
   return path.join(path.dirname(target), fittingName(path.basename(target), ending));
 }
