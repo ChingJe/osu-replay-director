@@ -5,7 +5,7 @@ import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { themeAfterStyleChange, themeOfStyle } from '../src/theme/style-themes.ts';
 import { ARC_THEME, BLOCK_THEME, BUILTIN_THEMES, CLASSIC_THEME } from '../src/theme/theme.ts';
 import { withBuiltinTheme, withThemeItem } from '../src/index.ts';
-import { LOOK_IDS } from '../src/theme/looks.ts';
+import { LOOK_IDS, themeIdOfLook } from '../src/theme/looks.ts';
 import { VARIANT_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
 import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
 
@@ -88,7 +88,7 @@ describe('themeOfStyle', () => {
     expect(expected).toHaveLength(119);
     for (const [id, set] of expected) {
       expect(ids, id).toContain(id);
-      expect(themeOfStyle(id), id).toBe(set);
+      expect(themeOfStyle(id), id).toBe(themeIdOfLook(set));
     }
   });
 
@@ -193,7 +193,7 @@ describe('themeOfStyle', () => {
     );
     for (const [id, set] of expected) {
       expect(ids, id).toContain(id);
-      expect(themeOfStyle(id), id).toBe(set);
+      expect(themeOfStyle(id), id).toBe(themeIdOfLook(set));
     }
   });
 

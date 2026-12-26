@@ -2,11 +2,13 @@
 import { BUILTIN_THEMES, CLASSIC_THEME } from '@ord/core';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { themeIdOfLook } from '../packages/core/src/theme/looks.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForInspector } from './inspector.ts';
 import { savedProject, savedProjectWhen } from './saved.ts';
 import type { SavedProject } from './saved.ts';
+import { previewHash } from './preview-rig.ts';
 import { saveShot } from './shots.ts';
 import { clickClip, openAutoStudio } from './studio-elements.ts';
 import { clickStyle, setStylesOpen } from './style-menu.ts';
@@ -877,11 +879,11 @@ describe.each(['riso', 'visor', 'facet'] as const)('two elements in the %s look'
     const secondBefore = after.find((clip) => clip.id === second!.id);
     const themesBefore = await savedThemes(page);
     // Both sides of the comparison below are the look's theme: two missing themes would be equal.
-    expect(themesBefore[second!.id]).toEqual(BUILTIN_THEMES[look]);
+    expect(themesBefore[second!.id]).toEqual(BUILTIN_THEMES[themeIdOfLook(look)]);
     await applyToStudio({ op: 'setThemeItem', clips: [first!.id], item: 'text', value: YELLOW });
     const themes = await savedThemes(page);
     expect(themes[first!.id]!.colours.text).toBe(YELLOW);
-    expect(themes[second!.id]).toEqual(BUILTIN_THEMES[look]);
+    expect(themes[second!.id]).toEqual(BUILTIN_THEMES[themeIdOfLook(look)]);
     expect((await hitErrors()).find((clip) => clip.id === second!.id)).toEqual(secondBefore);
   });
 });
@@ -929,8 +931,8 @@ describe.each(['riso', 'visor', 'facet'] as const)('two cards in the %s look', (
     });
     await pick('player-card', `builtin:playerCard.${look}`);
     await pick('beatmap-card', `builtin:beatmapCard.${look}`);
-    expect((await savedThemes(page))['player-card']).toEqual(BUILTIN_THEMES[look]);
-    expect((await savedThemes(page))['beatmap-card']).toEqual(BUILTIN_THEMES[look]);
+    expect((await savedThemes(page))['player-card']).toEqual(BUILTIN_THEMES[themeIdOfLook(look)]);
+    expect((await savedThemes(page))['beatmap-card']).toEqual(BUILTIN_THEMES[themeIdOfLook(look)]);
     const beatmap = await clipOf('beatmap-card');
     const results = await clipOf('results');
     // The player card's text colour is changed in the Theme section.
@@ -942,7 +944,59 @@ describe.each(['riso', 'visor', 'facet'] as const)('two cards in the %s look', (
     expect(themes['player-card']!.colours.text).toBe(YELLOW);
     expect(await clipOf('beatmap-card')).toEqual(beatmap);
     expect(await clipOf('results')).toEqual(results);
-    expect(themes['beatmap-card']).toEqual(BUILTIN_THEMES[look]);
+    expect(themes['beatmap-card']).toEqual(BUILTIN_THEMES[themeIdOfLook(look)]);
+  });
+});
+
+describe('the two themes of Riso', () => {
+  const cards = ['player-card', 'beatmap-card'];
+  const found: Record<string, string> = {};
+
+  const sceneOf = async (id: string) =>
+    (await savedTimeline(page)).video
+      .flatMap((track) => track.clips)
+      .flatMap((clip) => (clip.kind === 'scene' && clip.id === id ? [clip] : []))[0]!;
+
+  beforeAll(async () => {
+    for (const id of cards) found[id] = (await sceneOf(id)).styleId;
+  });
+
+  afterAll(async () => {
+    for (const id of cards) {
+      await applyToStudio({ op: 'setLook', clips: [id], styleId: found[id]! });
+    }
+    await applyToStudio({ op: 'setThemeBase', clips: cards, base: 'classic' });
+    await selectClipAndShow(page, '[data-clip="results"]');
+    await setThemeOpen(page, false);
+  });
+
+  it('are chosen per card: Riso cream on one leaves the picture of the other as it was', async () => {
+    await applyToStudio({ op: 'setThemeBase', clips: cards, base: 'classic' });
+    await applyToStudio({
+      op: 'setLook',
+      clips: ['player-card'],
+      styleId: 'builtin:playerCard.riso',
+    });
+    await applyToStudio({
+      op: 'setLook',
+      clips: ['beatmap-card'],
+      styleId: 'builtin:beatmapCard.riso',
+    });
+    const middle = async (id: string): Promise<number> => {
+      const clip = await sceneOf(id);
+      return clip.start + clip.duration / 2;
+    };
+    const at = { player: await middle('player-card'), beatmap: await middle('beatmap-card') };
+    const player = await previewHash(page, at.player);
+    const beatmap = await previewHash(page, at.beatmap);
+    await selectClipAndShow(page, '[data-clip="player-card"]');
+    await setThemeOpen(page, true);
+    await chooseOption(page, 'theme-base', 'riso');
+    const themes = await savedThemes(page);
+    expect(themes['player-card']).toEqual(BUILTIN_THEMES.riso);
+    expect(themes['beatmap-card']).toEqual(BUILTIN_THEMES['riso-2']);
+    expect(await previewHash(page, at.player)).not.toBe(player);
+    expect(await previewHash(page, at.beatmap)).toBe(beatmap);
   });
 });
 

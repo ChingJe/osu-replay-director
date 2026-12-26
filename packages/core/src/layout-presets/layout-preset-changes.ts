@@ -18,6 +18,7 @@ import { withoutKept } from '../styles/kept-options.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 import { sameData } from '../same-data.ts';
+import { sameAsPreset } from '../theme/style-themes.ts';
 import { comparedSinceMade, madeMemory, orderChanged, recordingMemory } from './made-changes.ts';
 import type { MadeChanges, MadeKey, MadeMemory } from './made-changes.ts';
 import { ownCursor, ownEncoder, ownMotionBlur, ownOptions, ownTheme } from './made-content.ts';
@@ -227,7 +228,7 @@ function compare(
             content: () => [after.styleId, ownOptions(completed(after), after.styleId, registry)],
           },
         );
-        if (!sameData(before.theme, after.theme)) {
+        if (!sameAsPreset(before.theme, after.theme)) {
           told('scenes', key('theme'), `${label} theme`, ownTheme(after.theme));
         }
         // The skin of the mod icons, kept by name.
@@ -450,7 +451,7 @@ function compare(
         ],
       },
     );
-    if (!sameData(before.theme, after.theme)) {
+    if (!sameAsPreset(before.theme, after.theme)) {
       told('thumb', 'thumb:theme', 'Thumbnail theme', ownTheme(after.theme));
     }
     if (before.skinName !== after.skinName) {

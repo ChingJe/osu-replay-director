@@ -134,7 +134,7 @@ function content(tokens: SetTokens, shape: LeaderboardPaper): StyleNode {
         align: 'center',
         font: 'theme.display',
         size: rank.size,
-        colour: `${ink}${secondInk}`,
+        colour: `${ink}${shape.rankInk}`,
         maxWidth: rankRoom(rank.maxWidth, rank.tightWidth),
         shrink: 'both',
       }),

@@ -15,7 +15,7 @@ import { CHECKED_SETS, frameIn } from './set-pack-states.ts';
 const PICTURED = new Set(['plain', 'blocks', 'cut']);
 
 /** The sha256 of the recorded file: recording it again is only for a change meant to alter rows. */
-const DIGEST = '1def1f275861f05d82f890c57b177981876d22e733aff00f55114856a1398eed';
+const DIGEST = 'd5f57e5066d03b25df392dbc5798403cca0d7d7d366f7bd8b54c7eccb3045edb';
 
 const ORDINARY: readonly (readonly [misses: number, accuracy: string, combo: number])[] = [
   [0, '100.00', 2_048],

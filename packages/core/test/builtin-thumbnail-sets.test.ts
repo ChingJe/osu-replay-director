@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { BOARD_DATA_KEYS } from '../src/widgets/board-query.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
 import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
-import { LOOK_IDS } from '../src/theme/looks.ts';
+import { LOOK_IDS, themeIdOfLook } from '../src/theme/looks.ts';
 import { BUILTIN_THEME_NAMES } from '../src/theme/theme.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
 import type { TextFrame } from '../src/style-packs/run/frame-types.ts';
@@ -38,7 +38,7 @@ const BESIDE_GRADE: Readonly<Record<string, number>> = {
 describe('the thumbnail styles of the sets', () => {
   it('are built-in thumbnail styles named after their looks, with the accent to choose and the board data', () => {
     expect(SETS.map((set) => [set.id, set.name])).toEqual(
-      LOOK_IDS.map((id) => [`builtin:thumbnail.${id}`, BUILTIN_THEME_NAMES[id]]),
+      LOOK_IDS.map((id) => [`builtin:thumbnail.${id}`, BUILTIN_THEME_NAMES[themeIdOfLook(id)]]),
     );
     for (const set of SETS) {
       expect(set).toMatchObject({ type: 'thumbnail', box: { width: 1280, height: 720 } });

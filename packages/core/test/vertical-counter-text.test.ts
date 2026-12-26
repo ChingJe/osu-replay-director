@@ -20,6 +20,7 @@ import { element, timeline, videoTrack } from './edit-fixtures.ts';
 import { clipOf, ok } from './edit-ops-fixtures.ts';
 import { frameIn } from './set-pack-states.ts';
 import { VERTICAL_LOOKS as LOOKS, written } from './vertical-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 type Counter = 'combo' | 'pp';
 type Values = Record<string, Value>;
@@ -46,7 +47,7 @@ const marksOf = (look: LookId) => ({
  * they are: the wider of the two has to have room.
  */
 function measurerOf(look: LookId): TextMeasurer {
-  const fonts = fontMeasurer(BUILTIN_THEMES[look].fonts);
+  const fonts = fontMeasurer(BUILTIN_THEMES[themeIdOfLook(look)].fonts);
   return {
     measure: (run) => {
       const drawn = fonts.measure(run);
@@ -65,7 +66,11 @@ function frameOf(
   manifest = counterOf(look, type),
 ): FrameNode[] {
   const measurer = measurerOf(look);
-  return frameIn(manifest, { name: 'counter', values, params, measurer }, BUILTIN_THEMES[look]);
+  return frameIn(
+    manifest,
+    { name: 'counter', values, params, measurer },
+    BUILTIN_THEMES[themeIdOfLook(look)],
+  );
 }
 
 const textOf = (frame: readonly FrameNode[], id: string): TextFrame | undefined =>
@@ -156,7 +161,7 @@ describe.each(LOOKS)('the vertical combo and pp of %s', (look) => {
   it('keeps Labels to the clip it is set on', () => {
     const styleId = `builtin:combo.${look}-vertical`;
     const clip = (id: string, at: number) =>
-      element(id, 'combo', at, 3000, { styleId, theme: withBuiltinTheme(look) });
+      element(id, 'combo', at, 3000, { styleId, theme: withBuiltinTheme(themeIdOfLook(look)) });
     const base = timeline({ video: [videoTrack('clips', [clip('a', 0), clip('b', 4000)])] });
     const next = ok(base, {
       op: 'setLook',
@@ -260,7 +265,7 @@ describe.each(LOOKS)('the pop of the vertical combo of %s', (look) => {
       ? { 'combo.increase': [{ time: TIME, data: {} }] }
       : {};
     const state = { name: 'pop', values, measurer, events };
-    const frame = frameIn(manifest, state, BUILTIN_THEMES[look]);
+    const frame = frameIn(manifest, state, BUILTIN_THEMES[themeIdOfLook(look)]);
     const texts = checkTextBoxes(frame, manifest.box, measurer).texts.filter(
       ({ id }) => id === 'value' || id === 'unit',
     );
@@ -304,7 +309,11 @@ describe.each(LOOKS)('the words of the vertical layout preset of %s', (look) => 
       const params = Object.fromEntries(
         Object.entries(options ?? {}).filter(([, value]) => typeof value === 'boolean'),
       ) as Params;
-      const frame = frameIn(pack.manifest, { name: 'words', params }, BUILTIN_THEMES[look]);
+      const frame = frameIn(
+        pack.manifest,
+        { name: 'words', params },
+        BUILTIN_THEMES[themeIdOfLook(look)],
+      );
       return placed(frame).flatMap(({ node }) => (node.type === 'text' ? [node.text] : []));
     });
     expect(words.length).toBeGreaterThan(20);

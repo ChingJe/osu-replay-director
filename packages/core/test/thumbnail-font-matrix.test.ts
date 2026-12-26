@@ -20,6 +20,7 @@ import { thumbnailStates } from './thumbnail-states.ts';
 import { KNOWN, OWN_KNOWN } from './thumbnail-font-matrix-known.ts';
 import { STARS_X } from '../src/style-packs/builtin/thumbnails/thumbnail-stars.ts';
 import { LOOK_IDS } from '../src/theme/looks.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 type Fonts = Record<FontRole, FontId>;
 
@@ -31,7 +32,9 @@ const STATES: LookStates = {
 
 /** The fonts of each set's own theme. */
 const SETS = LOOK_IDS;
-const OWN = new Map<string, Fonts>(SETS.map((set) => [set, { ...BUILTIN_THEMES[set].fonts }]));
+const OWN = new Map<string, Fonts>(
+  SETS.map((set) => [set, { ...BUILTIN_THEMES[themeIdOfLook(set)].fonts }]),
+);
 
 /** Every combination of fonts looked at, named. */
 function combinations(own: Fonts): [string, Fonts][] {

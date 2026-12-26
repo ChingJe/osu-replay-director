@@ -5,13 +5,15 @@ export interface CounterTokens {
   /** The mark after the combo (`x`); where and in what colour it is written is `markPlace`. */
   readonly comboMark: string;
   /**
-   * Where the mark stands: in the text after the highest combo (`text`), in the accent as a text
-   * of its own after the highest combo (`accent-end`), or in the accent right after the number,
-   * with the plain mark again after the highest combo (`accent-number`).
+   * Where the mark stands: in the text after the highest combo (`text`), as a text of its own
+   * after the highest combo (`apart-end`), or as one right after the number, with the plain mark
+   * again after the highest combo (`apart-number`).
    */
-  readonly markPlace: 'text' | 'accent-end' | 'accent-number';
-  /** `accent`: the pp's unit is a text of its own in the accent colour; left out: it ends the secondary text. */
-  readonly ppUnit?: 'accent';
+  readonly markPlace: 'text' | 'apart-end' | 'apart-number';
+  /** `apart`: the pp's unit is a text of its own; left out: it ends the secondary text. */
+  readonly ppUnit?: 'apart';
+  /** The colour of a unit that is a text of its own (`x`, `pp`); left out: the accent. */
+  readonly unitInk?: string;
   /** The size the number starts at when the combo rises (it settles back to 1), and how long that takes. */
   readonly pop: { readonly scale: number; readonly duration: number; readonly easing: string };
   /** The colour a combo break flashes: a colour expression, `theme.judgement.miss` for red. */

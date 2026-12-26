@@ -11,6 +11,7 @@ import type { LookId } from '../../core/src/theme/looks.ts';
 import { isEdge } from '../../core/src/style-packs/run/theme-outline.ts';
 import type { FrameNode } from '../../core/src/style-packs/run/frame-types.ts';
 import { themeRows } from '../src/studio/panel/theme-model.ts';
+import { themeIdOfLook } from '../../core/src/theme/looks.ts';
 
 /** The styles that draw edges under their lines by themselves and no letters. */
 const LINES_ALONE = [
@@ -22,7 +23,10 @@ const LINES_ALONE = [
 ] as const;
 
 const clipFor = (type: ElementClip['type'], look: LookId, name: string): ElementClip =>
-  element('a', type, 0, 1000, { styleId: `builtin:${name}`, theme: withBuiltinTheme(look) });
+  element('a', type, 0, 1000, {
+    styleId: `builtin:${name}`,
+    theme: withBuiltinTheme(themeIdOfLook(look)),
+  });
 
 const rowsOf = (clip: ElementClip) =>
   themeRows({

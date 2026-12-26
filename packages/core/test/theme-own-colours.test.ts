@@ -13,6 +13,7 @@ import { cardFrame, placed } from './card-fixtures.ts';
 import { statesOf, timeOf } from './card-pack-states.ts';
 import { frameIn } from './set-pack-states.ts';
 import { thumbnailFrame } from './thumbnail-pack-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const SURFACE = '#7a1fa2';
 const TEXT = '#0b2a8a';
@@ -21,7 +22,7 @@ const manifestOf = (name: string) =>
   BUILTIN_PACKS.find(({ manifest }) => manifest.id === `builtin:${name}`)!.manifest;
 
 const changed = (look: LookId, colours: Partial<ComponentTheme['colours']>): ComponentTheme => {
-  const theme = BUILTIN_THEMES[look];
+  const theme = BUILTIN_THEMES[themeIdOfLook(look)];
   return { ...theme, colours: { ...theme.colours, ...colours } };
 };
 
@@ -130,7 +131,7 @@ describe('the inks of Riso', () => {
   it('is the surface of the theme for the letter that stands in for a picture', () => {
     const colours = hudColours('playerInfo.riso', changed('riso', { surface: SURFACE }));
     expect(colours).toContain(SURFACE);
-    expect(colours).not.toContain(BUILTIN_THEMES.riso.colours.surface);
+    expect(colours).not.toContain(BUILTIN_THEMES['riso-2'].colours.surface);
   });
 });
 

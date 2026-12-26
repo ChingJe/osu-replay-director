@@ -9,6 +9,7 @@ import { colourAt, contrast, paintedOf } from './painted-frame.ts';
 import type { Rgb } from './painted-frame.ts';
 import { frameIn } from './set-pack-states.ts';
 import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const POSITION = 0.5;
 const WHITE: Rgb = [255, 255, 255];
@@ -22,7 +23,7 @@ function sides(look: (typeof VERTICAL_LOOKS)[number], params: Record<string, boo
     frameIn(
       manifest,
       { name: 'dim', params, values: { 'strains.position': POSITION } },
-      BUILTIN_THEMES[look],
+      BUILTIN_THEMES[themeIdOfLook(look)],
       TIME,
     ),
   );
@@ -76,7 +77,7 @@ it('has a white title read on the whole paper of the vertical Riso layout preset
       frameIn(
         manifest,
         { name: 'paper', params: params as never, values: { 'strains.position': 0 } },
-        BUILTIN_THEMES.riso,
+        BUILTIN_THEMES['riso-2'],
         TIME,
       ),
     );

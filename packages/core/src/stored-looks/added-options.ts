@@ -1,9 +1,9 @@
 /**
  * The options the application's own styles gained since 0.1.0, written into what an older
- * version stored. A look stored before an option existed drew the value the option's absence
- * meant then, which is not always what a new look has (the style's default). A stored project,
- * layout preset or export job is completed with that value as it is read, whatever its format
- * (a look is always stored whole, so one that lacks an option was stored before it existed).
+ * version stored, and the defaults they have changed. A look stored before an option existed drew
+ * the value its absence meant then, not always a new look's (the style's default). A stored
+ * project, layout preset or export job is completed with that value as it is read, whatever its
+ * format (a look is always stored whole, so one that lacks an option was stored before it existed).
  *
  * - A leaderboard stored before it could rank by pp ranked by score (a new one ranks by pp), and
  *   before it could dim the other rows it drew them as they were (a new one dims them).
@@ -59,7 +59,34 @@ export function withoutUnchosenSource<T>(
   );
 }
 
-/** The value a look of `style` had for each option that did not exist when it was stored. */
+/** Defaults that have changed: what a project's record of its changes still counts from. */
+const FORMER_DEFAULTS: Readonly<Record<string, Readonly<Record<string, OptionValue>>>> = {
+  'builtin:health.riso': { danger: '#2f5bea' },
+  'builtin:strainGraph.riso': { speed: '#2f5bea' },
+};
+
+/**
+ * A project's `options` of `style` as they are compared with a layout preset's (`preset`): a
+ * former default meets today's, unless the preset holds that former one itself.
+ */
+export function withPresentDefaults(
+  style: Pick<StyleDefinition, 'id' | 'options'>,
+  options: Readonly<Record<string, unknown>>,
+  preset: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const former = FORMER_DEFAULTS[style.id];
+  if (former === undefined) return options;
+  return Object.fromEntries(
+    Object.entries(options).map(([key, value]) => [
+      key,
+      former[key] === value && preset[key] !== value
+        ? style.options.find((spec) => spec.key === key)!.default
+        : value,
+    ]),
+  );
+}
+
+/** What a look of `style` had for the options it lacked, and for those whose default changed. */
 export function addedValues(
   style: Pick<StyleDefinition, 'id' | 'type'>,
 ): Readonly<Record<string, OptionValue>> {
@@ -76,7 +103,7 @@ export function addedValues(
   if (style.type === 'mapInfo' || style.type === 'beatmapCard') return { [SHOW_MODS_KEY]: false };
   if (style.type === 'results') return { credit: false, [GEM_FACETS_KEY]: false };
   if (style.type === 'pp') return { [GEM_FACETS_KEY]: false };
-  return {};
+  return FORMER_DEFAULTS[style.id] ?? {};
 }
 
 /**

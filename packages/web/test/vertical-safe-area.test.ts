@@ -12,6 +12,7 @@ import { MEASURER } from '../../core/test/style-pack-run-fixtures.ts';
 import { savedElementClips } from '../../core/src/edit/preset-tracks.ts';
 import type { LookId } from '../../core/src/theme/looks.ts';
 import { shapeBounds } from '../../core/src/style-folders/shape-bounds.ts';
+import { themeIdOfLook } from '../../core/src/theme/looks.ts';
 
 /** Where the texts stay, from left to right: a tall phone cuts off the sides of the video. */
 const SIDES_OVER_PLAYFIELD = { x0: 72, x1: 1008 } as const;
@@ -35,7 +36,8 @@ const VERTICAL = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
 );
 const CASES = lookCases();
 const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical');
-const themeOf = (id: string) => BUILTIN_THEMES[/([a-z]+)-vertical$/u.exec(id)![1] as LookId];
+const themeOf = (id: string) =>
+  BUILTIN_THEMES[themeIdOfLook(/([a-z]+)-vertical$/u.exec(id)![1] as LookId)];
 
 /** `box` of something `width` px wide drawn in `rect`. */
 const placedIn = (rect: LayoutRect, width: number, box: Box): Box => {

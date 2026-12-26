@@ -492,7 +492,6 @@
     "packages/core/src/text-status.ts": 4,
     "packages/core/src/text-template.ts": 10,
     "packages/core/src/theme/font-measures.ts": 4,
-    "packages/core/src/theme/looks.ts": 3,
     "packages/core/src/theme/style-themes.ts": 6,
     "packages/core/src/theme/theme-items.ts": 8,
     "packages/core/src/theme/theme.ts": 7,

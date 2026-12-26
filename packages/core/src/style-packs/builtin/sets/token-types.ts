@@ -92,7 +92,7 @@ export interface SetTokens {
   readonly name: string;
   /** What the set's layout preset says about itself. */
   readonly description: string;
-  /** The component theme the set comes with (its `baseId` is the set's id). */
+  /** The component theme the set comes with (`themeIdOfLook` of the set). */
   readonly theme: Readonly<ComponentTheme>;
   /**
    * The letter spacing, in em, the set's labels were made for: the widest spacing of the themes

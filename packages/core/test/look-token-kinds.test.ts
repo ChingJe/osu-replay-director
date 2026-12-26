@@ -50,13 +50,13 @@ describe('a token kind that draws on paper', () => {
 
   it('needs what a card look on paper adds', () => {
     // @ts-expect-error: a card look on paper names its second ink and the paper of each card.
-    const paper: CardTokens['paper'] = { kind: 'paper', secondInk: '#2f5bea' };
+    const paper: CardTokens['paper'] = { kind: 'paper', secondInk: '#2a55e6' };
     expect(paper.kind).toBe('paper');
   });
 
   it('needs what a thumbnail look on paper adds', () => {
     // @ts-expect-error: a thumbnail on paper names its second ink and the paper of its plates.
-    const paper: SetLook['paper'] = { kind: 'paper', secondInk: '#2f5bea' };
+    const paper: SetLook['paper'] = { kind: 'paper', secondInk: '#2a55e6' };
     expect(paper.kind).toBe('paper');
   });
 });
