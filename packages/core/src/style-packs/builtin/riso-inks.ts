@@ -34,7 +34,7 @@ export const RISO_INKS = Object.freeze({
   flat: `(luma(theme.text) < 0.18 ? ${notBelow(FLAT, FLAT_FLOOR)} : ${FLAT})`,
   /** A rank of the leaderboard: blue unless the flat paper under it is too dark for that. */
   rank: `(luma(theme.text) < 0.18 or luma(theme.surfaceSolid) > 0.5 ? ${SECOND_INK} : luma(theme.surfaceSolid) > 0.17 ? #000000 : #ffffff)`,
-  /** The letters of a mod on the flat paper: the text unless both are light. */
+  /** The letters of a mod on the flat paper: dark where light text comes with a plate that is not. */
   onFlat: '(luma(theme.text) < 0.18 or luma(theme.surfaceSolid) < 0.17 ? theme.text : #1d1b18)',
   /** Between the cells of a panel. */
   divider: 'alpha(theme.text, 0.15)',

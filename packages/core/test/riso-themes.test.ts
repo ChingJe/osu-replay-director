@@ -448,4 +448,14 @@ describe('the ranks of the other rows of the leaderboard', () => {
       }
     }
   });
+
+  it.each([
+    ['black on mid grey', '#808080', [0, 0, 0]],
+    ['white on a dark plate', '#1c212b', [255, 255, 255]],
+  ])('are %s under light text', (_, surface, ink) => {
+    for (const styleId of ['builtin:leaderboard.riso', 'builtin:leaderboard.riso-chase']) {
+      const theme = picked(GREY, { text: '#eef1f5', surface });
+      expect(ranks(styleId, theme), styleId).toEqual([ink.join()]);
+    }
+  });
 });
