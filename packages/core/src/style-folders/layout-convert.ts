@@ -46,6 +46,7 @@ import { defaultOptions, resolveOptions } from '../styles/option-schema.ts';
 import type { OptionSchema, OptionValues } from '../styles/option-schema.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import { newThumbnailOptions } from '../edit/thumbnail-edit.ts';
+import { unsaidInLayout } from '../stored-looks/added-options.ts';
 import { mergeTheme, themeOverride } from './theme-merge.ts';
 import type { ThumbnailDesign } from '../thumbnail/design.ts';
 import { CLASSIC_THEME } from '../theme/theme.ts';
@@ -102,6 +103,14 @@ function chosenStyle(
   return builtin === undefined ? null : { styleId: builtin.id, schema: builtin.options };
 }
 
+export function readOptions(
+  schema: OptionSchema,
+  choice: FolderStyleChoice | undefined,
+): OptionValues {
+  const unsaid = unsaidInLayout(choice?.style ?? FOLDER_STYLE);
+  return resolveOptions(schema, { ...unsaid, ...choice?.options }).values;
+}
+
 const roleOfElement = (type: LookElementType): FolderRole => ({ kind: 'element', type });
 
 function tracksOfLayout(
@@ -142,7 +151,7 @@ export function lookFolderToPreset(
       id: element.track ?? trackIdOf(key),
       type: key as ElementClipType,
       styleId: chosen.styleId,
-      options: resolveOptions(chosen.schema, element.options ?? {}).values,
+      options: readOptions(chosen.schema, element),
       rect: element.box === undefined || element.box === null ? null : { ...element.box },
       ...(element.scale === undefined ? {} : { scale: element.scale }),
       theme: mergeTheme(layout.theme, element.theme),
@@ -158,7 +167,7 @@ export function lookFolderToPreset(
     scenes[kind] = [
       {
         styleId: chosen.styleId,
-        options: resolveOptions(chosen.schema, choice?.options ?? {}).values,
+        options: readOptions(chosen.schema, choice),
         theme: mergeTheme(layout.theme, choice?.theme),
       },
     ];
@@ -298,7 +307,9 @@ function choiceOf(
 ): FolderStyleChoice {
   const own = held.get(styleId);
   const schema = own === undefined ? BUILTIN_STYLES.get(styleId)?.options : heldSchema(own);
-  const changed = schema === undefined ? options : changedOptions(baseline(schema), options);
+  const unsaid = own === undefined ? unsaidInLayout(styleId) : {};
+  const changed =
+    schema === undefined ? options : changedOptions({ ...baseline(schema), ...unsaid }, options);
   const override = themeOverride(shared, theme);
   return {
     ...(own === undefined ? { style: styleId } : {}),

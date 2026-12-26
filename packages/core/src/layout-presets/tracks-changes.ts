@@ -30,7 +30,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { resolveStoredOptions } from '../scenes/stored-options.ts';
 import { sameData } from '../same-data.ts';
-import { digestOf, madeMemory, orderChanged } from './made-changes.ts';
+import { comparedSinceMade, digestOf, madeMemory, orderChanged } from './made-changes.ts';
 import type { MadeMemory } from './made-changes.ts';
 import { ownOptions, ownTheme } from './made-content.ts';
 
@@ -104,11 +104,14 @@ function comparedLook(
   };
 }
 
-function sameClip(a: SavedClip, b: SavedClip, context: TracksContext): boolean {
+function sameClip(a: SavedClip, b: SavedClip, context: TracksContext, memory: MadeMemory): boolean {
   if (a.kind !== b.kind || a.disabled !== b.disabled || a.name !== b.name) return false;
   if (a.kind === 'element' && b.kind === 'element') {
     // The fields applying a layout preset copies (the same list), and the replay offset.
-    const [was, is] = [comparedLook(a, context.styles), comparedLook(b, context.styles)];
+    const [saved, now] = [comparedLook(a, context.styles), comparedLook(b, context.styles)];
+    const [had, has] = comparedSinceMade(saved.options, now.options, memory);
+    const was = { ...saved, options: had } as LayoutPresetElementClip;
+    const is = { ...now, options: has } as LayoutPresetElementClip;
     if (
       styleKey(was) !== styleKey(is) ||
       !sameData(a.replay, b.replay) ||
@@ -134,6 +137,7 @@ function sameTrack(
   b: SavedTrack,
   context: TracksContext,
   tracks: readonly [Readonly<LayoutPresetTracks>, Readonly<LayoutPresetTracks>],
+  memory: MadeMemory,
 ): boolean {
   if (a.kind !== b.kind || a.name !== b.name) return false;
   if (folderOf(tracks[0], a) !== folderOf(tracks[1], b)) return false;
@@ -147,7 +151,7 @@ function sameTrack(
     [...clips].sort((x, y) => startOf(x) - startOf(y) || (x.id < y.id ? -1 : 1));
   const left = order(a.clips as SavedClip[]);
   const right = order(b.clips as SavedClip[]);
-  return left.every((clip, index) => sameClip(clip, right[index]!, context));
+  return left.every((clip, index) => sameClip(clip, right[index]!, context, memory));
 }
 
 /** What of a saved track is compared, without the ids, which a track made again does not keep. */
@@ -212,7 +216,7 @@ export function tracksChange(
     const was = before.get(id);
     if (was === undefined) {
       if (!made(id, track)) added++;
-    } else if (!sameTrack(was, track, context, [saved, now]) && !made(id, track)) changed++;
+    } else if (!sameTrack(was, track, context, [saved, now], memory) && !made(id, track)) changed++;
   }
   // The playfield keeps its clips' look in its place.
   const place = placeOf(now, 'playfield')?.transform;

@@ -62,9 +62,11 @@ group#fit 0,0 0x0
               text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
       group#row 0,138 304x46
         group#content 0,0 304x46
-          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #a47dff
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
+          polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
-            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #15111f
+            text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
@@ -221,9 +223,11 @@ group#fit 0,0 0x0
               text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
       group#row 0,138 340x46
         group#content 0,0 340x46
-          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #81491c4fd9 closed fill #a47dff stroke 1.5 #a47dff
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #81491c4fd9 closed fill #a47dff stroke 1.5 #af8dff
+          polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
+          polygon#own-dark 0,2 0x0 8 points 332.5,1.5..332.5,30.5 #6e5be1ca19 closed fill #906edf
           group#others 0,0 0x0
-            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #15111f
+            text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
@@ -380,9 +384,11 @@ group#fit 0,0 0x0
               text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
       group#row 0,138 304x46
         group#content 0,0 304x46
-          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #a47dff
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
+          polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
-            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #15111f
+            text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
@@ -539,9 +545,11 @@ group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
               text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
       group#row 0,138 304x46
         group#content 0,0 304x46
-          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #a47dff
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
+          polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
-            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #15111f
+            text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
@@ -698,9 +706,11 @@ group#fit 0,0 0x0 scale 0.4,0.4 origin 0,0
               text#mods-text 18,10.5 0x0 "HD" numbers 10 w800 center/middle #c9ced4
       group#row 0,138 304x46
         group#content 0,0 304x46
-          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #a47dff
+          polygon#body-block 0,2 0x0 6 points 0.75,9.75..0.75,41.25 #9205df2b36 closed fill #a47dff stroke 1.5 #af8dff
+          polygon#own-bright 0,2 0x0 4 points 1.5,9.6..1.5,23.5 #002789c841 closed fill #d9c9ff
+          polygon#own-dark 0,2 0x0 8 points 296.5,1.5..296.5,30.5 #4d9321a02c closed fill #906edf
           group#others 0,0 0x0
-            text#rank 15,23 0x0 "4" numbers 18 w800 center/middle #15111f
+            text#rank 19,23 0x0 "4" numbers 18 w800 center/middle #15111f
             group#picture 34,6 34x34
               rect#stand-in 0,0 34x34 fill #5a8580
               text#initial 17,17 0x0 "P" numbers 17 w800 center/middle #f4f4f0
