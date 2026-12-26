@@ -490,11 +490,14 @@ keys). Applying a built-in layout preset replaces a Mods track; save your own la
 
 The **Character** element draws a small figure at a desk that plays along with the replay. Its one
 style, **Ink**, is a black cat with a pen on a drawing tablet and a paw on two keys. The pen's tip
-follows the cursor exactly. The head and the eyes follow it a moment later, so quick jumps look
-calm. The paw on the keys presses the key that is held; in fast alternating presses it stays
-between the two keys and leans toward the one that is down. The cat blinks and breathes by the
-clock alone, so the same moment always looks the same, in the preview and in the export. Without a
-cursor or key data the cat rests with its pen in the middle of the tablet.
+follows the cursor exactly. The cat faces you, so its right is your left: when the cursor goes to
+the right of the playfield, the pen goes to the left of the picture, and when it goes up, the pen
+goes away from the cat, toward you. The first key is the right one of the picture. The head and the
+eyes follow the cursor a moment later, so quick jumps look calm. The paw on the keys presses the key
+that is held; in fast alternating presses it stays between the two keys and leans toward the one
+that is down. The cat blinks and breathes by the clock alone, so the same moment always looks the
+same, in the preview and in the export. Without a cursor or key data the cat rests with its pen in
+the middle of the tablet.
 
 Ink's options are colours, in two groups: **Cat** (Body, Outline, Eyes, Paws) and **Desk** (Desk,
 Tablet, Keys, Pressed key, Pen). Every colour is drawn as you pick it; the edges and shadows are
