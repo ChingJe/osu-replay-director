@@ -363,7 +363,7 @@ export class ProjectStore {
 
   /** CONFLICT when `opened` (null: no file) is another project than the new one `id`. */
   #requireNoOther(id: string, opened: Opened | null): void {
-    if (opened === null) this.#seen.gone(id);
+    if (opened === null) this.#seen.missed(id);
     else if (!this.#seen.hasTried(id, opened.found.bodyHash)) {
       throw new OrdError('CONFLICT', 'A project with this id already exists.');
     }

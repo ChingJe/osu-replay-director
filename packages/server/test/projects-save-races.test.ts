@@ -401,6 +401,19 @@ describe('one computer whose writes fail, some of them after they were done', ()
     expect(await save(store, 'saved')).toBe('saved');
   });
 
+  it('makes a new file though that of a try told as failed comes only while it is written', async () => {
+    const store = await opened();
+    await store.delete(ID, (file) => rm(file));
+    injected.renames = ['lost'];
+    expect(await save(store, 'tried', true)).toBe(REPORTED);
+    const late = await readFile(fileOf(), 'utf-8');
+    await rm(fileOf());
+    injected.afterTemporary = () => writeFileSync(fileOf(), late);
+    expect(await save(store, 'saved', true)).toBe('saved');
+    expect(injected.afterTemporary).toBeNull();
+    expect(await store.get(ID, true)).toMatchObject({ project: { n: 'saved' } });
+  });
+
   it('gives a new file the name asked for last, though a try told as failed made it', async () => {
     const store = await opened();
     await store.delete(ID, (file) => rm(file));

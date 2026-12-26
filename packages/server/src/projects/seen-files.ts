@@ -120,10 +120,15 @@ export class SeenFiles {
     this.#expected.set(id, { seen, tried: NONE_TRIED });
   }
 
-  /** There is no file: this run took it away, or found none where it makes a new one. */
+  /** This run took the file away. */
   gone(id: string): void {
     this.#changed(id);
     this.#expected.set(id, { seen: null, tried: NONE_TRIED });
+  }
+
+  /** There is no file where a new one is made; one that a try told as failed made may still come. */
+  missed(id: string): void {
+    this.#expected.set(id, { seen: null, tried: this.#expected.get(id)?.tried ?? NONE_TRIED });
   }
 
   hasTried(id: string, bodyHash: string | null): boolean {
