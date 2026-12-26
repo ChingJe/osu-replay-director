@@ -198,8 +198,7 @@ export class LinkRunner<Payload, Proof = unknown> {
           );
         } catch (error) {
           if (waiter !== null) {
-            if (this.#waiter === null && this.#model.usingEpoch(waiter.epoch))
-              this.#waiter = waiter;
+            if (this.#model.usingEpoch(waiter.epoch)) this.#waiter = waiter;
             else waiter.resolve({ status: 'gone' });
           }
           throw error;
