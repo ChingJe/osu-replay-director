@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { playfieldClipsOf, stepWithPlay } from '@ord/core/edit';
+import { playfieldClipsOf, stepOfClip } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import type { StudioProject } from '../src/project/project.ts';
 import {
@@ -33,7 +33,7 @@ describe('the results card of a new vertical version', () => {
     for (const start of ['Arc Vertical', 'Block Vertical']) {
       const made = await vertical(ofBefore(facts), facts, start);
       const [card] = cardsOf(made.timeline, 'results');
-      expect(card!.replay, start).toEqual({ inPoint: stepWithPlay(made.timeline, card!.start, 1) });
+      expect(card!.replay, start).toEqual({ inPoint: stepOfClip(made.timeline, card!) });
       const [play] = playfieldClipsOf(made.timeline);
       // Over the play it is a moment of it; after a failed one, where it stopped.
       expect(card!.replay!.inPoint, start).toBeGreaterThan(play!.inPoint);
