@@ -31,9 +31,9 @@ const injected = vi.hoisted(() => ({
   lockedTemporaries: 0,
   /**
    * How the next renames onto a project file go: `lost` fails once it is done, as a lost reply
-   * does; `failed` leaves the file.
+   * does; `locked` is done too, but told as a file in use; `failed` leaves the file.
    */
-  renames: [] as ('done' | 'lost' | 'failed')[],
+  renames: [] as ('done' | 'lost' | 'locked' | 'failed')[],
   /** How long the waits asked for took in all, ms: none is waited out. */
   slept: 0,
   /** Runs at every listing of the projects folder, before it is read. */
@@ -81,6 +81,9 @@ vi.mock('node:fs/promises', async (original) => {
       await actual.rename(from, to);
       if (to.endsWith('.json')) take('afterRename');
       if (goes === 'lost') throw error;
+      if (goes === 'locked') {
+        throw Object.assign(new Error('EBUSY: resource busy or locked, rename'), { code: 'EBUSY' });
+      }
     },
     open: async (file: string, flags?: string) => {
       const waiting = injected.holdOpen;
@@ -200,6 +203,17 @@ async function opened(): Promise<ProjectStore> {
   return store;
 }
 
+/** Only Windows refuses a rename onto a file in use, so only there is a rename tried again. */
+async function onWindows(run: () => Promise<void>): Promise<void> {
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+  Object.defineProperty(process, 'platform', { value: 'win32' });
+  try {
+    await run();
+  } finally {
+    Object.defineProperty(process, 'platform', platform);
+  }
+}
+
 async function anotherOpened(): Promise<ProjectStore> {
   const store = new ProjectStore(
     () => projects,
@@ -259,18 +273,13 @@ it('fails, to be tried again, when the first line cannot be read, and then keeps
 
 it('gives up on a file locked at the last look before the time the page waits for its writes', async () => {
   const store = await opened();
-  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
-  // Only Windows refuses a rename onto a file in use, so only there is a rename tried again.
-  Object.defineProperty(process, 'platform', { value: 'win32' });
-  try {
+  await onWindows(async () => {
     injected.afterTemporary = () => {
       injected.lockedOpens = Number.POSITIVE_INFINITY;
     };
     await expect(store.save(ID, META, { n: 1 }, false)).rejects.toThrow();
-  } finally {
-    Object.defineProperty(process, 'platform', platform);
-    injected.lockedOpens = 0;
-  }
+  });
+  injected.lockedOpens = 0;
   expect(injected.slept).toBeGreaterThan(0);
   expect(injected.slept).toBeLessThan(5000);
   expect(await store.get(ID, true)).toMatchObject({ project: { n: 0 } });
@@ -398,6 +407,18 @@ describe('one computer whose writes fail, some of them after they were done', ()
     expect(await save(store, 'tried')).toBe(REPORTED);
     release();
     await opening;
+    expect(await save(store, 'saved')).toBe('saved');
+  });
+
+  it('knows its own file at the last look of a rename tried again after it was done', async () => {
+    const store = await opened();
+    await onWindows(async () => {
+      injected.renames = ['locked'];
+      // The new file is in place, so there is none left to rename: a failed write, not a change.
+      expect(await save(store, 'tried')).toBe(REPORTED);
+    });
+    expect(injected.slept).toBeGreaterThan(0);
+    expect(await store.get(ID, true)).toMatchObject({ project: { n: 'tried' } });
     expect(await save(store, 'saved')).toBe('saved');
   });
 
