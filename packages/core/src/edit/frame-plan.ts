@@ -196,6 +196,8 @@ export interface ReplayData {
   kind: 'replay';
   time: number;
   session: string;
+  /** The play it is a playback of, one of `EditTimeline.others`; absent: the first. */
+  play?: OtherPlay;
 }
 
 /**

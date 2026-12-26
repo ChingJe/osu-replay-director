@@ -22,5 +22,6 @@ export function cutFloor(size: number): { readonly minShrink: number } {
 
 export interface VerticalCardDrawing {
   readonly describes: string;
+  readonly gems?: true;
   readonly nodes: (context: PartContext) => StyleNode[];
 }

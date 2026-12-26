@@ -105,7 +105,8 @@ export class GameRenderer {
   /** Whether `renderer` is this one's to destroy: false for one shared by another (`RendererConfig.sharedRenderer`). */
   private readonly ownsRenderer: boolean;
   private readonly textures: SkinTextures;
-  /** What the skin's textures take decoded, bytes. */
+  private readonly ownsTextures: boolean;
+  /** What the skin's textures take decoded, bytes; 0 for those of another renderer. */
   readonly skinBytes: number;
   /** The skin as loaded: what a part of another renderer's HUD that is to draw this skin's pictures is made with. */
   readonly skin: SkinSource;
@@ -202,7 +203,8 @@ export class GameRenderer {
     this.renderer = renderer;
     this.ownsRenderer = config.sharedRenderer === undefined;
     this.textures = textures;
-    this.skinBytes = textures.bytes;
+    this.ownsTextures = config.sharedTextures === undefined;
+    this.skinBytes = this.ownsTextures ? textures.bytes : 0;
     this.skin = createSkinSource(textures, skin.ini);
     this.backgroundTexture = backgroundTexture;
     this.objects = beatmap.hitObjects;
@@ -457,9 +459,12 @@ export class GameRenderer {
     this.shots.cursor.update(frame.cursor, this.layout, frame.wallTime ?? performance.now());
   }
 
-  /** The parts that draw `look`'s looks (not the playfield) in this skin (`ElementLayers`). */
-  elementLayers(look: Readonly<VideoLook>): ElementLayers {
-    return new ElementLayers(this.textures, this.skinIni, this.hitWindows, look, this.background);
+  /**
+   * The parts that draw `look`'s looks (not the playfield) in this skin (`ElementLayers`), over
+   * `background`: a renderer that shares another's context has no picture of its own.
+   */
+  elementLayers(look: Readonly<VideoLook>, background = this.background): ElementLayers {
+    return new ElementLayers(this.textures, this.skinIni, this.hitWindows, look, background);
   }
 
   /**
@@ -672,7 +677,7 @@ export class GameRenderer {
     this.tracks.destroy();
     this.playFade?.destroy();
     this.sliderBodies.destroy();
-    this.textures.destroy();
+    if (this.ownsTextures) this.textures.destroy();
     if (this.backgroundTexture) destroyImageTexture(this.backgroundTexture);
     // Also loses the WebGL context, which frees whatever is left on the GPU. A shared renderer
     // stays: its owner is still drawing with it.

@@ -5,6 +5,7 @@
 
 import type { GameplayLook } from '../export/job.ts';
 import { sameData } from '../same-data.ts';
+import { predatesKey } from '../stored-looks/added-options.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 
 export type MadeChanges = Readonly<Record<string, string | readonly string[]>>;
@@ -47,7 +48,8 @@ export type MadeKey =
   | `cursor:${'style' | 'options'}`
   | `export:${ExportItem}`
   | `thumb:${ThumbnailItem}`
-  | `youtube:${'title' | 'description'}`;
+  | `youtube:${'title' | 'description'}`
+  | ReturnType<typeof predatesKey>;
 
 /** Asked only of an item that differs from the layout preset's; the content is made only if needed. */
 export interface MadeMemory {
@@ -58,6 +60,8 @@ export interface MadeMemory {
    * `ids`, the order now.
    */
   order(key: MadeKey, ids: readonly string[]): readonly string[] | null;
+  /** Whether the project was made before `option` existed, when it held it as `value`. */
+  predates(option: string, value: unknown): boolean;
 }
 
 /**
@@ -132,6 +136,7 @@ export function madeMemory(made: MadeChanges | null | undefined): MadeMemory {
       const then = of(key);
       return Array.isArray(then) ? (then as readonly string[]) : null;
     },
+    predates: (option, value) => of(predatesKey(option)) === String(value),
   };
 }
 
@@ -149,8 +154,28 @@ export function recordingMemory(): { memory: MadeMemory; made: MadeChanges } {
         made[key] = [...ids];
         return null;
       },
+      predates: () => false,
     },
   };
+}
+
+/**
+ * The options of a look in the layout preset (`had`) and in the project (`has`), as they are
+ * compared: without those the project still holds as one made before they existed did.
+ */
+export function comparedSinceMade(
+  had: Readonly<Record<string, unknown>>,
+  has: Readonly<Record<string, unknown>>,
+  memory: MadeMemory,
+): [Record<string, unknown>, Record<string, unknown>] {
+  const left = { ...had };
+  const right = { ...has };
+  for (const [option, value] of Object.entries(has)) {
+    if (!memory.predates(option, value)) continue;
+    delete left[option];
+    delete right[option];
+  }
+  return [left, right];
 }
 
 const isText = (value: unknown): boolean => typeof value === 'string' && value.length <= MAX_TEXT;

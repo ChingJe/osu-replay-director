@@ -238,6 +238,29 @@ describe('framePlanAt: a background that follows the cursor', () => {
     }
   });
 
+  it('takes a play without a cursor for one that is in the middle', () => {
+    const cut = timeline({
+      playExtent: { start: 0, end: 100_000 },
+      others: second(0, 100_000),
+      video: [
+        videoTrack('background', [background('b', 0, 9000, { follow: FOLLOW })]),
+        videoTrack('main', [
+          gameplay('g', 0, 1000, 5000),
+          ofSecond(gameplay('g2', 4000, 5000, 10_000)),
+        ]),
+      ],
+    });
+    const right = playWith(still(512));
+    for (const none of [undefined, cursorPathOf([])]) {
+      const known = twoPlays(right, playWith(none));
+      const middle = twoPlays(right, playWith(still(256)));
+      for (const t of [3000, 3800, 4000, 4200, 4340, 6000]) {
+        expect(followAt(cut, known, t).x).toBeCloseTo(followAt(cut, middle, t).x, 9);
+      }
+      expect(followAt(cut, known, 4000).x).toBeCloseTo(FOLLOW / 2, 6);
+    }
+  });
+
   // At 10 %: how far the step from one frame to the next may change, 3 px of a 1920 × 1080 picture.
   const unevenness = (value: EditTimeline, known: PlaysFacts) => {
     const places = Array.from({ length: 480 }, (_, i) => followAt(value, known, 1000 + i * FRAME));

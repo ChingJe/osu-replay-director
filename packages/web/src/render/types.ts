@@ -31,6 +31,7 @@ import type {
   WidgetSources,
 } from '@ord/core';
 import type {
+  OtherPlay,
   ElementLook,
   FailClip,
   OwnValues,
@@ -416,6 +417,8 @@ export interface RendererConfig {
   /** Hit windows of the rules the beatmap is played by: a circle stays until `hit50` after its time. */
   hitWindows: Readonly<HitWindows>;
   skin: SkinResolver;
+  /** The loaded images of `skin`, which another renderer owns and lets go of; loaded when absent. */
+  sharedTextures?: SkinTextures | undefined;
   /**
    * Combo colours to use, `Combo1` first: the result of `resolveComboColours`
    * (the beatmap's when it has any, otherwise the skin's).
@@ -441,6 +444,8 @@ export interface RendererConfig {
 /** One look the video's element clips have: what a part is made of. `key` is the part's key. */
 export interface PartLook extends ElementLook {
   readonly key: string;
+  /** The play whose data it shows; absent: the first. */
+  readonly play?: OtherPlay;
   /**
    * The skin environment whose images a part that draws the skin's pictures is made with (the
    * clip's own skin and `Ignore beatmap skin`, as `skinEnvironmentsOf` gives it); absent for a part

@@ -1,0 +1,258 @@
+with the best scores, 0 | #a47dff {} | e74490bc4162a973
+with the best scores, 400 | #a47dff {} | 032abbb1d1f45abe
+with the best scores, 800 | #a47dff {} | e3988269e20ad72c
+with the best scores, 1500 | #a47dff {} | 28582474beeac2f9
+with the best scores, 1800 | #a47dff {} | d03ab28b7b68a629
+with the best scores, 1925 | #a47dff {} | 7abcd9eb57bdd16e
+with the best scores, settle | #a47dff {} | bc63b0321275deaf
+with the best scores, exit | #a47dff {} | bc63b0321275deaf
+with the pictures, settled | #a47dff {} | d5e6fdc0e67adc21
+failed, entering | #a47dff {} | 19cba000128de777
+failed, settled | #a47dff {} | 4b88fce916cceefe
+Auto, settled | #a47dff {} | 1bdcbf44e29113f9
+without the osu! API, settled | #a47dff {} | 3ffbfc587f8a57fe
+without the strain and the pp, settled | #a47dff {} | fb916f1ef2627bca
+first place of the best scores, settled | #a47dff {} | 71b19702ddeae462
+the hundredth place, inserting | #a47dff {} | 298d335f2c1aca07
+the hundredth place, settled | #a47dff {} | c7ba7e2f65d3c396
+failed with a place among the best, settled | #a47dff {} | ee96efc9cbd1b5ed
+Auto with typed values, settled | #a47dff {} | 010aad17804f5080
+failed without the osu! API, settled | #a47dff {} | 5b59ec71864c678e
+no place among the best, settled | #a47dff {} | 41049b349fa8913c
+no place on the leaderboard, settled | #a47dff {} | 9a9f044b2eba2035
+the website data without pp, settled | #a47dff {} | 7addf92355a4d98f
+a title with braces, settled | #a47dff {} | e84d70ee66c5b49d
+long names, settled | #a47dff {} | b07040ce3a085bbc
+32 mods, settled | #a47dff {} | 9eb2565a407977e0
+the best scores off, settled | #a47dff {} | 0b498adb4a5c4115
+a custom accent, settled | #a47dff {} | bc63b0321275deaf
+the credit off, settled | #a47dff {} | a635e6419a6e0323
+extreme, long-latin, settled | #a47dff {} | 9871cca09fa8a23c
+extreme, narrow, settled | #a47dff {} | 5120cf687c28ec3f
+extreme, cjk, settled | #a47dff {} | 5bb6ed16d60ead1b
+extreme, big-numbers, settled | #a47dff {} | 04c27422b5980d69
+extreme, heavy-mods, settled | #a47dff {} | 1f5cd49bfd86c64d
+extreme, offline-six-mods, settled | #a47dff {} | 6cc76d776dcb8157
+extreme, old-replay, settled | #a47dff {} | 784c27e6b5292bc5
+extreme, empty, settled | #a47dff {} | 27712430dce49b7f
+extreme, board-first, settled | #a47dff {} | bc63b0321275deaf
+extreme, board-last, settled | #a47dff {} | 4c5c8fd334b23b4b
+extreme, board-outside, settled | #a47dff {} | 9a9f044b2eba2035
+extreme, perfect, settled | #a47dff {} | a6b4e33386e13bc4
+extreme, perfect-silver, settled | #a47dff {} | bb5988c1ddcb0dec
+extreme, failed, settled | #a47dff {} | 20d85c148686e7a1
+with the best scores, 0 | #a47dff {"showMods":false} | 212a89973023e2b6
+with the best scores, 400 | #a47dff {"showMods":false} | 65e8d69d97560b2d
+with the best scores, 800 | #a47dff {"showMods":false} | 1574ce5c3bbb9b52
+with the best scores, 1500 | #a47dff {"showMods":false} | c6f0faab51e501ea
+with the best scores, 1800 | #a47dff {"showMods":false} | db212264395d8f30
+with the best scores, 1925 | #a47dff {"showMods":false} | 595d72dab801526c
+with the best scores, settle | #a47dff {"showMods":false} | 77a855f9ece4503f
+with the best scores, exit | #a47dff {"showMods":false} | 77a855f9ece4503f
+with the pictures, settled | #a47dff {"showMods":false} | d17b61628e60498b
+failed, entering | #a47dff {"showMods":false} | 4d75cf5eb4722540
+failed, settled | #a47dff {"showMods":false} | 24d126bb495000fe
+Auto, settled | #a47dff {"showMods":false} | d898d367656f5f4d
+without the osu! API, settled | #a47dff {"showMods":false} | 899080f8efec68b2
+without the strain and the pp, settled | #a47dff {"showMods":false} | 0729cdf4117b47d9
+first place of the best scores, settled | #a47dff {"showMods":false} | 329c26886831afa1
+the hundredth place, inserting | #a47dff {"showMods":false} | 6c23651c44e0addb
+the hundredth place, settled | #a47dff {"showMods":false} | 32ede9e8f3d8dc10
+failed with a place among the best, settled | #a47dff {"showMods":false} | c9bf6d2bdc70166b
+Auto with typed values, settled | #a47dff {"showMods":false} | 0e02b2762e0f12a8
+failed without the osu! API, settled | #a47dff {"showMods":false} | d699a2697cc1a47a
+no place among the best, settled | #a47dff {"showMods":false} | 228f251fe014293c
+no place on the leaderboard, settled | #a47dff {"showMods":false} | 4614afc1c0ac7394
+the website data without pp, settled | #a47dff {"showMods":false} | ad04455a69e9513b
+a title with braces, settled | #a47dff {"showMods":false} | f0e17e5ceea87a6c
+long names, settled | #a47dff {"showMods":false} | 8596fc50875e4fbd
+32 mods, settled | #a47dff {"showMods":false} | d4a3efa7646358bf
+the best scores off, settled | #a47dff {"showMods":false} | 567c51dd782d942b
+a custom accent, settled | #a47dff {"showMods":false} | 77a855f9ece4503f
+the credit off, settled | #a47dff {"showMods":false} | c75e247bffb34423
+extreme, long-latin, settled | #a47dff {"showMods":false} | c95b520d0428495c
+extreme, narrow, settled | #a47dff {"showMods":false} | 6d4d14452516dce6
+extreme, cjk, settled | #a47dff {"showMods":false} | d839f002c5939a0b
+extreme, big-numbers, settled | #a47dff {"showMods":false} | 06eb17310a2b3b7e
+extreme, heavy-mods, settled | #a47dff {"showMods":false} | 16cc8d630fa64667
+extreme, offline-six-mods, settled | #a47dff {"showMods":false} | 56e4bcb2a06e1708
+extreme, old-replay, settled | #a47dff {"showMods":false} | b3c58530d7cc7dea
+extreme, empty, settled | #a47dff {"showMods":false} | 9d4ae08cc84c28c7
+extreme, board-first, settled | #a47dff {"showMods":false} | 77a855f9ece4503f
+extreme, board-last, settled | #a47dff {"showMods":false} | 6a6c3abf738cc732
+extreme, board-outside, settled | #a47dff {"showMods":false} | 4614afc1c0ac7394
+extreme, perfect, settled | #a47dff {"showMods":false} | 7166e2925c4020b3
+extreme, perfect-silver, settled | #a47dff {"showMods":false} | 95fbe58fab74b55e
+extreme, failed, settled | #a47dff {"showMods":false} | 6b5bc4ada936e50d
+with the best scores, 0 | #a47dff {"topPlays":false} | 1fb6aeabcd51d7fa
+with the best scores, 400 | #a47dff {"topPlays":false} | dc23050c8c403558
+with the best scores, 800 | #a47dff {"topPlays":false} | 6ff1e0e39f23a049
+with the best scores, 1500 | #a47dff {"topPlays":false} | a033526bbd465aa8
+with the best scores, 1800 | #a47dff {"topPlays":false} | 1850f4a666d2187d
+with the best scores, 1925 | #a47dff {"topPlays":false} | 1d65133ef60b21ee
+with the best scores, settle | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
+with the best scores, exit | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
+with the pictures, settled | #a47dff {"topPlays":false} | 8a6fc1f0dd981eb5
+failed, entering | #a47dff {"topPlays":false} | d2fea60e3b7ab213
+failed, settled | #a47dff {"topPlays":false} | 7128a8546f5f45d1
+Auto, settled | #a47dff {"topPlays":false} | 1bdcbf44e29113f9
+without the osu! API, settled | #a47dff {"topPlays":false} | 3ffbfc587f8a57fe
+without the strain and the pp, settled | #a47dff {"topPlays":false} | 2c05d60289a6c84d
+first place of the best scores, settled | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
+the hundredth place, inserting | #a47dff {"topPlays":false} | 1d65133ef60b21ee
+the hundredth place, settled | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
+failed with a place among the best, settled | #a47dff {"topPlays":false} | 7128a8546f5f45d1
+Auto with typed values, settled | #a47dff {"topPlays":false} | bdbc01b1515c568a
+failed without the osu! API, settled | #a47dff {"topPlays":false} | 5b59ec71864c678e
+no place among the best, settled | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
+no place on the leaderboard, settled | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
+the website data without pp, settled | #a47dff {"topPlays":false} | a99c4648b07b48a9
+a title with braces, settled | #a47dff {"topPlays":false} | 20e3f9c85d555f7b
+long names, settled | #a47dff {"topPlays":false} | 4f61a3032d8128e6
+32 mods, settled | #a47dff {"topPlays":false} | 9eb2565a407977e0
+the best scores off, settled | #a47dff {"topPlays":false} | 0b498adb4a5c4115
+a custom accent, settled | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
+the credit off, settled | #a47dff {"topPlays":false} | ee20e65167a837c2
+extreme, long-latin, settled | #a47dff {"topPlays":false} | 9d0e50d1351eb1b7
+extreme, narrow, settled | #a47dff {"topPlays":false} | a8a31efd415debd5
+extreme, cjk, settled | #a47dff {"topPlays":false} | 65eb7fdbf9b74b15
+extreme, big-numbers, settled | #a47dff {"topPlays":false} | dd40517417ff4882
+extreme, heavy-mods, settled | #a47dff {"topPlays":false} | b855e2d59b765ebc
+extreme, offline-six-mods, settled | #a47dff {"topPlays":false} | 6cc76d776dcb8157
+extreme, old-replay, settled | #a47dff {"topPlays":false} | 4167402cf416590c
+extreme, empty, settled | #a47dff {"topPlays":false} | 27712430dce49b7f
+extreme, board-first, settled | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
+extreme, board-last, settled | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
+extreme, board-outside, settled | #a47dff {"topPlays":false} | 56f97f5f5bcbbdf9
+extreme, perfect, settled | #a47dff {"topPlays":false} | 3aecdc8f274b7f29
+extreme, perfect-silver, settled | #a47dff {"topPlays":false} | d0cd51d660d552c8
+extreme, failed, settled | #a47dff {"topPlays":false} | 170fde95991af1d0
+with the best scores, 0 | #a47dff {"ppSource":false} | f03e61c8d1b9fe98
+with the best scores, 400 | #a47dff {"ppSource":false} | 3a78f9d95917370c
+with the best scores, 800 | #a47dff {"ppSource":false} | bde18d16af82ecdd
+with the best scores, 1500 | #a47dff {"ppSource":false} | a8e3c6de15572e56
+with the best scores, 1800 | #a47dff {"ppSource":false} | aa7672cc7c5a73b7
+with the best scores, 1925 | #a47dff {"ppSource":false} | a78b6d04b850a9eb
+with the best scores, settle | #a47dff {"ppSource":false} | e4286c394c801771
+with the best scores, exit | #a47dff {"ppSource":false} | e4286c394c801771
+with the pictures, settled | #a47dff {"ppSource":false} | a20ed4210c3cfbb8
+failed, entering | #a47dff {"ppSource":false} | 19cba000128de777
+failed, settled | #a47dff {"ppSource":false} | 4b88fce916cceefe
+Auto, settled | #a47dff {"ppSource":false} | 35daf135b654f283
+without the osu! API, settled | #a47dff {"ppSource":false} | 38f0f6e134a83a0d
+without the strain and the pp, settled | #a47dff {"ppSource":false} | fb916f1ef2627bca
+first place of the best scores, settled | #a47dff {"ppSource":false} | 09fdf955cd4674dc
+the hundredth place, inserting | #a47dff {"ppSource":false} | bd3d491c75080cd2
+the hundredth place, settled | #a47dff {"ppSource":false} | 8c16edac32f70252
+failed with a place among the best, settled | #a47dff {"ppSource":false} | ee96efc9cbd1b5ed
+Auto with typed values, settled | #a47dff {"ppSource":false} | d94007f4a1615523
+failed without the osu! API, settled | #a47dff {"ppSource":false} | 5b59ec71864c678e
+no place among the best, settled | #a47dff {"ppSource":false} | 08da1d4de3250484
+no place on the leaderboard, settled | #a47dff {"ppSource":false} | 7b2c50fa61c09284
+the website data without pp, settled | #a47dff {"ppSource":false} | 7addf92355a4d98f
+a title with braces, settled | #a47dff {"ppSource":false} | b21083a584b2a4a4
+long names, settled | #a47dff {"ppSource":false} | c84ac8f68cd8ad79
+32 mods, settled | #a47dff {"ppSource":false} | 39ab82a0bdd61306
+the best scores off, settled | #a47dff {"ppSource":false} | 0b498adb4a5c4115
+a custom accent, settled | #a47dff {"ppSource":false} | e4286c394c801771
+the credit off, settled | #a47dff {"ppSource":false} | 79842fb1fedc8d3d
+extreme, long-latin, settled | #a47dff {"ppSource":false} | 3aa2c7ee2a37ac8f
+extreme, narrow, settled | #a47dff {"ppSource":false} | 136e977661f36783
+extreme, cjk, settled | #a47dff {"ppSource":false} | 9ac3d2c2770b4519
+extreme, big-numbers, settled | #a47dff {"ppSource":false} | 6f4625e42d053e49
+extreme, heavy-mods, settled | #a47dff {"ppSource":false} | 9d5ba4d4caf572f5
+extreme, offline-six-mods, settled | #a47dff {"ppSource":false} | 5a7e211fd5462258
+extreme, old-replay, settled | #a47dff {"ppSource":false} | cb7ed8a70303f7c1
+extreme, empty, settled | #a47dff {"ppSource":false} | 27712430dce49b7f
+extreme, board-first, settled | #a47dff {"ppSource":false} | e4286c394c801771
+extreme, board-last, settled | #a47dff {"ppSource":false} | bae0de1fa19a31f0
+extreme, board-outside, settled | #a47dff {"ppSource":false} | 7b2c50fa61c09284
+extreme, perfect, settled | #a47dff {"ppSource":false} | f7ec20f0c294ed89
+extreme, perfect-silver, settled | #a47dff {"ppSource":false} | c6d6dc852a6c2337
+extreme, failed, settled | #a47dff {"ppSource":false} | 20d85c148686e7a1
+with the best scores, 0 | #a47dff {"credit":false} | 57ccea9c1aed9557
+with the best scores, 400 | #a47dff {"credit":false} | a871596638f1a843
+with the best scores, 800 | #a47dff {"credit":false} | 7bd8b5814f8a760f
+with the best scores, 1500 | #a47dff {"credit":false} | 47fe811b30c0479b
+with the best scores, 1800 | #a47dff {"credit":false} | 84706b80ac6691cb
+with the best scores, 1925 | #a47dff {"credit":false} | fbb9551caeca2575
+with the best scores, settle | #a47dff {"credit":false} | a635e6419a6e0323
+with the best scores, exit | #a47dff {"credit":false} | a635e6419a6e0323
+with the pictures, settled | #a47dff {"credit":false} | 1586f03e283d5408
+failed, entering | #a47dff {"credit":false} | 505805fb64457350
+failed, settled | #a47dff {"credit":false} | a5124f50cd86eb70
+Auto, settled | #a47dff {"credit":false} | 1a222141c5b7fe73
+without the osu! API, settled | #a47dff {"credit":false} | 698d7f2cf1668f87
+without the strain and the pp, settled | #a47dff {"credit":false} | 01a0ca50cae82293
+first place of the best scores, settled | #a47dff {"credit":false} | 5f90a97aeacbc290
+the hundredth place, inserting | #a47dff {"credit":false} | 306674aba7de11c4
+the hundredth place, settled | #a47dff {"credit":false} | 74a877cc226dba07
+failed with a place among the best, settled | #a47dff {"credit":false} | bf3dfb2de0cccfff
+Auto with typed values, settled | #a47dff {"credit":false} | 28a9effebc839af0
+failed without the osu! API, settled | #a47dff {"credit":false} | c1879eb7f2f1968f
+no place among the best, settled | #a47dff {"credit":false} | 4ba8155d0918890f
+no place on the leaderboard, settled | #a47dff {"credit":false} | f7d1161bca98faed
+the website data without pp, settled | #a47dff {"credit":false} | 184dbd8cb2c331c7
+a title with braces, settled | #a47dff {"credit":false} | f6ae118aa11ab18d
+long names, settled | #a47dff {"credit":false} | 8cab7bf684637276
+32 mods, settled | #a47dff {"credit":false} | 046acb6eafc1689f
+the best scores off, settled | #a47dff {"credit":false} | 6b4e778f2c354bed
+a custom accent, settled | #a47dff {"credit":false} | a635e6419a6e0323
+the credit off, settled | #a47dff {"credit":false} | a635e6419a6e0323
+extreme, long-latin, settled | #a47dff {"credit":false} | ff6813dba83a1a99
+extreme, narrow, settled | #a47dff {"credit":false} | fb7302db5873c116
+extreme, cjk, settled | #a47dff {"credit":false} | 23721813d3e8a1a3
+extreme, big-numbers, settled | #a47dff {"credit":false} | c63cc54bb0f680aa
+extreme, heavy-mods, settled | #a47dff {"credit":false} | 8a5ffe0bf6432d5b
+extreme, offline-six-mods, settled | #a47dff {"credit":false} | da83d0f78e6b8382
+extreme, old-replay, settled | #a47dff {"credit":false} | 4c27e936efb2adcd
+extreme, empty, settled | #a47dff {"credit":false} | 6591abb72553d1c6
+extreme, board-first, settled | #a47dff {"credit":false} | a635e6419a6e0323
+extreme, board-last, settled | #a47dff {"credit":false} | 1af1bab2419f1b33
+extreme, board-outside, settled | #a47dff {"credit":false} | f7d1161bca98faed
+extreme, perfect, settled | #a47dff {"credit":false} | e817e2a9cd22d7b1
+extreme, perfect-silver, settled | #a47dff {"credit":false} | a67193a0b6e211a8
+extreme, failed, settled | #a47dff {"credit":false} | 8dd90d21e7c4bae6
+with the best scores, 0 | #ffd200 {} | d46ee612aeeeae02
+with the best scores, 400 | #ffd200 {} | 3b0c7be3bce5ece5
+with the best scores, 800 | #ffd200 {} | 0e715f7b21345a04
+with the best scores, 1500 | #ffd200 {} | 328bb333748c1d1b
+with the best scores, 1800 | #ffd200 {} | e3ec2c5e3acd3b60
+with the best scores, 1925 | #ffd200 {} | 7695d06b76cadfe7
+with the best scores, settle | #ffd200 {} | d0907e76e74e3a8f
+with the best scores, exit | #ffd200 {} | d0907e76e74e3a8f
+with the pictures, settled | #ffd200 {} | 1e537dd05cd2272d
+failed, entering | #ffd200 {} | 79f7b5244cf76c84
+failed, settled | #ffd200 {} | e39d65990c7a81e5
+Auto, settled | #ffd200 {} | a7bcf3a94fc49759
+without the osu! API, settled | #ffd200 {} | 3dc72680b701714f
+without the strain and the pp, settled | #ffd200 {} | be19ddb88713b569
+first place of the best scores, settled | #ffd200 {} | 41cd4038ee19940f
+the hundredth place, inserting | #ffd200 {} | 48e74fa420e27259
+the hundredth place, settled | #ffd200 {} | fe429eec9c6701fb
+failed with a place among the best, settled | #ffd200 {} | 1d67208147f0ef38
+Auto with typed values, settled | #ffd200 {} | 2f04b0bec35fa221
+failed without the osu! API, settled | #ffd200 {} | 878bdb5a2e1d30fa
+no place among the best, settled | #ffd200 {} | 83dd98d231858011
+no place on the leaderboard, settled | #ffd200 {} | ee996f01235ba741
+the website data without pp, settled | #ffd200 {} | d6cb786af53c679d
+a title with braces, settled | #ffd200 {} | 944ba8b89f8205de
+long names, settled | #ffd200 {} | 69252b214a590814
+32 mods, settled | #ffd200 {} | 3204102bb41a81ab
+the best scores off, settled | #ffd200 {} | 4b2afbed70d1e622
+a custom accent, settled | #ffd200 {} | d0907e76e74e3a8f
+the credit off, settled | #ffd200 {} | b9b4fd29bdcfd7f5
+extreme, long-latin, settled | #ffd200 {} | 1eb684d3ffed9f3e
+extreme, narrow, settled | #ffd200 {} | 442f677ff149e350
+extreme, cjk, settled | #ffd200 {} | 3a7c4c0119aa1e53
+extreme, big-numbers, settled | #ffd200 {} | 97d86d9f99b7a5d9
+extreme, heavy-mods, settled | #ffd200 {} | 82a9f0d571c03540
+extreme, offline-six-mods, settled | #ffd200 {} | e49689c445c84c13
+extreme, old-replay, settled | #ffd200 {} | 9cd8133c326ce6e4
+extreme, empty, settled | #ffd200 {} | 358437bd46c58e5f
+extreme, board-first, settled | #ffd200 {} | d0907e76e74e3a8f
+extreme, board-last, settled | #ffd200 {} | 65601f9543de8975
+extreme, board-outside, settled | #ffd200 {} | ee996f01235ba741
+extreme, perfect, settled | #ffd200 {} | d7b53c17c2f159bb
+extreme, perfect-silver, settled | #ffd200 {} | c262874589cdf1d9
+extreme, failed, settled | #ffd200 {} | f72f5ec5cf86567f

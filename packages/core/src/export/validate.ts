@@ -15,11 +15,13 @@ import type { InstalledStylePack } from '../api-style-packs.ts';
 import type { AssetRef } from '../asset-refs.ts';
 import { checkEditTimeline } from '../edit/check-edit-timeline.ts';
 import { timelineEnd } from '../edit/clips.ts';
+import { clipsOfPlay } from '../edit/plays.ts';
 import type { EditTimeline } from '../edit/edit-timeline.ts';
 import { cardClipsOf, styledClipsOf } from '../edit/card-look.ts';
 import { shapeOf } from '../edit/frame-shape.ts';
 import { EDIT_LIMITS, MAX_VIDEO_MS } from '../edit/limits.ts';
-import { fail, firstProblem, list, number, object, text } from '../field-checks.ts';
+import { fail, firstProblem, isPlainObject, list, number, object, text } from '../field-checks.ts';
+import { parseLibraryId } from '../library/ids.ts';
 import { checkExportLoudness } from './loudness.ts';
 import { assetReferences } from '../style-packs/style-assets.ts';
 import {
@@ -28,7 +30,8 @@ import {
   checkSource,
   checkVideo,
 } from './check-job-parts.ts';
-import { EXPORT_JOB_VERSION } from './job.ts';
+import { EXPORT_JOB_VERSION, NEWEST_EXPORT_JOB_VERSION } from './job.ts';
+import type { ExportSource } from './job.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import { checkJobStylePacks, jobStyles } from './job-packs.ts';
 import { checkExportOnline } from './online.ts';
@@ -148,16 +151,17 @@ function checkOutput(value: unknown, path: string, timeline: EditTimeline, fps: 
  * tell (it has no play to draw the card with).
  */
 function checkBoardsCovered(
-  timeline: Readonly<EditTimeline>,
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
   styles: StyleRegistry,
   online: Readonly<ExportOnline>,
+  path: string,
 ): void {
   if (online.beatmap === null) return;
   const kept = new Set(online.boards.map(keptBoardId));
   // A board that lists only the library's replays asks the website for nothing.
   for (const query of websiteQueries(jobBoardQueries(timeline, styles, NO_CARD_PLACES))) {
     if (!kept.has(exportBoardId(query))) {
-      fail('online.boards', 'a board for every mods filter and order the clips ask for');
+      fail(`${path}.boards`, 'a board for every mods filter and order the clips ask for');
     }
   }
 }
@@ -168,16 +172,69 @@ function checkBoardsCovered(
  * carry rows nothing draws.
  */
 function checkLocalKept(
-  timeline: Readonly<EditTimeline>,
+  timeline: Readonly<Pick<EditTimeline, 'video'>>,
   styles: StyleRegistry,
   local: unknown,
+  path: string,
 ): void {
   // Rows only a card lists may be kept or not: the card may draw no place (see `checkBoardsCovered`).
   const needed = needsLocalRows(jobBoardQueries(timeline, styles, NO_CARD_PLACES));
   const listed = needsLocalRows(jobBoardQueries(timeline, styles));
   const kept = local !== undefined && local !== null;
-  if (needed && !kept) fail('local', 'present when a clip lists local replays');
-  if (!listed && kept) fail('local', 'left out when no clip lists local replays');
+  if (needed && !kept) fail(path, 'present when a clip lists local replays');
+  if (!listed && kept) fail(path, 'left out when no clip lists local replays');
+}
+
+/** `online` and `local` of the play whose clips `clips` has; `at`: what its fields are written after. */
+function checkWebsiteData(
+  fields: Readonly<Record<string, unknown>>,
+  clips: Readonly<Pick<EditTimeline, 'video'>>,
+  styles: StyleRegistry,
+  at: string,
+): void {
+  checkExportOnline(fields.online, `${at}online`);
+  checkBoardsCovered(clips, styles, fields.online as ExportOnline, `${at}online`);
+  if (fields.local !== undefined && fields.local !== null) {
+    checkExportLocal(fields.local, `${at}local`);
+  }
+  checkLocalKept(clips, styles, fields.local, `${at}local`);
+}
+
+/** `others`: the plays of the time line's own list, each another replay of the first one's difficulty. */
+function checkOthers(
+  value: unknown,
+  first: ExportSource,
+  timeline: Readonly<EditTimeline>,
+  styles: StyleRegistry,
+): void {
+  const { others } = timeline;
+  if (others === undefined) {
+    fail('timeline.others', `present in a job of version ${NEWEST_EXPORT_JOB_VERSION}`);
+  }
+  if (first.kind !== 'replay') fail('source.kind', 'replay beside another play');
+  const entries = list(value, 'others', others.length);
+  if (entries.length !== others.length) fail('others', 'every play the timeline names');
+  // The part after the library names the file: a replay is the same one in whichever it is.
+  const fileOf = (replayId: string): string => parseLibraryId(replayId)?.id ?? replayId;
+  const replays = new Set([fileOf(first.replayId)]);
+  others.forEach((named, index) => {
+    const at = `others[${index}]`;
+    const fields = object(entries[index], at, ['play', 'source', 'online'], ['local']);
+    if (fields.play !== named.play) fail(`${at}.play`, `${named.play}, as in the timeline`);
+    checkSource(fields.source, `${at}.source`);
+    const source = fields.source as ExportSource;
+    if (source.kind !== 'replay') fail(`${at}.source.kind`, 'replay');
+    if (source.beatmap.md5 !== first.beatmap.md5) {
+      fail(`${at}.source.beatmap.md5`, 'that of the first play');
+    }
+    const file = fileOf(source.replayId);
+    if (replays.has(file)) {
+      fail(`${at}.source.replayId`, 'another replay than the plays before it');
+    }
+    if (file !== named.replay.hash) fail(`${at}.source.replayId`, 'the replay the timeline names');
+    replays.add(file);
+    checkWebsiteData(fields, clipsOfPlay(timeline, named.play), styles, `${at}.`);
+  });
 }
 
 /**
@@ -205,18 +262,24 @@ function checkPlaceCards(value: unknown, path: string, timeline: Readonly<EditTi
  */
 export function checkExportJob(value: unknown): string | null {
   return firstProblem(() => {
+    const several = isPlainObject(value) && value.version === NEWEST_EXPORT_JOB_VERSION;
     const fields = object(
       value,
       'job',
       ['version', 'source', 'look', 'timeline', 'video', 'output', 'online'],
-      ['loudness', 'local', 'placeCards'],
+      ['loudness', 'local', 'placeCards', ...(several ? ['others'] : [])],
     );
-    if (fields.version !== EXPORT_JOB_VERSION) {
+    if (!several && fields.version !== EXPORT_JOB_VERSION) {
       fail('job.version', String(EXPORT_JOB_VERSION));
     }
     checkSource(fields.source, 'source');
     const { assets, packs, styles } = checkLook(fields.look, 'look', fields.timeline);
-    checkEditTimeline(fields.timeline, 'timeline', { looks: 'resolved', styles, assets });
+    checkEditTimeline(fields.timeline, 'timeline', {
+      looks: 'resolved',
+      styles,
+      assets,
+      ...(several ? { severalPlays: true } : {}),
+    });
     checkAssetList(assets, fields.timeline as EditTimeline, 'look.assets', packs);
     checkVideo(fields.video, 'video', shapeOf(fields.timeline as EditTimeline));
     checkOutput(
@@ -225,11 +288,16 @@ export function checkExportJob(value: unknown): string | null {
       fields.timeline as EditTimeline,
       (fields.video as { fps: number }).fps,
     );
-    checkExportOnline(fields.online, 'online');
-    checkBoardsCovered(fields.timeline as EditTimeline, styles, fields.online as ExportOnline);
-    if (fields.local !== undefined && fields.local !== null)
-      checkExportLocal(fields.local, 'local');
-    checkLocalKept(fields.timeline as EditTimeline, styles, fields.local);
+    const clips = clipsOfPlay(fields.timeline as EditTimeline, 1);
+    checkWebsiteData(fields, clips, styles, '');
+    if (several) {
+      checkOthers(
+        fields.others,
+        fields.source as ExportSource,
+        fields.timeline as EditTimeline,
+        styles,
+      );
+    }
     if (fields.placeCards !== undefined) {
       checkPlaceCards(fields.placeCards, 'placeCards', fields.timeline as EditTimeline);
     }

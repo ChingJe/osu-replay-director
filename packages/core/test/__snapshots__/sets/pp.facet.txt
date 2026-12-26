@@ -1,41 +1,89 @@
 ## normal
 group#known 0,0 240x56
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,55.25 #403c7e36af closed fill #15111f stroke 1.5 #5a48a0
-  group#numbers 0,0 240x0
-    text#value 49,28 0x0 "515" numbers 28 w600 left/middle #f3efff
-    text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #a49dbb
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,55.25 #2b0515e151 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 4,4..4,52 #0e1043b98e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 36,4..33,7 #c4ba29db63 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 4,52..4,47 #da06365485 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 4,36..4,39 #48007eadc9 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 224.4,4..216.4,4 #8361b4ab70 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 4,4..4,36 #d950d4126c closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
+  group#numbers 49,14 142x28
+    text#value 0,14 0x0 "515" numbers 28 w600 left/middle #111111
+    text#rest 42,15.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
 
 ## low-health
 group#known 0,0 240x56
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,55.25 #403c7e36af closed fill #15111f stroke 1.5 #5a48a0
-  group#numbers 0,0 240x0
-    text#value 49,28 0x0 "515" numbers 28 w600 left/middle #f3efff
-    text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #a49dbb
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,55.25 #2b0515e151 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 4,4..4,52 #0e1043b98e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 36,4..33,7 #c4ba29db63 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 4,52..4,47 #da06365485 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 4,36..4,39 #48007eadc9 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 224.4,4..216.4,4 #8361b4ab70 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 4,4..4,36 #d950d4126c closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
+  group#numbers 49,14 142x28
+    text#value 0,14 0x0 "515" numbers 28 w600 left/middle #111111
+    text#rest 42,15.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
 
 ## after-break
 group#known 0,0 240x56
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,55.25 #403c7e36af closed fill #15111f stroke 1.5 #5a48a0
-  group#numbers 0,0 240x0
-    text#value 49,28 0x0 "515" numbers 28 w600 left/middle #f3efff
-    text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #a49dbb
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,55.25 #2b0515e151 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 4,4..4,52 #0e1043b98e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 36,4..33,7 #c4ba29db63 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 4,52..4,47 #da06365485 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 4,36..4,39 #48007eadc9 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 224.4,4..216.4,4 #8361b4ab70 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 4,4..4,36 #d950d4126c closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
+  group#numbers 49,14 142x28
+    text#value 0,14 0x0 "515" numbers 28 w600 left/middle #111111
+    text#rest 42,15.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
 
 ## kiai-beat
 group#known 0,0 240x56
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,55.25 #403c7e36af closed fill #15111f stroke 1.5 #5a48a0
-  group#numbers 0,0 240x0
-    text#value 49,28 0x0 "515" numbers 28 w600 left/middle #f3efff
-    text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #a49dbb
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,55.25 #2b0515e151 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 4,4..4,52 #0e1043b98e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 36,4..33,7 #c4ba29db63 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 4,52..4,47 #da06365485 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 4,36..4,39 #48007eadc9 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 224.4,4..216.4,4 #8361b4ab70 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 4,4..4,36 #d950d4126c closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
+  group#numbers 49,14 142x28
+    text#value 0,14 0x0 "515" numbers 28 w600 left/middle #111111
+    text#rest 42,15.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
 
 ## no-api
 group#known 0,0 240x56
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,55.25 #403c7e36af closed fill #15111f stroke 1.5 #5a48a0
-  group#numbers 0,0 240x0
-    text#value 49,28 0x0 "515" numbers 28 w600 left/middle #f3efff
-    text#rest 91,29.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #a49dbb
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,55.25 #2b0515e151 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 4,4..4,52 #0e1043b98e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 36,4..33,7 #c4ba29db63 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 4,52..4,47 #da06365485 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 4,36..4,39 #48007eadc9 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 224.4,4..216.4,4 #8361b4ab70 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 4,4..4,36 #d950d4126c closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
+  group#numbers 49,14 142x28
+    text#value 0,14 0x0 "515" numbers 28 w600 left/middle #111111
+    text#rest 42,15.76 0x0 " / 1,477pp" numbers 20 w600 left/middle #111111
 
 ## no-performance
 group#known 0,0 240x56
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,55.25 #403c7e36af closed fill #15111f stroke 1.5 #5a48a0
-  group#numbers 0,0 240x0
-    text#value 103,28 0x0 "—" numbers 28 w600 left/middle #f3efff
-    text#rest 117,29.76 0x0 "pp" numbers 20 w600 left/middle #a49dbb
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,55.25 #2b0515e151 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 4,4..4,52 #0e1043b98e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 36,4..33,7 #c4ba29db63 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 4,52..4,47 #da06365485 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 4,36..4,39 #48007eadc9 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 224.4,4..216.4,4 #8361b4ab70 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 4,4..4,36 #d950d4126c closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 4,39..4,52 #cade80d1ea closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 236,32..216,52 #9f8b8d6263 closed fill #8a69d6
+  group#numbers 103,14 34x28
+    text#value 0,14 0x0 "—" numbers 28 w600 left/middle #111111
+    text#rest 14,15.76 0x0 "pp" numbers 20 w600 left/middle #111111

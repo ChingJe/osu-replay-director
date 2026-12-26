@@ -50,7 +50,7 @@ it('a cancel is seen while the job loads', async () => {
   const releasePictures = vi.fn();
   load.finish({
     releasePictures,
-    play: { play: { data: { storyboard: null } } },
+    plays: { first: { play: { play: { data: { storyboard: null } } } } },
   } as unknown as LoadedExport);
   await vi.waitFor(() => expect(count('exportWorker.next')).toBe(2));
   expect(releasePictures).toHaveBeenCalledOnce();

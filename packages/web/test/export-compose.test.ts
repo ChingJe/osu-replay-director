@@ -146,18 +146,18 @@ describe('ShotPool', () => {
   it('goes on with a session that was in the previous frame and starts any other fresh', () => {
     const shots = pool();
     shots.beginFrame();
-    const first = shots.use('a');
+    const first = shots.use('a', 1);
     expect(first.fresh).toBe(true);
     expect(first.shot.time).toBeNaN();
     first.shot.time = 100;
     shots.endFrame();
     shots.beginFrame();
-    const again = shots.use('a');
+    const again = shots.use('a', 1);
     expect(again.fresh).toBe(false);
     expect(again.shot).toBe(first.shot);
     expect(again.shot.time).toBe(100);
     // The same session twice in a frame is one shot.
-    expect(shots.use('a').shot).toBe(first.shot);
+    expect(shots.use('a', 1).shot).toBe(first.shot);
     shots.endFrame();
   });
 
@@ -176,7 +176,7 @@ describe('ShotPool', () => {
       shots.beginFrame();
       const keys = new Set<string>();
       for (let i = next(5); i > 0; i--) keys.add(`session-${next(60)}`);
-      for (const key of keys) shots.use(key);
+      for (const key of keys) shots.use(key, 1);
       busiest = Math.max(busiest, keys.size);
       shots.endFrame();
       if (next(50) === 0) shots.restart();
@@ -188,13 +188,13 @@ describe('ShotPool', () => {
   it('frees a session that was left out of a frame, and starts it fresh when it returns', () => {
     const shots = pool();
     shots.beginFrame();
-    const a = shots.use('a').shot;
+    const a = shots.use('a', 1).shot;
     a.time = 5;
     shots.endFrame();
     shots.beginFrame();
     shots.endFrame();
     shots.beginFrame();
-    const back = shots.use('a');
+    const back = shots.use('a', 1);
     expect(back.fresh).toBe(true);
     // The freed playback is reused, not made again, and starts from nothing.
     expect(back.shot).toBe(a);
@@ -205,26 +205,26 @@ describe('ShotPool', () => {
   it('keeps one playback for each session at once and hands out their indices in order', () => {
     const shots = pool();
     shots.beginFrame();
-    const used = ['a', 'b', 'c'].map((key) => shots.use(key).shot.index);
+    const used = ['a', 'b', 'c'].map((key) => shots.use(key, 1).shot.index);
     expect(used).toEqual([0, 1, 2]);
     shots.endFrame();
     shots.beginFrame();
     // A new session while the others stay needs a new playback.
-    expect(shots.use('d').shot.index).toBe(3);
-    shots.use('a');
+    expect(shots.use('d', 1).shot.index).toBe(3);
+    shots.use('a', 1);
     shots.endFrame();
     // Only a and d were in that frame: b and c are free for the next sessions.
     shots.beginFrame();
-    expect([shots.use('e').shot.index, shots.use('f').shot.index].sort()).toEqual([1, 2]);
+    expect([shots.use('e', 1).shot.index, shots.use('f', 1).shot.index].sort()).toEqual([1, 2]);
   });
 
   it('starts everything fresh after a restart', () => {
     const shots = pool();
     shots.beginFrame();
-    shots.use('a');
+    shots.use('a', 1);
     shots.endFrame();
     shots.restart();
     shots.beginFrame();
-    expect(shots.use('a').fresh).toBe(true);
+    expect(shots.use('a', 1).fresh).toBe(true);
   });
 });

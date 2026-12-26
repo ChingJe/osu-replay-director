@@ -32,7 +32,7 @@ import type { StyleRegistry } from '../styles/registry.ts';
 import type { AutoPlay } from '../auto/auto-play.ts';
 import { upgradedStoredYoutube } from './youtube-step.ts';
 import { projectWithAuto } from './auto-step.ts';
-import { addedOptionsStep } from '../stored-looks/added-options.ts';
+import { addedOptionsStep, notingEarlierLooks } from '../stored-looks/added-options.ts';
 import { withoutFailureStyle } from '../stored-looks/failure-style.ts';
 import { boardDataStep, firstBoardQuery, onLeaderboardClips } from './board-data-upgrade.ts';
 import { upgradedSoundTracks } from './sound-levels-step.ts';
@@ -68,7 +68,7 @@ export function upgradeStoredProject(
 ): unknown {
   if (version >= STORED_FORMAT_VERSION || !isPlainObject(stored)) return stored;
   const { styles, accent, auto } = context;
-  const complete = addedOptionsStep(styles);
+  const { step: complete, noted } = notingEarlierLooks(addedOptionsStep(styles));
   const timeline = isPlainObject(stored.timeline) ? stored.timeline : null;
   // The options are completed first: what the first leaderboard asked for is read from them.
   const video = timeline === null ? undefined : stepTracks(timeline.video, complete);
@@ -91,5 +91,5 @@ export function upgradeStoredProject(
     projectWithPlayfieldLooks(projectWithThemes(project, accent)),
     auto,
   );
-  return withoutFailureStyle(projectWithThumbnailValues(played));
+  return noted(withoutFailureStyle(projectWithThumbnailValues(played)) as typeof project);
 }
