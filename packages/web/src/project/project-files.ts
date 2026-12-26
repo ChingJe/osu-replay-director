@@ -10,7 +10,7 @@
  *
  * What happens to a file besides the writes is told to the project that owns it
  * ({@link onProjectFile}): the name the file was made with when it is not the one asked for, and
- * the file being gone when a later write finds it deleted.
+ * the file being gone, or written elsewhere, when a later write finds it so.
  */
 
 import {
@@ -89,7 +89,9 @@ export type ProjectFileEvent =
    * A write found the file deleted (the version was deleted elsewhere); the change is not kept.
    * `edited`: an edit of the user's was in it, which no file holds now.
    */
-  | { readonly kind: 'gone'; readonly id: string; readonly edited: boolean };
+  | { readonly kind: 'gone'; readonly id: string; readonly edited: boolean }
+  /** A write found the file written elsewhere since; it keeps that, and the change is not kept. */
+  | { readonly kind: 'changed'; readonly id: string; readonly edited: boolean };
 
 const fileListeners = new Set<(event: ProjectFileEvent) => void>();
 
@@ -204,16 +206,21 @@ async function writePending(): Promise<void> {
       failedIds.delete(id);
       fileEvent({ kind: 'written', id, meta, created: entry.create, setAside: entry.setAside });
     } catch (error) {
-      if (error instanceof IpcCallError && error.code === 'NOT_FOUND' && !entry.create) {
-        // The version was deleted elsewhere: nothing is written, and it is not a failed write.
-        // Its project keeps the changes in memory and makes a version of its own at its next one.
-        // Only edits are kept for a new version: a measure of the loudness waiting alone is
-        // dropped with the file, so a version the user deleted does not come back. The changes
-        // that came while the write was sent were waiting too.
+      const code = error instanceof IpcCallError && !entry.create ? error.code : null;
+      if (code === 'NOT_FOUND' || code === 'CHANGED_ELSEWHERE') {
+        // The version was deleted or written elsewhere: nothing is written, and it is not a failed
+        // write. Its project keeps the changes in memory for a version of its own. Only edits are
+        // kept for a new version: a measure of the loudness waiting alone is dropped, so a version
+        // the user deleted does not come back. The changes that came while the write was sent
+        // were waiting too.
         const { edited } = writeStatusOf(id);
         pending.delete(id);
-        savedAt.delete(id);
         failedIds.delete(id);
+        if (code === 'CHANGED_ELSEWHERE') {
+          fileEvent({ kind: 'changed', id, edited });
+          continue;
+        }
+        savedAt.delete(id);
         fileEvent({ kind: 'gone', id, edited });
         continue;
       }
@@ -322,6 +329,12 @@ let keepSoon = false;
  */
 export function writeKeptSoon(): void {
   keepSoon = true;
+}
+
+/** {@link writeKeptSoon}, also when no write is under way or coming. */
+export function writeKeptShortly(): void {
+  keepSoon = true;
+  timer ??= setTimeout(() => void autosave(), WRITE_INTERVAL_MS);
 }
 
 /** How many more times a flush writes after the hooks have asked for something to be written. */

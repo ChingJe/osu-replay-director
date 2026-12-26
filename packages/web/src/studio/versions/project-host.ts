@@ -274,7 +274,7 @@ export class ProjectHost {
       metaOf: (project) => this.metaOf(project),
       writeUnwritten: (state) => this.writeUnwritten(state),
       created: (project) => {
-        this.follow.orphaned = false;
+        this.follow.created(this.ident.name!);
         this.written!.wrote(project);
       },
       beginNew: () => this.begin(openProject(this.scenes)),

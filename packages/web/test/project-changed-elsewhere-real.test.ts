@@ -1,0 +1,283 @@
+/**
+ * The version open in the studio is written by another computer (an app of its own on the same
+ * library folder): this computer's edits become a new version and the file keeps what the other
+ * wrote. Real files.
+ */
+import { mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { builtinSceneLooks } from '@ord/core';
+import type { ApiErrorCode } from '@ord/core';
+import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
+import { projectFolder } from '../../../test-support/project-folder.ts';
+import { ProjectStore } from '../../server/src/projects/store.ts';
+import { createProjectNow, flushProjects } from '../src/project/project-files.ts';
+import { saveProblem } from '../src/save-problems.ts';
+import { ProjectHost } from '../src/studio/versions/project-host.ts';
+import { FACTS, LOAD_LOOK } from './project-fixtures.ts';
+import { ID_A, ID_B, META, OTHER_META, PLAY } from './project-files-fake.ts';
+
+const toasts: string[] = [];
+vi.mock('../src/ui/toast.ts', () => ({
+  showToast: (message: string) => {
+    toasts.push(message);
+    return { dismiss: () => {} };
+  },
+}));
+
+const context = () => ({ mediaLengths: new Map(), resolvedRects: new Map() });
+const KEPT_APART =
+  '“Song” was changed on another computer, so your changes are saved as a new version, “Song 2”.';
+
+let root: string;
+let folder: string;
+let fileOf: (id: string) => string;
+let before: (channel: string) => Promise<ApiErrorCode | null>;
+let host: ProjectHost;
+/** The app of the other computer, on the same folder. */
+let other: ProjectStore;
+
+function newHost(id?: string): ProjectHost {
+  return new ProjectHost(
+    { play: PLAY, id },
+    builtinSceneLooks(),
+    () => DEFAULT_TIMELINE_RULES,
+    () => 1000 / 60,
+    (opened) => Promise.resolve(opened),
+    () => ({ title: 'Song', subtitle: 'Auto', beatmapMd5: null }),
+  );
+}
+
+beforeEach(async () => {
+  root = await mkdtemp(path.join(os.tmpdir(), 'ord-changed-'));
+  folder = path.join(root, 'library', 'projects');
+  before = async () => null;
+  await mkdir(path.join(root, 'library'));
+  const projects = projectFolder(folder, (channel) => before(channel));
+  fileOf = projects.fileOf;
+  vi.stubGlobal('window', { ord: projects.ord, addEventListener: () => {} });
+  const probe = newHost();
+  await probe.ready();
+  probe.attach(FACTS, context, LOAD_LOOK);
+  const project = probe.state!.committed;
+  probe.dispose();
+  await createProjectNow(ID_A, META, { ...project, layoutPresetId: 'a' });
+  await createProjectNow(ID_B, OTHER_META, { ...project, layoutPresetId: 'b' });
+  other = new ProjectStore(
+    () => folder,
+    () => {},
+  );
+  host = newHost(ID_A);
+  await host.ready();
+  host.attach(FACTS, context, LOAD_LOOK);
+  toasts.length = 0;
+});
+afterEach(async () => {
+  before = async () => null;
+  host.dispose();
+  await flushProjects();
+  vi.unstubAllGlobals();
+  await rm(root, { recursive: true, force: true });
+});
+
+const edit = (layoutPresetId: string): void => {
+  expect(host.state!.commit({ layoutPresetId }, 'Edit').ok).toBe(true);
+};
+
+/** The other computer opens the version and saves its own edit of it; the bytes it wrote. */
+async function writtenElsewhere(layoutPresetId = 'theirs'): Promise<string> {
+  const stored = await other.get(ID_A);
+  if (stored.status !== 'ok') throw new Error('A is not there');
+  await other.save(ID_A, stored.meta, { ...(stored.project as object), layoutPresetId }, false);
+  return readFile(fileOf(ID_A), 'utf8');
+}
+
+/** Each version's name and what its project holds, by the files of the folder. */
+async function versions(): Promise<{ name: string; edit: unknown }[]> {
+  const names = (await readdir(folder)).filter((name) => name.endsWith('.json')).sort();
+  const found = await Promise.all(
+    names.map(async (name) => {
+      const file = JSON.parse(await readFile(path.join(folder, name), 'utf8')) as {
+        meta: { name?: string };
+        project: { layoutPresetId: unknown };
+      };
+      return { name: file.meta.name ?? '', edit: file.project.layoutPresetId };
+    }),
+  );
+  return found.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+async function leave(): Promise<void> {
+  await flushProjects();
+  host.dispose();
+  await flushProjects();
+}
+
+describe('a version written on another computer while an edit waits', () => {
+  it('keeps both: the file as the other wrote it, the edits as a new version written at once', async () => {
+    const theirs = await writtenElsewhere();
+    edit('mine');
+    // Not left: the autosave finds it, and writes the new version right after.
+    await vi.waitFor(() => expect(host.id).not.toBe(ID_A), { timeout: 5000 });
+    await vi.waitFor(() => expect(toasts).toEqual([KEPT_APART]), { timeout: 5000 });
+    expect(host.name).toBe('Song 2');
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toEqual([
+      { name: 'Other cut', edit: 'b' },
+      { name: 'Song', edit: 'theirs' },
+      { name: 'Song 2', edit: 'mine' },
+    ]);
+    expect(saveProblem()).toBeNull();
+    // The undo history goes on in the new version, whose next edits are its own.
+    expect(host.state!.undo()).not.toBeNull();
+    expect(host.state!.committed.layoutPresetId).toBe('a');
+    await leave();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'a' });
+    expect(toasts).toEqual([KEPT_APART]);
+  });
+
+  it('keeps both when it is found as the studio is left', async () => {
+    edit('mine');
+    const theirs = await writtenElsewhere();
+    await leave();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
+    expect(toasts).toEqual([KEPT_APART]);
+  });
+
+  it('keeps both when it is found once the studio is taken down', async () => {
+    edit('mine');
+    const theirs = await writtenElsewhere();
+    host.dispose();
+    await flushProjects();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
+    expect(toasts).toEqual([KEPT_APART]);
+  });
+
+  it('keeps both when another version is opened, and opens that one', async () => {
+    edit('mine');
+    const theirs = await writtenElsewhere();
+    await host.file.switchTo(ID_B);
+    expect(host.id).toBe(ID_B);
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
+    expect(toasts).toEqual([KEPT_APART]);
+  });
+
+  it('keeps both, and says nothing of “Not saved”, when a newer version of the app wrote it', async () => {
+    const newer = `{"format":"osu-replay-director/project","version":3,"id":"${ID_A}","meta":{},"project":\n{}}\n`;
+    await writeFile(fileOf(ID_A), newer);
+    edit('mine');
+    await leave();
+    expect(saveProblem()).toBeNull();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(newer);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
+    expect(toasts).toEqual([KEPT_APART]);
+  });
+
+  it('keeps the edits only in the version a Save as makes when that finds it', async () => {
+    edit('mine');
+    const theirs = await writtenElsewhere();
+    await host.file.saveAs('Mine');
+    await leave();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toEqual([
+      { name: 'Mine', edit: 'mine' },
+      { name: 'Other cut', edit: 'b' },
+      { name: 'Song', edit: 'theirs' },
+    ]);
+    expect(toasts).toEqual([
+      '“Song” was changed on another computer, so your changes are saved as a new version, “Mine”.',
+    ]);
+  });
+
+  it('takes the next free name when the other computer made “Song 2” meanwhile', async () => {
+    await other.save('cccccccccccc', { ...META, name: 'Song 2', createdAt: 9 }, {}, true);
+    const theirs = await writtenElsewhere();
+    edit('mine');
+    await leave();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toContainEqual({ name: 'Song 3', edit: 'mine' });
+    expect(toasts).toEqual([
+      '“Song” was changed on another computer, so your changes are saved as a new version, “Song 3”.',
+    ]);
+  });
+});
+
+describe('a version written on another computer while only a measure waits', () => {
+  const MEASURE = { key: 'e'.repeat(64), lufs: -16, peak: 0.5 };
+
+  it('drops the measure, and the next edit makes the new version', async () => {
+    const theirs = await writtenElsewhere();
+    host.state!.setLoudness(MEASURE);
+    await flushProjects();
+    expect(host.id).toBe(ID_A);
+    expect(toasts).toEqual([]);
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toHaveLength(2);
+    edit('mine');
+    await leave();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
+    expect(toasts).toEqual([KEPT_APART]);
+  });
+});
+
+describe('the library folder taken away while an edit waits', () => {
+  /** The folder goes, the edit is not saved, the folder comes back. */
+  async function awayAndBack(): Promise<void> {
+    const away = path.join(root, 'away');
+    await rename(path.join(root, 'library'), away);
+    edit('mine');
+    await flushProjects();
+    expect(saveProblem()?.short).toBe('Not saved — its folder cannot be reached.');
+    await rename(away, path.join(root, 'library'));
+  }
+
+  it('writes the version as ever when it comes back unchanged', async () => {
+    await awayAndBack();
+    await flushProjects();
+    expect(saveProblem()).toBeNull();
+    expect(host.id).toBe(ID_A);
+    expect(await versions()).toEqual([
+      { name: 'Other cut', edit: 'b' },
+      { name: 'Song', edit: 'mine' },
+    ]);
+    // The next change elsewhere is still caught.
+    const theirs = await writtenElsewhere();
+    edit('mine again');
+    await leave();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine again' });
+  });
+
+  it('keeps both when the other computer wrote it meanwhile', async () => {
+    await awayAndBack();
+    const theirs = await writtenElsewhere();
+    await flushProjects();
+    expect(saveProblem()).toBeNull();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
+    expect(toasts).toEqual([KEPT_APART]);
+  });
+
+  it('keeps the edits in memory when the new version cannot be written either, and writes it later', async () => {
+    const theirs = await writtenElsewhere();
+    edit('mine');
+    let saves = 0;
+    before = async (channel) =>
+      channel === 'projects.save' && ++saves > 1 ? 'WRITE_FAILED' : null;
+    await flushProjects();
+    expect(saveProblem()?.short).toBe('Not saved — a file cannot be written.');
+    expect(await versions()).toHaveLength(2);
+    before = async () => null;
+    await leave();
+    expect(saveProblem()).toBeNull();
+    expect(await readFile(fileOf(ID_A), 'utf8')).toBe(theirs);
+    expect(await versions()).toContainEqual({ name: 'Song 2', edit: 'mine' });
+    expect(toasts).toEqual([KEPT_APART]);
+  });
+});

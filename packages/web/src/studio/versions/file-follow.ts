@@ -1,17 +1,19 @@
 /**
  * The open version's file as the library has it, followed for the project host (`ProjectHost`):
- * the name a write gave it, a rename made elsewhere, and its deletion, found by a write or by a
- * listing of the library that no longer has it. A deleted version leaves what the studio holds in
- * memory as a draft, written as a new version later.
+ * the name a write gave it, a rename made elsewhere, its deletion, found by a write or by a
+ * listing of the library that no longer has it, and a write made elsewhere (another computer),
+ * found by a write. A deleted version leaves what the studio holds in memory as a draft, written
+ * as a new version later; one written elsewhere has it written as a new version at once.
  */
 
-import { versionNames } from '@ord/core';
+import { nextVersionName, versionNames } from '@ord/core';
 import type { ProjectPlay, ProjectSummary } from '@ord/core';
 import { call, onEvent } from '../../ipc.ts';
 import {
   onBeforeFlush,
   onProjectFile,
   onWriteStatus,
+  writeKeptShortly,
   writeKeptSoon,
   writeStatusOf,
 } from '../../project/project-files.ts';
@@ -61,6 +63,8 @@ export class FileFollow {
   private stopWaiting: (() => void) | null = null;
   /** The name of the version found deleted after the screen was taken down, until its edits are written. */
   private lostName: string | null = null;
+  /** The name of the version found written elsewhere, until the studio's edits are a version of their own. */
+  private changedName: string | null = null;
 
   constructor(host: FileFollowHost) {
     this.h = host;
@@ -164,6 +168,7 @@ export class FileFollow {
       ident.hasFile = true;
       if (event.setAside === ident.unusable) ident.unusable = null;
       this.tellKept(event.meta.name);
+      if (event.created) this.tellChanged(event.meta.name);
       const state = this.h.state();
       // A measure that came while the file was being made waits for it.
       if (state !== null && this.stopWaiting === null) this.h.writeUnwritten(state);
@@ -174,12 +179,34 @@ export class FileFollow {
       this.h.changed();
       return;
     }
+    // A measure that waited alone is dropped: the next edit finds the file changed again.
+    if (event.kind === 'changed' && !event.edited) return;
     if (kept.has(event) || this.isTakenOver()) {
       this.forget();
       return;
     }
     if (event.edited && this.h.state() !== null) kept.add(event);
-    this.markGone(event.id, event.edited);
+    if (event.kind === 'gone') this.markGone(event.id, event.edited);
+    else this.keepApart();
+  }
+
+  /**
+   * The version was written elsewhere while edits of the user's waited: the file keeps what was
+   * written there, and what the studio has is written at once as a new version, named as Save as
+   * names one. Its undo history stays.
+   */
+  private keepApart(): void {
+    const { name } = this.h.ident;
+    this.forget(name === null ? null : nextVersionName(name, this.taken));
+    this.changedName = name;
+    this.orphaned = true;
+    writeKeptShortly();
+  }
+
+  /** The studio's project was written as a new version by a Save as. */
+  created(name: string): void {
+    this.orphaned = false;
+    this.tellChanged(name);
   }
 
   /**
@@ -201,8 +228,10 @@ export class FileFollow {
     }
   }
 
-  private forget(): void {
+  /** The version is a draft from now on; `name` is what it will be called. */
+  private forget(name: string | null = null): void {
     becomeDraft(this.h.ident);
+    this.h.ident.name = name;
     void call('projects.list', {}).then(
       (listed) => {
         this.taken = versionNames(listed, this.h.play);
@@ -218,6 +247,14 @@ export class FileFollow {
         ? 'This version was deleted. Your changes are kept, and saved as a new version when you edit again or leave.'
         : 'This version was deleted. Your next edit saves it as a new version.',
     );
+  }
+
+  private tellChanged(name: string): void {
+    if (this.changedName === null) return;
+    tell(
+      `“${this.changedName}” was changed on another computer, so your changes are saved as a new version, “${name}”.`,
+    );
+    this.changedName = null;
   }
 
   private tellKept(name: string): void {
