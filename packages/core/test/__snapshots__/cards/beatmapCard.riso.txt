@@ -1378,7 +1378,7 @@ group#card 0,0 1920x1080
           rect#panel-ink-bottom-line 0,12 1320x8 fill #2a55e6
   rect#banner-frame-reach 300,193 1x10 fill none
 
-## online, exit (4300 ms)
+## online, exit (3980 ms)
 group#card 0,0 1920x1080
   group#stack 300,203 0x0
     group#banner-box 0,0 1320x226

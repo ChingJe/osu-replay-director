@@ -558,7 +558,7 @@ group#card 0,0 1080x1920
     text#place-label 660,96 0x0 "on this map" body 30 w700 right/baseline #e7e7e7 shadow 3,3 blur 0 #000000
   text#credit 540,1582 0x0 "made with osu-replay-director" body 28 w700 center/baseline #cfcfcf shadow 3,3 blur 0 #000000
 
-## with the best scores, exit (6800 ms)
+## with the best scores, exit (6220 ms)
 group#card 0,0 1080x1920
   group#grade-circle 342,302 396x396
     ellipse#grade-shadow 10,10 396x396 fill #000000

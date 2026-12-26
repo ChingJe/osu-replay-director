@@ -579,7 +579,7 @@ group#card 0,0 1080x1920
     rect#credit-plate 0,0 696x56 fill #0b0b0c
     text#credit 348,38 0x0 "made with osu-replay-director" body 28 w700 center/baseline #8d8d93
 
-## with the best scores, exit (6800 ms)
+## with the best scores, exit (6180 ms)
 group#card 0,0 1080x1920
   group#grade-square 192,340 368x388
     rect#grade-frame 0,0 368x368 fill #0b0b0c
