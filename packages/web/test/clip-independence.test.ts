@@ -170,7 +170,8 @@ interface Found {
  * the replay (as made new) and showing the result.
  */
 function pairsOf(owner: PropertyOwner, styleId: string | null): Pair[] {
-  const pair = pairOf(newTimeline(), CONTEXT, owner, styleId);
+  const base = owner === 'element:comparison' ? withSecondPlay(newTimeline()) : newTimeline();
+  const pair = pairOf(base, CONTEXT, owner, styleId);
   if (owner !== 'scene:results') return [pair];
   const clips = [pair.a.id, pair.b.id];
   const timeline = run(

@@ -14,6 +14,7 @@ import { LOOK_IDS } from '../src/theme/looks.ts';
 import { withBuiltinTheme } from '../src/index.ts';
 import { clipOf, ok } from './edit-ops-fixtures.ts';
 import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
+import { second } from './two-plays-fixtures.ts';
 import { themeIdOfLook } from '../src/theme/looks.ts';
 
 /** The types of the styles of a card clip. */
@@ -69,9 +70,10 @@ describe('two clips of one built-in style', () => {
                 theme: withBuiltinTheme(themeIdOfLook(look)),
               });
         const base: EditTimeline = timeline({
+          ...(style.type === 'comparison' ? { others: second(1000, 61_000) } : {}),
           video: [videoTrack('clips', [clip('a', 0), clip('b', 4000)])],
         });
-        const second = structuredClone(clipOf(base, 'b') as ElementClip | SceneClip);
+        const untouched = structuredClone(clipOf(base, 'b') as ElementClip | SceneClip);
         const spec = style.options.find((entry) => otherValue(entry) !== null);
         let next = base;
         if (spec !== undefined) {
@@ -90,7 +92,7 @@ describe('two clips of one built-in style', () => {
           item: 'text',
           value: '#123456',
         }).timeline;
-        expect(clipOf(next, 'b'), style.id).toEqual(second);
+        expect(clipOf(next, 'b'), style.id).toEqual(untouched);
         expect((clipOf(next, 'a') as ElementClip).theme.colours.text, style.id).toBe('#123456');
       }
     });

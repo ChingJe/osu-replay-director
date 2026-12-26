@@ -43,6 +43,9 @@ import {
   setThemeOpen,
 } from './theme-section.ts';
 
+/** A project of the studio has one play, and a comparison is of two: the unit test covers it. */
+const OWNERS = PROPERTY_OWNERS.filter((owner) => owner !== 'element:comparison');
+
 let app: PreviewApp;
 let page: Page;
 
@@ -192,10 +195,7 @@ beforeAll(async () => {
       let timeline = project.timeline;
       // The play is split last: what is added over it then spans the whole play, as the clips of
       // a new project do, and every B is after every A.
-      const ordered = [
-        ...PROPERTY_OWNERS.filter((owner) => owner !== 'playfield'),
-        'playfield' as const,
-      ];
+      const ordered = [...OWNERS.filter((owner) => owner !== 'playfield'), 'playfield' as const];
       for (const owner of ordered) {
         const pair = pairOf(timeline, ctx, owner, null);
         timeline = pair.timeline;
@@ -286,7 +286,7 @@ function namedProps(): Set<string> {
 describe('the pairs of clips in the open project', () => {
   it('has a pair for every kind of clip, with B after A', async () => {
     const timeline = await liveTimeline();
-    for (const owner of PROPERTY_OWNERS) {
+    for (const owner of OWNERS) {
       const pair = pairs.get(owner)!;
       const a = clipOf(timeline, pair.a);
       const b = clipOf(timeline, pair.b);
@@ -335,7 +335,7 @@ describe('the inspector', () => {
     const timeline = await liveTimeline();
     const properties = clipProperties(BUILTIN_STYLES);
     const problems: string[] = [];
-    for (const owner of PROPERTY_OWNERS) {
+    for (const owner of OWNERS) {
       const a = clipOf(timeline, pairs.get(owner)!.a);
       await clickClip(page, a.id);
       if ((await page.locator(THEME_FOLD).count()) > 0) {
@@ -418,7 +418,7 @@ describe('the picture of a clip', () => {
     'stays as it was in B when every setting of A is edited, and changes when B is edited',
     { timeout: 600_000 },
     async () => {
-      const owners = PROPERTY_OWNERS.filter((owner) => !SOUND_OWNERS.has(owner));
+      const owners = OWNERS.filter((owner) => !SOUND_OWNERS.has(owner));
       const start = await liveTimeline();
       const dimEdit = (clip: string, value: number): TimelineEdit => ({
         op: 'setProperty',

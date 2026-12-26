@@ -95,6 +95,16 @@ builtin:keys.arc-vertical
 builtin:accuracy.arc-vertical
 builtin:hitError.arc-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.arc
+builtin:playerInfo.arc-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.arc-pair
+builtin:mapInfo.arc-pair
+builtin:comparison.arc-vertical
+builtin:playerInfo.arc-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.arc-pair-vertical
+builtin:mapInfo.arc-pair-vertical
 builtin:health.block
 builtin:playerInfo.block
 builtin:stars.block
