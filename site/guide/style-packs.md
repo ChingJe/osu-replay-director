@@ -243,6 +243,23 @@ another state of the play does.
 
 A pack of version 5 needs osu-replay-director 0.4.0 or later, like one of version 4.
 
+Version 6 adds the cursor and two functions:
+
+- `cursor.x` and `cursor.y`: where the cursor is on the playfield, from -1 at its left (top) edge to
+  1 at its right (bottom) edge, 0 in the middle, held at the edge outside it. It is the cursor the
+  video shows at that moment: a clip cut in two, a play at another speed and the slow motion of a
+  failure read the same cursor as the playfield. Without a cursor (an element that shows the result,
+  a play with no cursor) it has no value. A card and a thumbnail cannot read it.
+- `cursorSmooth('x', 300)`: where the cursor was over the last 300 real milliseconds, averaged with
+  the latest moments weighing the most. The axis is `'x'` or `'y'` and the length a number written
+  out, at most 1,000. At 1.5x the same length covers 1.5 times as much of the beatmap. Each call
+  counts towards `frameWork`, one unit for every 8 ms it averages.
+- `sqrt(x)` and `atan2(y, x)`, the angle of a point in degrees (turning the way `rotate` does). A
+  square root of a number below 0, and the angle of (0, 0), have no value.
+
+The previews of a style that reads the cursor draw a made-up cursor that goes round a circle, stops,
+then goes fast back and forth. A pack of version 6 needs osu-replay-director 0.5.0 or later.
+
 ### A style for vertical videos
 
 A vertical video is narrow, and people watch it on a phone. The quickest start is a built-in one:
