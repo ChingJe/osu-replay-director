@@ -658,7 +658,8 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   steps['export-thumbnail'] = async () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('.playback[data-workspace="thumbnail"] [data-thumb="canvas"]');
-    // Off the button that is now where the click was: its tooltip would cover the switches.
+    // The button that is now where the click was opens its tooltip, over the switches.
+    await page.waitForSelector('.tooltip.is-open');
     await page.mouse.move(WINDOW.width / 2, WINDOW.height - 10);
     await page.waitForSelector('.tooltip.is-open', { state: 'detached' });
     await settle(['[data-thumb="canvas"]']);
