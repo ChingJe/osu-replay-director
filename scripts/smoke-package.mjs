@@ -32,9 +32,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { clickTrackWav, syntheticOsuFile } from '../e2e/synthetic-map.ts';
 import { makeZip } from '../test-support/archives.ts';
-import { PLATFORMS, repoLayout } from './dist-config.mjs';
-import { root } from './lib.mjs';
 import { checkNothingLeft, endProcess, processesUnder } from './smoke-leftovers.mjs';
+import { compareBuiltinSkins } from './smoke-skins.mjs';
 
 /** A 1x1 transparent PNG. */
 const TINY_PNG = Buffer.from(
@@ -109,28 +108,11 @@ const expected = [
 for (const [file, what] of expected) check(existsSync(file), `has ${what}`);
 check(!existsSync(path.join(resources, 'default_app.asar')), 'has no default application');
 
-/** Relative to `folder`, spelled with `/`; none when the folder is not there. */
-async function filesUnder(folder) {
-  const entries = await readdir(folder, { recursive: true, withFileTypes: true }).catch(() => []);
-  return entries
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)))
-    .map((file) => file.split(path.sep).join('/'))
-    .sort();
-}
-const { builtinSkins } = repoLayout(root, PLATFORMS[windows ? 'win' : 'linux'].helperRid);
-const skinFiles = await filesUnder(builtinSkins);
-const packagedSkins = new Set(await filesUnder(path.join(resources, 'builtin-skins')));
-const missingSkinFiles = skinFiles.filter((file) => !packagedSkins.has(file));
+const skins = await compareBuiltinSkins(resources);
 check(
-  skinFiles.length > 0 && missingSkinFiles.length === 0,
-  `has every file of the repository's built-in skins (${skinFiles.length - missingSkinFiles.length} of ${skinFiles.length}${missingSkinFiles.length > 0 ? `; missing ${missingSkinFiles.slice(0, 3).join(', ')}` : ''})`,
+  skins.count > 0 && skins.missing.length === 0,
+  `has every file of the repository's built-in skins (${skins.count - skins.missing.length} of ${skins.count}${skins.missing.length > 0 ? `; missing ${skins.missing.slice(0, 3).join(', ')}` : ''})`,
 );
-// As in the app's own list, a folder without a skin.ini is not a skin.
-const builtinSkinIds = skinFiles
-  .filter((file) => /^[^/]+\/skin\.ini$/i.test(file))
-  .map((file) => `builtin:${file.split('/')[0]}`)
-  .sort();
 if (failures.length > 0) process.exit(1);
 
 // 2a. The Electron fuses of the executable are set as the packaging asks (see dist-config.mjs).
@@ -717,15 +699,15 @@ try {
           (values.version === undefined || info.value.version === values.version),
         `the page's first IPC call answers (version ${info?.value?.version})`,
       );
-      const skins = await page
+      const listedSkins = await page
         .evaluate(() => window.ord.invoke('library.listSkins', {}))
         .catch(() => null);
-      const listedBuiltin = (skins?.ok === true ? skins.value : [])
+      const listedBuiltin = (listedSkins?.ok === true ? listedSkins.value : [])
         .filter((skin) => skin.builtin)
         .map((skin) => skin.id)
         .sort();
       check(
-        listedBuiltin.join() === builtinSkinIds.join(),
+        listedBuiltin.join() === skins.ids.join(),
         `the app lists the built-in skins (${listedBuiltin.join(', ') || 'none'})`,
       );
       // A dropped picture is inspected in a worker thread started from inside the app archive.
