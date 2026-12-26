@@ -123,3 +123,11 @@ it('saves on as ever after a save whose time could not be kept failed', async ()
   await store.save(ID, META, { n: 2 }, false);
   expect(await store.get(ID, true)).toMatchObject({ project: { n: 2 } });
 });
+
+it('waits out a project file another program holds for a moment', async () => {
+  const store = await opened();
+  injected.lockedOpens = 2;
+  await store.save(ID, META, { n: 1 }, false);
+  expect(injected.lockedOpens).toBe(0);
+  expect(await store.get(ID, true)).toMatchObject({ project: { n: 1 } });
+});

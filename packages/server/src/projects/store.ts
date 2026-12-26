@@ -45,7 +45,7 @@ import { writeFileAtomic } from '../fs/atomic-write.ts';
 import { removeAtomicTemporaries } from '../fs/temporaries.ts';
 import { OrdError } from '../errors.ts';
 import { filesystemFailure } from '../fs/failures.ts';
-import { isTrashLock } from '../fs/file-locks.ts';
+import { isTrashLock, retryWhileLocked } from '../fs/file-locks.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { requireFileReachable, requireReachable } from '../fs/reachable.ts';
 import type { TrashItem } from '../fs/trash.ts';
@@ -244,6 +244,8 @@ function atTime(ms: number): { modifiedAt: number } {
   // Half a millisecond over, so that the clock's rounding cannot take the whole one off.
   return { modifiedAt: (ms + 0.5) / 1000 };
 }
+
+const OPEN_RETRY_DELAYS_MS = [25, 50, 100, 200, 400, 500, 500];
 
 const CHANGED_ELSEWHERE = 'This project was changed elsewhere since it was opened here.';
 
@@ -526,7 +528,7 @@ export class ProjectStore {
     const file = this.#file(id);
     let handle: FileHandle;
     try {
-      handle = await open(file, 'r');
+      handle = await retryWhileLocked(() => open(file, 'r'), { delaysMs: OPEN_RETRY_DELAYS_MS });
     } catch (error) {
       const { code } = error as NodeJS.ErrnoException;
       if (code !== 'ENOENT' && code !== 'EISDIR') throw error;
