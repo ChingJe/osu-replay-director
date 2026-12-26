@@ -76,6 +76,20 @@ describe('two plays when little is left of a clip', () => {
     expect(startOf(fitted, 'f')).toBe(37_000);
     expect(problemWithPlays(fitted)).toBeNull();
   });
+
+  it('put a failure effect where the last piece began when nothing of that is left', () => {
+    const value = fields(
+      [[0, 1000, 61_000]],
+      [
+        [0, 1000, 30_000],
+        [40_000, 41_000, 50_000],
+      ],
+      [WHOLE, [1000, 50_000]],
+    );
+    value.video[1]!.clips.push(ofSecond(fail('f', 49_000)));
+    const fitted = fitTimelineToPlay(value, to(WHOLE, [1000, 35_000]));
+    expect(startOf(fitted, 'f')).toBe(40_000);
+  });
 });
 
 describe('two plays with a clip that is off', () => {
