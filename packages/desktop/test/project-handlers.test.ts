@@ -613,10 +613,15 @@ describe('project files', () => {
         mediaCount: 7,
       },
     });
-    // A file whose header cannot be read is replaced as the page describes it.
+    // A file whose header cannot be read is replaced as the page describes it, by a run that has
+    // not read or written it (for this one it was changed elsewhere).
     await writeFile(path.join(root, 'projects', `${ID}.json`), 'broken');
-    await handlers['projects.save']({ id: ID, meta: META, project: { v: 3 }, create: false });
-    expect(await handlers['projects.get']({ id: ID })).toMatchObject({
+    await expect(
+      handlers['projects.save']({ id: ID, meta: META, project: { v: 3 }, create: false }),
+    ).rejects.toMatchObject({ code: 'CHANGED_ELSEWHERE' });
+    const later = setup().handlers;
+    await later['projects.save']({ id: ID, meta: META, project: { v: 3 }, create: false });
+    expect(await later['projects.get']({ id: ID })).toMatchObject({
       project: { v: 3 },
       meta: { name: META.name },
     });

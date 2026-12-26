@@ -107,6 +107,7 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, Told>> = {
     'server',
     'A newer version of osu-replay-director made this file. Update the app to use it.',
   ],
+  CHANGED_ELSEWHERE: ['server', 'The file was changed elsewhere, so it was not written over.'],
   CANCELLED: ['server', 'That was cancelled.'],
 };
 

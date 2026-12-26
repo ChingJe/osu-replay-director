@@ -13,9 +13,11 @@
  * other project and a new project can take its place.
  */
 
+import { createHash } from 'node:crypto';
 import type { Stats } from 'node:fs';
 import { constants } from 'node:fs';
 import { copyFile, mkdir, open, readFile, readdir, rm, stat, utimes } from 'node:fs/promises';
+import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import {
   MAX_PROJECT_BYTES,
@@ -173,31 +175,62 @@ function newerHeader(line: string): NewerHeader {
   }
 }
 
-/** The first line of the file `file`: a header, what a newer version's file tells, or null. */
+/** The first line of the open file `handle`: a header, what a newer version's file tells, or null. */
+async function firstLineOf(handle: FileHandle): Promise<Header | NewerHeader | null> {
+  const buffer = Buffer.alloc(HEADER_BYTES);
+  const { bytesRead } = await handle.read(buffer, 0, HEADER_BYTES, 0);
+  const text = buffer.subarray(0, bytesRead).toString('utf-8');
+  const end = text.indexOf('\n');
+  if (isLaterVersion(Number(FORMAT_START.exec(text)?.[1]), PROJECT_VERSION)) {
+    return newerHeader(end < 0 ? text : text.slice(0, end));
+  }
+  if (end < 0) return null;
+  return parseHeaderLine(text.slice(0, end));
+}
+
+/** The first line of the file `file` (see {@link firstLineOf}). */
 async function readFirstLine(file: string): Promise<Header | NewerHeader | null> {
   const handle = await open(file, 'r');
   try {
-    const buffer = Buffer.alloc(HEADER_BYTES);
-    const { bytesRead } = await handle.read(buffer, 0, HEADER_BYTES, 0);
-    const text = buffer.subarray(0, bytesRead).toString('utf-8');
-    const end = text.indexOf('\n');
-    if (isLaterVersion(Number(FORMAT_START.exec(text)?.[1]), PROJECT_VERSION)) {
-      return newerHeader(end < 0 ? text : text.slice(0, end));
-    }
-    if (end < 0) return null;
-    return parseHeaderLine(text.slice(0, end));
+    return await firstLineOf(handle);
   } finally {
     await handle.close();
   }
 }
 
-function isNewer(first: Header | NewerHeader | null): first is NewerHeader {
-  return first !== null && 'newer' in first;
+async function readAll(handle: FileHandle, bytes: number): Promise<Buffer> {
+  const buffer = Buffer.alloc(bytes);
+  let at = 0;
+  while (at < bytes) {
+    const { bytesRead } = await handle.read(buffer, at, bytes - at, at);
+    if (bytesRead === 0) break;
+    at += bytesRead;
+  }
+  return buffer.subarray(0, at);
 }
 
-async function readHeader(file: string): Promise<Header | null> {
-  const first = await readFirstLine(file);
-  return isNewer(first) ? null : first;
+/** The SHA-256 of what follows the first line of a project file (`file` is its whole text). */
+function bodyHashOf(file: Buffer | string): string {
+  const hash = createHash('sha256');
+  if (typeof file === 'string') hash.update(file.slice(file.indexOf('\n') + 1), 'utf-8');
+  else hash.update(file.subarray(file.indexOf(0x0a) + 1));
+  return hash.digest('hex');
+}
+
+interface Seen {
+  readonly size: number;
+  readonly modifiedMs: number;
+  readonly bodyHash: string;
+}
+
+interface Opened {
+  readonly info: Stats;
+  /** Null when the first line is not one of a project file of a readable version. */
+  readonly header: Header | null;
+}
+
+function isNewer(first: Header | NewerHeader | null): first is NewerHeader {
+  return first !== null && 'newer' in first;
 }
 
 async function refuseNewer(file: string): Promise<void> {
@@ -205,6 +238,8 @@ async function refuseNewer(file: string): Promise<void> {
     throw new OrdError('NEWER_VERSION', madeByNewer('This project'));
   }
 }
+
+const CHANGED_ELSEWHERE = 'This project was changed elsewhere since it was opened here.';
 
 const LIBRARY_FOLDER = 'The library folder';
 const NOT_SAVED = 'the project was not saved';
@@ -235,6 +270,8 @@ export class ProjectStore {
   readonly #warn: (message: string, error?: unknown) => void;
   readonly #refuseWrites: () => Promise<void>;
   readonly #writes = new WriteTracker();
+  /** Each project file as this run last read or wrote it, by id. */
+  readonly #seen = new Map<string, Seen>();
   /** The end of the last save asked for: saves run one after the other, so that the checks of a new project hold. */
   #lastSave: Promise<unknown> = Promise.resolve();
 
@@ -316,31 +353,46 @@ export class ProjectStore {
    * The project `id` as its file holds it, or, as a text, why the file cannot be read as a
    * project.
    */
-  async #read(id: string): Promise<StoredProject | string> {
+  async #read(id: string, toEdit: boolean): Promise<StoredProject | string> {
     const file = this.#file(id);
-    let modifiedAt: number;
-    let text: string;
+    let info: Stats;
+    let bytes: Buffer;
     try {
-      const info = await stat(file);
-      if (!info.isFile()) return { status: 'missing' };
-      modifiedAt = Math.floor(info.mtimeMs);
-      if (isNewer(await readFirstLine(file))) return { status: 'newer' };
-      if (info.size > MAX_PROJECT_BYTES * 2) return 'it is too large';
-      text = await readFile(file, 'utf-8');
+      const handle = await open(file, 'r');
+      try {
+        info = await handle.stat();
+        if (!info.isFile()) return this.#forget(id, { status: 'missing' });
+        if (isNewer(await firstLineOf(handle))) return this.#forget(id, { status: 'newer' });
+        if (info.size > MAX_PROJECT_BYTES * 2) return 'it is too large';
+        bytes = await readAll(handle, info.size);
+      } finally {
+        await handle.close();
+      }
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      const { code } = error as NodeJS.ErrnoException;
+      if (code === 'EISDIR') return this.#forget(id, { status: 'missing' });
+      if (code !== 'ENOENT') throw error;
       await this.#requireLibrary(NOT_READ);
-      return { status: 'missing' };
+      return this.#forget(id, { status: 'missing' });
     }
+    const modifiedAt = Math.floor(info.mtimeMs);
     let parsed: unknown;
     try {
-      parsed = JSON.parse(text);
+      parsed = JSON.parse(bytes.toString('utf-8'));
     } catch {
       return 'it is not JSON';
     }
     const header = headerOf(parsed);
     if (header === null || header.id !== id || !isRecord(parsed) || !('project' in parsed)) {
       return 'it is not the project it is named for';
+    }
+    // Only what the studio opens to edit is what its later saves must find there.
+    if (toEdit) {
+      this.#seen.set(id, {
+        size: info.size,
+        modifiedMs: info.mtimeMs,
+        bodyHash: bodyHashOf(bytes),
+      });
     }
     return {
       status: 'ok',
@@ -356,18 +408,19 @@ export class ProjectStore {
    * reader only peeks (a window that must change nothing). The file of a newer version stays.
    */
   async get(id: string, peek = false): Promise<StoredProject> {
-    const first = await this.#read(id);
+    const first = await this.#read(id, !peek);
     if (typeof first !== 'string') return first;
     if (peek) return { status: 'damaged' };
     // Moving a file is a change like a write: in order with them. A change made meanwhile may have
     // mended the file, so only a file that is still unreadable is set aside.
     return this.#serial(async () => {
-      const again = await this.#read(id);
+      const again = await this.#read(id, true);
       if (typeof again !== 'string') return again;
       const file = this.#file(id);
       try {
         await this.#refuseWrites();
         const aside = await setAside(file);
+        this.#seen.delete(id);
         this.#warn(
           `The project file ${path.basename(file)} was set aside as ${path.basename(aside)}: ${again}.`,
         );
@@ -386,7 +439,9 @@ export class ProjectStore {
     return this.#serial(async () => {
       await refuseNewer(this.#file(id));
       try {
-        return path.basename(await setAside(this.#file(id)));
+        const aside = path.basename(await setAside(this.#file(id)));
+        this.#seen.delete(id);
+        return aside;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
         await this.#requireLibrary(NOT_READ);
@@ -431,29 +486,83 @@ export class ProjectStore {
     }
     await this.#serial(async () => {
       await this.#requireLibrary(NOT_SAVED);
-      const exists = await this.#exists(id);
       let written = meta;
+      let opened: Opened | null = null;
       if (create) {
-        if (exists) throw new OrdError('CONFLICT', 'A project with this id already exists.');
+        if (await this.#exists(id)) {
+          throw new OrdError('CONFLICT', 'A project with this id already exists.');
+        }
         await this.#requireFreeName(meta.plays[0]!, meta.name, null);
-      } else if (!exists) {
-        await this.#requireLibrary(NOT_SAVED);
-        throw new OrdError('NOT_FOUND', 'That project is not there any more.');
       } else {
-        await refuseNewer(this.#file(id));
+        opened = await this.#openUnchanged(id);
         // A file whose header cannot be read is replaced as the page describes it.
-        const own = await readHeader(this.#file(id)).catch(() => null);
+        const own = opened.header;
         if (own?.id === id) {
           const { name, plays, createdAt } = own.meta;
           written = { ...meta, name, plays, createdAt };
         }
       }
       await mkdir(this.#folder(), { recursive: true });
-      const timeBefore = keepTime && !create ? await this.#modifiedMs(id) : null;
-      if (!create) await this.#keepVersion1(id);
-      await writeFileAtomic(this.#file(id), projectFileText(id, written, project, version));
+      const timeBefore = keepTime && opened !== null ? Math.floor(opened.info.mtimeMs) : null;
+      if (opened?.header?.version === 1) await this.#keepVersion1(id);
+      const text = projectFileText(id, written, project, version);
+      await writeFileAtomic(this.#file(id), text);
       if (timeBefore !== null) await this.#setModifiedMs(id, timeBefore);
+      await this.#wrote(id, bodyHashOf(text));
     });
+  }
+
+  /**
+   * NOT_FOUND when the file is not there; CHANGED_ELSEWHERE when it is not as this run last saw
+   * it. The size and time come from the open file: an SMB client
+   * answers a look by path from what it cached of the file, for up to about 10 seconds.
+   */
+  async #openUnchanged(id: string): Promise<Opened> {
+    const file = this.#file(id);
+    let handle: FileHandle;
+    try {
+      handle = await open(file, 'r');
+    } catch (error) {
+      const { code } = error as NodeJS.ErrnoException;
+      if (code !== 'ENOENT' && code !== 'EISDIR') throw error;
+      await this.#requireLibrary(NOT_SAVED);
+      throw new OrdError('NOT_FOUND', 'That project is not there any more.');
+    }
+    try {
+      const info = await handle.stat();
+      if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That project is not there any more.');
+      const first = await firstLineOf(handle).catch(() => null);
+      if (isNewer(first)) throw new OrdError('NEWER_VERSION', madeByNewer('This project'));
+      if (!(await this.#isAsSeen(id, info, handle))) {
+        throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
+      }
+      return { info, header: first };
+    } finally {
+      await handle.close();
+    }
+  }
+
+  /** A file this run has not seen counts as unchanged; the same body with another time is the same. */
+  async #isAsSeen(id: string, info: Stats, handle: FileHandle): Promise<boolean> {
+    const seen = this.#seen.get(id);
+    if (seen === undefined) return true;
+    if (seen.size === info.size && seen.modifiedMs === info.mtimeMs) return true;
+    if (info.size > MAX_PROJECT_BYTES * 2) return false;
+    return bodyHashOf(await readAll(handle, info.size)) === seen.bodyHash;
+  }
+
+  async #wrote(id: string, bodyHash: string): Promise<void> {
+    try {
+      const info = await stat(this.#file(id));
+      this.#seen.set(id, { size: info.size, modifiedMs: info.mtimeMs, bodyHash });
+    } catch {
+      this.#seen.delete(id);
+    }
+  }
+
+  #forget<T>(id: string, answer: T): T {
+    this.#seen.delete(id);
+    return answer;
   }
 
   /**
@@ -463,8 +572,6 @@ export class ProjectStore {
    */
   async #keepVersion1(id: string): Promise<void> {
     const file = this.#file(id);
-    const header = await readHeader(file).catch(() => null);
-    if (header?.version !== 1) return;
     const backup = `${file}${V1_BACKUP_SUFFIX}`;
     try {
       await copyFile(file, backup, constants.COPYFILE_EXCL);
@@ -560,13 +667,12 @@ export class ProjectStore {
         `${headerLine(id, { ...meta, name: wanted }, shape, version)}\n${rest}`,
       );
       await this.#setModifiedMs(id, modifiedMs);
+      // The rename keeps a body written elsewhere, which must still stop the studio's next save.
+      const bodyHash = bodyHashOf(`\n${rest}`);
+      const seen = this.#seen.get(id);
+      if (seen === undefined || seen.bodyHash === bodyHash) await this.#wrote(id, bodyHash);
     });
     return this.#summaryOf(id);
-  }
-
-  /** The time the file of `id` was saved last, in whole milliseconds (as listed). */
-  async #modifiedMs(id: string): Promise<number> {
-    return Math.floor((await stat(this.#file(id))).mtimeMs);
   }
 
   /** Gives the file of `id` the time `ms` (whole milliseconds, as listed) as the time it was saved last. */
@@ -591,6 +697,7 @@ export class ProjectStore {
         this.#file(copyId),
         `${headerLine(copyId, { ...meta, name: wanted, createdAt: Date.now() }, shape, version)}\n${rest}`,
       );
+      await this.#wrote(copyId, bodyHashOf(`\n${rest}`));
       return copyId;
     });
     return this.#summaryOf(copy);
@@ -610,6 +717,7 @@ export class ProjectStore {
         await this.#requireLibrary(NOT_DELETED);
         throw trashError(error);
       });
+      this.#seen.delete(id);
       // The copy kept of a version 1 file goes with the project, which is gone even when this fails.
       const backup = `${this.#file(id)}${V1_BACKUP_SUFFIX}`;
       await rm(backup, { force: true }).catch((error: unknown) =>
