@@ -1,5 +1,5 @@
 /** A save that fails half way, meets a locked file, or overlaps another write or an opening. */
-import { readdirSync, writeFileSync } from 'node:fs';
+import { readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -114,6 +114,15 @@ const fileOf = (): string => path.join(projects, `${ID}.json`);
 /** Another computer writes the whole file at once. */
 const writeElsewhere = (): void => writeFileSync(fileOf(), `{"written":"elsewhere"}\n{}`);
 
+/** Another computer writes as many bytes as the file has, at another time. */
+const writeSameSizeElsewhere = (): void => {
+  const file = fileOf();
+  const before = statSync(file);
+  writeFileSync(file, 'x'.repeat(before.size));
+  const later = new Date(before.mtimeMs + 5000);
+  utimesSync(file, later, later);
+};
+
 async function opened(): Promise<ProjectStore> {
   const store = new ProjectStore(
     () => projects,
@@ -148,6 +157,15 @@ it('refuses a save when the file is written elsewhere while the save writes, and
   expect(injected.afterTemporary).toBeNull();
   expect(await readFile(fileOf(), 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
   expect(readdirSync(projects)).toEqual([`${ID}.json`]);
+});
+
+it('refuses a save when the file is written elsewhere to the same size while the save writes', async () => {
+  const store = await opened();
+  const size = statSync(fileOf()).size;
+  injected.afterTemporary = writeSameSizeElsewhere;
+  await expect(store.save(ID, META, { n: 1 }, false)).rejects.toMatchObject(CHANGED);
+  expect(injected.afterTemporary).toBeNull();
+  expect(await readFile(fileOf(), 'utf-8')).toBe('x'.repeat(size));
 });
 
 it('catches a change made right after a save, at the next save', async () => {
