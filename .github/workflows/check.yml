@@ -36,8 +36,16 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: helpers/ord-helper/global.json
+      - name: Install ffmpeg (the tests that read or write media run it)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
       - run: npm ci
       - run: npm run check
+        env:
+          ORD_REQUIRE_FFMPEG: '1'
 
   # The Windows check in parts that run at the same time: everything but the bulk of the unit
   # tests once, and those tests in three shards. `check-windows` collects them.
@@ -125,6 +133,11 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: helpers/ord-helper/global.json
+      - name: Install ffmpeg
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
       - run: npm ci
       - run: npm run test:helper
       - run: node scripts/repeat-changed-tests.mjs

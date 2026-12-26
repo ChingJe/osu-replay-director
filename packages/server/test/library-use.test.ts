@@ -169,17 +169,19 @@ describe('library.checkUse', () => {
     expect(await errorCode(service().checkUse('relative/library'))).toBe('BAD_REQUEST');
   });
 
-  it('cannot read a folder it is not allowed to', async () => {
-    if (process.platform === 'win32' || process.getuid?.() === 0) return;
-    const locked = path.join(root, 'locked');
-    await mkdir(locked);
-    await chmod(locked, 0o000);
-    try {
-      expect((await service().checkUse(locked)).problem).toBe('unreadable');
-    } finally {
-      await chmod(locked, 0o755);
-    }
-  });
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'cannot read a folder it is not allowed to',
+    async () => {
+      const locked = path.join(root, 'locked');
+      await mkdir(locked);
+      await chmod(locked, 0o000);
+      try {
+        expect((await service().checkUse(locked)).problem).toBe('unreadable');
+      } finally {
+        await chmod(locked, 0o755);
+      }
+    },
+  );
 });
 
 describe('library.use', () => {

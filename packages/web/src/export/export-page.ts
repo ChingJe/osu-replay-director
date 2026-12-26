@@ -281,7 +281,7 @@ async function runJob(work: ExportWork): Promise<void> {
     // and it is over before the next job's.
     loaded ??= (await loading?.catch(() => null)) ?? null;
     loaded?.releasePictures();
-    loaded?.play.play.data.storyboard?.textures.destroy();
+    loaded?.plays.first.play.play.data.storyboard?.textures.destroy();
   }
 }
 

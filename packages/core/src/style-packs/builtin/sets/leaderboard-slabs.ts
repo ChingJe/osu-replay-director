@@ -24,6 +24,7 @@ import {
   plateInk,
   readableOn,
   readableOnSurface,
+  readableVars,
   rowInks,
   setManifest,
   setText,
@@ -34,6 +35,11 @@ import type { SetTokens } from './token-types.ts';
 
 /** Higher, the plate runs into the commas of the pp above it or over the slab's lower edge. */
 const TWO_LINES_HEIGHT = 18.6;
+
+const TWO_LINES_MIDDLE = 34.25;
+
+/** Whether the pp the row writes has a thousands comma, which reaches down to the mods' line. */
+const PP_HAS_COMMA = `((${GLIDING_PP}) ?? 0) >= 999.5`;
 
 /**
  * The ink of a row's main text and of its secondary text, and the ink of the writing on the
@@ -62,6 +68,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
   const right = (from: number): string => `var(--contentWidth) - ${from}`;
   const { rank, mods, fromRight } = shape;
   const slabTop = (row.height - shape.height) / 2;
+  const oneLineTop = `${PP_HAS_COMMA} ? ${TWO_LINES_MIDDLE - TWO_LINES_HEIGHT / 2} : ${lower - mods.height / 2}`;
   // The room the score ("123.4M") takes at the left of the score line, before the combo.
   const scoreRoom = 3.6 * shape.lineSize;
   // The text of a row has no shadow: it stands on a plate.
@@ -213,7 +220,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
       }),
       modIconsGroup({
         x: right(fromRight.mods),
-        y: lower - mods.height / 2,
+        y: oneLineTop,
         column: mods.width,
         height: mods.height,
         visible: `item.hasModIcons and ${ONE_LINE_OF_MODS}`,
@@ -225,7 +232,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         id: 'mods',
         visible: `item.mods != '' and item.hasModIcons != true and ${ONE_LINE_OF_MODS}`,
         x: right(fromRight.mods),
-        y: lower - mods.height / 2,
+        y: oneLineTop,
         width: mods.width,
         height: mods.height,
         children: [
@@ -262,7 +269,7 @@ function content(tokens: SetTokens, shape: LeaderboardSlabs): StyleNode {
         inner: mods.width - 8,
         align: 'center',
         lines: 2,
-        middle: 34.25,
+        middle: TWO_LINES_MIDDLE,
         middleOfIcons: 34.35,
         pitches: [9.1],
         size: mods.size,
@@ -305,7 +312,7 @@ export function leaderboardSlabs(tokens: SetTokens, shape: LeaderboardSlabs): St
       ...boardVars(tokens),
       ...rowInks({ colour: shape.missColour }),
       // The look's own accent is this close to the red of the misses.
-      missLive: readableOn('theme.accent', shape.missColour, { least: 2.6, keep: 0.5 }),
+      ...readableVars('missLive', 'theme.accent', shape.missColour, { least: 2.6, keep: 0.5 }),
       rank: readableOn(shape.rank.fill, 'theme.text', { stays: 'theme.edited.text' }),
     },
     root: setBoardRoot([

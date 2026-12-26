@@ -160,6 +160,7 @@ export { formatTemplate, hasTokens, tokensFor } from './text-template.ts';
 export type { TextPurpose, TextToken, TextValues } from './text-template.ts';
 export { localUtcOffset, playFileNameValues } from './export/play-file-name.ts';
 export { jobDifficulty, jobReplay } from './export/job-library.ts';
+export { jobPlays, messageOfPlay } from './export/job-plays.ts';
 export { jobStyles } from './export/job-packs.ts';
 export { MAX_TEMPLATE_LENGTH } from './export/check-job-parts.ts';
 export { checkExportJob } from './export/validate.ts';
@@ -513,11 +514,7 @@ export {
   themeShadow,
 } from './theme/theme.ts';
 export type { BuiltinThemeId, OutlineGroup } from './theme/theme.ts';
-export {
-  themeAfterStyleChange,
-  /** @internal Not used by another package yet. */
-  themeOfStyle,
-} from './theme/style-themes.ts';
+export { themeAfterStyleChange } from './theme/style-themes.ts';
 export {
   AUTO_ITEM,
   THEME_ITEMS,
@@ -525,10 +522,6 @@ export {
   editedThemeItems,
   isThemeUnedited,
   themeItemOf,
-  /** @internal Not used by another package yet. */
-  themeItemProblem,
-  /** @internal Not used by another package yet. */
-  themeItemSamples,
   themeItemValue,
   themeResetItems,
   withBuiltinTheme,
@@ -539,8 +532,6 @@ export {
 export type {
   ThemeItem,
   ThemeItemId,
-  /** @internal Not used by another package yet. */
-  ThemeItemSection,
   ThemeItemValue,
   ThemeResetTarget,
 } from './theme/theme-items.ts';
@@ -659,6 +650,7 @@ export { buildMediaIndex } from './media/index-file/build.ts';
 export { MEDIA_LIMITS, spaceMargin } from './media/limits.ts';
 export {
   SOUND_WINDOW_FRAMES,
+  playedMs,
   soundEndFrame,
   soundFirstFrame,
   soundWindowCount,

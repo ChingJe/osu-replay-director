@@ -13,7 +13,6 @@
  * real path, taken once, when it is linked.
  */
 
-import { randomBytes } from 'node:crypto';
 import { mkdtemp, rename, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,7 +42,7 @@ import { removeFailedWrite } from '../fs/zip.ts';
 import { writeLayoutPresetArchive } from '../layout-presets/archive.ts';
 import type { DraftStore } from '../style-packs/drafts.ts';
 import { writeArchiveOf } from '../style-packs/write-archive.ts';
-import type { AppliedRecord, AppliedStore } from './applied-store.ts';
+import type { AppliedStore } from './applied-store.ts';
 import { FolderLink } from './folder-link.ts';
 import {
   ONE_STYLE_PROBLEM,
@@ -54,35 +53,13 @@ import {
 } from './link-folder.ts';
 import type { FolderPayload } from './link-folder.ts';
 import { LinkModel } from './link-state.ts';
-import { LinkRunner } from './link-watch.ts';
+import type { LinkRunner } from './link-watch.ts';
 import type { Seen } from './write-version.ts';
+import { systemClock } from './link-clock.ts';
+import { Link } from './watched-link.ts';
+import type { LinkClock } from './link-clock.ts';
 
-/** What a clock gives the links: the time, and a wait that can be cut short. */
-export interface LinkClock {
-  now(): number;
-  /** Resolves after `ms`; `cancel` resolves it at once. */
-  delay(ms: number): { done: Promise<void>; cancel(): void };
-}
-
-/** The system's clock. */
-const systemClock: LinkClock = {
-  now: () => Date.now(),
-  delay(ms) {
-    let timer: NodeJS.Timeout | undefined;
-    let resolve!: () => void;
-    const done = new Promise<void>((resolveDone) => {
-      resolve = resolveDone;
-      timer = setTimeout(resolveDone, ms);
-    });
-    return {
-      done,
-      cancel: () => {
-        clearTimeout(timer);
-        resolve();
-      },
-    };
-  },
-};
+export type { LinkClock } from './link-clock.ts';
 
 /** How often the state of a watched link is sent again, ms: a lost event is late by that much at most. */
 export const RESEND_MS = 5000;
@@ -104,72 +81,21 @@ export interface StyleLinkServiceOptions {
 /** What linking a folder came to. */
 export type LinkOutcome =
   | { status: 'linked'; state: StyleFolderState }
+  /** The page left the project with no file the folder was asked for in: nothing is linked. */
+  | { status: 'cancelled' }
   | { status: 'refused'; name: string; problems: string[]; omitted: number }
   | { status: 'wrongType'; name: string; type: StyledType };
 
+/** A linking under way: the project it is for, and whether the page left that project, which had no file. */
+interface Opening {
+  project: string | null;
+  left: boolean;
+  /** How many projects the page had left when it was asked for. */
+  readonly visit: number;
+}
+
 /** How long a link that has nothing to do (its project is not open) waits before it looks again, ms. */
 const IDLE_MS = 60_000;
-
-/** One watched folder. */
-class Link {
-  readonly id = randomBytes(16).toString('hex');
-  readonly root: string;
-  readonly name: string;
-  /** The project it belongs to; null while that project has no file. */
-  project: string | null;
-  readonly folder: FolderLink;
-  readonly runner: LinkRunner<FolderPayload, Seen>;
-  /** What the page said it applied last (a look), with what a record of it needs. */
-  applied: AppliedRecord | null = null;
-  /** The record of `applied` is not in its file yet (the file is written when the library is not moving). */
-  unkept = false;
-  /** The writes of records of this link, one after the other: the last one asked for is the last on disk. */
-  writing: Promise<unknown> = Promise.resolve();
-  /** The scratch folder of the file made for the install dialog, once there is one. */
-  offers: string | null = null;
-  #running = false;
-  #wake: (() => void) | null = null;
-
-  constructor(
-    root: string,
-    project: string | null,
-    folder: FolderLink,
-    model: LinkModel,
-    now: () => number,
-    changed: () => void,
-  ) {
-    this.root = root;
-    this.name = path.basename(root);
-    this.project = project;
-    this.folder = folder;
-    this.runner = new LinkRunner(model, folder, now, changed);
-  }
-
-  get running(): boolean {
-    return this.#running;
-  }
-
-  /** Runs `loop` for as long as the link lives; there is one at a time. */
-  start(loop: (link: Link) => Promise<void>): void {
-    if (this.#running) return;
-    this.#running = true;
-    void loop(this).finally(() => {
-      this.#running = false;
-    });
-  }
-
-  /** Lets the loop's wait end now. */
-  wake(): void {
-    this.#wake?.();
-  }
-
-  /** Waits for `done` (a clock's wait), ended early by {@link wake}. */
-  async waitFor(wait: { done: Promise<void>; cancel(): void }): Promise<void> {
-    this.#wake = wait.cancel;
-    await wait.done;
-    this.#wake = null;
-  }
-}
 
 export class StyleLinkService {
   readonly #options: StyleLinkServiceOptions;
@@ -177,11 +103,18 @@ export class StyleLinkService {
   readonly #links = new Map<string, Link>();
   /** The project the page has open (null for none, or one with no file). */
   #current: string | null = null;
+  /** How many projects the page has left: two projects with no file are told apart by it. */
+  #visits = 0;
   /** The links that are watched now. */
   #active = new Set<string>();
   #resending: { cancel(): void } | null = null;
-  /** The folders being linked now, by project and real path: a folder is linked once however often it is asked for. */
+  /**
+   * The folders being linked now, by visit, project and real path: a folder is linked once
+   * however often it is asked for.
+   */
   readonly #opening = new Map<string, Promise<LinkOutcome>>();
+  /** The project each linking under way is for; a project that goes on as another carries them. */
+  readonly #openingFor = new Set<Opening>();
   #closed = false;
 
   constructor(options: StyleLinkServiceOptions) {
@@ -219,18 +152,32 @@ export class StyleLinkService {
    * path from here on. A folder that is linked to this project already is not linked twice.
    */
   async open(chosen: string, type: StyledType | 'look' | null): Promise<LinkOutcome> {
-    // The project the page has open when it asks: not the one it may go to while this is done.
-    const project = this.#current;
+    // The project the page has open when it asks: not the one it may go to while this is done,
+    // unless that project goes on as another (see `follow`).
+    const opening: Opening = { project: this.#current, left: false, visit: this.#visits };
+    this.#openingFor.add(opening);
+    try {
+      return await this.#open(chosen, type, opening);
+    } finally {
+      this.#openingFor.delete(opening);
+    }
+  }
+
+  async #open(
+    chosen: string,
+    type: StyledType | 'look' | null,
+    opening: Readonly<Opening>,
+  ): Promise<LinkOutcome> {
     let root: string;
     try {
       root = await realFolder(chosen);
     } catch (error) {
       throw new OrdError('NOT_FOUND', 'That folder is not there.', error);
     }
-    const key = `${project ?? ''}\0${root}`;
+    const key = `${opening.visit}\0${opening.project ?? ''}\0${root}`;
     let linking = this.#opening.get(key);
     if (linking === undefined) {
-      linking = this.#linkRoot(root, project, type).finally(() => this.#opening.delete(key));
+      linking = this.#linkRoot(root, opening, type).finally(() => this.#opening.delete(key));
       this.#opening.set(key, linking);
     }
     const outcome = await linking;
@@ -261,28 +208,13 @@ export class StyleLinkService {
 
   async #linkRoot(
     root: string,
-    project: string | null,
+    opening: Readonly<Opening>,
     type: StyledType | 'look' | null,
   ): Promise<LinkOutcome> {
     const name = path.basename(root);
     const look = type === 'look';
-    const same = [...this.#links.values()].find(
-      (link) => link.root === root && link.project === project,
-    );
-    if (same !== undefined) {
-      if (same.runner.model.kind !== (look ? 'look' : 'style')) {
-        return {
-          status: 'refused',
-          name,
-          problems: [look ? ONE_STYLE_PROBLEM : WHOLE_LOOK_PROBLEM],
-          omitted: 0,
-        };
-      }
-      if (type !== null && !look && same.runner.model.type !== type) {
-        return { status: 'wrongType', name, type: same.runner.model.type as StyledType };
-      }
-      return { status: 'linked', state: this.#stateOf(same) };
-    }
+    const same = this.#sameLink(root, opening.project, type);
+    if (same !== null) return same;
     const read = look ? await readLook(root) : await readFolder(root);
     const { outcome } = read;
     if (outcome.kind === 'problems') {
@@ -305,19 +237,50 @@ export class StyleLinkService {
     const model = new LinkModel(outcome.type, first.id, look ? first.content : undefined);
     const link: Link = new Link(
       root,
-      project,
+      opening.project,
       folder,
       model,
       () => this.#clock.now(),
       () => this.#changed(link),
     );
-    if (look && project !== null) await this.#restoreApplied(link);
+    if (look && link.project !== null) await this.#restoreApplied(link);
+    link.project = opening.project;
+    if (opening.left) return { status: 'cancelled' };
+    // Linked meanwhile by another asker, for the project this one's went on as.
+    const linked = this.#sameLink(root, link.project, type);
+    if (linked !== null) return linked;
     this.#links.set(link.id, link);
     // The project may have been left while the folder was read: the link waits for its project.
-    if (project === this.#current) this.#active.add(link.id);
+    if (link.project === this.#current) this.#active.add(link.id);
     else link.runner.pause();
     this.#begin(link);
     return { status: 'linked', state: this.#stateOf(link) };
+  }
+
+  /** What linking `root` comes to when the project has a link of it already; null when not. */
+  #sameLink(
+    root: string,
+    project: string | null,
+    type: StyledType | 'look' | null,
+  ): LinkOutcome | null {
+    const same = [...this.#links.values()].find(
+      (link) => link.root === root && link.project === project,
+    );
+    if (same === undefined) return null;
+    const name = path.basename(root);
+    const look = type === 'look';
+    if (same.runner.model.kind !== (look ? 'look' : 'style')) {
+      return {
+        status: 'refused',
+        name,
+        problems: [look ? ONE_STYLE_PROBLEM : WHOLE_LOOK_PROBLEM],
+        omitted: 0,
+      };
+    }
+    if (type !== null && !look && same.runner.model.type !== type) {
+      return { status: 'wrongType', name, type: same.runner.model.type as StyledType };
+    }
+    return { status: 'linked', state: this.#stateOf(same) };
   }
 
   /** Writes the record of what `link` applied last when it is not in its file yet and the library is not moving. */
@@ -368,6 +331,9 @@ export class StyleLinkService {
    */
   follow(project: string | null, carry: boolean): StyleFolderState[] {
     if (carry) {
+      for (const opening of this.#openingFor) {
+        if (opening.project === this.#current) opening.project = project;
+      }
       for (const id of this.#active) {
         const link = this.#links.get(id)!;
         link.project = project;
@@ -381,6 +347,8 @@ export class StyleLinkService {
       this.#current = project;
       return this.states();
     }
+    // A project with no file is left for good: what is being linked for it is not kept.
+    for (const opening of this.#openingFor) if (opening.project === null) opening.left = true;
     for (const id of [...this.#active]) {
       const link = this.#links.get(id)!;
       if (link.project === null) void this.#end(link);
@@ -388,6 +356,7 @@ export class StyleLinkService {
     }
     this.#active.clear();
     this.#current = project;
+    this.#visits += 1;
     if (project !== null) {
       for (const link of this.#links.values()) {
         if (link.project !== project) continue;

@@ -96,7 +96,7 @@ describe('readTree', () => {
     expect(links).toEqual(['assets', path.join('songs', 'b')]);
   });
 
-  it('counts a link to a file as the file and does not follow a link to a folder', async () => {
+  it('counts a link to a file as the file and does not follow a link to a folder', async (context) => {
     await mkdir(path.join(root, 'outside'));
     await writeFile(path.join(root, 'outside', 'big.bin'), 'x'.repeat(100));
     const songs = path.join(root, 'lib', 'songs');
@@ -106,8 +106,7 @@ describe('readTree', () => {
       await symlink(path.join(songs, 'real.txt'), path.join(songs, 'file-link'));
       await symlink(path.join(root, 'outside'), path.join(songs, 'folder-link'), 'dir');
     } catch {
-      // Links need a privilege on some systems: nothing to test there.
-      return;
+      context.skip('needs the right to make a link');
     }
     const tree = await readTree(path.join(root, 'lib'));
     expect(tree.files.map((file) => path.basename(file.path))).toEqual(['file-link', 'real.txt']);

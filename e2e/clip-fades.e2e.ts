@@ -1,27 +1,20 @@
-// The fades of a clip on the timeline, in the inspector, and in the preview against an export.
+// The fades of a clip on the timeline, in the inspector and in the preview (the export is compared
+// in export-like-preview).
 import type { AudioClip, EditTimeline, PlayfieldClip, VideoClip } from '@ord/core/edit';
 import { DEFAULT_TIMELINE_RULES } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { waitForInspector } from './inspector.ts';
 import { settledBox } from './layout.ts';
 import type { LaunchedApp } from './launch.ts';
-import {
-  comparePreviewWithExport,
-  onFrameGrid,
-  playStart,
-  previewLevel,
-  waitForPreview,
-} from './preview-rig.ts';
+import { onFrameGrid, playStart, previewLevel, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
-import { dragTo, savedTimeline, savedWhen, trackPresses } from './timeline-parts.ts';
+import { dragTo, savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShotsAtSizes } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
-let render: { log: string[]; errors: string[] };
 let from = 0;
 
 /** A screenshot at the two window sizes the user has: 1920×1080 and 1280×720. */
@@ -67,7 +60,7 @@ async function dragHandle(id: string, side: 'in' | 'out', ms: number, alt = fals
 }
 
 beforeAll(async () => {
-  ({ launched, page, render } = await launchWithLongMap());
+  ({ launched, page } = await launchWithLongMap());
   await openStudioWith(
     page,
     true,
@@ -75,8 +68,6 @@ beforeAll(async () => {
     () => {},
   );
   const timeline = (await savedProject(page)).project.timeline;
-  // The two drags of the fade-in handle must not count as a double press, which removes the fade.
-  await trackPresses(page);
   from = onFrameGrid(playStart(timeline));
   await page.setViewportSize({ width: 1920, height: 1080 });
   await waitForPreview(page, (now) => now.ready, 120_000);
@@ -164,16 +155,14 @@ describe('the fade handles of a playfield clip', () => {
   });
 });
 
-describeWithFfmpeg('the fade in the preview and in an export', () => {
-  it('draws the picture in the middle of a fade as the export does: neither black nor in full', async () => {
+describe('the fade in the preview', () => {
+  it('draws the picture in the middle of a fade neither black nor in full', async () => {
     const { video } = pair(await savedTimeline(page));
-    // The span of the range is marked in the project, then the studio is opened again on it.
     await openStudioWith(
       page,
       false,
       () => undefined,
       (project) => {
-        project.inOut = { in: from, out: from + 3000 };
         // The fades the tests before made are taken off, and the link's fades linked again. The
         // playfield's transitions go too: its fade is what is looked at here.
         const main = project.timeline.video.find((track) => track.id === 'playfield')!;
@@ -200,21 +189,11 @@ describeWithFfmpeg('the fade in the preview and in an export', () => {
     await dragHandle(video.id, 'in', 1000);
     const faded = pair(await savedWhen(page, (t) => pair(t).video.fadeInMs > 800));
     expect(faded.video.fadeInMs).toBeLessThan(1200);
-    const { unequal } = await comparePreviewWithExport(page, from, {
-      span: 3000,
-      scenarios: [
-        { name: 'fading in', at: 300 },
-        { name: 'half faded in', at: 500 },
-        { name: 'faded in', at: 1500 },
-      ],
-    });
-    expect(unequal).toEqual([]);
     const during = await previewLevel(page, from + 300);
     const after = await previewLevel(page, from + 1500);
     expect(during).toBeGreaterThan(0);
     expect(during).toBeLessThan(after * 0.6);
-    expect(render.errors).toEqual([]);
-  }, 900_000);
+  }, 300_000);
 
   it('logged no console errors', () => {
     expect(launched.consoleErrors).toEqual([]);

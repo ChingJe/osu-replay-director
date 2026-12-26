@@ -24,6 +24,7 @@ import type { PartContext } from '../src/style-packs/builtin/cards/parts/index.t
 import { strut } from '../src/style-packs/builtin/cards/parts/common.ts';
 import { areaSeries, revealed } from '../src/style-packs/builtin/cards/parts/curve.ts';
 import { modColour } from '../src/style-packs/builtin/cards/parts/mods.ts';
+import { GEM_FACETS_PARAM } from '../src/style-packs/builtin/gem-draw.ts';
 import { ACCENT_PARAM } from '../src/style-packs/builtin/shared.ts';
 import { ARC_CARD_TOKENS } from '../src/style-packs/builtin/cards/looks/arc.ts';
 import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
@@ -44,7 +45,7 @@ function partsPack(
     type: 'results',
     kind: 'results',
     description: 'A part on its own.',
-    params: [ACCENT_PARAM],
+    params: [ACCENT_PARAM, GEM_FACETS_PARAM],
     natural: 4000,
     centred: false,
     nodes,

@@ -416,7 +416,7 @@ export class TextView extends NodeView {
       });
     }
     this.gradientKey = key;
-    this.main.setFill(fill, 'gradient');
+    this.main.setFill(fill, key);
     this.gradient?.destroy();
     this.gradient = fill;
   }

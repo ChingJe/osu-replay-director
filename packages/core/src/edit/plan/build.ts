@@ -95,7 +95,12 @@ export function planOfSelection(
     const session = replaySession(clip, rate);
     const range = extentOf(timeline, playOf(clip));
     const own = replayTime(replayInPoint(clip), clip.start, time, rate, range);
-    return { kind: 'replay', time: sessionTime(session, own), session };
+    return {
+      kind: 'replay',
+      time: sessionTime(session, own),
+      session,
+      ...playField(playOf(clip)),
+    };
   };
 
   /**

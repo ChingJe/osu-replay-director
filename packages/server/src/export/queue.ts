@@ -9,6 +9,7 @@ import {
   formatFileName,
   hasUnnamedVideo,
   isFinishedItem,
+  jobPlays,
   youtubeExtensions,
 } from '@ord/core';
 import type {
@@ -281,7 +282,9 @@ export class ExportQueue {
         );
       }
       this.log(item.id, `queued: ${jobSummary(job)}`);
-      this.log(item.id, `online data: ${onlineSummary(job.online)}`);
+      for (const { online } of jobPlays(job).all()) {
+        this.log(item.id, `online data: ${onlineSummary(online)}`);
+      }
       for (const note of notes) this.log(item.id, `note: ${note}`);
       this.tell();
       if (!this.paused) this.options.wake();

@@ -122,7 +122,14 @@ describe('move', () => {
   });
 
   it('moves a clip alone even when the partner track is locked', () => {
-    ok(locked(scenario(), 'voice'), { op: 'move', clips: ['v1'], delta: 100, alone: true });
+    const result = ok(locked(scenario(), 'voice'), {
+      op: 'move',
+      clips: ['v1'],
+      delta: 100,
+      alone: true,
+    });
+    expect(clipOf(result.timeline, 'v1')!.start).toBe(30_100);
+    expect(clipOf(result.timeline, 'm1')!.start).toBe(30_000);
   });
 
   it('refuses when the partner would run into a clip, naming it', () => {
@@ -320,6 +327,10 @@ describe('add a clip', () => {
 
   it('adds a sound clip', () => {
     const { id: _m, ...sound } = media('x', 60_000, 2000);
-    ok(scenario(), { op: 'addClip', track: 'voice', clip: sound });
+    const result = ok(scenario(), { op: 'addClip', track: 'voice', clip: sound });
+    const added = idsOf(result.timeline, 'voice').filter((id) => id !== 'm1');
+    expect(added).toHaveLength(1);
+    expect(result.select).toEqual(added);
+    expect(clipOf(result.timeline, added[0]!)).toMatchObject({ start: 60_000, duration: 2000 });
   });
 });

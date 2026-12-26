@@ -25,7 +25,16 @@ import type { ModBadgeLook } from './mod-icons.ts';
 import { leaderboardSlabs } from './leaderboard-slabs.ts';
 import { leaderboardPaper } from './paper-leaderboard.ts';
 import { CUT_COLOURS, cutPlate } from '../cut-draw.ts';
-import { platePalette, readableOn, rowInks, setLabel, setManifest, setText } from './tokens.ts';
+import { GEM_FACETS_PARAM, gemOr, gemRow, insetCut, settingTone, whenGem } from '../gem-draw.ts';
+import {
+  platePalette,
+  readableOn,
+  readableVars,
+  rowInks,
+  setLabel,
+  setManifest,
+  setText,
+} from './tokens.ts';
 import type { LeaderboardBlocks, LeaderboardCut, LeaderboardPlain } from './leaderboard-tokens.ts';
 import type { SetTokens } from './token-types.ts';
 
@@ -41,6 +50,12 @@ const GRADE_LIFT =
 
 /** How much higher the initial stands on the picture, clear of the lifted grade in the tallest font. */
 const INITIAL_LIFT = "(theme.numbersFont == 'newsreader' ? 1 : 0)";
+
+/** The least space between the misses and the texts beside them, px. */
+const MISSES_APART = 2;
+
+/** A row whose accuracy is written as 100.00 and has misses. */
+const PERFECT_BESIDE_MISSES = 'item.count.miss > 0 and length(item.accuracy.text) > 5';
 
 /** The `Mods gap` option: the space between the pp column and the mods column. */
 const MODS_GAP_KEY = 'modsGap';
@@ -85,12 +100,23 @@ function plateInks(tokens: SetTokens, shape: LeaderboardBlocks | LeaderboardCut)
     ...inks,
     rank: cut ? inks.ink : readableOn(raised, 'theme.text', { stays: 'theme.edited.text' }),
     inkLive: readableOn(live, onLight),
-    mutedLive: readableOn(live, shape.liveMuted, { least: shape.liveContrast.muted, keep: 0.3 }),
-    missLive: readableOn(live, miss.colour, {
-      least: shape.liveContrast.miss,
-      keep: 0.5,
-      stays: miss.stays,
+    ...readableVars('mutedLive', live, shape.liveMuted, {
+      least: shape.liveContrast.muted,
+      keep: 0.3,
     }),
+    ...(shape.kind === 'cut'
+      ? {
+          ...readableVars('missOnAccent', live, shape.liveMiss, {
+            least: shape.liveContrast.miss,
+            keep: 0.5,
+          }),
+          missLive: `(${miss.stays} ? ${miss.colour} : var(--missOnAccent))`,
+        }
+      : readableVars('missLive', live, miss.colour, {
+          least: shape.liveContrast.miss,
+          keep: 0.5,
+          stays: miss.stays,
+        })),
     rankLive: readableOn('theme.accent', onLight),
   };
 }
@@ -158,6 +184,24 @@ function pictureNodes(tokens: SetTokens, shape: Rows): StyleNode {
   };
 }
 
+const ROW_STONE_GAP = 1.5;
+const ROW_RANK_SHIFT = 4;
+
+function rowStone(cut: number, y: number, height: number): StyleNode[] {
+  const inner = insetCut(cut, ROW_STONE_GAP);
+  const box = {
+    x0: ROW_STONE_GAP,
+    y0: ROW_STONE_GAP,
+    x1: `(var(--contentWidth)) - ${ROW_STONE_GAP}`,
+    y1: height - ROW_STONE_GAP,
+    cut: { tl: inner, br: inner },
+  };
+  const sizes = { bright: 22, bottom: 3, right: 6, dark: 13 };
+  return gemRow('own', box, 'theme.accent', sizes).map((node) =>
+    whenGem({ ...node, y, visible: 'item.live' }),
+  );
+}
+
 /** One row's content at full size, in a group the row shrinks when many rows are shown. */
 function content(tokens: SetTokens, shape: Rows): StyleNode {
   const { row, upper, lower } = tokens.leaderboard;
@@ -168,7 +212,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
     shape.kind === 'plain' ? `(${from} + ${GAP_SHIFT})` : String(from);
   const right = (from: number): string => `var(--contentWidth) - ${apart(from)}`;
   const misses = '(item.count.miss ?? 0)';
-  const comboRight = `${right(fromRight.combo)} - (${misses} >= 1000 ? ${comboGives.thousands} : ${misses} >= 100 ? ${comboGives.hundreds} : 0)`;
+  const tenThousands = 2 * comboGives.thousands - comboGives.hundreds;
+  const missesRoom = fromRight.combo + tenThousands - fromRight.miss - MISSES_APART;
+  const comboRight = `${right(fromRight.combo)} - (${misses} >= 10000 ? ${tenThousands} : ${misses} >= 1000 ? ${comboGives.thousands} : ${misses} >= 100 ? ${comboGives.hundreds} : 0)`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
   const plain = shape.kind === 'plain';
   const text = plain ? 'theme.text' : plateInkOf('ink');
@@ -184,8 +230,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
               height: shape.height,
               cut: shape.cut,
               fill: 'item.live ? theme.accent : theme.surface',
-              line: `item.live ? theme.accent : ${CUT_COLOURS.dark}`,
+              line: `item.live ? (${gemOr(settingTone('theme.accent'), 'theme.accent')}) : ${CUT_COLOURS.dark}`,
             }),
+            ...rowStone(shape.cut, (row.height - shape.height) / 2, shape.height),
           ]
         : [
             {
@@ -230,7 +277,11 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         cell(tokens, {
           id: 'rank',
           text: '{item.rank.text}',
-          x: rank.x,
+          // In a gem the play's rank stands clear of the lit corner.
+          x:
+            shape.kind === 'cut'
+              ? `item.live ? (${gemOr(rank.x + ROW_RANK_SHIFT, rank.x)}) : ${rank.x}`
+              : rank.x,
           y: 'var(--rankY)',
           align: 'center',
           size: rank.size,
@@ -325,6 +376,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         weight: 700,
         colour: plain ? 'theme.judgement.miss' : plateInkOf('miss'),
         tabular: true,
+        // 0 is no limit: from five digits on the misses shrink to stay clear of the combo.
+        maxWidth: `${misses} >= 10000 ? ${missesRoom} : 0`,
+        shrink: 'both',
       }),
       cell(tokens, {
         id: 'accuracy',
@@ -335,6 +389,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         size: 14,
         colour: muted,
         tabular: true,
+        // 0 is no limit: only a perfect accuracy beside misses shrinks, the others keep their size.
+        maxWidth: `${PERFECT_BESIDE_MISSES} ? ${fromRight.miss - fromRight.pp - MISSES_APART} : 0`,
+        shrink: 'both',
       }),
       modIconsGroup({
         x: `var(--contentWidth) - ${fromRight.mods}`,
@@ -423,7 +480,11 @@ export function leaderboardSet(tokens: SetTokens): StylePackManifest {
     params: boardParams(
       true,
       tokens.leaderboard.otherRows,
-      shape.kind === 'plain' ? [modsGapParam(shape.modsGap)] : [],
+      shape.kind === 'plain'
+        ? [modsGapParam(shape.modsGap)]
+        : shape.kind === 'cut'
+          ? [GEM_FACETS_PARAM]
+          : [],
     ),
     vars: {
       ...boardVars(tokens),

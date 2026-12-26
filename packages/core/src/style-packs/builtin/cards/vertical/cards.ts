@@ -1,5 +1,6 @@
 import type { StylePackManifest } from '../../../types.ts';
 import { ACCENT_PARAM, CREDIT_PARAM, showModsParam } from '../../shared.ts';
+import { GEM_FACETS_PARAM } from '../../gem-draw.ts';
 import { cardPack } from '../card-pack.ts';
 import type { CardTokens } from '../token-types.ts';
 import type { VerticalCardDrawing } from './drawing.ts';
@@ -37,6 +38,7 @@ export function verticalResultsCard(
     params: [
       ACCENT_PARAM,
       showModsParam('The mods of the play under the grade. NM when it has none.'),
+      ...(drawing.gems === true ? [GEM_FACETS_PARAM] : []),
       CREDIT_PARAM,
     ],
     natural: 7000,

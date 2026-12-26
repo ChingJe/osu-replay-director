@@ -153,8 +153,8 @@ const MP4_PCM: ReadonlySet<string> = new Set([
 
 /**
  * The codec of an MP4 or QuickTime sound sample entry of type `entry`; `objectType` is the
- * object type indication of its `esds` (0x40 for AAC, 0x69 and 0x6B for MP3) and `audioType` the
- * audio object type of its configuration, when it has them.
+ * object type indication of its `esds` (0x40 for AAC, 0x69 and 0x6B for MP3, 0xDD for Vorbis)
+ * and `audioType` the audio object type of its configuration, when it has them.
  */
 export function mp4SoundCodec(
   entry: string,
@@ -164,6 +164,7 @@ export function mp4SoundCodec(
   switch (entry) {
     case 'mp4a':
       if (objectType === 0x69 || objectType === 0x6b) return mp3Info();
+      if (objectType === 0xdd) return { codec: 'vorbis', name: 'Vorbis', direct: true };
       if (
         objectType === null ||
         objectType === 0x40 ||

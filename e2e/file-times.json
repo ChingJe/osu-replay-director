@@ -3,10 +3,10 @@
   "e2e/variety-look-checks.e2e.ts": 172,
   "e2e/long-media-export.e2e.ts": 146,
   "e2e/clip-independence.e2e.ts": 138,
-  "e2e/skin-choice-drawn.e2e.ts": 130,
   "e2e/shape-memory.e2e.ts": 125,
   "e2e/preview-compare.e2e.ts": 99,
   "e2e/export-real.e2e.ts": 91,
+  "e2e/skin-choice-drawn.e2e.ts": 86,
   "e2e/set-coverage.e2e.ts": 83,
   "e2e/clip-speed.e2e.ts": 82,
   "e2e/shape-cost.e2e.ts": 71,
@@ -16,5 +16,6 @@
   "e2e/style-cli.e2e.ts": 59,
   "e2e/skin-choice-clips.e2e.ts": 58,
   "e2e/preview-real.e2e.ts": 56,
-  "e2e/render-export.e2e.ts": 55
+  "e2e/render-export.e2e.ts": 55,
+  "e2e/export-like-preview.e2e.ts": 41
 }

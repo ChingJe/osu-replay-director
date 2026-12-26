@@ -46,6 +46,7 @@ const config = (await import(new URL('../dist-config.mjs', import.meta.url).href
   nestInFolder(appOutDir: string, folder: string): Promise<void>;
   distConfig(options: Record<string, unknown>): Config;
   distOptions(args: string[]): { dir: boolean; skipBuild: boolean; allowTestHooks: boolean };
+  missingResources(config: Config): Resource[];
   buildRequest(
     request: { platform: string; dir: boolean; config: Config },
     builder: { Platform: typeof Platform; Arch: typeof Arch },
@@ -178,6 +179,41 @@ describe('the package contents', () => {
     for (const name of ['LICENSE', 'THIRD_PARTY_NOTICES.md']) {
       const resource = built.extraResources.find((entry) => entry.to === name);
       expect(resource && existsSync(resource.from), name).toBe(true);
+    }
+  });
+
+  it('are each refused when their source is missing or an empty folder', () => {
+    const temp = mkdtempSync(path.join(tmpdir(), 'ord-dist-'));
+    try {
+      const made = config.distConfig({
+        root: temp,
+        platform: 'linux',
+        version: desktopPackage.version,
+        stageDir: path.join(temp, 'out', 'stage'),
+        outDir: path.join(temp, 'out', 'release'),
+        electronVersion: desktopPackage.devDependencies.electron,
+      });
+      for (const { from, to } of made.extraResources) {
+        if (to === 'LICENSE' || to === 'THIRD_PARTY_NOTICES.md') {
+          mkdirSync(path.dirname(from), { recursive: true });
+          writeFileSync(from, 'text');
+        } else {
+          mkdirSync(from, { recursive: true });
+          writeFileSync(path.join(from, 'file'), 'x');
+        }
+      }
+      expect(config.missingResources(made)).toEqual([]);
+      const source = (to: string) => made.extraResources.find((entry) => entry.to === to)!.from;
+      rmSync(source('builtin-skins'), { recursive: true });
+      rmSync(path.join(source('helper'), 'file'));
+      rmSync(source('LICENSE'));
+      expect(config.missingResources(made).map((entry) => entry.to)).toEqual([
+        'builtin-skins',
+        'helper',
+        'LICENSE',
+      ]);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
     }
   });
 

@@ -1,5 +1,5 @@
 /**
- * Reading an export job: only a job of the current version is read. A job of another version
+ * Reading an export job: only a job of a current version is read. A job of another version
  * (a job file or a queue written by another version of the application) is refused, not
  * converted.
  */
@@ -10,7 +10,7 @@ import { withoutFailureStyle } from '../stored-looks/failure-style.ts';
 import { isPlainObject } from '../field-checks.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
 import { jobStyles } from './job-packs.ts';
-import { EXPORT_JOB_VERSION } from './job.ts';
+import { EXPORT_JOB_VERSION, NEWEST_EXPORT_JOB_VERSION } from './job.ts';
 import type { ExportJob } from './job.ts';
 import { madeByNewer } from '../newer-version.ts';
 import { checkExportJob } from './validate.ts';
@@ -34,7 +34,7 @@ function withAddedOptions(value: unknown): unknown {
 }
 
 /**
- * `value` as a job: a valid job of the current version. Otherwise what is wrong with it, as
+ * `value` as a job: a valid job of a current version. Otherwise what is wrong with it, as
  * `checkExportJob` says; for a job of another version, that it was made by a newer or an earlier
  * one.
  */
@@ -43,11 +43,12 @@ export function parseExportJob(value: unknown): { job: ExportJob } | { error: st
     isPlainObject(value) &&
     typeof value.version === 'number' &&
     Number.isInteger(value.version) &&
-    value.version !== EXPORT_JOB_VERSION
+    value.version !== EXPORT_JOB_VERSION &&
+    value.version !== NEWEST_EXPORT_JOB_VERSION
   ) {
     return {
       error:
-        value.version > EXPORT_JOB_VERSION
+        value.version > NEWEST_EXPORT_JOB_VERSION
           ? madeByNewer('This export')
           : 'This export was made by an earlier version of osu-replay-director. Make it again from the studio.',
     };

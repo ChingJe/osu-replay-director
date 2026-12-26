@@ -3,6 +3,7 @@
  * are compared and drawn by.
  */
 
+import type { OtherPlay } from './edit-timeline.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import type { OptionValues } from '../styles/option-schema.ts';
 import type { BeatmapOverrides } from '../styles/beatmap-overrides.ts';
@@ -11,6 +12,7 @@ import { hiddenModsOf } from '../scenes/hidden-mods.ts';
 import type { BoardRows } from '../widgets/board-rows.ts';
 import type { TopPlays } from '../scenes/top-plays.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
+import { playOf } from './plays.ts';
 
 /**
  * What a styled clip is drawn by: its type (an element's, or a card's scene), style, options and
@@ -36,6 +38,8 @@ export interface StyledLook {
   hiddenMods?: readonly string[] | undefined;
   /** Whether the beatmap's skin elements are left out; set on a clip drawn in a style of the skin's images. */
   ignoreBeatmapSkin?: boolean | undefined;
+  /** The play it shows: what draws an element is made for the hit windows of one play. */
+  play?: OtherPlay | undefined;
 }
 
 /**
@@ -104,6 +108,7 @@ export function lookKey(clip: Readonly<StyledLook>): string {
   } else if (clip.skinId !== undefined) own.push(JSON.stringify({ modIcons: clip.skinId }));
   const hidden = hiddenModsOf(clip.hiddenMods);
   if (hidden.length > 0) own.push(JSON.stringify({ hiddenMods: hidden }));
+  if (playOf(clip) !== 1) own.push(JSON.stringify({ play: playOf(clip) }));
   return own.length === 0 ? key : `${key.slice(0, -1)},${own.join(',')}]`;
 }
 

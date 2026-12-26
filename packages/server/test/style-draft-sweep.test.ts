@@ -11,14 +11,31 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sha256Hex } from '../../../test-support/hashes.ts';
 import { DraftStore } from '../src/index.ts';
 import { queueFiles } from '../src/export/newer-queue.ts';
 import { AppliedStore } from '../src/style-folders/applied-store.ts';
 import { UNUSED_KEPT_MS, sweepDrafts } from '../src/style-folders/draft-sweep.ts';
+import { PackStore } from '../src/style-packs/store.ts';
 import { comboManifest, readPack, writeStyleFiles } from './style-folder-helpers.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+const hooks = vi.hoisted(() => ({
+  /** Runs after `rm` of `target`, before the caller goes on. */
+  afterRm: null as null | ((target: string) => Promise<void>),
+}));
+
+vi.mock('node:fs/promises', async (original) => {
+  const actual = await original<typeof import('node:fs/promises')>();
+  return {
+    ...actual,
+    rm: async (...args: Parameters<typeof actual.rm>) => {
+      await actual.rm(...args);
+      await hooks.afterRm?.(String(args[0]));
+    },
+  };
+});
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -29,7 +46,10 @@ beforeEach(async () => {
   root = await makeTempRoot();
   warnings = [];
 });
-afterEach(() => removeTempRoot(root));
+afterEach(() => {
+  hooks.afterRm = null;
+  return removeTempRoot(root);
+});
 
 const library = (): string => path.join(root, 'library');
 const exists = (file: string): Promise<boolean> =>
@@ -99,6 +119,22 @@ describe('cleaning the drafts', () => {
     expect(await exists(drafts.directory(kept.sha256))).toBe(false);
     expect(await exists(drafts.archiveFile(kept.sha256))).toBe(false);
     expect(await exists(mark)).toBe(false);
+  });
+
+  it('deletes a draft for good while it is read at the same time', async () => {
+    const kept = await keepDraft(store(), 1);
+    const drafts = store();
+    await sweep(drafts, 0);
+    // A read that listed the draft before its files went: it unpacks a lost folder again.
+    const reader = new PackStore({ folder: () => drafts.folder, warn: () => {} });
+    const parts = [drafts.directory(kept.sha256), drafts.archiveFile(kept.sha256)];
+    hooks.afterRm = async (target) => {
+      if (parts.includes(target)) await reader.inspect(kept.sha256);
+    };
+    expect((await sweep(drafts, UNUSED_KEPT_MS)).deleted).toBe(1);
+    hooks.afterRm = null;
+    expect(await exists(drafts.directory(kept.sha256))).toBe(false);
+    expect(await exists(drafts.archiveFile(kept.sha256))).toBe(false);
   });
 
   it('waits seven days, to the millisecond, whatever the constant is called', async () => {

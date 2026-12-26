@@ -2,12 +2,13 @@
 import { chmod, lstat, mkdir, readFile, readdir, symlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { EXPORT_JOB_VERSION } from '@ord/core';
+import { EXPORT_JOB_VERSION, NEWEST_EXPORT_JOB_VERSION } from '@ord/core';
 import { ExportQueue } from '../src/export/queue.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { sampleTwoPlayJob } from '../../../test-support/two-play-job.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
 
-const LATER = EXPORT_JOB_VERSION + 1;
+const LATER = NEWEST_EXPORT_JOB_VERSION + 1;
 
 let root: string;
 let file: string;
@@ -105,13 +106,30 @@ describe('jobs a newer version queued', () => {
     expect(await readdir(root)).toEqual(['queue.json']);
   });
 
+  it('are not those of two plays, which this version reads and writes back as they are', async () => {
+    const both = entryOf('both');
+    both.item.job = sampleTwoPlayJob() as typeof both.item.job;
+    await writeFile(file, queueOf([both, entryOf('one')]));
+    const queue = await open();
+    expect(idsOf(queue)).toEqual(['both', 'one']);
+    expect(queue.read()).not.toHaveProperty('newerQueueFile');
+    await queue.setPaused(true);
+    const kept = JSON.parse(await readFile(file, 'utf8')) as { entries: (typeof both)[] };
+    expect(kept.entries.map(({ item }) => item.job)).toEqual([both.item.job, sampleExportJob()]);
+    expect(kept.entries.map(({ item }) => item.job.version)).toEqual([3, 2]);
+  });
+
   it('are known by a state this version does not have, too', async () => {
     await writeFile(
       file,
-      queueOf([entryOf('later', EXPORT_JOB_VERSION, 'uploading'), entryOf('own')]),
+      queueOf([
+        entryOf('later', EXPORT_JOB_VERSION, 'uploading'),
+        { item: { ...entryOf('two').item, job: sampleTwoPlayJob(), state: 'uploading' } },
+        entryOf('own'),
+      ]),
     );
     expect(idsOf(await open())).toEqual(['own']);
-    expect(await idsIn('queue.json.newer')).toEqual(['later']);
+    expect(await idsIn('queue.json.newer')).toEqual(['later', 'two']);
   });
 
   it('are kept with the whole file when its version is later', async () => {

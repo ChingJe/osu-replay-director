@@ -28,6 +28,7 @@ const MARKERS = [
   'summary.txt',
   'above the median RMS',
   'capture written',
+  '__ordTestEndDoublePress',
 ];
 
 let out = '';

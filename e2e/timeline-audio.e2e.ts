@@ -8,14 +8,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import {
-  dragTo,
-  pressesApart,
-  savedTimeline,
-  savedWhen,
-  trackPresses,
-  xOfTime,
-} from './timeline-parts.ts';
+import { dragTo, pressesApart, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { patchSavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { settledBox, stillBox } from './layout.ts';
@@ -110,7 +103,6 @@ beforeAll(async () => {
   await openAutoStudio(launched);
   await page.setViewportSize({ width: 1600, height: 1500 });
   await page.click('[data-studio="fit"]');
-  await trackPresses(page);
   // A new project's game sound rises with the card before the play; the tests here set fades of
   // their own, from none.
   await stripSettled(page);

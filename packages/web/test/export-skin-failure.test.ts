@@ -1,4 +1,5 @@
 /** A skin of the video that cannot be loaded: the export names it, and carries why to the log. */
+import { PerPlay } from '@ord/core/edit';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
 import { exportAudio } from '../src/export/export-audio.ts';
@@ -35,8 +36,11 @@ vi.mock('../src/export/export-load.ts', () => ({
 
 const loaded = {
   job: sampleExportJob(),
-  play: { play: { data: {} } },
-  widgets: { skinNames: new Map([['imported:abc', 'Blue circles']]) },
+  plays: new PerPlay({
+    play: { play: { data: {} } },
+    widgets: { skinNames: new Map([['imported:abc', 'Blue circles']]) },
+    told: (message: string) => message,
+  }),
 } as unknown as LoadedExport;
 
 beforeEach(() => {

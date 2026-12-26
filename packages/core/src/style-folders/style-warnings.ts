@@ -10,7 +10,7 @@ import { isSceneType, isThumbnailType } from '../style-packs/catalogue.ts';
 import { ESTIMATED_MEASURER } from '../style-packs/run/estimated-measurer.ts';
 import { FrameScope } from '../style-packs/run/frame-scope.ts';
 import type { FrameNode } from '../style-packs/run/frame-types.ts';
-import { evaluateFrame } from '../style-packs/run/frame.ts';
+import { FrameLimitError, evaluateFrame } from '../style-packs/run/frame.ts';
 import { paramValues } from '../style-packs/run/param-values.ts';
 import { compilePack } from '../style-packs/run/program.ts';
 import { packWarnings } from '../style-packs/validate.ts';
@@ -216,5 +216,11 @@ export function styleWarnings(input: PreviewStyleInput): StyleWarning[] {
   const { manifest } = input;
   const found = packWarnings(manifest).map(({ path, message }) => ({ path, message }));
   const type = manifest.type;
-  return isSceneType(type) || isThumbnailType(type) ? found : [...found, ...shapesOutside(input)];
+  if (isSceneType(type) || isThumbnailType(type)) return found;
+  try {
+    return [...found, ...shapesOutside(input)];
+  } catch (error) {
+    if (!(error instanceof FrameLimitError)) throw error;
+    return [...found, { path: null, message: error.message }];
+  }
 }

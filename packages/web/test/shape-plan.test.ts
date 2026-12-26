@@ -513,6 +513,34 @@ describe('the picture of a shape at its own size', () => {
   });
 });
 
+describe('the key of a polygon', () => {
+  const shape = (points: number[]): RasterShape => rasterPolygon(polygon({ points }))!;
+  const zigzag = (sign: number) =>
+    Array.from({ length: 200 }, (_, i) => (i % 2 === 0 ? i : sign * ((i * 7) % 13)));
+
+  it.each([
+    ['an arrow up and an arrow down', [0, 0, -4, 8, 4, 8], [0, 0, -4, -8, 4, -8]],
+    ['an arrow left and an arrow right', [0, 0, 8, -4, 8, 4], [0, 0, -8, -4, -8, 4]],
+    ['bars that lean either way', [-3, 0, 5, 0, 3, 20, -5, 20], [3, 0, 5, 0, -3, 20, -5, 20]],
+    [
+      'arrows of fractional sizes',
+      [0, 0, -12.5, 8.25, 12.5, 8.25],
+      [0, 0, -12.5, -8.25, 12.5, -8.25],
+    ],
+    ['small whole points in another order', [3, 4, 6, 0, 2, 0], [3, 4, 6, 2, 0, 0]],
+    ['a long zigzag and its mirror', zigzag(1), zigzag(-1)],
+  ])('tells apart %s', (_name, a, b) => {
+    expect(planShape(shape(a), 1).key).not.toBe(planShape(shape(b), 1).key);
+  });
+
+  it('is the same for the same points, short or long', () => {
+    expect(planShape(shape([0, 0, 4, 8, -4, 8]), 1).key).toBe(
+      planShape(shape([0, 0, 4, 8, -4, 8]), 1).key,
+    );
+    expect(planShape(shape(zigzag(1)), 1).key).toBe(planShape(shape(zigzag(1)), 1).key);
+  });
+});
+
 describe('the corner radii a box draws', () => {
   it('are scaled down together when two on a side do not fit, as in CSS', () => {
     expect(fittedRadii([6, 6, 6, 6], 40, 30)).toEqual([6, 6, 6, 6]);

@@ -6,11 +6,10 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import { rulerBox, savedTimeline, savedWhen } from './timeline-parts.ts';
+import { pressesApart, rulerBox, savedTimeline, savedWhen } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
 import { centreOf } from './drop-files.ts';
 import { settledBox, stillBox, waitForStableLayout } from './layout.ts';
-import { spacedBy } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -124,14 +123,14 @@ describe('selection', () => {
     await expect.poll(selectedClips).toEqual(['background-gameplay', 'gameplay-audio-1']);
     await shot('select-two-clips');
     // A click on one clip of a selection of several, without a drag, leaves its link.
-    await spacedBy(600);
+    await pressesApart(page);
     await clipNode('gameplay-audio-1').click();
     await expect.poll(selectedClips).toEqual(['gameplay-audio-1', 'playfield-1']);
   });
 
   it('carries the partner in a drag and marks both as moving, which Alt does not', async () => {
     // Not a double press with the click before.
-    await spacedBy(600);
+    await pressesApart(page);
     const audio = await startOf('gameplay-audio-1');
     const picture = await startOf('playfield-1');
     const box = await settledBox(clipNode('gameplay-audio-1'));
@@ -151,7 +150,7 @@ describe('selection', () => {
     await expect.poll(() => startOf('gameplay-audio-1')).toBe(audio);
     // With Alt the clip moves alone, and its partner is not outlined while it does.
     // Not a double press with the drag before, on the same spot (that adds a volume point).
-    await spacedBy(600);
+    await pressesApart(page);
     await page.keyboard.down('Alt');
     const again = await settledBox(clipNode('gameplay-audio-1'));
     const from = { x: again.x + again.width / 2, y: again.y + again.height / 2 };
@@ -357,7 +356,7 @@ async function clipInfo(id: string): Promise<{ start: number; end: number }> {
 describe('edits on a selection of several clips', () => {
   it('drags the whole selection, and with Alt only the clip under the pointer', async () => {
     await page.keyboard.press('Escape');
-    await spacedBy(600);
+    await pressesApart(page);
     const names = ['playfield-1', 'results'];
     // Alt picks the clips alone, leaving their links out of the selection.
     await clipNode('playfield-1').click({ modifiers: ['Alt'] });
@@ -390,7 +389,7 @@ describe('edits on a selection of several clips', () => {
     await page.keyboard.press('Control+KeyZ');
     await expect.poll(() => startOf('playfield-1')).toBe(was[0]![1]);
     // With Alt only the clip pressed moves: the selection's other clip and the partners stay.
-    await spacedBy(600);
+    await pressesApart(page);
     await page.keyboard.down('Alt');
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();
@@ -405,7 +404,7 @@ describe('edits on a selection of several clips', () => {
   });
 
   it('outlines, while an edge is trimmed, only the partners that the trim carries', async () => {
-    await spacedBy(600);
+    await pressesApart(page);
     const edge = '[data-clip="playfield-1"] [data-edge="end"]';
     const trim = async (selector: string, by: number, alt: boolean): Promise<void> => {
       const at = await centreOf(page, selector);
@@ -431,12 +430,12 @@ describe('edits on a selection of several clips', () => {
     await expect.poll(async () => (await clipInfo('playfield-1')).end).toBeCloseTo(picture.end, 6);
     // The picture trimmed alone with Alt is no longer level with its sound: a further trim of the
     // picture leaves the sound, and does not outline it.
-    await spacedBy(600);
+    await pressesApart(page);
     await trim(edge, 30, true);
     await expect.poll(async () => (await clipInfo('playfield-1')).end).toBeLessThan(picture.end);
     const shorter = (await clipInfo('playfield-1')).end;
     expect((await clipInfo('gameplay-audio-1')).end).toBeCloseTo(sound.end, 6);
-    await spacedBy(600);
+    await pressesApart(page);
     at = await centreOf(page, edge);
     await page.mouse.move(at.x, at.y);
     await page.mouse.down();

@@ -16,6 +16,7 @@ import { CLASSIC_THEME } from '../theme/theme.ts';
 import type { ComponentTheme } from '../theme/theme.ts';
 import { FOLDER_STYLE } from './layout-file.ts';
 import type { FolderStyleChoice, LayoutFile } from './layout-file.ts';
+import { readOptions } from './layout-convert.ts';
 import type { FolderStyle } from './layout-convert.ts';
 import { LOOK_ELEMENT_TYPES, roleFolder } from './names.ts';
 import type { FolderRole } from './names.ts';
@@ -71,7 +72,7 @@ export function lookPreviewStyles(
       manifest,
       held: own !== undefined,
       theme: mergeTheme(layout.theme, choice.theme),
-      options: resolveOptions(schema, choice.options ?? {}).values,
+      options: readOptions(schema, choice),
       box,
     });
   };
