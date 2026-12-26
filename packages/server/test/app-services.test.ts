@@ -3,7 +3,7 @@ import { mkdir, readdir, rename, rm, symlink, utimes, writeFile } from 'node:fs/
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, IpcEventName } from '@ord/core';
-import { playfieldClipsOf } from '@ord/core/edit';
+import { playOf, playfieldClipsOf } from '@ord/core/edit';
 import { mediaWorkers } from '../../../test-support/media-workers.ts';
 import { createAppServices } from '../src/app-services.ts';
 import type { AppServices, AppServicesOptions } from '../src/app-services.ts';
@@ -11,6 +11,8 @@ import { dataPaths } from '../src/data-dir.ts';
 import { describeExportJob } from '../src/export/describe-job.ts';
 import { createStorageService } from '../src/storage-usage.ts';
 import { sampleExportJob } from '../../../test-support/export-job.ts';
+import { EMPTY_ONLINE, SAMPLE_USER } from '../../../test-support/scene-data.ts';
+import { withSecondPlay } from '../../../test-support/two-play-job.ts';
 import { until } from '../../../test-support/timing.ts';
 import { osrFile } from '../../../test-support/osr.ts';
 import {
@@ -126,6 +128,47 @@ describe('describeExportJob', () => {
     const late = Date.UTC(2026, 9, 22, 23, 30);
     expect(await date(auto, 0, late)).toBe('2026-10-22');
     expect(await date(auto, 540, late)).toBe('2026-10-23');
+  });
+
+  it('wants the replays and the skins of both plays, and says whose is not there', async () => {
+    const first = await importPlay();
+    const md5 = first.source.beatmap.md5;
+    const other = await importBytes(
+      services.library,
+      root,
+      'other.osr',
+      osrFile({ beatmapMd5: md5, playerName: 'somebody else', modsBits: 64, score: 5 }),
+    );
+    if (!other.ok) throw new Error('import failed');
+    const extent = { start: 1000, end: 50_000 };
+    const jobWith = (replayId: string, online = EMPTY_ONLINE) =>
+      withSecondPlay(first, { replayId, playExtent: extent, online });
+    const said = async (job: ExportJob): Promise<string> =>
+      describeExportJob(services.library, job, 0).then(
+        ({ title }) => title,
+        (error: unknown) => (error as Error).message,
+      );
+    expect(await said(jobWith(other.id))).toBe('somebody – Test Song [Easy]');
+    expect(await said(jobWith('stable:gone'))).toBe(
+      'Second play: The replay is not in the library.',
+    );
+    const named = { ...EMPTY_ONLINE, player: SAMPLE_USER };
+    expect(await said(jobWith('stable:gone', named))).toBe(
+      `Second play (${SAMPLE_USER.username}): The replay is not in the library.`,
+    );
+    const lost = jobWith(other.id);
+    lost.source = { ...lost.source, replayId: 'stable:gone' } as ExportJob['source'];
+    expect(await said(lost)).toBe('First play: The replay is not in the library.');
+    for (const [play, whose] of [
+      [1, 'First'],
+      [2, 'Second'],
+    ] as const) {
+      const job = jobWith(other.id);
+      job.timeline = structuredClone(job.timeline);
+      const clip = playfieldClipsOf(job.timeline).find((each) => playOf(each) === play)!;
+      clip.look.skinId = 'stable:gone';
+      expect(await said(job)).toBe(`${whose} play: The skin is not in the library.`);
+    }
   });
 
   it('names Auto with its mods and the export’s date', async () => {

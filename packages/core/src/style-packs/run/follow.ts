@@ -172,7 +172,10 @@ export function followFrame(
       fade: clamp(n - slot, 0, 1) * smoothstep(0.4, 1, Math.abs(slot - liveSlot)),
     });
   }
-  const rank = rankOfPlace(Math.round(P), unknown < 0.5);
+  const at = Math.round(P);
+  // Below every row in the list, rows the board's size cut off can rank above the play's row too.
+  const below = at >= count && typeof live.rank === 'number' ? live.rank - 1 : at;
+  const rank = rankOfPlace(Math.max(at, below), unknown < 0.5);
   rows.push({
     ...live,
     rank,

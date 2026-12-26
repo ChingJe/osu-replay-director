@@ -583,6 +583,27 @@ describe('runProgram', () => {
     expect(result.code).toBeNull();
   });
 
+  it('answers code null at once and kills the program when it is stopped', async () => {
+    const stop = new AbortController();
+    const started = performance.now();
+    const running = runProgram(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+      timeoutMs: 60_000,
+      signal: stop.signal,
+    });
+    stop.abort();
+    expect((await running).code).toBeNull();
+    // Loose on purpose: unstopped, it would wait for the minute.
+    expect(performance.now() - started).toBeLessThan(30_000);
+    const stopped = new AbortController();
+    stopped.abort();
+    expect(
+      await runProgram(process.execPath, ['-e', "console.log('ok')"], {
+        timeoutMs: 10_000,
+        signal: stopped.signal,
+      }),
+    ).toEqual({ code: null, stdout: '', stderr: '' });
+  });
+
   it('kills a program that ignores SIGTERM when it runs too long', async () => {
     const root = await makeTempRoot();
     try {

@@ -24,3 +24,15 @@ export function soundEndFrame(track: Clocked): number {
 export function soundWindowCount(track: Clocked): number {
   return Math.ceil(Math.max(0, soundEndFrame(track)) / SOUND_WINDOW_FRAMES);
 }
+
+/**
+ * How long a file plays with its sound track `track`, ms: the length of its video when it has
+ * one, else where the track's last kept sample ends on the file's clock (0 without the track).
+ */
+export function playedMs(
+  video: { readonly durationUs: number } | null,
+  track: Clocked | undefined,
+): number {
+  if (video !== null) return video.durationUs / 1000;
+  return track === undefined ? 0 : (soundEndFrame(track) * 1000) / track.sampleRate;
+}

@@ -13,6 +13,7 @@ import type { ComponentTheme } from '../theme/theme.ts';
 import { REPLAY_ELEMENT_TYPES } from '../edit/clips.ts';
 import { CLIP_DEFAULTS, foldered, restingTransform } from '../edit/element-tracks.ts';
 import { elementCategory } from '../edit/element-look.ts';
+import { uniqueId } from '../edit/ids.ts';
 import type { ElementCategory } from '../edit/element-look.ts';
 import type { ClipTransform, ElementClipType } from '../edit/edit-timeline.ts';
 import type {
@@ -55,12 +56,16 @@ export interface ResolvedTrackEntry {
   theme: Readonly<ComponentTheme>;
 }
 
+export function elementClipId(trackId: string): string {
+  return `${trackId}-1`;
+}
+
 /** The clip an entry makes: over the whole play, reading the replay in step with the playfield. */
 function resolvedClip(entry: Readonly<ResolvedTrackEntry>): LayoutPresetElementClip {
   const transform = restingTransform(entry.rect);
   if (entry.scale !== undefined) transform.scale.value = entry.scale;
   return {
-    id: `${entry.id}-1`,
+    id: elementClipId(entry.id),
     kind: 'element',
     ...CLIP_DEFAULTS,
     type: entry.type,
@@ -120,10 +125,37 @@ export function lookTracks(
   resolved: readonly ResolvedTrackEntry[],
   playfield: Readonly<ClipTransform>,
 ): LayoutPresetTracks {
+  const free = clashingTrackIds(resolved);
   return tracksOfClips(
-    resolved.map((entry) => ({ type: entry.type, id: entry.id, clip: resolvedClip(entry) })),
+    resolved.map((entry) => {
+      const id = free.get(entry.id) ?? entry.id;
+      return { type: entry.type, id, clip: resolvedClip({ ...entry, id }) };
+    }),
     playfield,
   );
+}
+
+/**
+ * The track ids of `entries` that a structure track or a folder of tracks of the same look takes,
+ * each with the free id its track gets instead (`cards` becomes `cards-2`, as a project names it).
+ */
+export function clashingTrackIds(
+  entries: readonly Pick<ResolvedTrackEntry, 'id' | 'type' | 'styleId'>[],
+): Map<string, string> {
+  const { groups } = foldered(
+    entries.map((entry) => ({ track: { group: null }, category: elementCategory(entry) })),
+  );
+  const made = new Set<string>([...Object.values(STRUCTURE_IDS), ...groups.map(({ id }) => id)]);
+  const taken = new Set([...made, ...entries.flatMap(({ id }) => [id, elementClipId(id)])]);
+  const free = new Map<string, string>();
+  for (const { id } of entries) {
+    if (!made.has(id) || free.has(id)) continue;
+    let next = uniqueId(taken, id);
+    while (taken.has(elementClipId(next))) next = uniqueId(taken, id);
+    taken.add(elementClipId(next));
+    free.set(id, next);
+  }
+  return free;
 }
 
 function tracksOfClips(

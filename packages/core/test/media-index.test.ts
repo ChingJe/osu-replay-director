@@ -22,6 +22,7 @@ import { soundFirstFrame } from '../src/media/index-file/window-size.ts';
 import { readVideo } from '../src/media/probe.ts';
 import { videoFrameAt } from '../src/media/video-info.ts';
 import { random } from '../../../test-support/random.ts';
+import { vorbisConfig } from '../../../test-support/vorbis-headers.ts';
 
 /** The presentation times (µs) of frames in decode order, with B-frames: groups of `group` frames shown out of order. */
 function reordered(count: number, group: number, step: number, random01: () => number): number[] {
@@ -299,6 +300,43 @@ describe('the index of a file', () => {
     expect(late.outputFrames).toBe(200 * 1152);
   });
 
+  it('plays an MP4 track from where its edit list starts, its first time wrong or not', () => {
+    const aac = (durations?: number[]) =>
+      indexOf(
+        makeMp4({
+          samples: [],
+          videoless: true,
+          sounds: [
+            { entry: 'mp4a', packets: 40, edit: { start: 1024 }, ...(durations && { durations }) },
+          ],
+        }),
+      ).header.sounds[0]!;
+    const placed = (track: SoundIndexTrack) => ({
+      priming: track.primingFrames,
+      startUs: track.startUs,
+      zero: soundFirstFrame(track) - track.primingFrames,
+    });
+    expect(placed(aac())).toEqual({ priming: 1024, startUs: 0, zero: -1024 });
+    // The first packet's time is 1,023 samples early: the edit list cuts that much more.
+    const wrong = aac([1, ...Array<number>(39).fill(1024)]);
+    expect(placed(wrong)).toEqual({ priming: 2047, startUs: 0, zero: -2047 });
+  });
+
+  it.each([1, 156, 311])(
+    'never plays the Opus pre-skip of an MP4 track whose edit list starts %i samples into it',
+    (start) => {
+      const track = indexOf(
+        makeMp4({
+          samples: [],
+          videoless: true,
+          sounds: [{ entry: 'Opus', packets: 4, preSkip: 312, edit: { start } }],
+        }),
+      ).header.sounds[0]!;
+      expect(track.primingFrames).toBe(312);
+      expect(track.startUs).toBe(Math.round(((312 - start) * 1e6) / 48_000));
+    },
+  );
+
   it('takes the delay a Matroska track names off the time of its first block, for every codec once', () => {
     // 1,024 samples at 48 kHz, as a writer rounds them to nanoseconds.
     const codecDelay = 21_333_333;
@@ -359,11 +397,22 @@ describe('the index of a file', () => {
       });
     };
     const frame = [{ time: 0, key: true, size: 10 }];
+    // The first packet of a Vorbis stream gives no sound, so the second one's time is kept.
+    const vorbis = {
+      codecId: 'A_VORBIS',
+      codecPrivate: vorbisConfig({ channels: 1, modes: [false, true] }),
+      sampleRate: 44_100,
+      blocks: [3, 43, 67, 91].map((time, i) => ({ time, sizes: [8], fill: i === 0 ? 0 : 2 })),
+    };
+    // A copy from Matroska: the edit list starts at the first packet, in the pre-skip.
+    const copiedOpus = { entry: 'Opus', packets: 4, preSkip: 312, edit: { start: 0 } };
     const places = [
       ...placesOf(makeWebm({ frames: frame, videoless: true, sounds: [...matroska, holes] })),
       ...placesOf(
         makeMp4({ samples: [], videoless: true, sounds: [{ entry: 'mp4a', packets: 4 }] }),
       ),
+      ...placesOf(makeWebm({ frames: frame, videoless: true, sounds: [vorbis] })),
+      ...placesOf(makeMp4({ samples: [], videoless: true, sounds: [copiedOpus] })),
     ];
     const peaks = emptyPeaksFile(1, 48_000)[4];
     // Another place needs another version, or the indexes, the peaks and the loudness (`MIX_VERSION`)
@@ -380,6 +429,23 @@ describe('the index of a file', () => {
           'pcm 1440: 0 1152 2304 3456',
           'aac 0: 0 1024 2048 24000 25024 26048',
           'aac 0: 0 1024 2048 3072',
+          'vorbis 132: 0 0 576 1600',
+          'opus -312: 0 3840 7680 11520',
+        ],
+      },
+      4: {
+        peaks: 4,
+        places: [
+          'aac 1440: 0 1024 2048 3072',
+          'mp3 1440: 0 1152 2304 3456',
+          'opus 1440: 0 3840 7680 11520',
+          'vorbis 1440: 0 1152 2304 3456',
+          'flac 1440: 0 1152 2304 3456',
+          'pcm 1440: 0 1152 2304 3456',
+          'aac 0: 0 1024 2048 24000 25024 26048',
+          'aac 0: 0 1024 2048 3072',
+          'vorbis 1896: 0 0 576 1600',
+          'opus 0: 0 3840 7680 11520',
         ],
       },
     };

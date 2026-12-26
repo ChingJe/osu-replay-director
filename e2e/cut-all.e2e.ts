@@ -11,9 +11,16 @@ import type { LaunchedApp } from './launch.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { saveShot } from './shots.ts';
-import { dragTo, rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
+import {
+  dragTo,
+  pressesApart,
+  rulerBox,
+  savedTimeline,
+  savedWhen,
+  xOfTime,
+} from './timeline-parts.ts';
 import { settledBox, stillBox } from './layout.ts';
-import { quietFor, spacedBy } from './timing.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -318,7 +325,7 @@ describe('linking many clips', () => {
     await page.mouse.click(at.x, at.y);
     await expect.poll(selectedClips, { timeout: 10_000 }).toEqual([...six].sort());
     await page.keyboard.press('Control+Shift+KeyA');
-    await spacedBy(500);
+    await pressesApart(page);
     await page.keyboard.down('Alt');
     await page.mouse.click(at.x, at.y);
     await page.keyboard.up('Alt');
@@ -329,7 +336,7 @@ describe('linking many clips', () => {
     await saveShot(page, 'cutall-linked-six', { stable: ['[data-studio="timeline"]'] });
     // A drag moves all six by the same time.
     const was = new Map(clipsOf(made).map((clip) => [clip.id, clip.start]));
-    await spacedBy(500);
+    await pressesApart(page);
     await dragTo(page, at.x, at.y, at.x + 80);
     const moved = await savedWhen(
       page,

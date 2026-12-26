@@ -513,13 +513,15 @@ describe('the paths the trap compares', () => {
     expect(comparablePath(wsl)).toBe(comparablePath(windows));
   });
 
-  it.each([
+  it.for<[string, string]>([
     ['/mnt/c/a', '/mnt/d/a'],
     ['/mnt/c/a', 'C:\\ab'],
     ['/srv/data/Osu', '/srv/data/osu'],
-  ])('%s and %s are different places', (first, second) => {
+  ])('%s and %s are different places', ([first, second], context) => {
     // The last pair differs in case on Linux's own file systems only.
-    if (process.platform === 'win32' && first.startsWith('/srv')) return;
+    if (process.platform === 'win32' && first.startsWith('/srv')) {
+      context.skip('names that differ only in case are one place on Windows');
+    }
     expect(comparablePath(first)).not.toBe(comparablePath(second));
   });
 });

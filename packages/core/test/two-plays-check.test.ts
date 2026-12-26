@@ -77,6 +77,9 @@ describe('the check of a time line with two plays', () => {
         `${others}[0].play must be one of 2`,
       );
     }
+    expect(
+      problemOfDamaged((value) => (value.others[0].replay = { kind: 'auto', md5: 'a'.repeat(32) })),
+    ).toBe(`${others}[0].replay.kind must be replay`);
     expect(problemOfDamaged((value) => (value.others[0].replay = { kind: 'replay' }))).toContain(
       `${others}[0].replay`,
     );

@@ -1,4 +1,5 @@
 import type { AudioClip, EditTimeline, OtherPlay, VideoClip } from './edit-timeline.ts';
+import type { ClipLayer } from './frame-plan.ts';
 import { playEnd } from './play-facts.ts';
 import type { PlayFacts } from './play-facts.ts';
 import type { ReplayRange } from './replay.ts';
@@ -9,8 +10,14 @@ export type PlayNumber = 1 | OtherPlay;
 
 export type PlayExtents = Readonly<Pick<EditTimeline, 'playExtent' | 'others'>>;
 
-export function playOf(clip: Readonly<VideoClip | AudioClip>): PlayNumber {
-  return ('play' in clip ? clip.play : undefined) ?? 1;
+/** What a plan or a schedule says of one play: a layer, a playback read, a sound. */
+export interface PlayPart {
+  readonly play?: OtherPlay | undefined;
+}
+
+/** The play `part` is of. The field itself is read nowhere else: left out, it means the first. */
+export function playOf(part: Readonly<VideoClip | AudioClip | ClipLayer> | PlayPart): PlayNumber {
+  return ('play' in part ? part.play : undefined) ?? 1;
 }
 
 export function playsOf(timeline: PlayExtents): PlayNumber[] {
@@ -42,6 +49,17 @@ export function extentOf(extents: PlayExtents, play: PlayNumber): Readonly<Repla
   return entry.playExtent;
 }
 
+/**
+ * The beatmap range a game sound clip of `play` has something to play in. The first play's clips
+ * have the song, which goes on to the end of the longest play.
+ */
+export function soundExtentOf(extents: PlayExtents, play: PlayNumber): Readonly<ReplayRange> {
+  const own = extentOf(extents, play);
+  if (play !== 1 || extents.others === undefined) return own;
+  const end = Math.max(own.end, ...extents.others.map(({ playExtent }) => playExtent.end));
+  return { start: own.start, end };
+}
+
 /** The facts of every play of a time line; those of the song are the same in each. */
 export interface PlaysFacts {
   readonly first: Readonly<PlayFacts>;
@@ -64,4 +82,61 @@ export function factsOf(facts: PlaysFacts, play: PlayNumber): Readonly<PlayFacts
   const entry = facts.others.find((other) => other.play === play);
   if (entry === undefined) throw new RangeError(`There are no facts of play ${play}`);
   return entry.facts;
+}
+
+/** One value for each play of a video, asked for by the play's number. */
+export class PerPlay<T> {
+  readonly first: T;
+  private readonly others: ReadonlyMap<OtherPlay, T>;
+
+  constructor(first: T, others: Iterable<readonly [OtherPlay, T]> = []) {
+    this.first = first;
+    this.others = new Map(others);
+  }
+
+  of(play: PlayNumber): T {
+    if (play === 1) return this.first;
+    if (!this.others.has(play)) throw new RangeError(`There is nothing of play ${play}`);
+    return this.others.get(play)!;
+  }
+
+  all(): T[] {
+    return [this.first, ...this.others.values()];
+  }
+
+  entries(): [PlayNumber, T][] {
+    return [[1, this.first], ...this.others];
+  }
+
+  map<U>(make: (value: T, play: PlayNumber) => U): PerPlay<U> {
+    const first = make(this.first, 1);
+    const others = [...this.others].map(([play, value]) => [play, make(value, play)] as const);
+    return new PerPlay(first, others);
+  }
+}
+
+export function factsOfPlays(
+  facts: PerPlay<Readonly<PlayFacts>>,
+  plays: readonly PlayNumber[],
+): PlaysFacts {
+  return {
+    first: facts.first,
+    others: plays.flatMap((play) => (play === 1 ? [] : [{ play, facts: facts.of(play) }])),
+  };
+}
+
+type Clips = Pick<EditTimeline, 'video' | 'audio' | 'others'>;
+
+/**
+ * `timeline` with the clips of `play` alone. What names no play (a card, the storyboard, the
+ * background) is the first's.
+ */
+export function clipsOfPlay(timeline: Readonly<Clips>, play: PlayNumber): Readonly<Clips> {
+  if (timeline.others === undefined) return timeline;
+  const own = (clip: Readonly<VideoClip | AudioClip>): boolean => playOf(clip) === play;
+  return {
+    others: timeline.others,
+    video: timeline.video.map((track) => ({ ...track, clips: track.clips.filter(own) })),
+    audio: timeline.audio.map((track) => ({ ...track, clips: track.clips.filter(own) })),
+  };
 }

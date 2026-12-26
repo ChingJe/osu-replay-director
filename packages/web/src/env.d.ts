@@ -103,6 +103,12 @@ interface OrdBoardSnapshot {
   players: string[];
 }
 
+/** The pixels of one half of a frame: a hash of them, and whether they have more than one colour. */
+interface OrdHalfFrame {
+  readonly hash: string;
+  readonly varied: boolean;
+}
+
 /** What an export loaded, as the test build's hook reports it (see `export/test-hook.ts`). */
 interface OrdExportSnapshot {
   /** The video's length, ms, whole whatever the job's range. */
@@ -123,6 +129,8 @@ interface OrdExportSnapshot {
    * (0 for the first, the range's start); filled in as the frames are drawn.
    */
   readonly frameHashes: string[];
+  /** The halves of the frames `ordTestHashHalves` lists, by the frame's place among those drawn. */
+  halves?: Record<number, { readonly left: OrdHalfFrame; readonly right: OrdHalfFrame }>;
   /** The pictures (PNG data URLs) of the frames `__ordTestKeepFrames` lists, by frame index. */
   pictures?: Record<number, string>;
   /**
@@ -313,6 +321,8 @@ declare global {
     __ordTestEdit?: (edit: TimelineEdit) => string | null;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the audio schedule of the open project's whole video, as the export plans it; null when none is open. */
     __ordTestSchedule?: () => AudioSchedule | null;
+    /** Only in builds made with `ORD_TEST_HOOKS=1`: ends the timeline's window for a double press, so that the next press is one of its own. */
+    __ordTestEndDoublePress?: () => void;
     /** Only in builds made with `ORD_TEST_HOOKS=1`: the render window's exports, by job id. */
     __ordTestExports?: { exports: Record<string, OrdExportSnapshot> };
   }

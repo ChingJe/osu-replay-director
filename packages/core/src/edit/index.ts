@@ -65,13 +65,7 @@ export { backgroundsOfCards } from './card-backgrounds.ts';
 export { behindField } from '../scenes/card-behind.ts';
 export type { CardBehind } from '../scenes/card-behind.ts';
 export { clipsShowingPlayer } from './player-clips.ts';
-export {
-  newClipTheme,
-  /** @internal Not used by another package yet. */
-  themeItemsUsedBy,
-  themeItemsUsedByAny,
-  withClipTheme,
-} from './clip-theme.ts';
+export { newClipTheme, themeItemsUsedByAny, withClipTheme } from './clip-theme.ts';
 export { NO_LETTER_FACTS } from '../style-packs/letter-reads.ts';
 export type { LetterFacts } from '../style-packs/letter-reads.ts';
 export type { ThemedClip } from './clip-theme.ts';
@@ -135,8 +129,16 @@ export {
 } from './replay.ts';
 export { canReadReplay, heldInReplay } from './ops/set-replay.ts';
 export { playEnd, playIsDecided } from './play-facts.ts';
-export { onePlay, playOf } from './plays.ts';
-export type { PlayNumber } from './plays.ts';
+export {
+  PerPlay,
+  clipsOfPlay,
+  factsOfPlays,
+  onePlay,
+  playField,
+  playOf,
+  playsOf,
+} from './plays.ts';
+export type { PlayNumber, PlayPart } from './plays.ts';
 export { startsBeforePlayIsOver } from './final-tag.ts';
 export { timelineAssets } from './media-assets.ts';
 export {

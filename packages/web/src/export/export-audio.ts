@@ -9,7 +9,8 @@
 
 import { EXPORT_SAMPLE_RATE, longSoundOf } from '@ord/core';
 import type { ExportJob, PeakLimitedLoudness } from '@ord/core';
-import { gameSoundSkinIds } from '@ord/core/edit';
+import { clipsOfPlay, gameSoundSkinIds } from '@ord/core/edit';
+import type { PerPlay } from '@ord/core/edit';
 import { loadSoundSkin } from '../playback/load.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
 import { longSongText } from '../audio/long-song.ts';
@@ -30,7 +31,7 @@ import type { MixPlan, MixSound, Pcm } from './audio/mix-types.ts';
 import { SparsePcm, WINDOW_FRAMES } from '../render/media/sparse-pcm.ts';
 import type { MixedMedia } from './audio/media-sources.ts';
 import type { MixAssets } from './audio/mixer.ts';
-import type { LoadedExport } from './export-load.ts';
+import type { LoadedExport, LoadedPlay } from './export-load.ts';
 
 /** The name of the file `url` points at, for a message. */
 function fileNameOf(url: string): string {
@@ -183,6 +184,9 @@ export interface ExportAudioOptions {
   onWarning?: (message: string) => void;
 }
 
+/** What the mix reads of a loaded play. */
+export type SoundingPlay = Pick<LoadedPlay, 'play' | 'facts' | 'widgets' | 'told'>;
+
 /**
  * The finished mix of `loaded`'s time line (the range of it the job exports): 48 kHz stereo, as
  * long as the video, handed to `onBlock` a block (one second) at a time, so that no more than a
@@ -191,29 +195,30 @@ export interface ExportAudioOptions {
  * files' windows are decoded again for the second pass.
  */
 export async function exportAudio(
-  loaded: Pick<LoadedExport, 'job' | 'play' | 'facts' | 'offline' | 'widgets'>,
+  loaded: Pick<LoadedExport, 'job' | 'offline'> & { readonly plays: PerPlay<SoundingPlay> },
   onBlock: BlockHandler,
   options: ExportAudioOptions = {},
 ): Promise<void> {
-  const { job, play, facts, offline } = loaded;
-  const { data } = play.play;
-  const sounds = playSounds(play.play, play.events);
+  const { job, plays, offline } = loaded;
+  const songUrl = plays.first.play.play.data.audioUrl;
+  const sounds = plays.map(({ play }) => playSounds(play.play, play.events));
   // Every skin a game sound clip chose has its samples ready; one that cannot be loaded fails the
   // export, as a skin the picture needs does (a video must not be made with its sound in another skin).
-  let failed: { skinId: string; error: unknown } | null = null;
-  await sounds.ensureSkins(
-    gameSoundSkinIds(job.timeline, currentStyles()),
-    loadSoundSkin,
-    (skinId, error) => {
-      failed ??= { skinId, error };
-    },
+  const failed: ExportFailure[] = [];
+  const loads = sounds.map((own, play) =>
+    own.ensureSkins(
+      gameSoundSkinIds(clipsOfPlay(job.timeline, play), currentStyles()),
+      loadSoundSkin,
+      (skinId, error) => {
+        const { widgets, told } = plays.of(play);
+        failed.push(skinFailure(widgets.skinNames, skinId, error, told));
+      },
+    ),
   );
-  if (failed !== null) {
-    const { skinId, error } = failed as { skinId: string; error: unknown };
-    throw skinFailure(loaded.widgets.skinNames, skinId, error);
-  }
+  await Promise.all(loads.all());
+  if (failed[0] !== undefined) throw failed[0];
   const problems: string[] = [];
-  const music = data.audioUrl === null ? null : await decodeSong(data.audioUrl, problems);
+  const music = songUrl === null ? null : await decodeSong(songUrl, problems);
   options.signal?.throwIfAborted();
   const missing = new Set(offline.names.keys());
   // The media files are open for the length of the mix.
@@ -225,7 +230,7 @@ export async function exportAudio(
     if (mixed.problems.length > 0) throw new ExportFailure(mixed.problems[0]!);
     const plan = mixPlanOf({
       timeline: job.timeline,
-      facts,
+      facts: plays.map((each) => each.facts),
       frameMs: 1000 / job.video.fps,
       offline: missing,
       sounds,
@@ -259,7 +264,7 @@ export async function exportAudio(
         }),
     };
     const { master } = job.timeline;
-    const known = master.normalize ? await reusableLoudness(job, plan, data.audioUrl) : null;
+    const known = master.normalize ? await reusableLoudness(job, plan, songUrl) : null;
     try {
       await mixFinished(plan, assets, master, known, onBlock, options);
     } catch (error) {

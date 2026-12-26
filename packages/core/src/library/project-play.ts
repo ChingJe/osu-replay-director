@@ -8,6 +8,8 @@ export type ProjectPlay =
   | { readonly kind: 'replay'; readonly hash: string }
   | { readonly kind: 'auto'; readonly md5: string };
 
+export type ReplayPlay = Extract<ProjectPlay, { kind: 'replay' }>;
+
 /** The hash of a replay file, as {@link ProjectPlay} names a replay. */
 const REPLAY_FILE_HASH = /^[0-9a-f]{32}$/;
 

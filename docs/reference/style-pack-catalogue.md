@@ -714,8 +714,9 @@ A colour stop with a position inside `linear-gradient` or `radial-gradient` is w
 
 ## Limits
 
-A pack beyond any of them is refused whole when it is installed, never cut. A limit with no
-unit counts things.
+A pack beyond any of them is refused whole when it is installed, never cut, but for
+`frameNodes`, `framePoints` and `frameWork`: a frame beyond one of them leaves out the
+element, which is not drawn. A limit with no unit counts things.
 
 | Name | Value | Unit | Limits |
 | --- | --- | --- | --- |
@@ -735,6 +736,9 @@ unit counts things.
 | `repeatItems` | 200 | - | The items a `repeat` draws, and the most its `max` may be. |
 | `primitives` | 2000 | - | The shapes one frame may expand to (a `repeat` multiplies the shapes of its item). |
 | `edges` | 2000 | - | The edges (`outlineEdge`) one frame may expand to, counted apart from shapes. |
+| `frameNodes` | 50000 | - | The nodes one frame draws, each time it draws one (a group that holds texts with `endBefore` is drawn again for them); an element that would draw more is not drawn. |
+| `framePoints` | 200000 | - | The points of all the polygons one frame draws, each counting one more for every item of a list and every 100 characters of a text (rounded up; fewer for the text functions that do more with each: `countUp` 3, `initials` 15, `ellipsis` 15, `slice` 20, `length` 50, `initial` 50) its calls and `+` read. A `slice` of a list and `take` count the items they give; the list `indexOf` looks through, and the rest of it past what `take` with a field gives, count one for every 16 items, and `==` and `!=` one for every 1,600 characters of the texts they compare (not rounded). The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn. |
+| `frameWork` | 200000 | - | What everything one frame works out (properties, variables, repeats, follow options, keyframes) reads, counted as for `framePoints`; what the points of polygons read counts there instead. A frame that would read more is not drawn. |
 | `params` | 32 | - | Parameters of the pack. |
 | `vars` | 64 | - | Variables of the pack. |
 | `keyframeSets` | 32 | - | Sets of keyframes of the pack. |

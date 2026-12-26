@@ -208,8 +208,9 @@ async function sweepStyles(options: SweepOptions, result: SweepResult): Promise<
         await writeFile(mark, String(now));
         result.marked += 1;
       } else if (now - since >= UNUSED_KEPT_MS) {
-        await rm(folder, { recursive: true, force: true });
+        // The file first: a read of the draft meanwhile would unpack a lost folder again from it.
         await rm(drafts.archiveFile(sha256), { force: true });
+        await rm(folder, { recursive: true, force: true });
         await rm(mark, { force: true });
         result.deleted += 1;
       }

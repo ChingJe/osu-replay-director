@@ -3,8 +3,7 @@
  * for a video, a sound for a sound): the clips keep their times, transforms, keyframes, groups
  * and links; only the file changes. Replacing the file of an element clip changes that clip and
  * the sound clips linked to it that play the same file; the file of a sound clip belongs to the
- * clip. The library's Relink and the warning before an export replace a file everywhere
- * (`replaceEverywhere`).
+ * clip. The warning before an export replaces a missing file everywhere (`replaceEverywhere`).
  */
 
 import { SOUND_TYPES, VIDEO_TYPES } from '@ord/core';

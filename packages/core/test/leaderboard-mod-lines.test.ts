@@ -248,6 +248,50 @@ describe.each(PACKS.map((pack) => [pack.manifest.id, pack] as const))('%s', (id,
     }
   });
 
+  it('keeps one line of mods, its plate and its icons clear of the commas of the pp', () => {
+    const own = pack.theme.fonts;
+    for (const fonts of [
+      own,
+      ...FONT_IDS.map((font) => ({ display: font, body: font, numbers: font })),
+    ]) {
+      const theme = { ...pack.theme, fonts: { ...own, ...fonts } };
+      for (const rows of [8, 12]) {
+        for (const live of [false, true]) {
+          for (const icons of [false, true]) {
+            for (const n of [1, 2, 3]) {
+              const row = rowOf(
+                { manifest: pack.manifest, theme },
+                { mods: MODS.slice(0, n), rows, live, icons },
+              );
+              const what = `${theme.fonts.numbers}, rows ${rows}, live ${live}, icons ${icons}, ${n} mods`;
+              const { texts } = checkTextBoxes([row], row, fontMeasurer(theme.fonts), theme.fonts);
+              const pp = texts.find(({ id: of }) => of === 'pp')!;
+              expect(pp.text, what).toContain('1,286');
+              const scale = nodesOf([row]).find(({ node }) => node.id === 'pp')!.at.d;
+              const drawn = nodesOf([row]).filter(({ node }) =>
+                /^(mods-plate|mod-icon|mod-badge-plate)$/.test(node.id ?? ''),
+              );
+              if (narrow) expect(drawn.length, what).toBeGreaterThan(0);
+              for (const { node, at } of drawn) {
+                const [x0, y0, x1] = corners(
+                  at,
+                  node.type === 'polygon'
+                    ? pointsOf(node.points)
+                    : [
+                        [0, 0],
+                        [node.width, node.height],
+                      ],
+                );
+                const beside = x0 >= pp.x1 - 0.5 || x1 <= pp.x0 + 0.5;
+                if (!beside) expect((y0 - pp.commas!) / scale, what).toBeGreaterThanOrEqual(1);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+
   it('lays the icons out in the same lines, none over another', () => {
     for (const [n, speed] of [
       [4, undefined],

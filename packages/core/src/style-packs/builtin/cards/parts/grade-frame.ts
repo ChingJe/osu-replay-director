@@ -9,11 +9,13 @@ import { inkCopy, rectInk } from '../../paper-draw.ts';
 import { CLEAR, onChip } from '../../shared.ts';
 import { brackets } from '../../bracket-draw.ts';
 import { CUT_COLOURS } from '../../cut-draw.ts';
+import { gemBezel, whenFlat, whenGem } from '../../gem-draw.ts';
 import { tickHeight } from '../../tick-scale.ts';
 import { ACCENT, RULE_COLOUR, num } from '../expr.ts';
 import type { Timing } from '../motion.ts';
 import { cardText, unhandled } from './common.ts';
 import type { PartContext } from './common.ts';
+import type { CardTokens } from '../token-types.ts';
 
 export interface GradeFrameSpec {
   readonly id: string;
@@ -24,6 +26,19 @@ export interface GradeFrameSpec {
   readonly circle: Timing;
   readonly letter: Timing;
 }
+
+export const drawsGems = (tokens: CardTokens): boolean => tokens.grade.kind === 'diamond';
+
+const bezelOf = (middle: number) => ({
+  middle,
+  line: middle + 14,
+  outer: middle + 6,
+  ridge: middle - 9,
+  inner: middle - 26,
+  claw: 30,
+  reach: 26,
+  glint: [0.28, 0.7] as const,
+});
 
 /** The size of the letter as a share of the radius: SS is wider than the other grades. */
 const LETTER_SIZE = "play.grade == 'SS' ? 1 : 1.36";
@@ -167,14 +182,16 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
         [middle, side - inset],
         [inset, middle],
       ];
+      const gem = gemBezel(`${id}-gem`, bezelOf(middle), ACCENT);
       frame = [
-        {
+        whenFlat({
           type: 'polygon',
           id: `${id}-frame`,
           points: diamond(0),
           fill: 'theme.surfaceSolid',
           stroke: { width: 3, colour: CUT_COLOURS.light, join: 'miter' },
-        },
+        }),
+        ...gem.under.map(whenGem),
         {
           type: 'group',
           id: `${id}-inside`,
@@ -199,12 +216,13 @@ export function gradeFrame(context: PartContext, spec: GradeFrameSpec): StyleNod
             },
           ],
         },
-        {
+        whenFlat({
           type: 'polygon',
           id: `${id}-inner`,
           points: diamond(style.ring),
           stroke: { width: 1.5, colour: CUT_COLOURS.outline, join: 'miter' },
-        },
+        }),
+        ...gem.over.map(whenGem),
       ];
       break;
     }

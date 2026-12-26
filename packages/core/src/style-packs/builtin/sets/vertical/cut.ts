@@ -10,6 +10,20 @@ import {
   cutPoints,
   diamondMark,
 } from '../../cut-draw.ts';
+import {
+  faceTone,
+  gemFaces,
+  gemInk,
+  gemOr,
+  gemRoom,
+  gemSetting,
+  gemStone,
+  insetCut,
+  onGem,
+  settingStroke,
+  whenFlat,
+  whenGem,
+} from '../../gem-draw.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { VerticalCut } from '../variant-token-types.ts';
 import { WHILE_FLASHING } from '../counters.ts';
@@ -258,6 +272,45 @@ function player(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
 
 const FOOT = 52;
 
+const PP_STONE = { gap: 6, footGap: 3, figuresRoom: 281, whiteRoom: 252 } as const;
+
+function ppStone(cut: number, width: number, height: number, footed: string): StyleNode[] {
+  const { gap, footGap } = PP_STONE;
+  const setting = {
+    x0: CUT_INSET,
+    y0: CUT_INSET,
+    x1: width - CUT_INSET,
+    y1: height - CUT_INSET,
+    cut: { tr: cut, br: cut },
+  };
+  const inner = insetCut(cut, gap);
+  const stone = {
+    x0: gap,
+    y0: gap,
+    x1: width - gap,
+    y1: `(${footed}) ? ${height - FOOT - footGap} : ${height - gap}`,
+    cut: { tr: inner, br: `(${footed}) ? 0 : ${inner}` },
+  };
+  const sizes = { bright: 56, top: 5, bottom: 7, left: 10, lower: 30, right: 14, dark: 40 };
+  return [
+    gemSetting('gem-setting', setting, 'theme.accent'),
+    ...gemStone('gem', stone, 'theme.accent', sizes),
+  ];
+}
+
+function stoneFoot(cut: number, width: number, height: number): (number | string)[][] {
+  const { gap, footGap } = PP_STONE;
+  const top = height - FOOT + footGap;
+  const inner = insetCut(cut, gap);
+  return [
+    [gap, top],
+    [width - gap, top],
+    [width - gap, height - gap - inner],
+    [width - gap - inner, height - gap],
+    [gap, height - gap],
+  ];
+}
+
 const COMBO_FIGURES = { size: 96, fits: 100 } as const;
 const PP_FIGURES = { size: 92, fits: 92 } as const;
 
@@ -271,28 +324,36 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
     unitSize: 36,
     digits: 'end',
   });
+  const isPp = spec.side === 'right';
   // The combo's plate flashes in the colour of a break.
-  const flashing = (node: StyleNode): StyleNode =>
-    spec.side === 'left' ? onChip(node, WHILE_FLASHING) : node;
+  const written = (node: StyleNode): StyleNode =>
+    isPp ? onGem(node, 'theme.accent') : onChip(node, WHILE_FLASHING);
   const second = counterSecond(tokens, spec, { y: height - 15, size: 34, labelSize: 28 });
   const footTop = height - FOOT;
   const foot = cutPoints(width, height, cut, corners, CUT_INSET).filter(
     ([, y]) => typeof y === 'number' && y > footTop,
   );
+  const plate: StyleNode = {
+    ...cutPlate('plate', { width, height, cut, corners, fill: 'theme.surface' }),
+    ...(spec.flash === undefined ? {} : { animations: [spec.flash] }),
+  };
+  const footPlate: StyleNode = {
+    type: 'polygon',
+    id: 'foot',
+    visible: spec.second,
+    points: [[CUT_INSET, footTop], [width - CUT_INSET, footTop], ...foot],
+    fill: CUT_COLOURS.raised,
+    stroke: { width: CUT_STROKE, colour: CUT_COLOURS.outline, join: 'miter' },
+  };
   return [
-    {
-      ...cutPlate('plate', { width, height, cut, corners, fill: 'theme.surface' }),
-      ...(spec.flash === undefined ? {} : { animations: [spec.flash] }),
-    },
-    {
-      type: 'polygon',
-      id: 'foot',
-      visible: spec.second,
-      points: [[CUT_INSET, footTop], [width - CUT_INSET, footTop], ...foot],
-      fill: CUT_COLOURS.raised,
-      stroke: { width: CUT_STROKE, colour: CUT_COLOURS.outline, join: 'miter' },
-    },
-    ...(spec.side === 'left' ? [cutEdge('plate-edge', { cut })] : []),
+    ...(isPp
+      ? [
+          whenFlat(plate),
+          ...ppStone(cut, width, height, spec.second).map(whenGem),
+          whenFlat(footPlate),
+          whenGem({ ...footPlate, id: 'stone-foot', points: stoneFoot(cut, width, height) }),
+        ]
+      : [plate, footPlate, cutEdge('plate-edge', { cut })]),
     {
       type: 'group',
       id: 'numbers',
@@ -306,11 +367,13 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
           fitId: 'main-fit',
           width,
           height,
-          room: width - 20,
+          room: isPp
+            ? gemOr(gemRoom('theme.accent', PP_STONE.figuresRoom, PP_STONE.whiteRoom), width - 20)
+            : width - 20,
           gap: 4,
           align: 'center',
           keeps: '40%',
-          children: [flashing(value), flashing(unit)],
+          children: [written(value), written(unit)],
         }),
       ],
     },
@@ -331,10 +394,95 @@ function counter(tokens: SetTokens, shape: VerticalCut, spec: VerticalCounter): 
   ];
 }
 
+const PLACE = { top: 134, bottom: 114 } as const;
+
+function placeStone(cut: number, height: number): StyleNode[] {
+  const slope = (PLACE.top - PLACE.bottom) / height;
+  const tenths = (value: number): number => Math.round(value * 10) / 10;
+  /** The stone's right edge at `y`, `gap` px inside the slanted edge of the plate. */
+  const edge = (y: number, gap: number): number =>
+    tenths(PLACE.top - slope * y - gap * Math.hypot(1, slope));
+  const slanted = (gap: number) => ({
+    x0: gap,
+    y0: gap,
+    x1: edge(gap, gap),
+    y1: height - gap,
+    bottom: edge(height - gap, gap),
+    cut: insetCut(cut, gap),
+  });
+  const points = (part: ReturnType<typeof slanted>): number[][] => [
+    [part.x0, part.y0 + part.cut],
+    [part.x0 + part.cut, part.y0],
+    [part.x1, part.y0],
+    [part.bottom, part.y1],
+    [part.x0, part.y1],
+  ];
+  const gap = 6;
+  const stone = slanted(gap);
+  const { x0, y0, x1, y1, bottom: foot } = stone;
+  const box = { x0, y0, x1, y1, cut: { tl: stone.cut } };
+  const sizes = { bright: 26, top: 3, bottom: 5, left: 6, lower: 14, right: 8, dark: 16 };
+  const face = (id: string, at: number[][], fill: string): StyleNode => ({
+    type: 'polygon',
+    id,
+    points: at,
+    fill,
+  });
+  return [
+    {
+      ...face('place-setting', points(slanted(2.75)), 'theme.surfaceSolid'),
+      stroke: settingStroke('theme.accent'),
+    },
+    face('place-table', points(stone), 'theme.accent'),
+    face(
+      'place-top',
+      [
+        [x0 + sizes.bright, y0],
+        [x1, y0],
+        [edge(y0 + sizes.top, gap), y0 + sizes.top],
+        [x0 + sizes.bright - sizes.top, y0 + sizes.top],
+      ],
+      faceTone('theme.accent', 'top'),
+    ),
+    face(
+      'place-bottom',
+      [
+        [x0, y1],
+        [foot, y1],
+        [edge(y1 - sizes.bottom, gap), y1 - sizes.bottom],
+        [x0, y1 - sizes.bottom],
+      ],
+      faceTone('theme.accent', 'bottom'),
+    ),
+    gemFaces.left('place-left', box, 'theme.accent', sizes),
+    face(
+      'place-right',
+      [
+        [x1, y0],
+        [foot, y1],
+        [foot - sizes.right, y1],
+        [x1 - sizes.right, y0],
+      ],
+      // The edge leans, so the face looks a little below the right.
+      faceTone('theme.accent', [y1 - y0, x1 - foot]),
+    ),
+    gemFaces.bright('place-bright', box, 'theme.accent', sizes.bright),
+    gemFaces.lower('place-lower', box, 'theme.accent', sizes.lower),
+    face(
+      'place-dark',
+      [
+        [edge(y1 - sizes.dark, gap), y1 - sizes.dark],
+        [foot, y1],
+        [foot - sizes.dark, y1],
+      ],
+      faceTone('theme.accent', 'lowerRight'),
+    ),
+  ];
+}
+
 function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
   const { width, height } = BOXES.leaderboard;
   const { cut } = shape;
-  const place = { top: 134, bottom: 114 } as const;
   const baseline = 31;
   const bar = { x: 134, y: 66, height: 5 } as const;
   const gap = gapTexts(tokens, { y: baseline, size: 32, unitSize: 28 });
@@ -388,27 +536,29 @@ function rank(tokens: SetTokens, shape: VerticalCut): StyleNode[] {
           ],
           4,
         ),
-        {
+        whenFlat({
           type: 'polygon',
           id: 'place-facet',
           points: [
             [0, cut],
             [cut, 0],
-            [place.top, 0],
-            [place.bottom, height],
+            [PLACE.top, 0],
+            [PLACE.bottom, height],
             [0, height],
           ],
           fill: 'theme.accent',
-        },
+        }),
+        ...placeStone(cut, height).map(whenGem),
         onChip(
           ownPlace(tokens, {
-            x: 62,
+            // The faces of the stone take room at the right.
+            x: gemOr(60, 62),
             y: 54,
             align: 'center',
             size: 46,
             weight: 700,
-            colour: CUT_ON_ACCENT,
-            room: 104,
+            colour: gemOr(gemInk('theme.accent'), CUT_ON_ACCENT),
+            room: gemOr(90, 104),
           }),
         ),
       ],
@@ -513,6 +663,7 @@ function keys(tokens: SetTokens): StyleNode[] {
 export function cutDrawing(shape: VerticalCut): VerticalDrawing {
   return {
     boxes: BOXES,
+    gems: true,
     playerVars: PLAYER_VARS,
     describes: {
       mapInfo:

@@ -99,7 +99,8 @@ const choice = (extra: Record<string, unknown> = {}): Record<string, unknown> =>
       pattern: '^(folder|builtin:[a-zA-Z]+\\.[a-z0-9-]+)$',
     },
     options: {
-      description: 'Option values over the style defaults.',
+      description:
+        'Option values over the style defaults. A built-in Facet style is flat unless gemFacets is true here.',
       type: 'object',
       additionalProperties: { type: ['string', 'number', 'boolean'] },
     },
@@ -174,7 +175,7 @@ const LAYOUT_SCHEMA = {
               type: 'number',
               ...range(TRANSFORM_LIMITS.scale),
             },
-            track: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,63}$' },
+            track: { type: 'string', pattern: '^[a-z][a-z0-9-]{0,29}$' },
           }),
         ]),
       ),

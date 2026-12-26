@@ -144,7 +144,7 @@ export function rivalName(
 export function ownPlace(
   tokens: SetTokens,
   at: {
-    readonly x: number;
+    readonly x: number | string;
     readonly y: number | string;
     readonly align?: 'center';
     /** Before the ids of a second copy of the place. */
@@ -152,7 +152,7 @@ export function ownPlace(
     readonly size: number;
     readonly weight: number;
     readonly colour: string;
-    readonly room: number;
+    readonly room: number | string;
     /** No shadow: on a light plate. */
     readonly flat?: true;
     /** Room round the glyphs, for slanted ones. */

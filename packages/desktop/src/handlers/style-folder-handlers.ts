@@ -134,6 +134,7 @@ export function createStyleFolderHandlers(
         throw new OrdError('INTERNAL', 'The folder made does not pass its own check.');
       }
       const outcome = await styleFolders.open(chosen, prepared.type);
+      if (outcome.status === 'cancelled') return outcome;
       if (outcome.status !== 'linked') {
         throw new OrdError('BAD_REQUEST', 'The folder made could not be watched.');
       }
@@ -165,6 +166,7 @@ export function createStyleFolderHandlers(
         throw new OrdError('INTERNAL', 'The folder made does not pass its own check.');
       }
       const outcome = await styleFolders.open(chosen, 'look');
+      if (outcome.status === 'cancelled') return outcome;
       if (outcome.status !== 'linked') {
         throw new OrdError('BAD_REQUEST', 'The folder made could not be watched.');
       }

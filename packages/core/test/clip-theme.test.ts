@@ -15,7 +15,12 @@ import {
   HAIRLINE_THEME,
   classicThemeWithAccent,
 } from '../src/theme/theme.ts';
-import { THEME_ITEMS, themeItemSamples, themeItemValue, withThemeItem } from '../src/index.ts';
+import {
+  THEME_ITEMS,
+  themeItemSamples,
+  themeItemValue,
+  withThemeItem,
+} from '../src/theme/theme-items.ts';
 import type { ThemeItemId } from '../src/index.ts';
 import { clipOf, CTX, ok, refused, scenario } from './edit-ops-fixtures.ts';
 import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
