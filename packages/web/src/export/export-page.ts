@@ -39,6 +39,7 @@ import { timelineWithStoryboard } from '../project/new-project-media.ts';
 import { timelineWithBeatmapVideo } from './job-beatmap-video.ts';
 import { listenToImports } from '../assets/import-jobs.ts';
 import {
+  LayoutPresetApplyError,
   prefsFromParts,
   skinFromPartsOf,
   withSkinGiven,
@@ -380,7 +381,12 @@ export async function startExportPage(): Promise<void> {
         const misfit = misfitOf(layoutPreset, project.timeline);
         if (misfit !== null) return { error: misfit };
         const skins = await call('library.listSkins', {}).catch((): null => null);
-        project = withPreset(layoutPreset, project, { skins, prefs: basePrefs, context });
+        try {
+          project = withPreset(layoutPreset, project, { skins, prefs: basePrefs, context });
+        } catch (error) {
+          if (error instanceof LayoutPresetApplyError) return { error: error.outsideStudio };
+          throw error;
+        }
       }
       // A new project gets the beatmap's storyboard as the studio's would.
       if (made.origin === 'new') {
