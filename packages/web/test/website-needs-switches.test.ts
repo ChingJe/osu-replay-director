@@ -17,9 +17,12 @@ import { currentStyles } from '../src/render/pack/installed-packs.ts';
 
 type StyledClip = ElementClip | SceneClip;
 
-const TYPES = new Set(['playerCard', 'results', 'playerInfo']);
 // The play's own values, and the picture, whose rule is not the switches'.
 const NOT_PROFILE = new Set<PlayerField>(['name', 'place', 'avatar']);
+const WITH_PROFILE = BUILTIN_STYLES.styles.filter((style) =>
+  (style.players ?? []).some((field) => !NOT_PROFILE.has(field)),
+);
+const TYPES = new Set(WITH_PROFILE.map((style) => style.type));
 
 const DATA = sampleSceneData({ online: true, failed: false });
 const SCENE_VALUES = sceneValues(DATA);
@@ -56,7 +59,6 @@ const HUD_NAMES = Object.keys({ ...middle(), ...MIDDLE.values });
 const valueNames = (manifest: StylePackManifest): Iterable<string> =>
   manifest.scene === undefined ? HUD_NAMES : SCENE_VALUES.keys();
 
-/** Whether `clip` lacks `field` when every other value of the website is typed over. */
 function lacks(clip: StyledClip, field: PlayerField | 'topPlays'): boolean {
   const styles = currentStyles();
   if (field === 'topPlays') return topPlayNames(styles, clip).length > 0;
@@ -77,9 +79,7 @@ function clipOf(style: StyleDefinition, options: Record<string, boolean>): Style
   } as StyledClip;
 }
 
-const cases = BUILTIN_STYLES.styles
-  .filter((style) => TYPES.has(style.type))
-  .flatMap((style) => {
+const cases = WITH_PROFILE.flatMap((style) => {
     const manifest = BUILTIN_PACKS.find((pack) => pack.manifest.id === style.id)?.manifest;
     if (manifest === undefined) return [];
     const switches = (manifest.params ?? []).filter(
@@ -104,17 +104,20 @@ describe('the values of the website a switched-off option leaves out', () => {
       ...(style.type === 'results' ? (['topPlays'] as const) : []),
     ];
     const wrong: string[] = [];
+    let compared = 0;
     for (const field of fields) {
       const names = namesOf(field, valueNames(manifest));
       if (names.length === 0) continue;
       const drawn = (options: Record<string, boolean>): boolean =>
         frame(manifest, options, names) !== frame(manifest, options, []);
       if (!drawn({})) continue;
+      compared += 1;
       const off = { [key]: false };
       const still = drawn(off);
       const lacked = lacks(clipOf(style, off), field);
       if (lacked !== still) wrong.push(`${field}: drawn ${still}, said to be lacking ${lacked}`);
     }
     expect(wrong).toEqual([]);
+    expect(compared).toBeGreaterThan(0);
   });
 });
