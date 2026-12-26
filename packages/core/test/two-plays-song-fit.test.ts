@@ -150,6 +150,33 @@ describe('the song under two plays, fitted', () => {
         [500, 4900, LAST],
       ]);
     });
+
+    it('ends where that begins in the video when it is set apart from the first', () => {
+      const value = pieces(15_000, 18_000);
+      value.audio[1]!.clips = [playAudio('t', 19_000, 18_000, 40_000)];
+      const fitted = fitTimelineToPlay(value, to([1000, 40_000], [1000, LAST]));
+      expect(songsOf(fitted)).toEqual([
+        [0, 1000, 20_000],
+        [19_000, 18_000, 40_000],
+      ]);
+    });
+
+    it('goes on past a piece between them that is off', () => {
+      const value = pieces(4000, 8000);
+      value.audio.push(audioTrack('song-2', [playAudio('m', 4500, 5500, 6000)]));
+      const fitted = fitTimelineToPlay(value, to([5700, 40_000], [5700, LAST]));
+      expect(songsOf(fitted)).toEqual([
+        [0, 5700, 8000],
+        [2300, 8000, LAST],
+      ]);
+    });
+
+    it('does not end at one that began before its end', () => {
+      const value = pieces(15_000, 18_000);
+      value.audio.push(audioTrack('song-2', [playAudio('m', 9000, 10_000, 14_000)]));
+      const fitted = fitTimelineToPlay(value, to([1000, 40_000], [1000, LAST]));
+      expect(songsOf(fitted)).toContainEqual([0, 1000, 18_000]);
+    });
   });
 
   it('stops with the picture over it where the second play goes on only later', () => {
