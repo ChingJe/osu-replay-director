@@ -23,7 +23,14 @@
 
 import { passingAt, referenceFrameOf, referenceScale } from '@ord/core';
 import type { LayoutRect } from '@ord/core';
-import { clipLayers, drawnPlayfieldLook, playEnd, playOf, slowedTime } from '@ord/core/edit';
+import {
+  clipCursorAt,
+  clipLayers,
+  drawnPlayfieldLook,
+  playEnd,
+  playOf,
+  slowedTime,
+} from '@ord/core/edit';
 import { playIsDecided, primaryPlayfieldLook } from '@ord/core/edit';
 import type {
   ClipLayer,
@@ -673,7 +680,8 @@ export class Compositor {
     } else {
       const state = this.hudOf(data, time);
       if (state === null) return null;
-      found = { state, beatmapTime: data.time };
+      const cursor = clipCursorAt(this.input.timeline, this.input.facts, layer.clipId, time);
+      found = { state: cursor === null ? state : { ...state, cursor }, beatmapTime: data.time };
     }
     // A text writes the skin drawn at the video time it is drawn at, whatever it reads; the other
     // elements do not read it.

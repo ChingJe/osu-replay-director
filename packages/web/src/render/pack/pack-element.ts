@@ -242,6 +242,7 @@ export class PackElement implements HudElement {
           this.speedBeside,
         );
         scope.time = time;
+        scope.cursor = program.readsCursor ? (state.cursor ?? null) : null;
         if (this.liveParams.length > 0) {
           fillTemplates(
             renderer.params as Map<string, Value>,

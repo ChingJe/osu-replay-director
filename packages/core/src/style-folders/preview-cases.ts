@@ -108,6 +108,7 @@ function hudCases(
         events: inputs.events,
         tracks: inputs.tracks,
         places: inputs.places,
+        cursor: inputs.cursor,
       },
     };
   };
@@ -125,7 +126,9 @@ function hudCases(
   // ends, the ways a leaderboard follows the play). A state that sets how many rows a list has
   // is for the tests of the list, not a picture of how a style looks.
   for (const state of PACK_STATES) {
-    const own = state.only?.includes(manifest.type) === true && state.extreme !== true;
+    const own =
+      (state.only?.includes(manifest.type) === true || state.cursor === true) &&
+      state.extreme !== true;
     if (own && state.params?.rows === undefined) {
       cases.push(pick(state, state.name));
     }
