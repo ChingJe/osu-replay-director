@@ -21,7 +21,7 @@ interface Press {
 interface Stance {
   time?: number;
   cursor?: readonly [number, number] | null;
-  smooth?: readonly [number, number];
+  smooth?: readonly [number, number] | ((axis: 'x' | 'y', ms: number) => number);
   presses?: readonly Press[] | null;
   params?: Record<string, string>;
 }
@@ -58,7 +58,11 @@ function frame(stance: Stance = {}): FrameNode[] {
     values['cursor.x'] = cursor[0];
     values['cursor.y'] = cursor[1];
     const smooth = stance.smooth ?? cursor;
-    packCursor = { x: cursor[0], y: cursor[1], smooth: (axis) => smooth[axis === 'x' ? 0 : 1] };
+    packCursor = {
+      x: cursor[0],
+      y: cursor[1],
+      smooth: typeof smooth === 'function' ? smooth : (axis) => smooth[axis === 'x' ? 0 : 1],
+    };
   }
   const presses = stance.presses === undefined ? [] : stance.presses;
   if (presses !== null) {
@@ -220,6 +224,28 @@ describe('how Ink moves', () => {
     const still = lean({ cursor: [-0.8, -0.8], smooth: [0.4, 0.2] });
     expect(lean({ cursor: [0.8, 0.8], smooth: [0.4, 0.2] })).toEqual(still);
     expect(lean({ cursor: [-0.8, -0.8], smooth: [-0.4, 0.6] })).not.toEqual(still);
+  });
+
+  it('turns the gaze over a shorter window than the head, so the gaze leads', () => {
+    const from = [-0.7, 0.6] as const;
+    const to = [0.5, -0.4] as const;
+    const behind = (axis: 'x' | 'y', ms: number) => {
+      const i = axis === 'x' ? 0 : 1;
+      return to[i] + (from[i] - to[i]) * Math.min(1, ms / 1000);
+    };
+    const at = (ms: number) => [behind('x', ms), behind('y', ms)] as const;
+    const parts = (smooth: Stance['smooth']) => {
+      const nodes = frame({ cursor: to, smooth });
+      const eyes = node(nodes, 'eyes');
+      return { head: [eyes.rotation, eyes.translate], gaze: node(nodes, 'left-eye-look').translate };
+    };
+    const moving = parts(behind);
+    const byGaze = parts(at(255));
+    const byHead = parts(at(540));
+    expect(moving.gaze).toEqual(byGaze.gaze);
+    expect(moving.head).toEqual(byHead.head);
+    expect(moving.gaze).not.toEqual(byHead.gaze);
+    expect(moving.head).not.toEqual(byGaze.head);
   });
 
   it('draws a key down and pressed exactly on the frames it is held', () => {
