@@ -212,10 +212,11 @@ describe('video conversion arguments', () => {
       undefined,
       '30',
     ]);
-    expect(filterOf(a)[0]).toBe('fps=30000/1001');
+    const padded = (value: number) => `tpad=stop_mode=clone:stop_duration=${1 / value}`;
+    expect(filterOf(a).slice(0, 2)).toEqual([padded(29.97), 'fps=30000/1001']);
     const b = vfr(47.3);
-    expect([filterOf(b)[0], after(b, '-g')]).toEqual(['fps=47.3', '47']);
-    expect(filterOf(vfr(59.9))[0]).toBe('fps=60000/1001');
+    expect([filterOf(b).slice(0, 2), after(b, '-g')]).toEqual([[padded(47.3), 'fps=47.3'], '47']);
+    expect(filterOf(vfr(59.9))[1]).toBe('fps=60000/1001');
     expect(constantFrameRate(24).fraction).toBe('24');
     expect(constantFrameRate(23.98).fraction).toBe('24000/1001');
   });
@@ -252,7 +253,10 @@ describe('video conversion arguments', () => {
           filtered ? undefined : fraction,
           gop,
         ]);
-        expect(filterOf(args)[0]).toBe(filtered ? `fps=${fraction}` : 'format=yuv420p');
+        const first = variable ? [`tpad=stop_mode=clone:stop_duration=${1 / 29.97}`] : [];
+        expect(filterOf(args).slice(0, -1)).toEqual(
+          filtered ? [...first, `fps=${fraction}`] : [],
+        );
       }
     }
     const interlaced = video({
@@ -260,7 +264,11 @@ describe('video conversion arguments', () => {
       frameRate: { ...video().frameRate!, variable: true },
     });
     const args = convertArguments(request({ facts: facts({ video: interlaced }), start: 0 }));
-    expect(filterOf(args).slice(0, 2)).toEqual(['bwdif=mode=send_frame', 'fps=30']);
+    expect(filterOf(args).slice(0, 3)).toEqual([
+      'bwdif=mode=send_frame',
+      `tpad=stop_mode=clone:stop_duration=${1 / 30}`,
+      'fps=30',
+    ]);
   });
 
   it('marks the options of a copy that keeps the times of the original or makes a changing rate constant', () => {

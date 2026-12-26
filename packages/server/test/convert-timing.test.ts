@@ -118,6 +118,25 @@ function pictures(file: string): number {
   return Number.parseInt(result.stdout, 10);
 }
 
+/** Where the last picture of `file` stops and how long it is stored to play, seconds. */
+function pictureEnd(file: string): { end: number; frame: number } {
+  const result = spawnSync(
+    FFPROBE,
+    [
+      ...['-v', 'error', '-select_streams', 'v:0'],
+      ...['-show_entries', 'packet=pts_time,duration_time', '-of', 'csv=p=0', file],
+    ],
+    { encoding: 'utf8', windowsHide: true },
+  );
+  const last = result.stdout
+    .split(/\r?\n/)
+    .map((line) => line.split(',').map((value) => Number.parseFloat(value)))
+    .filter(([time]) => Number.isFinite(time))
+    .sort((a, b) => a[0]! - b[0]!)
+    .at(-1)!;
+  return { end: last[0]! + last[1]!, frame: last[1]! };
+}
+
 /** How many seconds of sound the first sound track of `file` stores, an edit list's skip included. */
 function storedSoundSeconds(file: string): number {
   const result = spawnSync(
@@ -237,6 +256,35 @@ describeWithFfmpeg('the times of a converted copy', () => {
       expect(Math.max(...late.map(Math.abs))).toBeLessThan(0.014);
     },
     60_000,
+  );
+
+  it.each([
+    ['10 a second', 'last.mp4', 6, 'not(mod(n\\,if(lt(t\\,3)\\,4\\,12)))', 0],
+    ['10 a second in Matroska', 'last.mkv', 6, 'not(mod(n\\,if(lt(t\\,3)\\,4\\,12)))', 0],
+    ['5 a second', 'last5.mp4', 8, 'not(mod(n\\,if(lt(t\\,4)\\,10\\,14)))', 0],
+    ['1 a second', 'last1.mp4', 16, 'not(mod(n\\,60))+eq(n\\,90)+eq(n\\,950)', 0],
+    ['5 a second, long after 0', 'late5.mp4', 8, 'not(mod(n\\,if(lt(t\\,4)\\,10\\,14)))', 600],
+  ])(
+    'ends a copy of a video at about %s on the last picture, at most a frame after the original',
+    async (_name, name, seconds, kept, shift) => {
+      const file = ffmpegMade(name, [
+        ...stampedPictureInput(seconds),
+        ...markedSoundInput(seconds),
+        ...['-map', '0:v', '-map', '1:a', '-vf', `select=${kept}`, '-fps_mode', 'passthrough'],
+        ...['-c:v', 'libx264', '-bf', '0', '-c:a', 'aac', '-output_ts_offset', String(shift)],
+      ]);
+      const copy = await converted(file);
+      expect(pictureStamps(copy).at(-1)!.stamp).toBe(pictureStamps(file).at(-1)!.stamp);
+      // The sound's clocks lined up by its first mark, as above.
+      const offset = ffmpegMarks(copy)[0]! - ffmpegMarks(file, ffmpegStart(file))[0]!;
+      const over = pictureEnd(copy).end - offset - pictureEnd(file).end;
+      expect(over).toBeLessThan(pictureEnd(copy).frame + 0.001);
+      within(
+        ffmpegMarks(copy),
+        ffmpegMarks(file, ffmpegStart(file)).map((time) => time + offset),
+      );
+    },
+    120_000,
   );
 
   it('keeps those of a sound alone in Matroska', async () => {

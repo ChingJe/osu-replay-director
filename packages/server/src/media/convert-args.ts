@@ -456,7 +456,14 @@ export function convertArguments(request: ConvertRequest): string[] {
   }
   // `-fps_mode cfr` puts a changing rate's pictures up to a frame off their times, and fills the
   // time from 0 to a kept first picture (packages/server/test/convert-timing.test.ts).
-  if (filtered) filters.push(`fps=${constant.fraction}`);
+  if (filtered) {
+    // `fps` drops a last picture it rounds onto the frame the video ends on, unless a clone ends it
+    // later (ffmpeg 6.1, average rates under 11; https://ffmpeg.org/ffmpeg-filters.html#tpad).
+    if (rates?.variable === true) {
+      filters.push(`tpad=stop_mode=clone:stop_duration=${1 / constant.value}`);
+    }
+    filters.push(`fps=${constant.fraction}`);
+  }
   const scale = scaleFilter(video, halved);
   if (scale !== null) filters.push(scale);
   const hdr = video !== null && isHdrVideo(video);
