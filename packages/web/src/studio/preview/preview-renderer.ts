@@ -305,15 +305,13 @@ export class PreviewRenderer {
             return;
           }
           this.sceneViews.set(key, view);
-          // The plan takes the view now (when no draw is under way, else when it ends), not at the
-          // next draw, which would be whenever the user next edits and would make the cards (a good
-          // part of a second on a slow card) in the middle of that. The frame on show is drawn
-          // again with it only if it shows a card: nothing else changes, and a warm-up under way for
-          // another frame is left alone.
+          // Taken now (or when the draw under way ends): at the next draw, making the cards would
+          // take a good part of a second in the middle of an edit. The frame on show is drawn again
+          // if it shows a card, or if a line about a clip not drawn waits for a frame to go away.
           this.pending ??= { project: this.current, scenes: this.currentScenes };
           this.viewsReady = true;
           this.takeViews();
-          if (this.showsScene) this.onViews();
+          if (this.showsScene || this.input.undrawn?.empty === false) this.onViews();
         },
         (error) => {
           // The card goes on showing the view it had, if any; the next sync tries again.

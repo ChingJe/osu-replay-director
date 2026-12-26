@@ -302,6 +302,27 @@ describe('what the preview could not draw', () => {
     expect(undrawn.of(clip)).toBeUndefined();
   });
 
+  it('is drawn away from the cards once the view of a new look is there', async () => {
+    const undrawn = new UndrawnLog();
+    const scenes = scenesOf({});
+    const renderer = await rendererOf(withCards({ a: 'global' }), undrawn);
+    const redraw = vi.fn();
+    renderer.onViews = redraw;
+    renderer.sync(withCards({ a: 'global' }), scenes);
+    await renderer.draw(0, how);
+    await until(() => renderer.scenesPrepared, { what: 'the first view' });
+    expect(redraw).not.toHaveBeenCalled();
+    undrawn.note('a', 100, failure);
+    fakes.hold = true;
+    renderer.sync(withCards({ a: 'country' }), scenes);
+    await renderer.draw(1, how);
+    fakes.made.at(-1)!.finish();
+    await until(() => shown('country') !== undefined, { what: 'the view of the new look' });
+    expect(redraw).toHaveBeenCalledTimes(1);
+    await renderer.draw(1, how);
+    expect(undrawn.of(clip)).toBeUndefined();
+  });
+
   it('is forgotten for a card, and no other, when the view of its new data is there', async () => {
     const undrawn = new UndrawnLog();
     const project = projectOf('global', 'country');
