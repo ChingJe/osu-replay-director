@@ -494,12 +494,12 @@ export class GameRenderer {
     fit: { resolution: number; scale: number },
   ): void {
     if (this.destroyed || this.lost) return;
-    const moved = fit.scale !== this.fit.scale || fit.resolution !== this.fit.resolution;
-    if (moved || !sameLayout(layout, this.layout)) {
+    const resolutionChanged = fit.resolution !== this.fit.resolution;
+    if (resolutionChanged || fit.scale !== this.fit.scale || !sameLayout(layout, this.layout)) {
       this.layout = layout;
       this.fit = { resolution: fit.resolution, scale: fit.scale };
       this.stage.scale.set(fit.scale);
-      this.placeLayout(fit.resolution, fit.scale, false);
+      this.placeLayout(fit.resolution, fit.scale, resolutionChanged);
     }
     this.prepare(frame, false);
     this.renderer.render({ container: this.root, clear: false });
