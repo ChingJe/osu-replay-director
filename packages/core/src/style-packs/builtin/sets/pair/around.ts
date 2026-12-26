@@ -1,5 +1,5 @@
 import type { StyleNode, StylePackManifest, StyleParam } from '../../../types.ts';
-import { OWN_SPEED, SHOW_MODS_PARAM, onChip } from '../../shared.ts';
+import { OWN_SPEED, SHOW_MODS_PARAM } from '../../shared.ts';
 import { platePalette, setManifest, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairTokens } from '../variant-token-types.ts';
@@ -423,9 +423,7 @@ export function pairSong(tokens: SetTokens, pair: PairTokens, shape: PairShape):
         { key: 'difficulty', kind: 'boolean', label: 'Difficulty name', default: true },
         { key: 'stars', kind: 'boolean', label: 'Star rating', default: true },
       ],
-      root: known(
-        vertical ? stripSong(tokens, pair).map((node) => onChip(node)) : headSong(tokens),
-      ),
+      root: known(vertical ? stripSong(tokens, pair) : headSong(tokens)),
     },
     // On its plate it needs no edges.
     { id, name, ...(vertical ? {} : { edge }) },

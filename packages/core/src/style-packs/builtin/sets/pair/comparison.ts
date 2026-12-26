@@ -1,6 +1,5 @@
 import type { StyleNode, StylePackManifest } from '../../../types.ts';
 import { edged } from '../../edge-draw.ts';
-import { onChip } from '../../shared.ts';
 import { setManifest, setText } from '../tokens.ts';
 import type { SetTokens } from '../token-types.ts';
 import type { PairTokens } from '../variant-token-types.ts';
@@ -136,19 +135,17 @@ function besideEachOther(tokens: SetTokens, pair: PairTokens): StyleNode[] {
         radius: pair.plateRadius,
         fill: 'theme.surface',
       },
-      onChip(
-        fittedRow({
-          id: `${side}-line`,
-          fitId: `${side}-fit`,
-          width: plates.width,
-          height: plates.height,
-          room: plates.width - 2 * plates.padding,
-          gap: 8,
-          align: 'center',
-          keeps: '50%',
-          children: figure(tokens, side, WIDE.figure),
-        }),
-      ),
+      fittedRow({
+        id: `${side}-line`,
+        fitId: `${side}-fit`,
+        width: plates.width,
+        height: plates.height,
+        room: plates.width - 2 * plates.padding,
+        gap: 8,
+        align: 'center',
+        keeps: '50%',
+        children: figure(tokens, side, WIDE.figure),
+      }),
     ],
   });
   return [
