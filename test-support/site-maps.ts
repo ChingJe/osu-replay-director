@@ -31,8 +31,8 @@ export interface SiteMap {
   /** The longest difficulty's length in seconds. */
   readonly lengthSeconds: number;
   readonly difficulties: readonly SiteMapDifficulty[];
-  /** Names of the difficulties that get an Auto replay file in the library. */
-  readonly autoReplays: readonly string[];
+  /** Absolute paths of the replay files of the set, played by the player the pictures show. */
+  readonly replays: readonly string[];
 }
 
 /** A difficulty of a set, picked for a picture. */
@@ -45,8 +45,12 @@ export interface SiteMaps {
   readonly sets: readonly SiteMap[];
   /** The map the player and the studio pictures show. */
   readonly play: SiteMapChoice;
+  /** The moment of the map in the picture of the player and the first one of the studio (ms). */
+  readonly playMomentMs: number;
   /** The set and difficulty selected in the library picture. */
   readonly detail: SiteMapChoice;
+  /** Absolute path of the picture of the player of the replays. */
+  readonly playerPicture: string;
 }
 
 /** The folder of the site maps inside the local data folder `localDir`. */
@@ -111,26 +115,25 @@ export function isInsideFolder(
   );
 }
 
+function fileOf(folder: string, value: unknown, where: string): string {
+  const file = text(folder, value, where);
+  if (!isInsideFolder(folder, file)) fail(folder, `${where} leaves the folder`);
+  const absolute = path.resolve(folder, file);
+  if (!existsSync(absolute)) fail(folder, `${where} ${file} is missing`);
+  return absolute;
+}
+
 function setOf(folder: string, value: unknown, index: number): SiteMap {
   const where = `sets[${index}]`;
   const entry = record(folder, value, where);
-  const file = text(folder, entry.file, `${where}.file`);
-  if (!isInsideFolder(folder, file)) fail(folder, `${where}.file leaves the folder`);
-  const archive = path.resolve(folder, file);
-  if (!existsSync(archive)) fail(folder, `${where}.file ${file} is missing`);
+  const archive = fileOf(folder, entry.file, `${where}.file`);
   if (entry.rankedStatus !== 'ranked') fail(folder, `${where}.rankedStatus must be "ranked"`);
   const difficulties = list(folder, entry.difficulties, `${where}.difficulties`).map((item, k) =>
     difficultyOf(folder, item, `${where}.difficulties[${k}]`),
   );
   if (difficulties.length === 0) fail(folder, `${where}.difficulties is empty`);
-  const autoReplays = list(folder, entry.autoReplays ?? [], `${where}.autoReplays`).map(
-    (name, k) => {
-      const wanted = text(folder, name, `${where}.autoReplays[${k}]`);
-      if (!difficulties.some((difficulty) => difficulty.name === wanted)) {
-        fail(folder, `${where}.autoReplays[${k}] names no difficulty of the set`);
-      }
-      return wanted;
-    },
+  const replays = list(folder, entry.replays ?? [], `${where}.replays`).map((file, k) =>
+    fileOf(folder, file, `${where}.replays[${k}]`),
   );
   const lengthSeconds = entry.lengthSeconds;
   if (typeof lengthSeconds !== 'number' || !Number.isFinite(lengthSeconds) || lengthSeconds <= 0) {
@@ -143,7 +146,7 @@ function setOf(folder: string, value: unknown, index: number): SiteMap {
     creator: text(folder, entry.creator, `${where}.creator`),
     lengthSeconds,
     difficulties,
-    autoReplays,
+    replays,
   };
 }
 
@@ -190,10 +193,20 @@ export function readSiteMaps(folder: string = siteMapsFolder()): SiteMaps {
     if (twin !== index) fail(folder, `sets[${index}] has the archive or title of sets[${twin}]`);
   }
   const shots = record(folder, manifest.shots, 'shots');
+  const playMomentMs = record(folder, shots.play, 'shots.play').momentMs;
+  if (typeof playMomentMs !== 'number' || !Number.isFinite(playMomentMs) || playMomentMs <= 0) {
+    fail(folder, 'shots.play.momentMs must be a positive number');
+  }
   return {
     sets,
     play: choiceOf(folder, shots.play, sets, 'shots.play'),
+    playMomentMs,
     detail: choiceOf(folder, shots.detail, sets, 'shots.detail'),
+    playerPicture: fileOf(
+      folder,
+      record(folder, manifest.player, 'player').picture,
+      'player.picture',
+    ),
   };
 }
 
@@ -256,14 +269,6 @@ export async function checkSiteMapArchives(maps: SiteMaps): Promise<void> {
     }
   };
   for (const { set, difficulty } of [maps.play, maps.detail]) await check(set, difficulty);
-  for (const set of maps.sets) {
-    for (const name of set.autoReplays) {
-      await check(
-        set,
-        set.difficulties.find((difficulty) => difficulty.name === name)!,
-      );
-    }
-  }
 }
 
 /** The largest file read out of a set archive (a `.osu` file). */
