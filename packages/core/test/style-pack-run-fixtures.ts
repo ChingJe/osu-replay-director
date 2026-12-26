@@ -70,21 +70,31 @@ export function programOf(manifest: StylePackManifest): PackProgram {
 
 /** The frame of `manifest` with `input`. */
 export function frameOf(manifest: StylePackManifest, input: FrameInput = {}): FrameNode[] {
+  return framesOf(manifest, [input]).at(-1)!;
+}
+
+/** The frames of `manifest` with each of `inputs` in turn, drawn by one scope as a play is. */
+export function framesOf(
+  manifest: StylePackManifest,
+  inputs: readonly FrameInput[],
+): FrameNode[][] {
   const program = programOf(manifest);
   const scope = new FrameScope(program.vars);
-  scope.values = new Map(Object.entries(input.values ?? {}));
-  scope.params = new Map(Object.entries(input.params ?? {}));
-  scope.theme = new Map(Object.entries(input.theme ?? {}));
-  scope.box = input.box ?? { width: manifest.box.width, height: manifest.box.height };
-  scope.time = input.time ?? 0;
-  scope.play = input.play ?? null;
-  scope.cursor = input.cursor ?? null;
-  scope.beginFrame();
-  return evaluateFrame(program, scope, input.measurer ?? MEASURER, {
-    colour: colourOfHex('#ffffff')!,
-    font: 'body',
-    size: 16,
-    weight: 400,
+  return inputs.map((input) => {
+    scope.values = new Map(Object.entries(input.values ?? {}));
+    scope.params = new Map(Object.entries(input.params ?? {}));
+    scope.theme = new Map(Object.entries(input.theme ?? {}));
+    scope.box = input.box ?? { width: manifest.box.width, height: manifest.box.height };
+    scope.time = input.time ?? 0;
+    scope.play = input.play ?? null;
+    scope.cursor = input.cursor ?? null;
+    scope.beginFrame();
+    return evaluateFrame(program, scope, input.measurer ?? MEASURER, {
+      colour: colourOfHex('#ffffff')!,
+      font: 'body',
+      size: 16,
+      weight: 400,
+    });
   });
 }
 

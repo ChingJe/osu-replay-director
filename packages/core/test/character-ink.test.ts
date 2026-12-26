@@ -4,14 +4,15 @@ import { CHARACTER_INK } from '../src/style-packs/builtin/character/ink.ts';
 import { PEN_PLANE } from '../src/style-packs/builtin/character/desk.ts';
 import { PEN_HOLD } from '../src/style-packs/builtin/character/ink-motion.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
-import type { PackEvent, ValueTrack } from '../src/style-packs/run/play-data.ts';
+import type { PackEvent, PackPlayData, ValueTrack } from '../src/style-packs/run/play-data.ts';
 import type { PackCursor } from '../src/style-packs/run/scope.ts';
 import { colourOfHex } from '../src/style-packs/run/values.ts';
 import type { Colour, Value } from '../src/style-packs/run/values.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { ELEMENT_TYPE_INFO, ELEMENT_TYPES } from '../src/styles/element-types.ts';
 import { BUILTIN_STYLES } from '../src/style-packs/builtin-styles.ts';
-import { frameOf, playData } from './style-pack-run-fixtures.ts';
+import { frameOf, framesOf, playData } from './style-pack-run-fixtures.ts';
+import type { FrameInput } from './style-pack-run-fixtures.ts';
 
 interface Press {
   key: 1 | 2;
@@ -50,7 +51,7 @@ function playOf(presses: readonly Press[]) {
   return playData(events, tracks);
 }
 
-function frame(stance: Stance = {}): FrameNode[] {
+function inputOf(stance: Stance, play?: PackPlayData | null): FrameInput {
   const time = stance.time ?? 0;
   const values: Record<string, Value> = { time };
   const cursor = stance.cursor === undefined ? ([0, 0] as const) : stance.cursor;
@@ -76,14 +77,16 @@ function frame(stance: Stance = {}): FrameNode[] {
   const params = Object.fromEntries(
     Object.entries({ ...DEFAULTS, ...stance.params }).map(([key, hex]) => [key, colourOfHex(hex)!]),
   );
-  return frameOf(CHARACTER_INK, {
+  return {
     time,
     values,
     params,
     cursor: packCursor,
-    play: presses === null ? null : playOf(presses),
-  });
+    play: play !== undefined ? play : presses === null ? null : playOf(presses),
+  };
 }
+
+const frame = (stance: Stance = {}): FrameNode[] => frameOf(CHARACTER_INK, inputOf(stance));
 
 function byId(nodes: readonly FrameNode[]): Map<string, FrameNode> {
   const found = new Map<string, FrameNode>();
@@ -312,6 +315,28 @@ describe('how Ink moves', () => {
       node(frame({ time: time + plain.at(-1)! + 5 }), 'body').translate;
     expect(body(5000)).toEqual(body(0));
     expect(body(1250)).not.toEqual(body(0));
+  });
+
+  it('draws a frame the same whether it is drawn alone or after the frames before it', () => {
+    const presses: Press[] = Array.from({ length: 12 }, (_, i) => ({
+      key: i % 3 === 0 ? 2 : 1,
+      down: 40 + i * 85,
+      up: 40 + i * 85 + 50,
+    }));
+    const play = playOf(presses);
+    const poseAt = (time: number): Stance => ({
+      time,
+      cursor: [Math.sin(time / 170) * 0.9, Math.cos(time / 230) * 0.8],
+      smooth: (axis, ms) => Math.sin((time - ms) / (axis === 'x' ? 170 : 230)) * 0.7,
+      presses,
+    });
+    const times = Array.from({ length: 70 }, (_, i) => i * 16);
+    const played = framesOf(
+      CHARACTER_INK,
+      times.map((time) => inputOf(poseAt(time), play)),
+    );
+    for (const at of [times[23]!, times.at(-1)!])
+      expect(played[times.indexOf(at)], `${at}`).toEqual(frame(poseAt(at)));
   });
 
   it('draws a whole cat with no cursor and no keys', () => {
