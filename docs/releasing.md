@@ -15,8 +15,9 @@ stay as safeguards.)
 
 The major number stays 0.
 
-- **Patch** (`0.1.0` to `0.1.1`): bug fixes only. No features, no format changes. Safe to update.
-- **Minor** (`0.1.x` to `0.2.0`): features, or any incompatible change. The release notes say
+- **Patch** (`0.1.0` to `0.1.1`): bug fixes, small features and small improvements, with nothing
+  incompatible. Every `0.1.x` opens the files of the others.
+- **Minor** (`0.1.x` to `0.2.0`): a large feature, or any incompatible change. The release notes say
   which.
 
 ### What counts as incompatible
@@ -24,11 +25,12 @@ The major number stays 0.
 1. **File formats**: projects, layout presets, style packs and settings. A new version cannot read
    old files, or an old version cannot read the files the new one saves.
 2. **The style pack schema**, which third-party style packs depend on.
-3. **The same input giving a different video**: changes to the judgement rules, fixes to the pp
-   calculation, or an official osu! pp rework.
 
-Any of these is at least a minor version bump, and the release notes say "re-exported videos may
-differ" where the third applies.
+Either of these is at least a minor version bump.
+
+Before 1.0, the same input giving a different video is not one of them. A patch can change the
+judgement rules, fix the pp calculation, follow an official osu! pp rework or improve a built-in
+look; the release notes then say "re-exported videos may differ".
 
 ### 1.0.0
 
