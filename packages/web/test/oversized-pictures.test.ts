@@ -1,5 +1,5 @@
 // A skin's picture or a background over the GPU's side (64 here) is scaled down to it, drawn at
-// the size it has in its file; one the GPU takes is given to it as decoded.
+// its file's size; one the GPU takes, or any when the GPU cannot be asked, is given as decoded.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { defaultSkinIni } from '@ord/core';
 import type { FileIndex, SkinManifest } from '@ord/core';
@@ -8,7 +8,11 @@ import { solidPng, statingSize } from '../../../test-support/images.ts';
 import { createSkinResolver } from '../src/skin/index.ts';
 import type { RendererConfig } from '../src/render/types.ts';
 
-vi.mock('../src/render/gpu-limits.ts', () => ({ maxTextureSide: () => 64 }));
+const gpu = vi.hoisted(() => ({ side: 64 as number | null }));
+vi.mock('../src/render/gpu-limits.ts', () => ({
+  askedTextureSide: () => gpu.side,
+  maxTextureSide: () => gpu.side ?? 4096,
+}));
 
 const { loadSkinTextures } = await import('../src/render/skin-textures.ts');
 const { loadRendererParts } = await import('../src/render/renderer-load.ts');
@@ -27,6 +31,7 @@ class Bitmap {
 }
 
 beforeEach(() => {
+  gpu.side = 64;
   files.clear();
   decoded = [];
   vi.stubGlobal('ImageBitmap', Bitmap);
@@ -84,6 +89,16 @@ describe('a skin’s pictures', () => {
     textures.destroy();
   });
 
+  it('gives one over the side every GPU has as decoded when the GPU cannot be asked', async () => {
+    gpu.side = null;
+    files.set('hitcircle@2x.png', png(6000, 100));
+    const textures = await loadSkinTextures(skinOf([...files.keys()]));
+    const circle = textures.image('hitcircle')!;
+    expect(circle.source.resource).toBe(decoded[0]);
+    expect(pixels(circle)).toEqual([6000, 100]);
+    textures.destroy();
+  });
+
   it('gives one the GPU takes as it was decoded', async () => {
     files.set('hitcircle@2x.png', png(64, 40));
     const textures = await loadSkinTextures(skinOf([...files.keys()]));
@@ -117,6 +132,14 @@ describe('a beatmap’s background', () => {
     const picture = (await background('wide.png'))!;
     expect(pixels(picture)).toEqual([64, 21]);
     expect([picture.width, picture.height]).toEqual([300, 100]);
+  });
+
+  it('is given to the GPU as it was decoded when the GPU cannot be asked', async () => {
+    gpu.side = null;
+    files.set('wide.png', png(6000, 100));
+    const picture = (await background('wide.png'))!;
+    expect(picture.source.resource).toBe(decoded[0]);
+    expect([picture.width, picture.height]).toEqual([6000, 100]);
   });
 
   it('is given to the GPU as it was decoded when it takes it', async () => {
