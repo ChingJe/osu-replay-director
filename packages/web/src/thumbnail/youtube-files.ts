@@ -13,6 +13,7 @@ const LACKING: Readonly<Record<ThumbnailLack, string>> = {
   pictures: PICTURE_UNREAD,
 };
 const TEXT_LACKING = `${DATA_UNREAD} the text lacks its values.`;
+
 function undrawn(error: unknown): string {
   const why = error instanceof ThumbnailStyleUndrawn ? ` (${error.reason})` : '';
   return `The thumbnail could not be drawn${why}: only the text was saved beside the video.`;

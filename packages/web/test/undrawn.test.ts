@@ -85,4 +85,11 @@ describe('the log of what was not drawn', () => {
       /^My pp \(style .+\) is not drawn in some frames, first at 1:02:05: this style draws too much in one frame\.$/,
     );
   });
+
+  it('cuts a very long name, so that the warning is not refused for its length', () => {
+    const { one } = twoClips();
+    const found = { ...TOO_MUCH, atMs: 0 };
+    const line = leftOutLine({ ...one, name: 'n'.repeat(5000) }, found, 'video');
+    expect(line.startsWith(`${'n'.repeat(99)}… (style `)).toBe(true);
+  });
 });

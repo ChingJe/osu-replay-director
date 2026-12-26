@@ -107,13 +107,18 @@ export function notDrawnAt(found: Undrawn): string {
   return `Not drawn at ${timeOf(found)}: ${found.reason}.`;
 }
 
+/** A warning names a clip in at most this many characters: a warning has a length limit. */
+const NAME_CHARS = 100;
+
 /** The warning of a video (`in some frames`) or of one picture of it (`in this frame`). */
 export function leftOutLine(
   clip: Readonly<UndrawnClip>,
   found: Undrawn,
   of: 'video' | 'frame',
 ): string {
+  const name = clipName(clip);
+  const short = name.length > NAME_CHARS ? `${name.slice(0, NAME_CHARS - 1)}…` : name;
   const style = currentStyles().get(found.styleId)?.name ?? found.styleId;
   const where = of === 'video' ? `in some frames, first at ${timeOf(found)}` : 'in this frame';
-  return `${clipName(clip)} (style ${style}) is not drawn ${where}: ${found.reason}.`;
+  return `${short} (style ${style}) is not drawn ${where}: ${found.reason}.`;
 }
