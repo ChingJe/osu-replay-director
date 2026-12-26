@@ -49,6 +49,27 @@ export async function seenOf(temporary: string, text: string): Promise<Seen | un
   }
 }
 
+/** A file as a check found it; `bodyHash` null when its body was not looked at. */
+export interface Checked {
+  readonly size: number;
+  readonly modifiedMs: number;
+  readonly bodyHash: string | null;
+}
+
+/**
+ * Whether the open file `handle`, as `info` describes it, is the one `expected` describes: the same
+ * body with another time is the same.
+ */
+export async function isSameFile(
+  expected: Checked,
+  info: Stats,
+  handle: FileHandle,
+): Promise<boolean> {
+  if (expected.size === info.size && expected.modifiedMs === info.mtimeMs) return true;
+  if (expected.bodyHash === null || info.size > MAX_PROJECT_BYTES * 2) return false;
+  return bodyHashOf(await readAll(handle, info.size)) === expected.bodyHash;
+}
+
 /** By project id. */
 export class SeenFiles {
   readonly #seen = new Map<string, Seen>();
@@ -82,14 +103,13 @@ export class SeenFiles {
   }
 
   /**
-   * Whether the open file `handle` of `id`, as `info` describes it, is as last seen: a file this
-   * run has not seen counts as unchanged; the same body with another time is the same.
+   * The open file `handle` of `id`, as `info` describes it, when it is as last seen; null when it
+   * is not. A file this run has not seen counts as unchanged, with no body known.
    */
-  async isAsSeen(id: string, info: Stats, handle: FileHandle): Promise<boolean> {
+  async asSeen(id: string, info: Stats, handle: FileHandle): Promise<Checked | null> {
     const seen = this.#seen.get(id);
-    if (seen === undefined) return true;
-    if (seen.size === info.size && seen.modifiedMs === info.mtimeMs) return true;
-    if (info.size > MAX_PROJECT_BYTES * 2) return false;
-    return bodyHashOf(await readAll(handle, info.size)) === seen.bodyHash;
+    const checked = { size: info.size, modifiedMs: info.mtimeMs, bodyHash: seen?.bodyHash ?? null };
+    if (seen === undefined || (await isSameFile(seen, info, handle))) return checked;
+    return null;
   }
 }

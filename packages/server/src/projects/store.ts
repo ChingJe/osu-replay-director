@@ -52,8 +52,8 @@ import { V1_BACKUP_SUFFIX, copiedFrom, keysByName, scanUses } from '../fs/used-k
 import type { NamedKeys } from '../fs/used-keys.ts';
 import { WriteTracker } from '../fs/write-tracker.ts';
 import { checkedName } from './checks.ts';
-import { SeenFiles, bodyHashOf, readAll, seenOf } from './seen-files.ts';
-import type { Seen } from './seen-files.ts';
+import { SeenFiles, bodyHashOf, isSameFile, readAll, seenOf } from './seen-files.ts';
+import type { Checked, Seen } from './seen-files.ts';
 
 /**
  * The project file format's version, which every write stamps. Version 1 (what 0.1.0 to 0.2.2
@@ -200,6 +200,7 @@ async function readFirstLine(file: string): Promise<Header | NewerHeader | null>
 
 interface Opened {
   readonly info: Stats;
+  readonly checked: Checked;
   /** Null when the first line is not one of a project file of a readable version. */
   readonly header: Header | null;
 }
@@ -492,7 +493,7 @@ export class ProjectStore {
       const timeBefore = keepTime && opened !== null ? Math.floor(opened.info.mtimeMs) : null;
       if (opened?.header?.version === 1) await this.#keepVersion1(id);
       const text = projectFileText(id, written, project, version);
-      const checked = opened?.info;
+      const checked = opened?.checked;
       await this.#write(id, text, {
         ...(timeBefore === null ? {} : atTime(timeBefore)),
         ...(checked === undefined ? {} : { check: () => this.#requireStill(id, checked) }),
@@ -513,10 +514,9 @@ export class ProjectStore {
       if (!info.isFile()) throw new OrdError('NOT_FOUND', 'That project is not there any more.');
       const first = await firstLineOf(handle).catch(() => null);
       if (isNewer(first)) throw new OrdError('CHANGED_ELSEWHERE', madeByNewer('This project'));
-      if (!(await this.#seen.isAsSeen(id, info, handle))) {
-        throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
-      }
-      return { info, header: first };
+      const checked = await this.#seen.asSeen(id, info, handle);
+      if (checked === null) throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
+      return { info, checked, header: first };
     } finally {
       await handle.close();
     }
@@ -537,11 +537,10 @@ export class ProjectStore {
   }
 
   /** CHANGED_ELSEWHERE when the file of `id` is no longer the one `checked` describes. */
-  async #requireStill(id: string, checked: Stats): Promise<void> {
+  async #requireStill(id: string, checked: Checked): Promise<void> {
     const handle = await this.#openToSave(id);
     try {
-      const info = await handle.stat();
-      if (info.size !== checked.size || info.mtimeMs !== checked.mtimeMs) {
+      if (!(await isSameFile(checked, await handle.stat(), handle))) {
         throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
       }
     } finally {

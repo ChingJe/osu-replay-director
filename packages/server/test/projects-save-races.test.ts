@@ -168,6 +168,17 @@ it('refuses a save when the file is written elsewhere to the same size while the
   expect(await readFile(fileOf(), 'utf-8')).toBe('x'.repeat(size));
 });
 
+it('saves over a file whose time alone was moved while the save wrote, and still catches a change', async () => {
+  const store = await opened();
+  const text = await readFile(fileOf(), 'utf-8');
+  injected.afterTemporary = () => utimesSync(fileOf(), 1_700_000_000, 1_700_000_000);
+  await store.save(ID, META, { n: 1 }, false);
+  expect(injected.afterTemporary).toBeNull();
+  expect(await readFile(fileOf(), 'utf-8')).not.toBe(text);
+  injected.afterTemporary = writeElsewhere;
+  await expect(store.save(ID, META, { n: 2 }, false)).rejects.toMatchObject(CHANGED);
+});
+
 it('catches a change made right after a save, at the next save', async () => {
   const store = await opened();
   injected.afterRename = writeElsewhere;
