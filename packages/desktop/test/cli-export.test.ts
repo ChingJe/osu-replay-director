@@ -10,8 +10,9 @@ import type {
   ImportResult,
   LayoutPreset,
   ReplayInfo,
+  SkinInfo,
 } from '@ord/core';
-import { cardClipsOf, playfieldClipsOf } from '@ord/core/edit';
+import { cardClipsOf, elementClipsOf, playfieldClipsOf } from '@ord/core/edit';
 import { ExportQueue, NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from '../src/cli/cli.ts';
 import type { CliOverrides } from '../src/cli/cli.ts';
@@ -68,6 +69,10 @@ let pageFps: number | null;
 let fpsAsked: (number | undefined)[];
 /** Whether the project the harness's page makes a job of is vertical. */
 let pageVertical: boolean;
+/** What the project the harness's page makes a job of has besides (skins of its clips, say). */
+let pageChange: ((job: ExportJob) => void) | null;
+/** The skins of the library. */
+let skins: SkinInfo[];
 /** Why the harness's page cannot make a job; null: it makes them. */
 let pageFailure: string | null;
 /** What the harness's page tells of how it made each job (the beatmap's video left out, say). */
@@ -176,9 +181,7 @@ async function harness(
         ],
         listReplays: async () => [files.noMap ? { ...REPLAY, beatmapMd5: 'e'.repeat(32) } : REPLAY],
         listBeatmapSets: async () => [SET],
-        listSkins: async () => [
-          { id: 'imported:skin', name: 'Some Skin', author: '', builtin: false },
-        ],
+        listSkins: async () => skins,
       },
       layoutPresets: {
         forCommandLine: async (wanted, accept) => {
@@ -206,6 +209,7 @@ async function harness(
           job.timeline.shape = 'vertical';
           Object.assign(job.video, { width: 1080, height: 1920 });
         }
+        pageChange?.(job);
         // The page makes the job with the layout preset's video settings, so its time line is cut at
         // their frame rate.
         const madeAt = pageFps ?? fps ?? layoutPreset?.parts.export?.video.fps;
@@ -258,6 +262,8 @@ beforeEach(async () => {
   pageFps = null;
   fpsAsked = [];
   pageVertical = false;
+  pageChange = null;
+  skins = [{ id: 'imported:skin', name: 'Some Skin', author: '', builtin: false }];
   pageFailure = null;
   pageNotes = [];
   logLines = [];
@@ -558,6 +564,44 @@ describe('--layout-preset', () => {
     }
     // The skin is checked before anything of the layout preset is added.
     expect(added).toEqual([]);
+  });
+
+  it('exits 2, naming the skins, when the time line would use too many skins with the layout preset’s', async () => {
+    layoutPresets.Channel = sampleLayoutPreset('Channel');
+    skins.push(
+      { id: 'builtin:clean', name: 'Clean', author: '', builtin: true },
+      ...['One', 'Two', 'Three'].map((name) => ({
+        id: `imported:${name.toLowerCase()}`,
+        name,
+        author: '',
+        builtin: false,
+      })),
+    );
+    const input = path.join(root, 'play.osr');
+    // The skin elements' skins: the layout preset's skin is a fifth, or the same skin once more
+    // with other switches than its playfield clips have.
+    for (const [elements, used] of [
+      [['one', 'two', 'three'], '5: “Some Skin”, “One”, “Two”, “Three” and “Clean”'],
+      [
+        ['one', 'two', 'skin'],
+        '5: “Some Skin” ignoring the beatmap’s colours, “One”, “Two”, “Some Skin” ignoring the beatmap’s skin and “Clean”',
+      ],
+    ] as const) {
+      err = [];
+      pageChange = (job) => {
+        const drawn = elementClipsOf(job.timeline).filter((clip) => clip.skinId !== undefined);
+        elements.forEach((skin, index) => {
+          drawn[index]!.skinId = `imported:${skin}`;
+          drawn[index]!.ignoreBeatmapSkin = skin === 'skin';
+        });
+      };
+      const { run, queue } = await harness([input], { layoutPreset: 'Channel' });
+      expect(await run.run()).toBe(CLI_EXIT_CODES.usage);
+      expect(err).toEqual([
+        `${input}: --layout-preset Channel: A time line can use at most 4 different skins (counting the ignore-beatmap switches). With the layout preset it would use ${used}.`,
+      ]);
+      expect(queue.state().items).toEqual([]);
+    }
   });
 
   it('has the page make the job at --fps, so its time line is cut at that rate, whatever the layout preset says', async () => {
