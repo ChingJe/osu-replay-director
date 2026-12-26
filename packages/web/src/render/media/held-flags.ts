@@ -19,7 +19,9 @@ export function withoutUnreadableFlags(
     const flag = values.get(name) as ImageRef | null | undefined;
     if (flag == null) continue;
     const status = media.peek(flagKey(flag.id))?.status;
-    if (status === 'failed' || status === 'missing') values.set(name, null);
+    if (status !== 'failed' && status !== 'missing') continue;
+    values.set(name, null);
+    values.set(`${name}.ratio`, 1);
   }
 }
 

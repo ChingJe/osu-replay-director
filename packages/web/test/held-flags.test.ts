@@ -16,6 +16,7 @@ const NOTHING: PictureDecoder = {
 const values = (): Map<string, Value> =>
   new Map<string, Value>([
     ['player.flag', { kind: 'image', source: 'flag', id: 'FI' }],
+    ['player.flag.ratio', 4 / 3],
     ['token.flag', { kind: 'image', source: 'flag', id: 'JP' }],
     ['player.country', 'FI'],
   ]);
@@ -33,6 +34,8 @@ describe('a flag that cannot be read', () => {
     const after = values();
     withoutUnreadableFlags(after, media);
     expect(after.get('player.flag')).toBeNull();
+    // As wide as without a flag.
+    expect(after.get('player.flag.ratio')).toBe(1);
     // A flag nothing has asked for is not known to have failed.
     expect(after.get('token.flag')).not.toBeNull();
     expect(after.get('player.country')).toBe('FI');
