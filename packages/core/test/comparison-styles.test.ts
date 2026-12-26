@@ -374,6 +374,30 @@ describe('the cut stone of Facet', () => {
     expect(written(null, null)).toEqual([]);
   });
 
+  it('keeps a difficulty name whole over two playfields when the title is short', () => {
+    const theme = BUILTIN_THEMES[themeIdOfLook('facet')]!;
+    const manifest = BUILTIN_PACKS.find(
+      (pack) => pack.manifest.id === packIdOf('mapInfo', 'facet', 'vertical'),
+    )!.manifest;
+    const nodes = placed(
+      framesOf(manifest, [
+        {
+          values: {
+            'progress.total': 100,
+            'beatmap.title': 'marble',
+            'beatmap.version': "Paper's Extra",
+            'beatmap.stars.text': '9.36',
+          },
+          theme: themeValues(theme),
+          params: paramsOf(manifest, theme, { name: 'one', values: {} }),
+          measurer: fontMeasurer(theme.fonts),
+        },
+      ])[0]!,
+    );
+    const difficulty = nodes.find(({ node }) => node.id === 'difficulty')!.node as TextFrame;
+    expect(difficulty.text).toBe("PAPER'S EXTRA");
+  });
+
   it.each([
     ['playerInfo', 'name-plate'],
     ['accuracy', 'box'],

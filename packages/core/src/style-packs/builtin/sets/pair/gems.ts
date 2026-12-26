@@ -43,7 +43,7 @@ const BOXES = {
     comparison: COMPARISON_BOXES.vertical,
     playerInfo: { x: 200, y: 199, width: 680, height: 52 },
     accuracy: { x: 200, y: 251, width: 680, height: 40 },
-    mapInfo: { x: 240, y: 131, width: 600, height: 44 },
+    mapInfo: { x: 72, y: 131, width: 936, height: 44 },
   },
 } as const satisfies PairBoxes;
 
@@ -298,38 +298,96 @@ function figures(tokens: SetTokens, shape: PairGems, of: PairShape): StyleNode {
 }
 
 interface Song {
-  readonly cut: number;
   readonly title: { readonly size: number; readonly room: number; readonly floor: number };
   readonly meta: { readonly size: number; readonly difficulty: number };
-  readonly gap: { readonly title: number; readonly meta: number };
-  readonly pad: number;
 }
 
 const SONG: Readonly<Record<PairShape, Song>> = {
   horizontal: {
-    cut: 14,
     title: { size: 36, room: 440, floor: 0.74 },
-    meta: { size: 24, difficulty: 200 },
-    gap: { title: 26, meta: 18 },
-    pad: 20,
+    meta: { size: 24, difficulty: 300 },
   },
   vertical: {
-    cut: 14,
-    title: { size: 32, room: 264, floor: SMALLEST / 32 },
-    meta: { size: SMALLEST, difficulty: 140 },
-    gap: { title: 26, meta: 18 },
-    pad: 20,
+    title: { size: 32, room: 360, floor: SMALLEST / 32 },
+    meta: { size: SMALLEST, difficulty: 300 },
   },
 };
 
-/** The title, the star rating and the difficulty on one plate. */
-function platedSong(tokens: SetTokens, shape: PairGems, of: PairShape): StyleNode[] {
-  const { width, height } = BOXES[of].mapInfo;
-  const { cut, title, meta, gap, pad } = SONG[of];
+const SONG_PLATE = { cut: 14, pad: 20, hugPad: 40, gap: { title: 26, meta: 18 } } as const;
+
+/** The title, then the star rating and the difficulty. */
+function songWords(tokens: SetTokens, of: PairShape): StyleNode[] {
+  const { height } = BOXES[of].mapInfo;
+  const { title, meta } = SONG[of];
   const baseline = centredOn(height / 2, meta.size);
   const radius = meta.size * 0.42;
   return [
-    cutPlate('plate', { width, height, cut, fill: SURFACE, line: shape.outline }),
+    {
+      ...songTitle(tokens, {
+        x: 0,
+        y: centredOn(height / 2, title.size),
+        size: title.size,
+        weight: WEIGHT,
+        room: title.room,
+        floor: title.floor,
+      }),
+      onChip: true,
+    },
+    rowOf('meta', height, SONG_PLATE.gap.meta, [
+      {
+        type: 'group',
+        id: 'rating',
+        visible: STARS_SHOWN,
+        hug: true,
+        children: [
+          songStar(radius, baseline - meta.size * 0.36, radius, ACCENT),
+          {
+            ...songStars(tokens, {
+              x: radius * 2 + 6,
+              y: baseline,
+              size: meta.size,
+              colour: INK,
+            }),
+            weight: WEIGHT,
+            onChip: true,
+          },
+        ],
+      },
+      {
+        ...songDifficulty(tokens, {
+          x: 0,
+          y: baseline,
+          size: meta.size,
+          weight: 600,
+          colour: MUTED,
+          room: meta.difficulty,
+          floor: Math.min(1, SMALLEST / meta.size),
+          bare: true,
+        }),
+        visible: DIFFICULTY_SHOWN,
+        uppercase: 'theme.uppercase',
+        letterSpacing: '0.1em',
+        onChip: true,
+      },
+    ]),
+  ];
+}
+
+/** The song on one plate: of a set width between two players, as wide as its words over them. */
+function platedSong(tokens: SetTokens, shape: PairGems, of: PairShape): StyleNode[] {
+  const { width, height } = BOXES[of].mapInfo;
+  const { cut, pad, hugPad, gap } = SONG_PLATE;
+  const look = { fill: SURFACE, line: shape.outline };
+  if (of === 'vertical') {
+    const said = rowOf('said', height, gap.title, songWords(tokens, of));
+    return [
+      centredLine({ width, height }, 0, [
+        huggingPlate('plate', { height, cut, pad: hugPad, mark: true, children: [said], ...look }),
+      ]),
+    ];
+  }
+  return [
+    cutPlate('plate', { width, height, cut, ...look }),
     cutEdge('plate-mark', { cut }),
     fittedRow({
       id: 'line',
@@ -340,56 +398,7 @@ function platedSong(tokens: SetTokens, shape: PairGems, of: PairShape): StyleNod
       gap: gap.title,
       align: 'center',
       keeps: '50%',
-      children: [
-        {
-          ...songTitle(tokens, {
-            x: 0,
-            y: centredOn(height / 2, title.size),
-            size: title.size,
-            weight: WEIGHT,
-            room: title.room,
-            floor: title.floor,
-          }),
-          onChip: true,
-        },
-        rowOf('meta', height, gap.meta, [
-          {
-            type: 'group',
-            id: 'rating',
-            visible: STARS_SHOWN,
-            hug: true,
-            children: [
-              songStar(radius, baseline - meta.size * 0.36, radius, ACCENT),
-              {
-                ...songStars(tokens, {
-                  x: radius * 2 + 6,
-                  y: baseline,
-                  size: meta.size,
-                  colour: INK,
-                }),
-                weight: WEIGHT,
-                onChip: true,
-              },
-            ],
-          },
-          {
-            ...songDifficulty(tokens, {
-              x: 0,
-              y: baseline,
-              size: meta.size,
-              weight: 600,
-              colour: MUTED,
-              room: meta.difficulty,
-              floor: Math.min(1, SMALLEST / meta.size),
-              bare: true,
-            }),
-            visible: DIFFICULTY_SHOWN,
-            uppercase: 'theme.uppercase',
-            letterSpacing: '0.1em',
-            onChip: true,
-          },
-        ]),
-      ],
+      children: songWords(tokens, of),
     }),
   ];
 }

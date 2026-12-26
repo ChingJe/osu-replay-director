@@ -1,100 +1,196 @@
 ## normal
-group#known 0,0 600x44
-  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,43.25 #0d81398fc3 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
-  group#line 0,0 600x44
-    group#line-fit 97.13,7.76 405.74x32
-      text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
-      group#meta 202,1.78 203.74x28
-        group#rating 0,0 84.94x28
-          polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
-          text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
-        text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 211.13,0 513.74x44
+      group#plate 0,0 513.74x44
+        group#plate-left 0,0 14x44
+          polygon#plate-left-fill 0,0 0x0 4 points 0,14..0,44 #3d180a1a13 closed fill #15111f
+          polygon#plate-left-line 0,0 0x0 4 points 14,0.75..14,43.25 #6b5691c45f open fill none stroke 1.5 #5a48a0
+          polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+        group#plate-body 13,0 487.74x44
+          rect#plate-fill 0,0 487.74x44 fill #15111f
+          rect#plate-rule 41,0 0x44 fill none
+          rect#plate-over 0,0 487.74x1.5 fill #5a48a0
+          rect#plate-under 0,42.5 487.74x1.5 fill #5a48a0
+          group#said 41,7.76 405.74x32
+            text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
+            group#meta 202,1.78 203.74x28
+              group#rating 0,0 84.94x28
+                polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
+                text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
+              text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+        group#plate-right 499.74,0 14x44
+          polygon#plate-right-fill 0,0 0x0 4 points 0,0..0,44 #0fd49d4b7f closed fill #15111f
+          polygon#plate-right-line 0,0 0x0 4 points 0,0.75..0,43.25 #009a89e0b0 open fill none stroke 1.5 #5a48a0
 
 ## low-health
-group#known 0,0 600x44
-  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,43.25 #0d81398fc3 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
-  group#line 0,0 600x44
-    group#line-fit 97.13,7.76 405.74x32
-      text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
-      group#meta 202,1.78 203.74x28
-        group#rating 0,0 84.94x28
-          polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
-          text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
-        text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 211.13,0 513.74x44
+      group#plate 0,0 513.74x44
+        group#plate-left 0,0 14x44
+          polygon#plate-left-fill 0,0 0x0 4 points 0,14..0,44 #3d180a1a13 closed fill #15111f
+          polygon#plate-left-line 0,0 0x0 4 points 14,0.75..14,43.25 #6b5691c45f open fill none stroke 1.5 #5a48a0
+          polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+        group#plate-body 13,0 487.74x44
+          rect#plate-fill 0,0 487.74x44 fill #15111f
+          rect#plate-rule 41,0 0x44 fill none
+          rect#plate-over 0,0 487.74x1.5 fill #5a48a0
+          rect#plate-under 0,42.5 487.74x1.5 fill #5a48a0
+          group#said 41,7.76 405.74x32
+            text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
+            group#meta 202,1.78 203.74x28
+              group#rating 0,0 84.94x28
+                polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
+                text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
+              text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+        group#plate-right 499.74,0 14x44
+          polygon#plate-right-fill 0,0 0x0 4 points 0,0..0,44 #0fd49d4b7f closed fill #15111f
+          polygon#plate-right-line 0,0 0x0 4 points 0,0.75..0,43.25 #009a89e0b0 open fill none stroke 1.5 #5a48a0
 
 ## after-break
-group#known 0,0 600x44
-  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,43.25 #0d81398fc3 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
-  group#line 0,0 600x44
-    group#line-fit 97.13,7.76 405.74x32
-      text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
-      group#meta 202,1.78 203.74x28
-        group#rating 0,0 84.94x28
-          polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
-          text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
-        text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 211.13,0 513.74x44
+      group#plate 0,0 513.74x44
+        group#plate-left 0,0 14x44
+          polygon#plate-left-fill 0,0 0x0 4 points 0,14..0,44 #3d180a1a13 closed fill #15111f
+          polygon#plate-left-line 0,0 0x0 4 points 14,0.75..14,43.25 #6b5691c45f open fill none stroke 1.5 #5a48a0
+          polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+        group#plate-body 13,0 487.74x44
+          rect#plate-fill 0,0 487.74x44 fill #15111f
+          rect#plate-rule 41,0 0x44 fill none
+          rect#plate-over 0,0 487.74x1.5 fill #5a48a0
+          rect#plate-under 0,42.5 487.74x1.5 fill #5a48a0
+          group#said 41,7.76 405.74x32
+            text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
+            group#meta 202,1.78 203.74x28
+              group#rating 0,0 84.94x28
+                polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
+                text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
+              text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+        group#plate-right 499.74,0 14x44
+          polygon#plate-right-fill 0,0 0x0 4 points 0,0..0,44 #0fd49d4b7f closed fill #15111f
+          polygon#plate-right-line 0,0 0x0 4 points 0,0.75..0,43.25 #009a89e0b0 open fill none stroke 1.5 #5a48a0
 
 ## kiai-beat
-group#known 0,0 600x44
-  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,43.25 #0d81398fc3 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
-  group#line 0,0 600x44
-    group#line-fit 97.13,7.76 405.74x32
-      text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
-      group#meta 202,1.78 203.74x28
-        group#rating 0,0 84.94x28
-          polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
-          text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
-        text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 211.13,0 513.74x44
+      group#plate 0,0 513.74x44
+        group#plate-left 0,0 14x44
+          polygon#plate-left-fill 0,0 0x0 4 points 0,14..0,44 #3d180a1a13 closed fill #15111f
+          polygon#plate-left-line 0,0 0x0 4 points 14,0.75..14,43.25 #6b5691c45f open fill none stroke 1.5 #5a48a0
+          polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+        group#plate-body 13,0 487.74x44
+          rect#plate-fill 0,0 487.74x44 fill #15111f
+          rect#plate-rule 41,0 0x44 fill none
+          rect#plate-over 0,0 487.74x1.5 fill #5a48a0
+          rect#plate-under 0,42.5 487.74x1.5 fill #5a48a0
+          group#said 41,7.76 405.74x32
+            text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
+            group#meta 202,1.78 203.74x28
+              group#rating 0,0 84.94x28
+                polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
+                text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
+              text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+        group#plate-right 499.74,0 14x44
+          polygon#plate-right-fill 0,0 0x0 4 points 0,0..0,44 #0fd49d4b7f closed fill #15111f
+          polygon#plate-right-line 0,0 0x0 4 points 0,0.75..0,43.25 #009a89e0b0 open fill none stroke 1.5 #5a48a0
 
 ## no-api
-group#known 0,0 600x44
-  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,43.25 #0d81398fc3 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
-  group#line 0,0 600x44
-    group#line-fit 97.13,7.76 405.74x32
-      text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
-      group#meta 202,1.78 203.74x28
-        group#rating 0,0 84.94x28
-          polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
-          text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
-        text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 211.13,0 513.74x44
+      group#plate 0,0 513.74x44
+        group#plate-left 0,0 14x44
+          polygon#plate-left-fill 0,0 0x0 4 points 0,14..0,44 #3d180a1a13 closed fill #15111f
+          polygon#plate-left-line 0,0 0x0 4 points 14,0.75..14,43.25 #6b5691c45f open fill none stroke 1.5 #5a48a0
+          polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+        group#plate-body 13,0 487.74x44
+          rect#plate-fill 0,0 487.74x44 fill #15111f
+          rect#plate-rule 41,0 0x44 fill none
+          rect#plate-over 0,0 487.74x1.5 fill #5a48a0
+          rect#plate-under 0,42.5 487.74x1.5 fill #5a48a0
+          group#said 41,7.76 405.74x32
+            text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
+            group#meta 202,1.78 203.74x28
+              group#rating 0,0 84.94x28
+                polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
+                text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
+              text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+        group#plate-right 499.74,0 14x44
+          polygon#plate-right-fill 0,0 0x0 4 points 0,0..0,44 #0fd49d4b7f closed fill #15111f
+          polygon#plate-right-line 0,0 0x0 4 points 0,0.75..0,43.25 #009a89e0b0 open fill none stroke 1.5 #5a48a0
 
 ## no-performance
-group#known 0,0 600x44
-  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,43.25 #0d81398fc3 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
-  group#line 0,0 600x44
-    group#line-fit 148.6,7.76 302.8x32
-      text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
-      group#meta 202,1.78 100.8x28
-        text#difficulty 0,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 262.6,0 410.8x44
+      group#plate 0,0 410.8x44
+        group#plate-left 0,0 14x44
+          polygon#plate-left-fill 0,0 0x0 4 points 0,14..0,44 #3d180a1a13 closed fill #15111f
+          polygon#plate-left-line 0,0 0x0 4 points 14,0.75..14,43.25 #6b5691c45f open fill none stroke 1.5 #5a48a0
+          polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+        group#plate-body 13,0 384.8x44
+          rect#plate-fill 0,0 384.8x44 fill #15111f
+          rect#plate-rule 41,0 0x44 fill none
+          rect#plate-over 0,0 384.8x1.5 fill #5a48a0
+          rect#plate-under 0,42.5 384.8x1.5 fill #5a48a0
+          group#said 41,7.76 302.8x32
+            text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
+            group#meta 202,1.78 100.8x28
+              text#difficulty 0,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+        group#plate-right 396.8,0 14x44
+          polygon#plate-right-fill 0,0 0x0 4 points 0,0..0,44 #0fd49d4b7f closed fill #15111f
+          polygon#plate-right-line 0,0 0x0 4 points 0,0.75..0,43.25 #009a89e0b0 open fill none stroke 1.5 #5a48a0
 
 ## bar-mods
-group#known 0,0 600x44
-  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,43.25 #0d81398fc3 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
-  group#line 0,0 600x44
-    group#line-fit 97.13,7.76 405.74x32
-      text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
-      group#meta 202,1.78 203.74x28
-        group#rating 0,0 84.94x28
-          polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
-          text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
-        text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 211.13,0 513.74x44
+      group#plate 0,0 513.74x44
+        group#plate-left 0,0 14x44
+          polygon#plate-left-fill 0,0 0x0 4 points 0,14..0,44 #3d180a1a13 closed fill #15111f
+          polygon#plate-left-line 0,0 0x0 4 points 14,0.75..14,43.25 #6b5691c45f open fill none stroke 1.5 #5a48a0
+          polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+        group#plate-body 13,0 487.74x44
+          rect#plate-fill 0,0 487.74x44 fill #15111f
+          rect#plate-rule 41,0 0x44 fill none
+          rect#plate-over 0,0 487.74x1.5 fill #5a48a0
+          rect#plate-under 0,42.5 487.74x1.5 fill #5a48a0
+          group#said 41,7.76 405.74x32
+            text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
+            group#meta 202,1.78 203.74x28
+              group#rating 0,0 84.94x28
+                polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
+                text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
+              text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+        group#plate-right 499.74,0 14x44
+          polygon#plate-right-fill 0,0 0x0 4 points 0,0..0,44 #0fd49d4b7f closed fill #15111f
+          polygon#plate-right-line 0,0 0x0 4 points 0,0.75..0,43.25 #009a89e0b0 open fill none stroke 1.5 #5a48a0
 
 ## bar-mod-icons
-group#known 0,0 600x44
-  polygon#plate 0,0 0x0 6 points 0.75,14.75..0.75,43.25 #0d81398fc3 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
-  group#line 0,0 600x44
-    group#line-fit 97.13,7.76 405.74x32
-      text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
-      group#meta 202,1.78 203.74x28
-        group#rating 0,0 84.94x28
-          polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
-          text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
-        text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+group#known 0,0 936x44
+  group#line 0,0 936x44
+    group#line-fit 211.13,0 513.74x44
+      group#plate 0,0 513.74x44
+        group#plate-left 0,0 14x44
+          polygon#plate-left-fill 0,0 0x0 4 points 0,14..0,44 #3d180a1a13 closed fill #15111f
+          polygon#plate-left-line 0,0 0x0 4 points 14,0.75..14,43.25 #6b5691c45f open fill none stroke 1.5 #5a48a0
+          polygon#plate-mark 0,0 0x0 3 points 0,0..0,10 #e593a9cc67 closed fill #a47dff
+        group#plate-body 13,0 487.74x44
+          rect#plate-fill 0,0 487.74x44 fill #15111f
+          rect#plate-rule 41,0 0x44 fill none
+          rect#plate-over 0,0 487.74x1.5 fill #5a48a0
+          rect#plate-under 0,42.5 487.74x1.5 fill #5a48a0
+          group#said 41,7.76 405.74x32
+            text#title 0,25.6 0x0 "Sample Song" display 32 w700 left/baseline #f3efff
+            group#meta 202,1.78 203.74x28
+              group#rating 0,0 84.94x28
+                polygon#star 11.18,12.32 0x0 10 points 0,-11.76..-3.11,-4.28 #003c7d5f73 closed fill #a47dff
+                text#stars 28.94,22.4 0x0 "9.61" numbers 28 w700 left/baseline #f3efff
+              text#difficulty 102.94,22.4 0x0 "INSANE" body 28 w600 left/baseline #a49dbb
+        group#plate-right 499.74,0 14x44
+          polygon#plate-right-fill 0,0 0x0 4 points 0,0..0,44 #0fd49d4b7f closed fill #15111f
+          polygon#plate-right-line 0,0 0x0 4 points 0,0.75..0,43.25 #009a89e0b0 open fill none stroke 1.5 #5a48a0
