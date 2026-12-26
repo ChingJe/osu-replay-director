@@ -81,7 +81,9 @@ async function refuseNewer(file: string): Promise<void> {
 
 /** The write that gives the new file the time `ms` (whole milliseconds, as listed). */
 function atTime(ms: number): { modifiedAt: number } {
-  // Half a millisecond over, so that the clock's rounding cannot take the whole one off.
+  // Half a millisecond over: as seconds the number may fall 0.1 µs short, and a drive that keeps
+  // whole 100 ns (NTFS, SMB: https://learn.microsoft.com/en-us/windows/win32/sysinfo/file-times)
+  // may cut that to the millisecond before.
   return { modifiedAt: (ms + 0.5) / 1000 };
 }
 

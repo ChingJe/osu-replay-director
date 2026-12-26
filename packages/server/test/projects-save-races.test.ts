@@ -1,5 +1,6 @@
 /** A save that fails half way, meets a locked file, or overlaps another write or an opening. */
 import { readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import type { BigIntStats, Stats } from 'node:fs';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +11,8 @@ import { makeTempRoot, removeTempRoot } from './helpers.ts';
 const injected = vi.hoisted(() => ({
   /** How many of the next times set on a project file (or its temporary file) fail. */
   failedTimes: 0,
+  /** Whether the times of project files are cut to whole 100 ns, as a drive of NTFS keeps them. */
+  coarseTimes: false,
   /** How many of the next openings of a project file to read fail as a locked file does. */
   lockedOpens: 0,
   /** Runs once, right after a temporary file of a project file is written. */
@@ -45,8 +48,17 @@ vi.mock('node:fs/promises', async (original) => {
     injected[key] = null;
     run?.();
   };
+  const seenAs = (info: Stats, exact: BigIntStats): Stats => {
+    if (!injected.coarseTimes) return info;
+    const ns = exact.mtimeNs - (exact.mtimeNs % 100n);
+    const second = 1_000_000_000n;
+    const mtimeMs = Number(ns / second) * 1000 + Number(ns % second) / 1e6;
+    return Object.assign(info, { mtimeMs });
+  };
   return {
     ...actual,
+    stat: async (file: string) =>
+      seenAs(await actual.stat(file), await actual.stat(file, { bigint: true })),
     readdir: async (...args: Parameters<typeof actual.readdir>) => {
       if (String(args[0]).endsWith('projects')) await injected.onReaddir?.();
       return actual.readdir(...args);
@@ -87,6 +99,10 @@ vi.mock('node:fs/promises', async (original) => {
       }
       const handle = await actual.open(file, flags);
       if (String(file).endsWith('.tmp')) take('afterTemporaryOpen');
+      if (injected.coarseTimes) {
+        const info = seenAs(await handle.stat(), await handle.stat({ bigint: true }));
+        Object.assign(handle, { stat: async () => info });
+      }
       if (!String(file).endsWith('.json')) return handle;
       if (injected.failedReads > 0) {
         injected.failedReads--;
@@ -144,6 +160,7 @@ beforeEach(async () => {
   await mkdir(path.join(root, 'library'));
   Object.assign(injected, {
     failedTimes: 0,
+    coarseTimes: false,
     lockedOpens: 0,
     afterTemporary: null,
     afterTemporaryOpen: null,
@@ -200,6 +217,19 @@ it('saves on as ever after a save whose time could not be kept failed', async ()
   await store.save(ID, META, { n: 2 }, false);
   expect(await store.get(ID, true)).toMatchObject({ project: { n: 2 } });
 });
+
+it.each([1_712_433_364_074, 1_717_062_062_495, 1_797_592_375_985])(
+  'keeps the time %i to the millisecond on a drive that cuts times to 100 ns',
+  async (ms) => {
+    const store = await opened();
+    injected.coarseTimes = true;
+    utimesSync(fileOf(), (ms + 0.25) / 1000, (ms + 0.25) / 1000);
+    expect(await store.get(ID)).toMatchObject({ modifiedAt: ms });
+    await store.save(ID, META, { n: 1 }, false, true);
+    expect(await store.get(ID)).toMatchObject({ modifiedAt: ms });
+    expect(await store.rename(ID, 'Renamed')).toMatchObject({ modifiedAt: ms });
+  },
+);
 
 it('waits out a project file another program holds for a moment', async () => {
   const store = await opened();
