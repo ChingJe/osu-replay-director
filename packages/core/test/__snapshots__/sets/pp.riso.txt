@@ -2,58 +2,58 @@
 group#known 0,0 240x56
   group#plate 0,0 0x0
     rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
-    text#value 47,26 0x0 "515" numbers 28 w900 left/middle #1d1b18
-    text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #6f685e
+    text#value 47,26 0x0 "515" numbers 28 w900 left/middle #15181d
+    text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #4a525c
     text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
 
 ## low-health
 group#known 0,0 240x56
   group#plate 0,0 0x0
     rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
-    text#value 47,26 0x0 "515" numbers 28 w900 left/middle #1d1b18
-    text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #6f685e
+    text#value 47,26 0x0 "515" numbers 28 w900 left/middle #15181d
+    text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #4a525c
     text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
 
 ## after-break
 group#known 0,0 240x56
   group#plate 0,0 0x0
     rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
-    text#value 47,26 0x0 "515" numbers 28 w900 left/middle #1d1b18
-    text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #6f685e
+    text#value 47,26 0x0 "515" numbers 28 w900 left/middle #15181d
+    text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #4a525c
     text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
 
 ## kiai-beat
 group#known 0,0 240x56
   group#plate 0,0 0x0
     rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
-    text#value 47,26 0x0 "515" numbers 28 w900 left/middle #1d1b18
-    text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #6f685e
+    text#value 47,26 0x0 "515" numbers 28 w900 left/middle #15181d
+    text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #4a525c
     text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
 
 ## no-api
 group#known 0,0 240x56
   group#plate 0,0 0x0
     rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
-    text#value 47,26 0x0 "515" numbers 28 w900 left/middle #1d1b18
-    text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #6f685e
+    text#value 47,26 0x0 "515" numbers 28 w900 left/middle #15181d
+    text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #4a525c
     text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
 
 ## no-performance
 group#known 0,0 240x56
   group#plate 0,0 0x0
     rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 0,0 236x0
-    text#value 101,26 0x0 "—" numbers 28 w900 left/middle #1d1b18
-    text#rest 115,27.76 0x0 "" numbers 20 w900 left/middle #6f685e
+    text#value 101,26 0x0 "—" numbers 28 w900 left/middle #15181d
+    text#rest 115,27.76 0x0 "" numbers 20 w900 left/middle #4a525c
     text#mark 115,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b

@@ -2,40 +2,40 @@
 group#known 0,0 160x36
   group#plate 0,0 0x0
     rect#plate-ink 4,4 156x32 fill #2f5bea
-    rect#plate-paper 0,0 156x32 fill #eee5d3
-  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #1d1b18
+    rect#plate-paper 0,0 156x32 fill #e0e4e8
+  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #15181d
 
 ## low-health
 group#known 0,0 160x36
   group#plate 0,0 0x0
     rect#plate-ink 4,4 156x32 fill #2f5bea
-    rect#plate-paper 0,0 156x32 fill #eee5d3
-  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #1d1b18
+    rect#plate-paper 0,0 156x32 fill #e0e4e8
+  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #15181d
 
 ## after-break
 group#known 0,0 160x36
   group#plate 0,0 0x0
     rect#plate-ink 4,4 156x32 fill #2f5bea
-    rect#plate-paper 0,0 156x32 fill #eee5d3
-  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #1d1b18
+    rect#plate-paper 0,0 156x32 fill #e0e4e8
+  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #15181d
 
 ## kiai-beat
 group#known 0,0 160x36
   group#plate 0,0 0x0
     rect#plate-ink 4,4 156x32 fill #2f5bea
-    rect#plate-paper 0,0 156x32 fill #eee5d3
-  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #1d1b18
+    rect#plate-paper 0,0 156x32 fill #e0e4e8
+  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #15181d
 
 ## no-api
 group#known 0,0 160x36
   group#plate 0,0 0x0
     rect#plate-ink 4,4 156x32 fill #2f5bea
-    rect#plate-paper 0,0 156x32 fill #eee5d3
-  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #1d1b18
+    rect#plate-paper 0,0 156x32 fill #e0e4e8
+  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #15181d
 
 ## no-performance
 group#known 0,0 160x36
   group#plate 0,0 0x0
     rect#plate-ink 4,4 156x32 fill #2f5bea
-    rect#plate-paper 0,0 156x32 fill #eee5d3
-  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #1d1b18
+    rect#plate-paper 0,0 156x32 fill #e0e4e8
+  text#value 78,16 0x0 "6,369,594" numbers 21 w900 center/middle #15181d

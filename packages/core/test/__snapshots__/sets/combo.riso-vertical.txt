@@ -2,11 +2,11 @@
 group#known 0,0 335x182
   group#plate 0,0 0x0
     rect#plate-ink 6,6 329x176 fill #2f5bea
-    rect#plate-paper 0,0 329x176 fill #eee5d3
+    rect#plate-paper 0,0 329x176 fill #e0e4e8
   group#numbers 0,0 329x124
     group#main-line 0,0 329x124
       group#main-fit 82,21.2 165x96
-        text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #1d1b18
+        text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #15181d
         text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
@@ -35,17 +35,17 @@ group#known 0,0 335x182
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
       group#second-fit 113.5,133.8 102x34
-        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #15181d
 
 ## low-health
 group#known 0,0 335x182
   group#plate 0,0 0x0
     rect#plate-ink 6,6 329x176 fill #2f5bea
-    rect#plate-paper 0,0 329x176 fill #eee5d3
+    rect#plate-paper 0,0 329x176 fill #e0e4e8
   group#numbers 0,0 329x124
     group#main-line 0,0 329x124
       group#main-fit 82,21.2 165x96
-        text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #1d1b18
+        text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #15181d
         text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
@@ -74,17 +74,17 @@ group#known 0,0 335x182
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
       group#second-fit 113.5,133.8 102x34
-        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #15181d
 
 ## after-break
 group#known 0,0 335x182
   group#plate 0,0 0x0
     rect#plate-ink 6,6 329x176 fill #2f5bea
-    rect#plate-paper 0,0 329x176 fill #eee5d3
+    rect#plate-paper 0,0 329x176 fill #e0e4e8
   group#numbers 0,0 329x124
     group#main-line 0,0 329x124
       group#main-fit 130,21.2 69x96
-        text#value 0,76.8 0x0 "0" numbers 96 w900 left/baseline #c45655
+        text#value 0,76.8 0x0 "0" numbers 96 w900 left/baseline #c25557
         text#unit 51,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
@@ -113,17 +113,17 @@ group#known 0,0 335x182
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
       group#second-fit 113.5,133.8 102x34
-        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #15181d
 
 ## kiai-beat
 group#known 0,0 335x182
   group#plate 0,0 0x0
     rect#plate-ink 6,6 329x176 fill #2f5bea
-    rect#plate-paper 0,0 329x176 fill #eee5d3
+    rect#plate-paper 0,0 329x176 fill #e0e4e8
   group#numbers 0,0 329x124
     group#main-line 0,0 329x124
       group#main-fit 82,21.2 165x96
-        text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #1d1b18
+        text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #15181d
         text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
@@ -152,17 +152,17 @@ group#known 0,0 335x182
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
       group#second-fit 113.5,133.8 102x34
-        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #15181d
 
 ## no-api
 group#known 0,0 335x182
   group#plate 0,0 0x0
     rect#plate-ink 6,6 329x176 fill #2f5bea
-    rect#plate-paper 0,0 329x176 fill #eee5d3
+    rect#plate-paper 0,0 329x176 fill #e0e4e8
   group#numbers 0,0 329x124
     group#main-line 0,0 329x124
       group#main-fit 82,21.2 165x96
-        text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #1d1b18
+        text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #15181d
         text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
@@ -191,17 +191,17 @@ group#known 0,0 335x182
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
       group#second-fit 113.5,133.8 102x34
-        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #15181d
 
 ## no-performance
 group#known 0,0 335x182
   group#plate 0,0 0x0
     rect#plate-ink 6,6 329x176 fill #2f5bea
-    rect#plate-paper 0,0 329x176 fill #eee5d3
+    rect#plate-paper 0,0 329x176 fill #e0e4e8
   group#numbers 0,0 329x124
     group#main-line 0,0 329x124
       group#main-fit 82,21.2 165x96
-        text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #1d1b18
+        text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #15181d
         text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
@@ -230,4 +230,4 @@ group#known 0,0 335x182
       rect#stub-hole 318.02,122 7x4 fill #2f5bea
     group#second-line 0,0 329x176
       group#second-fit 113.5,133.8 102x34
-        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #1d1b18
+        text#second-value 0,27.2 0x0 "/ 520x" numbers 34 w900 left/baseline #15181d

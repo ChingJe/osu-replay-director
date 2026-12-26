@@ -59,7 +59,7 @@ const KNOWN: Readonly<Record<string, readonly string[]>> = {
   'strainGraph.arcade': ['rect'],
   'mapInfo.riso-vertical': ['difficulty'],
   'health.riso': ['fill-left', 'fill-right'],
-  'hitError.riso-vertical': ['mean', 'mean-tick', 'ur-label'],
+  'hitError.riso-vertical': ['mean-tick'],
   'combo.riso-vertical': ['unit'],
   'pp.riso-vertical': ['unit'],
   'accuracy.riso-vertical': ['over', 'under'],

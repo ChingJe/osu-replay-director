@@ -12,6 +12,7 @@ import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbna
 import { outline } from './set-pack-outline.ts';
 import { thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const MANIFESTS = THUMBNAIL_BY_LOOK;
 type SetName = keyof typeof MANIFESTS;
@@ -44,7 +45,7 @@ function changed(theme: ComponentTheme, item: ThemeItem): ComponentTheme {
 
 /** The ids of the nodes that are drawn differently when `item` of `set`'s own theme is changed. */
 function nodesChangedBy(set: SetName, item: ThemeItem): string[] {
-  const own = BUILTIN_THEMES[set];
+  const own = BUILTIN_THEMES[themeIdOfLook(set)];
   const before = linesOf(set, own);
   return [...linesOf(set, changed(own, item))]
     .filter(([id, line]) => before.get(id) !== line)
@@ -275,12 +276,16 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
     ],
     muted: [],
     surface: [
+      'text#stars-value',
       'rect#combo-plate',
       'rect#diff-plate',
       'rect#bpm-plate',
+      'text#title',
+      'text#acc',
       'rect#avatar-frame',
       'text#country-text',
       'rect#name-plate',
+      'text#caption-plain',
     ],
     display: ['text#title'],
     body: [
@@ -456,7 +461,7 @@ describe('the sets’ thumbnails read the text, muted and surface colours and th
   it('draw the avatar initial in the avatar’s own font, whatever fonts the theme has', () => {
     const roles: FontRole[] = ['display', 'body', 'numbers'];
     for (const set of Object.keys(MANIFESTS) as SetName[]) {
-      const own = BUILTIN_THEMES[set];
+      const own = BUILTIN_THEMES[themeIdOfLook(set)];
       const initial = (fonts: ComponentTheme['fonts']) =>
         linesOf(set, { ...own, fonts }, { avatar: false, background: true }).get(
           'text#avatar-initial',
@@ -472,7 +477,7 @@ describe('the sets’ thumbnails read the text, muted and surface colours and th
 
   it('draw every node with the theme’s colours: a theme of other colours draws none of the old ones', () => {
     for (const set of Object.keys(MANIFESTS) as SetName[]) {
-      const own = BUILTIN_THEMES[set];
+      const own = BUILTIN_THEMES[themeIdOfLook(set)];
       const others = {
         ...own,
         colours: { ...own.colours, text: '#010203', surface: '#040506' },

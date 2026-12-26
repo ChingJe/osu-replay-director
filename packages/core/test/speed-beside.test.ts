@@ -12,6 +12,7 @@ import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { BUILTIN_THEMES, DIRECTOR_THEME } from '../src/theme/theme.ts';
 import { lookOfPack } from '../../../test-support/look-of-pack.ts';
 import { frameIn, stateInputs } from './set-pack-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const LOOKS = ['arc', 'block', 'hairline', 'arcade', 'riso', 'visor', 'facet'];
 const each = (name: (look: string) => string): string[] => LOOKS.map(name);
@@ -82,7 +83,7 @@ describe('the styles that write the speed beside the mods', () => {
   it.each(BESIDE)('%s draws the icon and the speed', (id) => {
     const { manifest } = BUILTIN_PACKS.find((pack) => pack.manifest.id === id)!;
     const look = lookOfPack(id);
-    const theme = look === null ? DIRECTOR_THEME : BUILTIN_THEMES[look];
+    const theme = look === null ? DIRECTOR_THEME : BUILTIN_THEMES[themeIdOfLook(look)];
     const frame = frameIn(manifest, { name: 'speed', values: valuesOf(manifest) }, theme);
     const { texts, images } = drawnIn(frame);
     expect(images).toBeGreaterThan(0);

@@ -1,0 +1,200 @@
+// The two themes of Riso: the grey one that its styles bring and the cream one that stays for what
+// was saved with it, and the colours the look mixes from whichever of them a clip has.
+import { describe, expect, it } from 'vitest';
+import type { ElementClip, SceneClip } from '../src/edit/edit-timeline.ts';
+import { withBuiltinTheme, withThemeItem } from '../src/index.ts';
+import { RISO_INKS } from '../src/style-packs/builtin/riso-inks.ts';
+import { isColour, relativeLuminance } from '../src/style-packs/run/values.ts';
+import type { Colour } from '../src/style-packs/run/values.ts';
+import { themeAfterStyleChange } from '../src/theme/style-themes.ts';
+import { isThemeUnedited } from '../src/theme/theme-items.ts';
+import { BUILTIN_THEMES, checkComponentTheme } from '../src/theme/theme.ts';
+import type { ComponentTheme } from '../src/theme/theme.ts';
+import { themeValues } from './builtin-pack-fixtures.ts';
+import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
+import { clipOf, ok } from './edit-ops-fixtures.ts';
+import { frameOf, packWith } from './style-pack-run-fixtures.ts';
+
+const GREY = BUILTIN_THEMES['riso-2'];
+const CREAM = BUILTIN_THEMES.riso;
+
+/** A theme as a project saved before the grey one holds it: every value written out. */
+const SAVED_CREAM = {
+  baseId: 'riso',
+  accent: '#ff3d8b',
+  colours: {
+    text: '#1d1b18',
+    muted: '#6f685e',
+    surface: '#eee5d3',
+    surfaceAlpha: 1,
+    border: '#2f2f35',
+    borderAlpha: 1,
+    judgement: { great: '#62b8ff', ok: '#7fdc8a', meh: '#e8c23a', miss: '#ff6b6b' },
+  },
+  fonts: { display: 'nunito', body: 'outfit', numbers: 'nunito' },
+  plate: 'solid',
+  card: { radius: 0, plate: 'solid', shadow: 0 },
+  text: { shadow: 0, letterSpacing: 0.14, uppercaseLabels: true },
+  motion: { enterMs: 450, stagger: 1, easing: 'out-cubic' },
+} as const;
+
+/** What the cream inks were when they were written out, `#rrggbb`. */
+const WRITTEN_OUT = { flat: '#d3c8b2', picture: '#f1e9da', muted: '#cdbfaa' } as const;
+
+const INKS = {
+  flat: RISO_INKS.flat,
+  picture: RISO_INKS.picture.ink,
+  muted: RISO_INKS.picture.muted,
+  divider: RISO_INKS.divider,
+} as const;
+
+/** The colours a pack that names the inks draws with `theme`. */
+function inksIn(theme: Readonly<ComponentTheme>): Record<keyof typeof INKS, Colour> {
+  const manifest = packWith({
+    root: Object.values(INKS).map((fill) => ({ type: 'rect', width: 1, height: 1, fill })),
+  });
+  const nodes = frameOf(manifest, { theme: themeValues(theme) });
+  return Object.fromEntries(
+    Object.keys(INKS).map((name, at) => {
+      const node = nodes[at]!;
+      if (node.type !== 'rect' || !isColour(node.fill)) throw new Error(`no colour for ${name}`);
+      return [name, node.fill];
+    }),
+  ) as Record<keyof typeof INKS, Colour>;
+}
+
+const channels = (hex: string): [number, number, number] => [
+  Number.parseInt(hex.slice(1, 3), 16),
+  Number.parseInt(hex.slice(3, 5), 16),
+  Number.parseInt(hex.slice(5, 7), 16),
+];
+const rounded = ({ r, g, b }: Colour): number[] => [r, g, b].map(Math.round);
+const colour = (hex: string): Colour => {
+  const [r, g, b] = channels(hex);
+  return { kind: 'colour', r, g, b, a: 1 };
+};
+const farthest = (drawn: Colour, hex: string): number =>
+  Math.max(...rounded(drawn).map((value, at) => Math.abs(value - channels(hex)[at]!)));
+const contrast = (a: Colour, b: Colour): number => {
+  const [low, high] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => x - y);
+  return (high! + 0.05) / (low! + 0.05);
+};
+
+/** How far apart two colours look: their distance in OKLab, times 100. */
+function apart(a: string, b: string): number {
+  const lab = (hex: string): number[] => {
+    const [r, g, b] = channels(hex).map((value) => {
+      const c = value / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    }) as [number, number, number];
+    const l = Math.cbrt(0.4122 * r + 0.5363 * g + 0.0515 * b);
+    const m = Math.cbrt(0.2119 * r + 0.6807 * g + 0.1074 * b);
+    const s = Math.cbrt(0.0883 * r + 0.2817 * g + 0.63 * b);
+    return [
+      0.2105 * l + 0.7936 * m - 0.0041 * s,
+      1.978 * l - 2.4286 * m + 0.4506 * s,
+      0.0259 * l + 0.7828 * m - 0.8087 * s,
+    ];
+  };
+  const other = lab(b);
+  return Math.hypot(...lab(a).map((value, at) => value - other[at]!)) * 100;
+}
+
+describe('the theme the Riso styles bring', () => {
+  it('is the grey one, for an element, a card and a thumbnail changed to them', () => {
+    for (const id of ['builtin:pp.riso', 'builtin:results.riso', 'builtin:thumbnail.riso']) {
+      expect(themeAfterStyleChange(withBuiltinTheme('arc'), id), id).toEqual(GREY);
+    }
+  });
+
+  it('gives way to another look’s from the cream theme as it was saved', () => {
+    checkComponentTheme(SAVED_CREAM, 'theme');
+    const saved = SAVED_CREAM as unknown as ComponentTheme;
+    expect(saved).toEqual(CREAM);
+    expect(isThemeUnedited(saved)).toBe(true);
+    expect(themeAfterStyleChange(saved, 'builtin:pp.block')).toEqual(BUILTIN_THEMES.block);
+    const edited = withThemeItem(saved, 'surface', '#123456');
+    expect(themeAfterStyleChange(edited, 'builtin:pp.block')).toBe(edited);
+  });
+
+  it('can be put back to cream on one clip, and the other keeps the grey', () => {
+    const base = timeline({
+      video: [
+        videoTrack('clips', [
+          element('pp', 'pp', 0, 3000, { styleId: 'builtin:pp.riso', theme: GREY }),
+          element('other', 'pp', 4000, 3000, { styleId: 'builtin:pp.riso', theme: GREY }),
+          scene('card', 8000, 3000, {
+            scene: 'results',
+            styleId: 'builtin:results.riso',
+            theme: GREY,
+          }),
+        ]),
+      ],
+    });
+    const themeOf = (tl: typeof base, id: string) =>
+      (clipOf(tl, id) as ElementClip | SceneClip).theme;
+    const { timeline: next } = ok(base, { op: 'setThemeBase', clips: ['pp'], base: 'riso' });
+    expect(themeOf(next, 'pp')).toEqual(CREAM);
+    expect(themeOf(next, 'other')).toEqual(GREY);
+    expect(themeOf(next, 'card')).toEqual(GREY);
+  });
+});
+
+describe('the inks of Riso', () => {
+  it('stay within 6 of 255 a channel of what was written out for cream', () => {
+    const drawn = inksIn(CREAM);
+    for (const [name, hex] of Object.entries(WRITTEN_OUT)) {
+      expect(farthest(drawn[name as keyof typeof WRITTEN_OUT], hex), name).toBeLessThanOrEqual(6);
+    }
+    expect(farthest(drawn.divider, '#1d1b18')).toBe(0);
+    expect(Math.round(drawn.divider.a * 255)).toBe(0x26);
+  });
+
+  it('are these on the grey paper', () => {
+    const drawn = inksIn(GREY);
+    expect(rounded(drawn.flat)).toEqual([195, 198, 203]);
+    expect(rounded(drawn.picture)).toEqual([233, 236, 238]);
+    expect(rounded(drawn.muted)).toEqual([186, 190, 194]);
+    expect(rounded(drawn.divider)).toEqual(channels('#15181d'));
+  });
+
+  it('follow the plate colour that is picked, all but the divider, which follows the text', () => {
+    const before = inksIn(GREY);
+    const after = inksIn(withThemeItem(withBuiltinTheme('riso-2'), 'surface', '#f0c0d0'));
+    for (const name of ['flat', 'picture', 'muted'] as const) {
+      expect(rounded(after[name]), name).not.toEqual(rounded(before[name]));
+    }
+    expect(after.divider).toEqual(before.divider);
+  });
+
+  // A dark plate with light text: the text on the dimmed picture must not take the plate's dark.
+  it('stay light on the picture with a dark theme', () => {
+    for (const id of ['arc', 'block', 'facet', 'director'] as const) {
+      const drawn = inksIn(BUILTIN_THEMES[id]);
+      expect(relativeLuminance(drawn.picture), id).toBeGreaterThan(0.7);
+      expect(relativeLuminance(drawn.muted), id).toBeGreaterThan(0.2);
+      expect(rounded(drawn.flat), id).not.toEqual(channels(BUILTIN_THEMES[id].colours.surface));
+    }
+  });
+});
+
+describe('small print on the grey paper', () => {
+  const surface = colour(GREY.colours.surface);
+
+  it('reads at 4.5:1 or more in the text and muted colours, the muted on the flat paper too', () => {
+    const muted = colour(GREY.colours.muted);
+    expect(contrast(colour(GREY.colours.text), surface)).toBeGreaterThan(4.5);
+    expect(contrast(muted, surface)).toBeGreaterThan(4.5);
+    expect(contrast(muted, inksIn(GREY).flat)).toBeGreaterThan(4.5);
+    expect(contrast(surface, inksIn(GREY).flat)).toBeGreaterThan(1.25);
+  });
+
+  it('keeps the judgement colours as far from the paper as the nearest of them was on cream', () => {
+    const nearest = (theme: Readonly<ComponentTheme>): number =>
+      Math.min(
+        ...Object.values(theme.colours.judgement).map((ink) => apart(ink, theme.colours.surface)),
+      );
+    expect(nearest(GREY)).toBeGreaterThanOrEqual(nearest(CREAM));
+    expect(GREY.colours.judgement).toEqual(CREAM.colours.judgement);
+  });
+});

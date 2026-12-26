@@ -13,6 +13,7 @@ import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import { frameIn } from './set-pack-states.ts';
 import { VERTICAL_LOOKS as LOOKS, written } from './vertical-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 /** A row that is drawn a few hundredths smaller to fit its room is as readable. */
 const LEAST = 26 - 0.7;
@@ -29,7 +30,7 @@ interface Play {
 
 function playerOf(look: (typeof LOOKS)[number], play: Play) {
   const aspect = play.icons === true ? 22 / 17 : play.icons || undefined;
-  const theme = BUILTIN_THEMES[look];
+  const theme = BUILTIN_THEMES[themeIdOfLook(look)];
   const measurer = fontMeasurer(theme.fonts);
   const id = `builtin:playerInfo.${look}-vertical`;
   const { manifest } = BUILTIN_PACKS.find((pack) => pack.manifest.id === id)!;

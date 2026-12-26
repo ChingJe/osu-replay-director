@@ -24,6 +24,7 @@ import { frameIn, longBoard } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 import { VERTICAL_LOOKS as LOOKS } from './vertical-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const VERTICAL = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
   (manifest) => manifest.orientation === 'vertical',
@@ -47,7 +48,7 @@ const MORE: Readonly<Partial<Record<LookId, readonly string[]>>> = {
   visor: ['health', 'accuracy', 'strainGraph'],
 };
 
-const themeOf = (look: LookId) => BUILTIN_THEMES[look];
+const themeOf = (look: LookId) => BUILTIN_THEMES[themeIdOfLook(look)];
 const ARC_THEME = themeOf('arc');
 
 describe('the vertical styles of the looks', () => {

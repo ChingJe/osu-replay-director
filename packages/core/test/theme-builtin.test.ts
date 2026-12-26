@@ -11,6 +11,7 @@ import {
 } from '../src/index.ts';
 import type { BuiltinThemeId } from '../src/index.ts';
 import { CLASSIC_THEME, DIRECTOR_THEME } from '../src/theme/theme.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const MOTION = { enterMs: 450, stagger: 1, easing: 'out-cubic' };
 const SET_JUDGEMENT = { great: '#62b8ff', ok: '#7fdc8a', meh: '#e8c23a', miss: '#ff6b6b' };
@@ -137,6 +138,24 @@ const RELEASED = {
 
 /** The themes of the looks added since, spelled out in full. */
 const ADDED = {
+  'riso-2': {
+    baseId: 'riso-2',
+    accent: '#ff3d8b',
+    colours: {
+      text: '#15181d',
+      muted: '#4a525c',
+      surface: '#e0e4e8',
+      surfaceAlpha: 1,
+      border: '#2f2f35',
+      borderAlpha: 1,
+      judgement: SET_JUDGEMENT,
+    },
+    fonts: { display: 'nunito', body: 'outfit', numbers: 'nunito' },
+    plate: 'solid',
+    card: { radius: 0, plate: 'solid', shadow: 0 },
+    text: { shadow: 0, letterSpacing: 0.14, uppercaseLabels: true },
+    motion: MOTION,
+  },
   riso: {
     baseId: 'riso',
     accent: '#ff3d8b',
@@ -206,7 +225,7 @@ describe('the built-in themes', () => {
   it('are the constants the sets of styles use, so each value is written once', () => {
     expect(BUILTIN_THEMES.classic).toBe(CLASSIC_THEME);
     expect(BUILTIN_THEMES.director).toBe(DIRECTOR_THEME);
-    for (const set of SETS) expect(BUILTIN_THEMES[set.id as 'arc']).toBe(set.theme);
+    for (const set of SETS) expect(BUILTIN_THEMES[themeIdOfLook(set.id)]).toBe(set.theme);
   });
 
   it('have a name each for a list, and an id is told from another text', () => {
@@ -217,7 +236,8 @@ describe('the built-in themes', () => {
       block: 'Block',
       hairline: 'Hairline',
       arcade: 'Arcade',
-      riso: 'Riso',
+      'riso-2': 'Riso',
+      riso: 'Riso cream',
       visor: 'Visor',
       facet: 'Facet',
     });

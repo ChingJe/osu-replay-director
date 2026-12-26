@@ -23,6 +23,7 @@ import { lookCases } from './look-cases.ts';
 import { thumbnailFrame, thumbnailInputs } from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
 import type { ThumbnailState } from './thumbnail-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const NEW_STATES = ['heavy-mods', 'long-caption'];
 
@@ -71,7 +72,7 @@ describe('the states with a heavy set of mods', () => {
 
 describe.each(LOOK_IDS)('the preview of the %s results card in heavy-mods', (look) => {
   const manifest = CARD_MANIFESTS.find((entry) => entry.id === `builtin:results.${look}`)!;
-  const theme = BUILTIN_THEMES[look];
+  const theme = BUILTIN_THEMES[themeIdOfLook(look)];
 
   it('lists no mods running into the grade', () => {
     const found = lookCases((own) => own).find(
@@ -98,7 +99,7 @@ describe.each(LOOK_IDS)('the preview of the %s results card in heavy-mods', (loo
 });
 
 describe.each(LOOK_IDS)('the preview of the %s player and beatmap cards in heavy-mods', (look) => {
-  const theme = BUILTIN_THEMES[look];
+  const theme = BUILTIN_THEMES[themeIdOfLook(look)];
 
   it.each(['playerCard', 'beatmapCard'])(
     'draws the settled play of the checks on the %s',
@@ -143,7 +144,7 @@ function pickedState(name: string): ThumbnailState {
 
 describe.each(LOOK_IDS)('the preview of the %s thumbnail', (look) => {
   const manifest = THUMBNAIL_BY_LOOK[look];
-  const theme = BUILTIN_THEMES[look];
+  const theme = BUILTIN_THEMES[themeIdOfLook(look)];
   const cases = previewCases(manifest, theme, {});
 
   it.each(NEW_STATES)('lists no caption running into the grade in %s', (name) => {

@@ -8,7 +8,8 @@
  * clip does not follow the style afterwards.
  */
 
-import { LOOK_IDS, LOOK_STYLE_VARIANTS } from './looks.ts';
+import { LOOK_IDS, LOOK_STYLE_VARIANTS, themeIdOfLook } from './looks.ts';
+import type { LookId } from './looks.ts';
 import { isThemeUnedited, withBuiltinTheme } from './theme-items.ts';
 import type { BuiltinThemeId, ComponentTheme } from './theme.ts';
 
@@ -27,7 +28,7 @@ const SET_STYLE = new RegExp(
  */
 export function themeOfStyle(styleId: string): BuiltinThemeId | null {
   const found = SET_STYLE.exec(styleId);
-  return found === null ? null : (found[1] as BuiltinThemeId);
+  return found === null ? null : themeIdOfLook(found[1] as LookId);
 }
 
 /**

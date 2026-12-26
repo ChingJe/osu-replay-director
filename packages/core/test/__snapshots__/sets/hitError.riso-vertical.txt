@@ -4,23 +4,23 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
     group#panel 0,0 288x56
       group#plate 0,0 0x0
         rect#plate-ink 4,4 284x38 fill #2f5bea
-        rect#plate-paper 0,0 284x38 fill #eee5d3
+        rect#plate-paper 0,0 284x38 fill #e0e4e8
       group#ur 12,0 288x0
-        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #6f685e
-        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #1d1b18
-      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #6f685e
+        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
+        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #15181d
+      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #4a525c
     rect#band-50 12,24 260x6 fill #e8c23a
     rect#band-100 55.33,24 173.33x6 fill #7fdc8a
     rect#band-300 98.67,24 86.67x6 fill #62b8ff
     group#marks 0,0 0x0
-      rect 76,22 2x10 fill #1d1b18
-      rect 113.92,22 2x10 fill #1d1b18 opacity 0.9
-      rect 135.58,22 2x10 fill #1d1b18 opacity 0.8
-      rect 141,22 2x10 fill #1d1b18 opacity 0.7
-      rect 154,22 2x10 fill #1d1b18 opacity 0.6
-      rect 176.75,22 2x10 fill #1d1b18 opacity 0.5
-      rect 216.83,22 2x10 fill #1d1b18 opacity 0.4
-      rect 243.92,22 2x10 fill #1d1b18 opacity 0.3
+      rect 76,22 2x10 fill #15181d
+      rect 113.92,22 2x10 fill #15181d opacity 0.9
+      rect 135.58,22 2x10 fill #15181d opacity 0.8
+      rect 141,22 2x10 fill #15181d opacity 0.7
+      rect 154,22 2x10 fill #15181d opacity 0.6
+      rect 176.75,22 2x10 fill #15181d opacity 0.5
+      rect 216.83,22 2x10 fill #15181d opacity 0.4
+      rect 243.92,22 2x10 fill #15181d opacity 0.3
     polygon#mean-tick 140.68,15 0x0 3 points 0,0..5,7 #b532ba5495 closed fill #ff3d8b
 
 ## low-health
@@ -29,23 +29,23 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
     group#panel 0,0 288x56
       group#plate 0,0 0x0
         rect#plate-ink 4,4 284x38 fill #2f5bea
-        rect#plate-paper 0,0 284x38 fill #eee5d3
+        rect#plate-paper 0,0 284x38 fill #e0e4e8
       group#ur 12,0 288x0
-        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #6f685e
-        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #1d1b18
-      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #6f685e
+        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
+        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #15181d
+      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #4a525c
     rect#band-50 12,24 260x6 fill #e8c23a
     rect#band-100 55.33,24 173.33x6 fill #7fdc8a
     rect#band-300 98.67,24 86.67x6 fill #62b8ff
     group#marks 0,0 0x0
-      rect 76,22 2x10 fill #1d1b18
-      rect 113.92,22 2x10 fill #1d1b18 opacity 0.9
-      rect 135.58,22 2x10 fill #1d1b18 opacity 0.8
-      rect 141,22 2x10 fill #1d1b18 opacity 0.7
-      rect 154,22 2x10 fill #1d1b18 opacity 0.6
-      rect 176.75,22 2x10 fill #1d1b18 opacity 0.5
-      rect 216.83,22 2x10 fill #1d1b18 opacity 0.4
-      rect 243.92,22 2x10 fill #1d1b18 opacity 0.3
+      rect 76,22 2x10 fill #15181d
+      rect 113.92,22 2x10 fill #15181d opacity 0.9
+      rect 135.58,22 2x10 fill #15181d opacity 0.8
+      rect 141,22 2x10 fill #15181d opacity 0.7
+      rect 154,22 2x10 fill #15181d opacity 0.6
+      rect 176.75,22 2x10 fill #15181d opacity 0.5
+      rect 216.83,22 2x10 fill #15181d opacity 0.4
+      rect 243.92,22 2x10 fill #15181d opacity 0.3
     polygon#mean-tick 140.68,15 0x0 3 points 0,0..5,7 #b532ba5495 closed fill #ff3d8b
 
 ## after-break
@@ -54,23 +54,23 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
     group#panel 0,0 288x56
       group#plate 0,0 0x0
         rect#plate-ink 4,4 284x38 fill #2f5bea
-        rect#plate-paper 0,0 284x38 fill #eee5d3
+        rect#plate-paper 0,0 284x38 fill #e0e4e8
       group#ur 12,0 288x0
-        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #6f685e
-        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #1d1b18
-      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #6f685e
+        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
+        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #15181d
+      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #4a525c
     rect#band-50 12,24 260x6 fill #e8c23a
     rect#band-100 55.33,24 173.33x6 fill #7fdc8a
     rect#band-300 98.67,24 86.67x6 fill #62b8ff
     group#marks 0,0 0x0
-      rect 76,22 2x10 fill #1d1b18
-      rect 113.92,22 2x10 fill #1d1b18 opacity 0.9
-      rect 135.58,22 2x10 fill #1d1b18 opacity 0.8
-      rect 141,22 2x10 fill #1d1b18 opacity 0.7
-      rect 154,22 2x10 fill #1d1b18 opacity 0.6
-      rect 176.75,22 2x10 fill #1d1b18 opacity 0.5
-      rect 216.83,22 2x10 fill #1d1b18 opacity 0.4
-      rect 243.92,22 2x10 fill #1d1b18 opacity 0.3
+      rect 76,22 2x10 fill #15181d
+      rect 113.92,22 2x10 fill #15181d opacity 0.9
+      rect 135.58,22 2x10 fill #15181d opacity 0.8
+      rect 141,22 2x10 fill #15181d opacity 0.7
+      rect 154,22 2x10 fill #15181d opacity 0.6
+      rect 176.75,22 2x10 fill #15181d opacity 0.5
+      rect 216.83,22 2x10 fill #15181d opacity 0.4
+      rect 243.92,22 2x10 fill #15181d opacity 0.3
     polygon#mean-tick 140.68,15 0x0 3 points 0,0..5,7 #b532ba5495 closed fill #ff3d8b
 
 ## kiai-beat
@@ -79,23 +79,23 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
     group#panel 0,0 288x56
       group#plate 0,0 0x0
         rect#plate-ink 4,4 284x38 fill #2f5bea
-        rect#plate-paper 0,0 284x38 fill #eee5d3
+        rect#plate-paper 0,0 284x38 fill #e0e4e8
       group#ur 12,0 288x0
-        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #6f685e
-        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #1d1b18
-      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #6f685e
+        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
+        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #15181d
+      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #4a525c
     rect#band-50 12,24 260x6 fill #e8c23a
     rect#band-100 55.33,24 173.33x6 fill #7fdc8a
     rect#band-300 98.67,24 86.67x6 fill #62b8ff
     group#marks 0,0 0x0
-      rect 76,22 2x10 fill #1d1b18
-      rect 113.92,22 2x10 fill #1d1b18 opacity 0.9
-      rect 135.58,22 2x10 fill #1d1b18 opacity 0.8
-      rect 141,22 2x10 fill #1d1b18 opacity 0.7
-      rect 154,22 2x10 fill #1d1b18 opacity 0.6
-      rect 176.75,22 2x10 fill #1d1b18 opacity 0.5
-      rect 216.83,22 2x10 fill #1d1b18 opacity 0.4
-      rect 243.92,22 2x10 fill #1d1b18 opacity 0.3
+      rect 76,22 2x10 fill #15181d
+      rect 113.92,22 2x10 fill #15181d opacity 0.9
+      rect 135.58,22 2x10 fill #15181d opacity 0.8
+      rect 141,22 2x10 fill #15181d opacity 0.7
+      rect 154,22 2x10 fill #15181d opacity 0.6
+      rect 176.75,22 2x10 fill #15181d opacity 0.5
+      rect 216.83,22 2x10 fill #15181d opacity 0.4
+      rect 243.92,22 2x10 fill #15181d opacity 0.3
     polygon#mean-tick 140.68,15 0x0 3 points 0,0..5,7 #b532ba5495 closed fill #ff3d8b
 
 ## no-api
@@ -104,23 +104,23 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
     group#panel 0,0 288x56
       group#plate 0,0 0x0
         rect#plate-ink 4,4 284x38 fill #2f5bea
-        rect#plate-paper 0,0 284x38 fill #eee5d3
+        rect#plate-paper 0,0 284x38 fill #e0e4e8
       group#ur 12,0 288x0
-        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #6f685e
-        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #1d1b18
-      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #6f685e
+        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
+        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #15181d
+      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #4a525c
     rect#band-50 12,24 260x6 fill #e8c23a
     rect#band-100 55.33,24 173.33x6 fill #7fdc8a
     rect#band-300 98.67,24 86.67x6 fill #62b8ff
     group#marks 0,0 0x0
-      rect 76,22 2x10 fill #1d1b18
-      rect 113.92,22 2x10 fill #1d1b18 opacity 0.9
-      rect 135.58,22 2x10 fill #1d1b18 opacity 0.8
-      rect 141,22 2x10 fill #1d1b18 opacity 0.7
-      rect 154,22 2x10 fill #1d1b18 opacity 0.6
-      rect 176.75,22 2x10 fill #1d1b18 opacity 0.5
-      rect 216.83,22 2x10 fill #1d1b18 opacity 0.4
-      rect 243.92,22 2x10 fill #1d1b18 opacity 0.3
+      rect 76,22 2x10 fill #15181d
+      rect 113.92,22 2x10 fill #15181d opacity 0.9
+      rect 135.58,22 2x10 fill #15181d opacity 0.8
+      rect 141,22 2x10 fill #15181d opacity 0.7
+      rect 154,22 2x10 fill #15181d opacity 0.6
+      rect 176.75,22 2x10 fill #15181d opacity 0.5
+      rect 216.83,22 2x10 fill #15181d opacity 0.4
+      rect 243.92,22 2x10 fill #15181d opacity 0.3
     polygon#mean-tick 140.68,15 0x0 3 points 0,0..5,7 #b532ba5495 closed fill #ff3d8b
 
 ## no-performance
@@ -129,41 +129,41 @@ group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
     group#panel 0,0 288x56
       group#plate 0,0 0x0
         rect#plate-ink 4,4 284x38 fill #2f5bea
-        rect#plate-paper 0,0 284x38 fill #eee5d3
+        rect#plate-paper 0,0 284x38 fill #e0e4e8
       group#ur 12,0 288x0
-        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #6f685e
-        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #1d1b18
-      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #6f685e
+        text#ur-label 0,13 0x0 "UR" body 13 w700 left/middle #4a525c
+        text#ur-value 24.64,12.5 0x0 "137.72" numbers 20 w900 left/middle #15181d
+      text#mean 272,13 0x0 "+3.4 ms" body 12 w700 right/middle #4a525c
     rect#band-50 12,24 260x6 fill #e8c23a
     rect#band-100 55.33,24 173.33x6 fill #7fdc8a
     rect#band-300 98.67,24 86.67x6 fill #62b8ff
     group#marks 0,0 0x0
-      rect 76,22 2x10 fill #1d1b18
-      rect 113.92,22 2x10 fill #1d1b18 opacity 0.9
-      rect 135.58,22 2x10 fill #1d1b18 opacity 0.8
-      rect 141,22 2x10 fill #1d1b18 opacity 0.7
-      rect 154,22 2x10 fill #1d1b18 opacity 0.6
-      rect 176.75,22 2x10 fill #1d1b18 opacity 0.5
-      rect 216.83,22 2x10 fill #1d1b18 opacity 0.4
-      rect 243.92,22 2x10 fill #1d1b18 opacity 0.3
+      rect 76,22 2x10 fill #15181d
+      rect 113.92,22 2x10 fill #15181d opacity 0.9
+      rect 135.58,22 2x10 fill #15181d opacity 0.8
+      rect 141,22 2x10 fill #15181d opacity 0.7
+      rect 154,22 2x10 fill #15181d opacity 0.6
+      rect 176.75,22 2x10 fill #15181d opacity 0.5
+      rect 216.83,22 2x10 fill #15181d opacity 0.4
+      rect 243.92,22 2x10 fill #15181d opacity 0.3
     polygon#mean-tick 140.68,15 0x0 3 points 0,0..5,7 #b532ba5495 closed fill #ff3d8b
 
 ## panel-off
 group#drawn 0,33.06 288x56 scale 2.36,2.36 origin 0,0
   group#known 0,0 288x56
     group#ur-free 0,0 288x0
-      text#ur-free-label 101.68,11.5 0x0 "UR" body 13 w700 left/middle #6f685e
-      text#ur-free-value 126.32,10 0x0 "137.72" numbers 20 w900 left/middle #1d1b18
+      text#ur-free-label 101.68,11.5 0x0 "UR" body 13 w700 left/middle #4a525c
+      text#ur-free-value 126.32,10 0x0 "137.72" numbers 20 w900 left/middle #15181d
     rect#band-50 0,24 288x8 fill #e8c23a
     rect#band-100 48,24 192x8 fill #7fdc8a
     rect#band-300 96,24 96x8 fill #62b8ff
     group#marks 0,0 0x0
-      rect 71,22 2x12 fill #1d1b18
-      rect 113,22 2x12 fill #1d1b18 opacity 0.9
-      rect 137,22 2x12 fill #1d1b18 opacity 0.8
-      rect 143,22 2x12 fill #1d1b18 opacity 0.7
-      rect 157.4,22 2x12 fill #1d1b18 opacity 0.6
-      rect 182.6,22 2x12 fill #1d1b18 opacity 0.5
-      rect 227,22 2x12 fill #1d1b18 opacity 0.4
-      rect 257,22 2x12 fill #1d1b18 opacity 0.3
+      rect 71,22 2x12 fill #15181d
+      rect 113,22 2x12 fill #15181d opacity 0.9
+      rect 137,22 2x12 fill #15181d opacity 0.8
+      rect 143,22 2x12 fill #15181d opacity 0.7
+      rect 157.4,22 2x12 fill #15181d opacity 0.6
+      rect 182.6,22 2x12 fill #15181d opacity 0.5
+      rect 227,22 2x12 fill #15181d opacity 0.4
+      rect 257,22 2x12 fill #15181d opacity 0.3
     polygon#mean-tick 143.08,15 0x0 3 points 0,0..5,7 #b532ba5495 closed fill #ff3d8b

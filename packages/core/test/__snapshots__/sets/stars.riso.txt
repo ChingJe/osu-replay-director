@@ -5,8 +5,8 @@ group#known 0,0 140x36
     rect#plate-paper 0,0 136x32 fill #ff3d8b
   group#line 0,0 136x32
     group#star-slot 35,0 18x32
-      polygon#star 9,16.5 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #1d1b18
-    text#value 59,16 0x0 "9.61" numbers 21 w900 left/middle #1d1b18
+      polygon#star 9,16.5 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #15181d
+    text#value 59,16 0x0 "9.61" numbers 21 w900 left/middle #15181d
 
 ## low-health
 group#known 0,0 140x36
@@ -15,8 +15,8 @@ group#known 0,0 140x36
     rect#plate-paper 0,0 136x32 fill #ff3d8b
   group#line 0,0 136x32
     group#star-slot 35,0 18x32
-      polygon#star 9,16.5 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #1d1b18
-    text#value 59,16 0x0 "9.61" numbers 21 w900 left/middle #1d1b18
+      polygon#star 9,16.5 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #15181d
+    text#value 59,16 0x0 "9.61" numbers 21 w900 left/middle #15181d
 
 ## after-break
 group#known 0,0 140x36
@@ -25,8 +25,8 @@ group#known 0,0 140x36
     rect#plate-paper 0,0 136x32 fill #ff3d8b
   group#line 0,0 136x32
     group#star-slot 35,0 18x32
-      polygon#star 9,16.5 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #1d1b18
-    text#value 59,16 0x0 "9.61" numbers 21 w900 left/middle #1d1b18
+      polygon#star 9,16.5 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #15181d
+    text#value 59,16 0x0 "9.61" numbers 21 w900 left/middle #15181d
 
 ## kiai-beat
 group#known 0,0 140x36
@@ -35,8 +35,8 @@ group#known 0,0 140x36
     rect#plate-paper 0,0 136x32 fill #ff3d8b
   group#line 0,0 136x32
     group#star-slot 35,0 18x32
-      polygon#star 9,16.5 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #1d1b18
-    text#value 59,16 0x0 "9.61" numbers 21 w900 left/middle #1d1b18
+      polygon#star 9,16.5 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #15181d
+    text#value 59,16 0x0 "9.61" numbers 21 w900 left/middle #15181d
 
 ## no-api
 group#known 0,0 140x36
@@ -45,7 +45,7 @@ group#known 0,0 140x36
     rect#plate-paper 0,0 136x32 fill #ff3d8b
   group#line 0,0 136x32
     group#star-slot 35,0 18x32
-      polygon#star 9,16.5 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #1d1b18
-    text#value 59,16 0x0 "9.61" numbers 21 w900 left/middle #1d1b18
+      polygon#star 9,16.5 0x0 10 points 0,-9..-2.38,-3.28 #7e8af682a7 closed fill #15181d
+    text#value 59,16 0x0 "9.61" numbers 21 w900 left/middle #15181d
 
 ## no-performance

@@ -7,10 +7,10 @@ group#fit 0,0 0x0
           group#mods-right-plain 0,0 0x40
             group#mod-right-plain 0,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #15181d
             group#mod-right-plain 54.16,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #15181d
 
 ## low-health
 group#fit 0,0 0x0
@@ -21,10 +21,10 @@ group#fit 0,0 0x0
           group#mods-right-plain 0,0 0x40
             group#mod-right-plain 0,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #15181d
             group#mod-right-plain 54.16,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #15181d
 
 ## after-break
 group#fit 0,0 0x0
@@ -35,10 +35,10 @@ group#fit 0,0 0x0
           group#mods-right-plain 0,0 0x40
             group#mod-right-plain 0,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #15181d
             group#mod-right-plain 54.16,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #15181d
 
 ## kiai-beat
 group#fit 0,0 0x0
@@ -49,10 +49,10 @@ group#fit 0,0 0x0
           group#mods-right-plain 0,0 0x40
             group#mod-right-plain 0,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #15181d
             group#mod-right-plain 54.16,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #15181d
 
 ## no-api
 group#fit 0,0 0x0
@@ -63,10 +63,10 @@ group#fit 0,0 0x0
           group#mods-right-plain 0,0 0x40
             group#mod-right-plain 0,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #15181d
             group#mod-right-plain 54.16,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #15181d
 
 ## no-performance
 group#fit 0,0 0x0
@@ -77,10 +77,10 @@ group#fit 0,0 0x0
           group#mods-right-plain 0,0 0x40
             group#mod-right-plain 0,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #15181d
             group#mod-right-plain 54.16,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #15181d
 
 ## mods-one
 group#fit 0,0 0x0
@@ -91,7 +91,7 @@ group#fit 0,0 0x0
           group#mods-right-plain 0,0 0x40
             group#mod-right-plain 0,0 48.16x40
               rect#mod-strut-right-plain 10,0 0x40 fill none
-              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #1d1b18
+              text#mod-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #15181d
 
 ## mods-speed
 group#fit 0,0 0x0
@@ -103,14 +103,14 @@ group#fit 0,0 0x0
             group#one-right-plain 0,0 48.16x40
               group#own-right-plain 0,0 48.16x40
                 rect#own-strut-right-plain 10,0 0x40 fill none
-                text#own-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #1d1b18
+                text#own-text-right-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #15181d
             group#one-right-plain 54.16,0 129.16x40
               group#own-right-plain 0,0 48.16x40
                 rect#own-strut-right-plain 10,0 0x40 fill none
-                text#own-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #1d1b18
+                text#own-text-right-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #15181d
               group#speed-right-plain 48.16,0 81x40
                 rect#speed-strut-right-plain 16,0 0x40 fill none
-                text#speed-text-right-plain 16,20 0x0 "1.30×" numbers 22 w900 left/middle #1d1b18
+                text#speed-text-right-plain 16,20 0x0 "1.30×" numbers 22 w900 left/middle #15181d
 
 ## mods-icons
 group#fit 0,0 0x0
@@ -125,14 +125,14 @@ group#fit 0,0 0x0
             group#one-right-icons 57.76,0 48.2x40
               group#own-right-icons 0,0 48.2x40
                 group#own-badge-right-icons 0,0 48.2x40
-                  rect#own-badge-plate-right-icons 0,0 48.2x40 fill #eee5d3 stroke 2 #1d1b18
-                  text#own-badge-text-right-icons 24.1,20.5 0x0 "CL" numbers 22 w900 center/middle #1d1b18
+                  rect#own-badge-plate-right-icons 0,0 48.2x40 fill #e0e4e8 stroke 2 #15181d
+                  text#own-badge-text-right-icons 24.1,20.5 0x0 "CL" numbers 22 w900 center/middle #15181d
             group#one-right-icons 111.96,0 132.76x40
               group#own-right-icons 0,0 51.76x40
                 image#own-icon-right-icons 0,0 51.76x40 modIcon:DT|skin:a contain
               group#speed-right-icons 51.76,0 81x40
                 rect#speed-strut-right-icons 16,0 0x40 fill none
-                text#speed-text-right-icons 16,20 0x0 "1.30×" numbers 22 w900 left/middle #1d1b18
+                text#speed-text-right-icons 16,20 0x0 "1.30×" numbers 22 w900 left/middle #15181d
 
 ## mods-none
 group#fit 0,0 0x0
@@ -147,14 +147,14 @@ group#fit 0,0 0x0
             group#one-left-plain 0,0 48.16x40
               group#own-left-plain 0,0 48.16x40
                 rect#own-strut-left-plain 10,0 0x40 fill none
-                text#own-text-left-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #1d1b18
+                text#own-text-left-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #15181d
             group#one-left-plain 54.16,0 129.16x40
               group#own-left-plain 0,0 48.16x40
                 rect#own-strut-left-plain 10,0 0x40 fill none
-                text#own-text-left-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #1d1b18
+                text#own-text-left-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #15181d
               group#speed-left-plain 48.16,0 81x40
                 rect#speed-strut-left-plain 16,0 0x40 fill none
-                text#speed-text-left-plain 16,20 0x0 "1.30×" numbers 22 w900 left/middle #1d1b18
+                text#speed-text-left-plain 16,20 0x0 "1.30×" numbers 22 w900 left/middle #15181d
 
 ## mods-center
 group#fit 0,0 0x0
@@ -166,11 +166,11 @@ group#fit 0,0 0x0
             group#one-center-plain 0,0 48.16x40
               group#own-center-plain 0,0 48.16x40
                 rect#own-strut-center-plain 10,0 0x40 fill none
-                text#own-text-center-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #1d1b18
+                text#own-text-center-plain 10,20 0x0 "HD" numbers 22 w900 left/middle #15181d
             group#one-center-plain 54.16,0 129.16x40
               group#own-center-plain 0,0 48.16x40
                 rect#own-strut-center-plain 10,0 0x40 fill none
-                text#own-text-center-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #1d1b18
+                text#own-text-center-plain 10,20 0x0 "DT" numbers 22 w900 left/middle #15181d
               group#speed-center-plain 48.16,0 81x40
                 rect#speed-strut-center-plain 16,0 0x40 fill none
-                text#speed-text-center-plain 16,20 0x0 "1.30×" numbers 22 w900 left/middle #1d1b18
+                text#speed-text-center-plain 16,20 0x0 "1.30×" numbers 22 w900 left/middle #15181d

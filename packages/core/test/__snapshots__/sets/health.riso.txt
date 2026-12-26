@@ -2,10 +2,10 @@
 group#known 0,0 1000x64
   group#track-left 0,8 0x0
     rect#track-left-ink 4,4 436x18 fill #2f5bea
-    rect#track-left-paper 0,0 436x18 fill #eee5d3
+    rect#track-left-paper 0,0 436x18 fill #e0e4e8
   group#track-right 560,8 0x0
     rect#track-right-ink 4,4 436x18 fill #2f5bea
-    rect#track-right-paper 0,0 436x18 fill #eee5d3
+    rect#track-right-paper 0,0 436x18 fill #e0e4e8
   rect#fill-left 123.4,11 309.6x12 fill #ff3d8b
   rect#fill-right 563,11 309.6x12 fill #ff3d8b
 
@@ -13,10 +13,10 @@ group#known 0,0 1000x64
 group#known 0,0 1000x64
   group#track-left 0,8 0x0
     rect#track-left-ink 4,4 436x18 fill #2f5bea
-    rect#track-left-paper 0,0 436x18 fill #eee5d3
+    rect#track-left-paper 0,0 436x18 fill #e0e4e8
   group#track-right 560,8 0x0
     rect#track-right-ink 4,4 436x18 fill #2f5bea
-    rect#track-right-paper 0,0 436x18 fill #eee5d3
+    rect#track-right-paper 0,0 436x18 fill #e0e4e8
   rect#fill-left 347,11 86x12 fill #2f5bea
   rect#fill-right 563,11 86x12 fill #2f5bea
 
@@ -24,10 +24,10 @@ group#known 0,0 1000x64
 group#known 0,0 1000x64
   group#track-left 0,8 0x0
     rect#track-left-ink 4,4 436x18 fill #2f5bea
-    rect#track-left-paper 0,0 436x18 fill #eee5d3
+    rect#track-left-paper 0,0 436x18 fill #e0e4e8
   group#track-right 560,8 0x0
     rect#track-right-ink 4,4 436x18 fill #2f5bea
-    rect#track-right-paper 0,0 436x18 fill #eee5d3
+    rect#track-right-paper 0,0 436x18 fill #e0e4e8
   rect#fill-left 123.4,11 309.6x12 fill #ff3d8b
   rect#fill-right 563,11 309.6x12 fill #ff3d8b
 
@@ -35,10 +35,10 @@ group#known 0,0 1000x64
 group#known 0,0 1000x64
   group#track-left 0,8 0x0
     rect#track-left-ink 4,4 436x18 fill #2f5bea
-    rect#track-left-paper 0,0 436x18 fill #eee5d3
+    rect#track-left-paper 0,0 436x18 fill #e0e4e8
   group#track-right 560,8 0x0
     rect#track-right-ink 4,4 436x18 fill #2f5bea
-    rect#track-right-paper 0,0 436x18 fill #eee5d3
+    rect#track-right-paper 0,0 436x18 fill #e0e4e8
   rect#fill-left 123.4,11 309.6x12 fill #ff3d8b
   rect#fill-right 563,11 309.6x12 fill #ff3d8b
 
@@ -46,10 +46,10 @@ group#known 0,0 1000x64
 group#known 0,0 1000x64
   group#track-left 0,8 0x0
     rect#track-left-ink 4,4 436x18 fill #2f5bea
-    rect#track-left-paper 0,0 436x18 fill #eee5d3
+    rect#track-left-paper 0,0 436x18 fill #e0e4e8
   group#track-right 560,8 0x0
     rect#track-right-ink 4,4 436x18 fill #2f5bea
-    rect#track-right-paper 0,0 436x18 fill #eee5d3
+    rect#track-right-paper 0,0 436x18 fill #e0e4e8
   rect#fill-left 123.4,11 309.6x12 fill #ff3d8b
   rect#fill-right 563,11 309.6x12 fill #ff3d8b
 
@@ -57,9 +57,9 @@ group#known 0,0 1000x64
 group#known 0,0 1000x64
   group#track-left 0,8 0x0
     rect#track-left-ink 4,4 436x18 fill #2f5bea
-    rect#track-left-paper 0,0 436x18 fill #eee5d3
+    rect#track-left-paper 0,0 436x18 fill #e0e4e8
   group#track-right 560,8 0x0
     rect#track-right-ink 4,4 436x18 fill #2f5bea
-    rect#track-right-paper 0,0 436x18 fill #eee5d3
+    rect#track-right-paper 0,0 436x18 fill #e0e4e8
   rect#fill-left 123.4,11 309.6x12 fill #ff3d8b
   rect#fill-right 563,11 309.6x12 fill #ff3d8b
