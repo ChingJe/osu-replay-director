@@ -1235,7 +1235,7 @@
     "packages/core/src/api-operations.ts": 12,
     "packages/core/src/api-osu.ts": 18,
     "packages/core/src/api-performance.ts": 41,
-    "packages/core/src/api-projects.ts": 30,
+    "packages/core/src/api-projects.ts": 29,
     "packages/core/src/api-style-folders.ts": 31,
     "packages/core/src/api-style-packs.ts": 5,
     "packages/core/src/api-thumbnail.ts": 4,
