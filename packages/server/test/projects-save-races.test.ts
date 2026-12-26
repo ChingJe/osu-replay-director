@@ -1,5 +1,5 @@
 /** A save that fails half way, meets a locked file, or overlaps another write or an opening. */
-import { readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import type { BigIntStats, Stats } from 'node:fs';
 import { mkdir, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
@@ -292,6 +292,14 @@ it('refuses a save when the file is written elsewhere while the save writes, and
   expect(injected.afterTemporary).toBeNull();
   expect(await readFile(fileOf(), 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
   expect(readdirSync(projects)).toEqual([`${ID}.json`]);
+});
+
+it('does not bring back a file that is deleted elsewhere while the save writes', async () => {
+  const store = await opened();
+  injected.afterTemporary = () => rmSync(fileOf());
+  await expect(store.save(ID, META, { n: 1 }, false)).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  expect(injected.afterTemporary).toBeNull();
+  expect(readdirSync(projects)).toEqual([]);
 });
 
 it('looks at the file last of all before replacing it, after the new file was looked at', async () => {
