@@ -101,11 +101,19 @@ function plateInks(tokens: SetTokens, shape: LeaderboardBlocks | LeaderboardCut)
       least: shape.liveContrast.muted,
       keep: 0.3,
     }),
-    ...readableVars('missLive', live, miss.colour, {
-      least: shape.liveContrast.miss,
-      keep: 0.5,
-      stays: miss.stays,
-    }),
+    ...(shape.kind === 'cut'
+      ? {
+          ...readableVars('missOnAccent', live, shape.liveMiss, {
+            least: shape.liveContrast.miss,
+            keep: 0.5,
+          }),
+          missLive: `(${miss.stays} ? ${miss.colour} : var(--missOnAccent))`,
+        }
+      : readableVars('missLive', live, miss.colour, {
+          least: shape.liveContrast.miss,
+          keep: 0.5,
+          stays: miss.stays,
+        })),
     rankLive: readableOn('theme.accent', onLight),
   };
 }

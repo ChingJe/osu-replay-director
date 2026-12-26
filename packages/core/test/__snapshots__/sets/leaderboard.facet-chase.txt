@@ -77,7 +77,7 @@ group#fit 0,0 0x0
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
               text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
-            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -238,7 +238,7 @@ group#fit 0,0 0x0
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
               text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
-            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -399,7 +399,7 @@ group#fit 0,0 0x0
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
               text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
-            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -560,7 +560,7 @@ group#fit 0,0 0x0
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
               text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
-            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -727,7 +727,7 @@ group#fit 0,0 0x0
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
               text#combo 317.3,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
-            text#misses 336.3,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#misses 336.3,33 0x0 "1" numbers 14 w700 right/middle #520e1c
             text#accuracy 394.3,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 400.3,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -965,7 +965,7 @@ group#fit 0,0 0x0
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
               text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
-            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mods 258,13 36x20
               rect#mods-plate 0,0 36x20 fill #2c2342
@@ -1161,7 +1161,7 @@ group#fit 0,0 0x0
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
               text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
-            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
       group#row 0,184 304x46
         group#content 0,0 304x46
@@ -1375,7 +1375,7 @@ group#fit 0,0 0x0
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
               text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
-            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mod-lines 258,0 36x0
               rect#mod-lines-plate 0,11 36x24 fill #2c2342
@@ -1637,7 +1637,7 @@ group#fit 0,0 0x0
             group#score-line 0,0 0x0
               text#score 72,33 0x0 "7.3M" numbers 14 w600 left/middle #3a2d63
               text#combo 175,33 0x0 "1,437x" numbers 14 w600 right/middle #3a2d63
-            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+            text#misses 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
             text#accuracy 252,33 0x0 "97.80%" numbers 14 w600 right/middle #3a2d63
             group#mod-icon-lines 258,0 36x0
               group#mod-icons-line-last 0,14.4 0x0
@@ -1992,7 +1992,7 @@ group#fit 0,0 0x0
               group#score-line-follow 0,0 0x0
                 text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #3a2d63
                 text#combo-follow 175,33 0x0 "1,548x" numbers 14 w600 right/middle #3a2d63
-              text#misses-follow 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+              text#misses-follow 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
               text#accuracy-follow 252,33 0x0 "99.00%" numbers 14 w600 right/middle #3a2d63
               group#mods-follow 258,13 36x20
                 rect#mods-plate-follow 0,0 36x20 fill #2c2342
@@ -2189,7 +2189,7 @@ group#fit 0,0 0x0
               group#score-line-follow 0,0 0x0
                 text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #3a2d63
                 text#combo-follow 175,33 0x0 "1,548x" numbers 14 w600 right/middle #3a2d63
-              text#misses-follow 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+              text#misses-follow 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
               text#accuracy-follow 252,33 0x0 "99.00%" numbers 14 w600 right/middle #3a2d63
               group#mods-follow 258,13 36x20
                 rect#mods-plate-follow 0,0 36x20 fill #2c2342
@@ -2395,7 +2395,7 @@ group#fit 0,0 0x0
               group#score-line-follow 0,0 0x0
                 text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #3a2d63
                 text#combo-follow 175,33 0x0 "1,548x" numbers 14 w600 right/middle #3a2d63
-              text#misses-follow 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+              text#misses-follow 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
               text#accuracy-follow 252,33 0x0 "99.00%" numbers 14 w600 right/middle #3a2d63
               group#mods-follow 258,13 36x20
                 rect#mods-plate-follow 0,0 36x20 fill #2c2342
@@ -2559,7 +2559,7 @@ group#fit 0,0 0x0
               group#score-line-follow 0,0 0x0
                 text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #3a2d63
                 text#combo-follow 175,33 0x0 "1,548x" numbers 14 w600 right/middle #3a2d63
-              text#misses-follow 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+              text#misses-follow 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
               text#accuracy-follow 252,33 0x0 "99.00%" numbers 14 w600 right/middle #3a2d63
               group#mods-follow 258,13 36x20
                 rect#mods-plate-follow 0,0 36x20 fill #2c2342
@@ -2803,7 +2803,7 @@ group#fit 0,0 0x0
               group#score-line-follow 0,0 0x0
                 text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #3a2d63
                 text#combo-follow 317.3,33 0x0 "1,548x" numbers 14 w600 right/middle #3a2d63
-              text#misses-follow 336.3,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+              text#misses-follow 336.3,33 0x0 "1" numbers 14 w700 right/middle #520e1c
               text#accuracy-follow 394.3,33 0x0 "99.00%" numbers 14 w600 right/middle #3a2d63
               group#mods-follow 400.3,13 36x20
                 rect#mods-plate-follow 0,0 36x20 fill #2c2342
@@ -2895,7 +2895,7 @@ group#fit 0,0 0x0
               group#score-line-follow 0,0 0x0
                 text#score-follow 72,33 0x0 "9.1M" numbers 14 w600 left/middle #3a2d63
                 text#combo-follow 175,33 0x0 "1,548x" numbers 14 w600 right/middle #3a2d63
-              text#misses-follow 194,33 0x0 "1" numbers 14 w700 right/middle #ff6b6b
+              text#misses-follow 194,33 0x0 "1" numbers 14 w700 right/middle #520e1c
               text#accuracy-follow 252,33 0x0 "99.00%" numbers 14 w600 right/middle #3a2d63
               group#mods-follow 258,13 36x20
                 rect#mods-plate-follow 0,0 36x20 fill #2c2342

@@ -16,6 +16,7 @@ import { CHECKED_SETS, frameIn } from './set-pack-states.ts';
 import { SET_MANIFESTS } from '../src/style-packs/builtin/sets/index.ts';
 
 const THEMES: Readonly<Record<string, (own: ComponentTheme) => ComponentTheme>> = {
+  'its own': (own) => own,
   'its own with a light surface': (own) => withThemeItem(own, 'surface', '#f4f2ea'),
   'its own with a grey surface': (own) => withThemeItem(own, 'surface', '#7a7a7a'),
   'the light one of another look': () => withBuiltinTheme('riso'),
@@ -71,15 +72,22 @@ describe.each(CHECKED_SETS.filter(({ tokens }) => PLATES[tokens.id] !== undefine
         const live = (rows[index] as { live?: boolean }).live === true;
         const nodes = all(row);
         for (const id of TEXTS) {
-          // On the accent the misses are as the look's own theme has them.
-          if (id === 'misses' && live && tokens.id !== 'block') continue;
+          // On Arcade's accent the misses are as the look's own theme has them.
+          if (id === 'misses' && live && tokens.id === 'arcade') continue;
           const text = nodes.find((node) => node.id === id);
           if (text?.type !== 'text') throw new Error(`No text ${id}`);
           const plate = fillOf(
             nodes.find((node) => node.id === plates[id === 'rank' ? 'rank' : 'body']),
           );
           // The secondary text of the play's row keeps the contrast of the look's own theme.
-          const least = live && tokens.id === 'facet' ? 4 : live && id === 'misses' ? 2.5 : 4.5;
+          const least =
+            live && tokens.id === 'facet'
+              ? id === 'misses'
+                ? 4.5
+                : 4
+              : live && id === 'misses'
+                ? 2.5
+                : 4.5;
           expect(contrast(text.colour, plate), `row ${index + 1}, ${id}`).toBeGreaterThanOrEqual(
             least,
           );
