@@ -130,15 +130,19 @@ function placeOf(
 
 /**
  * Where the live row goes among the website's scores when the play's value (its pp, or its
- * score, as the leaderboard's order says) is `value`: the number of scores that rank above it,
- * which is its 0-based place in the rows.
+ * score, as the leaderboard's order says) is `value`: the number of listed rows above it, those
+ * the board's size cut off included, which is its 0-based place.
  */
 export function livePlace(
   source: LeaderboardSource,
   sources: Pick<WidgetSources, 'client'>,
   value: number,
 ): number {
-  return placeOf(sortedWebsiteRows(source, sources.client === 'stable').rows, value, source.order);
+  return placeOf(
+    sortedWebsiteRows(source, sources.client === 'stable').listed,
+    value,
+    source.order,
+  );
 }
 
 /** Whether the play's row is the only one of a play the website has no board for. */
@@ -182,7 +186,7 @@ export function livePlaceKnown(
   value: number,
 ): boolean {
   const sorted = sortedWebsiteRows(source, sources.client === 'stable');
-  return isKnown(sorted, placeOf(sorted.rows, value, sorted.order), value, source);
+  return isKnown(sorted, placeOf(sorted.listed, value, sorted.order), value, source);
 }
 
 /**
@@ -204,14 +208,15 @@ export function liveLeaderboard(
   const sorted = sortedWebsiteRows(source, sources.client === 'stable');
   const website = sorted.rows;
   const value = source.order === 'pp' ? (pp ?? 0) : live.score;
-  const index = placeOf(website, value, sorted.order);
-  const known = isKnown(sorted, index, value, source);
+  const place = placeOf(sorted.listed, value, sorted.order);
+  const index = Math.min(place, website.length);
+  const known = isKnown(sorted, place, value, source);
   const rows: LeaderboardRow[] = [];
   const rates = changedRateAcronyms(sources.mods);
   const rate = changedRate(sources.mods);
   for (let i = 0; i < index; i++) rows.push({ ...website[i]!, rank: i + 1 });
   rows.push({
-    rank: rankOfPlace(index, known),
+    rank: rankOfPlace(place, known),
     username: sources.playerName,
     userId: sources.player?.userId ?? null,
     pp,
@@ -228,5 +233,5 @@ export function liveLeaderboard(
     ...(standsAlone(sorted, source.noBoard) ? { alone: true } : {}),
   });
   for (let i = index; i < website.length; i++) rows.push({ ...website[i]!, rank: i + 2 });
-  return { rows, liveRank: rankOfPlace(index, known) };
+  return { rows, liveRank: rankOfPlace(place, known) };
 }

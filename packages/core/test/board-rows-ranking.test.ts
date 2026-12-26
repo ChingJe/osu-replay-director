@@ -14,6 +14,8 @@ import {
 } from '../src/widgets/leaderboard.ts';
 import type { BoardRows } from '../src/widgets/board-rows.ts';
 import type { LeaderboardSource } from '../src/widgets/widget-data.ts';
+import { followFrame } from '../src/style-packs/run/follow.ts';
+import type { Item } from '../src/style-packs/run/values.ts';
 import { SCORES, score, sources } from './leaderboard-fixtures.ts';
 
 const LIVE = {
@@ -275,6 +277,48 @@ describe('rows added', () => {
     // One that ranks below them all is not listed.
     const bottom = names({ ...full, rows: { edits: {}, added: [added({ pp: 1 })] } }, 1);
     expect(bottom.some((name) => name.startsWith('Made up'))).toBe(false);
+  });
+});
+
+describe('a board its size cuts', () => {
+  const added = (id: string, pp: number) => ({
+    id,
+    name: `Made up ${id}`,
+    score: 1,
+    accuracy: 0.9,
+    combo: 5,
+    mods: '',
+    pp,
+  });
+  // 49 scores of the website and two rows added above them all: 51 rows, the lowest cut off.
+  const cut: LeaderboardSource = {
+    scores: MANY.slice(0, 49),
+    order: 'pp',
+    size: 50,
+    rows: { edits: {}, added: [added('one', 500), added('two', 400)] },
+  };
+  const below = 1;
+
+  it('counts the row it cut off above a play below every row', () => {
+    expect(livePlace(cut, sources(), below)).toBe(51);
+    expect(livePlaceKnown(cut, sources(), below)).toBe(true);
+    const live = liveLeaderboard(cut, sources(), LIVE, below, 'A');
+    expect(live.liveRank).toBe(52);
+    expect(live.rows).toHaveLength(51);
+    expect(live.rows.at(-1)).toMatchObject({ live: true, rank: 52 });
+    expect(live.rows.at(-2)).toMatchObject({ username: 'P47', rank: 50 });
+  });
+
+  it('gives a play above the row it cut off the place it had', () => {
+    expect(livePlace(cut, sources(), 102.5)).toBe(50);
+    expect(liveLeaderboard(cut, sources(), LIVE, 102.5, 'A').liveRank).toBe(51);
+  });
+
+  it('shows the place in a window that follows the play', () => {
+    const items = liveLeaderboard(cut, sources(), LIVE, below, 'A').rows as unknown as Item[];
+    const options = { rows: 8, anchor: 'bottom', duration: 0, places: 4, stretch: 3 } as const;
+    const frame = followFrame(options, items, null, 0)!;
+    expect(frame.rows.at(-1)).toMatchObject({ live: true, rank: 52, 'rank.text': '52' });
   });
 });
 
