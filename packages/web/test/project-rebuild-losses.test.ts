@@ -127,10 +127,9 @@ it.each([
     }
     await leave();
     expect(onDisk()).toContainEqual(timeline);
+    expect(projects.name).toBe('Song 2');
     expect(toasts).toEqual([
-      expect.stringMatching(
-        /^The version “.+” was deleted\. Your changes to it are saved as a new version, “.+”\.$/,
-      ),
+      'The version “Song” was deleted. Your changes to it are saved as a new version, “Song 2”.',
     ]);
   },
 );
@@ -147,6 +146,9 @@ it('keeps the edits made before and after the time line is made again when their
   await leave();
   expect(files.get(projects.id!)).toMatchObject({ layoutPresetId: 'later' });
   expect(aside).toEqual([expect.objectContaining({ timeline })]);
+  expect(toasts).toEqual([
+    'The version “Song” was deleted. Your changes to it are saved as a new version, “Song 2”. Those made before its timeline was made again are kept beside it, with “.damaged” at the end of the file’s name.',
+  ]);
 });
 
 it('only renames the file of a version whose writes failed when its time line was made again', async () => {

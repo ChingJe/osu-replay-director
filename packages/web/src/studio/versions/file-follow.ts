@@ -67,6 +67,11 @@ export class FileFollow {
   private lostName: string | null = null;
   /** The name of the version found written elsewhere, until the studio's edits are a version of their own. */
   private changedName: string | null = null;
+  /**
+   * The edits kept for a new version were made before its time line was made again, and later ones
+   * came: they end up in the file that the later ones set aside.
+   */
+  private keptAside = false;
 
   constructor(host: FileFollowHost) {
     this.h = host;
@@ -233,16 +238,17 @@ export class FileFollow {
 
   private keepEarlier(writes: LostWrites, unusable: object, name: string | null): boolean {
     const id = newProjectId();
-    const draftName = this.h.draftName();
+    const newName = name === null ? this.h.draftName() : nextVersionName(name, this.taken);
     // The kept writes are queued before the version is theirs: a screen taken down would stop following.
     this.orphaned = true;
-    const { kept, rest } = keepAsNewVersion(writes, unusable, id, draftName);
+    const { kept, rest } = keepAsNewVersion(writes, unusable, id, newName);
     if (!kept) return false;
     const { ident } = this.h;
     ident.id = id;
-    ident.name = draftName;
+    ident.name = newName;
     ident.unusable = unusable;
     this.lostName = name;
+    this.keptAside = rest;
     this.orphaned = rest;
     if (rest) writeKeptShortly();
     this.h.changed();
@@ -281,9 +287,17 @@ export class FileFollow {
   private tellKept(name: string): void {
     if (this.lostName === null) return;
     tell(
-      `The version “${this.lostName}” was deleted. Your changes to it are saved as a new version, “${name}”.`,
+      `The version “${this.lostName}” was deleted. Your changes to it are saved as a new version, “${name}”.${this.aside()}`,
     );
     this.lostName = null;
+  }
+
+  private aside(): string {
+    const said = this.keptAside
+      ? ' Those made before its timeline was made again are kept beside it, with “.damaged” at the end of the file’s name.'
+      : '';
+    this.keptAside = false;
+    return said;
   }
 
   /** Writes what the studio holds as a new version when no file holds it (see `orphaned`). */
