@@ -571,7 +571,6 @@
     "packages/web/src/assets/import-model.ts": 4,
     "packages/web/src/assets/media-shape.ts": 4,
     "packages/web/src/assets/pack-model.ts": 3,
-    "packages/web/src/assets/picture-size.ts": 3,
     "packages/web/src/assets/replace-file.ts": 6,
     "packages/web/src/assets/trash-asset.ts": 4,
     "packages/web/src/assets/video-files.ts": 5,

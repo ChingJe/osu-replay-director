@@ -1,9 +1,8 @@
-/**
- * The pixel size of the pictures a player's own avatar or cover can be (the library's files),
- * read from the file's own bytes through the asset protocol: the framing of a picture depends
- * on how it overflows its frame.
- */
+// The pixel size of the pictures a player's own avatar or cover can be, read from the file's bytes:
+// the framing of a picture depends on how it overflows its frame.
 
+import { probeImage } from '@ord/core';
+import { assetBytes } from '../render/media/asset-bytes.ts';
 import { onAssetContentChanged } from '../render/media/asset-content.ts';
 
 /** How many sizes are kept (a project uses a handful of pictures). */
@@ -16,7 +15,6 @@ interface Reading {
   size: { w: number; h: number } | null;
   /** When it was found unreadable (`Date.now()`); null while it loads or once it is read. */
   failedAt: number | null;
-  /** Who asked for it while it loads. */
   readonly askers: (() => void)[];
 }
 
@@ -24,6 +22,13 @@ const readings = new Map<string, Reading>();
 
 // A linked file's key stays when its original is replaced, goes away or comes back: read again.
 onAssetContentChanged((key) => readings.delete(key));
+
+async function read(sha256: string): Promise<{ w: number; h: number } | null> {
+  const bytes = await assetBytes(sha256);
+  if (bytes === null) return null;
+  const probe = probeImage(bytes);
+  return probe.ok ? { w: probe.info.width, h: probe.info.height } : null;
+}
 
 /**
  * The size of the picture `sha256`, or undefined while it loads or when it cannot be read
@@ -44,14 +49,12 @@ export function pictureSizeOf(
   if (readings.size >= KEPT) readings.clear();
   const reading: Reading = { size: null, failedAt: null, askers: [loaded] };
   readings.set(sha256, reading);
-  const image = new Image();
-  const done = (): void => {
-    if (image.naturalWidth > 0) reading.size = { w: image.naturalWidth, h: image.naturalHeight };
-    else reading.failedAt = Date.now();
-    for (const asker of reading.askers.splice(0)) asker();
-  };
-  image.addEventListener('load', done);
-  image.addEventListener('error', done);
-  image.src = `ord://asset/${sha256}`;
+  void read(sha256)
+    .catch(() => null)
+    .then((size) => {
+      if (size === null) reading.failedAt = Date.now();
+      else reading.size = size;
+      for (const asker of reading.askers.splice(0)) asker();
+    });
   return undefined;
 }
