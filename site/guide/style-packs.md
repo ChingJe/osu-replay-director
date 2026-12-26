@@ -244,8 +244,8 @@ another state of the play does.
 
 A pack of version 5 needs osu-replay-director 0.4.0 or later, like one of version 4.
 
-Version 6 adds the cursor, three functions and the `character` element; a pack of an earlier
-version cannot style a `character`:
+Version 6 adds the cursor, its functions and the `character` element. A pack of an earlier version
+cannot style a `character`. The cursor and its functions:
 
 - `cursor.x` and `cursor.y`: where the cursor is on the playfield, from -1 at its left (top) edge to
   1 at its right (bottom) edge, 0 in the middle, held at the edge outside it. The replay records the
