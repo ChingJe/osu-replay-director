@@ -65,6 +65,8 @@ export interface StyleParamBase {
   help?: string;
   /** An expression of parameters only; the row is greyed while it is false. */
   enabledIf?: string;
+  /** Where the inspector draws the row instead of with the style's options: under `Country`. */
+  under?: 'country';
 }
 
 export type StyleParam = StyleParamBase &

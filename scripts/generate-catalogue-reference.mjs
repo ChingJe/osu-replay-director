@@ -36,9 +36,13 @@ const catalogue = await import(
 const lists = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-lists.ts')).href
 );
-const { FONT_SINCE, FORMAT_VERSION_3, FORMAT_VERSION_5, STYLE_PACK_FORMAT_VERSION } = await import(
-  pathToFileURL(path.join(root, 'packages/core/src/style-packs/types.ts')).href
-);
+const {
+  FONT_SINCE,
+  FORMAT_VERSION_3,
+  FORMAT_VERSION_5,
+  FORMAT_VERSION_6,
+  STYLE_PACK_FORMAT_VERSION,
+} = await import(pathToFileURL(path.join(root, 'packages/core/src/style-packs/types.ts')).href);
 const { FOLLOW_SINCE } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/follow-names.ts')).href
 );
@@ -220,6 +224,7 @@ function versionAdditions() {
     '`shadowIsPrint` of a text',
     '`outlineEdge` of a rectangle, ellipse or polygon',
   ]);
+  added.set(FORMAT_VERSION_6, [...(added.get(FORMAT_VERSION_6) ?? []), '`under` of a parameter']);
   return added;
 }
 

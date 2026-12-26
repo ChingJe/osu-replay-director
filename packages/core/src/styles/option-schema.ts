@@ -37,6 +37,8 @@ interface OptionBase {
    * row is greyed out while it is false.
    */
   enabledIf?: string;
+  /** The inspector draws the row under its `Country` row of the player, where it has one. */
+  under?: 'country';
   /** Stored only once somebody chooses it; what draws it decides what stands in until then. */
   unset?: true;
 }
