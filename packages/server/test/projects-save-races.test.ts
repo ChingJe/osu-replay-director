@@ -1,0 +1,125 @@
+/** A save that fails half way, meets a locked file, or overlaps another write or an opening. */
+import { readdirSync, writeFileSync } from 'node:fs';
+import { mkdir, readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { ProjectMeta } from '@ord/core';
+import { ProjectStore } from '../src/projects/store.ts';
+import { makeTempRoot, removeTempRoot } from './helpers.ts';
+
+const injected = vi.hoisted(() => ({
+  /** How many of the next times set on a project file (or its temporary file) fail. */
+  failedTimes: 0,
+  /** How many of the next openings of a project file to read fail as a locked file does. */
+  lockedOpens: 0,
+  /** Runs once, right after a temporary file of a project file is written. */
+  afterTemporary: null as null | (() => void),
+  /** Runs once, right after a temporary file is renamed onto a project file. */
+  afterRename: null as null | (() => void),
+  /** Holds the first read of the next project file opened to read until it resolves. */
+  holdRead: null as null | { opened: () => void; until: Promise<void> },
+}));
+
+vi.mock('node:fs/promises', async (original) => {
+  const actual = await original<typeof import('node:fs/promises')>();
+  const isProject = (file: unknown): boolean => /\.json(\.[^.]+\.tmp)?$/.test(String(file));
+  const take = (key: 'afterTemporary' | 'afterRename'): void => {
+    const run = injected[key];
+    injected[key] = null;
+    run?.();
+  };
+  return {
+    ...actual,
+    utimes: async (...args: Parameters<typeof actual.utimes>) => {
+      if (isProject(args[0]) && injected.failedTimes > 0) {
+        injected.failedTimes--;
+        throw Object.assign(new Error('EIO: i/o error, utime'), { code: 'EIO' });
+      }
+      return actual.utimes(...args);
+    },
+    writeFile: async (...args: Parameters<typeof actual.writeFile>) => {
+      await actual.writeFile(...args);
+      if (String(args[0]).endsWith('.tmp')) take('afterTemporary');
+    },
+    rename: async (from: string, to: string) => {
+      await actual.rename(from, to);
+      if (to.endsWith('.json')) take('afterRename');
+    },
+    open: async (file: string, flags?: string) => {
+      if (String(file).endsWith('.json') && flags === 'r' && injected.lockedOpens > 0) {
+        injected.lockedOpens--;
+        throw Object.assign(new Error('EBUSY: resource busy or locked, open'), { code: 'EBUSY' });
+      }
+      const handle = await actual.open(file, flags);
+      const hold = injected.holdRead;
+      if (hold === null || !String(file).endsWith('.json')) return handle;
+      injected.holdRead = null;
+      const read = handle.read.bind(handle) as (...args: unknown[]) => Promise<unknown>;
+      let held = false;
+      hold.opened();
+      return Object.assign(handle, {
+        read: async (...args: unknown[]) => {
+          if (!held) {
+            held = true;
+            await hold.until;
+          }
+          return read(...args);
+        },
+      });
+    },
+  };
+});
+
+const ID = 'aaaaaaaaaaaa';
+const META: ProjectMeta = {
+  name: 'Final cut',
+  plays: [{ kind: 'replay', hash: 'a'.repeat(32) }],
+  title: 'Artist - Song [Hard]',
+  subtitle: 'Replay by Someone',
+  beatmapMd5: null,
+  durationMs: 1000,
+  mediaCount: 0,
+  createdAt: 1,
+};
+const CHANGED = { code: 'CHANGED_ELSEWHERE' };
+
+let root: string;
+let projects: string;
+
+beforeEach(async () => {
+  root = await makeTempRoot();
+  projects = path.join(root, 'library', 'projects');
+  await mkdir(path.join(root, 'library'));
+  Object.assign(injected, {
+    failedTimes: 0,
+    lockedOpens: 0,
+    afterTemporary: null,
+    afterRename: null,
+    holdRead: null,
+  });
+});
+afterEach(() => removeTempRoot(root));
+
+const fileOf = (): string => path.join(projects, `${ID}.json`);
+
+/** Another computer writes the whole file at once. */
+const writeElsewhere = (): void => writeFileSync(fileOf(), `{"written":"elsewhere"}\n{}`);
+
+async function opened(): Promise<ProjectStore> {
+  const store = new ProjectStore(
+    () => projects,
+    () => {},
+  );
+  await store.save(ID, META, { n: 0 }, true);
+  expect(await store.get(ID)).toMatchObject({ status: 'ok' });
+  return store;
+}
+
+it('saves on as ever after a save whose time could not be kept failed', async () => {
+  const store = await opened();
+  injected.failedTimes = 1;
+  await expect(store.save(ID, META, { n: 1 }, false, true)).rejects.toThrow();
+  expect(injected.failedTimes).toBe(0);
+  await store.save(ID, META, { n: 2 }, false);
+  expect(await store.get(ID, true)).toMatchObject({ project: { n: 2 } });
+});

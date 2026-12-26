@@ -16,7 +16,7 @@
 import { createHash } from 'node:crypto';
 import type { Stats } from 'node:fs';
 import { constants } from 'node:fs';
-import { copyFile, mkdir, open, readFile, readdir, rm, stat, utimes } from 'node:fs/promises';
+import { copyFile, mkdir, open, readFile, readdir, rm, stat } from 'node:fs/promises';
 import type { FileHandle } from 'node:fs/promises';
 import path from 'node:path';
 import {
@@ -237,6 +237,12 @@ async function refuseNewer(file: string): Promise<void> {
   if (isNewer(await readFirstLine(file).catch(() => null))) {
     throw new OrdError('NEWER_VERSION', madeByNewer('This project'));
   }
+}
+
+/** The write that gives the new file the time `ms` (whole milliseconds, as listed). */
+function atTime(ms: number): { modifiedAt: number } {
+  // Half a millisecond over, so that the clock's rounding cannot take the whole one off.
+  return { modifiedAt: (ms + 0.5) / 1000 };
 }
 
 const CHANGED_ELSEWHERE = 'This project was changed elsewhere since it was opened here.';
@@ -506,8 +512,7 @@ export class ProjectStore {
       const timeBefore = keepTime && opened !== null ? Math.floor(opened.info.mtimeMs) : null;
       if (opened?.header?.version === 1) await this.#keepVersion1(id);
       const text = projectFileText(id, written, project, version);
-      await writeFileAtomic(this.#file(id), text);
-      if (timeBefore !== null) await this.#setModifiedMs(id, timeBefore);
+      await writeFileAtomic(this.#file(id), text, timeBefore === null ? {} : atTime(timeBefore));
       await this.#wrote(id, bodyHashOf(text));
     });
   }
@@ -665,21 +670,14 @@ export class ProjectStore {
       await writeFileAtomic(
         this.#file(id),
         `${headerLine(id, { ...meta, name: wanted }, shape, version)}\n${rest}`,
+        atTime(modifiedMs),
       );
-      await this.#setModifiedMs(id, modifiedMs);
       // The rename keeps a body written elsewhere, which must still stop the studio's next save.
       const bodyHash = bodyHashOf(`\n${rest}`);
       const seen = this.#seen.get(id);
       if (seen === undefined || seen.bodyHash === bodyHash) await this.#wrote(id, bodyHash);
     });
     return this.#summaryOf(id);
-  }
-
-  /** Gives the file of `id` the time `ms` (whole milliseconds, as listed) as the time it was saved last. */
-  async #setModifiedMs(id: string, ms: number): Promise<void> {
-    // Half a millisecond over, so that the clock's rounding cannot take the whole one off.
-    const time = (ms + 0.5) / 1000;
-    await utimes(this.#file(id), time, time);
   }
 
   /**
