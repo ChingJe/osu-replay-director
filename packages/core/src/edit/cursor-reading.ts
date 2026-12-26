@@ -138,17 +138,18 @@ function replayClipOf(
   return clips.get(clipId);
 }
 
-/** What the clip `clipId` reads of its play's cursor at video ms `video`; null for one that reads no replay. */
+/** Null for a clip that reads no replay, or of a play `facts` has nothing of. */
 export function clipCursorAt(
   timeline: Readonly<EditTimeline>,
-  facts: { of(play: PlayNumber): Readonly<PlayFacts> },
+  facts: { of(play: PlayNumber): Readonly<PlayFacts> | undefined },
   clipId: string,
   video: number,
 ): PackCursor | null {
   const clip = replayClipOf(timeline, clipId);
   if (clip === undefined) return null;
-  const { cursor, play } = facts.of(playOf(clip));
-  return cursorReading(cursor, cursorClockOf(timeline, clip, play), video);
+  const known = facts.of(playOf(clip));
+  if (known === undefined) return null;
+  return cursorReading(known.cursor, cursorClockOf(timeline, clip, known.play), video);
 }
 
 const STILL_CLOCK: CursorClock = {

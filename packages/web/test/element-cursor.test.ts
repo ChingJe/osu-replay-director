@@ -6,6 +6,7 @@ import type { EditTimeline, FramePlan, Layer, PlayFacts } from '@ord/core/edit';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { element, gameplay, timeline, videoTrack } from '../../core/test/edit-fixtures.ts';
+import { ofSecond, second } from '../../core/test/two-plays-fixtures.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
@@ -116,6 +117,16 @@ describe('the cursor of an element', () => {
     expect(shown(timing.shown(2500)?.get('e')?.cursor)).toEqual(shown(expected));
     const { timing: none } = timingOf(() => value);
     expect(none.shown(2500)?.get('e')?.cursor).toBeUndefined();
+    // The player has the facts of the first play alone: a clip of another reads no cursor.
+    const beside = (clip: ReturnType<typeof hud>): EditTimeline => ({
+      ...value,
+      others: second(-1000, 9000),
+      video: [value.video[0]!, videoTrack('hud', [clip])],
+    });
+    const { plans } = timingOf(() => beside(hud('e', 1000, 1500)), WITH_CURSOR);
+    const { plans: theirs } = timingOf(() => beside(ofSecond(hud('e', 1000, 1500))), WITH_CURSOR);
+    expect(plans.cursorAt('e', 2500)?.x).toBe(expected!.x);
+    expect(theirs.cursorAt('e', 2500)).toBeNull();
   });
 
   it('is in a frame of the export and the preview the cursor its clip reads at the frame', () => {

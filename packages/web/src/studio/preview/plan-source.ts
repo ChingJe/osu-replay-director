@@ -4,14 +4,7 @@
  */
 
 import type { LayoutRect, PackCursor } from '@ord/core';
-import {
-  clipCursorAt,
-  cursorShiftAt,
-  framePlanAt,
-  onePlay,
-  PerPlay,
-  placementOf,
-} from '@ord/core/edit';
+import { clipCursorAt, cursorShiftAt, framePlanAt, onePlay, placementOf } from '@ord/core/edit';
 import type { FramePlan, PlayFacts } from '@ord/core/edit';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
 import { assetsVersion } from '../../assets/asset-catalogue.ts';
@@ -101,10 +94,15 @@ export class PlanSource {
     return cursorShiftAt(this.config.state.timeline, onePlay(this.config.facts), ms);
   }
 
-  /** What the clip `clipId` reads of the cursor at video time `ms`. */
+  /** What the clip `clipId` reads of the cursor at video time `ms`; none of a play the player has no facts of. */
   cursorAt(clipId: string, ms: number): PackCursor | null {
     const { state, facts } = this.config;
-    return clipCursorAt(state.timeline, new PerPlay(facts), clipId, ms);
+    return clipCursorAt(
+      state.timeline,
+      { of: (play) => (play === 1 ? facts : undefined) },
+      clipId,
+      ms,
+    );
   }
 
   playfieldAt({ clip, at }: PlayMoment): LayoutRect | null {
