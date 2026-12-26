@@ -29,10 +29,11 @@ let from = 0;
 
 /** Where the clips are cut: the first part is the first two seconds of the range. */
 const CUT_MS = 2000;
-const SPAN_MS = 6000;
+/** The marked range, ms: it ends where the failure effect starts. */
+const SPAN_MS = 5000;
 /** Where the game sound is cut: hit sounds are heard in both parts. */
 const SOUND_CUT_MS = 3000;
-/** The failure effect covers the last second of the range (it winds the music down, so no sound is compared there). */
+/** The failure effect, after the marked range: it winds the music down, so no export holds it. */
 const FAIL_AT = 5000;
 const FAIL_MS = 1000;
 /** The two skins that are told apart by what their hit sounds sound like. */
@@ -98,19 +99,12 @@ beforeAll(async () => {
   await openStudioWith(
     page,
     true,
-    () => undefined,
-    () => {},
-  );
-  from = onFrameGrid(playStart((await savedProject(page)).project.timeline));
-  // The range of the export is marked in the project, so the studio is opened again on it.
-  await openStudioWith(
-    page,
-    false,
-    () => undefined,
-    (project) => {
-      project.inOut = { in: from, out: from + SPAN_MS };
+    (saved) => onFrameGrid(playStart(saved.project.timeline)),
+    (project, start) => {
+      project.inOut = { in: start, out: start + SPAN_MS };
     },
   );
+  from = onFrameGrid(playStart((await savedProject(page)).project.timeline));
   await page.setViewportSize({ width: 1920, height: 1080 });
   await settled();
 }, 300_000);
