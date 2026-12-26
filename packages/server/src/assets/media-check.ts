@@ -1,14 +1,5 @@
-/**
- * The check a media file passes before the library keeps it, whether the user added it or a
- * layout preset or project brought it: core's `inspectMedia` reads its container (its kind by its
- * first bytes, never its name) and `judgeMedia` says whether it is read as it is. Only a file
- * that is read as it is is kept: one that would have to be converted is refused, with what is
- * wrong with it, and that includes a sound track of a video that would have to be converted. The
- * file is read a part at a time, never held whole, and by the worker threads of the application
- * (see `MediaChecks`), so that a large recording never holds up the main process. Nothing decodes
- * it here: the page checks that the browser can decode its codec (WebCodecs) before an element
- * uses it.
- */
+// The check a media file passes before the library keeps it: only a file read as it is is kept.
+// Nothing decodes it here; the page checks that the browser decodes its codec before it is used.
 
 import { buildMediaIndex, inspectMedia, judgeMedia, VideoProblem } from '@ord/core';
 import type { AssetType, MediaFacts } from '@ord/core';
@@ -17,22 +8,17 @@ import { openFileBytes } from '../fs/file-bytes.ts';
 import type { InspectedFile } from '../media/inspector.ts';
 import { hasIndex, linkTypeOf } from '../media/link-type.ts';
 
-/** What reads a media file for the checks: the application's workers, or {@link inProcessChecks}. */
 export interface MediaChecks {
   /** The facts about the file `file` (its container's structure); NOT_FOUND when it cannot be read. */
   inspect(file: string): Promise<InspectedFile>;
   /**
-   * Makes the media index of `file`, named in the library by `key`, and keeps it where windows
-   * find it (`keep`), or only builds it to find out; UNSUPPORTED_TYPE, with what is wrong, when
-   * the file cannot be indexed (cut short, no frame, a first frame that is not a key frame).
+   * Kept where windows find it with `keep`, else only built to find out. UNSUPPORTED_TYPE, with
+   * what is wrong, when the file cannot be indexed (cut short, no frame, a first frame not a key
+   * frame).
    */
   index(file: string, key: string, keep: boolean): Promise<void>;
 }
 
-/**
- * The checks done in the calling thread, the index only built and not kept. For callers that have
- * no workers (tests); the application passes its workers' (`createMediaInspector`, `createMediaIndexer`).
- */
 export const inProcessChecks: MediaChecks = {
   async inspect(file) {
     const opened = openFileBytes(file);
@@ -55,7 +41,6 @@ export const inProcessChecks: MediaChecks = {
   },
 };
 
-/** What the check found. */
 export interface CheckedMedia {
   /** The library's kind of file: MP4, MOV, M4A, WebM or Matroska. */
   type: AssetType;
@@ -90,10 +75,9 @@ function problemOf(facts: MediaFacts, bytes: number): string | null {
 }
 
 /**
- * Checks the media file `file`, which the library names `key`, and tells what it is;
- * UNSUPPORTED_TYPE, with what is wrong, when it is not a movie or sound file read as it is, NOT_FOUND
- * when it cannot be read. The media index of the file is made on the way and, when `keep`, kept
- * (by the application's checks), so that a file that passes can be played.
+ * UNSUPPORTED_TYPE, with what is wrong, when it is not a movie or sound file read as it is;
+ * NOT_FOUND when it cannot be read. With `keep`, the media index made on the way is kept, so that a
+ * file that passes can be played.
  */
 export async function checkMediaFile(
   file: string,

@@ -15,9 +15,8 @@ import type { SkinRecord } from './skin-record.ts';
 const SKIN_INI_KEY = 'skin.ini';
 
 /**
- * Builds the manifest of a skin folder: the lower-cased file index and the
- * parsed `skin.ini` (osu! stable's defaults when the skin has none or has one that is too large). Only a
- * `skin.ini` at the top of the folder counts, matched case-insensitively.
+ * The manifest of a skin folder: its file index and its `skin.ini` (osu! stable's defaults when it
+ * has none or one too large). Only a `skin.ini` at the top of the folder counts, in any case.
  */
 export async function scanSkin(
   dir: string,
@@ -112,7 +111,6 @@ export class SkinLibrary {
     return this.skins.get(skinId);
   }
 
-  /** Where the skin `skinId` stands (see `SkinPresence`), by the rule of the record. */
   async presence(skinId: string): Promise<SkinPresence> {
     const entry = this.skins.entry(skinId);
     if (entry && (await isFolder(path.join(this.skinsDir, entry.id)))) {
@@ -154,10 +152,9 @@ export class SkinLibrary {
 }
 
 /**
- * The skins that ship with the application: every sub-folder of `root` that
- * has a `skin.ini` at its top. They are read once and never written. A
- * missing `root` simply means there are none. Like imported skins, their ids
- * are case-insensitive (see {@link IdMap}).
+ * The skins that ship with the application: every sub-folder of `root` with a `skin.ini` at its
+ * top, read once and never written; a missing `root` means there are none. Like imported skins,
+ * their ids are case-insensitive (see {@link IdMap}).
  */
 export class BuiltinSkinLibrary {
   private readonly skins = new IdMap<{ manifest: SkinManifest; name: string }>();

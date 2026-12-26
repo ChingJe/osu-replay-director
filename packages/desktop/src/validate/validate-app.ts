@@ -3,7 +3,6 @@ import { isPlainObject, isWindowBackground } from '@ord/core';
 import type { IpcChannel } from '@ord/core';
 import { hasExactKeys, isBytes, isEmptyRequest } from './request-shapes.ts';
 
-/** `{ color }` or `{ color, text }`: `#rrggbb` colours. */
 function isLook(value: unknown): boolean {
   return (
     (hasExactKeys(value, ['color']) && isWindowBackground(value.color)) ||
@@ -13,7 +12,6 @@ function isLook(value: unknown): boolean {
   );
 }
 
-/** A look, with both looks of the System mode (`dark` and `light`) when given. */
 function isBackgroundRequest(value: unknown): boolean {
   if (isLook(value)) return true;
   if (!isPlainObject(value) || !Object.hasOwn(value, 'system')) return false;
@@ -26,7 +24,6 @@ function isBackgroundRequest(value: unknown): boolean {
   );
 }
 
-/** `{ on }` with a boolean. */
 function isFullScreenRequest(value: unknown): boolean {
   return hasExactKeys(value, ['on']) && typeof value.on === 'boolean';
 }
@@ -48,7 +45,6 @@ function isLogRequest(value: unknown): boolean {
 /** The most files of an audio capture, and the most bytes of all of them together. */
 const MAX_CAPTURE_FILES = 16;
 const MAX_CAPTURE_BYTES = 128 * 1024 * 1024;
-/** A file name of a capture: a plain name with one of the extensions it writes. */
 const CAPTURE_FILE_NAME = /^[A-Za-z0-9_-]{1,64}\.(wav|json|txt)$/;
 /** Names Windows keeps for devices, whatever extension they have. */
 const RESERVED_NAME = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i;

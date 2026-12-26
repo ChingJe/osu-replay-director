@@ -45,7 +45,7 @@ function open(api: object | null = NOT_CONNECTED, options: { reducedMotion?: boo
   const ctx = {
     prefs: () => DEFAULT_PREFS,
     signal: closed.signal,
-    data: { api },
+    data: { api, failures: new Map() },
     wizard: {
       step: 1,
       result: null,

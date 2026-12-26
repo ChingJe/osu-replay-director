@@ -1,15 +1,5 @@
-/**
- * The local osu! installations as sources of the library: their settings,
- * finding them, reading them in the background, their state, and their
- * items and files.
- *
- * Each installation is a `SourceEntry`, which finds and scans it. At
- * start-up the cached index of the last run is listed at once, and the scan
- * that brings it up to date runs afterwards.
- *
- * The installations are only ever read; everything written goes to the
- * application's cache folder and settings file.
- */
+// The local osu! installations as sources of the library. At start-up the cached index of the last
+// run is listed at once; the installations are only ever read, never written.
 
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -62,7 +52,6 @@ import { StableAdapter } from './stable/stable-adapter.ts';
 export interface LocalSourcesOptions {
   /** `local-sources.json` in the application's settings folder. */
   settingsFile: string;
-  /** The application's cache folder (see `resolveCacheDir`). */
   cacheDir: string;
   /** The helper that reads lazer's database; null when there is none for this platform. */
   helper: HelperClient | null;
@@ -70,13 +59,11 @@ export interface LocalSourcesOptions {
   host?: DetectHost;
   /** Hears problems; the messages may name files of this machine and are never sent to the page. */
   warn?: (message: string, error?: unknown) => void;
-  /** Hears every change of state. */
   onStatus?: (statuses: LocalSourceStatus[]) => void;
   /** Hears the progress of scans (already throttled per phase). */
   onProgress?: (source: LocalSource, progress: ScanProgress) => void;
   openLibrary?: () => string;
   onFoldersChange?: () => Promise<void>;
-  /** Hears which lists changed when a scan ends. */
   onChange?: (kinds: LibraryKind[]) => void;
   /**
    * How long a lazer index with replays that could not be read is kept
@@ -88,7 +75,6 @@ export interface LocalSourcesOptions {
 
 const LAZER_RETRY_MS = 10 * 60_000;
 
-/** A change of one installation's settings (see the `sources.configure` channel). */
 export interface SourceConfiguration {
   source: LocalSource;
   mode: LocalSourceMode;
@@ -110,7 +96,6 @@ export class LocalSources implements LocalFileResolver {
   private readonly skins: Record<LocalSource, SkinRecord>;
   /** The folder of each installation that {@link findSkins} did not find where it was. */
   private readonly lost: Record<LocalSource, string | null> = { stable: null, lazer: null };
-  /** See {@link unlistedAppeared}. */
   private readonly unlisted: Record<LocalSource, ReadonlySet<string>> = {
     stable: new Set(),
     lazer: new Set(),
@@ -119,7 +104,6 @@ export class LocalSources implements LocalFileResolver {
   /** Listings for serving files, dropped whenever an index changes. */
   private readonly listings = new DirectoryListings();
   private closed = false;
-  /** Reading the settings file, once. */
   private settingsRead: Promise<void> | null = null;
   private settingsUnread = false;
   /** Saving the settings, one change after the other. */
@@ -233,7 +217,6 @@ export class LocalSources implements LocalFileResolver {
     }
   }
 
-  /** Runs `task`, known to `close` and `idle` until it ends. */
   private track<T>(task: () => Promise<T>): Promise<T> {
     const result = task();
     const settled = result.then(
@@ -245,7 +228,6 @@ export class LocalSources implements LocalFileResolver {
     return result;
   }
 
-  /** {@link statuses} once the start has read the settings and the cached indexes. */
   async currentStatuses(): Promise<LocalSourceStatus[]> {
     await this.start();
     return this.statuses();
@@ -257,16 +239,9 @@ export class LocalSources implements LocalFileResolver {
   }
 
   /**
-   * Saves new settings for one installation, then finds and scans it again
-   * (cancelling a scan in progress). Rejects with `BAD_REQUEST` for a manual
-   * mode without an absolute path, and `SOURCE_UNAVAILABLE` once closed
-   * (also when closed while it waits: then nothing is saved, unless the
-   * settings file was being written already). Rejects with `WRITE_FAILED`, and saves nothing, when
-   * the library that is open would write among osu!'s own files in the folders named.
-   *
-   * It waits only for the settings file, never for a detection or a scan in
-   * progress (which may hang on a slow disk): those are made stale instead.
-   * It also starts the installations when they were not yet.
+   * Saves one installation's settings and scans it again; waits only for the settings file. Rejects
+   * with `BAD_REQUEST` for a manual mode without an absolute path, `SOURCE_UNAVAILABLE` once
+   * closed, or `WRITE_FAILED` (nothing saved) when the library writes into that osu!'s folders.
    */
   configure(configuration: SourceConfiguration): Promise<LocalSourceStatus> {
     return this.track(() => this.applyConfiguration(configuration));
@@ -284,6 +259,7 @@ export class LocalSources implements LocalFileResolver {
     }
     await this.readSettings();
     const entry = this.entries[source];
+    // Closed while it waits: nothing is saved, unless the settings file was being written already.
     await this.saveSettings(source, (settings) =>
       entry.adapter.configured(settings, { mode, path: folder, songsPath }),
     );
@@ -390,7 +366,6 @@ export class LocalSources implements LocalFileResolver {
     );
   }
 
-  /** Reads the given installations (both by default) fully again; see the `sources.rescan` channel. */
   rescan(sources: readonly LocalSource[] = LOCAL_SOURCES): Promise<LocalSourceStatus[]> {
     return this.track(async () => {
       await this.start();
@@ -408,7 +383,6 @@ export class LocalSources implements LocalFileResolver {
     });
   }
 
-  /** Looks for changes in both installations (cheap); see the `sources.check` channel. */
   check(): Promise<LocalSourceStatus[]> {
     return this.track(async () => {
       await this.start();
@@ -474,9 +448,8 @@ export class LocalSources implements LocalFileResolver {
   }
 
   /**
-   * Waits until no operation runs and no scan is queued or running (a quiet
-   * check included, which `statuses` does not show). A detection that no
-   * operation waits for (one that will be dropped) may still run.
+   * Waits until no operation runs and no scan is queued or running, a quiet check included; a
+   * detection that no operation waits for may still run.
    * @internal For tests.
    */
   async idle(): Promise<void> {
@@ -504,8 +477,6 @@ export class LocalSources implements LocalFileResolver {
     await Promise.all(LOCAL_SOURCES.map((source) => this.entries[source].scans));
     await Promise.all(LOCAL_SOURCES.map((source) => this.skins[source].saved()));
   }
-
-  // ---- Items ---------------------------------------------------------------------
 
   listBeatmapSets(source: LocalSource): BeatmapSetInfo[] {
     return this.entries[source].items?.listBeatmapSets() ?? [];
@@ -537,7 +508,6 @@ export class LocalSources implements LocalFileResolver {
     return manifest;
   }
 
-  /** Where the skin `id` of `source` stands (see `SkinPresence`). */
   async skinPresence(source: LocalSource, id: string): Promise<SkinPresence> {
     await this.start();
     const off = this.settings[source].mode === 'off';
@@ -593,8 +563,6 @@ export class LocalSources implements LocalFileResolver {
     if (items === null) return fail(404, 'installation not available');
     return items.resolve(kind, segments, this.listings);
   }
-
-  // ---- Scans ---------------------------------------------------------------------
 
   /** The items of `source`'s index; rejects with `SOURCE_UNAVAILABLE` when it has none. */
   private available(source: LocalSource): SourceItems {
@@ -666,7 +634,6 @@ export class LocalSources implements LocalFileResolver {
     }
   }
 
-  /** Tells the listener which kinds of lists changed, if any (see {@link emitStatus}). */
   private emitChange(kinds: LibraryKind[]): void {
     if (kinds.length === 0) return;
     try {

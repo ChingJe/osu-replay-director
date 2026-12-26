@@ -3,7 +3,6 @@
 import { createHash } from 'node:crypto';
 import type { BeatmapSetInfo, ReplayInfo, SkinInfo } from '@ord/core';
 
-/** A digest of each list of a source. */
 export interface ListsFingerprint {
   songs: string;
   skins: string;
@@ -23,5 +22,4 @@ export function listsFingerprint(
   return { songs: digest(sets), skins: digest(skins), replays: digest(replays) };
 }
 
-/** The fingerprint of a source that lists nothing. */
 export const EMPTY_LISTS: ListsFingerprint = listsFingerprint([], [], []);

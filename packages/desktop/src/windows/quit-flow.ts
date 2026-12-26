@@ -1,13 +1,7 @@
-/**
- * The ways the application ends and how each asks the page to write first: closing the window (its
- * `close` event) and quitting (`before-quit`: a system shutdown, for one). Both go through the same
- * {@link CloseGuard}, so the question is asked once; the services close only after the page has
- * said it is saved (or the user chose to quit anyway).
- */
-
+// Closing the window and quitting (`before-quit`, a system shutdown for one) go through the same
+// `CloseGuard`, so the page is asked once; the services close only after it has said it is saved.
 import type { CloseGuard } from './close-guard.ts';
 
-/** The events of a window's page the guard watches. */
 export interface PageEvents {
   on(
     event:
@@ -25,11 +19,9 @@ export function watchPage(page: PageEvents, guard: CloseGuard): void {
   }
 }
 
-/** What {@link quitWhenStarted} needs of the application. */
 export interface QuitWhenStartedOptions {
   /** How long the quit waits for the start to end, ms. */
   boundMs: number;
-  /** Whether the services exist now. */
   started(): boolean;
   /** The ordinary quit, which ends the services first. */
   quit(): void;
@@ -37,10 +29,9 @@ export interface QuitWhenStartedOptions {
 }
 
 /**
- * A quit that came while the services were still being built (the window was closed at once):
- * once they exist it goes the ordinary way, which ends them. A start that does not end within
- * `boundMs` must not leave an invisible process holding the single-instance lock, so the
- * application then exits as it is; a start that fails is handled by whoever started it.
+ * A start that does not end within `boundMs` must not leave an invisible process holding the
+ * single-instance lock, so the application then exits as it is; a start that fails is handled by
+ * whoever started it.
  */
 export function quitWhenStarted(starting: Promise<unknown>, options: QuitWhenStartedOptions): void {
   let timer: NodeJS.Timeout | undefined;

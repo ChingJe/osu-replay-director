@@ -11,7 +11,7 @@ import { flushPrefs } from '../prefs/prefs-store.ts';
 import { ago } from '../time-ago.ts';
 import { icon } from '../ui/icons.ts';
 import { createSwitch } from '../ui/switch.ts';
-import { actionButton, statusBadge } from './settings-context.ts';
+import { actionButton, pending, statusBadge } from './settings-context.ts';
 import type { SettingsContext } from './settings-context.ts';
 
 /** How long "Check now" is out of reach after it was used, ms (the main process holds to it too). */
@@ -39,7 +39,7 @@ function stateBadge(status: UpdateStatus, now: number): HTMLElement {
 
 export function updateCheckControl(ctx: SettingsContext): HTMLElement {
   const known = ctx.data.updates;
-  if (known === null) return el('span', { class: 'spinner' });
+  if (known === null) return pending(ctx, 'updates');
   // The switch is a setting (written a moment after it changes), so the page's own value shows.
   const enabled = ctx.prefs().updateCheck;
   const status: UpdateStatus = { ...known, enabled };

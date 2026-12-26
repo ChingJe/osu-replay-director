@@ -1,19 +1,11 @@
-/**
- * Who may call what over IPC, and the security settings of the app's windows. Only the app's own
- * top-level page in one of its two windows may call at all: the main window may call every
- * channel but the render window's (`exportWorker.*`), and the render window only its own and
- * what an export reads. The channels that take the paths of dropped files are called only by the
- * main window's preload, over their own IPC channel. Electron is reached only through structural types, so this is tested
- * without it.
- */
+// Who may call what over IPC, and the security settings of the app's windows. Only the app's own
+// top-level page in one of its two windows may call at all.
 import { DROP_CHANNELS } from '@ord/core';
 import type { IpcChannel } from '@ord/core';
 import type { WebPreferences } from 'electron';
 
-/** Which of the app's windows sent a call. */
 export type CallerWindow = 'main' | 'render';
 
-/** The channels besides `exportWorker.*` the render window may call: what an export reads. */
 const RENDER_WINDOW_READS: ReadonlySet<string> = new Set<IpcChannel>([
   'app.info',
   // A page writes what went wrong in it to the log, the render window's too.
@@ -69,7 +61,6 @@ function isPeek(request: unknown): boolean {
   );
 }
 
-/** Whether `request` only brings videos of beatmaps into the library (`media.import`). */
 function importsOnlyBeatmapVideos(request: unknown): boolean {
   if (typeof request !== 'object' || request === null) return false;
   const { items } = request as { items?: unknown };
@@ -85,10 +76,9 @@ function importsOnlyBeatmapVideos(request: unknown): boolean {
 }
 
 /**
- * Whether a call of `channel` (with `request`) from `from` (null: not one of the app's pages) is
- * allowed over the channel of `window.ord.invoke`. The render window only reads, besides bringing
- * a beatmap's video into the library: it may not make `projects.get` move a damaged file aside, so
- * it must say it only peeks, and it may import nothing but such videos.
+ * `from` is null for none of the app's pages. The render window only reads, besides bringing a
+ * beatmap's video into the library: it may not make `projects.get` move a damaged file aside, so
+ * it must say it only peeks.
  */
 export function channelAllowed(
   from: CallerWindow | null,
@@ -112,7 +102,6 @@ export function dropAllowed(from: CallerWindow | null, channel: unknown): boolea
   return from === 'main' && isDropChannel(channel);
 }
 
-/** What `senderWindow` reads of an IPC event (Electron's `IpcMainInvokeEvent`). */
 export interface IpcSenderLike {
   readonly senderFrame: { readonly url: string } | null;
   readonly sender: { readonly mainFrame: unknown };
@@ -140,13 +129,11 @@ export function senderWindow(
   return null;
 }
 
-/** The browser permissions the main window's own page gets. */
 const GRANTED_PERMISSIONS: ReadonlySet<string> = new Set([
   'clipboard-sanitized-write',
   'pointerLock',
 ]);
 
-/** A browser permission a page asks for, as the session's permission handlers are told of it. */
 export interface PermissionAsk {
   /** The asking page's contents (Electron's `WebContents`); null when it is not known. */
   readonly contents: unknown;
@@ -157,11 +144,9 @@ export interface PermissionAsk {
 }
 
 /**
- * Whether a page gets the browser permission it asks for. The app needs none (camera,
- * notifications, fullscreen, ...) but two: writing text to the clipboard, which the Copy buttons
- * of the main window do (`navigator.clipboard.writeText`), and locking the pointer, which keeps a
- * number field being dragged from running into the edge of the screen. Only the app's own
- * top-level page in the main window (`mainContents`) gets them. Nothing ever reads the clipboard.
+ * The app needs two browser permissions: writing text to the clipboard for the Copy buttons, and
+ * locking the pointer, which keeps a dragged number field from running into the edge of the screen.
+ * Only the main window's own top-level page gets them; nothing ever reads the clipboard.
  */
 export function permissionAllowed(
   ask: PermissionAsk,

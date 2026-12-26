@@ -24,7 +24,14 @@ import { statusText } from '../library/source-model.ts';
 import { icon } from '../ui/icons.ts';
 import { showToast } from '../ui/toast.ts';
 import { apiCacheCleared } from '../playback/api-cache.ts';
-import { actionButton, note, pathText, statusBadge } from './settings-context.ts';
+import {
+  actionButton,
+  failureNote,
+  note,
+  pathText,
+  pending,
+  statusBadge,
+} from './settings-context.ts';
 import type { SettingsContext, SettingsData } from './settings-context.ts';
 
 // ---- General ------------------------------------------------------------------------------------
@@ -32,7 +39,7 @@ import type { SettingsContext, SettingsData } from './settings-context.ts';
 export function versionControl(ctx: SettingsContext): HTMLElement {
   const { app } = ctx.data;
   return el('span', { class: 'setting-value', attrs: { 'data-field': 'version' } }, [
-    app === null ? el('span', { class: 'spinner' }) : `${app.version} · ${app.platform}`,
+    app === null ? pending(ctx, 'app') : `${app.version} · ${app.platform}`,
   ]);
 }
 
@@ -144,7 +151,10 @@ function newerFileNote(): HTMLElement {
 export function sourceControl(ctx: SettingsContext, source: LocalSource): HTMLElement {
   const status = ctx.data.statuses?.find((entry) => entry.source === source);
   if (status === undefined) {
-    return el('div', { class: 'setting-card' }, [statusBadge('busy', 'Looking…')]);
+    const failure = ctx.data.failures.get('sources');
+    return el('div', { class: 'setting-card' }, [
+      failure === undefined ? statusBadge('busy', 'Looking…') : failureNote(failure),
+    ]);
   }
   const browse = actionButton('Browse…', 'browse', () =>
     pickFolder(ctx, `Choose the osu! ${source} folder`, (folder) =>
@@ -265,7 +275,8 @@ function problemNote(problem: LibraryProblem): HTMLElement {
 }
 
 export function locationControl(ctx: SettingsContext): HTMLElement {
-  const { location, locationError, moveProblem } = ctx.data;
+  const { location, moveProblem } = ctx.data;
+  const locationError = ctx.data.failures.get('location') ?? null;
   const change = actionButton('Change…', 'change-library', () =>
     pickFolder(ctx, 'Choose the new library folder', (target) => moveLibrary(ctx, { target })),
   );
@@ -339,7 +350,7 @@ function swatch(element: HTMLElement, colour: string, width?: number): HTMLEleme
 
 export function usageControl(ctx: SettingsContext): HTMLElement {
   const { usage } = ctx.data;
-  if (usage === null) return el('span', { class: 'spinner' });
+  if (usage === null) return pending(ctx, 'usage');
   const total = USAGE_PARTS.reduce((sum, part) => sum + usage[part.key], 0);
   const bar = el(
     'div',

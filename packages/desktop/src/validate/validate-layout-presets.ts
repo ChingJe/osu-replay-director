@@ -1,9 +1,5 @@
-/**
- * Request checks of the layout preset channels (`LayoutPresetChannels` in `@ord/core`): ids of the
- * layout preset form, tokens of files offered for import, local paths of dropped files, names within a
- * layout preset's limits, lists of distinct parts, and a layout preset to save that passes the same strict
- * check as one read from a file.
- */
+// Request checks of the layout preset channels. A layout preset to save passes the same strict
+// check as one read from a file.
 import {
   LAYOUT_PRESET_ID,
   LAYOUT_PRESET_LIMITS,
@@ -21,7 +17,6 @@ function isLayoutPresetId(value: unknown): value is string {
   return typeof value === 'string' && LAYOUT_PRESET_ID.test(value);
 }
 
-/** A layout preset's name: 1–80 characters, not only spaces. */
 function isName(value: unknown): value is string {
   return isText(value, LAYOUT_PRESET_LIMITS.name) && value.trim() !== '';
 }
@@ -38,7 +33,6 @@ function isParts(value: unknown): boolean {
   );
 }
 
-/** An author's name for an exported file: at most 80 characters, none of them control ones. */
 function isAuthor(value: unknown): boolean {
   return (
     typeof value === 'string' &&

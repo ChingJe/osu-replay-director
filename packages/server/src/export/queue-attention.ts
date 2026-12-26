@@ -26,7 +26,6 @@ export class QueueAttention {
   #front: boolean;
   #run: QueueRun = EMPTY_RUN;
   #paused = false;
-  /** An export failed since the application was last in front. */
   #failed = false;
   #flashes = 0;
 

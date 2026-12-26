@@ -1,18 +1,5 @@
-/**
- * The imported replays. Each one is stored as it was imported, in
- * `replays/<id>.osr`, where the id is derived from the file's contents, so
- * importing the same replay twice keeps one copy. `replays/index.json` holds
- * what the header of every stored replay says, so that the library can list
- * them without parsing every file on each start; it is rebuilt from the
- * files whenever it is missing, unreadable, of another version or out of
- * step with the folder.
- *
- * The name of the file a replay was imported from is kept only in the index.
- * A rebuild takes it from the old index when that still names the replay
- * (whatever its version or other fields), and otherwise falls back to the
- * stored file's name: a lost index loses the original names, which are only
- * shown, never used to find anything.
- */
+// The imported replays, each kept as imported in `replays/<id>.osr` (its id taken from its bytes),
+// and `replays/index.json` of their headers, rebuilt from the files when it cannot be trusted.
 
 import { createHash } from 'node:crypto';
 import { readFile, readdir } from 'node:fs/promises';
@@ -37,7 +24,6 @@ import { isFiniteNumber, isRecord } from '../fs/json-guards.ts';
 import { lazerAccuracy, lazerRank } from './lazer-score.ts';
 import { compareCodeUnits } from '../ordering.ts';
 
-/** The index file inside the replays folder. */
 const INDEX_FILENAME = 'index.json';
 
 /** Bump whenever the shape or the meaning of the index changes, to force a rebuild. */
@@ -48,7 +34,6 @@ const ID_LENGTH = 32;
 const REPLAY_ID = new RegExp(`^[0-9a-f]{${ID_LENGTH}}$`);
 const REPLAY_FILE = new RegExp(`^([0-9a-f]{${ID_LENGTH}})\\.osr$`);
 
-/** What the library keeps about one replay; its id is not part of it. */
 export type StoredReplay = Omit<ReplayInfo, 'id'>;
 
 interface IndexFile {
@@ -61,12 +46,10 @@ export function replayIdOf(bytes: Uint8Array): string {
   return createHash('sha256').update(bytes).digest('hex').slice(0, ID_LENGTH);
 }
 
-/** True for a string shaped like an id made by {@link replayIdOf}. */
 export function isReplayId(value: string): boolean {
   return REPLAY_ID.test(value);
 }
 
-/** The file name a replay is stored under. */
 export function replayFileName(id: string): string {
   return `${id}.osr`;
 }
@@ -187,13 +170,11 @@ function entryFromJson(value: unknown): { id: string; stored: StoredReplay } | n
   return stored === null ? null : { id: value.id, stored };
 }
 
-/** What a rebuild takes from an old index. */
 interface RebuildHints {
   fileName: string;
   apiScoreId?: number;
 }
 
-/** What the index file says, as far as it can be trusted. */
 interface IndexContents {
   /** Its entries; null when it is missing, unreadable, of another version or has a malformed entry. */
   entries: Map<string, StoredReplay> | null;
@@ -219,7 +200,6 @@ function rebuildHintsOf(parsed: unknown): Map<string, RebuildHints> {
   return hints;
 }
 
-/** Reads the index file in `dir`. */
 async function readIndex(dir: string): Promise<IndexContents> {
   let parsed: unknown;
   try {
@@ -242,7 +222,6 @@ async function readIndex(dir: string): Promise<IndexContents> {
   return { entries, hints };
 }
 
-/** Something that went wrong while loading the replays. */
 export interface ReplayLoadProblem {
   /**
    * `'skipped'`: the file `fileName` could not be read or parsed and is not
@@ -254,7 +233,6 @@ export interface ReplayLoadProblem {
   error: unknown;
 }
 
-/** Newest first; replays set at the same moment in id order. */
 function byNewest(a: [string, StoredReplay], b: [string, StoredReplay]): number {
   return b[1].timestamp - a[1].timestamp || compareCodeUnits(a[0], b[0]);
 }
@@ -276,10 +254,9 @@ export class ReplayLibrary {
   }
 
   /**
-   * Loads the index, checked against the `<id>.osr` files that are really
-   * there: entries without a file are dropped, and files without an entry
-   * are parsed and added. The index is written back when anything changed.
-   * Other files in the folder are ignored.
+   * Loads the index, checked against the `<id>.osr` files really there: entries without a file are
+   * dropped, files without an entry parsed and added, other files ignored. The index is written
+   * back when anything changed.
    */
   async load(): Promise<ReplayLoadProblem[]> {
     // Read into a new map, which then replaces the old one: until then, the old one is listed.
@@ -304,6 +281,7 @@ export class ReplayLibrary {
       const fileName = replayFileName(id);
       try {
         const bytes = await readReplayFile(path.join(this.dir, fileName), this.maxBytes);
+        // A lost index loses the original names: they are only shown, never used to find anything.
         const hints = oldHints.get(id);
         const stored = describeReplay(readOsrHeader(bytes), hints?.fileName ?? fileName);
         if (hints?.apiScoreId !== undefined) stored.apiScoreId = hints.apiScoreId;
@@ -332,7 +310,6 @@ export class ReplayLibrary {
       .map(([id, stored]) => ({ id, stored }));
   }
 
-  /** What is kept of the replay `id`, if it is listed. */
   get(id: string): StoredReplay | undefined {
     return this.replays.get(id);
   }
@@ -361,7 +338,6 @@ export class ReplayLibrary {
     await this.saveIndex();
   }
 
-  /** Writes the index to a temporary file first, so a crash never leaves half of one. */
   private async saveIndex(): Promise<void> {
     const file: IndexFile = {
       indexVersion: REPLAY_INDEX_VERSION,

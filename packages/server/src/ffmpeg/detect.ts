@@ -1,23 +1,5 @@
-/**
- * Finding the user's ffmpeg and what it can do. The application never ships ffmpeg; it runs the
- * one the user installed, as a separate program.
- *
- * Search order: the file the user chose; `ffmpeg` (`ffmpeg.exe`) on PATH; then the usual places
- * of package managers: Windows `%LOCALAPPDATA%\Microsoft\WinGet\Links`, `%USERPROFILE%\scoop\shims`,
- * `C:\ProgramData\chocolatey\bin`, `C:\ffmpeg\bin`;
- * Linux `/usr/bin`, `/usr/local/bin`, `/snap/bin`. The first that answers `-version` within
- * 5 seconds wins.
- *
- * Media support (`FfmpegInfo.media`, what converting imported files needs): `-filters` lists
- * `zscale`, `tonemap`, `bwdif` and `amix`; `-encoders` `libx264`, `libopenh264` and `aac`; HEIC pictures
- * made of tiles open from ffmpeg 7.1 (a build from git, whose version is a date or a commit
- * count, is taken as new enough); `ffprobe` is the program of that name in the same folder.
- *
- * Encoders: `ffmpeg -hide_banner -encoders` lists what the build has (`missing` otherwise);
- * `testEncoders` encodes one black 256x256 frame with each listed hardware encoder
- * (`-f lavfi -i color=black:s=256x256:r=1 -frames:v 1 -c:v <encoder> -f null -`, 10 s at most
- * each) to tell `available` from `failed`; libx264 needs no test.
- */
+// Finding the user's ffmpeg and what it can do. The application never ships ffmpeg; it runs the
+// one the user installed, as a separate program.
 
 import { execFile } from 'node:child_process';
 import { mkdir, readFile, stat } from 'node:fs/promises';
@@ -34,7 +16,6 @@ import { OrdError } from '../errors.ts';
 import { isRecord } from '../fs/json-guards.ts';
 import { killProcessTree } from './kill.ts';
 
-/** Runs a program and collects its output (a fake in tests). */
 export type RunProgram = (
   file: string,
   args: readonly string[],
@@ -42,9 +23,8 @@ export type RunProgram = (
 ) => Promise<{ code: number | null; stdout: string; stderr: string }>;
 
 /**
- * Runs a program without a shell and collects its output. A non-zero exit code is an answer
- * (`code`); a run past `timeoutMs`, or still running when `signal` is aborted, is killed (with its
- * child processes on Windows, see `killProcessTree`) and answers `code: null` at once, without its
+ * A non-zero exit code is an answer (`code`); a run past `timeoutMs`, or stopped by `signal`, is
+ * killed (with its child processes on Windows) and answers `code: null` at once, without its
  * output; a program that cannot be started rejects.
  */
 export const runProgram: RunProgram = (file, args, { timeoutMs, signal }) =>
@@ -87,7 +67,6 @@ export interface FfmpegLocatorOptions {
   run: RunProgram;
   platform?: NodeJS.Platform;
   env?: Readonly<Record<string, string | undefined>>;
-  /** Whether a file exists and is a file (a fake in tests). */
   isFile?: (file: string) => Promise<boolean>;
 }
 
@@ -115,7 +94,6 @@ function envValue(
   return key === undefined ? undefined : env[key];
 }
 
-/** Where to look for ffmpeg, in order, without duplicates: PATH, then the package managers' places. */
 function ffmpegCandidates(
   platform: NodeJS.Platform,
   env: Readonly<Record<string, string | undefined>>,
@@ -320,7 +298,6 @@ export async function locateFfmpeg(options: FfmpegLocatorOptions): Promise<Ffmpe
   return notFound(options.chosen !== null);
 }
 
-/** Whether `encoder` can encode one frame on this computer; `untested` when the test took too long to tell. */
 async function tryEncoder(
   file: string,
   encoder: FfmpegVideoEncoder,
@@ -389,7 +366,6 @@ async function readChosen(settingsFile: string): Promise<string | null> {
   }
 }
 
-/** What a lookup found, and whether the programs it rests on answered in time. */
 interface Answer {
   info: FfmpegInfo;
   inTime: boolean;
@@ -397,7 +373,6 @@ interface Answer {
 
 export function createFfmpegService(options: {
   settingsFile: string;
-  /** How programs are run (default `runProgram`; a fake in tests). */
   run?: RunProgram;
 }): FfmpegService {
   const { settingsFile, run = runProgram } = options;

@@ -1,9 +1,5 @@
-/**
- * The main process's side of the export's measuring mode (`ORD_EXPORT_PROFILE=1`, see
- * `profile.ts` in `@ord/core`): how long each frame took to arrive from the render window and to
- * be taken by ffmpeg's pipe, how many writes were on their way at once, and how late the main
- * process's event loop ran. When the export is done the two sides' tables are written to files.
- */
+// The main process's side of the export's measuring mode (`ORD_EXPORT_PROFILE=1`, see `profile.ts`
+// in `@ord/core`).
 
 import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -34,11 +30,7 @@ export class MainProfile {
     this.loop.enable();
   }
 
-  /**
-   * Runs `write`, the hand-over of `frames` frames of `bytes` bytes to ffmpeg's pipe, and records
-   * how long the call took to arrive (`sentAt`: when the render window made it; 0 when not told),
-   * how long the pipe took to accept the bytes and how many writes were on their way.
-   */
+  /** `sentAt`: when the render window made the call; 0 when not told. */
   async measureWrite(
     sentAt: number | undefined,
     frames: number,
@@ -61,7 +53,6 @@ export class MainProfile {
     }
   }
 
-  /** What was recorded; stops watching the event loop. */
   finish(): ProfileSide {
     this.loop.disable();
     return {
@@ -77,16 +68,11 @@ export class MainProfile {
     };
   }
 
-  /** Stops watching the event loop without a report (the export ended some other way). */
   dispose(): void {
     this.loop.disable();
   }
 }
 
-/**
- * Writes `export-profile-<id>.txt` (the summary) and `.csv` (a row per frame) into `folder`;
- * resolves to the summary's text.
- */
 async function writeProfileFiles(
   folder: string,
   id: string,

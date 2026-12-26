@@ -6,7 +6,7 @@
  * clip whose file is gone says so in its first row.
  */
 
-import { BACKGROUND_LIMITS, clipEnd, clipPlaces } from '@ord/core/edit';
+import { clipEnd, clipPlaces } from '@ord/core/edit';
 import type {
   ClipPlace,
   EditTimeline,
@@ -55,7 +55,8 @@ import { styleRows } from './element-rows.ts';
 import { clipRowRows } from './board-rows.ts';
 import { elementSkinRows, gameSoundSkinRow, hitsoundsRow, skinRows } from './skin-rows.ts';
 import { clipPlayerRows } from './player-data.ts';
-import { actions, button, head, note, withTip } from './parts.ts';
+import { actions, button, head, note } from './parts.ts';
+import { pictureRows } from './picture-rows.ts';
 import { transformRows } from './transform-rows.ts';
 
 /** What the panel's head calls a clip: a card clip says which card. */
@@ -157,129 +158,20 @@ function elementRows(
   return rows;
 }
 
-function backgroundRows(
-  ctx: PanelContext,
-  clip: Extract<VideoClip, { kind: 'background' }>,
-): HTMLElement[] {
-  const { state } = ctx;
-  const patch = (field: 'dim' | 'blur' | 'follow', value: number): TimelineEdit => ({
-    op: 'setClip',
-    clip: clip.id,
-    patch: { [field]: value },
-    alone: false,
-  });
-  const dim = BACKGROUND_LIMITS.dim;
-  const blur = BACKGROUND_LIMITS.blur;
-  const follow = BACKGROUND_LIMITS.follow;
-  return [
-    formRow(
-      'Dim',
-      numberField({
-        value: clip.dim * 100,
-        name: 'background-dim',
-        unit: '%',
-        step: 1,
-        scrub: {
-          perPixel: 0.5,
-          min: dim.min * 100,
-          max: dim.max * 100,
-          decimals: 0,
-          live: (percent) => state.previewEdit(patch('dim', percent / 100)),
-          end: () => {
-            state.finish('Dim the background');
-          },
-          cancel: () => state.cancel(),
-        },
-        onCommit: (percent) => state.edit(patch('dim', percent / 100)),
-      }),
-      'dim',
-    ),
-    formRow(
-      'Blur',
-      numberField({
-        value: clip.blur,
-        name: 'background-blur',
-        unit: 'px',
-        step: 1,
-        scrub: {
-          perPixel: 0.25,
-          min: blur.min,
-          max: blur.max,
-          decimals: 0,
-          live: (pixels) => state.previewEdit(patch('blur', pixels)),
-          end: () => {
-            state.finish('Blur the background');
-          },
-          cancel: () => state.cancel(),
-        },
-        onCommit: (pixels) => state.edit(patch('blur', pixels)),
-      }),
-      'blur',
-    ),
-    withTip(
-      formRow(
-        'Follow cursor',
-        numberField({
-          value: (clip.follow ?? 0) * 100,
-          name: 'background-follow',
-          unit: '%',
-          step: 1,
-          scrub: {
-            perPixel: 0.1,
-            min: follow.min * 100,
-            max: follow.max * 100,
-            decimals: 0,
-            live: (percent) => state.previewEdit(patch('follow', percent / 100)),
-            end: () => {
-              state.finish('Make the background follow the cursor');
-            },
-            cancel: () => state.cancel(),
-          },
-          onCommit: (percent) => state.edit(patch('follow', percent / 100)),
-        }),
-        'follow',
-      ),
-      'The picture is enlarged a little and drifts to the side the cursor is on.',
-    ),
-  ];
-}
-
 /** The dimming of a storyboard clip, the part of the plane it shows and the flashing lights line. */
 function storyboardRows(
   ctx: PanelContext,
   clip: Extract<VideoClip, { kind: 'storyboard' }>,
 ): HTMLElement[] {
   const { state } = ctx;
-  const patch = (value: { dim: number } | { frame: StoryboardFrameChoice }): TimelineEdit => ({
+  const patch = (frame: StoryboardFrameChoice): TimelineEdit => ({
     op: 'setClip',
     clip: clip.id,
-    patch: value,
+    patch: { frame },
     alone: false,
   });
-  const dim = BACKGROUND_LIMITS.dim;
   const rows = [
-    formRow(
-      'Dim',
-      numberField({
-        value: clip.dim * 100,
-        name: 'storyboard-dim',
-        unit: '%',
-        step: 1,
-        scrub: {
-          perPixel: 0.5,
-          min: dim.min * 100,
-          max: dim.max * 100,
-          decimals: 0,
-          live: (percent) => state.previewEdit(patch({ dim: percent / 100 })),
-          end: () => {
-            state.finish('Dim the storyboard');
-          },
-          cancel: () => state.cancel(),
-        },
-        onCommit: (percent) => state.edit(patch({ dim: percent / 100 })),
-      }),
-      'dim',
-    ),
+    ...pictureRows(ctx, [clip]),
     formRow(
       'Frame',
       new Select<StoryboardFrameChoice>({
@@ -292,7 +184,7 @@ function storyboardRows(
           { value: '16:9', label: '16:9' },
         ],
         value: clip.frame,
-        onChange: (frame) => state.edit(patch({ frame })),
+        onChange: (frame) => state.edit(patch(frame)),
       }).element,
       'storyboardFrame',
     ),
@@ -358,7 +250,7 @@ function videoRows(
     // Only a storyboard that asks for the skin's pictures has clips that keep a skin.
     if (clip.skinId !== undefined) rows.push(...elementSkinRows(state, [clip]));
   }
-  if (clip.kind === 'background') rows.push(...backgroundRows(ctx, clip));
+  if (clip.kind === 'background') rows.push(...pictureRows(ctx, [clip]));
   if (clip.kind === 'scene') rows.push(...sceneRows(ctx, clip));
   if (clip.kind === 'playfield') {
     rows.push(...playfieldSourceRows(ctx, place), ...skinRows(ctx, [clip]));

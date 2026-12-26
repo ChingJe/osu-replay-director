@@ -1,8 +1,5 @@
-/**
- * Request checks of the style folder channels (`StyleFolderChannels` in `@ord/core`): the link a
- * request names, a version's number, the id of a style, the ids a page already has. No request
- * carries a path: a folder is chosen in a dialog of the main process.
- */
+// Request checks of the style folder channels. No request carries a path: a folder is chosen in a
+// dialog of the main process.
 import {
   ELEMENT_TYPES,
   LAYOUT_PRESET_ID,
@@ -19,10 +16,8 @@ import { hasExactKeys } from './request-shapes.ts';
 
 const STYLED_TYPES: readonly string[] = [...ELEMENT_TYPES, ...SCENE_KINDS, THUMBNAIL_TYPE];
 
-/** A built-in layout preset's id as the person names it (`arc`, `builtin:arc`). */
 const BUILTIN_LOOK = /^(builtin:)?[a-z][a-z0-9-]{0,63}$/;
 
-/** What a look folder is made from: a built-in layout preset, a saved one by id, or a layout preset that passes the strict check. */
 function isLookSource(value: unknown): boolean {
   if (hasExactKeys(value, ['kind', 'id'])) {
     return (
@@ -41,11 +36,9 @@ const isLink = (value: unknown): boolean =>
 
 const isStyleId = (value: unknown): boolean => typeof value === 'string' && STYLE_ID.test(value);
 
-/** A version's number: 1 or more. */
 const isVersionNumber = (value: unknown): boolean =>
   Number.isSafeInteger(value) && (value as number) >= 1;
 
-/** A list of style ids that is not longer than a request may carry. */
 const isStyleIds = (value: unknown): boolean =>
   Array.isArray(value) && value.length <= MAX_DRAFT_EXCEPT && value.every(isStyleId);
 

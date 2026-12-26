@@ -23,7 +23,7 @@ import { moveToEdges } from './move-to-edges.ts';
 import type { Outcome } from './outcome.ts';
 import { closeGap, rippleDelete } from './ripple.ts';
 import { setBehind } from './set-behind.ts';
-import { setClip } from './set-clip.ts';
+import { setClip, setClips } from './set-clip.ts';
 import { setReplay } from './set-replay.ts';
 import { setLook } from './set-look.ts';
 import { resetThemeItems, setThemeBase, setThemeItem } from './set-theme.ts';
@@ -99,6 +99,8 @@ function run(draft: Draft, edit: Readonly<TimelineEdit>): Outcome {
       return addVideoSound(draft, edit);
     case 'setClip':
       return setClip(draft, edit);
+    case 'setClips':
+      return setClips(draft, edit);
     case 'addElement':
       return addElement(draft, edit);
     case 'setLook':

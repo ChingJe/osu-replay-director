@@ -1,8 +1,5 @@
-/**
- * The headers of osu!lazer's replay files, cached by content hash in
- * `replays.json`: a file in lazer's `files/` never changes (its name is its
- * hash), so a header read once stays valid for as long as the file exists.
- */
+// The headers of osu!lazer's replay files, cached by content hash in `replays.json`: a file in
+// lazer's `files/` is named by its hash and never changes, so a header read once stays valid.
 
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -20,7 +17,6 @@ import type { LazerScore } from './lazer-index.ts';
 /** Bump whenever the shape or the meaning of the cache changes. */
 const CACHE_FORMAT = 1;
 
-/** The cache of replay headers inside lazer's cache folder. */
 const LAZER_REPLAYS_FILE = 'replays.json';
 
 /** Lazer's replays by id: the file's hash and what its header says. */
@@ -50,7 +46,6 @@ export interface LazerReplaysOptions {
   /** lazer's data folder. Only read. */
   root: string;
   scores: readonly LazerScore[];
-  /** lazer's cache folder, which holds `replays.json`. */
   cacheDir: string;
   /** Only use the cache (at start-up, before lazer was checked): no file is read. */
   cacheOnly?: boolean;
@@ -59,17 +54,15 @@ export interface LazerReplaysOptions {
   onProgress?: ProgressListener;
   warn: (message: string, error?: unknown) => void;
   /**
-   * The hashes of the files already reported as unreadable: they are not
-   * reported again (a file lazer cannot read either would fill the log at
-   * every check). New ones are added, and one that reads now is removed (it
-   * is reported again if it fails again later).
+   * The hashes of the files already reported as unreadable, which are not reported again (a file
+   * lazer cannot read either would fill the log at every check). New ones are added, and one that
+   * reads now is removed.
    */
   reported?: Set<string>;
   /** Files read at once at most; for tests (default: {@link READ_CONCURRENCY}). */
   readConcurrency?: number;
 }
 
-/** What one score's replay header came from, or why there is none. */
 type HeaderRead =
   | { kind: 'cached' | 'read'; info: StoredReplay }
   /** Not cached, and `cacheOnly` reads no file. */
@@ -77,10 +70,9 @@ type HeaderRead =
   | { kind: 'unreadable'; error: unknown };
 
 /**
- * The header of one score's replay: from the cache, or read from lazer's
- * file. Reports nothing itself (files are read several at once, and warnings
- * must come in score order): a file that cannot be read is returned with its
- * error.
+ * The header of one score's replay, from the cache or lazer's file. Reports nothing itself (files
+ * are read several at once, and warnings must come in score order): an unreadable file comes back
+ * with its error.
  */
 async function headerOf(
   score: LazerScore,
@@ -102,10 +94,9 @@ async function headerOf(
 }
 
 /**
- * The replays of `scores` with their headers: from the cache, or read from
- * lazer's files (and then cached). A file that cannot be read is left out
- * with a warning and tried again next time; `unreadable` counts those (and,
- * with `cacheOnly`, the headers not cached yet).
+ * The replays of `scores` with their headers, from the cache or lazer's files (then cached). A file
+ * that cannot be read is left out with a warning and tried again next time; `unreadable` counts
+ * those (and, with `cacheOnly`, the headers not cached yet).
  */
 export async function readLazerReplays(
   options: LazerReplaysOptions,

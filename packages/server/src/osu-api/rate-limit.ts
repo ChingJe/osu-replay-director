@@ -1,20 +1,9 @@
-/**
- * The osu! API's rate limit on our side: at most `perMinute` requests in any 60 seconds
- * (a sliding window over the send times), and, for the requests that ask for it, a minimum
- * interval since the previous one of their kind (replay downloads). A request over the limit
- * waits for its turn, in the order requests came; one that would wait longer than `maxWaitMs`
- * fails at once with API_RATE_LIMITED instead of waiting. After a 429 answer the caller calls
- * `pauseFor` with the wait the website asked for, and every request waits until it is over; the
- * requests already waiting that would now wait longer than `maxWaitMs` fail at once too.
- *
- * Time comes from the `now` and `sleep` given, so tests run without real waiting. `now` is a
- * monotonic clock: with the system's, setting it back an hour would hold every request for an hour.
- */
+// The osu! API's rate limit on our side: at most `perMinute` requests in any 60 seconds, and a
+// minimum interval between the requests of a throttled kind. Requests take their turns in order.
 
 import { OrdError } from '../errors.ts';
 
 export interface RateLimiterOptions {
-  /** `OSU_API_REQUESTS_PER_MINUTE`. */
   perMinute: number;
   /** Longest wait before failing, ms (60,000). */
   maxWaitMs: number;
@@ -23,13 +12,11 @@ export interface RateLimiterOptions {
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
 
-/** A kind of request with its own minimum interval (downloads: `OSU_API_DOWNLOAD_INTERVAL_MS`). */
 export interface ThrottledKind {
   name: string;
   intervalMs: number;
 }
 
-/** The window the limit counts over, ms. */
 const WINDOW_MS = 60_000;
 
 interface Waiter {
@@ -46,10 +33,8 @@ export class RateLimiter {
   private readonly sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
   /** When the counted requests were sent, oldest first (only the last minute is kept). */
   private sent: number[] = [];
-  /** When a request of each throttled kind was last sent. */
   private readonly lastOfKind = new Map<string, number>();
   private pausedUntil = 0;
-  /** Requests waiting for their turn, first come first. */
   private readonly queue: Waiter[] = [];
   /** Wakes the pump early (a waiter left, a pause changed); null while it is not sleeping. */
   private wake: AbortController | null = null;
@@ -63,10 +48,9 @@ export class RateLimiter {
   }
 
   /**
-   * Resolves when a request may be sent now (and counts it as sent). Rejects with an `OrdError`
-   * API_RATE_LIMITED when the wait would be longer than `maxWaitMs` (for a `patient` request:
-   * when the website's pause would), and with the signal's reason when aborted (the request is
-   * then not counted).
+   * Resolves when a request may be sent now (and counts it as sent). Rejects with API_RATE_LIMITED
+   * when the wait would be longer than `maxWaitMs` (for a `patient` request: when the website's
+   * pause would), and with the signal's reason when aborted (the request is then not counted).
    */
   acquire(kind?: ThrottledKind, signal?: AbortSignal, patient = false): Promise<void> {
     if (signal?.aborted) return Promise.reject(signal.reason);
@@ -96,12 +80,12 @@ export class RateLimiter {
     });
   }
 
-  /** Requests sent in the last 60 seconds. */
   sentLastMinute(): number {
     const now = this.now();
     return this.sent.filter((time) => time > now - WINDOW_MS && time <= now).length;
   }
 
+  /** Holds every request for `ms` (the wait a 429 asked for). */
   pauseFor(ms: number): void {
     const time = this.now() + ms;
     if (time <= this.pausedUntil) return;
@@ -133,7 +117,6 @@ export class RateLimiter {
     }
   }
 
-  /** Whether a request that could be sent at `start` fails at once instead of waiting. */
   private isRefused(start: number, patient: boolean, now: number): boolean {
     return (patient ? this.pausedUntil : start) - now > this.maxWaitMs;
   }
@@ -170,7 +153,6 @@ export class RateLimiter {
     return time;
   }
 
-  /** Lets the waiters go one at a time, each as soon as the limits allow. */
   private async pump(): Promise<void> {
     if (this.pumping) return;
     this.pumping = true;
@@ -204,7 +186,6 @@ export class RateLimiter {
   }
 }
 
-/** The error of a request that would wait longer than `maxWaitMs`. */
 function tooLong(waitMs: number): OrdError {
   const seconds = Math.ceil(waitMs / 1000);
   return new OrdError(

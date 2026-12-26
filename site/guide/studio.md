@@ -240,6 +240,11 @@ type, the inspector shows their **Style**, and a change is made to all of them i
   clips is left blank; setting it sets it for all of them.
 - Clips of different types show no Style.
 
+When they are all background clips, the inspector shows **Dim**, **Blur** and **Follow cursor**. With
+storyboard clips among them, or storyboard clips alone, it shows **Dim**. A value that differs reads **Mixed**, and
+setting it sets it for all of them in one step. The background under a card is linked to the card: hold
+Alt as you click to select it alone.
+
 The **Transform** heading's Reset applies to every selected clip that has a transform. The values of
 Position, Size and the other rows are edited for one clip at a time.
 
@@ -340,11 +345,6 @@ can be in another style than the first.
 A card you add from the **Media** tab (the **Project** items) takes the look of the first card of
 its kind on the timeline, or, when the timeline has none, the first look the project's layout
 preset has for that kind of card. So a style you chose for the player card carries over to one you add later.
-
-In the **Player** section of the inspector, **Fill in from a player looked up before** (the button
-with a person, also in the thumbnail's **Data** tab) lists the players whose data the app has kept,
-and copies the one you pick into the selected clips, or into the thumbnail's name, picture and
-country. It asks the website nothing, works without the osu! API, and one undo takes it back.
 
 The default intro cards are in the **Arc** style, a banner over a panel, in the colours and the
 type of the card's own theme. The player card shows the player's cover, badges, plays per month and
@@ -510,6 +510,50 @@ them. That does not cover a card with a background clip of its own, as the resul
 have: there the background clip is dimmed and blurred as the style says. The cards of a new 16:9 project
 have none. This is what lets the results lie over the end of the
 play: see [Start or end the video at the playhead](/guide/timeline#start-or-end-the-video-at-the-playhead).
+
+## The player's data
+
+A clip that shows the player, such as a player card, a results card or the player info, has a
+**Player** section in the inspector. It lists what that clip's style shows: **Name**, **Picture**,
+**Country** and numbers such as **Global rank**, **Profile pp**, **Accuracy** and **Play count**.
+
+Each value comes from the replay or the osu! website until you give your own. Type a name or a number,
+choose a country, or press **Choose…** for a picture. With **No picture** beside it, the look draws the
+first letter of the name or leaves the frame empty. A number can be typed with or without its signs (`#1,234`, `98.71%`), and `none` shows no rank.
+
+To give one value back to the replay or the website, press the reset button at the end of its row, or
+empty its field. The reset button in the section's heading does it for every value. These values belong
+to the clip: another clip keeps its own, and a layout preset does not keep them.
+
+### Every clip that shows the player
+
+To change the player everywhere in the video, select every clip that shows them. There are two ways:
+
+- Press **Select every clip that shows the player**, the button with a pointer in the heading of the
+  **Player** section.
+- Right-click a clip on the timeline and choose **Select Clips That Show the Player**.
+
+The section then edits all of them. A value that differs reads **Mixed**, and what you set goes to each
+selected clip that shows it. One undo takes it back.
+
+### A player looked up before
+
+**Fill in from a player looked up before**, the button with a person in the section's heading, lists
+the players whose data the app has kept. Type in **Find a player** to search the list. The one you pick
+is copied into the selected clips: name, country, profile numbers, pictures, badges and monthly plays.
+**Place** and **pp gain** belong to this play and are left as they are. It asks the website nothing,
+works without the osu! API, and one undo takes it back.
+
+The same button is in the thumbnail's **Data** tab. There it fills in the thumbnail's name, picture and
+country.
+
+### Frame a picture
+
+A picture of your own sits under the frame the look draws, for **Picture** and for **Cover**. With the
+clip selected, drag it on the monitor to move it, and turn the wheel over it to zoom. The inspector has
+the same under the row: drag or wheel on the small picture, type **X** and **Y**, or move **Scale**.
+**Reset framing** fills the frame again, centred. With several clips selected, a change goes to each of
+them that has a picture of your own.
 
 ## Layout presets
 

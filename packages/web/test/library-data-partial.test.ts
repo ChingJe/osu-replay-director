@@ -43,6 +43,7 @@ function makeData(): LibraryData {
     onListed: (firstShow) => listed.push(firstShow),
     onImported: () => {},
     chooseVideos: async () => false,
+    choices: () => 0,
     selectSet: () => {},
     reading: () => reading,
   };

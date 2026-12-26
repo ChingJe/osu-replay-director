@@ -1,38 +1,5 @@
-/**
- * Maps `ord://` URLs to files on disk.
- *
- * | URL                                      | Folder                                |
- * | ---------------------------------------- | ------------------------------------- |
- * | `ord://imported/songs/<setId>/<path>`    | `<songs>/<setId>/<path>`              |
- * | `ord://imported/skins/<skinId>/<path>`   | `<skins>/<skinId>/<path>`             |
- * | `ord://imported/replays/<id>.osr`        | `<replays>/<id>.osr`                  |
- * | `ord://builtin/skins/<name>/<path>`      | `<builtinSkins>/<name>/<path>`        |
- * | `ord://app/<path>`                       | `<app>/<path>` (the built renderer)   |
- * | `ord://asset/<sha256>`                   | `<assets>/<sha256>.<ext>`             |
- * | `ord://asset/link-<hex>`                 | the file linked under that key (see below) |
- * | `ord://picture/<sha256>`                 | `<pictures>/<sha256>.<ext>` (the website's pictures), then `<websitePictures>` |
- * | `ord://style/<sha256>/images/<name>`     | `<styles>/<sha256>/images/<name>` (a style pack's picture) |
- * | `ord://style/<sha256>/fonts/<name>`      | `<styles>/<sha256>/fonts/<name>` (a style pack's font) |
- * | `ord://style/<sha256>/preview.png`       | `<styles>/<sha256>/preview.png`       |
- * | `ord://media-index/<key>`                | `<cache>/media-index/<key>.ordidx`    |
- * | `ord://media-peaks/<key>/<track>`        | `<cache>/media-peaks/<key>-<track>.peaks` |
- *
- * | `ord://stable/<kind>/<id>/<path>`        | a local osu! stable installation      |
- * | `ord://lazer/<kind>/<id>/<path>`         | a local osu!lazer installation        |
- *
- * The host is the item's library source (see `LibrarySource` in `@ord/core`).
- * The files of `stable` and `lazer` are found by the {@link LocalFileResolver}
- * after the URL passed the checks below.
- *
- * The URL is untrusted input. Every path segment is decoded and checked on its
- * own; segments that are not a plain, portable entry name (see
- * `isSafeSegment`) are rejected rather than normalised. Names are then looked
- * up in the actual directory listings, case-insensitively (skins and beatmap
- * sets often reference `Hit300.PNG` as `hit300.png`), so a file is only ever
- * reached through names that really exist. Finally the real path of the
- * result (symbolic links resolved) must still lie inside the real path of
- * the area's root folder.
- */
+// Maps untrusted `ord://` URLs to files: every segment is checked on its own, then looked up in the
+// real listings case-insensitively (skins name `Hit300.PNG` as `hit300.png`), inside its root.
 
 import {
   ASSET_TYPES,
@@ -68,13 +35,9 @@ export interface LocalFileResolver {
 }
 
 export interface OrdRoots {
-  /** Folder with one sub-folder per imported beatmap set (`DataPaths.songs`). */
   songs: string;
-  /** Folder with one sub-folder per imported skin (`DataPaths.skins`). */
   skins: string;
-  /** Folder holding the imported replays' `.osr` files (`DataPaths.replays`). */
   replays: string;
-  /** Folder containing one sub-folder per built-in skin. */
   builtinSkins: string;
   /**
    * The library's asset folder: the files of the elements the user adds, each named by its
@@ -103,26 +66,25 @@ export interface OrdRoots {
    */
   styleDrafts?: string | null;
   /**
-   * The media indexes (`ord://media-index/<sha256>`): the cache folder that holds them, and what
-   * makes the index of a file of the asset folder that has none yet (it resolves when it is
-   * there, and rejects when the library has no such file or it cannot be read). Null when they
-   * are not served.
+   * The media indexes (`ord://media-index/<sha256>`): their cache folder, and what makes the index
+   * of an asset that has none yet (resolves once it is there; rejects when the library has no such
+   * file or it cannot be read). Null when they are not served.
    */
   mediaIndex?: {
     folder: string;
     ensure(key: string): Promise<void>;
   } | null;
   /**
-   * The files the library links to instead of holding: the file of a link key (`ord://asset/link-…`),
-   * read only when it is the file that was linked (`ok`): a file that is not there answers 404, one
-   * that is not the one linked 409. The page names the key and never a path. Null when links are not served.
+   * The files the library links to: the file of a link key (`ord://asset/link-…`), read only when
+   * it is the one that was linked (404 when it is not there, 409 when it is another). The page
+   * names the key and never a path. Null when links are not served.
    */
   links?: {
     resolve(
       key: string,
     ): Promise<{ ok: true; file: string } | { ok: false; state: 'offline' | 'changed' }>;
   } | null;
-  /** The folder of the waveform peaks of media files (`ord://media-peaks/<sha256>/<track>`); null when they are not served. */
+  /** The waveform peaks' folder (`ord://media-peaks/<sha256>/<track>`); null when not served. */
   mediaPeaks?: string | null;
   /** Built renderer files served under `ord://app/`; null when not served. */
   app: string | null;
@@ -165,8 +127,7 @@ function decodeSegments(pathname: string): string[] | OrdResolution {
 }
 
 /**
- * Maps an `ord://` URL to a file on disk; see the module comment for the
- * layout and checks. Pass a long-lived `listings` cache to avoid listing the
+ * Maps an `ord://` URL to a file on disk. Pass a long-lived `listings` cache to avoid listing the
  * same directories on every request.
  */
 export async function resolveOrdUrl(
@@ -256,10 +217,9 @@ async function resolvePicture(
 }
 
 /**
- * The file of `folder` (the asset folder, or a folder of website pictures) whose hash is the one segment
- * of `segments`, whatever its kind of `types` (only names the folder can have are looked up: the
- * hash and each kind's extension). Looked up afresh, not through the cached listings, since files
- * are added at any time.
+ * The file of `folder` (assets or website pictures) named by the one hash segment, of any kind of
+ * `types` (only the hash with each kind's extension is looked up). Looked up afresh, not through
+ * the cached listings, since files are added at any time.
  */
 async function resolveByHash(
   segments: readonly string[],

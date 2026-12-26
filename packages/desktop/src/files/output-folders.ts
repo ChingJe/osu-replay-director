@@ -1,20 +1,12 @@
-/**
- * The folders the user chose for videos in the main process's folder picker
- * (`dialog.pickOutputFolder`), kept in a settings file of the main process. The page keeps the
- * folder of its export settings as a path and sends it with each job; a folder that is not an
- * absolute path on this computer (one on a network share) is taken only when the user chose it
- * here, so a page that was taken over cannot make the main process reach a network host of its
- * choosing.
- */
+// A video folder on a network share is taken only when the user chose it in this picker, so that a
+// page that was taken over cannot make the main process reach a network host of its choosing.
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { keepDamaged, readOwnJson, refuseLater, writeFileAtomic } from '@ord/server';
 
-/** The settings file of the chosen folders, in the application's settings folder. */
 export const OUTPUT_FOLDERS_FILE = 'output-folders.json';
 /** A file without a version is one of version 1. */
 const FILE_VERSION = 1;
-/** Most folders kept; the folder chosen longest ago is forgotten first. */
 const MAX_FOLDERS = 20;
 
 export interface OutputFolders {
@@ -41,7 +33,6 @@ function storedFromJson(value: unknown): Stored | null {
 }
 
 export function createOutputFolders(file: string): OutputFolders {
-  /** Saves run one after another, each with the list as it then is. */
   let saving: Promise<void> = Promise.resolve();
   return {
     async has(folder) {
