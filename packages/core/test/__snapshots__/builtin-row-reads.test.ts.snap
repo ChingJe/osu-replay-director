@@ -524,5 +524,6 @@ builtin:thumbnail.visor
   play.modList: item.acronym item.icon item.icon.aspect
 builtin:thumbnail.facet
   caption.parts: item.accent item.space item.text
-  play.modList: item.acronym item.icon item.icon.aspect"
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:character.ink"
 `;
