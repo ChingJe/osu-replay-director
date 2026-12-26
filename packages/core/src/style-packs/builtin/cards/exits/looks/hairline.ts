@@ -4,7 +4,7 @@ import type { StyleNode } from '../../../../types.ts';
 import { num } from '../../expr.ts';
 import { topmost, unclipped, walkDrawn, walkDrawnIn } from '../card-parts.ts';
 import { moved } from '../writer.ts';
-import type { CardExits } from '../writer.ts';
+import type { CardExits, Target } from '../writer.ts';
 
 /** A rect this thin or thinner is one of the lines. */
 const LINE_PX = 3;
@@ -34,17 +34,21 @@ function chartCurves(card: StyleNode): Map<StyleNode, StyleNode> {
 }
 
 /**
- * How far the middle of a rule `size` long moves to keep its start where it is while the rule
- * shrinks to nothing about its middle. A share is of `parent`'s width.
+ * What takes a rule back to where it starts: a scale about its middle to nothing, and half its
+ * length the other way. `translate` takes no share of the parent, so a rule as wide as one, which
+ * stands at 0, moves by its `x`.
  */
-function halfBack(size: unknown, parent: StyleNode): number | string {
-  if (typeof size === 'number') return -size / 2;
-  const share = /^([\d.]+)%$/.exec(String(size));
-  const length = share
-    ? `${num(Number(share[1]) / 100)} * (${String(parent.width)})`
-    : String(size);
-  return `(0 - (${length}) / 2)`;
+function takenBack(node: StyleNode): Target {
+  if (thin(node.width)) {
+    return { scale: [1, 0], translate: moved(node, 0, halfBack(node.height)) };
+  }
+  const share = /^([\d.]+)%$/.exec(String(node.width));
+  if (share !== null) return { scale: [0, 1], x: `-${num(Number(share[1]) / 2)}%` };
+  return { scale: [0, 1], translate: moved(node, halfBack(node.width), 0) };
 }
+
+const halfBack = (size: unknown): number | string =>
+  typeof size === 'number' ? -size / 2 : `(0 - (${String(size)}) / 2)`;
 
 export const HAIRLINE_EXITS: CardExits = [
   {
@@ -56,19 +60,11 @@ export const HAIRLINE_EXITS: CardExits = [
       // moved back, and a curve's group closes over it as it opened.
       const curves = chartCurves(card);
       const draw = { at: 110, ms: 330, ease: 'in-out-cubic' } as const;
-      walkDrawnIn(card, (node, groups) => {
+      walkDrawn(card, (node) => {
         if (curves.has(node)) {
           move(node, { opacity: 0 }, { at: 360, ms: 80, ease: 'linear' });
         } else if (isRule(node)) {
-          const parent = groups.at(-1)!;
-          const tall = thin(node.width);
-          const target = {
-            scale: tall ? [1, 0] : [0, 1],
-            translate: tall
-              ? moved(node, 0, halfBack(node.height, parent))
-              : moved(node, halfBack(node.width, parent), 0),
-          };
-          move(node, target, { at: 140, ms: 300, ease: 'in-out-cubic' });
+          move(node, takenBack(node), { at: 140, ms: 300, ease: 'in-out-cubic' });
         } else if (isRing(node)) {
           move(node, { opacity: 0 }, { at: 300, ms: 140, ease: 'linear' });
         }
