@@ -5,6 +5,7 @@
  * has the room the mods' chips leave.
  */
 import { describe, expect, it } from 'vitest';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
@@ -60,6 +61,25 @@ const right = (frame: FrameNode[], id: string): number =>
   left(frame, id) + text(frame, id).textWidth;
 
 /**
+ * Where the rank's left edge is: as drawn; with the pessimistic measurer, whose commas are as
+ * wide as its letters (0.62 against 0.3), as the room the layout reserves for it says (its widest
+ * digits at the share): the clearance holds the name and the country to what the layout promises,
+ * and the real fonts are held to the drawn rank in `e2e/look-checks.e2e.ts`.
+ */
+function rankLeftAt(
+  frame: FrameNode[],
+  measurerName: string,
+  tokens: ReturnType<typeof lookOfCard>['tokens'],
+): number {
+  if (measurerName !== 'pessimistic') return left(frame, 'global-rank');
+  const { digit, comma } = lookFigures(tokens);
+  const rank = text(frame, 'global-rank');
+  const commas = Math.floor(Math.max(rank.text.length - 1, 0) / 4);
+  const ems = rank.text.length * digit - commas * (digit - comma);
+  return 1584 - ems * rank.size;
+}
+
+/**
  * Where the name, the country code and the rank stand, by look and rank, for the name
  * Mochimochi: what the older looks drew before the name and the rank shared a share, and what the
  * looks made after that drew from the start.
@@ -107,18 +127,7 @@ describe('the name and the rank of the player card', () => {
       const where = `${manifest.id} (${measurerName})`;
       const rankShare = (frame: FrameNode[]): number =>
         text(frame, 'global-rank').size / tokens.sizes.rank;
-      // Where the rank's left edge is: as drawn with the fixed-width measurer; with the
-      // pessimistic one, whose commas are as wide as its letters (0.62 against 0.3), as the room
-      // the layout reserves for it says (its widest digits at the share): the clearance holds the
-      // name and the country code to what the layout promises, and the real fonts are held to the
-      // drawn rank in `e2e/look-checks.e2e.ts`.
-      const rankLeft = (frame: FrameNode[]): number => {
-        if (measurerName === 'fixed-width') return left(frame, 'global-rank');
-        const { digit, comma } = lookFigures(tokens);
-        const length = text(frame, 'global-rank').text.length;
-        const ems = length * digit - Math.floor(Math.max(length - 1, 0) / 4) * (digit - comma);
-        return 1584 - ems * tokens.sizes.rank * rankShare(frame);
-      };
+      const rankLeft = (frame: FrameNode[]): number => rankLeftAt(frame, measurerName, tokens);
 
       // A name of ten characters with a rank of up to six digits is drawn as it was: the rank at
       // its full size, the name at its size, the country code after it (the same for every
@@ -260,6 +269,26 @@ describe('the name of the player card without the osu! API', () => {
         const leftMost = Math.min(...chips.map((chip) => chip.x));
         expect(right(frame, 'off-name')).toBeLessThanOrEqual(leftMost + 1);
       });
+    }
+  });
+});
+
+describe('the flag on the player card', () => {
+  CARDS.forEach((manifest, index) => {
+    const { theme, tokens } = lookOfCard(manifest.id);
+    const fonts = fontMeasurer(theme.fonts);
+    for (const [measurerName, measurer] of [...MEASURERS, ['real fonts', fonts] as const]) {
+      for (const [name, rank] of [
+        ['Mochimochi', 1_234_567],
+        [WIDE_15, 9_999_999],
+      ] as const) {
+        it(`${manifest.id} (${measurerName}), ${name}: stands clear of the global rank`, () => {
+          const frame = draw(index, playerData(ONLINE, name, rank), measurer, 'flag');
+          const flag = byId(frame, 'flag-unit')!;
+          const rankLeft = rankLeftAt(frame, measurerName, tokens);
+          expect(rankLeft - flag.x - flag.node.width).toBeGreaterThanOrEqual(20);
+        });
+      }
     }
   });
 });

@@ -35,6 +35,8 @@ const FLAG_HEIGHTS: Readonly<Record<LookId, number>> = Object.freeze({
 });
 /** The least share the rank is drawn at, however long the name. */
 const RANK_FLOOR = 0.6;
+/** The room kept free beside a flag, px: unlike the written code it is a solid plate. */
+const FLAG_CLEARANCE = 20;
 /** The room of the name on the card without the API: the mods stand to the right of it. */
 const OFFLINE_ROW_ROOM = BANNER_RIGHT - NAME_X - COUNTRY_GAP;
 /** The row of mod chips on the card without the API; the name leaves the room the chips are estimated to take. */
@@ -54,7 +56,7 @@ function cardFlag(tokens: CardTokens): FlagUnit {
 /** The row's room beside the country as it is written: the flag takes what it really takes. */
 function rowRoom(context: PartContext, tokens: CardTokens): string {
   const { width } = cardFlag(tokens);
-  const beside = `${ROW_ROOM + COUNTRY_LABEL} - (${width})`;
+  const beside = `${ROW_ROOM + COUNTRY_LABEL - FLAG_CLEARANCE} - (${width})`;
   return context.tests.use(`(${flagShown('player')} ? ${beside} : ${ROW_ROOM})`);
 }
 
