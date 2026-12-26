@@ -53,9 +53,17 @@ Each replay is judged by the rules of the client that recorded it. Star ratings 
 
 ### Edits like a video editor
 
-Tracks, clips, cuts, transitions, keyframes and sound on one time line. Save a look as a layout preset and apply it to the next video. Make your own look as a folder of files, and the studio draws it again each time you save ([Style folders](https://chingje.github.io/osu-replay-director/guide/style-folders)). A replay can have a vertical (9:16) version for Shorts, Reels and TikTok, with layout presets of its own.
+Tracks, clips, cuts, transitions, keyframes and sound on one time line. Save a look as a layout preset and apply it to the next video. Make your own look as a folder of files, and the studio draws it again each time you save ([Style folders](https://chingje.github.io/osu-replay-director/guide/style-folders)).
 
 ![The time line](https://chingje.github.io/osu-replay-director/screenshots/studio-timeline.png)
+
+### Makes vertical videos too
+
+Press **9:16** in the studio for a vertical version of the same replay, for Shorts, Reels and TikTok. It has [layout presets of its own](https://chingje.github.io/osu-replay-director/guide/layout-presets#vertical-projects).
+
+<p align="center">
+  <img src="https://chingje.github.io/osu-replay-director/screenshots/layout-presets-vertical.png" alt="One moment of a play as a vertical video, in three of the built-in looks" width="720">
+</p>
 
 ### Exports MP4
 
