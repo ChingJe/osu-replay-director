@@ -29,6 +29,7 @@ export interface VerticalDrawing {
   readonly boxes: VerticalBoxes;
   readonly describes: Readonly<Record<keyof VerticalBoxes, string>>;
   readonly playerParams?: readonly StyleParam[];
+  readonly gems?: true;
   /** `playerFitVars` of the look's player. */
   readonly playerVars: Readonly<Record<string, string>>;
   readonly comboKeyframes?: NonNullable<StylePackManifest['keyframes']>;

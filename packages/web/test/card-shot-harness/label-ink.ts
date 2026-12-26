@@ -89,13 +89,25 @@ function distance(data: Uint8ClampedArray, at: number, ground: readonly number[]
   );
 }
 
-/** The box of the pixels of `data` (a `width` by `height` read at `left`, `top`) that are far from `ground`. */
+/** Whether the pixel at `at` is on the far side of `ground` from `ink`, as a lit face of a plate is under dark ink. */
+function awayFrom(
+  data: Uint8ClampedArray,
+  at: number,
+  ground: readonly number[],
+  ink: readonly number[],
+): boolean {
+  const along = [0, 1, 2].map((i) => (data[at + i]! - ground[i]!) * (ink[i]! - ground[i]!));
+  return along[0]! + along[1]! + along[2]! < 0;
+}
+
+/** The box of the pixels of `data` (a `width` by `height` read at `left`, `top`) that are far from `ground`, towards `ink`. */
 function inkIn(
   data: Uint8ClampedArray,
   size: { readonly width: number; readonly height: number },
   at: { readonly left: number; readonly top: number },
   columns: readonly [from: number, to: number],
   ground: readonly number[],
+  ink: readonly number[],
   peak: number,
 ): InkBox | null {
   let x0 = Infinity;
@@ -105,7 +117,9 @@ function inkIn(
   for (let row = 0; row < size.height; row++) {
     for (let column = columns[0]; column < columns[1]; column++) {
       // Half way from the plate to the strongest ink is where a glyph's edge is.
-      if (distance(data, (row * size.width + column) * 4, ground) < peak / 2) continue;
+      const pixel = (row * size.width + column) * 4;
+      if (distance(data, pixel, ground) < peak / 2) continue;
+      if (awayFrom(data, pixel, ground, ink)) continue;
       x0 = Math.min(x0, column);
       x1 = Math.max(x1, column + 1);
       y0 = Math.min(y0, row);
@@ -181,11 +195,10 @@ export function labelInks(
     const size = { width, height };
     const at = { left, top };
     const glyphs = [...text.text].length;
-    const ink = peak < 24 ? null : inkIn(data, size, at, [0, width], ground, peak);
-    const first =
-      peak < 24
-        ? null
-        : inkIn(data, size, at, [0, Math.max(1, Math.round(width / glyphs))], ground, peak);
+    const paint = [text.colour.r, text.colour.g, text.colour.b];
+    const ink = peak < 24 ? null : inkIn(data, size, at, [0, width], ground, paint, peak);
+    const firstColumns = [0, Math.max(1, Math.round(width / glyphs))] as const;
+    const first = peak < 24 ? null : inkIn(data, size, at, firstColumns, ground, paint, peak);
     const middle = (y0 + y1) / 2;
     inks.push({
       id: group.id!,
