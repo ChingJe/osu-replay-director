@@ -1,6 +1,10 @@
 // The looks that draw two plays, and what each moves to show who is ahead.
 import type { LookId } from '../packages/core/src/theme/looks.ts';
-import type { FrameNode, RectFrame } from '../packages/core/src/style-packs/run/frame-types.ts';
+import type {
+  FrameNode,
+  RectFrame,
+  TextFrame,
+} from '../packages/core/src/style-packs/run/frame-types.ts';
 import type { Colour } from '../packages/core/src/style-packs/run/values.ts';
 import { colourOfHex } from '../packages/core/src/style-packs/run/values.ts';
 
@@ -23,6 +27,8 @@ export interface SideShape {
 export interface TwoPlayLook {
   readonly look: LookId;
   readonly shape: 'horizontal' | 'vertical';
+  /** The difference is written once, in one place, whoever leads. */
+  readonly oneGap?: true;
   /** The size of the shape ahead and of the one behind at `lead`, 0 to 1. */
   readonly sizes: (lead: number) => readonly [number, number];
   readonly read: (all: readonly Shown[], side: Side, accent: string) => SideShape;
@@ -60,12 +66,19 @@ const block =
     return { size: height, middle: x + width / 2, lit: (fill?.node.opacity ?? 0) > 0.5 };
   };
 
+/** The figure itself: how large it is written, and whether in the accent. */
+const figure: TwoPlayLook['read'] = (all, side, accent) => {
+  const { node, x } = found(all, `${side}-pp`);
+  const { size, colour } = node as TextFrame;
+  return { size, middle: x, lit: sameColour(colour, accent) };
+};
+
 const shortened =
   (full: number) =>
   (lead: number): readonly [number, number] => [full, full * (1 - 0.6 * lead)];
 
 export const TWO_PLAY_LOOKS: readonly TwoPlayLook[] = [
-  { look: 'arc', shape: 'horizontal', sizes: shortened(800), read: bar },
+  { look: 'arc', shape: 'horizontal', oneGap: true, sizes: shortened(800), read: bar },
   { look: 'arc', shape: 'vertical', sizes: shortened(680), read: bar },
   {
     look: 'block',
@@ -78,5 +91,18 @@ export const TWO_PLAY_LOOKS: readonly TwoPlayLook[] = [
     shape: 'vertical',
     sizes: (lead) => [60 + 10 * lead, 60 - 10 * lead],
     read: block('fill'),
+  },
+  {
+    look: 'hairline',
+    shape: 'horizontal',
+    oneGap: true,
+    sizes: (lead) => [96 + 70 * lead, 96 - 34 * lead],
+    read: figure,
+  },
+  {
+    look: 'hairline',
+    shape: 'vertical',
+    sizes: (lead) => [55 + 7 * lead, 55 - 9 * lead],
+    read: figure,
   },
 ];

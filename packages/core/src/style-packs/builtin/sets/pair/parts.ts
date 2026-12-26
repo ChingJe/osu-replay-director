@@ -18,14 +18,18 @@ export interface Rect {
 }
 
 /** A dark line round `rect`, which has the picture under it. */
-export const edgeOf = (id: string, { x, y, width, height }: Rect): StyleNode => ({
+export const edgeOf = (
+  id: string,
+  { x, y, width, height }: Rect,
+  colour: string = EDGE,
+): StyleNode => ({
   type: 'rect',
   id: `${id}-edge`,
   x: x - EDGE_WIDTH,
   y: y - EDGE_WIDTH,
   width: width + 2 * EDGE_WIDTH,
   height: height + 2 * EDGE_WIDTH,
-  stroke: { width: EDGE_WIDTH, colour: EDGE },
+  stroke: { width: EDGE_WIDTH, colour },
   outlineEdge: { auto: true },
 });
 
@@ -37,26 +41,65 @@ export interface ModPlates {
   readonly height: number;
   readonly size: number;
   readonly gap: number;
-  readonly radius: number;
-  readonly fill: string;
+  readonly radius?: number;
+  readonly fill?: string;
   readonly speed: { readonly lead: number; readonly width: number; readonly plate?: StyleNode };
+  /** Of the acronym; 800 where left out. */
+  readonly weight?: number;
+  /** The colour of the acronym; the ink of the set's small plates where left out. */
+  readonly ink?: string;
+  /** Between the letters of an acronym, `em`. */
+  readonly spacing?: string;
+  /** What is under the acronym; a rect of `radius` and `fill` where left out. */
+  readonly plate?: StyleNode;
 }
 
 /** A small plate for each mod, and the play's own speed after the mod that sets it. */
 export function modPlates(tokens: SetTokens, spec: ModPlates): StyleNode {
-  const { width, height, size, gap, radius, fill, speed } = spec;
+  const { width, height, size, gap, radius = 0, fill, speed, ink, spacing } = spec;
+  const plate: StyleNode = {
+    type: 'rect',
+    width,
+    height,
+    radius,
+    ...(fill === undefined ? {} : { fill }),
+  };
   return playerMods(tokens, {
-    filled: true,
+    ...(spec.plate === undefined ? { filled: true } : {}),
     width,
     height,
     size,
     gap,
     speed,
-    weight: 800,
-    plate: { type: 'rect', width, height, radius, fill },
+    weight: spec.weight ?? 800,
+    ...(ink === undefined ? {} : { ink }),
+    ...(spacing === undefined ? {} : { spacing }),
+    plate: spec.plate ?? plate,
   });
 }
 
 /** How wide `modPlates` of the play's mods is, px: an expression. */
-export const modsRoom = ({ width, gap, speed }: ModPlates): string =>
+export const modsRoom = ({
+  width,
+  gap,
+  speed,
+}: Pick<ModPlates, 'width' | 'gap' | 'speed'>): string =>
   `(length(play.modList) ?? 0) * ${width + gap} + (${OWN_SPEED} ? ${speed.lead + speed.width} : 0)`;
+
+/** A rule across the frame, with a dark edge over and under it alone. */
+export const ruleAcross = (
+  id: string,
+  { y, width, height }: Omit<Rect, 'x'>,
+  colours: { readonly fill: string; readonly edge: string },
+): StyleNode[] => [
+  {
+    type: 'rect',
+    id: `${id}-edge`,
+    y: y - EDGE_WIDTH,
+    width,
+    height: height + 2 * EDGE_WIDTH,
+    fill: colours.edge,
+    outlineEdge: { auto: true },
+  },
+  { type: 'rect', id, y, width, height, fill: colours.fill },
+];

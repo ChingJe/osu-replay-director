@@ -21,7 +21,7 @@ import type { Side } from './compare-vars.ts';
 import type { FigureRow, PairDrawing } from './drawing.ts';
 import { centredOn, rowOf } from './geometry.ts';
 import type { PairBoxes, PairShape } from './geometry.ts';
-import { EDGE, EDGE_WIDTH, cap, edgeOf, modPlates, modsRoom } from './parts.ts';
+import { EDGE, EDGE_WIDTH, cap, edgeOf, modPlates, modsRoom, ruleAcross } from './parts.ts';
 import type { ModPlates } from './parts.ts';
 
 const BOXES = {
@@ -246,22 +246,9 @@ const TALL = {
   gap: { size: 34, lead: 26, room: 680 },
 } as const;
 
-/** A rule across the frame, with a dark edge over and under it. */
-const ruleAt = (id: string, y: number): StyleNode[] => [
-  {
-    type: 'rect',
-    id: `${id}-edge`,
-    y: y - EDGE_WIDTH,
-    width: TALL.width,
-    height: TALL.rule + 2 * EDGE_WIDTH,
-    fill: EDGE,
-    outlineEdge: { auto: true },
-  },
-  { type: 'rect', id, y, width: TALL.width, height: TALL.rule, fill: 'theme.text' },
-];
-
 function overEachOther(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
   const { width, height, rule, figure, gap } = TALL;
+  const rules = { fill: 'theme.text', edge: EDGE };
   const top: Readonly<Record<Side, string>> = {
     left: `${rule}`,
     right: `${rule} + var(--leftTall)`,
@@ -311,8 +298,8 @@ function overEachOther(tokens: SetTokens, shape: PairBlocks): StyleNode[] {
   return [
     { type: 'rect', id: 'band', width, height, fill: SURFACE },
     ...SIDES.map(rowFill),
-    ...ruleAt('rule-top', 0),
-    ...ruleAt('rule-bottom', height - rule),
+    ...ruleAcross('rule-top', { y: 0, width, height: rule }, rules),
+    ...ruleAcross('rule-bottom', { y: height - rule, width, height: rule }, rules),
     ...SIDES.map(lineOf),
   ];
 }

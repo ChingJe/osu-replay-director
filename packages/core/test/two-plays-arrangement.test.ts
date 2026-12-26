@@ -38,6 +38,7 @@ function measurerOf(look: LookId) {
 /** The plates and lines of a look that go across the whole of a vertical picture. */
 const ACROSS: Partial<Record<LookId, RegExp>> = {
   block: / (?:band|(?:left|right)-fill|rule-(?:top|bottom)(?:-edge)?)$/u,
+  hairline: /^comparison {2}line(?:-edge)?$/u,
 };
 const LOOKS = [...new Set(TWO_PLAY_LOOKS.map(({ look }) => look))];
 

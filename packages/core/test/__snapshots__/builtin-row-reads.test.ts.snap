@@ -200,6 +200,16 @@ builtin:strainGraph.hairline-vertical
   strains: item.readingPart item.total
 builtin:hitError.hairline-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.hairline
+builtin:playerInfo.hairline-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.hairline-pair
+builtin:mapInfo.hairline-pair
+builtin:comparison.hairline-vertical
+builtin:playerInfo.hairline-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.hairline-pair-vertical
+builtin:mapInfo.hairline-pair-vertical
 builtin:health.arcade
 builtin:playerInfo.arcade
 builtin:stars.arcade

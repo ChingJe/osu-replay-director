@@ -163,6 +163,10 @@ export const HAIRLINE_TOKENS: SetTokens = {
     plates: null,
   },
   variants: {
+    pair: {
+      shape: { kind: 'lines', edgeColour: EDGE_COLOUR, muted: 0.75 },
+      edge: { colour: EDGE_COLOUR, scale: 1, shape: 1.5, text: 3, platedRects: true },
+    },
     comboTrack: {
       shape: {
         kind: 'lines',

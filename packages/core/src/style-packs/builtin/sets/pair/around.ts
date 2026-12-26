@@ -96,6 +96,10 @@ export function cornerPlayer(spec: {
   return [{ type: 'group', id: 'player', x: inset, y: inset, children }];
 }
 
+/** What a style draws once for the left play and once for the right one, shown by its side. */
+export const bySide = (draw: (side: Side) => StyleNode): StyleNode[] =>
+  SIDES.map((side) => named({ ...draw(side), visible: onSide(side) }, side));
+
 /** A row in the middle of a box, drawn smaller where it is wider than the box. */
 export function centredLine(
   box: { readonly width: number; readonly height: number },
@@ -165,9 +169,7 @@ export function pairFigures(
       children,
     });
   const vertical = shape === 'vertical';
-  const sided = SIDES.map((side) =>
-    named({ ...line(side === 'left' ? undefined : 'end'), visible: onSide(side) }, side),
-  );
+  const sided = bySide((side) => line(side === 'left' ? undefined : 'end'));
   return setManifest(
     tokens,
     'accuracy',

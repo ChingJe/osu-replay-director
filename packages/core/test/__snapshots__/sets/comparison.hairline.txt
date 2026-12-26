@@ -1,0 +1,146 @@
+## normal
+rect#divider-edge 899,0.5 6x707 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x704 fill #f2efe8
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 192,676 600x200
+  group#left-fit 390.27,73.96 209.73x107.55
+    text#left-pp 0,86.04 0x0 "515" numbers 107.55 w300 left/baseline #ff4f1f
+    text#left-unit 173.33,86.04 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 1012,676 600x200
+  group#right-fit 0,87.69 183.98x90.39
+    text#right-pp 0,72.31 0x0 "498" numbers 90.39 w300 left/baseline #f2efe8@0.75
+    text#right-unit 147.58,72.31 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+text#gap 902,910.5 0x0 "+17" display 52 w400 italic center/baseline #ff4f1f
+
+## low-health
+rect#divider-edge 899,0.5 6x707 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x704 fill #f2efe8
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 192,676 600x200
+  group#left-fit 390.27,73.96 209.73x107.55
+    text#left-pp 0,86.04 0x0 "515" numbers 107.55 w300 left/baseline #ff4f1f
+    text#left-unit 173.33,86.04 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 1012,676 600x200
+  group#right-fit 0,87.69 183.98x90.39
+    text#right-pp 0,72.31 0x0 "498" numbers 90.39 w300 left/baseline #f2efe8@0.75
+    text#right-unit 147.58,72.31 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+text#gap 902,910.5 0x0 "+17" display 52 w400 italic center/baseline #ff4f1f
+
+## after-break
+rect#divider-edge 899,0.5 6x707 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x704 fill #f2efe8
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 192,676 600x200
+  group#left-fit 390.27,73.96 209.73x107.55
+    text#left-pp 0,86.04 0x0 "515" numbers 107.55 w300 left/baseline #ff4f1f
+    text#left-unit 173.33,86.04 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 1012,676 600x200
+  group#right-fit 0,87.69 183.98x90.39
+    text#right-pp 0,72.31 0x0 "498" numbers 90.39 w300 left/baseline #f2efe8@0.75
+    text#right-unit 147.58,72.31 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+text#gap 902,910.5 0x0 "+17" display 52 w400 italic center/baseline #ff4f1f
+
+## kiai-beat
+rect#divider-edge 899,0.5 6x707 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x704 fill #f2efe8
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 192,676 600x200
+  group#left-fit 390.27,73.96 209.73x107.55
+    text#left-pp 0,86.04 0x0 "515" numbers 107.55 w300 left/baseline #ff4f1f
+    text#left-unit 173.33,86.04 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 1012,676 600x200
+  group#right-fit 0,87.69 183.98x90.39
+    text#right-pp 0,72.31 0x0 "498" numbers 90.39 w300 left/baseline #f2efe8@0.75
+    text#right-unit 147.58,72.31 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+text#gap 902,910.5 0x0 "+17" display 52 w400 italic center/baseline #ff4f1f
+
+## no-api
+rect#divider-edge 899,0.5 6x707 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x704 fill #f2efe8
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 192,676 600x200
+  group#left-fit 390.27,73.96 209.73x107.55
+    text#left-pp 0,86.04 0x0 "515" numbers 107.55 w300 left/baseline #ff4f1f
+    text#left-unit 173.33,86.04 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 1012,676 600x200
+  group#right-fit 0,87.69 183.98x90.39
+    text#right-pp 0,72.31 0x0 "498" numbers 90.39 w300 left/baseline #f2efe8@0.75
+    text#right-unit 147.58,72.31 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+text#gap 902,910.5 0x0 "+17" display 52 w400 italic center/baseline #ff4f1f
+
+## no-performance
+rect#divider-edge 899,0.5 6x707 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x704 fill #f2efe8
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 192,676 600x200
+  group#left-fit 503.6,83.2 96.4x96
+    text#left-pp 0,76.8 0x0 "—" numbers 96 w300 left/baseline #f2efe8
+    text#left-unit 60,76.8 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 1012,676 600x200
+  group#right-fit 0,83.2 96.4x96
+    text#right-pp 0,76.8 0x0 "—" numbers 96 w300 left/baseline #f2efe8
+    text#right-unit 60,76.8 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+
+## right-ahead
+rect#divider-edge 899,0.5 6x707 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x704 fill #f2efe8
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 192,676 600x200
+  group#left-fit 426.09,93.06 173.91x83.68
+    text#left-pp 0,66.94 0x0 "371" numbers 83.68 w300 left/baseline #f2efe8@0.75
+    text#left-unit 137.51,66.94 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 1012,676 600x200
+  group#right-fit 0,62.9 230.46x121.38
+    text#right-pp 0,97.1 0x0 "400" numbers 121.38 w300 left/baseline #ff4f1f
+    text#right-unit 194.06,97.1 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+text#gap 902,910.5 0x0 "+29" display 52 w400 italic center/baseline #ff4f1f
+
+## level
+rect#divider-edge 899,0.5 6x707 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x704 fill #f2efe8
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 192,676 600x200
+  group#left-fit 407.6,83.2 192.4x96
+    text#left-pp 0,76.8 0x0 "400" numbers 96 w300 left/baseline #f2efe8
+    text#left-unit 156,76.8 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 1012,676 600x200
+  group#right-fit 0,83.2 192.4x96
+    text#right-pp 0,76.8 0x0 "400" numbers 96 w300 left/baseline #f2efe8
+    text#right-unit 156,76.8 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+
+## far-ahead
+rect#divider-edge 899,0.5 6x707 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x704 fill #f2efe8
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 192,676 600x200
+  group#left-fit 302.6,27.2 297.4x166
+    text#left-pp 0,132.8 0x0 "640" numbers 166 w300 left/baseline #ff4f1f
+    text#left-unit 261,132.8 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 1012,676 600x200
+  group#right-fit 0,110.4 110.4x62
+    text#right-pp 0,49.6 0x0 "12" numbers 62 w300 left/baseline #f2efe8@0.75
+    text#right-unit 74,49.6 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+text#gap 902,910.5 0x0 "+628" display 52 w400 italic center/baseline #ff4f1f
+
+## one-unknown
+rect#divider-edge 899,0.5 6x707 fill none stroke 1.5 #000000
+rect#divider 900.5,2 3x704 fill #f2efe8
+rect#rule-edge 0.5,846.5 1803x4 fill none stroke 1.5 #000000
+rect#rule 2,848 1800x1 fill #f2efe8@0.45
+group#left-line 192,676 600x200
+  group#left-fit 407.6,83.2 192.4x96
+    text#left-pp 0,76.8 0x0 "515" numbers 96 w300 left/baseline #f2efe8
+    text#left-unit 156,76.8 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75
+group#right-line 1012,676 600x200
+  group#right-fit 0,83.2 96.4x96
+    text#right-pp 0,76.8 0x0 "—" numbers 96 w300 left/baseline #f2efe8
+    text#right-unit 60,76.8 0x0 "PP" numbers 26 w500 left/baseline #f2efe8@0.75

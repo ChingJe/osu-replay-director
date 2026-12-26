@@ -28,7 +28,7 @@ export interface SetVariants {
 
 /** The styles for videos of two plays: the comparison, and the player, the small figures and the song around it. */
 export interface PairTokens {
-  readonly shape: PairPlain | PairBlocks;
+  readonly shape: PairPlain | PairBlocks | PairLines;
   /** The edge of what has no plate, as `edges` of the set. */
   readonly edge: LineEdge;
 }
@@ -37,6 +37,15 @@ export interface PairTokens {
 export interface PairBlocks {
   readonly kind: 'blocks';
   readonly ink: PlateInk;
+}
+
+/** No shapes to compare: the figures of the play ahead are larger and in the accent. */
+export interface PairLines {
+  readonly kind: 'lines';
+  /** The colour of the edge under the rules and letters. */
+  readonly edgeColour: string;
+  /** The share of the ink, 0 to 1, in the quieter texts. */
+  readonly muted: number;
 }
 
 /** A bar for each play, and figures on rounded plates. */

@@ -1,0 +1,131 @@
+## normal
+group#known 0,0 680x56
+  group#left-line 0,0 680x56
+    group#left-line-fit 178,4 324x48
+      group#left-avatar 0,0 48x48
+        rect#left-stand-in 0,0 48x48 fill #55555a
+        text#left-initial 24,24 0x0 "P" numbers 28 w300 center/middle #eeeeee
+        rect#left-hurt 0,0 48x48 fill none stroke 4 #ff6b6b opacity 0
+      text#left-name 60,38.91 0x0 "Player" display 42 w400 italic left/baseline #f2efe8
+      group#left-mods 198,4 126x40
+        group#left-mods-list 0,0 0x40
+          group#left-mod 0,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+          group#left-mod 66,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+
+## low-health
+group#known 0,0 680x56
+  group#left-line 0,0 680x56
+    group#left-line-fit 178,4 324x48
+      group#left-avatar 0,0 48x48
+        rect#left-stand-in 0,0 48x48 fill #55555a
+        text#left-initial 24,24 0x0 "P" numbers 28 w300 center/middle #eeeeee
+        rect#left-hurt 0,0 48x48 fill none stroke 4 #ff6b6b opacity 0
+      text#left-name 60,38.91 0x0 "Player" display 42 w400 italic left/baseline #f2efe8
+      group#left-mods 198,4 126x40
+        group#left-mods-list 0,0 0x40
+          group#left-mod 0,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+          group#left-mod 66,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+
+## after-break
+group#known 0,0 680x56
+  group#left-line 0,0 680x56
+    group#left-line-fit 178,4 324x48
+      group#left-avatar 0,0 48x48 rotate 0.72 origin 24,24
+        rect#left-stand-in 0,0 48x48 fill #55555a
+        text#left-initial 24,24 0x0 "P" numbers 28 w300 center/middle #eeeeee
+        rect#left-hurt 0,0 48x48 fill none stroke 4 #ff6b6b opacity 0.75
+      text#left-name 60,38.91 0x0 "Player" display 42 w400 italic left/baseline #f2efe8
+      group#left-mods 198,4 126x40
+        group#left-mods-list 0,0 0x40
+          group#left-mod 0,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+          group#left-mod 66,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+
+## kiai-beat
+group#known 0,0 680x56
+  group#left-line 0,0 680x56
+    group#left-line-fit 178,4 324x48
+      group#left-avatar 0,0 48x48
+        rect#left-stand-in 0,0 48x48 fill #55555a
+        text#left-initial 24,24 0x0 "P" numbers 28 w300 center/middle #eeeeee
+        rect#left-hurt 0,0 48x48 fill none stroke 4 #ff6b6b opacity 0
+      text#left-name 60,38.91 0x0 "Player" display 42 w400 italic left/baseline #f2efe8
+      group#left-mods 198,4 126x40
+        group#left-mods-list 0,0 0x40
+          group#left-mod 0,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+          group#left-mod 66,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+
+## no-api
+group#known 0,0 680x56
+  group#left-line 0,0 680x56
+    group#left-line-fit 178,4 324x48
+      group#left-avatar 0,0 48x48
+        rect#left-stand-in 0,0 48x48 fill #55555a
+        text#left-initial 24,24 0x0 "P" numbers 28 w300 center/middle #eeeeee
+        rect#left-hurt 0,0 48x48 fill none stroke 4 #ff6b6b opacity 0
+      text#left-name 60,38.91 0x0 "Player" display 42 w400 italic left/baseline #f2efe8
+      group#left-mods 198,4 126x40
+        group#left-mods-list 0,0 0x40
+          group#left-mod 0,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+          group#left-mod 66,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+
+## no-performance
+group#known 0,0 680x56
+  group#left-line 0,0 680x56
+    group#left-line-fit 178,4 324x48
+      group#left-avatar 0,0 48x48
+        rect#left-stand-in 0,0 48x48 fill #55555a
+        text#left-initial 24,24 0x0 "P" numbers 28 w300 center/middle #eeeeee
+        rect#left-hurt 0,0 48x48 fill none stroke 4 #ff6b6b opacity 0
+      text#left-name 60,38.91 0x0 "Player" display 42 w400 italic left/baseline #f2efe8
+      group#left-mods 198,4 126x40
+        group#left-mods-list 0,0 0x40
+          group#left-mod 0,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "HD" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4
+          group#left-mod 66,0 60x40
+            group#left-mod-plate 0,0 0x0
+              rect#left-mod-edge 0,0 60x40 fill none stroke 2 #000000
+              rect#left-mod-line 0,0 60x40 fill none stroke 1 #f2efe8@0.45
+            text#left-mod-acronym 30,20 0x0 "DT" numbers 28 w500 center/middle #f2efe8 cap 19.6 shift 0,1.4

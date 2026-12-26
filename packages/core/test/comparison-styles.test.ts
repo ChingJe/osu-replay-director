@@ -13,6 +13,7 @@ import { themeIdOfLook } from '../src/theme/looks.ts';
 import type { LookId } from '../src/theme/looks.ts';
 import { themeValues } from './builtin-pack-fixtures.ts';
 import { placed } from './card-fixtures.ts';
+import { paramsOf } from './set-pack-states.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
 import { framesOf, playData } from './style-pack-run-fixtures.ts';
 import type { FrameInput } from './style-pack-run-fixtures.ts';
@@ -31,6 +32,7 @@ const input = (
 ): FrameInput => ({
   values: { 'left.pp': left, 'right.pp': right },
   theme: themeValues(themeOf(look)),
+  params: paramsOf(packOf(look), themeOf(look), { name: 'compared', values: {} }),
   measurer: fontMeasurer(themeOf(look).fonts),
   ...more,
 });
@@ -62,7 +64,7 @@ const CASES = TWO_PLAY_LOOKS.map(
 );
 
 describe.each(CASES)('%s', (_id, look) => {
-  const { shape, sizes } = look;
+  const { sizes } = look;
   const even = sizes(0)[0];
 
   it('writes both pp and what the leader is ahead by', () => {
@@ -75,9 +77,7 @@ describe.each(CASES)('%s', (_id, look) => {
     expect(other.gap).toBe(one.gap);
     expect([other.left.lit, other.right.lit]).toEqual([false, true]);
     expect(other.left.size).toBeCloseTo(one.right.size, 9);
-    // Arc writes one difference under both bars where the plays stand side by side.
-    if (shape === 'vertical' || look.look !== 'arc')
-      expect([one.gapAt, other.gapAt]).toEqual(['left', 'right']);
+    if (look.oneGap !== true) expect([one.gapAt, other.gapAt]).toEqual(['left', 'right']);
   });
 
   it('takes the difference of the numbers as written', () => {
@@ -237,6 +237,69 @@ describe('the blocks of Block', () => {
       const over = block.y - (chip.y + (chip.node as RectFrame).height);
       expect(over, `${left} to ${right}`).toBeCloseTo(6, 6);
       expect(chip.x).toBeCloseTo(block.x, 6);
+    }
+  });
+});
+
+describe('the figures of Hairline', () => {
+  it('mirror the row of the player below', () => {
+    const manifest = BUILTIN_PACKS.find(
+      (pack) => pack.manifest.id === 'builtin:playerInfo.hairline-pair-vertical',
+    )!.manifest;
+    const orderOf = (side: 'left' | 'right'): string[] => {
+      const theme = themeOf(TWO_PLAY_LOOKS.find(({ look }) => look === 'hairline')!);
+      const frame = framesOf(manifest, [
+        {
+          values: { 'progress.total': 100, 'player.name': 'Vey' },
+          theme: themeValues(theme),
+          params: { ...paramsOf(manifest, theme, { name: 'one', values: {} }), side },
+          measurer: fontMeasurer(theme.fonts),
+        },
+      ])[0]!;
+      const all = placed(frame);
+      const at = (id: string): number => all.find(({ node }) => node.id === `${side}-${id}`)!.x;
+      return ['stand-in', 'name'].sort((a, b) => at(a) - at(b));
+    };
+    expect(orderOf('left')).toEqual(['stand-in', 'name']);
+    expect(orderOf('right')).toEqual(['name', 'stand-in']);
+  });
+
+  it.each(['horizontal', 'vertical'] as const)('have a dark edge on the picture, %s', (shape) => {
+    const { node } = nodesOf('hairline', shape, 500, 400);
+    for (const id of ['left-pp', 'left-unit', 'right-pp', 'right-unit']) {
+      const { outline } = node(id).node as TextFrame;
+      expect(outline?.width, id).toBeGreaterThan(0);
+      expect(light(outline!.colour), id).toBe(0);
+    }
+  });
+
+  it.each(['horizontal', 'vertical'] as const)('quieten the play behind, %s', (shape) => {
+    const level = nodesOf('hairline', shape, 400, 400);
+    const { node } = nodesOf('hairline', shape, 500, 400);
+    const ink = inkOf(level.node('right-pp'));
+    expect(ink.a).toBe(1);
+    expect(inkOf(node('right-pp')).a).toBeCloseTo(0.75, 6);
+  });
+
+  it('stand on one rule, however large each is', () => {
+    const { node } = nodesOf('hairline', 'horizontal', 500, 400);
+    const [ahead, behind] = [node('left-pp'), node('right-pp')];
+    // A text set on a baseline is placed by it.
+    expect(behind.y).toBeCloseTo(ahead.y, 6);
+    expect(node('rule').y - ahead.y).toBeCloseTo(12, 6);
+  });
+
+  it('stand on the line and hang under it where the plays are one over the other', () => {
+    for (const [left, right] of [
+      [500, 400],
+      [400, 500],
+    ] as const) {
+      const { node } = nodesOf('hairline', 'vertical', left, right);
+      const line = node('line');
+      const lower = node('right-pp');
+      const rise = 0.71 * (lower.node as TextFrame).size;
+      expect(line.y - node('left-pp').y, `${left} to ${right}`).toBeCloseTo(19.5, 6);
+      expect(lower.y - rise - (line.y + 3), `${left} to ${right}`).toBeCloseTo(12.5, 6);
     }
   });
 });

@@ -5,6 +5,7 @@ import { pairFigures, pairPlayer, pairSong } from './around.ts';
 import { blockPairDrawing } from './blocks.ts';
 import { comparisonStyle } from './comparison.ts';
 import type { PairDrawing } from './drawing.ts';
+import { linePairDrawing } from './lines.ts';
 import { plainDrawing } from './plain.ts';
 
 function drawingOf({ shape }: PairTokens): PairDrawing {
@@ -13,6 +14,8 @@ function drawingOf({ shape }: PairTokens): PairDrawing {
       return plainDrawing(shape);
     case 'blocks':
       return blockPairDrawing(shape);
+    case 'lines':
+      return linePairDrawing(shape);
   }
 }
 
@@ -20,7 +23,7 @@ function drawingOf({ shape }: PairTokens): PairDrawing {
 export function pairManifests(tokens: SetTokens, pair: PairTokens): StylePackManifest[] {
   const drawing = drawingOf(pair);
   return (['horizontal', 'vertical'] as const).flatMap((shape) => [
-    comparisonStyle(tokens, drawing, shape),
+    comparisonStyle(tokens, drawing, pair.edge, shape),
     ...[pairPlayer, pairFigures, pairSong].map((style) => style(tokens, drawing, pair.edge, shape)),
   ]);
 }

@@ -216,6 +216,8 @@ export function playerMods(
     readonly size: number;
     readonly weight: number;
     readonly ink?: string;
+    /** Between the letters of an acronym, `em`. */
+    readonly spacing?: string;
     /** How much wider than `width` the plate is, for plates that lean over the next one. */
     readonly overhang?: number;
     /** What is under the acronym of a mod without an icon; the ids and when it shows are given here. */
@@ -280,6 +282,7 @@ export function playerMods(
                   maxWidth: width - 4,
                   shrink: 'both',
                   shadow: false,
+                  ...(spec.spacing === undefined ? {} : { letterSpacing: spec.spacing }),
                 }),
                 true,
               ),
