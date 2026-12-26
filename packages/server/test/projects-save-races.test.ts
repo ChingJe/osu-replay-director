@@ -295,9 +295,9 @@ it('keeps what the later of two overlapping openings read, a file saved elsewher
   await new ProjectStore(
     () => projects,
     () => {},
-  ).save(ID, META, { n: 5 }, false);
+  ).save(ID, META, { n: 'on the other' }, false);
   release();
-  expect(await later).toMatchObject({ status: 'ok', project: { n: 5 } });
+  expect(await later).toMatchObject({ status: 'ok', project: { n: 'on the other' } });
   await store.save(ID, META, { n: 6 }, false);
   expect(await store.get(ID, true)).toMatchObject({ project: { n: 6 } });
 });
@@ -328,13 +328,14 @@ describe('a rename while another computer saves the file', () => {
   it('is refused as changed elsewhere, leaving the file, when it is saved there at every try', async () => {
     const store = await opened();
     let saves = 0;
-    injected.onReaddir = () => elsewhere({ n: ++saves });
+    // Longer each time: a file's time may not move on between two writes.
+    injected.onReaddir = () => elsewhere({ n: 'x'.repeat(++saves) });
     await expect(store.rename(ID, 'Renamed')).rejects.toMatchObject(CHANGED);
     injected.onReaddir = null;
     expect(saves).toBe(3);
     expect(await store.get(ID, true)).toMatchObject({
       meta: { name: 'Final cut' },
-      project: { n: 3 },
+      project: { n: 'xxx' },
     });
   });
 });

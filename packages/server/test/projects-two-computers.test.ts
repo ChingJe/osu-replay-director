@@ -59,6 +59,8 @@ async function open(store: ProjectStore, id = ID): Promise<void> {
 /** Sets the time the file was saved last to `seconds` (a whole second, as FAT keeps it). */
 const setTime = (seconds: number): Promise<void> => utimes(fileOf(), seconds, seconds);
 
+// The two write texts of other lengths in these tests: a file's time moves on only every few
+// milliseconds, and a file of the same size and time counts as unchanged.
 const CHANGED = { code: 'CHANGED_ELSEWHERE' };
 
 describe('two computers on one library', () => {
@@ -67,7 +69,7 @@ describe('two computers on one library', () => {
     const b = computer();
     await a.save(ID, META, { edit: 'first' }, true);
     await open(b);
-    await b.save(ID, META, { edit: 'on b' }, false);
+    await b.save(ID, META, { edit: 'on the other' }, false);
     const written = await bytesOf();
     await expect(a.save(ID, META, { edit: 'on a' }, false)).rejects.toMatchObject(CHANGED);
     expect(await bytesOf()).toEqual(written);
@@ -87,17 +89,19 @@ describe('two computers on one library', () => {
     await open(b);
     for (let round = 1; round <= 3; round++) {
       await a.save(ID, META, { n: round, by: 'a' }, false);
-      await expect(b.save(ID, META, { n: round, by: 'b' }, false)).rejects.toMatchObject(CHANGED);
+      await expect(b.save(ID, META, { n: round, by: 'the other' }, false)).rejects.toMatchObject(
+        CHANGED,
+      );
       expect(await a.get(ID, true)).toMatchObject({ project: { n: round, by: 'a' } });
       // B opens what A wrote and saves on it; now A is behind.
       await open(b);
-      await b.save(ID, META, { n: round, by: 'b' }, false);
+      await b.save(ID, META, { n: round, by: 'the other' }, false);
       await expect(a.save(ID, META, { n: round + 1, by: 'a' }, false)).rejects.toMatchObject(
         CHANGED,
       );
       await open(a);
     }
-    expect(await a.get(ID, true)).toMatchObject({ project: { n: 3, by: 'b' } });
+    expect(await a.get(ID, true)).toMatchObject({ project: { n: 3, by: 'the other' } });
   });
 
   it('takes a file of a newer version as changed, and leaves it as it is', async () => {
@@ -120,7 +124,7 @@ describe('two computers on one library', () => {
       expect(await a.get(ID)).toMatchObject({ meta: { name }, project: { edit: name } });
     }
     await open(b);
-    await b.save(ID, META, { edit: 'on b' }, false);
+    await b.save(ID, META, { edit: 'on the other' }, false);
     await expect(a.save(ID, META, { edit: 'on a' }, false)).rejects.toMatchObject(CHANGED);
   });
 
@@ -139,7 +143,7 @@ describe('two computers on one library', () => {
       await a.save(ID, META, { edit: seconds + 1 }, false);
     }
     await open(b);
-    await b.save(ID, META, { edit: 'on b' }, false);
+    await b.save(ID, META, { edit: 'on the other' }, false);
     await setTime(1_700_000_004);
     await expect(a.save(ID, META, { edit: 'on a' }, false)).rejects.toMatchObject(CHANGED);
   });
@@ -165,12 +169,12 @@ describe('two computers on one library', () => {
     const b = computer();
     await a.save(ID, META, { edit: 1 }, true);
     await open(b);
-    await b.save(ID, META, { edit: 'on b' }, false);
+    await b.save(ID, META, { edit: 'on the other' }, false);
     await a.rename(ID, 'Renamed on A');
     await expect(a.save(ID, META, { edit: 'on a' }, false)).rejects.toMatchObject(CHANGED);
     expect(await a.get(ID, true)).toMatchObject({
       meta: { name: 'Renamed on A' },
-      project: { edit: 'on b' },
+      project: { edit: 'on the other' },
     });
   });
 
@@ -187,9 +191,9 @@ describe('two computers on one library', () => {
       await rename(away, library);
       if (changed) {
         await open(b);
-        await b.save(ID, META, { edit: 'on b' }, false);
+        await b.save(ID, META, { edit: 'on the other' }, false);
         await expect(a.save(ID, META, { edit: 'back' }, false)).rejects.toMatchObject(CHANGED);
-        expect(await b.get(ID, true)).toMatchObject({ project: { edit: 'on b' } });
+        expect(await b.get(ID, true)).toMatchObject({ project: { edit: 'on the other' } });
       } else {
         await a.save(ID, META, { edit: 'back' }, false);
         expect(await a.get(ID, true)).toMatchObject({ project: { edit: 'back' } });
@@ -204,7 +208,7 @@ describe('a file set aside for a project made again', () => {
   it.each([
     [
       'saved by the other',
-      (b: ProjectStore) => open(b).then(() => b.save(ID, META, { edit: 'on b' }, false)),
+      (b: ProjectStore) => open(b).then(() => b.save(ID, META, { edit: 'on the other' }, false)),
     ],
     ['written by a newer version', () => writeFile(fileOf(), NEWER)],
   ])(
@@ -252,7 +256,7 @@ describe('a file read while it is away or of a newer version', () => {
       await away();
       expect(await a.get(ID, peek)).toEqual(answer);
       await rm(fileOf(), { force: true });
-      await computer().save(ID, META, { edit: 'on b' }, true);
+      await computer().save(ID, META, { edit: 'on the other' }, true);
       const written = await bytesOf();
       await expect(a.save(ID, META, { edit: 'on a' }, false)).rejects.toMatchObject(CHANGED);
       expect(await bytesOf()).toEqual(written);
@@ -297,13 +301,13 @@ describe('one computer', () => {
     ]);
     const other = computer(() => moved);
     await open(other);
-    await other.save(ID, META, { edit: 'on b' }, false);
+    await other.save(ID, META, { edit: 'on the other' }, false);
     await expect(a.save(ID, META, { edit: 'on a' }, false)).rejects.toMatchObject(CHANGED);
     // Back on the folder it was moved from, the older text there is not what A wrote last either.
     folder = library;
     await expect(a.save(ID, META, { edit: 'on a' }, false)).rejects.toMatchObject(CHANGED);
     await open(b);
-    await b.save(ID, META, { edit: 'on b' }, false);
+    await b.save(ID, META, { edit: 'on the other' }, false);
     await open(a);
     await a.save(ID, META, { edit: 'on a' }, false);
     expect(await b.get(ID, true)).toMatchObject({ project: { edit: 'on a' } });
@@ -318,18 +322,18 @@ describe('one computer', () => {
     await a.save(ID, META, { edit: 1, loudness: -14 }, false, true);
     expect(Math.floor((await stat(fileOf())).mtimeMs / 1000)).toBe(1_700_000_000);
     await open(b);
-    await b.save(ID, META, { edit: 'on b' }, false, true);
+    await b.save(ID, META, { edit: 'on the other' }, false, true);
     await expect(a.save(ID, META, { edit: 2 }, false)).rejects.toMatchObject(CHANGED);
   });
 
   it('writes a file it never read as ever (another program put it there)', async () => {
     const a = computer();
     const b = computer();
-    await b.save(ID, META, { edit: 'on b' }, true);
+    await b.save(ID, META, { edit: 'on the other' }, true);
     await a.save(ID, META, { edit: 'on a' }, false);
     expect(await a.get(ID, true)).toMatchObject({ project: { edit: 'on a' } });
     await open(b);
-    await b.save(ID, META, { edit: 'on b again' }, false);
+    await b.save(ID, META, { edit: 'on the other again' }, false);
     await expect(a.save(ID, META, { edit: 'on a again' }, false)).rejects.toMatchObject(CHANGED);
   });
 
@@ -338,8 +342,8 @@ describe('one computer', () => {
     const b = computer();
     await a.save(ID, META, { edit: 1 }, true);
     await open(b);
-    await b.save(ID, META, { edit: 'on b' }, false);
-    expect(await a.get(ID, true)).toMatchObject({ project: { edit: 'on b' } });
+    await b.save(ID, META, { edit: 'on the other' }, false);
+    expect(await a.get(ID, true)).toMatchObject({ project: { edit: 'on the other' } });
     await a.list();
     await expect(a.save(ID, META, { edit: 2 }, false)).rejects.toMatchObject(CHANGED);
   });
