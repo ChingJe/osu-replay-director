@@ -1,7 +1,4 @@
-/**
- * The inks of the Riso look, written once for its sets, cards and thumbnail: the black ink and
- * what follows the paper come from the theme, the print's own colours are fixed.
- */
+/** The inks of Riso for its sets, cards and thumbnail: from the theme, or the print's own. */
 
 // Not simply the text and the paper: a theme with light text on dark would swap them.
 const DARK_TEXT = 'luma(theme.text) < luma(theme.surfaceSolid)';
