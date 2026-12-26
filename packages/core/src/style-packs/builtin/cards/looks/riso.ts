@@ -1,10 +1,13 @@
 import { RISO_THEME } from '../../../../theme/theme.ts';
-import { RISO_INKS } from '../../riso-inks.ts';
+import { RISO_DARKER, RISO_INKS } from '../../riso-inks.ts';
 import type { CardPaper } from '../card-paper-tokens.ts';
 import { ACCENT } from '../expr.ts';
 import type { CardTokens } from '../token-types.ts';
 import { BLOCK_BARS, BLOCK_CARD_TOKENS } from './block.ts';
 import { PLATE_BANNER } from './plain.ts';
+
+// Dark or white, whichever contrasts more with the accent (the WCAG ratios, multiplied out).
+const ON_ACCENT = `(luma(${ACCENT}) + 0.05) * (luma(${ACCENT}) + 0.05) > (luma(${RISO_DARKER}) + 0.05) * 1.05 ? ${RISO_DARKER} : #ffffff`;
 
 const RISO_CARD_PAPER: CardPaper = {
   kind: 'paper',
@@ -90,7 +93,7 @@ export const RISO_CARD_TOKENS: CardTokens = {
     country: { fill: RISO_INKS.secondInk, ink: RISO_INKS.picture.ink },
     version: RISO_INKS.secondInk,
     stars: { fill: 'theme.accent', ink: 'theme.text' },
-    pp: RISO_INKS.onPink,
+    pp: ON_ACCENT,
   },
   captionTag: { kind: 'paper', side: 10, height: 30, off: 3, secondInk: RISO_INKS.secondInk },
   results: {

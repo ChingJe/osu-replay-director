@@ -274,3 +274,29 @@ describe('the units and the pp of the results card', () => {
     }
   });
 });
+
+describe('the pp of the results card on a picked accent', () => {
+  it.each(['#1a2a80', '#7030a0', '#ff3d8b'])('reads on %s, never worse than it did', (accent) => {
+    for (const paper of [GREY, CREAM]) {
+      const theme = { ...paper, accent };
+      const [fill, plate] = [colour(accent), colour(paper.colours.surface)];
+      // It was white on a dark accent and the paper on a light one; upright, always the text.
+      const before = {
+        'builtin:results.riso': relativeLuminance(fill) > 0.18 ? plate : colour('#ffffff'),
+        'builtin:results.riso-vertical': colour(paper.colours.text),
+      };
+      for (const [styleId, ids] of [
+        ['builtin:results.riso', ['pp-label-text']],
+        ['builtin:results.riso-vertical', ['pp', 'pp-unit']],
+      ] as const) {
+        for (const id of ids) {
+          const now = contrastUnder(drawnIn(styleId, theme), id);
+          expect(now, `${styleId} ${id}`).toBeGreaterThan(4.5);
+          expect(now, `${styleId} ${id}`).toBeGreaterThanOrEqual(
+            contrast(fill, before[styleId]) - 0.01,
+          );
+        }
+      }
+    }
+  });
+});
