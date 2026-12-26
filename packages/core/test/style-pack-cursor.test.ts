@@ -4,7 +4,9 @@ import { compileExpression } from '../src/style-packs/run/compile.ts';
 import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
 import { compilePack } from '../src/style-packs/run/program.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
-import { CURSOR_SMOOTH_MS_PER_UNIT } from '../src/styles/style-pack-limits.ts';
+import { singlePreviewStyle } from '../src/style-folders/preview-styles.ts';
+import { styleWarnings } from '../src/style-folders/style-warnings.ts';
+import { CURSOR_SMOOTH_MS_PER_UNIT, STYLE_PACK_LIMITS } from '../src/styles/style-pack-limits.ts';
 import type { PackCursor } from '../src/style-packs/run/scope.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
@@ -97,6 +99,16 @@ describe('the cursor and the functions that version 6 added', () => {
     );
     expect(refused('cursorSmooth(player.name, 100)')[0]).toContain("not 'x' or 'y' written out");
     expect(refused("cursorSmooth('x')")[0]).toContain('calls cursorSmooth() with 1 arguments');
+    const shown = {
+      key: 'shown',
+      kind: 'boolean',
+      label: 'Shown',
+      default: true,
+      enabledIf: "cursorSmooth('x', 100) > 0",
+    };
+    expect(problems(textPack(6, '{combo}', { params: [shown] }))).toContainEqual(
+      expect.stringContaining('calls cursorSmooth(), which is not available here'),
+    );
   });
 
   it('is not open to a card or a thumbnail, which show no cursor', () => {
@@ -138,6 +150,21 @@ describe('the cursor and the functions that version 6 added', () => {
     expect(workOf("cursorSmooth('y', 20)", CURSOR)).toBe(3);
     expect(workOf("cursorSmooth('x', 1000) + cursorSmooth('x', 1000)", CURSOR)).toBe(250);
     expect(workOf("cursorSmooth('x', 1000)", null)).toBe(0);
+    const heavy = packWith({
+      ...V6,
+      root: [
+        {
+          type: 'repeat',
+          count: 200,
+          max: 200,
+          item: { type: 'text', text: `{${Array(9).fill("cursorSmooth('x', 1000)").join(' + ')}}` },
+        },
+      ],
+    });
+    const input = singlePreviewStyle({ manifest: heavy, needs: [], sha256: '0'.repeat(64) });
+    expect(styleWarnings(input).map(({ message }) => message)).toContainEqual(
+      expect.stringContaining(`more than ${STYLE_PACK_LIMITS.frameWork} units`),
+    );
   });
 
   it('is told of by the program of a pack that reads it, so that the others are given none', () => {

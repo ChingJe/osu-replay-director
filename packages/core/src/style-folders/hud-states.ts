@@ -60,7 +60,6 @@ function previewCursor(): PreviewCursorPath {
 
 export const PREVIEW_CURSOR: PreviewCursorPath = previewCursor();
 
-/** `path` as the cursor path it lists. */
 export function cursorPathFrom(path: PreviewCursorPath): CursorPath {
   return {
     times: Float64Array.from(path.times),

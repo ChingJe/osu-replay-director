@@ -54,7 +54,6 @@ export interface HudRequest extends Common {
    * whether the place is known), for a leaderboard that follows the play; null for none.
    */
   readonly places: readonly (readonly [time: number, place: number, known: boolean])[] | null;
-  /** The cursor's path over the play. */
   readonly cursor: PreviewCursorPath;
 }
 

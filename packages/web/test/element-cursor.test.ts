@@ -1,21 +1,28 @@
 /** The cursor an element of the play reads, as the export, the preview and the player give it. */
-import { BUILTIN_THEMES, validateStylePack } from '@ord/core';
-import type { GameFrame, PackCursor, StylePackManifest } from '@ord/core';
+import { BUILTIN_THEMES, NO_KEYS, defaultSkinIni, validateStylePack } from '@ord/core';
+import type { FrameScope, GameFrame, PackCursor, StylePackManifest } from '@ord/core';
 import { clipCursorAt, cursorPathOf, PerPlay } from '@ord/core/edit';
 import type { EditTimeline, FramePlan, Layer, PlayFacts } from '@ord/core/edit';
+import { hudCursor, previewCases } from '@ord/core/style-commands';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { element, gameplay, timeline, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { ofSecond, second } from '../../core/test/two-plays-fixtures.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
+import { Hud } from '../src/render/hud/hud.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
 import { computeLayout } from '../src/render/layout.ts';
+import { setInstalledPacks } from '../src/render/pack/installed-packs.ts';
 import { PackElement } from '../src/render/pack/pack-element.ts';
 import { packResources, preparePacks } from '../src/render/pack/pack-resources.ts';
+import type { SkinTextures } from '../src/render/skin-textures.ts';
 import type { HudState } from '../src/render/types.ts';
+import { fillOf } from '../src/style-preview/look-draw.ts';
+import { textsIn } from './display-tree.ts';
 import { useRecordingCanvases } from './recording-canvas.ts';
 import { textsShown } from './element-history.ts';
+import { added, videoLook } from './hud-look.ts';
 import { FACTS, timingOf } from './project-fixtures.ts';
 
 vi.mock('../src/export/compose/draw-kit.ts', () => ({
@@ -50,6 +57,21 @@ const project = (): EditTimeline =>
       videoTrack('hud', [hud('e', 1000, 1500)]),
     ],
   });
+
+const PLAYER_STATE: HudState = {
+  score: 0,
+  combo: 0,
+  maxCombo: 0,
+  accuracy: 1,
+  client: 'lazer',
+  health: 1,
+  showSkip: false,
+  countdown: null,
+  songProgress: null,
+  keys: { ...NO_KEYS, labels: ['K1', 'K2'], down: [false, false], counts: [0, 0] },
+  hitError: { unstableRate: null, marks: [], average: 0 },
+  judgements: { count300: 0, count100: 0, count50: 0, countMiss: 0 },
+};
 
 const shown = (cursor: PackCursor | null | undefined) => [
   cursor?.x,
@@ -107,6 +129,45 @@ describe('the cursor of an element', () => {
     part.update({ ...state, cursor: null }, 1000);
     expect(textsShown(part)).toEqual(['-9.00 -9.00']);
     part.destroy();
+  });
+
+  it('is given by the HUD of the player to the element of its clip', async () => {
+    const installed = { manifest: source.manifest, sha256: 'c'.repeat(64) };
+    setInstalledPacks([{ ...installed, needs: [] }]);
+    await preparePacks([installed]);
+    const cursor: PackCursor = { x: 0.5, y: 0, smooth: () => 0.75 };
+    const clip = added('e', 'score', source.manifest.id, {});
+    const look = videoLook([clip]);
+    const hud = new Hud(
+      { image: () => null, animation: () => [], font: () => new Map() } as unknown as SkinTextures,
+      defaultSkinIni(),
+      { hit300: 31.5, hit100: 75.5, hit50: 119.5, missAfter: 121 },
+      {
+        ...look,
+        shown: (at) =>
+          new Map([...look.shown!(at)!].map(([id, shown]) => [id, { ...shown, cursor }])),
+      },
+    );
+    try {
+      hud.layout({ frame: computeLayout(1920, 1080), resolution: 1 });
+      hud.update(PLAYER_STATE, 1000);
+      expect(textsIn(hud.stack.over)).toContain('0.50 0.75');
+    } finally {
+      hud.destroy();
+      setInstalledPacks([]);
+      packResources(installed).retire(true);
+    }
+  });
+
+  it('is in a picture of a style folder the cursor of its request', () => {
+    const cases = previewCases(source.manifest, BUILTIN_THEMES.arc, {});
+    const { request } = cases.find(({ state }) => state === 'cursor-circle')!;
+    const [fill] = fillOf(request, source.manifest, 'cursor-circle');
+    const scope = {} as FrameScope;
+    fill(scope);
+    const expected = hudCursor(request as Parameters<typeof hudCursor>[0]);
+    expect(expected).not.toBeNull();
+    expect(shown(scope.cursor)).toEqual(shown(expected));
   });
 
   it('is in the player the cursor its clip reads at the moment shown', () => {

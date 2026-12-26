@@ -1,4 +1,4 @@
-/** The cursor an element reads: the one the video shows of its play, slowed with it in a failure effect. */
+/** The cursor an element reads: its play's at the moment the video shows, slowed in a failure effect. */
 
 import type { PackCursor } from '../style-packs/run/scope.ts';
 import { cursorAt } from './cursor-path.ts';

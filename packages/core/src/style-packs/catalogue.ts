@@ -344,7 +344,7 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'cursor.x': {
     ...general(
       'number',
-      'Where the cursor is across the playfield: -1 at its left edge, 0 in the middle, 1 at its right, held at the edge outside it. It is the cursor the video shows at that moment, also in a failure effect; no value without a cursor (an element that shows the result of the play, a play with no cursor).',
+      'Where the cursor is across the playfield: -1 at its left edge, 0 in the middle, 1 at its right, held at the edge outside it. It is where the replay’s cursor is at that moment, between its records, also in a failure effect; no value without a cursor (an element that shows the result of the play, a play with no cursor).',
     ),
     since: FORMAT_VERSION_6,
   },

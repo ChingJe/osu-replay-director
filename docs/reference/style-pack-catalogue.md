@@ -63,7 +63,7 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `countdown.opacity` | `number` | - | - | Opacity the countdown is drawn with, 0 to 1. |
 | `countdown.progress` | `number` | - | - | Fraction of the countdown that is left, from 1 down to 0. |
 | `countdown.seconds` | `number` | s | - | Whole seconds left of the countdown, at least 1. |
-| `cursor.x` | `number` | - | - | Where the cursor is across the playfield: -1 at its left edge, 0 in the middle, 1 at its right, held at the edge outside it. It is the cursor the video shows at that moment, also in a failure effect; no value without a cursor (an element that shows the result of the play, a play with no cursor). Needs `formatVersion` 6. |
+| `cursor.x` | `number` | - | - | Where the cursor is across the playfield: -1 at its left edge, 0 in the middle, 1 at its right, held at the edge outside it. It is where the replay’s cursor is at that moment, between its records, also in a failure effect; no value without a cursor (an element that shows the result of the play, a play with no cursor). Needs `formatVersion` 6. |
 | `cursor.y` | `number` | - | - | Where the cursor is down the playfield: -1 at its top edge, 0 in the middle, 1 at its bottom, held at the edge outside it; no value without a cursor (see `cursor.x`). Needs `formatVersion` 6. |
 | `failed` | `boolean` | - | - | True once the play has failed. |
 | `grade` | `text` | - | - | Grade so far as a letter (`SS`, `S`, `A`, `B`, `C`, `D`, `F`); silver and gold are one letter. |

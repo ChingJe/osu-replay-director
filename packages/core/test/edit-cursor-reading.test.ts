@@ -135,6 +135,10 @@ describe('the cursor an element reads', () => {
       video: [videoTrack('v', [clips[0]!]), videoTrack('w', [clips[1]!], { disabled: true })],
     });
     expect(clipCursorAt(off, known, 'e', 6750)!.x).toBeCloseTo(xAt(5000), 6);
+    const unused = onTracks([clips[0]!, { ...clips[1]!, disabled: true }], {
+      playExtent: { start: 0, end: 5000 },
+    });
+    expect(clipCursorAt(unused, known, 'e', 6750)!.x).toBeCloseTo(xAt(5000), 6);
   });
 
   it('holds where the path holds before the play starts', () => {
