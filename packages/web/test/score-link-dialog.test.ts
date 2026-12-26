@@ -6,10 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { el } from '../src/dom.ts';
 import { IpcCallError } from '../src/ipc.ts';
 import { describeError } from '../src/messages.ts';
-import { PendingReveal } from '../src/shell/online/library-online.ts';
+import { LibraryOnline, PendingReveal } from '../src/shell/online/library-online.ts';
 import type { IndexedReplay } from '../src/library/library-index.ts';
-import type { ApiAccess } from '../src/shell/online/api-access.ts';
-import { openScoreLinkDialog } from '../src/shell/online/score-link-dialog.ts';
 import { quietFor, until } from '../../../test-support/timing.ts';
 import { installFakeDom } from './fake-dom.ts';
 import type { FakeElement } from './fake-dom.ts';
@@ -51,11 +49,13 @@ let lookUps: string[];
 let website: Promise<void>;
 /** Ends the download under way: with the replay imported, or with `error`. */
 let finishDownload: ((error?: IpcCallError) => void) | null;
+let change: 'added' | 'unchanged';
 
 beforeEach(() => {
   lookUps = [];
   notices.length = 0;
   finishDownload = null;
+  change = 'added';
   website = Promise.resolve();
   installFakeDom();
   parts.body = el('div');
@@ -66,6 +66,7 @@ beforeEach(() => {
     ord: {
       on: () => () => {},
       invoke: async (channel: string, request: { link: string }) => {
+        if (channel === 'osuApi.status') return { ok: true, value: { state: 'connected' } };
         if (channel === 'osuApi.scoreLink') {
           const number = lookUps.push(request.link);
           await website;
@@ -75,13 +76,16 @@ beforeEach(() => {
           (resolve) => (finishDownload = resolve),
         );
         return error === undefined
-          ? { ok: true, value: { ok: true, id: 'r1', change: 'added' } }
+          ? { ok: true, value: { ok: true, id: 'r1', change } }
           : { ok: false, error: { code: error.code, message: error.message } };
       },
     },
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
 
 /**
  * Opens the dialog over a library that lists the replays whose ids are in `listed`; `shown`
@@ -89,20 +93,17 @@ afterEach(() => vi.unstubAllGlobals());
  */
 function open(listed: string[] = []) {
   const shown: string[] = [];
-  const pending = new PendingReveal<IndexedReplay>(
-    (id) => (listed.includes(id) ? ({ id, difficulty: null } as unknown as IndexedReplay) : null),
-    (replay) => shown.push(replay.id),
-  );
-  /** The replays the dialog waited for in the library's list. */
-  const revealed: string[] = [];
-  openScoreLinkDialog({
-    api: { usable: true, state: 'connected' } as ApiAccess,
-    reveal: (id, closed) => {
-      revealed.push(id);
-      return pending.wait(id, closed);
-    },
+  const online = new LibraryOnline({
+    replays: () => listed.map((id) => ({ id, difficulty: null }) as unknown as IndexedReplay),
+    showReplay: (replay) => shown.push(replay.id),
     play: () => {},
+    onApiChange: () => {},
+    autoLoadLeaderboard: () => false,
+    openAutoLoadSetting: () => {},
   });
+  vi.spyOn(online.api, 'usable', 'get').mockReturnValue(true);
+  const waits = vi.spyOn(PendingReveal.prototype, 'wait');
+  online.openScoreLink();
   const body = parts.body as FakeElement;
   const footer = parts.footer as FakeElement;
   const input = body.querySelector('#score-link-input') as FakeElement & { value: string };
@@ -117,9 +118,9 @@ function open(listed: string[] = []) {
     result,
     enter,
     shown,
-    revealed,
+    waits,
     /** The library lists the replays in `listed` again. */
-    list: () => pending.listed(),
+    list: () => online.listed(),
     close: () => (footer.querySelector('.btn:not([data-action])') as FakeElement).click(),
     /** Looks a score up and starts the download of its replay. */
     download: async (): Promise<void> => {
@@ -178,12 +179,22 @@ describe('a download that ends after the dialog was closed', () => {
     expect(dialog.shown).toEqual([]);
   });
 
+  it('says so when the library had the replay already', async () => {
+    change = 'unchanged';
+    const dialog = open(['r1']);
+    await dialog.download();
+    dialog.close();
+    finishDownload!();
+    await until(() => notices.length > 0);
+    expect(notices[0]!.text).toContain('already');
+  });
+
   it('selects nothing once closed while it waits for the library to list the replay', async () => {
     const listed: string[] = [];
     const dialog = open(listed);
     await dialog.download();
     finishDownload!();
-    await until(() => dialog.revealed.length > 0);
+    await until(() => dialog.waits.mock.calls.length > 0);
     dialog.close();
     listed.push('r1');
     dialog.list();
