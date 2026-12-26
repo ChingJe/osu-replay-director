@@ -184,6 +184,26 @@ describe('waiting for a downloaded replay to be listed', () => {
     expect(shown).toEqual([]);
   });
 
+  it('stops waiting, and selects nothing afterwards, once told to stop', async () => {
+    const listed: string[] = [];
+    const { reveal, shown } = setup(listed);
+    const stop = new AbortController();
+    const waiting = reveal.wait('imported:a', stop.signal);
+    stop.abort();
+    listed.push('imported:a');
+    reveal.listed();
+    expect(await waiting).toBeNull();
+    expect(shown).toEqual([]);
+  });
+
+  it('does not wait at all when told to stop already', async () => {
+    const stop = new AbortController();
+    stop.abort();
+    const { reveal, shown } = setup(['imported:a']);
+    expect(await reveal.wait('imported:a', stop.signal)).toBeNull();
+    expect(shown).toEqual([]);
+  });
+
   it('stops waiting for one replay when another is waited for', async () => {
     const listed: string[] = [];
     const { reveal } = setup(listed);
