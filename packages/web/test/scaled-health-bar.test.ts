@@ -2,7 +2,8 @@
 // the health of that size, as the one that was not scaled is.
 import { describe, expect, it } from 'vitest';
 import { defaultSkinIni } from '@ord/core';
-import { Rectangle, Sprite, Texture, TextureSource } from 'pixi.js';
+import { Rectangle, Texture, TextureSource } from 'pixi.js';
+import type { Sprite } from 'pixi.js';
 import { HealthBar } from '../src/render/hud/health.ts';
 import type { Layout } from '../src/render/layout.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
