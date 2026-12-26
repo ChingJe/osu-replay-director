@@ -18,6 +18,7 @@ import { makeTempRoot, removeTempRoot } from './helpers.ts';
 let root: string;
 let folder: string;
 let done: ImportDone[];
+let warnings: string[];
 
 const FFMPEG: FfmpegInfo = {
   found: true,
@@ -107,6 +108,7 @@ beforeEach(async () => {
   root = await makeTempRoot();
   folder = path.join(root, 'library', 'assets');
   done = [];
+  warnings = [];
 });
 
 afterEach(async () => {
@@ -156,6 +158,7 @@ copyFileSync(fixture, args.at(-1));
     ffmpeg: { status: async () => info, testEncoders: async () => info },
     progress: () => {},
     done: (entry) => done.push(entry),
+    warn: (message) => warnings.push(message),
     runner: { executable: process.execPath, args: [script, fixture] },
     // ffmpeg reading the original: the earliest time it prints.
     run:
@@ -320,6 +323,26 @@ describe('a conversion cancelled while ffmpeg reads the original', () => {
     expect(done.map((entry) => entry.jobId)).toContain(id);
     expect(done.at(-1)).toMatchObject({ jobId: id, error: { code: 'CANCELLED' }, asset: null });
     expect(await runs()).toBe(1);
+  });
+});
+
+describe('a start ffmpeg does not print', () => {
+  it('is noted in the log, and the file converted', async () => {
+    const quiet: RunProgram = async () => ({ code: null, stdout: '', stderr: '' });
+    const { jobs, start, runs } = await setup(true, async () => {}, movie(), 0, quiet);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null]);
+    expect(await runs()).toBe(1);
+    expect(warnings).toEqual([expect.stringContaining('could not be read from ffmpeg')]);
+  });
+
+  it('is not noted when ffmpeg prints one', async () => {
+    const { jobs, start } = await setup(true, async () => {}, movie(), 0);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null]);
+    expect(warnings).toEqual([]);
   });
 });
 

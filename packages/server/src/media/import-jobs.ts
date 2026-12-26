@@ -409,6 +409,11 @@ export class ImportJobs {
       ? await startWithFfmpeg(info, request.file, this.#options.run ?? runProgram, signal)
       : null;
     throwIfAborted(signal);
+    if (start === null && info.found && hasOwnClock(facts)) {
+      this.#options.warn?.(
+        `The start of ${request.file} could not be read from ffmpeg; it is converted without keeping its times.`,
+      );
+    }
     const plain = `${request.quality}|${request.size}|${JSON.stringify(request.sounds)}`;
     const options = `${plain}${copyMark(facts, start)}`;
     const print = await fingerprintOf(request.file);
