@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { until } from '../../../test-support/timing.ts';
 import { ElementLayers } from '../src/render/hud/element-layers.ts';
+import { createPickSurface } from '../src/studio/monitor/pick-surface.ts';
 import { Hud } from '../src/render/hud/hud.ts';
 import type { AssetMedia } from '../src/render/media/asset-media.ts';
 import { added, videoLook } from './hud-look.ts';
@@ -172,6 +173,23 @@ describe('the frame a clip of an animated picture shows', () => {
     expect(surface.media.frameBytes).toBe(FRAME_BYTES);
     expect(surface.media.peek(GIF)!.shows(1)).toBe(false);
     surface.destroy();
+  });
+
+  it('is let go of when the clip leaves, also after a click looked at it', async () => {
+    const { media } = fakeMedia();
+    const picture = media.use(GIF);
+    await picture.loaded;
+    await media.prepare([{ clip: 'a', file: GIF, loop: false, time: 0 }]);
+    const surface = createPickSurface({
+      media,
+      element: () => ({ type: 'image', options: { file: GIF } }),
+      textLines: () => null,
+    });
+    surface.alphaAt({ clipId: 'a', clock: 0, x: 0, y: 0, width: 10, height: 10 });
+    expect(picture.shows(0)).toBe(true);
+    media.onScreen([]);
+    expect(picture.shows(0)).toBe(false);
+    media.release(picture);
   });
 
   it('is let go of when the preview no longer shows the clip', async () => {
