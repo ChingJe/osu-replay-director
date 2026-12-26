@@ -124,6 +124,15 @@ many are selected and offers **Export…**, which writes each as a `.ordproject`
 go along), and **Delete…** (also Del). The versions of a folded play stay selected; those the search hides do
 not.
 
+### Two computers, one library
+
+One library can live in a shared folder, such as a network drive or a synced folder, and two
+computers can use it. When both computers change the same project at the same time, both copies are
+kept. The project keeps what the first computer saved, and the changes of the second become a new
+version with “2” after its name, such as “Final cut 2”. A message on the second computer tells you
+its name. Both computers need this version of the app or later, because older versions
+still write over the other computer's changes.
+
 ## Deleting
 
 An imported beatmap set or replay can be deleted from its "…" menu, or with Del. It goes to the
