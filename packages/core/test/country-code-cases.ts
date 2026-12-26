@@ -29,7 +29,7 @@ export const COUNTRY_STYLES: readonly StylePackManifest[] = BUILTIN_PACKS.map(
   (pack) => pack.manifest,
 ).filter((manifest) => WRITES_COUNTRY.test(JSON.stringify(manifest)));
 
-function themeOf(manifest: StylePackManifest): Readonly<ComponentTheme> {
+export function themeOf(manifest: StylePackManifest): Readonly<ComponentTheme> {
   const look = lookOfPack(manifest.id);
   return look === null ? CLASSIC_THEME : BUILTIN_THEMES[themeIdOfLook(look)];
 }
@@ -77,10 +77,12 @@ export function countryCases(manifest: StylePackManifest, asWritten: string): Co
   );
 }
 
-function framesWith(
+/** The frames of every state of `manifest`, a state that has a country being given `code`. */
+export function framesWith(
   manifest: StylePackManifest,
   theme: Readonly<ComponentTheme>,
   params: Record<string, boolean | number | string>,
+  code: string = CODE,
 ): CountryCase[] {
   const measurers = [
     ['fixed', undefined],
@@ -93,7 +95,7 @@ function framesWith(
         const values =
           country === undefined || country === ''
             ? state.facts.values
-            : { ...state.facts.values, country: CODE };
+            : { ...state.facts.values, country: code };
         return {
           name: `${state.name} | ${measured}`,
           frame: () =>
@@ -116,7 +118,7 @@ function framesWith(
         const player =
           online === null || online.countryCode === null
             ? state.data.player
-            : { ...state.data.player, online: { ...online, countryCode: CODE } };
+            : { ...state.data.player, online: { ...online, countryCode: code } };
         return {
           name: `${state.name} | ${measured}`,
           frame: () =>
@@ -135,7 +137,7 @@ function framesWith(
       const state = withinRange(manifest, asked);
       // A state without the website has no country; the others are drawn with one that has a flag.
       const known = state.values?.['player.country'] !== null;
-      const values = { ...state.values, ...(known ? countryValues(CODE) : {}) };
+      const values = { ...state.values, ...(known ? countryValues(code) : {}) };
       const drawn = {
         ...state,
         values,
