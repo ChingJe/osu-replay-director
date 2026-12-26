@@ -60,7 +60,7 @@ function bodyParts(fill: boolean): StyleNode[] {
 function tail(): StyleNode {
   const points = TAIL.map(({ point, share }) => {
     const swing = `sin(time * 0.1116 - ${Math.round(share * 85.94 * 100) / 100})`;
-    const reach = Math.round(44 * share ** 1.4 * 100) / 100;
+    const reach = Math.round(38 * share ** 1.4 * 100) / 100;
     return [
       `${Math.round(point[0] * 10) / 10} + ${reach} * ${swing}`,
       `${Math.round(point[1] * 10) / 10} + ${Math.round(44 * 0.12 * share * 100) / 100} * abs(${swing})`,
