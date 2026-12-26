@@ -413,4 +413,39 @@ describe('text on the flat paper of a picked plate', () => {
       }
     }
   });
+
+  it('keeps the letters of a mod dark where light text is picked for a plate that is not dark', () => {
+    for (const colours of [{ text: '#ffffff' }, { text: '#f2f4f6', surface: '#808080' }]) {
+      for (const paper of [GREY, CREAM]) {
+        const nodes = drawnIn('builtin:playerInfo.riso-vertical', picked(paper, colours));
+        expect(lowestOffAccent(nodes, 'mod-acronym', paper.accent)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+});
+
+describe('the ranks of the other rows of the leaderboard', () => {
+  const ranks = (styleId: string, theme: ComponentTheme) => {
+    const colours = painting
+      .paintedOf(drawnIn(styleId, theme))
+      .flatMap(({ node }) => (node.id === 'rank' && node.type === 'text' ? [node.colour] : []))
+      .map((colour) => rounded(colour).join())
+      .filter((colour) => colour !== channels(theme.colours.text).join());
+    return [...new Set(colours)];
+  };
+
+  it.each([
+    ['nothing picked', {}],
+    ['a picked dark blue text', { text: '#203060' }],
+    ['a dark plate under dark text', { surface: '#202020' }],
+    ['white text on the light plate', { text: '#ffffff' }],
+  ])('are blue, as they were printed: %s', (_, colours) => {
+    for (const styleId of ['builtin:leaderboard.riso', 'builtin:leaderboard.riso-chase']) {
+      for (const paper of [GREY, CREAM]) {
+        expect(ranks(styleId, picked(paper, colours)), `${paper.baseId} ${styleId}`).toEqual([
+          channels(RISO_INKS.secondInk).join(),
+        ]);
+      }
+    }
+  });
 });

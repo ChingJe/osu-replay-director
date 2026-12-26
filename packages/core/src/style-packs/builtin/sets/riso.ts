@@ -238,7 +238,7 @@ export const RISO_TOKENS: SetTokens = {
     track: 'surface',
     spent: RISO_INKS.flat,
     rest: RISO_INKS.flat,
-    plates: { raised: RISO_INKS.flat, smallInk: INK, onLight: INK },
+    plates: { raised: RISO_INKS.flat, smallInk: RISO_INKS.onFlat, onLight: INK },
   },
   variants: {
     comboTrack: {
