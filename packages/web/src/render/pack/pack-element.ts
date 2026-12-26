@@ -279,6 +279,11 @@ export class PackElement implements HudElement {
     for (const { sha256 } of avatars) this.hold('avatar', sha256);
   }
 
+  /** The keys the window's media has the pictures this element holds under. */
+  pictureKeys(): string[] {
+    return [...this.held.values()].map((picture) => picture.key);
+  }
+
   /** The picture of the reference `source`:`id`, loaded on the first ask and held until the element ends. */
   private hold(source: ImageRef['source'], id: string): Picture {
     const key = `${source}:${id}`;

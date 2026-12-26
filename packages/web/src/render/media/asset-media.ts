@@ -140,6 +140,16 @@ export class Picture implements FrameOwner {
     return false;
   }
 
+  /**
+   * The next picture shows only the clips `clips` of it: the others' frames may be forgotten. What
+   * is drawn for no clip keeps its frame until the picture is closed.
+   */
+  onScreen(clips: ReadonlySet<string>): void {
+    for (const clip of this.shown.keys()) {
+      if (clip !== '' && !clips.has(clip)) this.shown.delete(clip);
+    }
+  }
+
   private async load(decoder: PictureDecoder): Promise<void> {
     try {
       const bytes = await decoder.fetch(this.key);
@@ -516,12 +526,18 @@ export class AssetMedia {
 
   /**
    * The next picture shows `needs` and nothing else: what each clip shows of a video, and the
-   * decoders its clips have, follow from it (see `VideoClip.onScreen`).
+   * decoders its clips have, follow from it (see `VideoClip.onScreen`); the frames that clips no
+   * longer on screen showed of an animation are let go of.
    */
   onScreen(needs: readonly MediaNeed[]): void {
     for (const video of this.videos.values()) {
       video.onScreen(needs.filter((need) => need.file === video.sha256));
     }
+    for (const picture of this.pictures.values()) {
+      const clips = needs.filter((need) => need.file === picture.key).map((need) => need.clip);
+      picture.onScreen(new Set(clips));
+    }
+    this.cache.trim();
   }
 
   /**

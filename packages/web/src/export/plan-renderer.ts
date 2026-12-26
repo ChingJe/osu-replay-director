@@ -357,8 +357,8 @@ export class PlanRenderer {
       layers,
       this.setup.plays.map(({ widgets }) => websitePicturesOf(widgets.sources, this.sceneData)),
     );
-    windowAssetMedia().onScreen(files);
     const needs = [...files, ...pictures];
+    windowAssetMedia().onScreen(needs);
     if (needs.length === 0) return;
     // Drawn as it is when not waiting: drawing asks the media for the frames it lacks.
     if (!wait) return;

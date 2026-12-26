@@ -1,6 +1,6 @@
 /**
  * Clips of one animated picture drawn at different times: each draws a frame of its own, also
- * while the frame of its time is being decoded.
+ * while the frame of its time is being decoded, and lets go of the frame it held when it leaves.
  */
 import { defaultSkinIni } from '@ord/core';
 import { lookKey } from '@ord/core/edit';
@@ -14,6 +14,7 @@ import { Hud } from '../src/render/hud/hud.ts';
 import type { AssetMedia } from '../src/render/media/asset-media.ts';
 import { added, videoLook } from './hud-look.ts';
 import {
+  FRAME_BYTES,
   FULL_HD,
   GIF,
   STATE,
@@ -38,7 +39,7 @@ interface Surface {
   destroy(): void;
 }
 
-/** What each surface's budget of decoded frames is. */
+/** What each surface's budget of decoded frames is: lowered by the tests of the memory. */
 let budget = Infinity;
 
 /** The preview and an export: clips of one look share the element that draws them. */
@@ -151,6 +152,39 @@ describe.each(SURFACES)('two clips of one animated picture %s', (_name, make) =>
     expect(surface.draw('b', 150), 'B while A loops').toBe(1);
     await settle(surface, 'a', 320, 0);
     expect(surface.draw('b', 150), 'B after A looped').toBe(1);
+    surface.destroy();
+  });
+});
+
+describe('the frame a clip of an animated picture shows', () => {
+  it('is kept while the clip is on screen, and let go of when it leaves the player', async () => {
+    budget = Infinity;
+    const surface = player();
+    await settle(surface, 'a', 0, 0);
+    await settle(surface, 'b', 150, 1);
+    // Over the budget the frames on screen stay, one for each clip.
+    budget = 0;
+    surface.media.trim();
+    expect(surface.drawOnly({ a: 0, b: 150 })).toEqual([0, 1]);
+    expect(surface.media.frameBytes).toBe(2 * FRAME_BYTES);
+    // B leaves the screen.
+    expect(surface.drawOnly({ a: 0 })).toEqual([0, null]);
+    expect(surface.media.frameBytes).toBe(FRAME_BYTES);
+    expect(surface.media.peek(GIF)!.shows(1)).toBe(false);
+    surface.destroy();
+  });
+
+  it('is let go of when the preview no longer shows the clip', async () => {
+    budget = Infinity;
+    const surface = elements();
+    await settle(surface, 'a', 0, 0);
+    await settle(surface, 'b', 150, 1);
+    budget = 0;
+    surface.media.trim();
+    expect(surface.media.frameBytes).toBe(2 * FRAME_BYTES);
+    surface.media.onScreen([{ clip: 'a', file: GIF, loop: false, time: 0 }]);
+    expect(surface.media.frameBytes).toBe(FRAME_BYTES);
+    expect(surface.draw('a', 0)).toBe(0);
     surface.destroy();
   });
 });
