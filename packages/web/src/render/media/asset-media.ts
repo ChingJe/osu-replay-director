@@ -142,12 +142,14 @@ export class Picture implements FrameOwner {
 
   /**
    * The next picture shows only the clips `clips` of it: the others' frames may be forgotten. What
-   * is drawn for no clip keeps its frame until the picture is closed.
+   * is drawn for no clip keeps its frame until the picture is closed. Whether a clip left.
    */
-  onScreen(clips: ReadonlySet<string>): void {
+  onScreen(clips: ReadonlySet<string>): boolean {
+    let left = false;
     for (const clip of this.shown.keys()) {
-      if (clip !== '' && !clips.has(clip)) this.shown.delete(clip);
+      if (clip !== '' && !clips.has(clip)) left = this.shown.delete(clip);
     }
+    return left;
   }
 
   private async load(decoder: PictureDecoder): Promise<void> {
@@ -533,11 +535,12 @@ export class AssetMedia {
     for (const video of this.videos.values()) {
       video.onScreen(needs.filter((need) => need.file === video.sha256));
     }
+    let left = false;
     for (const picture of this.pictures.values()) {
       const clips = needs.filter((need) => need.file === picture.key).map((need) => need.clip);
-      picture.onScreen(new Set(clips));
+      if (picture.onScreen(new Set(clips))) left = true;
     }
-    this.cache.trim();
+    if (left) this.cache.trim();
   }
 
   /**
