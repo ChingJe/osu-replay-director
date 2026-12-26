@@ -153,7 +153,12 @@ export class StylePackService {
     // A newer version's folder is only read: nothing is unpacked into it.
     if (isLaterVersion(parsed?.version, 1)) {
       const { index, unreadable } = await this.#indexOfFolder(true);
-      if (unreadable !== null) throw unreadable;
+      if (unreadable !== null) {
+        this.#options.warn(
+          'A style pack kept by a newer version of the app could not be read; the others are used.',
+          unreadable,
+        );
+      }
       return { ...index, newer: true };
     }
     if (

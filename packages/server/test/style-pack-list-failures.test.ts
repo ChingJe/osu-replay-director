@@ -140,34 +140,36 @@ describe('a list a newer version wrote', () => {
     );
   });
 
-  it('is told, and left as it is, when a pack cannot be read for a moment', async () => {
+  it('is left as it is, and gives the other packs, when one cannot be read for a moment', async () => {
     const packs = service();
     const a = await install(packs, await put('a.ordstyle'));
+    await install(packs, await put('h.ordstyle', '1.0.0', 'hit-error-game'));
     const newer = JSON.stringify({ version: 2, installed: {} });
     await writeFile(indexFile(), newer);
     const locked = path.join(styles(), a.sha256, 'style.json');
     let failures = 2;
     hooks.fail = (op, target) =>
       op === 'readFile' && target === locked && failures-- > 0 ? 'EIO' : null;
-    await expect(packs.list()).rejects.toBeDefined();
+    expect(await listed(packs)).toEqual(['example:hitError.game@1.0.0']);
     hooks.fail = null;
+    expect(await listed(packs)).toEqual(['example:hitError.game@1.0.0', 'example:combo.pop@1.0.0']);
     expect(await readFile(indexFile(), 'utf-8')).toBe(newer);
     expect(await exists(`${indexFile()}.bad`)).toBe(false);
   });
 
-  it('says the packs were not read when one of them cannot be read', async () => {
+  it('warns of a pack that cannot be read, and is still not written over', async () => {
     const packs = service();
     const a = await install(packs, await put('a.ordstyle'));
+    await install(packs, await put('h.ordstyle', '1.0.0', 'hit-error-game'));
     await writeFile(indexFile(), JSON.stringify({ version: 2, installed: {} }));
     const locked = path.join(styles(), a.sha256, 'style.json');
     hooks.fail = (op, target) => (op === 'readFile' && target === locked ? 'EIO' : null);
-    const failure = await packs.list().then(
-      () => new Error('listed'),
-      (error: unknown) => error as Error,
-    );
+    expect(await listed(packs)).toEqual(['example:hitError.game@1.0.0']);
+    await expect(packs.remove('example:hitError.game')).rejects.toMatchObject({
+      code: 'NEWER_VERSION',
+    });
     hooks.fail = null;
-    expect(failure.message).toContain('the installed style packs were not read');
-    expect(failure.message).not.toContain('made again');
+    expect(warnings.some((message) => message.includes('the others are used'))).toBe(true);
   });
 });
 
