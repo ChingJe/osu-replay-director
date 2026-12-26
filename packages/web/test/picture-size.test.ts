@@ -117,16 +117,25 @@ describe('the size of a picture', () => {
 
   it('is there for each of many pictures asked for at every draw', async () => {
     const names = Array.from({ length: 200 }, (_, index) => `made-up-many-${index}`);
+    // One draw at a time, as the screen does: many pictures read together ask for one.
+    let wanted = false;
     let draws = 0;
-    const draw = (): ReturnType<typeof pictureSizeOf>[] => {
-      draws++;
-      return names.map((name) => pictureSizeOf(name, draw));
-    };
+    const draw = (): ReturnType<typeof pictureSizeOf>[] =>
+      names.map((name) => pictureSizeOf(name, () => (wanted = true)));
     expect(draw()).toEqual(names.map(() => undefined));
     await until(() => requests.length === names.length, { what: 'every picture asked for' });
-    requests.forEach(({ answer: reply }, index) => reply(picture(index + 1, 1)));
-    await until(() => draws > names.length, { what: 'a draw for each picture read' });
-    expect(draw()).toEqual(names.map((_, index) => ({ w: index + 1, h: 1 })));
+    for (const [index, { answer: reply }] of requests.entries()) reply(picture(index + 1, 1));
+    const all = names.map((_, index) => ({ w: index + 1, h: 1 }));
+    await until(
+      () => {
+        if (!wanted) return false;
+        wanted = false;
+        if (++draws > names.length * 2) throw new Error('It never stops drawing.');
+        return draw().every((size) => size !== undefined);
+      },
+      { what: 'the size of every picture' },
+    );
+    expect(draw()).toEqual(all);
     expect(requests).toHaveLength(names.length);
   });
 });
