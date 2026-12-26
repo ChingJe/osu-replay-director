@@ -4,7 +4,12 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const still = vi.hoisted(() => ({ calls: 0, fail: true, fonts: true }));
+const still = vi.hoisted(() => ({
+  calls: 0,
+  fail: true,
+  fonts: true,
+  undrawn: null as { styleId: string; reason: string } | null,
+}));
 
 vi.mock('../src/render/pack/still-pack.ts', () => ({
   stillPack: () => ({
@@ -12,6 +17,7 @@ vi.mock('../src/render/pack/still-pack.ts', () => ({
       still.calls++;
       return still.fail ? Promise.reject(new Error('broken pack')) : Promise.resolve('picture');
     },
+    failureOf: () => still.undrawn,
   }),
 }));
 vi.mock('../src/thumbnail/fonts.ts', () => ({
@@ -22,7 +28,7 @@ const { forgetFailedStyles, styleBitmap } = await import('../src/thumbnail/style
 
 const request = (sha256: string | null, width = 1280) =>
   ({
-    pack: { manifest: { id: 'example:thumbnail.broken' }, sha256 },
+    pack: { manifest: { id: 'example:thumbnail.broken', name: 'Plain card' }, sha256 },
     size: { width, height: width / 2 },
   }) as never;
 
@@ -30,6 +36,7 @@ beforeEach(() => {
   still.calls = 0;
   still.fail = true;
   still.fonts = true;
+  still.undrawn = null;
   forgetFailedStyles();
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -79,6 +86,15 @@ describe('a thumbnail style in an export', () => {
     );
     still.fail = false;
     expect(await styleBitmap(request('b'.repeat(64)), () => true)).toBe('picture');
+  });
+
+  it('that draws nothing of itself is refused, and is shown as it is elsewhere', async () => {
+    still.fail = false;
+    still.undrawn = { styleId: 'example:thumbnail.broken', reason: 'it draws too much' };
+    expect(await styleBitmap(request('c'.repeat(64)), () => true)).toBe('picture');
+    await expect(styleBitmap(request('c'.repeat(64)), () => true, true)).rejects.toThrow(
+      'The thumbnail style Plain card is not drawn: it draws too much.',
+    );
   });
 
   it('throws when the fonts cannot be loaded', async () => {

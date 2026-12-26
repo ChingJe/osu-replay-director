@@ -308,7 +308,7 @@ function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter)
           gap: 3,
           align: 'center',
           keeps: '50%',
-          children: [value, { ...unit, colour: 'theme.accent' }],
+          children: [value, { ...unit, colour: tokens.counters.unitInk ?? 'theme.accent' }],
         }),
       ],
     },
@@ -485,7 +485,8 @@ function keys(tokens: SetTokens, shape: VerticalPaper): StyleNode[] {
         y: 'var(--keyTop)',
         width,
         height: 'var(--keyHeight)',
-        fill: `${HELD} ? ${QUIET_PLATE} : ${ink}`,
+        // A little of the ink: its name in paper keeps 4.5:1 on the grey paper too.
+        fill: `${HELD} ? mix(${QUIET_PLATE}, ${ink}, 0.03) : ${ink}`,
       }),
       ...keyName(tokens, { colour: paper }).map((node) => onChip(node)),
     ]),

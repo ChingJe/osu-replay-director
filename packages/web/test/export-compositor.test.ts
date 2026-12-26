@@ -1,11 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PLAYFIELD_SEED, PerPlay, clipLayers } from '@ord/core/edit';
+import {
+  DEFAULT_PLAYFIELD_SEED,
+  PerPlay,
+  clipLayers,
+  elementClipsOf,
+  lookKey,
+} from '@ord/core/edit';
 import type { ClipLayer, FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
 import { croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
 import { gameplay, timeline, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { SKIN_HEALTH_STYLE } from '../src/render/hud/element-layers.ts';
+import { UndrawnLog } from '../src/render/pack/undrawn.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 interface Call {
   op: string;
@@ -250,6 +258,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
       return parts(id, anchor);
     },
     textLines: () => null,
+    failureOf: () => null,
   };
   const games = { host: game, of: () => game };
   const input = {
@@ -275,6 +284,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     theme: {},
     storyboard: null,
     elements: new PerPlay(elements),
+    undrawn: new UndrawnLog(),
     results: new PerPlay({}),
     playfieldAnchor: 'auto',
     resolvedRects: new Map(),
@@ -1066,8 +1076,59 @@ describe('the elements', () => {
   });
 });
 
+describe('what a style could not draw', () => {
+  it('is kept by clip with the video’s first such moment, and not for the clips that drew', () => {
+    const video = newTimeline();
+    const clips = elementClipsOf(video);
+    const [heavy, light] = [clips[0]!, clips[1]!];
+    const copy = { ...heavy, id: `${heavy.id}-copy` };
+    video.video.push(videoTrack('copy', [copy]));
+    const undrawn = new UndrawnLog();
+    const failing = { styleId: 'builtin:pp.classic', reason: 'this style draws too much' };
+    // Two clips of one look share the part: only what it shows for `heavy` is too much.
+    let shownFor = '';
+    let drawnAt = 0;
+    let healed = false;
+    const elements = {
+      has: () => true,
+      box: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+      styleOf: () => 'style',
+      textLines: () => null,
+      show: (...given: unknown[]) => {
+        shownFor = given[6] as string;
+        return { under: null, front: { name: 'front', alpha: 1 } };
+      },
+      failureOf: () => (!healed && shownFor === heavy.id && drawnAt >= 12_000 ? failing : null),
+    };
+    const rigged = rig({
+      timeline: video,
+      elements: new PerPlay(elements),
+      undrawn,
+    } as unknown as Partial<CompositorInput>);
+    const layers = [heavy, copy, light].map((clip) =>
+      element(lookKey(clip), { clipId: clip.id, type: clip.type }),
+    );
+    const draw = (drawn: Layer[]): void => {
+      rigged.compositor.beginFrame();
+      rigged.compositor.compose(planOf(...drawn), drawnAt, null);
+      rigged.compositor.endFrame();
+    };
+    drawnAt = 12_000;
+    draw([{ ...layers[0]!, placement: placement({ opacity: 0 }) } as Layer]);
+    expect(undrawn.clipsIn(video)).toEqual([]);
+    for (drawnAt of [0, 12_000, 14_000]) draw(layers);
+    expect(undrawn.clipsIn(video).map(({ clip, found }) => [clip.id, found.atMs])).toEqual([
+      [heavy.id, 12_000],
+    ]);
+    healed = true;
+    drawnAt = 12_000;
+    draw(layers);
+    expect(undrawn.clipsIn(video)).toEqual([]);
+  });
+});
+
 describe('the cards', () => {
-  const RESULT = { live: null, finalTag: false };
+  const RESULT = { live: null, finalTag: false, clip: 's0' };
   const cardLayer = (look: string, sceneTime: number, sceneDuration: number, track = 0) =>
     ({
       kind: 'scene',
@@ -1079,6 +1140,38 @@ describe('the cards', () => {
       sceneDuration,
       placement: placement(),
     }) as Layer;
+
+  describe('whose style could not draw it', () => {
+    const failing = { styleId: 'example:results.heavy', reason: 'it draws too much' };
+    const view = { display: { name: 'card' }, update: vi.fn(), failure: () => failing };
+    const card = (opacity: number) =>
+      ({ ...cardLayer('look-a', 200, 1500), placement: placement({ opacity }) }) as Layer;
+
+    it('is recorded, but not while the card is transparent', () => {
+      const undrawn = new UndrawnLog();
+      const rigged = rig({
+        scenes: new Map([['look-a', view]]) as unknown as CompositorInput['scenes'],
+        undrawn,
+      });
+      frame(rigged, planOf(card(0)));
+      expect(undrawn.of({ id: 's0' })).toBeUndefined();
+      frame(rigged, planOf(card(0.5)));
+      expect(undrawn.of({ id: 's0' })).toMatchObject(failing);
+    });
+
+    it('is not recorded for the picture the card holds while its new one is made', () => {
+      const undrawn = new UndrawnLog();
+      const rigged = rig({
+        heldScenes: new Map([
+          ['s0', { view, own: undefined }],
+        ]) as unknown as CompositorInput['heldScenes'],
+        undrawn,
+      });
+      frame(rigged, planOf(card(1)));
+      expect(callsOf('drawMapped')).toHaveLength(1);
+      expect(undrawn.of({ id: 's0' })).toBeUndefined();
+    });
+  });
 
   it('draws a scene card over the whole frame, cropped by the frame', () => {
     const own = placement({ crop: [0, 0.5, 0, 0], opacity: 0.9 });
@@ -1137,11 +1230,11 @@ describe('the cards', () => {
     // One playback for the play and both cards.
     expect(rigged.steps).toEqual(['update 0']);
     expect(view.update.mock.calls.map((call) => call[2] as unknown)).toEqual([
-      { live: expect.any(Object), finalTag: false },
-      RESULT,
+      { live: expect.any(Object), finalTag: false, clip: 's1' },
+      { ...RESULT, clip: 's2' },
     ]);
     frame(rigged, planOf({ ...cardLayer('look-a', 200, 1500), finalTag: true } as Layer));
-    expect(view.update).toHaveBeenLastCalledWith(200, 1500, { live: null, finalTag: true });
+    expect(view.update).toHaveBeenLastCalledWith(200, 1500, { ...RESULT, finalTag: true });
     frame(rigged, planOf(cardLayer('look-a', 200, 1500)));
     expect(view.update).toHaveBeenLastCalledWith(200, 1500, RESULT);
   });
@@ -1189,7 +1282,7 @@ describe('the cards', () => {
     frame(rigged, planOf(cardLayer('look-a', 100, 1000, 0), cardLayer('look-b', 300, 2000, 1)));
     expect(callsOf('drawMapped').map((call) => call.contents)).toEqual([['a'], ['b']]);
     expect(a.update).toHaveBeenCalledWith(100, 1000, RESULT);
-    expect(b.update).toHaveBeenCalledWith(300, 2000, RESULT);
+    expect(b.update).toHaveBeenCalledWith(300, 2000, { ...RESULT, clip: 's1' });
   });
 
   it('draws two cards of one look in one frame with the time of each', () => {

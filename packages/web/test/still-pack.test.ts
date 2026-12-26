@@ -19,6 +19,8 @@ const fakes = vi.hoisted(() => ({
   inits: 0,
   /** How many textures `create` still fails to make. */
   textureFailures: 0,
+  /** Why the painters' frame shows nothing of the pack; null: it draws. */
+  painterFailure: null as { styleId: string; reason: string } | null,
 }));
 
 vi.mock('pixi.js', () => {
@@ -77,6 +79,9 @@ vi.mock('../src/render/pack/pack-renderer.ts', () => ({
       fakes.layouts.push(resolution);
     }
     frame(): void {}
+    get failure() {
+      return fakes.painterFailure;
+    }
     destroy(): void {
       this.state.destroyed = true;
     }
@@ -118,6 +123,7 @@ beforeEach(() => {
   fakes.initFailures = 0;
   fakes.inits = 0;
   fakes.textureFailures = 0;
+  fakes.painterFailure = null;
   bitmaps = [];
   bitmapFailures = 0;
   bitmapSize = { width: 320, height: 180 };
@@ -315,5 +321,22 @@ describe('drawing one after another', () => {
     await still.paint(request({ inputs: { time: 9 } }), target, () => turn++ === 0);
     expect(fakes.textures).toHaveLength(2);
     expect(target.drawImage).not.toHaveBeenCalled();
+  });
+});
+
+describe('a picture whose pack could not be drawn', () => {
+  it('says why, also when it comes from the cache', async () => {
+    const stills = new StillPack();
+    const sound = (await stills.picture(request()))!;
+    expect(stills.failureOf(sound)).toBeNull();
+    fakes.painterFailure = { styleId: 'example:results.plain', reason: 'it is too much' };
+    const heavy = request({ inputs: { time: 1 } } as never);
+    const picture = (await stills.picture(heavy))!;
+    fakes.painterFailure = null;
+    expect(await stills.picture(heavy)).toBe(picture);
+    expect(stills.failureOf(picture)).toEqual({
+      styleId: 'example:results.plain',
+      reason: 'it is too much',
+    });
   });
 });

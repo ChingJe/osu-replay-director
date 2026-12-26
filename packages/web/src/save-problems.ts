@@ -35,6 +35,19 @@ function reasonOf(error: unknown): string {
   return 'it could not be written';
 }
 
+const REFUSED_WRITES: ReadonlySet<string | null> = new Set([
+  'WRITE_FAILED',
+  'NO_SPACE',
+  'FOLDER_UNREACHABLE',
+  'IN_USE',
+  'LIBRARY_MOVING',
+]);
+
+/** Whether `error` says the folder or its drive refused a write, which may go through later. */
+export function isRefusedWrite(error: unknown): boolean {
+  return error instanceof IpcCallError && REFUSED_WRITES.has(error.code);
+}
+
 /** The problem of a failed write of `what` ("The project"), kept in memory until it is written. */
 export function problemOfFailedWrite(what: string, error: unknown): SaveProblem {
   if (error instanceof IpcCallError && error.code === 'NEWER_VERSION') {

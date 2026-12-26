@@ -21,7 +21,8 @@ import {
   oneOf,
   pattern,
 } from '../field-checks.ts';
-import { LOOK_IDS } from './looks.ts';
+import { LOOK_IDS, themeIdOfLook } from './looks.ts';
+import type { LookThemeId } from './looks.ts';
 
 /** The fonts shipped with the application (SIL Open Font License); no others can be chosen. */
 export const FONT_IDS = [
@@ -320,12 +321,8 @@ export const ARCADE_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: DIRECTOR_THEME.motion,
 }) as Readonly<ComponentTheme>;
 
-/**
- * The theme of the Riso set of styles: paper plates in solid cream, black ink, a pink accent
- * with a second ink (blue) slipped beside it, Outfit for labels and names and Nunito for the
- * numbers, labels in spaced capitals, no rounding and no theme shadows.
- */
-export const RISO_THEME: Readonly<ComponentTheme> = Object.freeze({
+/** The first theme of Riso, on cream paper: kept for what was saved with it. */
+const RISO_CREAM_THEME: Readonly<ComponentTheme> = Object.freeze({
   baseId: 'riso',
   accent: '#ff3d8b',
   colours: Object.freeze({
@@ -342,6 +339,22 @@ export const RISO_THEME: Readonly<ComponentTheme> = Object.freeze({
   card: Object.freeze({ radius: 0, plate: 'solid', shadow: 0 }),
   text: Object.freeze({ shadow: 0, letterSpacing: 0.14, uppercaseLabels: true }),
   motion: DIRECTOR_THEME.motion,
+}) as Readonly<ComponentTheme>;
+
+/**
+ * The theme of the Riso set of styles: paper plates in solid cool grey, black ink, a pink accent
+ * with a second ink (blue) slipped beside it, Outfit for labels and names and Nunito for the
+ * numbers, labels in spaced capitals, no rounding and no theme shadows.
+ */
+export const RISO_THEME: Readonly<ComponentTheme> = Object.freeze({
+  ...RISO_CREAM_THEME,
+  baseId: 'riso-2',
+  colours: Object.freeze({
+    ...RISO_CREAM_THEME.colours,
+    text: '#15181d',
+    muted: '#4a525c',
+    surface: '#e0e4e8',
+  }),
 }) as Readonly<ComponentTheme>;
 
 /**
@@ -396,9 +409,17 @@ export const FACET_THEME: Readonly<ComponentTheme> = Object.freeze({
   motion: DIRECTOR_THEME.motion,
 }) as Readonly<ComponentTheme>;
 
-/** The ids of the built-in themes, in the order a list of them is shown. */
-export const BUILTIN_THEME_IDS = ['classic', 'director', ...LOOK_IDS] as const;
-export type BuiltinThemeId = (typeof BUILTIN_THEME_IDS)[number];
+export type BuiltinThemeId = 'classic' | 'director' | LookThemeId;
+
+/**
+ * The ids of the built-in themes, in the order a list of them is shown: a look's theme, and under
+ * it the earlier one where the look has had another.
+ */
+export const BUILTIN_THEME_IDS: readonly BuiltinThemeId[] = [
+  'classic',
+  'director',
+  ...LOOK_IDS.flatMap((look) => [...new Set([themeIdOfLook(look), look])]),
+];
 
 /**
  * The built-in themes by id. A theme's `baseId` names the one it started from, and "edited" and
@@ -414,7 +435,8 @@ export const BUILTIN_THEMES: Readonly<Record<BuiltinThemeId, Readonly<ComponentT
     block: BLOCK_THEME,
     hairline: HAIRLINE_THEME,
     arcade: ARCADE_THEME,
-    riso: RISO_THEME,
+    'riso-2': RISO_THEME,
+    riso: RISO_CREAM_THEME,
     visor: VISOR_THEME,
     facet: FACET_THEME,
   });
@@ -427,7 +449,8 @@ export const BUILTIN_THEME_NAMES: Readonly<Record<BuiltinThemeId, string>> = Obj
   block: 'Block',
   hairline: 'Hairline',
   arcade: 'Arcade',
-  riso: 'Riso',
+  'riso-2': 'Riso',
+  riso: 'Riso cream',
   visor: 'Visor',
   facet: 'Facet',
 });

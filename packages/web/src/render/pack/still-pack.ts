@@ -13,11 +13,14 @@ import { Container, RenderTexture, WebGLRenderer } from 'pixi.js';
 import type { FrameScope } from '@ord/core';
 import type { ComponentTheme, OptionValues } from '@ord/core';
 import { useSoftwareTextCanvases } from '../text-canvas.ts';
+import { windowAssetMedia } from '../media/asset-media.ts';
+import { HeldFlags, withoutUnreadableFlags } from '../media/held-flags.ts';
 import { mediaMemory } from '../media/media-memory.ts';
 import { PackRenderer } from './pack-renderer.ts';
 import type { PackRendererInit } from './pack-renderer.ts';
 import type { PackSource } from './pack-resources.ts';
 import { StillCache, stillKey } from './still-cache.ts';
+import type { PackFailure } from './undrawn.ts';
 
 /** The largest picture, pixels. */
 export const STILL_MAX = Object.freeze({ width: 3840, height: 2160 });
@@ -26,7 +29,7 @@ const KEPT = 64;
 
 /**
  * The pictures of a still that are not the pack's own (the avatar, the beatmap's background, the
- * library's files). `identity` names exactly what `of` can give back, and is part of the key of
+ * library's files; not the flags). `identity` names all `of` can give back and is part of the key of
  * the picture: two requests whose pictures differ must not have the same identity.
  */
 export interface StillPictures {
@@ -76,6 +79,8 @@ export class StillPack {
     bytes: () => mediaMemory.budget('stills'),
     weigh: (bitmap) => bitmap.width * bitmap.height * 4,
   });
+  /** The pictures drawn without their pack, which they keep as long as they are kept. */
+  private readonly failures = new WeakMap<ImageBitmap, PackFailure>();
   /** Drawing is one at a time: the renderer is shared. */
   private queue: Promise<unknown> = Promise.resolve();
 
@@ -141,6 +146,11 @@ export class StillPack {
     return made;
   }
 
+  /** Why `picture`, one this gave, shows nothing of its pack; null when it drew. */
+  failureOf(picture: ImageBitmap): PackFailure | null {
+    return this.failures.get(picture) ?? null;
+  }
+
   /**
    * Draws the picture `request` asks for onto `target` at its top left (see {@link picture}).
    */
@@ -156,11 +166,14 @@ export class StillPack {
 
   private async draw(request: StillRequest, key: string): Promise<ImageBitmap> {
     const renderer = await this.webgl();
+    const media = windowAssetMedia();
+    const flags = new HeldFlags(media);
     const painter = new PackRenderer({
       pack: request.pack,
       options: request.options,
       theme: request.theme,
-      pictures: request.pictures.of,
+      pictures: (ref, time) =>
+        ref.source === 'flag' ? flags.picture(ref.id) : request.pictures.of(ref, time),
       onReady: () => {},
     });
     const holder = new Container();
@@ -177,12 +190,19 @@ export class StillPack {
       // picture, which is what the renderer works the pack's text and blurs out by.
       const scale = request.size.width / box.width;
       painter.layout(scale);
-      painter.frame(request.fill, 0);
+      const paint = (): void =>
+        painter.frame((scope) => {
+          request.fill(scope);
+          withoutUnreadableFlags(scope.values, media);
+        }, 0);
+      paint();
+      if (await flags.settle()) paint();
       holder.scale.set(scale);
       holder.addChild(painter.display);
       renderer.render({ container: holder, target: texture, clear: true });
       const canvas = renderer.extract.canvas({ target: texture }) as HTMLCanvasElement;
       const bitmap = await createImageBitmap(canvas);
+      if (painter.failure !== null) this.failures.set(bitmap, painter.failure);
       this.cache.set(key, bitmap);
       return bitmap;
     } finally {
@@ -190,6 +210,7 @@ export class StillPack {
       painter.destroy();
       holder.destroy();
       texture?.destroy(true);
+      flags.release();
       request.pictures.release?.();
     }
   }

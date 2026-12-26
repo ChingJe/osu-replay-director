@@ -41,6 +41,7 @@ import type {
 } from '@ord/core';
 import {
   DEFAULT_PLAYFIELD_SEED,
+  SKIN_LIMIT,
   TOO_MANY_SKINS,
   applyLayoutPresetScenes,
   applyLayoutPresetTracks,
@@ -293,11 +294,29 @@ export function withModIconSkins(
 }
 
 /** Applying a layout preset failed as a whole; the message is for the user and nothing was changed. */
-export class LayoutPresetApplyError extends Error {}
+export class LayoutPresetApplyError extends Error {
+  /** The message without what only the studio offers (its Skin menu), for the command line. */
+  readonly outsideStudio: string;
+
+  constructor(message: string, outsideStudio = message) {
+    super(message);
+    this.outsideStudio = outsideStudio;
+  }
+}
+
+/** Why a layout preset does not fit a time line (`detail`), as a {@link LayoutPresetApplyError}. */
+function applyError(detail: string): LayoutPresetApplyError {
+  if (/\bdifferent skins\b/.test(detail)) {
+    return new LayoutPresetApplyError(
+      TOO_MANY_SKINS,
+      `The layout preset could not be applied. ${SKIN_LIMIT}`,
+    );
+  }
+  return new LayoutPresetApplyError(plainReason(detail));
+}
 
 /** Why a layout preset does not fit a time line, in words for the user. */
 function plainReason(detail: string): string {
-  if (/\bdifferent skins\b/.test(detail)) return TOO_MANY_SKINS;
   const what = /\bkeys\b/.test(detail)
     ? 'the time line would have too many keyframes'
     : /\bwithin \d+\b/.test(detail)
@@ -415,7 +434,7 @@ export function projectFromParts(
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       // Nothing is applied when a part cannot be: the caller changes nothing.
-      throw new LayoutPresetApplyError(plainReason(error.message));
+      throw applyError(error.message);
     }
   }
   if (parts.scenes !== undefined) {

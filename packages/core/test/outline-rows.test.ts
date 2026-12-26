@@ -17,13 +17,17 @@ import { BUILTIN_THEMES, isBuiltinThemeId } from '../src/theme/theme.ts';
 import type { ComponentTheme, OutlineGroup } from '../src/theme/theme.ts';
 import { element, scene } from './edit-fixtures.ts';
 import { packWith } from './style-pack-run-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
+import type { LookId } from '../src/theme/looks.ts';
 
 const OUTLINED = BUILTIN_STYLES.styles.filter(canOutline);
 
 /** The theme a built-in style is drawn for, by the family in its id. */
 function themeOf({ id }: StyleDefinition): ComponentTheme {
   const family = id.split('.')[1]!.split('-')[0]!;
-  return isBuiltinThemeId(family) ? BUILTIN_THEMES[family] : BUILTIN_THEMES.classic;
+  return isBuiltinThemeId(family)
+    ? BUILTIN_THEMES[themeIdOfLook(family as LookId)]
+    : BUILTIN_THEMES.classic;
 }
 
 const hex = ({ r, g, b }: { r: number; g: number; b: number }): string =>

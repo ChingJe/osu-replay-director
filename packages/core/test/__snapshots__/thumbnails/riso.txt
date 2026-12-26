@@ -9,78 +9,79 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x164.16
   rect#result-rule 0,12.16 0x152 fill none
-  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x118.8
   rect#pp-rule 269.5,8.8 0x110 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 126x52
-    rect#combo-plate-ink 5,5 126x52 fill #2f5bea
-    rect#combo-plate 0,0 126x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 126x52 fill #2a55e6
+    rect#combo-plate 0,0 126x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1201x" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1201x" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
-  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2f5bea
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 482.51,-33 314.97x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 71.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
       group#caption-part 71.66,-33 154.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 226.31,-33 88.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "FC" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "FC" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## replay without the website, fc
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -93,69 +94,69 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x164.16
   rect#result-rule 0,12.16 0x152 fill none
-  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x118.8
   rect#pp-rule 269.5,8.8 0x110 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 126x52
-    rect#combo-plate-ink 5,5 126x52 fill #2f5bea
-    rect#combo-plate 0,0 126x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 126x52 fill #2a55e6
+    rect#combo-plate 0,0 126x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1201x" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1201x" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 526.84,-33 226.31x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 137.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-accent 0,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 0,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 137.66,-33 88.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "FC" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "FC" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## project, 3-misses
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -168,80 +169,81 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x164.16
   rect#result-rule 0,12.16 0x152 fill none
-  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
   text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 222x52
-    rect#combo-plate-ink 5,5 222x52 fill #2f5bea
-    rect#combo-plate 0,0 222x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 222x52 fill #2a55e6
+    rect#combo-plate 0,0 222x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
-  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2f5bea
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 482.51,-33 314.97x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 71.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
       group#caption-part 71.66,-33 154.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 226.31,-33 88.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "3x" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "3x" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## replay without the website, 3-misses
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -254,71 +256,71 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x164.16
   rect#result-rule 0,12.16 0x152 fill none
-  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
   text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 222x52
-    rect#combo-plate-ink 5,5 222x52 fill #2f5bea
-    rect#combo-plate 0,0 222x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 222x52 fill #2a55e6
+    rect#combo-plate 0,0 222x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 526.84,-33 226.31x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 137.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-accent 0,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 0,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 137.66,-33 88.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "3x" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "3x" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## project, 3-misses-2-slider-breaks
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -331,81 +333,82 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x228.38
   rect#result-rule 0,12.16 0x216.22 fill none
-  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2f5bea
-  text#result-sub 0,156.24 0x63.84 "2xSB" nunito 63.84 w900 left/middle #cdbfaa shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2a55e6
+  text#result-sub 0,156.24 0x63.84 "2xSB" nunito 63.84 w900 left/middle #babec2 shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
   text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 222x52
-    rect#combo-plate-ink 5,5 222x52 fill #2f5bea
-    rect#combo-plate 0,0 222x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 222x52 fill #2a55e6
+    rect#combo-plate 0,0 222x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
-  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2f5bea
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 482.51,-33 314.97x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 71.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
       group#caption-part 71.66,-33 154.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 226.31,-33 88.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "3x" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "3x" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## replay without the website, 3-misses-2-slider-breaks
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -418,72 +421,72 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x228.38
   rect#result-rule 0,12.16 0x216.22 fill none
-  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2f5bea
-  text#result-sub 0,156.24 0x63.84 "2xSB" nunito 63.84 w900 left/middle #cdbfaa shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2a55e6
+  text#result-sub 0,156.24 0x63.84 "2xSB" nunito 63.84 w900 left/middle #babec2 shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
   text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 222x52
-    rect#combo-plate-ink 5,5 222x52 fill #2f5bea
-    rect#combo-plate 0,0 222x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 222x52 fill #2a55e6
+    rect#combo-plate 0,0 222x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 526.84,-33 226.31x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 137.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-accent 0,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 0,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 137.66,-33 88.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "3x" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "3x" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## project, 1-slider-break
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -496,80 +499,81 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,21.2 221.26x118.8
   rect#result-rule 0,8.8 0x110 fill none
-  text#result-text 0,0 0x110 "1xSB" nunito 110 w900 left/middle #cdbfaa shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x110 "1xSB" nunito 110 w900 left/middle #babec2 shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
   text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 222x52
-    rect#combo-plate-ink 5,5 222x52 fill #2f5bea
-    rect#combo-plate 0,0 222x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 222x52 fill #2a55e6
+    rect#combo-plate 0,0 222x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
-  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2f5bea
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 449.51,-33 380.97x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 71.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
       group#caption-part 71.66,-33 154.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 226.31,-33 154.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "1xSB" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "1xSB" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## replay without the website, 1-slider-break
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -582,71 +586,71 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,21.2 221.26x118.8
   rect#result-rule 0,8.8 0x110 fill none
-  text#result-text 0,0 0x110 "1xSB" nunito 110 w900 left/middle #cdbfaa shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x110 "1xSB" nunito 110 w900 left/middle #babec2 shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
   text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 222x52
-    rect#combo-plate-ink 5,5 222x52 fill #2f5bea
-    rect#combo-plate 0,0 222x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 222x52 fill #2a55e6
+    rect#combo-plate 0,0 222x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 493.84,-33 292.31x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 137.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-accent 0,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 0,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 137.66,-33 154.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "1xSB" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "1xSB" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## beatmap only
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -659,24 +663,24 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   rect#avatar-disc 0,0 150x150 fill #76608a
   text#avatar-initial 0,0 150x150 "?" nunito 51 w800 center/middle #ffffff
 group#mods 739,490 499x52
@@ -695,74 +699,75 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x164.16
   rect#result-rule 0,12.16 0x152 fill none
-  text#result-text 0,0 0x152 "8x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "8x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 222x52
-    rect#combo-plate-ink 5,5 222x52 fill #2f5bea
-    rect#combo-plate 0,0 222x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 222x52 fill #2a55e6
+    rect#combo-plate 0,0 222x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "F" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "F" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "F" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
-  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2f5bea
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 482.51,-33 314.97x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 71.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
       group#caption-part 71.66,-33 154.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 226.31,-33 88.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "8x" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "8x" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## Auto
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -775,55 +780,55 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x164.16
   rect#result-rule 0,12.16 0x152 fill none
-  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x118.8
   rect#pp-rule 269.5,8.8 0x110 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 126x52
-    rect#combo-plate-ink 5,5 126x52 fill #2f5bea
-    rect#combo-plate 0,0 126x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 126x52 fill #2a55e6
+    rect#combo-plate 0,0 126x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1201x" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1201x" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Auto" outfit 46 w700 left/middle #1d1b18
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Auto" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 554.67,-33 170.66x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 170.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "#3 FC" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 0,0 0x66 "#3 FC" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## no picture of the player
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -836,79 +841,80 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x164.16
   rect#result-rule 0,12.16 0x152 fill none
-  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x118.8
   rect#pp-rule 269.5,8.8 0x110 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 126x52
-    rect#combo-plate-ink 5,5 126x52 fill #2f5bea
-    rect#combo-plate 0,0 126x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 126x52 fill #2a55e6
+    rect#combo-plate 0,0 126x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1201x" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1201x" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
-  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2f5bea
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 482.51,-33 314.97x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 71.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
       group#caption-part 71.66,-33 154.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 226.31,-33 88.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "FC" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "FC" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## no mods
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -919,63 +925,64 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x164.16
   rect#result-rule 0,12.16 0x152 fill none
-  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "FC" nunito 152 w900 left/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x118.8
   rect#pp-rule 269.5,8.8 0x110 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 126x52
-    rect#combo-plate-ink 5,5 126x52 fill #2f5bea
-    rect#combo-plate 0,0 126x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 126x52 fill #2a55e6
+    rect#combo-plate 0,0 126x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1201x" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1201x" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "Velvet Horizon" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
-  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2f5bea
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #1d1b18
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
 group#caption-row 0,636.5 1280x0
   group#caption 554.67,-33 170.66x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 170.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "#3 FC" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 0,0 0x66 "#3 FC" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 
 ## a very long title and name
 rect#fallback 0,0 1280x720 fill gradient(2)
@@ -988,78 +995,79 @@ group#lower 0,268 1280x452 clip
   rect#lower-dim 0,0 1280x452 fill #000000@0.58
 group#result 42,-4.16 154.62x228.38
   rect#result-rule 0,12.16 0x216.22 fill none
-  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2f5bea
-  text#result-sub 0,156.24 0x63.84 "1xSB" nunito 63.84 w900 left/middle #cdbfaa shadow 4,4 blur 0 #2f5bea
+  text#result-text 0,0 0x152 "3x" nunito 152 w900 left/middle #ff5a4f shadow 4,4 blur 0 #2a55e6
+  text#result-sub 0,156.24 0x63.84 "1xSB" nunito 63.84 w900 left/middle #babec2 shadow 4,4 blur 0 #2a55e6
 group#stars 470,0 0x0
   group#stars-tab 0,0 92x68
-    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2f5bea
+    polygon#stars-plate-ink 0,0 0x0 4 points 6,6..6,74 #5ab17b275d closed fill #2a55e6
     polygon#stars-plate 0,0 0x0 4 points 0,0..0,68 #b9a0394bf7 closed fill #ff3d8b
-    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #1d1b18
-  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+    polygon#stars-star 46,34 0x0 10 points 0,-22..-5.82,-8.01 #19773a1ab5 closed fill #15181d
+  text#stars-value 108,1.28 0x84 "7.21" nunito 84 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#pp 968.5,13.2 277.5x177
   rect#pp-rule 269.5,8.8 0x168.2 fill none
   text#pp-text-ink 277.5,8 0x110 "584pp" nunito 110 w900 right/middle #000000@0
-  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #1d1b18
+  text#pp-text 269.5,0 0x110 "584pp" nunito 110 w900 right/middle #15181d
   text#pp-fc-ink 274.5,123.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #000000@0
   text#pp-fc 269.5,118.55 0x50.6 "617pp" nunito 50.6 w900 right/middle #ff3d8b
-rect#rule-ink 22,268 1244x5 fill #2f5bea
+rect#rule-ink 22,268 1244x5 fill #2a55e6
 rect#rule 18,264 1244x5 fill #ff3d8b
 group#combo-row 42,240 600x52
   group#combo 0,0 222x52
-    rect#combo-plate-ink 5,5 222x52 fill #2f5bea
-    rect#combo-plate 0,0 222x52 fill #eee5d3
+    rect#combo-plate-ink 5,5 222x52 fill #2a55e6
+    rect#combo-plate 0,0 222x52 fill #e0e4e8
     rect#combo-rule 23,0 0x52 fill none
-    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #1d1b18
+    text#combo-text 23,10 0x32 "1.2K / 1.3K" outfit 32 w700 left/middle #15181d
 group#diff-row 0,240 1280x52
   group#diff 505,0 270x52
-    rect#diff-plate-ink 5,5 270x52 fill #2f5bea
-    rect#diff-plate 0,0 270x52 fill #eee5d3
+    rect#diff-plate-ink 5,5 270x52 fill #2a55e6
+    rect#diff-plate 0,0 270x52 fill #e0e4e8
     rect#diff-rule 23,0 0x52 fill none
-    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #1d1b18
+    text#diff-text 23,10 0x32 "Crimson Insane" outfit 32 w700 left/middle #15181d
 group#bpm-row 0,240 1238x52
   group#bpm 1096,0 142x52
-    rect#bpm-plate-ink 5,5 142x52 fill #2f5bea
-    rect#bpm-plate 0,0 142x52 fill #eee5d3
+    rect#bpm-plate-ink 5,5 142x52 fill #2a55e6
+    rect#bpm-plate 0,0 142x52 fill #e0e4e8
     rect#bpm-rule 23,0 0x52 fill none
-    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #1d1b18
-text#title 300,297.88 680x0 "An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit" nunito 58 w900 center/top #f1e9da shadow 4,4 blur 0 #2f5bea
-text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2f5bea
+    text#bpm-text 23,10 0x32 "270bpm" outfit 32 w700 left/middle #15181d
+text#title 300,297.88 680x0 "An Extraordinarily Long Title That Goes On And On Past Every Reasonable Limit" nunito 58 w900 center/top #e9ecee shadow 4,4 blur 0 #2a55e6
+text#grade-ink 72,285.6 0x330 "S" nunito 330 w900 left/middle #2a55e6
 text#grade 60,273.6 0x330 "S" nunito 330 w900 left/middle #ff3d8b
-text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+text#acc 541,405.14 0x52 "98.71%" nunito 52 w900 right/middle #e9ecee shadow 4,4 blur 0 #2a55e6
 group#rank 489.34,474.07 51.66x50.83
   rect#rank-rule 51.66,2.53 0x48.3 fill none
-  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2f5bea
+  text#rank-text 51.66,0 0x46 "#3" nunito 46 w900 right/middle #ff3d8b shadow 4,4 blur 0 #2a55e6
 group#avatar 565,396 150x150
-  rect#avatar-ink 2,2 166x166 fill #2f5bea
-  rect#avatar-frame -8,-8 166x166 fill #eee5d3
+  rect#avatar-ink 2,2 166x166 fill #2a55e6
+  rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2f5bea
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #eee5d3
-rect#name-plate-ink 745,404 470x72 fill #2f5bea
-rect#name-plate 739,398 470x72 fill #eee5d3
-text#name 767,411 0x46 "AVeryLongNameOk" outfit 46 w700 left/middle #1d1b18
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
+rect#name-plate-ink 745,404 470x72 fill #2a55e6
+rect#name-plate 739,398 470x72 fill #e0e4e8
+text#name 767,411 0x46 "AVeryLongNameOk" outfit 46 w700 left/middle #15181d
 group#mods 739,490 499x52
   group#mod 0,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "HD" outfit 30 w900 left/middle #15181d
   group#mod 68,0 58x52
-    rect#mod-ink 5,5 58x52 fill #2f5bea
+    rect#mod-ink 5,5 58x52 fill #2a55e6
     rect#mod-plate 0,0 58x52 fill #ff3d8b
     rect#mod-rule 14,0 0x52 fill none
-    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #1d1b18
+    text#mod-text 14,11 0x30 "DT" outfit 30 w900 left/middle #15181d
 group#caption-row 0,636.5 1280x0
   group#caption 482.51,-33 314.97x66
     group#caption-parts 0,33 0x0
       group#caption-part 0,-33 71.66x66
         rect#caption-space 0,33 0x1 fill none
-        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 0,0 0x66 "#3" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6
       group#caption-part 71.66,-33 154.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2f5bea
+        text#caption-accent 17,0 0x66 "HDDT" outfit 66 w900 left/middle #7cc4ff shadow 4,4 blur 0 #2a55e6
       group#caption-part 226.31,-33 88.66x66
         rect#caption-space 0,33 17x1 fill none
-        text#caption-plain 17,0 0x66 "3x" outfit 66 w900 left/middle #f1e9da shadow 4,4 blur 0 #2f5bea
+        text#caption-plain 17,0 0x66 "3x" outfit 66 w900 left/middle #e9ecee shadow 4,4 blur 0 #2a55e6

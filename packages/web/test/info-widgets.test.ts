@@ -252,7 +252,7 @@ describe('the player info', () => {
   } as OsuUser;
 
   it('shows the name and the mods without the API, country and rank with it', () => {
-    const info = widget('playerInfo');
+    const info = widget('playerInfo', { countryAs: 'code' });
     info.update(state(FRAME), 0);
     expect(texts(info.display)).toEqual(['P', 'Player', 'HD', 'DT']);
     info.update(state(FRAME, { ...SOURCES, player: PLAYER }), 0);

@@ -12,6 +12,7 @@ import { BUILTIN_THEMES, FONT_IDS } from '../src/theme/theme.ts';
 import type { FontId } from '../src/theme/theme.ts';
 import { thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const MANIFESTS = THUMBNAIL_BY_LOOK;
 type SetName = keyof typeof MANIFESTS;
@@ -34,7 +35,7 @@ function find(nodes: readonly FrameNode[], id: string): FrameNode | null {
 
 /** The frame of `set` with all three fonts of its theme as `font`. */
 function frameIn(set: SetName, font: FontId, state = STATE): FrameNode[] {
-  const own = BUILTIN_THEMES[set];
+  const own = BUILTIN_THEMES[themeIdOfLook(set)];
   const theme = { ...own, fonts: { display: font, body: font, numbers: font } };
   return thumbnailFrame(
     MANIFESTS[set],

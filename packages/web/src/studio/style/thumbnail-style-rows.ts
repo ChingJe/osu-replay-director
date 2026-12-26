@@ -48,8 +48,9 @@ export function thumbnailStyleRows(
     files,
     // The thumbnail's own theme.
     theme: state.project.thumbnail.theme,
-    // The board data have a tab of their own, which the thumbnail's options do not repeat.
-    hidden: (spec) => isBoardDataKey(spec.key),
+    // The board data have a tab of their own, which the thumbnail's options do not repeat; what
+    // a style puts under `Country` is with the country in the Data tab.
+    hidden: (spec) => isBoardDataKey(spec.key) || spec.under === 'country',
     ...input,
   });
   return {

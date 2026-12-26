@@ -98,6 +98,7 @@ describe('builtinSceneChoices', () => {
         options: {
           accent: 'accent',
           showMods: true,
+          countryAs: 'flag',
           cover: true,
           badges: true,
           playCount: true,

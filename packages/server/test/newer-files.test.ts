@@ -147,7 +147,11 @@ describe('a project of the library that a newer version wrote', () => {
     ]);
     expect(await projects.get(ID)).toEqual({ status: 'newer' });
     expect(await projects.get(ID, true)).toEqual({ status: 'newer' });
-    await expect(projects.save(ID, META, {}, false)).rejects.toMatchObject({ message });
+    // A save is refused as of a file changed elsewhere: the page keeps its project as a new version.
+    await expect(projects.save(ID, META, {}, false)).rejects.toMatchObject({
+      code: 'CHANGED_ELSEWHERE',
+      message,
+    });
     await expect(projects.setAside(ID)).rejects.toMatchObject({ message });
     await expect(projects.rename(ID, 'Other')).rejects.toMatchObject({ message });
     await expect(projects.duplicate(ID, 'Other')).rejects.toMatchObject({ message });

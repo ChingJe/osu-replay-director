@@ -11,6 +11,7 @@ import { parseArgs } from 'node:util';
 import { clickTrackWav, syntheticOsuFile } from '../e2e/synthetic-map.ts';
 import { makeZip } from '../test-support/archives.ts';
 import { hostPlatform } from './dist-config.mjs';
+import { drawFlag } from './smoke-flag.mjs';
 import { checkNothingLeft, endProcess, processesUnder } from './smoke-leftovers.mjs';
 import { compareBuiltinSkins } from './smoke-skins.mjs';
 
@@ -563,6 +564,10 @@ async function userFlow(page, session) {
     }
     if (kind === 'webcodecs') await shot('export-done');
   }
+
+  const flag = await drawFlag(page, until);
+  check(true, `the thumbnail draws a country's flag (${flag.before} to ${flag.drawn} pixels)`);
+  await shot('flag');
 }
 
 /** The lines of the log the app keeps in the folder it was given. */

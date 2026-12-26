@@ -187,6 +187,7 @@ describe('a version whose time line could not be used', () => {
     await flushProjects();
     expect(calls.map((call) => call.channel)).toEqual([
       'projects.save',
+      'projects.list',
       'projects.setAside',
       'projects.save',
     ]);
@@ -285,10 +286,14 @@ describe('a version whose time line could not be used', () => {
     second.state!.commit({ layoutPresetId: 'edited again' }, 'Edit');
     const flushing = flushProjects();
     await vi.advanceTimersByTimeAsync(20);
-    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
+    expect(calls.map((call) => call.channel)).toEqual(['projects.list', 'projects.setAside']);
     gate.release();
     await flushing;
-    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside', 'projects.save']);
+    expect(calls.map((call) => call.channel)).toEqual([
+      'projects.list',
+      'projects.setAside',
+      'projects.save',
+    ]);
     files.set(id, { ...stored, timeline: { video: [{ id: 'x' }] } });
     state.asideGate = null;
     state.failAside = true;
@@ -298,12 +303,14 @@ describe('a version whose time line could not be used', () => {
     third.attach(FACTS, context, LOAD_LOOK);
     third.state!.commit({ layoutPresetId: 'edited again' }, 'Edit');
     await flushProjects();
-    expect(calls.map((call) => call.channel)).toEqual(['projects.setAside']);
+    expect(calls.map((call) => call.channel)).toEqual(['projects.list', 'projects.setAside']);
     expect(saveProblem()).not.toBeNull();
     state.failAside = false;
     await flushProjects();
     expect(calls.map((call) => call.channel)).toEqual([
+      'projects.list',
       'projects.setAside',
+      'projects.list',
       'projects.setAside',
       'projects.save',
     ]);
@@ -319,7 +326,7 @@ describe('a write that is waiting while another is on its way', () => {
   const NEW: Asked = [true, false, null];
   const remade = (whose: object): Asked => [true, false, whose];
   const SAVE = ['projects.save'];
-  const REMAKE = ['projects.setAside', 'projects.save'];
+  const REMAKE = ['projects.list', 'projects.setAside', 'projects.save'];
 
   // What was sent, whether the project has a file by then, what waits, and what is done for that.
   const PAIRS: [string, Asked, boolean, string, Asked, string[]][] = [

@@ -63,6 +63,7 @@ function shownInspector(website: object, playhead: () => number) {
     boxes: () => boxes,
     sceneData: () => null,
     scenesLoad: () => null,
+    undrawnOf: () => undefined,
     playhead,
     keys: () => ({ selection: null }),
     website,

@@ -14,6 +14,7 @@ import { LOOK_IDS } from '../src/theme/looks.ts';
 import { withBuiltinTheme } from '../src/index.ts';
 import { clipOf, ok } from './edit-ops-fixtures.ts';
 import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 /** The types of the styles of a card clip. */
 const SCENES: readonly string[] = ['playerCard', 'beatmapCard', 'results'];
@@ -60,12 +61,12 @@ describe('two clips of one built-in style', () => {
           isClipElementType(style.type)
             ? element(id, style.type, at, 3000, {
                 styleId: style.id,
-                theme: withBuiltinTheme(look),
+                theme: withBuiltinTheme(themeIdOfLook(look)),
               })
             : scene(id, at, 3000, {
                 scene: style.type as SceneClip['scene'],
                 styleId: style.id,
-                theme: withBuiltinTheme(look),
+                theme: withBuiltinTheme(themeIdOfLook(look)),
               });
         const base: EditTimeline = timeline({
           video: [videoTrack('clips', [clip('a', 0), clip('b', 4000)])],

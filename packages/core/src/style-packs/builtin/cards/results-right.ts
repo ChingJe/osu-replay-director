@@ -90,6 +90,7 @@ export function rightColumn(context: PartContext): StyleNode {
     visible: string,
     sizer?: string,
     printedInk?: { readonly fill: string; readonly off: number },
+    ink: string = inkOn(fill),
   ): StyleNode => ({
     ...label(context, {
       id,
@@ -98,7 +99,7 @@ export function rightColumn(context: PartContext): StyleNode {
       weight: 900,
       font: 'numbers',
       fill,
-      ink: inkOn(fill),
+      ink,
       height: 1.32,
       big: true,
       ...(sizer === undefined ? {} : { sizer }),
@@ -108,6 +109,7 @@ export function rightColumn(context: PartContext): StyleNode {
   });
   const ppShown = 'play.failedAt == null and play.pp != null';
   const ppCounting = `countUp(play.pp.text, ${motions.progress({ delay: 620, duration: 1200 })})`;
+  const ppInk = context.tokens.inks.pp ?? inkOn(ACCENT);
   const ppFlat = ppLabel(
     'pp-label',
     ppCounting,
@@ -115,6 +117,7 @@ export function rightColumn(context: PartContext): StyleNode {
     ppShown,
     'play.pp.text',
     paper.kind === 'none' ? undefined : { fill: paper.secondInk, off: paper.results.ppLabel.off },
+    ppInk,
   );
   const ppNodes = drawsGems(context.tokens)
     ? [
@@ -127,7 +130,7 @@ export function rightColumn(context: PartContext): StyleNode {
             weight: 900,
             font: 'numbers',
             fill: ACCENT,
-            ink: inkOn(ACCENT),
+            ink: ppInk,
             height: 1.32,
             big: true,
             sizer: 'play.pp.text',

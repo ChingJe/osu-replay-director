@@ -3,6 +3,7 @@
  * and just after a combo break (names, ranks and numbers belong to no one).
  */
 import { emptyBins, moundBins } from './hit-bins-sample.ts';
+import { countryValues } from './run/flags.ts';
 import { colourOfHex } from './run/values.ts';
 import type { Item, Value } from './run/values.ts';
 
@@ -125,7 +126,7 @@ export function middle(): Record<string, Value> {
     'hitWindow.meh': 120,
     'player.name': 'Player',
     'player.avatar': null,
-    'player.country': 'XX',
+    ...countryValues('FI'),
     'player.countryRank': 3,
     'player.globalRank': 12,
     'play.modList': [{ acronym: 'HD' }, { acronym: 'DT' }],

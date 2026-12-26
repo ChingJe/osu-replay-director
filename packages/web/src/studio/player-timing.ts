@@ -14,6 +14,7 @@ import type {
   FramePlan,
   PlayfieldClip,
 } from '@ord/core/edit';
+import type { PackCursor } from '@ord/core';
 import type { PlayerTiming } from '../playback/video-look.ts';
 import type { StudioState } from '../project/studio-state.ts';
 import type { BackgroundShown, CoverShown } from '../render/backdrop.ts';
@@ -68,11 +69,15 @@ function backgroundsOf(plan: FramePlan, held: Shift | null): BackgroundShown[] {
   });
 }
 
-function elementsOf(plan: FramePlan): Map<string, ElementShown> {
+function elementsOf(
+  plan: FramePlan,
+  cursorOf: (clipId: string) => PackCursor | null,
+): Map<string, ElementShown> {
   return new Map(
     layersShown(plan).flatMap(({ layer, ...shown }): [string, ElementShown][] => {
       if (layer.kind !== 'element') return [];
       const { clipId, look, own, track, anchor, placement, clock } = layer;
+      const cursor = cursorOf(clipId);
       return [
         [
           clipId,
@@ -83,6 +88,7 @@ function elementsOf(plan: FramePlan): Map<string, ElementShown> {
             anchor,
             placement,
             clock,
+            ...(cursor === null ? {} : { cursor }),
             ...shown,
           },
         ],
@@ -155,7 +161,9 @@ export function playerTiming({ state, plans }: TimingSources): PlayerTiming {
       momentShown(state.timeline, time, failing) ?? momentWithoutPlay(state.timeline, time),
     shown: (at) => {
       const plan = at === null ? null : plans.at(at);
-      return plan === null ? null : elementsOf(plan);
+      return plan === null || at === null
+        ? null
+        : elementsOf(plan, (clipId) => plans.cursorAt(clipId, at));
     },
     playfield: (moment) => {
       const clip = clipOf(moment);

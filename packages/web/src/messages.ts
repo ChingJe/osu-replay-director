@@ -107,6 +107,7 @@ const ERROR_MESSAGES: Readonly<Record<ApiErrorCode, Told>> = {
     'server',
     'A newer version of osu-replay-director made this file. Update the app to use it.',
   ],
+  CHANGED_ELSEWHERE: ['server', 'The file was changed elsewhere, so it was not written over.'],
   CANCELLED: ['server', 'That was cancelled.'],
 };
 
@@ -134,6 +135,16 @@ export function describeFailure(error: unknown): string {
 /** The base name of a path, for messages (either separator). */
 export function baseName(path: string): string {
   return path.split(/[\\/]/).pop() ?? path;
+}
+
+/** The notice of a replay downloaded from the osu! website, named by the player of its score. */
+export function downloadedReplayNotice(
+  player: string,
+  change: ImportChange,
+): { text: string; kind: ToastKind } {
+  return change === 'unchanged'
+    ? { text: `The replay of ${player} is already in the library.`, kind: 'info' }
+    : { text: `Downloaded the replay of ${player}.`, kind: 'success' };
 }
 
 /** The beginning of the message for each change an import made, and its kind. */

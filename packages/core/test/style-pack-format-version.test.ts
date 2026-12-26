@@ -4,6 +4,7 @@ import {
   FORMAT_VERSION_3,
   FORMAT_VERSION_4,
   FORMAT_VERSION_5,
+  FORMAT_VERSION_6,
   STYLE_PACK_FORMAT_VERSION,
 } from '../src/style-packs/types.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
@@ -59,13 +60,51 @@ describe('a results card that writes whether its result is the final one', () =>
   });
 });
 
+describe('the flag of a country', () => {
+  const drawing = (version: number): Json => ({
+    ...minimalPack(),
+    formatVersion: version,
+    root: [{ type: 'image', src: 'player.flag', width: '30 * player.flag.ratio', height: 30 }],
+  });
+
+  it('is of version 6', () => {
+    expect(problems(drawing(6))).toEqual([]);
+    const refused = problems(drawing(5));
+    expect(refused).toContainEqual(expect.stringMatching(/player\.flag,.*formatVersion 6/));
+    expect(refused).toContainEqual(expect.stringMatching(/player\.flag\.ratio.*formatVersion 6/));
+  });
+
+  const placing = (version: number, under: string): Json => ({
+    ...minimalPack(),
+    formatVersion: version,
+    params: [{ key: 'as', kind: 'boolean', label: 'As', default: true, under }],
+  });
+
+  it('lets a parameter be placed under Country, from version 6', () => {
+    expect(problems(placing(6, 'country'))).toEqual([]);
+    expect(problems(placing(5, 'country'))).toEqual([
+      expect.stringMatching(/params\[0\]\.under.*6/),
+    ]);
+    expect(problems(placing(6, 'name'))).toEqual(['params[0].under: must be "country"']);
+  });
+
+  it('does not place a parameter whose file is chosen under Country', () => {
+    const file = { key: 'as', kind: 'asset', label: 'As', default: '', types: ['png'] };
+    const pack = (param: Json): Json => ({ ...minimalPack(), formatVersion: 6, params: [param] });
+    expect(problems(pack(file))).toEqual([]);
+    expect(problems(pack({ ...file, under: 'country' }))).toEqual([
+      expect.stringMatching(/params\[0\]\.under: cannot be used on an asset parameter/),
+    ]);
+  });
+});
+
 describe('the format versions of a style pack', () => {
-  it('knows version 5 and refuses a later one', () => {
-    expect(STYLE_PACK_FORMAT_VERSION).toBe(5);
-    expect(problems({ ...minimalPack(), formatVersion: 6 })).toEqual([
+  it('knows version 6 and refuses a later one', () => {
+    expect(STYLE_PACK_FORMAT_VERSION).toBe(6);
+    expect(problems({ ...minimalPack(), formatVersion: 7 })).toEqual([
       'formatVersion: This style pack needs a newer version of osu-replay-director',
     ]);
-    for (const version of [1, 2, 3, 4, 5]) {
+    for (const version of [1, 2, 3, 4, 5, 6]) {
       expect(problems({ ...minimalPack(), formatVersion: version }), `version ${version}`).toEqual(
         [],
       );
@@ -95,6 +134,7 @@ describe('the format versions of a style pack', () => {
     expect(FORMAT_VERSION_3).toBe(3);
     expect(FORMAT_VERSION_4).toBe(4);
     expect(FORMAT_VERSION_5).toBe(5);
+    expect(FORMAT_VERSION_6).toBe(6);
   });
 
   it('reads a pack of version 1 as it always did', () => {
@@ -331,7 +371,7 @@ describe('what version 3 added: overflow, textEdge and the slant of a plate', ()
 
   it('reads the properties of a pack that is newer than the program as it reads them now', () => {
     // The pack is refused for its version alone: what this program knows of it is sound.
-    expect(problems(textPack(6, { textEdge: 'cap', valign: 'middle' }))).toEqual([
+    expect(problems(textPack(7, { textEdge: 'cap', valign: 'middle' }))).toEqual([
       'formatVersion: This style pack needs a newer version of osu-replay-director',
     ]);
   });

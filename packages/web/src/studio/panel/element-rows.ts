@@ -17,11 +17,12 @@ import { clipBoardDataRows } from './board-data.ts';
 import type { PanelContext } from './context.ts';
 import { modIconRows } from './mod-icon-rows.ts';
 import { elementSkinRows } from './skin-rows.ts';
+import { shownUnderCountry } from './player-data.ts';
 import { styleSection } from './style-section.ts';
 
 type StyleRowsContext = Pick<
   PanelContext,
-  'state' | 'files' | 'styleFolds' | 'replayMods' | 'modsDraft' | 'unsetScoresFrom'
+  'state' | 'files' | 'styleFolds' | 'replayMods' | 'modsDraft' | 'unsetScoresFrom' | 'undrawnLine'
 >;
 
 /**
@@ -54,6 +55,7 @@ export function styleRows(
     styleId: look.styleId,
     options: single === null ? look.options : single.options,
     mixed: look.mixed,
+    undrawn: ctx.undrawnLine(elements),
     styles,
     folds,
     files,
@@ -69,6 +71,7 @@ export function styleRows(
     hidden: (spec) =>
       // Several clips are not given one file together: a clip's file is its own.
       ((skipFiles || single === null) && spec.kind === 'asset') ||
+      shownUnderCountry(spec, first) ||
       // The board data have a section of their own.
       isBoardDataKey(spec.key),
     // An element always draws its place: nothing is greyed out, whatever the play's data.

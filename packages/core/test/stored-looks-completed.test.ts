@@ -40,6 +40,24 @@ const sample = (name: string): Json =>
 
 const copy = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
+/**
+ * `value` with `Shown as` in every look that has it, so that what is read lacks `Show mods` alone
+ * (country-as-stored.test.ts reads looks without it).
+ */
+function withCountryAs(value: Json): Json {
+  const complete = (entry: unknown): void => {
+    if (typeof entry !== 'object' || entry === null) return;
+    const { styleId, options } = entry as Json;
+    if (BUILTIN_STYLES.get(styleId)?.options.some((spec) => spec.key === 'countryAs')) {
+      options.countryAs = 'code';
+    }
+    for (const part of Object.values(entry)) complete(part);
+  };
+  const made = copy(value);
+  complete(made);
+  return made;
+}
+
 /** The card clips of a stored project's time line, by scene. */
 function cardsOf(project: Json, scene: string): Json[] {
   return (project.timeline.video as Json[])
@@ -53,7 +71,7 @@ const boardsOf = (project: Json): Json[] =>
     .filter((clip) => clip.type === 'leaderboard');
 
 describe('a project of the current format', () => {
-  const stored = sample('project.json').project as Json;
+  const stored = withCountryAs(sample('project.json').project as Json);
 
   it('has the beatmap cards of its clips and its scenes read without chips', () => {
     expect(cardsOf(stored, 'beatmapCard')[0]!.options).not.toHaveProperty('showMods');

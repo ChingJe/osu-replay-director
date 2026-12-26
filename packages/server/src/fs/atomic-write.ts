@@ -68,16 +68,17 @@ interface AtomicWriteOptions {
    */
   mode?: number;
   /**
-   * The modification time the new file has: set on the temporary file before the rename, so
-   * that no reader (or later writer) ever sees the file with another time.
+   * The modification time the new file has (a number is seconds, as `utimes` takes it): set on
+   * the temporary file before the rename, so that no reader (or later writer) ever sees the file
+   * with another time.
    */
-  modifiedAt?: Date;
+  modifiedAt?: Date | number;
   /**
-   * Runs just before the rename, and again before each new attempt when the target was in use:
-   * whoever held it open may have saved it meanwhile. When it throws, the temporary file is
-   * removed, the target is left as it is and the error is thrown.
+   * Runs just before the rename (given the temporary file, written and timed), and again before
+   * each new attempt when the target was in use: whoever held it open may have saved it meanwhile.
+   * When it throws, the temporary file is removed, the target is left and the error is thrown.
    */
-  beforeRename?: () => Promise<void>;
+  beforeRename?: (temporary: string) => Promise<void>;
 }
 
 async function writeNow(
@@ -95,7 +96,12 @@ async function writeNow(
     if (options.modifiedAt !== undefined) {
       await utimes(temporary, options.modifiedAt, options.modifiedAt);
     }
-    await renameWithRetry(temporary, target, options.beforeRename);
+    const before = options.beforeRename;
+    await renameWithRetry(
+      temporary,
+      target,
+      before === undefined ? undefined : () => before(temporary),
+    );
   } catch (error) {
     await rm(temporary, { force: true }).catch(() => {});
     throw error;

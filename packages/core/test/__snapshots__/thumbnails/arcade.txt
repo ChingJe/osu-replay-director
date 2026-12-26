@@ -53,10 +53,11 @@ group#rank 489.34,474.07 51.66x50.83
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #111111
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+group#flag-unit 596,517 88.67x56
+  polygon#flag-slant 0,0 0x0 4 points 13,0..0,56 #879ec72c0b closed fill #111111
+  polygon#flag-slant-edge 0,0 0x0 4 points 13,0..0,56 #e2f05302bb closed fill #7cc4ff
+  image#flag 17,6 58.67x44 flag:FI fill
+  rect#flag-edge 17,6 58.67x44 fill none stroke 1 #cfcfcf@0.6
 polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
 text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
 group#mods 739,490 499x52
@@ -223,10 +224,11 @@ group#rank 489.34,474.07 51.66x50.83
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #111111
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+group#flag-unit 596,517 88.67x56
+  polygon#flag-slant 0,0 0x0 4 points 13,0..0,56 #879ec72c0b closed fill #111111
+  polygon#flag-slant-edge 0,0 0x0 4 points 13,0..0,56 #e2f05302bb closed fill #7cc4ff
+  image#flag 17,6 58.67x44 flag:FI fill
+  rect#flag-edge 17,6 58.67x44 fill none stroke 1 #cfcfcf@0.6
 polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
 text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
 group#mods 739,490 499x52
@@ -395,10 +397,11 @@ group#rank 489.34,474.07 51.66x50.83
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #111111
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+group#flag-unit 596,517 88.67x56
+  polygon#flag-slant 0,0 0x0 4 points 13,0..0,56 #879ec72c0b closed fill #111111
+  polygon#flag-slant-edge 0,0 0x0 4 points 13,0..0,56 #e2f05302bb closed fill #7cc4ff
+  image#flag 17,6 58.67x44 flag:FI fill
+  rect#flag-edge 17,6 58.67x44 fill none stroke 1 #cfcfcf@0.6
 polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
 text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
 group#mods 739,490 499x52
@@ -567,10 +570,11 @@ group#rank 489.34,474.07 51.66x50.83
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #111111
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+group#flag-unit 596,517 88.67x56
+  polygon#flag-slant 0,0 0x0 4 points 13,0..0,56 #879ec72c0b closed fill #111111
+  polygon#flag-slant-edge 0,0 0x0 4 points 13,0..0,56 #e2f05302bb closed fill #7cc4ff
+  image#flag 17,6 58.67x44 flag:FI fill
+  rect#flag-edge 17,6 58.67x44 fill none stroke 1 #cfcfcf@0.6
 polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
 text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
 group#mods 739,490 499x52
@@ -770,10 +774,11 @@ group#rank 489.34,474.07 51.66x50.83
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #111111
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+group#flag-unit 596,517 88.67x56
+  polygon#flag-slant 0,0 0x0 4 points 13,0..0,56 #879ec72c0b closed fill #111111
+  polygon#flag-slant-edge 0,0 0x0 4 points 13,0..0,56 #e2f05302bb closed fill #7cc4ff
+  image#flag 17,6 58.67x44 flag:FI fill
+  rect#flag-edge 17,6 58.67x44 fill none stroke 1 #cfcfcf@0.6
 polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
 text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
 group#mods 739,490 499x52
@@ -922,10 +927,11 @@ group#avatar 565,396 150x150
   ellipse#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #111111
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+group#flag-unit 596,517 88.67x56
+  polygon#flag-slant 0,0 0x0 4 points 13,0..0,56 #879ec72c0b closed fill #111111
+  polygon#flag-slant-edge 0,0 0x0 4 points 13,0..0,56 #e2f05302bb closed fill #7cc4ff
+  image#flag 17,6 58.67x44 flag:FI fill
+  rect#flag-edge 17,6 58.67x44 fill none stroke 1 #cfcfcf@0.6
 polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
 text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
 group#mods 739,490 499x52
@@ -1010,10 +1016,11 @@ group#avatar 565,396 150x150
   ellipse#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #111111
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+group#flag-unit 596,517 88.67x56
+  polygon#flag-slant 0,0 0x0 4 points 13,0..0,56 #879ec72c0b closed fill #111111
+  polygon#flag-slant-edge 0,0 0x0 4 points 13,0..0,56 #e2f05302bb closed fill #7cc4ff
+  image#flag 17,6 58.67x44 flag:FI fill
+  rect#flag-edge 17,6 58.67x44 fill none stroke 1 #cfcfcf@0.6
 polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
 text#name 761,407.32 0x46 "Sample Player" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
 group#mods 739,490 499x52
@@ -1081,10 +1088,11 @@ group#rank 489.34,474.07 51.66x50.83
 group#avatar 565,396 150x150
   image#avatar-picture 0,0 150x150 avatar:avatar cover
   ellipse#avatar-ring 0,0 150x150 fill none stroke 6 #7cc4ff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #111111
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,4.24 0x22 "FI" nunito 22 w700 left/middle #7cc4ff
+group#flag-unit 596,517 88.67x56
+  polygon#flag-slant 0,0 0x0 4 points 13,0..0,56 #879ec72c0b closed fill #111111
+  polygon#flag-slant-edge 0,0 0x0 4 points 13,0..0,56 #e2f05302bb closed fill #7cc4ff
+  image#flag 17,6 58.67x44 flag:FI fill
+  rect#flag-edge 17,6 58.67x44 fill none stroke 1 #cfcfcf@0.6
 polygon#name-plate 739,398 0x0 4 points 14,0..0,72 #4dc0aa71a7 closed fill #111111
 text#name 761,407.32 0x46 "AVeryLongNameOk" nunito 46 w800 left/middle #ffffff shadow 4,4 blur 0 #000000
 group#mods 739,490 499x52

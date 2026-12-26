@@ -22,6 +22,7 @@ export function projectFolder(
     'projects.list': () => store.list(),
     'projects.get': ({ id, peek }) => store.get(id, peek === true),
     'projects.rename': ({ id, name }) => store.rename(id, name),
+    'projects.setAside': async ({ id }) => ({ fileName: await store.setAside(id) }),
     'projects.save': async ({ id, meta, project, create, keepTime }) => {
       await store.save(id, meta, project, create, keepTime === true);
       return null;
@@ -47,4 +48,12 @@ export function projectFolder(
     ord: { invoke, on: () => () => {} } as unknown as OrdBridge,
     fileOf: (id) => path.join(folder, `${id}.json`),
   };
+}
+
+/** The projects in `folder` as another computer's app sees them: a store of its own. */
+export function anotherComputer(folder: string): ProjectStore {
+  return new ProjectStore(
+    () => folder,
+    () => {},
+  );
 }

@@ -36,9 +36,13 @@ const catalogue = await import(
 const lists = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/catalogue-lists.ts')).href
 );
-const { FONT_SINCE, FORMAT_VERSION_3, FORMAT_VERSION_5, STYLE_PACK_FORMAT_VERSION } = await import(
-  pathToFileURL(path.join(root, 'packages/core/src/style-packs/types.ts')).href
-);
+const {
+  FONT_SINCE,
+  FORMAT_VERSION_3,
+  FORMAT_VERSION_5,
+  FORMAT_VERSION_6,
+  STYLE_PACK_FORMAT_VERSION,
+} = await import(pathToFileURL(path.join(root, 'packages/core/src/style-packs/types.ts')).href);
 const { FOLLOW_SINCE } = await import(
   pathToFileURL(path.join(root, 'packages/core/src/style-packs/follow-names.ts')).href
 );
@@ -171,6 +175,7 @@ const VERSION_NEEDS = new Map([
   [3, 'osu-replay-director 0.3.0 or later'],
   [4, 'osu-replay-director 0.4.0 or later'],
   [5, 'osu-replay-director 0.4.0 or later'],
+  [6, 'osu-replay-director 0.5.0 or later'],
 ]);
 
 /** What each format version added to what a pack may read, after the first, as markdown. */
@@ -183,7 +188,8 @@ function versionAdditions() {
     }
   }
   // The values a later version added (`play.hasModIcons`, `leaderboard.rowMods`).
-  for (const [name, { since }] of Object.entries({ ...catalogue.VALUES, ...SCENE_VALUE_INFO })) {
+  const values = { ...catalogue.VALUES, ...SCENE_VALUE_INFO, ...THUMBNAIL_VALUE_INFO };
+  for (const [name, { since }] of Object.entries(values)) {
     if (since === undefined || since === FOLLOW_SINCE) continue;
     added.set(since, [...(added.get(since) ?? []), code(name)]);
   }
@@ -218,6 +224,7 @@ function versionAdditions() {
     '`shadowIsPrint` of a text',
     '`outlineEdge` of a rectangle, ellipse or polygon',
   ]);
+  added.set(FORMAT_VERSION_6, [...(added.get(FORMAT_VERSION_6) ?? []), '`under` of a parameter']);
   return added;
 }
 
@@ -395,7 +402,9 @@ function thumbnailSection() {
     code(name),
     code(THUMBNAIL_VALUE_INFO[name].type),
     unitOf(THUMBNAIL_VALUE_INFO[name]),
-    THUMBNAIL_VALUE_INFO[name].description,
+    THUMBNAIL_VALUE_INFO[name].since === undefined
+      ? THUMBNAIL_VALUE_INFO[name].description
+      : `${THUMBNAIL_VALUE_INFO[name].description} Needs \`formatVersion\` ${THUMBNAIL_VALUE_INFO[name].since}.`,
   ]);
   return [
     '## Thumbnails',

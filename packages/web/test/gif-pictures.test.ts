@@ -93,7 +93,7 @@ describe('an animated picture of the user’s', () => {
     const { media } = fakeMedia();
     const view = await card(media);
     await view.loadPictures();
-    view.update(150, 4000);
+    view.update(150, 4000, { live: null, finalTag: false, clip: 'a' });
     expect(frameShown(view.display)).not.toBeNull();
     for (const [time, frame] of TIMES) {
       await prepare(media, 1000 + time, file);

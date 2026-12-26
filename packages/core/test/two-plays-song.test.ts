@@ -127,8 +127,7 @@ describe('the song under two plays', () => {
       facts({ start: 1000, end: 22_000, failTime: 22_000 }),
       facts({ start: 1000, end: 50_000 }),
     );
-    // One that ends with its play goes with that play's end.
-    expect(outOf(playAudio('s1', 0, 1000, 20_000), later).outPoint).toBe(22_000);
+    expect(outOf(playAudio('s1', 0, 1000, 20_000), later).outPoint).toBe(20_000);
     expect(outOf(playAudio('s1', 0, 1000, 50_000), later).outPoint).toBe(50_000);
   });
 

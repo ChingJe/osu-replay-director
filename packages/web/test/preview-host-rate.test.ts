@@ -42,6 +42,7 @@ vi.mock('../src/studio/preview/preview-audio.ts', () => ({
 vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
 
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
+const { UndrawnLog } = await import('../src/render/pack/undrawn.ts');
 
 interface Inside {
   transport: { config: { frameMs(): number } };
@@ -62,6 +63,7 @@ async function started(exportFps: number, choice: typeof made.choice = 60) {
     songUrl: null,
   };
   const config = {
+    undrawn: new UndrawnLog(),
     stage: {
       append: () => {},
       toggleAttribute: () => {},

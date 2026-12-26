@@ -20,7 +20,7 @@ import { colourOfHex } from '../style-packs/run/values.ts';
 import type { Value } from '../style-packs/run/values.ts';
 import type { StylePackManifest } from '../style-packs/types.ts';
 import { beatSteps } from './hud-states.ts';
-import { hudPlay } from './look-request.ts';
+import { hudCursor, hudPlay } from './look-request.ts';
 import type { HudRequest } from './look-request.ts';
 import { previewCases } from './preview-cases.ts';
 import type { PreviewStyleInput } from './preview-styles.ts';
@@ -50,6 +50,7 @@ function hudFrame(
   scope.box = { width: manifest.box.width, height: manifest.box.height };
   scope.time = request.time;
   scope.play = hudPlay(request);
+  scope.cursor = hudCursor(request);
   scope.beginFrame();
   return evaluateFrame(program, scope, ESTIMATED_MEASURER, {
     colour: colourOfHex(request.theme.colours.text)!,

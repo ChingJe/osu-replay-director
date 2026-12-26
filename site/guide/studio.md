@@ -269,8 +269,9 @@ Every element and card has a theme of its own, which gives its style its colours
 fonts and plate. Under the style picker the inspector has a **Theme** section, folded to one line
 by default: the arrow, **Theme**, the name of the built-in theme it is based on (in the accent
 colour once something is edited), a swatch that sets the accent colour without opening the section,
-and a reset. Open it (the arrow, or Enter on it) for **Based on**, which copies one of the six
-built-in themes into the clip, and every item that something draws from, in three groups: **Colours**
+and a reset. Open it (the arrow, or Enter on it) for **Based on**, which copies one of the
+built-in themes into the clip (**Riso** is on cool grey paper, **Riso cream** on cream paper), and
+every item that something draws from, in three groups: **Colours**
 (accent, text, muted, surface and its opacity, border and its opacity, the four judgement colours),
 **Type** (the three fonts, letter spacing, capital labels, text outline and its colour, text shadow) and **Plates** (the widget
 plate, the card plate, card corners). A row the clip's style does not draw from is greyed out, with
@@ -329,7 +330,7 @@ with an opacity (`80` is half). A colour picked from the swatch keeps the opacit
 With several clips selected the section edits all of them: a value that differs reads **Mixed**,
 and what you set goes to every one of them in one step. Choosing a style of one of the seven sets
 (Arc, Block, Hairline, Arcade, Riso, Visor, Facet) also brings that set's theme when the clip's theme has not been
-edited, and keeps it when it has. A clip you add starts with the theme of the first clip of the
+edited and is not one of that set's already (a clip on **Riso cream** stays on cream), and keeps it otherwise. A clip you add starts with the theme of the first clip of the
 video, and each clip keeps its own after that. To change the main colour of the whole video, select
 every clip (Ctrl+A) and change the colour in **Theme**. A colour option set to **Custom**, the clips on
 a locked track and the thumbnail's **Accent** stay as they are. The thumbnail has a theme of its own too: its
@@ -523,6 +524,9 @@ A clip that shows the player, such as a player card, a results card or the playe
 Each value comes from the replay or the osu! website until you give your own. Type a name or a number,
 choose a country, or press **Choose…** for a picture. With **No picture** beside it, the look draws the
 first letter of the name or leaves the frame empty. A number can be typed with or without its signs (`#1,234`, `98.71%`), and `none` shows no rank.
+
+Below **Country**, **Shown as** draws the country as its flag or writes its code (in the thumbnail's
+**Data** tab it is below `{country}`). A country with no flag is written as its code.
 
 To give one value back to the replay or the website, press the reset button at the end of its row, or
 empty its field. The reset button in the section's heading does it for every value. These values belong

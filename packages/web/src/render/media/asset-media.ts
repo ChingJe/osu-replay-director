@@ -10,8 +10,8 @@
  * The frame an animation shows is a pure function of the element's time (`animationFrameAt`),
  * so that an export draws the same frame whatever it drew before. Frames are decoded when asked
  * for and kept while they fit in the window's budget of decoded frames (the least recently used
- * forgotten first): the player shows the latest decoded frame until the one asked for is there
- * (a moment later), while an export first waits for the frames of the times it draws
+ * forgotten first): in the player each clip shows its latest decoded frame until the one asked
+ * for is there, while an export first waits for the frames of the times it draws
  * (`prepare`), which are kept whatever the budget until the next frame's, so that every frame of
  * a video is exact. A frame that cannot be decoded makes its picture failed: the player stops
  * asking for it, an export fails naming the file, or goes on without a picture of the website's.
@@ -21,6 +21,7 @@ import { ImageSource, Texture } from 'pixi.js';
 import { VIDEO_TYPES, animationFrameAt, probeImage } from '@ord/core';
 import type { AssetRef, ImageInfo } from '@ord/core';
 import { isWebsitePicture, pictureKey, mediaPictureUrl } from './pictures.ts';
+import { flagPng, isFlagKey } from './flag-files.ts';
 import { DecoderPool } from './decoder-pool.ts';
 import { FrameCache } from './frame-cache.ts';
 import { mediaMemory } from './media-memory.ts';
@@ -36,7 +37,7 @@ export interface PictureDecoder {
    */
   fetch(key: string): Promise<Uint8Array | null>;
   /** A still picture (an animation's first frame). */
-  still(bytes: Uint8Array, info: Readonly<ImageInfo>): Promise<Texture>;
+  still(bytes: Uint8Array, info: Readonly<ImageInfo>, key: string): Promise<Texture>;
   /** An animation, whose frames are decoded one at a time. */
   animation(bytes: Uint8Array, info: Readonly<ImageInfo>): Promise<AnimationFrames>;
 }
@@ -56,12 +57,13 @@ const MIME: Readonly<Record<ImageInfo['type'], string>> = {
   gif: 'image/gif',
 };
 
-function bitmapTexture(bitmap: ImageBitmap): Texture {
+function bitmapTexture(bitmap: ImageBitmap, mipmaps = false): Texture {
   return new Texture({
     source: new ImageSource({
       resource: bitmap,
       alphaMode: 'premultiply-alpha-on-upload',
       scaleMode: 'linear',
+      autoGenerateMipmaps: mipmaps,
       autoGarbageCollect: false,
     }),
   });
@@ -70,14 +72,16 @@ function bitmapTexture(bitmap: ImageBitmap): Texture {
 /** The browser's decoders, reading the pictures through `ord://asset/` and `ord://picture/`. */
 const BROWSER_DECODER: PictureDecoder = {
   async fetch(key) {
+    if (isFlagKey(key)) return flagPng(key);
     const response = await fetch(mediaPictureUrl(key));
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status} for a picture of the library`);
     return new Uint8Array(await response.arrayBuffer());
   },
-  async still(bytes, info) {
+  async still(bytes, info, key) {
     const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: MIME[info.type] });
-    return bitmapTexture(await createImageBitmap(blob));
+    // A flag is drawn many times smaller than it is kept.
+    return bitmapTexture(await createImageBitmap(blob), isFlagKey(key));
   },
   async animation(bytes, info) {
     const decoder = new ImageDecoder({
@@ -122,8 +126,8 @@ export class Picture implements FrameOwner {
   /** Decoded frames by index (which are kept is the cache's). */
   private readonly frames = new Map<number, Texture>();
   private readonly decoding = new Map<number, Promise<Texture>>();
-  /** The frame shown last: never forgotten while it may be on screen. */
-  private shown: number | null = null;
+  /** The frame each clip showed last, by clip id: never forgotten while it may be on screen. */
+  private readonly shown = new Map<string, number>();
   private closed = false;
   private readonly changed: () => void;
   private readonly cache: FrameCache;
@@ -136,7 +140,20 @@ export class Picture implements FrameOwner {
   }
 
   shows(index: number): boolean {
-    return this.shown === index;
+    for (const shown of this.shown.values()) if (shown === index) return true;
+    return false;
+  }
+
+  /**
+   * The next picture shows only the clips `clips` of it: the others' frames may be forgotten. What
+   * is drawn for no clip keeps its frame until the picture is closed. Whether a clip left.
+   */
+  onScreen(clips: ReadonlySet<string>): boolean {
+    let left = false;
+    for (const clip of this.shown.keys()) {
+      if (clip !== '' && !clips.has(clip)) left = this.shown.delete(clip);
+    }
+    return left;
   }
 
   private async load(decoder: PictureDecoder): Promise<void> {
@@ -155,7 +172,7 @@ export class Picture implements FrameOwner {
         if (this.closed) animation.close();
         else this.animation = animation;
       } else {
-        const still = await decoder.still(bytes, info);
+        const still = await decoder.still(bytes, info, this.key);
         if (this.closed) still.destroy(true);
         else this.still = still;
       }
@@ -182,39 +199,28 @@ export class Picture implements FrameOwner {
   }
 
   /**
-   * What to draw `time` ms after the element began: the frame of that time once decoded; until
-   * then the one `standIn` picks (its decoding is started, unless a frame could not be decoded).
-   * Null while nothing can be drawn.
+   * What `clip` draws `time` ms after the element began: the frame of that time once decoded;
+   * until then the frame the clip showed last, or the one drawn for no clip (its decoding is
+   * started, unless a frame could not be decoded). Null while nothing can be drawn.
    */
-  textureAt(time: number): Texture | null {
+  textureAt(time: number, clip = ''): Texture | null {
     if (this.still !== null) return this.still;
     if (this.animation === null) return null;
     const index = this.frameAt(time);
     const frame = this.frames.get(index);
-    if (frame !== undefined) return this.show(index, frame);
+    if (frame !== undefined) {
+      this.cache.touch(this, index);
+      this.shown.set(clip, index);
+      return frame;
+    }
     if (this.status === 'ready') {
       void this.decode(index).then(
         () => this.changed(),
         () => this.changed(),
       );
     }
-    return this.standIn(index);
-  }
-
-  private show(index: number, frame: Texture): Texture {
-    this.cache.touch(this, index);
-    this.shown = index;
-    return frame;
-  }
-
-  private standIn(index: number): Texture | null {
-    if (this.shown === null) return null;
-    // The nearest earlier frame before the one shown last, which another clip may have asked for.
-    for (let earlier = index - 1; earlier >= 0; earlier--) {
-      const frame = this.frames.get(earlier);
-      if (frame !== undefined) return this.show(earlier, frame);
-    }
-    return this.frames.get(this.shown) ?? null;
+    const shown = this.shown.get(clip) ?? this.shown.get('');
+    return shown === undefined ? null : (this.frames.get(shown) ?? null);
   }
 
   /**
@@ -269,6 +275,7 @@ export class Picture implements FrameOwner {
     this.still = null;
     for (const texture of this.frames.values()) texture.destroy(true);
     this.frames.clear();
+    this.shown.clear();
     this.cache.drop(this);
     this.animation?.close();
     this.animation = null;
@@ -525,12 +532,19 @@ export class AssetMedia {
 
   /**
    * The next picture shows `needs` and nothing else: what each clip shows of a video, and the
-   * decoders its clips have, follow from it (see `VideoClip.onScreen`).
+   * decoders its clips have, follow from it (see `VideoClip.onScreen`); the frames that clips no
+   * longer on screen showed of an animation are let go of.
    */
   onScreen(needs: readonly MediaNeed[]): void {
     for (const video of this.videos.values()) {
       video.onScreen(needs.filter((need) => need.file === video.sha256));
     }
+    let left = false;
+    for (const picture of this.pictures.values()) {
+      const clips = needs.filter((need) => need.file === picture.key).map((need) => need.clip);
+      if (picture.onScreen(new Set(clips))) left = true;
+    }
+    if (left) this.cache.trim();
   }
 
   /**

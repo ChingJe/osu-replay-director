@@ -21,10 +21,12 @@ import {
   flushProjects,
   isBeingWritten,
   loadStoredProject,
+  renameSetAside,
+  waitsToSetAside,
   writeStatusOf,
 } from '../../project/project-files.ts';
 import { playerBackgroundDim } from '../../prefs/prefs-store.ts';
-import { whyNotSaved } from '../../save-problems.ts';
+import { isRefusedWrite, whyNotSaved } from '../../save-problems.ts';
 import { openProject, projectOf } from '../../project/project.ts';
 import type { OpenedProject, SceneDefaults, StudioProject } from '../../project/project.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -213,9 +215,16 @@ export class VersionOps {
       await flushProjects();
     }
     const id = ident.id;
-    // Those writes failed: they are tried again, the last with the new name.
-    if (id === null || !ident.hasFile || (ident.unusable !== null && writeStatusOf(id).edited)) {
+    // Those writes failed: they are tried again, the last with the new name. Edits from before the
+    // time line was made again only wait for the file, which is renamed.
+    if (
+      id === null ||
+      !ident.hasFile ||
+      (ident.unusable !== null && waitsToSetAside(id, ident.unusable))
+    ) {
       if (this.h.state() === null) throw new Error('The project has not loaded yet');
+      // The write that sets the file aside takes the name the file has.
+      if (id !== null && ident.hasFile) await this.renameFile(id, wanted);
       ident.name = wanted;
       await this.h.keep();
       this.h.changed();
@@ -232,6 +241,22 @@ export class VersionOps {
       if (!(error instanceof IpcCallError) || error.code !== 'NOT_FOUND') throw error;
       this.h.gone(id);
     }
+  }
+
+  /**
+   * Renames the file of `id` unless it was set aside already. A folder that refuses the writes
+   * refuses the rename too: the write that sets the file aside then makes the new one with `name`.
+   */
+  private async renameFile(id: string, name: string): Promise<void> {
+    let renamed = true;
+    try {
+      await call('projects.rename', { id, name });
+    } catch (error) {
+      const gone = error instanceof IpcCallError && error.code === 'NOT_FOUND';
+      if (!gone && !isRefusedWrite(error)) throw error;
+      renamed = gone;
+    }
+    renameSetAside(id, name, renamed);
   }
 
   private ready(): StudioState {

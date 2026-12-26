@@ -59,11 +59,12 @@ The files these commands treat apart are listed in `scripts/test-sets.mjs`:
 - the slow files, which start first when Vitest has no record of an earlier run (a fresh checkout,
   CI) and are spread over the shards of `--shard`.
 
-In CI the Windows check is split: one job runs `npm run check:static` (everything but the rest of
-the unit tests) and three jobs each run a third of those tests. The job `check (windows-latest)`
-passes only when all of them did. To run a failed part again, use "Re-run failed jobs" on the
-workflow run. The Linux check installs ffmpeg and sets `ORD_REQUIRE_FFMPEG=1`, so the tests that
-run ffmpeg fail there instead of skipping; the Windows check has no ffmpeg and skips them.
+In CI the check of each system is split: one job runs `npm run check:static` (everything but the
+rest of the unit tests) and three jobs each run a third of those tests. The jobs
+`check (ubuntu-latest)` and `check (windows-latest)` pass only when all the parts of theirs did. To
+run a failed part again, use "Re-run failed jobs" on the workflow run. The Linux tests install
+ffmpeg and set `ORD_REQUIRE_FFMPEG=1`, so the tests that run ffmpeg fail there instead of skipping;
+the Windows ones have no ffmpeg and skip them.
 
 Suites that skip are not failures. A real-data suite skips when the files it reads are not on
 your computer (see [Tests that need real data](#tests-that-need-real-data)), and a suite that
@@ -218,12 +219,12 @@ too) are in place, that the helper answers, and that the app opens its window, l
 screen, answers the page's first IPC call and lists the built-in skins. Then it does what a user
 does: it imports a made-up beatmap set, which the app rates with its helper, plays it with Auto,
 opens the studio and leaves it, and exports three seconds of video with the built-in encoder and
-with ffmpeg (when installed), checking each file's frames. The windows' consoles are watched: any
-error fails the run. The app gets its own library, cache, settings and video folders
-(`ORD_DATA_DIR`, `ORD_CACHE_DIR`, Chromium's `--user-data-dir`, which Electron takes for the
-settings, logs and single-instance lock alike, and an output folder saved in its settings); none of
-the user's own is touched, and the run proves it (its start-up lines in the log under that folder,
-a second start handing over). ffmpeg and ffprobe are taken from `PATH` (`ORD_FFMPEG_PATH` and
+with ffmpeg (when installed), checking each file's frames; last, it gives the thumbnail a country
+and looks for the flag on it. The windows' consoles are watched: any error fails the run. The app
+gets its own library, cache, settings and video folders (`ORD_DATA_DIR`, `ORD_CACHE_DIR`,
+Chromium's `--user-data-dir`, which Electron takes for the settings, logs and single-instance lock
+alike, and an output folder saved in its settings); none of the user's own is touched, and the run
+proves it (its start-up lines in the log under that folder, a second start handing over). ffmpeg and ffprobe are taken from `PATH` (`ORD_FFMPEG_PATH` and
 `ORD_FFPROBE_PATH` name others); without ffmpeg the ffmpeg export is skipped and the run says so.
 No process of the package may be left running after the style commands or after the app is
 stopped. `ORD_SMOKE_ARGS` adds command-line switches for the app, for CI only: a hosted Linux
@@ -578,7 +579,7 @@ test doubles the end-to-end tests stand in for the real thing, search sizes.
 | `ORD_FRAME_CONTROL_ACCENT`     | `npm run test:e2e`                                    | A colour `#rrggbb` set as the accent of each case's results card after its project opens: a control run that must differ from the baseline                                                               |
 | `ORD_FRAME_CONTROL_SKIN`       | `npm run test:e2e`                                    | A skin id such as `builtin:flat` set as the skin of the last playfield clip of each case after its project opens: a control run that must differ from the baseline                                       |
 | `ORD_EXPORT_FRAMES_DIR`        | `npm run test:e2e`                                    | Folder the export tests write their sample frames to (default: under `test-results/e2e`)                                                                                                                 |
-| `ORD_THUMB_EVIDENCE`           | `npm run test:e2e` (`e2e/thumbnail-sets-real.e2e.ts`) | A folder to keep the 1280 × 720 PNGs of the five set thumbnails in (four results each, on a real replay); without it they are only checked                                                               |
+| `ORD_THUMB_EVIDENCE`           | `npm run test:e2e` (`e2e/thumbnail-sets-real.e2e.ts`) | A folder to keep the 1280 × 720 PNGs of every set's thumbnail in (four results each, on a real replay); without it they are only checked                                                                 |
 | `ORD_MODEL_SCHEDULES`          | `npm test`                                            | How many random schedules the model test of the local sources runs (default 300)                                                                                                                         |
 | `ORD_MODEL_FIRST_SEED`         | `npm test`                                            | The seed of that test's first schedule (default 1), to rerun a failing one                                                                                                                               |
 | `ORD_UPDATE_NATURAL_GOLDEN`    | `npm test`                                            | `1` rewrites the stored output of Auto's golden-path and digest tests instead of comparing with it                                                                                                       |

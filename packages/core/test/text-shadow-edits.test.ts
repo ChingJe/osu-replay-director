@@ -145,7 +145,7 @@ describe('what is stored of a shadow', () => {
       const card = scene('a', 0, 3000, {
         scene: type,
         styleId: `builtin:${type}.riso`,
-        theme: BUILTIN_THEMES.riso,
+        theme: BUILTIN_THEMES['riso-2'],
       });
       const start = timeline({ video: [videoTrack('v', [card])] });
       const made = ok(start, { op: 'setThemeItem', clips: ['a'], item: 'textShadow', value: 0 });

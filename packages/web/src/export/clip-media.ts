@@ -1,4 +1,4 @@
-import { jobAssetHashes } from '@ord/core';
+import { flagValue, jobAssetHashes } from '@ord/core';
 import type { SceneData, WidgetSources } from '@ord/core';
 import { MEDIA_ELEMENT_TYPES, elementClipFile, playOf } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline, PerPlay } from '@ord/core/edit';
@@ -97,4 +97,19 @@ export function mediaNeeds(
     }
   }
   return { files, pictures };
+}
+
+/**
+ * The countries whose flags the frames of `timeline` may draw: those of the plays' players and
+ * those typed into clips.
+ */
+export function flagCodesOf(
+  timeline: EditTimeline,
+  players: readonly ({ readonly countryCode: string | null } | null | undefined)[],
+): string[] {
+  const typed = timeline.video.flatMap((track) =>
+    track.clips.map((clip) => ('player' in clip ? clip.player?.country : undefined)),
+  );
+  const codes = [...players.map((player) => player?.countryCode), ...typed];
+  return [...new Set(codes.filter((code) => flagValue(code) !== null) as string[])];
 }

@@ -28,6 +28,7 @@ import type {
   ThemeItemId,
   ThumbnailDesign,
 } from '@ord/core';
+import { countryOptionRow } from '../ui/player-controls.ts';
 import { el } from '../dom.ts';
 import { helpButton } from '../help/help-button.ts';
 import { planFolderUse } from '../project/style-folder-target.ts';
@@ -207,6 +208,26 @@ export function thumbnailStyleInput(host: StyleInputHost): ThumbnailStyleInput {
         withOptions(now.style, defaultOptions(now.style.options), 'Reset options of Thumbnail');
     },
   };
+}
+
+/** The rows of the options the thumbnail's style puts under `Country`, greyed when `off`. */
+export function thumbnailCountryRows(host: StyleInputHost, off: boolean): HTMLElement[] {
+  const { onOption } = thumbnailStyleInput(host);
+  const { styleId, options } = resolvedStyle(host.scene());
+  const schema = currentStyles().get(styleId)?.options ?? [];
+  const { values } = resolveOptions(schema, options);
+  return schema
+    .filter((spec) => spec.under === 'country')
+    .map((spec) =>
+      countryOptionRow({
+        spec,
+        schema,
+        values,
+        mixed: false,
+        off,
+        choose: (value) => onOption(spec.key, value),
+      }),
+    );
 }
 
 /** What the style menu's folder commands do to the thumbnail: its design is drawn in the folder's style. */

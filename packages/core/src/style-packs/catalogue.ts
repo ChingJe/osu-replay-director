@@ -17,7 +17,7 @@ import { THUMBNAIL_TYPE } from '../styles/element-types.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import type { StyledType } from '../styles/element-types.ts';
 import { FOLLOW_VALUES } from './follow-names.ts';
-import { FORMAT_VERSION_3, FORMAT_VERSION_4, FORMAT_VERSION_5 } from './types.ts';
+import { FORMAT_VERSION_3, FORMAT_VERSION_4, FORMAT_VERSION_5, FORMAT_VERSION_6 } from './types.ts';
 
 /** The types an expression can have. `null` (no data) is a value of every type. */
 export type ExprType =
@@ -128,6 +128,22 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   'player.country': general('text', 'The player’s country code (`JP`), from the osu! API.', {
     need: 'online',
   }),
+  'player.flag': {
+    ...general(
+      'image',
+      'The flag of the player’s country at its own shape; no value without the osu! API, or when the application has no flag for the code.',
+      { need: 'online' },
+    ),
+    since: FORMAT_VERSION_6,
+  },
+  'player.flag.ratio': {
+    ...general(
+      'number',
+      'Width over height of the flag: 4:3 for most, 1 for Switzerland, narrower for Nepal; 1 when there is no flag.',
+      { need: 'online' },
+    ),
+    since: FORMAT_VERSION_6,
+  },
   hp: general('number', 'Health, from 0 (empty) to 1 (full).'),
   combo: general('number', 'Current combo.', { need: 'hits' }),
   'combo.max': general('number', 'Highest combo of the play so far.', { need: 'hits' }),
@@ -341,6 +357,20 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   ),
   'countdown.opacity': general('number', 'Opacity the countdown is drawn with, 0 to 1.'),
   'skip.visible': general('boolean', 'True while the skip button shows.'),
+  'cursor.x': {
+    ...general(
+      'number',
+      'Where the cursor is across the playfield: -1 at its left edge, 0 in the middle, 1 at its right, held at the edge outside it. It is where the replay’s cursor is at that moment, between its records, also in a failure effect; no value without a cursor (an element that shows the result of the play, a play with no cursor).',
+    ),
+    since: FORMAT_VERSION_6,
+  },
+  'cursor.y': {
+    ...general(
+      'number',
+      'Where the cursor is down the playfield: -1 at its top edge, 0 in the middle, 1 at its bottom, held at the edge outside it; no value without a cursor (see `cursor.x`).',
+    ),
+    since: FORMAT_VERSION_6,
+  },
   // Specific: lists and an element's own smoothed or laid-out data.
   'hitError.average': only('hitError', 'number', 'Mean hit error, smoothed.', {
     need: 'hits',

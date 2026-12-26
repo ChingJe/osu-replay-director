@@ -197,7 +197,7 @@ function textureOf(
     const loop = element.options.loop === true;
     return host.media.peekVideo(file)?.textureAt(clock, loop, clipId) ?? null;
   }
-  return host.media.peek(file)?.textureAt(clock) ?? null;
+  return host.media.peek(file)?.textureAt(clock, clipId) ?? null;
 }
 
 export function createPickSurface(host: PickSurfaceHost): PickSurface {

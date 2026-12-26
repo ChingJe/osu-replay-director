@@ -11,6 +11,7 @@ import {
 } from '@ord/core';
 import type { LayoutPreset, ProjectMeta } from '@ord/core';
 import { withoutStoredFailStyle } from '../../../test-support/stored-failure.ts';
+import { withoutAddedCountry } from '../../../test-support/stored-country.ts';
 import { expectOpensAsStored, sampleJson, sampleText } from './format-sample-read.ts';
 import { V040_FACTS, V040_HORIZONTAL_ID, V040_VERTICAL_ID } from './format-sample-v040.ts';
 
@@ -54,6 +55,8 @@ describe('the 0.4.0 sample vertical layout preset', () => {
   it('is written back as it was read: no key added or dropped', () => {
     const { layoutPreset } = read as { layoutPreset: LayoutPreset };
     const kept = withoutStoredFailStyle(JSON.parse(text) as unknown);
-    expect(`${JSON.stringify(layoutPreset, null, 2)}\n`).toBe(`${JSON.stringify(kept, null, 2)}\n`);
+    expect(`${JSON.stringify(withoutAddedCountry(layoutPreset), null, 2)}\n`).toBe(
+      `${JSON.stringify(kept, null, 2)}\n`,
+    );
   });
 });

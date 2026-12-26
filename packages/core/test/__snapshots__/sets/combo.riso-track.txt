@@ -1,99 +1,99 @@
 ## normal
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-ink 4,4 236x52 fill #2a55e6
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
-    text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #1d1b18
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #15181d
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
-    rect#track 14,45 202x2 fill #1d1b18
-    rect#best 14,36 67.86x9 fill #2f5bea
+    rect#track 14,45 202x2 fill #15181d
+    rect#best 14,36 67.86x9 fill #2a55e6
     rect#fill 14,33 53.76x9 fill #ff3d8b
-    rect#cap 216,30 3x17 fill #1d1b18
+    rect#cap 216,30 3x17 fill #15181d
 
 ## low-health
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-ink 4,4 236x52 fill #2a55e6
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
-    text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #1d1b18
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #15181d
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
-    rect#track 14,45 202x2 fill #1d1b18
-    rect#best 14,36 67.86x9 fill #2f5bea
+    rect#track 14,45 202x2 fill #15181d
+    rect#best 14,36 67.86x9 fill #2a55e6
     rect#fill 14,33 53.76x9 fill #ff3d8b
-    rect#cap 216,30 3x17 fill #1d1b18
+    rect#cap 216,30 3x17 fill #15181d
 
 ## after-break
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-ink 4,4 236x52 fill #2a55e6
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
-    text#value 0,17.5 0x0 "0" numbers 28 w900 left/middle #c45655
-    text#mark 14,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#value 0,17.5 0x0 "0" numbers 28 w900 left/middle #c25557
+    text#mark 14,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
-    rect#track 14,45 202x2 fill #1d1b18
-    rect#best 14,36 67.86x9 fill #2f5bea
+    rect#track 14,45 202x2 fill #15181d
+    rect#best 14,36 67.86x9 fill #2a55e6
     rect#fill 14,33 0x9 fill #ff5f73
-    rect#cap 216,30 3x17 fill #1d1b18
+    rect#cap 216,30 3x17 fill #15181d
 
 ## steady
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-ink 4,4 236x52 fill #2a55e6
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
-    text#value 0,17.5 0x0 "520" numbers 28 w900 left/middle #1d1b18
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#value 0,17.5 0x0 "520" numbers 28 w900 left/middle #15181d
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
-    rect#track 14,45 202x2 fill #1d1b18
-    rect#best 14,36 67.86x9 fill #2f5bea
+    rect#track 14,45 202x2 fill #15181d
+    rect#best 14,36 67.86x9 fill #2a55e6
     rect#fill 14,33 67.86x9 fill #ff3d8b
-    rect#cap 216,30 3x17 fill #1d1b18
-    text#fc-under 218.5,18.5 0x0 "FC" body 19 w900 right/middle #2f5bea
+    rect#cap 216,30 3x17 fill #15181d
+    text#fc-under 218.5,18.5 0x0 "FC" body 19 w900 right/middle #2a55e6
     text#fc 217,17 0x0 "FC" body 19 w900 right/middle #ff3d8b
 
 ## kiai-beat
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-ink 4,4 236x52 fill #2a55e6
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
-    text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #1d1b18
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #15181d
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
-    rect#track 14,45 202x2 fill #1d1b18
-    rect#best 14,36 67.86x9 fill #2f5bea
+    rect#track 14,45 202x2 fill #15181d
+    rect#best 14,36 67.86x9 fill #2a55e6
     rect#fill 14,33 53.76x9 fill #ff3d8b
-    rect#cap 216,30 3x17 fill #1d1b18
+    rect#cap 216,30 3x17 fill #15181d
 
 ## no-api
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-ink 4,4 236x52 fill #2a55e6
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
-    text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #1d1b18
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #15181d
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
-    rect#track 14,45 202x2 fill #1d1b18
-    rect#best 14,36 67.86x9 fill #2f5bea
+    rect#track 14,45 202x2 fill #15181d
+    rect#best 14,36 67.86x9 fill #2a55e6
     rect#fill 14,33 53.76x9 fill #ff3d8b
-    rect#cap 216,30 3x17 fill #1d1b18
+    rect#cap 216,30 3x17 fill #15181d
 
 ## no-performance
 group#known 0,0 240x56
   group#plate 0,0 0x0
-    rect#plate-ink 4,4 236x52 fill #2f5bea
-    rect#plate-paper 0,0 236x52 fill #eee5d3
+    rect#plate-ink 4,4 236x52 fill #2a55e6
+    rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
-    text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #1d1b18
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #15181d
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
-    rect#track 14,45 202x2 fill #1d1b18
-    rect#best 14,36 67.86x9 fill #2f5bea
+    rect#track 14,45 202x2 fill #15181d
+    rect#best 14,36 67.86x9 fill #2a55e6
     rect#fill 14,33 53.76x9 fill #ff3d8b
-    rect#cap 216,30 3x17 fill #1d1b18
+    rect#cap 216,30 3x17 fill #15181d

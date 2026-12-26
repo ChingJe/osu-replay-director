@@ -156,6 +156,7 @@ describe('upgrading a project written by 0.2.2', () => {
               'otherRowsLook',
               'credit',
               'showMods',
+              'countryAs',
             ])
               delete options[key];
           };
@@ -181,6 +182,8 @@ describe('upgrading a project written by 0.2.2', () => {
           }
           // The skin and the gameplay look moved from the project to its playfield and game sound
           // clips, and Skip intro stayed (see the test of that step).
+          // What the upgrade notes of looks older than an option.
+          delete copy.madeChanges;
           delete copy.skinId;
           delete copy.gameplay;
           delete copy.skipIntro;

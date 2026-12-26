@@ -18,6 +18,7 @@ export { buildEditTimeline, DEFAULT_BACKGROUNDS } from './build-timeline.ts';
 export type { BackgroundDefaults, BackgroundLook } from './build-timeline.ts';
 export { resolveClipLooks } from './resolve-clip-looks.ts';
 export { cursorPathOf } from './cursor-path.ts';
+export { clipCursorAt } from './cursor-reading.ts';
 export { cursorShiftAt, pictureShiftOf } from './plan/follow.ts';
 export {
   elementClipFile,
@@ -43,6 +44,7 @@ export {
   gameSoundSkinIds,
   skinClipsOf,
   skinEnvironmentsOf,
+  usedSkinEnvironments,
   withClipSkins,
   withStoryboardSkins,
 } from './clip-skins.ts';
@@ -73,6 +75,7 @@ export { letterFactsOfClip } from './clip-letters.ts';
 export {
   DEFAULT_PLAYFIELD_LOOK,
   DEFAULT_PLAYFIELD_SEED,
+  MAX_SKIN_ENVIRONMENTS,
   failureClip,
   newPlayfieldSeed,
   storedPlayfieldSeed,
@@ -91,7 +94,7 @@ export { COVERED_BY_ANY, COVERED_BY_PLATFORM } from './platform-areas.ts';
 export { edgesPlan, edgesRefusal } from './edges-plan.ts';
 export type { EdgesPlan, TooTall } from './edges-plan.ts';
 export { frameOfTimeline, shapeOf, storedShapeOf } from './frame-shape.ts';
-export { TOO_MANY_SKINS, timelineRefusal } from './timeline-refusal.ts';
+export { SKIN_LIMIT, TOO_MANY_SKINS, timelineRefusal } from './timeline-refusal.ts';
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';
 export { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 export {
@@ -128,6 +131,7 @@ export {
   stepWithPlay,
 } from './replay.ts';
 export { canReadReplay, heldInReplay } from './ops/set-replay.ts';
+export { clipName } from './ops/draft.ts';
 export { playEnd, playIsDecided } from './play-facts.ts';
 export {
   PerPlay,

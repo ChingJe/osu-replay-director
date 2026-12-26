@@ -45,6 +45,8 @@ function paramsOf(id: string, change: Record<string, unknown> = {}): Record<stri
 
 import { FACTS, thumbnailInputs } from '../src/style-folders/thumbnail-states.ts';
 import type { Facts } from '../src/style-folders/thumbnail-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
+import type { LookId } from '../src/theme/looks.ts';
 
 // What the thumbnail states are made of lives with them in the package.
 export { thumbnailInputs };
@@ -68,7 +70,7 @@ export function withThemeFonts(nodes: readonly FrameNode[], theme: ComponentThem
  */
 export function ownThemeOf(styleId: string): ComponentTheme | undefined {
   const set = styleId.replace(/^builtin:thumbnail\./, '');
-  return isBuiltinThemeId(set) ? BUILTIN_THEMES[set] : undefined;
+  return isBuiltinThemeId(set) ? BUILTIN_THEMES[themeIdOfLook(set as LookId)] : undefined;
 }
 
 /**

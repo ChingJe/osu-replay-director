@@ -43,12 +43,18 @@ export const FORMAT_VERSION_4 = 4;
 export const FORMAT_VERSION_5 = 5;
 
 /**
+ * The first format version with the cursor (`cursor.x`, `cursorSmooth()`), `sqrt()`, `atan2()`, a
+ * country's flag and `under` of a parameter.
+ */
+export const FORMAT_VERSION_6 = 6;
+
+/**
  * The newest version of the format this program reads; a newer file is refused. It is the version
- * `FORMAT_VERSION_5` names, which is why the two share a value.
+ * `FORMAT_VERSION_6` names, which is why the two share a value.
  *
  * @alias
  */
-export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_5;
+export const STYLE_PACK_FORMAT_VERSION = FORMAT_VERSION_6;
 
 export interface StyleParamBase {
   key: string;
@@ -59,6 +65,8 @@ export interface StyleParamBase {
   help?: string;
   /** An expression of parameters only; the row is greyed while it is false. */
   enabledIf?: string;
+  /** Where the inspector draws the row instead of with the style's options: under `Country`. */
+  under?: 'country';
 }
 
 export type StyleParam = StyleParamBase &

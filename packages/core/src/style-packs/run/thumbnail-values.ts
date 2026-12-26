@@ -7,6 +7,7 @@
  * and `beatmap.background`) are not here: the host that draws knows where they are.
  */
 
+import { flagRatio, flagValue } from './flags.ts';
 import { statusKind } from '../../text-status.ts';
 import type { ThumbnailData } from '../../thumbnail/thumbnail-data.ts';
 import { captionParts } from '../../thumbnail/thumbnail-result.ts';
@@ -38,6 +39,9 @@ export function thumbnailValues(
   for (const token of tokensFor('thumbnail')) {
     values.set(`token.${token}`, textOrNull(data.values[token]));
   }
+  const country = textOrNull(data.values.country);
+  values.set('token.flag', flagValue(country));
+  values.set('token.flag.ratio', flagRatio(country));
   const top = textOrNull(data.status[0]);
   values.set('status.top', top);
   values.set('status.topKind', top === null ? null : statusKind(top));

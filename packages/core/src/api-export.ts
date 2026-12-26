@@ -122,6 +122,21 @@ export interface PeakLimitedLoudness {
 /** Most warnings a finished export keeps. */
 export const MAX_EXPORT_WARNINGS = 20;
 
+const AND_MORE = /^and (\d+) more$/;
+
+/**
+ * `warnings` as a finished item keeps them: a list too long ends with how many it leaves out,
+ * counting what a list cut before had left out already.
+ */
+export function cappedWarnings(warnings: readonly string[]): string[] {
+  if (warnings.length <= MAX_EXPORT_WARNINGS) return [...warnings];
+  const kept = MAX_EXPORT_WARNINGS - 1;
+  const more = warnings
+    .slice(kept)
+    .reduce((sum, line) => sum + Number(AND_MORE.exec(line)?.[1] ?? 1), 0);
+  return [...warnings.slice(0, kept), `and ${more} more`];
+}
+
 /** The queue as a whole: its items in order (finished ones first, then running, then queued). */
 export interface ExportQueueState {
   items: ExportQueueItem[];

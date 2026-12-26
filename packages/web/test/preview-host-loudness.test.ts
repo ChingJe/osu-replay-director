@@ -73,6 +73,7 @@ vi.mock('../src/studio/preview/preview-transport.ts', () => ({
 }));
 
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
+const { UndrawnLog } = await import('../src/render/pack/undrawn.ts');
 
 function gate(): NonNullable<typeof sound.gate> {
   let resolve!: () => void;
@@ -87,6 +88,7 @@ function gate(): NonNullable<typeof sound.gate> {
 function setUp() {
   const loudness = new LoudnessStatus();
   const config = {
+    undrawn: new UndrawnLog(),
     stage: {
       append: () => {},
       toggleAttribute: () => {},

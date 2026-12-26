@@ -12,6 +12,7 @@ import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { ONLINE, byId, cardFrame } from './card-fixtures.ts';
 import { frameIn } from './set-pack-states.ts';
 import { VERTICAL_LOOKS as LOOKS } from './vertical-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 type Look = (typeof LOOKS)[number];
 
@@ -127,7 +128,7 @@ const packOf = (id: string): StylePackManifest =>
 
 function frameOf(id: string, look: LookId, params: Record<string, boolean>): FrameNode[] {
   const manifest = packOf(id);
-  const theme = BUILTIN_THEMES[look];
+  const theme = BUILTIN_THEMES[themeIdOfLook(look)];
   return manifest.scene === undefined
     ? frameIn(manifest, { name: 'parts', params }, theme)
     : cardFrame(manifest, ONLINE, params, manifest.scene.natural, theme);
@@ -163,7 +164,11 @@ describe.each(LOOKS.filter((look) => look !== 'arc'))('the health bar of %s', (l
       const manifest = packOf(styleId);
       const at = transform.rect ?? { ...manifest.place!, ...manifest.box };
       const scale = at.width / manifest.box.width;
-      const nodes = frameIn(manifest, { name: 'health', params: options }, BUILTIN_THEMES[look]);
+      const nodes = frameIn(
+        manifest,
+        { name: 'health', params: options },
+        BUILTIN_THEMES[themeIdOfLook(look)],
+      );
       return shapeBounds(nodes).map(({ id, x0, y0, x1, y1 }) => ({
         id: `${type} ${id}`,
         x: at.x + x0 * scale,

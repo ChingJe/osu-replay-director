@@ -12,13 +12,14 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 
 ## Format versions
 
-`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 5. A pack of an older version is read and drawn as it always was; a pack that uses something added by a later version than its own is refused.
+`formatVersion` in `style.json` says which version of this format the pack is written for, from 1 to 6. A pack of an older version is read and drawn as it always was; a pack that uses something added by a later version than its own is refused.
 
 - Version 1: everything in this reference that no version below adds.
 - Version 2 adds `item.score.total` of `leaderboard.rows`, `follow` of a leaderboard pack with the values it opens (`follow.rows`, `follow.height`, `follow.liveSlot`, `follow.scrolled`, `follow.gap.slot`, `follow.gap.opacity`) and the fields of `follow.rows`.
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs osu-replay-director 0.4.0 or later.
 - Version 5 adds `item.speed` of `leaderboard.rows`, `beatmap.stars`, `beatmap.stars.text`, `keys.used`, `keys.usedPresses`, `scene.finalTag`, `opacity()`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos, `onChip` of a text, `shadowIsPrint` of a text, `outlineEdge` of a rectangle, ellipse or polygon; a pack of this version needs osu-replay-director 0.4.0 or later.
+- Version 6 adds `player.flag`, `player.flag.ratio`, `cursor.x`, `cursor.y`, `token.flag`, `token.flag.ratio`, `sqrt()`, `atan2()`, `cursorSmooth()`, `under` of a parameter; a pack of this version needs osu-replay-director 0.5.0 or later.
 
 ## Values
 
@@ -62,6 +63,8 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `countdown.opacity` | `number` | - | - | Opacity the countdown is drawn with, 0 to 1. |
 | `countdown.progress` | `number` | - | - | Fraction of the countdown that is left, from 1 down to 0. |
 | `countdown.seconds` | `number` | s | - | Whole seconds left of the countdown, at least 1. |
+| `cursor.x` | `number` | - | - | Where the cursor is across the playfield: -1 at its left edge, 0 in the middle, 1 at its right, held at the edge outside it. It is where the replay’s cursor is at that moment, between its records, also in a failure effect; no value without a cursor (an element that shows the result of the play, a play with no cursor). Needs `formatVersion` 6. |
+| `cursor.y` | `number` | - | - | Where the cursor is down the playfield: -1 at its top edge, 0 in the middle, 1 at its bottom, held at the edge outside it; no value without a cursor (see `cursor.x`). Needs `formatVersion` 6. |
 | `failed` | `boolean` | - | - | True once the play has failed. |
 | `grade` | `text` | - | - | Grade so far as a letter (`SS`, `S`, `A`, `B`, `C`, `D`, `F`); silver and gold are one letter. |
 | `grade.colour` | `colour` | - | - | The colour the grade is drawn in (tells silver and gold apart). |
@@ -90,6 +93,8 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `player.avatar` | `image` | - | `online` | The player’s avatar; no value without the osu! API. |
 | `player.country` | `text` | - | `online` | The player’s country code (`JP`), from the osu! API. |
 | `player.countryRank` | `number` | - | `online` | Country rank of the player, from the osu! API. |
+| `player.flag` | `image` | - | `online` | The flag of the player’s country at its own shape; no value without the osu! API, or when the application has no flag for the code. Needs `formatVersion` 6. |
+| `player.flag.ratio` | `number` | - | `online` | Width over height of the flag: 4:3 for most, 1 for Switzerland, narrower for Nepal; 1 when there is no flag. Needs `formatVersion` 6. |
 | `player.globalRank` | `number` | - | `online` | Global rank of the player, from the osu! API. |
 | `player.level` | `number` | - | `online` | Level of the player, from the osu! API. |
 | `player.name` | `text` | - | - | Name of the player of the replay (Auto’s name for Auto). |
@@ -473,6 +478,8 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | `scene.length` | `number` | ms | - | How long the scene lasts, in the pack’s own time (the clip’s length times the speed-up). |
 | `scene.finalTag` | `boolean` | - | - | True when the card says that its numbers are the final result: its clip has the “Final result” tag on, shows the result, and starts before the play is over. False in every other scene, and in thumbnails and previews of styles. |
 | `scene.online` | `boolean` | - | `online` | True when the website gave the play’s player, or this clip has a value typed for a profile figure that only the website gives (a rank, the profile’s pp, accuracy, level, play count or play time, a country, a cover, an added badge, a month of plays, a best score of its own); false otherwise, so without the osu! API, for Auto and for a player the website does not have. The beatmap’s website data does not depend on it (`beatmap.status.text` has no value when the website has no beatmap). |
+| `player.flag` | `image` | - | `online` | The flag of the player’s country at its own shape; no value without the osu! API, or when the application has no flag for the code. |
+| `player.flag.ratio` | `number` | - | `online` | Width over height of the flag: 4:3 for most, 1 for Switzerland, narrower for Nepal; 1 when there is no flag. |
 | `online.topPlayIndex` | `number` | - | `online` | Where this play takes a place among the player’s best scores, from 0; no value when it takes none. |
 | `online.previousFirst.name` | `text` | - | `online` | Not provided any more: the leaderboard is read now, not when the play was set, so no value. |
 | `online.previousFirst.pp` | `number` | pp | `online` | Not provided any more; no value. |
@@ -645,6 +652,8 @@ text typed in the thumbnail’s Data tab reaches the pack.
 | `token.date` | `text` | - | Date of the play, `YYYY-MM-DD`. The text of the `{date}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.caption` | `text` | - | The sentence at the bottom of a thumbnail: place, mods and result unless it was typed; words in `{…}` are the accent colour. The text of the `{caption}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.beatmap_url` | `text` | - | The difficulty’s page on the osu! website. The text of the `{beatmap_url}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.flag` | `image` | - | The flag of the country `token.country` writes; no value when the application has no flag for it. Needs `formatVersion` 6. |
+| `token.flag.ratio` | `number` | - | Width over height of the flag: 4:3 for most, 1 for Switzerland, narrower for Nepal; 1 when there is no flag. Needs `formatVersion` 6. |
 | `status.top` | `text` | - | The most notable fact of the play’s status (`#1`, `NEW TOP PLAY`, `FC`, `FAILED` or the misses), the text an automatic badge shows; no value when nothing is known. |
 | `status.topKind` | `text` | - | What kind of fact `status.top` is: `first`, `topPlay`, `fc` or `miss`; no value when it is none of them. |
 | `status.misses` | `text` | - | `FC` or the misses (`2 MISSES`); no value when they are not known. |
@@ -669,6 +678,8 @@ argument gives no value.
 | `clamp(number, number, number)` | `number` | `clamp(x, low, high)`: x held between low and high. |
 | `sin(number)` | `number` | `sin(degrees)`: the sine of the angle, in degrees. |
 | `cos(number)` | `number` | `cos(degrees)`: the cosine of the angle, in degrees. |
+| `sqrt(number)` | `number` | `sqrt(x)`: the square root of x; no value below 0. |
+| `atan2(number, number)` | `number` | `atan2(y, x)`: the angle of the point (x, y) from the positive x axis, in degrees from -180 to 180 (y down the screen turns clockwise, as `rotate` does); no value at (0, 0). |
 | `abs(number)` | `number` | The number without its sign. |
 | `round(number)` | `number` | The nearest whole number. |
 | `floor(number)` | `number` | The whole number at or below. |
@@ -687,6 +698,7 @@ argument gives no value.
 | `radial-gradient()` | `gradient` | A round gradient: `circle`, then colour stops (`radial-gradient(circle, #0000 55%, #000000b3 130%)`). Its centre is the centre of the box it fills and its radius reaches the box’s farthest corner; a stop’s position is a share of that radius and may be above 100 %. Used as a fill, or as the colour of a text. |
 | `transition(number, number, easing)` | `number` | `transition(value, ms, easing)`: the value glides to each change over ms (only the values listed under Values `transition()` can smooth). |
 | `since(text)` | `number` | `since(event)`: milliseconds since the event last happened; no value if it has not. |
+| `cursorSmooth(text, number)` | `number` | `cursorSmooth(axis, ms)`: where the cursor was over the last ms real milliseconds, averaged with the latest moments weighing the most (the weight falls in a straight line to 0 at ms ago), on the axis `'x'` or `'y'` as `cursor.x` and `cursor.y` give it. The axis is `'x'` or `'y'` written out and ms a number written out, above 0 and at most 1,000. In a failure effect it slows with the picture, and a moment gives the same value however the video got there; no value where `cursor.x` has none. |
 | `length(text)` | `number` | The number of characters of a text, or of items of a list. |
 | `slice(text, number, number?)` | `text` | `slice(text or list, from, to)`: the part from `from` up to `to`; a negative index counts from the end. |
 | `take(list, number, text?)` | `list` | `take(list, n, field)`: the first n items; with a boolean field, the first item that has it true stays among them. |
@@ -738,7 +750,7 @@ element, which is not drawn. A limit with no unit counts things.
 | `edges` | 2000 | - | The edges (`outlineEdge`) one frame may expand to, counted apart from shapes. |
 | `frameNodes` | 50000 | - | The nodes one frame draws, each time it draws one (a group that holds texts with `endBefore` is drawn again for them); an element that would draw more is not drawn. |
 | `framePoints` | 200000 | - | The points of all the polygons one frame draws, each counting one more for every item of a list and every 100 characters of a text (rounded up; fewer for the text functions that do more with each: `countUp` 3, `initials` 15, `ellipsis` 15, `slice` 20, `length` 50, `initial` 50) its calls and `+` read. A `slice` of a list and `take` count the items they give; the list `indexOf` looks through, and the rest of it past what `take` with a field gives, count one for every 16 items, and `==` and `!=` one for every 1,600 characters of the texts they compare (not rounded). The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn. |
-| `frameWork` | 200000 | - | What everything one frame works out (properties, variables, repeats, follow options, keyframes) reads, counted as for `framePoints`; what the points of polygons read counts there instead. A frame that would read more is not drawn. |
+| `frameWork` | 200000 | - | What everything one frame works out (properties, variables, repeats, follow options, keyframes) reads, counted as for `framePoints`, and each call of `cursorSmooth` one for every 8 ms it averages (rounded up); what the points of polygons read counts there instead. A frame that would read more is not drawn. |
 | `params` | 32 | - | Parameters of the pack. |
 | `vars` | 64 | - | Variables of the pack. |
 | `keyframeSets` | 32 | - | Sets of keyframes of the pack. |

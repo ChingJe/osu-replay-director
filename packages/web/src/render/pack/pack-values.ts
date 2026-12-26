@@ -16,6 +16,8 @@ import {
   formatStars,
   gradeLetter,
   colourOfHex,
+  flagRatio,
+  flagValue,
   keyBpmAt,
   normalClockRate,
   shownStars,
@@ -129,6 +131,8 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
           );
     },
     'player.country': (f: Frame) => shownPlayer(f)?.country ?? null,
+    'player.flag': (f: Frame) => flagValue(shownPlayer(f)?.country),
+    'player.flag.ratio': (f: Frame) => flagRatio(shownPlayer(f)?.country),
     hp: (f: Frame) => f.state.health,
     combo: (f: Frame) => f.state.combo,
     'combo.max': (f: Frame) => f.state.maxCombo ?? f.state.combo,
@@ -235,6 +239,8 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'countdown.progress': (f: Frame) => f.state.countdown?.progress ?? null,
     'countdown.opacity': (f: Frame) => f.state.countdown?.alpha ?? null,
     'skip.visible': (f: Frame) => f.state.showSkip,
+    'cursor.x': (f: Frame) => f.state.cursor?.x ?? null,
+    'cursor.y': (f: Frame) => f.state.cursor?.y ?? null,
   }),
 );
 

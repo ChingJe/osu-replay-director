@@ -34,6 +34,8 @@ import type { AssetMedia, Picture } from '../media/asset-media.ts';
 import { windowModIcons } from '../media/mod-icon-store.ts';
 import type { ModIconStore } from '../media/mod-icon-store.ts';
 import { pictureKey } from '../media/pictures.ts';
+import { flagKey } from '../media/flag-files.ts';
+import { withoutUnreadableFlags } from '../media/held-flags.ts';
 import { ShownValues } from '../shown-values.ts';
 import type { HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
@@ -46,6 +48,7 @@ import type { LiveTemplate } from './pack-params.ts';
 import { PackRenderer } from './pack-renderer.ts';
 import type { PackSource } from './pack-resources.ts';
 import { readPackValues } from './pack-values.ts';
+import type { PackFailure } from './undrawn.ts';
 import type { DrawablePicture } from './pack-view.ts';
 
 export interface PackElementInit {
@@ -77,6 +80,12 @@ const MOD_VALUES: readonly string[] = [
   'leaderboard.rowMods',
   'online.topPlays.mods',
 ];
+
+/** The key the window's media keeps the picture of the reference `source`:`id` under. */
+function mediaKey(source: ImageRef['source'], id: string): string {
+  if (source === 'flag') return flagKey(id);
+  return source === 'avatar' || source === 'picture' ? pictureKey(id) : id;
+}
 
 /** The lines of the wrapping texts under `nodes`, placed by the groups' offsets and scales. */
 function collectLines(
@@ -140,6 +149,8 @@ export class PackElement implements HudElement {
   private readonly stopIcons: (() => void) | null;
   /** Lets go of the skin's icons, which the store keeps while this element draws from them. */
   private readonly releaseSkin: (() => void) | null;
+  /** The clip being drawn: an animation keeps the frame it shows for each clip. */
+  private clip = '';
 
   constructor(init: PackElementInit) {
     this.media = init.media;
@@ -196,6 +207,10 @@ export class PackElement implements HudElement {
       shownPictureReads(init.pack.manifest, init.options).rows;
   }
 
+  failure(): PackFailure | null {
+    return this.renderer.failure;
+  }
+
   /** Lays the element out in a box of `width`×`height` reference pixels (a pack that fills). */
   resize(width: number, height: number): void {
     this.renderer.resize(width, height);
@@ -210,6 +225,7 @@ export class PackElement implements HudElement {
     const { player } = this.own.values;
     if (this.readsRows) this.loadRowPictures(state.widgetSources?.avatars ?? null);
     if (!this.display.visible) return;
+    this.clip = state.clipId ?? '';
     const { renderer } = this;
     renderer.frame(
       (scope) => {
@@ -233,7 +249,9 @@ export class PackElement implements HudElement {
           this.skinId === null ? null : this.modIcons.lookup(this.skinId),
           this.speedBeside,
         );
+        withoutUnreadableFlags(scope.values, this.media);
         scope.time = time;
+        scope.cursor = program.readsCursor ? (state.cursor ?? null) : null;
         if (this.liveParams.length > 0) {
           fillTemplates(
             renderer.params as Map<string, Value>,
@@ -276,12 +294,17 @@ export class PackElement implements HudElement {
     for (const { sha256 } of avatars) this.hold('avatar', sha256);
   }
 
+  /** The keys the window's media has the pictures this element holds under. */
+  pictureKeys(): string[] {
+    return [...this.held.values()].map((picture) => picture.key);
+  }
+
   /** The picture of the reference `source`:`id`, loaded on the first ask and held until the element ends. */
   private hold(source: ImageRef['source'], id: string): Picture {
     const key = `${source}:${id}`;
     let picture = this.held.get(key);
     if (picture === undefined) {
-      picture = this.media.use(source === 'avatar' || source === 'picture' ? pictureKey(id) : id);
+      picture = this.media.use(mediaKey(source, id));
       this.held.set(key, picture);
     }
     return picture;
@@ -293,7 +316,7 @@ export class PackElement implements HudElement {
       const texture = this.background();
       return texture === null ? null : { texture, slice: null };
     }
-    const texture = this.hold(ref.source, ref.id).textureAt(time);
+    const texture = this.hold(ref.source, ref.id).textureAt(time, this.clip);
     return texture === null ? null : { texture, slice: null };
   }
 

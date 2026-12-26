@@ -16,7 +16,7 @@
 import {
   EXPORT_AUDIO_CHANNELS,
   EXPORT_SAMPLE_RATE,
-  MAX_EXPORT_WARNINGS,
+  cappedWarnings,
   classicThemeWithAccent,
 } from '@ord/core';
 import { onePlay } from '@ord/core/edit';
@@ -39,6 +39,7 @@ import { timelineWithStoryboard } from '../project/new-project-media.ts';
 import { timelineWithBeatmapVideo } from './job-beatmap-video.ts';
 import { listenToImports } from '../assets/import-jobs.ts';
 import {
+  LayoutPresetApplyError,
   prefsFromParts,
   skinFromPartsOf,
   withSkinGiven,
@@ -166,10 +167,11 @@ async function runJob(work: ExportWork): Promise<void> {
     if (job.video.encoder.kind === 'ffmpeg') frameSender = await openFrameSender(bridge());
     const sink = workerSink(id, profiler.enabled, frameSender);
     /** What the attempt that made the file leaves for the end of the job. */
-    const made: { peakLimited: PeakLimitedLoudness | null; warnings: string[] } = {
-      peakLimited: null,
-      warnings: [],
-    };
+    const made: {
+      peakLimited: PeakLimitedLoudness | null;
+      warnings: string[];
+      leftOut: readonly string[];
+    } = { peakLimited: null, warnings: [], leftOut: [] };
     /** One whole attempt: the encoder, the mix, every frame, the end of the file. */
     const attempt = async (acceleration: Acceleration): Promise<void> => {
       // Checked before anything is mixed or drawn: an unsupported encoder fails at once.
@@ -238,6 +240,7 @@ async function runJob(work: ExportWork): Promise<void> {
       await current.finish();
       made.peakLimited = peakLimited;
       made.warnings = [...audioWarnings, ...drawing.warnings];
+      made.leftOut = drawing.leftOut;
     };
     await encodeWithFallback({
       choice: hardwareChoiceOf(job.video.encoder),
@@ -258,7 +261,7 @@ async function runJob(work: ExportWork): Promise<void> {
     });
     const rendered = profiler.report();
     if (rendered) await call('exportWorker.profile', { id, render: rendered });
-    const warnings = [...ready.warnings, ...made.warnings].slice(0, MAX_EXPORT_WARNINGS);
+    const warnings = cappedWarnings([...made.leftOut, ...ready.warnings, ...made.warnings]);
     await call('exportWorker.finish', { id, warnings, peakLimited: made.peakLimited });
   } catch (error) {
     if (!(error instanceof CancelledError) && !abort.signal.aborted) {
@@ -380,7 +383,12 @@ export async function startExportPage(): Promise<void> {
         const misfit = misfitOf(layoutPreset, project.timeline);
         if (misfit !== null) return { error: misfit };
         const skins = await call('library.listSkins', {}).catch((): null => null);
-        project = withPreset(layoutPreset, project, { skins, prefs: basePrefs, context });
+        try {
+          project = withPreset(layoutPreset, project, { skins, prefs: basePrefs, context });
+        } catch (error) {
+          if (error instanceof LayoutPresetApplyError) return { error: error.outsideStudio };
+          throw error;
+        }
       }
       // A new project gets the beatmap's storyboard as the studio's would.
       if (made.origin === 'new') {

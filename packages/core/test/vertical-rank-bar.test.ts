@@ -12,6 +12,7 @@ import { placed } from './card-fixtures.ts';
 import type { Placed } from './card-fixtures.ts';
 import { frameIn, longBoard } from './set-pack-states.ts';
 import { VERTICAL_LOOKS as LOOKS } from './vertical-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const BAR_IDS = ['track', 'track-edge', 'bar', 'ticks-tick', 'ticks-edge-tick'];
 /** How much lower the words over the bar stand without it. */
@@ -48,7 +49,7 @@ function strip(look: LookId, progress: boolean, since?: number): Placed[] {
                 [TIME - since, 25],
               ],
       },
-      BUILTIN_THEMES[look],
+      BUILTIN_THEMES[themeIdOfLook(look)],
     ),
   );
 }

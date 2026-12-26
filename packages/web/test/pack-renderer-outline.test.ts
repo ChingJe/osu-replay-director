@@ -1,4 +1,5 @@
-// The drawing of a pack marks the colour a text takes from nowhere as the theme's text.
+// The drawing of a pack: a text without a colour of its own is marked as the theme's text, and
+// a failure is that of the last frame only.
 import { describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES, validateStylePack, withThemeItem } from '@ord/core';
 import type { ComponentTheme, FrameNode } from '@ord/core';
@@ -53,15 +54,19 @@ const result = validateStylePack(
   ['style.json'],
 );
 
-function drawn(theme: ComponentTheme): readonly FrameNode[] {
+function rendererOf(theme: ComponentTheme): PackRenderer {
   if (!result.ok) throw new Error(result.errors.map((e) => e.message).join('\n'));
-  const renderer = new PackRenderer({
+  return new PackRenderer({
     pack: { manifest: result.pack.manifest } as never,
     options: {},
     theme,
     pictures: () => null,
     onReady: () => {},
   });
+}
+
+function drawn(theme: ComponentTheme): readonly FrameNode[] {
+  const renderer = rendererOf(theme);
   renderer.frame(() => {}, 0);
   return renderer.nodes;
 }
@@ -70,5 +75,18 @@ describe('the outline of a text without a colour of its own', () => {
   it('is that of the group of the theme’s text', () => {
     const theme = withThemeItem(BUILTIN_THEMES.arc, 'textOutline.text', 0.1);
     expect(drawn(theme)[0]).toMatchObject({ outline: { width: 2 } });
+  });
+});
+
+describe('a frame that draws after one that failed', () => {
+  it('has no failure', () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const renderer = rendererOf(BUILTIN_THEMES.arc);
+    renderer.frame(() => {
+      throw new Error('boom');
+    }, 0);
+    expect(renderer.failure).toMatchObject({ reason: 'this style could not be drawn' });
+    renderer.frame(() => {}, 0);
+    expect(renderer.failure).toBeNull();
   });
 });

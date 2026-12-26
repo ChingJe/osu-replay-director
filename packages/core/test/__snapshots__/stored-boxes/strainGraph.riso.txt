@@ -2,133 +2,133 @@
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 300x158 fill #2f5bea
-      rect#plate-paper 0,0 300x158 fill #eee5d3
-    text#title 10,14 0x0 "DIFFICULTY" body 11 w700 left/middle #1d1b18
+      rect#plate-ink 4,4 300x158 fill #2a55e6
+      rect#plate-paper 0,0 300x158 fill #e0e4e8
+    text#title 10,14 0x0 "DIFFICULTY" body 11 w700 left/middle #15181d
     group#legend 90,5 200x18
       group#aim-key 27,4.5 38.2x10
         group#aim-slot 0,-4.5 14x18
           rect#aim-swatch 0,5 14x8 fill #ff3d8b
-        text#aim-name 19,5 0x0 "AIM" body 10 w700 left/middle #6f685e
+        text#aim-name 19,5 0x0 "AIM" body 10 w700 left/middle #4a525c
       group#speed-key 75.2,4.5 51x10
         group#speed-slot 0,-4.5 14x18
-          rect#speed-swatch 0,5 14x8 fill #2f5bea
-        text#speed-name 19,5 0x0 "SPEED" body 10 w700 left/middle #6f685e
+          rect#speed-swatch 0,5 14x8 fill #2a55e6
+        text#speed-name 19,5 0x0 "SPEED" body 10 w700 left/middle #4a525c
       group#reading-key 136.2,4.5 63.8x10
         group#reading-slot 0,-4.5 14x18
-          rect#reading-swatch 0,5 14x8 fill #1d1b18
-        text#reading-name 19,5 0x0 "READING" body 10 w700 left/middle #6f685e
+          rect#reading-swatch 0,5 14x8 fill #15181d
+        text#reading-name 19,5 0x0 "READING" body 10 w700 left/middle #4a525c
     group#chart 8,30 284x118
       polygon#aim-area 0,0 0x0 64 points 0,118..284,118 #bea48c9e18 closed fill #ff3d8b
-      polygon#speed-area 0,0 0x0 64 points 0,118..284,118 #950089b8ca closed fill #2f5bea opacity 0.9
-      polygon#reading-line 0,0 0x0 60 points 2.37,82.09..281.63,93.85 #99ae184c76 open fill none stroke 1.6 #1d1b18
-      rect#dim 130.5,-2 154.5x121 fill #eee5d3@0.68
-      rect#marker 129.5,-4 2x124 fill #1d1b18
+      polygon#speed-area 0,0 0x0 64 points 0,118..284,118 #950089b8ca closed fill #2a55e6 opacity 0.9
+      polygon#reading-line 0,0 0x0 60 points 2.37,82.09..281.63,93.85 #99ae184c76 open fill none stroke 1.6 #15181d
+      rect#dim 130.5,-2 154.5x121 fill #e0e4e8@0.68
+      rect#marker 129.5,-4 2x124 fill #15181d
 
 ## wider 340x162
 group#fit 0,0 0x0
   group#known 0,0 340x162
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 336x158 fill #2f5bea
-      rect#plate-paper 0,0 336x158 fill #eee5d3
-    text#title 10,14 0x0 "DIFFICULTY" body 11 w700 left/middle #1d1b18
+      rect#plate-ink 4,4 336x158 fill #2a55e6
+      rect#plate-paper 0,0 336x158 fill #e0e4e8
+    text#title 10,14 0x0 "DIFFICULTY" body 11 w700 left/middle #15181d
     group#legend 90,5 236x18
       group#aim-key 63,4.5 38.2x10
         group#aim-slot 0,-4.5 14x18
           rect#aim-swatch 0,5 14x8 fill #ff3d8b
-        text#aim-name 19,5 0x0 "AIM" body 10 w700 left/middle #6f685e
+        text#aim-name 19,5 0x0 "AIM" body 10 w700 left/middle #4a525c
       group#speed-key 111.2,4.5 51x10
         group#speed-slot 0,-4.5 14x18
-          rect#speed-swatch 0,5 14x8 fill #2f5bea
-        text#speed-name 19,5 0x0 "SPEED" body 10 w700 left/middle #6f685e
+          rect#speed-swatch 0,5 14x8 fill #2a55e6
+        text#speed-name 19,5 0x0 "SPEED" body 10 w700 left/middle #4a525c
       group#reading-key 172.2,4.5 63.8x10
         group#reading-slot 0,-4.5 14x18
-          rect#reading-swatch 0,5 14x8 fill #1d1b18
-        text#reading-name 19,5 0x0 "READING" body 10 w700 left/middle #6f685e
+          rect#reading-swatch 0,5 14x8 fill #15181d
+        text#reading-name 19,5 0x0 "READING" body 10 w700 left/middle #4a525c
     group#chart 8,30 320x118
       polygon#aim-area 0,0 0x0 64 points 0,118..320,118 #78cfbb5e5b closed fill #ff3d8b
-      polygon#speed-area 0,0 0x0 64 points 0,118..320,118 #2897458bf8 closed fill #2f5bea opacity 0.9
-      polygon#reading-line 0,0 0x0 60 points 2.67,82.09..317.33,93.85 #d1d5b8245b open fill none stroke 1.6 #1d1b18
-      rect#dim 147,-2 174x121 fill #eee5d3@0.68
-      rect#marker 146,-4 2x124 fill #1d1b18
+      polygon#speed-area 0,0 0x0 64 points 0,118..320,118 #2897458bf8 closed fill #2a55e6 opacity 0.9
+      polygon#reading-line 0,0 0x0 60 points 2.67,82.09..317.33,93.85 #d1d5b8245b open fill none stroke 1.6 #15181d
+      rect#dim 147,-2 174x121 fill #e0e4e8@0.68
+      rect#marker 146,-4 2x124 fill #15181d
 
 ## narrower 280x162
 group#fit 0,0 0x0
   group#known 0,0 304x162
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 300x158 fill #2f5bea
-      rect#plate-paper 0,0 300x158 fill #eee5d3
-    text#title 10,14 0x0 "DIFFICULTY" body 11 w700 left/middle #1d1b18
+      rect#plate-ink 4,4 300x158 fill #2a55e6
+      rect#plate-paper 0,0 300x158 fill #e0e4e8
+    text#title 10,14 0x0 "DIFFICULTY" body 11 w700 left/middle #15181d
     group#legend 90,5 200x18
       group#aim-key 27,4.5 38.2x10
         group#aim-slot 0,-4.5 14x18
           rect#aim-swatch 0,5 14x8 fill #ff3d8b
-        text#aim-name 19,5 0x0 "AIM" body 10 w700 left/middle #6f685e
+        text#aim-name 19,5 0x0 "AIM" body 10 w700 left/middle #4a525c
       group#speed-key 75.2,4.5 51x10
         group#speed-slot 0,-4.5 14x18
-          rect#speed-swatch 0,5 14x8 fill #2f5bea
-        text#speed-name 19,5 0x0 "SPEED" body 10 w700 left/middle #6f685e
+          rect#speed-swatch 0,5 14x8 fill #2a55e6
+        text#speed-name 19,5 0x0 "SPEED" body 10 w700 left/middle #4a525c
       group#reading-key 136.2,4.5 63.8x10
         group#reading-slot 0,-4.5 14x18
-          rect#reading-swatch 0,5 14x8 fill #1d1b18
-        text#reading-name 19,5 0x0 "READING" body 10 w700 left/middle #6f685e
+          rect#reading-swatch 0,5 14x8 fill #15181d
+        text#reading-name 19,5 0x0 "READING" body 10 w700 left/middle #4a525c
     group#chart 8,30 284x118
       polygon#aim-area 0,0 0x0 64 points 0,118..284,118 #bea48c9e18 closed fill #ff3d8b
-      polygon#speed-area 0,0 0x0 64 points 0,118..284,118 #950089b8ca closed fill #2f5bea opacity 0.9
-      polygon#reading-line 0,0 0x0 60 points 2.37,82.09..281.63,93.85 #99ae184c76 open fill none stroke 1.6 #1d1b18
-      rect#dim 130.5,-2 154.5x121 fill #eee5d3@0.68
-      rect#marker 129.5,-4 2x124 fill #1d1b18
+      polygon#speed-area 0,0 0x0 64 points 0,118..284,118 #950089b8ca closed fill #2a55e6 opacity 0.9
+      polygon#reading-line 0,0 0x0 60 points 2.37,82.09..281.63,93.85 #99ae184c76 open fill none stroke 1.6 #15181d
+      rect#dim 130.5,-2 154.5x121 fill #e0e4e8@0.68
+      rect#marker 129.5,-4 2x124 fill #15181d
 
 ## seven-eighths 266x141.75
 group#fit 0,0 0x0 scale 0.88,0.88 origin 0,0
   group#known 0,0 304x162
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 300x158 fill #2f5bea
-      rect#plate-paper 0,0 300x158 fill #eee5d3
-    text#title 10,14 0x0 "DIFFICULTY" body 11 w700 left/middle #1d1b18
+      rect#plate-ink 4,4 300x158 fill #2a55e6
+      rect#plate-paper 0,0 300x158 fill #e0e4e8
+    text#title 10,14 0x0 "DIFFICULTY" body 11 w700 left/middle #15181d
     group#legend 90,5 200x18
       group#aim-key 27,4.5 38.2x10
         group#aim-slot 0,-4.5 14x18
           rect#aim-swatch 0,5 14x8 fill #ff3d8b
-        text#aim-name 19,5 0x0 "AIM" body 10 w700 left/middle #6f685e
+        text#aim-name 19,5 0x0 "AIM" body 10 w700 left/middle #4a525c
       group#speed-key 75.2,4.5 51x10
         group#speed-slot 0,-4.5 14x18
-          rect#speed-swatch 0,5 14x8 fill #2f5bea
-        text#speed-name 19,5 0x0 "SPEED" body 10 w700 left/middle #6f685e
+          rect#speed-swatch 0,5 14x8 fill #2a55e6
+        text#speed-name 19,5 0x0 "SPEED" body 10 w700 left/middle #4a525c
       group#reading-key 136.2,4.5 63.8x10
         group#reading-slot 0,-4.5 14x18
-          rect#reading-swatch 0,5 14x8 fill #1d1b18
-        text#reading-name 19,5 0x0 "READING" body 10 w700 left/middle #6f685e
+          rect#reading-swatch 0,5 14x8 fill #15181d
+        text#reading-name 19,5 0x0 "READING" body 10 w700 left/middle #4a525c
     group#chart 8,30 284x118
       polygon#aim-area 0,0 0x0 64 points 0,118..284,118 #bea48c9e18 closed fill #ff3d8b
-      polygon#speed-area 0,0 0x0 64 points 0,118..284,118 #950089b8ca closed fill #2f5bea opacity 0.9
-      polygon#reading-line 0,0 0x0 60 points 2.37,82.09..281.63,93.85 #99ae184c76 open fill none stroke 1.6 #1d1b18
-      rect#dim 130.5,-2 154.5x121 fill #eee5d3@0.68
-      rect#marker 129.5,-4 2x124 fill #1d1b18
+      polygon#speed-area 0,0 0x0 64 points 0,118..284,118 #950089b8ca closed fill #2a55e6 opacity 0.9
+      polygon#reading-line 0,0 0x0 60 points 2.37,82.09..281.63,93.85 #99ae184c76 open fill none stroke 1.6 #15181d
+      rect#dim 130.5,-2 154.5x121 fill #e0e4e8@0.68
+      rect#marker 129.5,-4 2x124 fill #15181d
 
 ## narrow 72x160
 group#fit 0,0 0x0 scale 0.99,0.99 origin 0,0
   group#known 0,0 304x162
     group#plate 0,0 0x0
-      rect#plate-ink 4,4 300x158 fill #2f5bea
-      rect#plate-paper 0,0 300x158 fill #eee5d3
-    text#title 10,14 0x0 "DIFFICULTY" body 11 w700 left/middle #1d1b18
+      rect#plate-ink 4,4 300x158 fill #2a55e6
+      rect#plate-paper 0,0 300x158 fill #e0e4e8
+    text#title 10,14 0x0 "DIFFICULTY" body 11 w700 left/middle #15181d
     group#legend 90,5 200x18
       group#aim-key 27,4.5 38.2x10
         group#aim-slot 0,-4.5 14x18
           rect#aim-swatch 0,5 14x8 fill #ff3d8b
-        text#aim-name 19,5 0x0 "AIM" body 10 w700 left/middle #6f685e
+        text#aim-name 19,5 0x0 "AIM" body 10 w700 left/middle #4a525c
       group#speed-key 75.2,4.5 51x10
         group#speed-slot 0,-4.5 14x18
-          rect#speed-swatch 0,5 14x8 fill #2f5bea
-        text#speed-name 19,5 0x0 "SPEED" body 10 w700 left/middle #6f685e
+          rect#speed-swatch 0,5 14x8 fill #2a55e6
+        text#speed-name 19,5 0x0 "SPEED" body 10 w700 left/middle #4a525c
       group#reading-key 136.2,4.5 63.8x10
         group#reading-slot 0,-4.5 14x18
-          rect#reading-swatch 0,5 14x8 fill #1d1b18
-        text#reading-name 19,5 0x0 "READING" body 10 w700 left/middle #6f685e
+          rect#reading-swatch 0,5 14x8 fill #15181d
+        text#reading-name 19,5 0x0 "READING" body 10 w700 left/middle #4a525c
     group#chart 8,30 284x118
       polygon#aim-area 0,0 0x0 64 points 0,118..284,118 #bea48c9e18 closed fill #ff3d8b
-      polygon#speed-area 0,0 0x0 64 points 0,118..284,118 #950089b8ca closed fill #2f5bea opacity 0.9
-      polygon#reading-line 0,0 0x0 60 points 2.37,82.09..281.63,93.85 #99ae184c76 open fill none stroke 1.6 #1d1b18
-      rect#dim 130.5,-2 154.5x121 fill #eee5d3@0.68
-      rect#marker 129.5,-4 2x124 fill #1d1b18
+      polygon#speed-area 0,0 0x0 64 points 0,118..284,118 #950089b8ca closed fill #2a55e6 opacity 0.9
+      polygon#reading-line 0,0 0x0 60 points 2.37,82.09..281.63,93.85 #99ae184c76 open fill none stroke 1.6 #15181d
+      rect#dim 130.5,-2 154.5x121 fill #e0e4e8@0.68
+      rect#marker 129.5,-4 2x124 fill #15181d

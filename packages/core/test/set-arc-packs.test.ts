@@ -59,6 +59,7 @@ describe('the Arc packs', () => {
       name: true,
       ranks: true,
       country: true,
+      countryAs: 'flag',
       shake: true,
     });
     expect(defaults('stars')).toEqual({ shadow: true });
@@ -201,11 +202,13 @@ describe('the top row', () => {
 
 describe('the player', () => {
   it('shows the picture’s stand-in, the name and the ranks, and without the API only the first two', () => {
-    const normal = draw('playerInfo');
+    const normal = draw('playerInfo', state('normal', { params: { countryAs: 'code' } }));
     expect(text(normal, 'initial')).toBe('P');
     expect(text(normal, 'name')).toBe('Player');
     expect(text(normal, 'country-number')).toBe('#3');
-    expect(text(normal, 'code')).toBe('XX');
+    expect(text(normal, 'code')).toBe('FI');
+    expect(find(draw('playerInfo'), 'code')).toBeUndefined();
+    expect(find(draw('playerInfo'), 'flag')).toMatchObject({ type: 'image' });
     expect(text(normal, 'global-number')).toBe('#12');
     const offline = draw('playerInfo', state('no-api'));
     expect(text(offline, 'name')).toBe('Player');

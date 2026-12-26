@@ -55,6 +55,7 @@ import { fadesEarly } from '../render/anim/circle.ts';
 import { loadHudFont } from '../render/hud/font.ts';
 import { describeStyleWarning } from '../render/hud/hud.ts';
 import type { ElementLayers } from '../render/hud/element-layers.ts';
+import { UndrawnLog } from '../render/pack/undrawn.ts';
 import { styleDefaultBox } from '../render/hud/hud-styles.ts';
 import { mediaNeeds, mediaSources, websitePicturesOf } from './clip-media.ts';
 import type { ClipMedia } from './clip-media.ts';
@@ -114,6 +115,8 @@ export interface PlanProject {
   /** The cards' views by look (`lookKey`; none without scene data); the caller owns them. */
   readonly scenes: ReadonlyMap<string, SceneView>;
   readonly heldScenes?: HeldScenes;
+  /** Where what a style could not draw is kept; absent: the renderer's own. */
+  readonly undrawn?: UndrawnLog | undefined;
   /** What the failure effect reads; null without it (a failure shows the play only). */
   readonly sceneData: SceneData | null;
   /** What the elements of each play show where its result is (cards, or no play). */
@@ -142,6 +145,7 @@ export class PlanRenderer {
   private iconSkins: ReadonlySet<string>;
   private readonly run: FrameRun;
   private disposed = false;
+  private readonly undrawn: UndrawnLog;
   private sceneData: SceneData | null;
   private readonly warmed = new WeakSet<SceneView>();
   readonly warnings: readonly string[];
@@ -152,6 +156,7 @@ export class PlanRenderer {
     this.setup = setup;
     this.scenes = project.scenes;
     this.sceneData = project.sceneData;
+    this.undrawn = project.undrawn ?? new UndrawnLog();
     const game = setup.plays.first.games.host;
     const facts = setup.plays.map((each) => each.facts);
     const { timeline } = project;
@@ -244,6 +249,7 @@ export class PlanRenderer {
       heldScenes: project.heldScenes,
       storyboard: setup.plays.first.play.data.storyboard,
       elements,
+      undrawn: this.undrawn,
       results: project.results,
       resolvedRects,
     });
@@ -357,8 +363,8 @@ export class PlanRenderer {
       layers,
       this.setup.plays.map(({ widgets }) => websitePicturesOf(widgets.sources, this.sceneData)),
     );
-    windowAssetMedia().onScreen(files);
     const needs = [...files, ...pictures];
+    windowAssetMedia().onScreen(needs);
     if (needs.length === 0) return;
     // Drawn as it is when not waiting: drawing asks the media for the frames it lacks.
     if (!wait) return;
@@ -408,6 +414,11 @@ export class PlanRenderer {
   /** The lines of the text clip `clipId` as the last frame drew it, in its own coordinates; null for none. */
   textLines(clipId: string): LayoutRect[] | null {
     return this.compositor.textLinesOf(clipId);
+  }
+
+  /** The clips a frame drawn so far shows nothing of, the earliest such moment first. */
+  undrawnClips(): ReturnType<UndrawnLog['clipsIn']> {
+    return this.undrawn.clipsIn(this.input.timeline);
   }
 
   /** The number of playbacks made so far (see `ShotPool`). */

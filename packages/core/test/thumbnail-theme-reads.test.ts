@@ -1,9 +1,6 @@
 /**
- * What the five sets' thumbnails read of their theme: the text, muted and surface colours and the
- * display, body and numbers fonts, each node of the frame by the item it is drawn from. The
- * table is what changes in the frame (by the id of its node) when one item of the set's own
- * theme is changed, in a state with a picture and a result; the muted colour is read by Hairline
- * alone. The avatar's initial is drawn in the font of the avatar, whatever the theme's fonts.
+ * What each set's thumbnail reads of its theme: the nodes, by id, that change when one colour or
+ * font of the set's own theme is changed, with a picture and a result.
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
@@ -12,6 +9,7 @@ import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbna
 import { outline } from './set-pack-outline.ts';
 import { thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const MANIFESTS = THUMBNAIL_BY_LOOK;
 type SetName = keyof typeof MANIFESTS;
@@ -39,12 +37,12 @@ function changed(theme: ComponentTheme, item: ThemeItem): ComponentTheme {
   if (item === 'text' || item === 'muted' || item === 'surface') {
     return { ...theme, colours: { ...theme.colours, [item]: '#010203' } };
   }
-  return { ...theme, fonts: { ...theme.fonts, [item]: 'newsreader' } };
+  return { ...theme, fonts: { ...theme.fonts, [item]: 'inter' } };
 }
 
 /** The ids of the nodes that are drawn differently when `item` of `set`'s own theme is changed. */
 function nodesChangedBy(set: SetName, item: ThemeItem): string[] {
-  const own = BUILTIN_THEMES[set];
+  const own = BUILTIN_THEMES[themeIdOfLook(set)];
   const before = linesOf(set, own);
   return [...linesOf(set, changed(own, item))]
     .filter(([id, line]) => before.get(id) !== line)
@@ -53,14 +51,13 @@ function nodesChangedBy(set: SetName, item: ThemeItem): string[] {
 
 const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly string[]>>>> = {
   arc: {
-    text: ['text#pp-text', 'text#title', 'rect#country-plate', 'text#name', 'text#caption-plain'],
+    text: ['text#pp-text', 'text#title', 'rect#flag-edge', 'text#name', 'text#caption-plain'],
     muted: [],
     surface: [
       'polygon#stars-plate',
       'rect#combo-plate',
       'rect#diff-plate',
       'rect#bpm-plate',
-      'text#country-text',
       'rect#name-plate',
       'text#mod-text',
     ],
@@ -69,7 +66,6 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#combo-text',
       'text#diff-text',
       'text#bpm-text',
-      'text#country-text',
       'text#mod-text',
       'group#caption',
       'group#caption-parts',
@@ -107,7 +103,7 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'rect#mod-plate',
       'text#caption-plain',
     ],
-    muted: [],
+    muted: ['rect#flag-edge'],
     surface: [
       'text#result-text',
       'polygon#stars-chevron-1',
@@ -120,7 +116,7 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#grade',
       'text#rank-text',
       'rect#avatar-ring',
-      'text#country-text',
+      'rect#flag-block',
       'rect#name-plate',
       'text#mod-text',
     ],
@@ -129,7 +125,6 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#combo-text',
       'text#diff-text',
       'text#bpm-text',
-      'text#country-text',
       'text#mod-text',
       'group#caption',
       'group#caption-parts',
@@ -150,9 +145,6 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#pp-text',
       'text#grade',
       'text#acc',
-      'group#rank',
-      'rect#rank-plate',
-      'rect#rank-rule',
       'text#rank-text',
     ],
   },
@@ -179,7 +171,13 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
     ],
     muted: ['text#stars-word'],
     surface: ['rect#combo-plate', 'rect#diff-plate', 'rect#bpm-plate'],
-    display: [],
+    display: [
+      'text#title',
+      'text#name',
+      'group#caption',
+      'group#caption-parts',
+      'text#caption-accent',
+    ],
     body: [
       'text#stars-word',
       'text#combo-text',
@@ -187,23 +185,14 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#bpm-text',
       'text#country-text',
       'text#mod-text',
-      'group#caption',
-      'group#caption-part',
-      'rect#caption-space',
       'text#caption-plain',
     ],
     numbers: [
-      'group#result',
-      'rect#result-rule',
       'text#result-text',
       'text#stars-value',
-      'group#pp',
-      'rect#pp-rule',
       'text#pp-text',
       'text#grade',
       'text#acc',
-      'group#rank',
-      'rect#rank-rule',
       'text#rank-text',
     ],
   },
@@ -218,7 +207,7 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#name',
       'text#caption-plain',
     ],
-    muted: [],
+    muted: ['rect#flag-edge'],
     surface: [
       'polygon#stars-plate',
       'polygon#combo-left',
@@ -230,7 +219,7 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'polygon#bpm-left',
       'rect#bpm-plate',
       'polygon#bpm-right',
-      'rect#country-plate',
+      'polygon#flag-slant',
       'polygon#name-plate',
       'text#mod-text',
     ],
@@ -239,7 +228,6 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#combo-text',
       'text#diff-text',
       'text#bpm-text',
-      'text#country-text',
       'text#mod-text',
       'group#caption',
       'group#caption-parts',
@@ -270,30 +258,30 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#combo-text',
       'text#diff-text',
       'text#bpm-text',
+      'rect#flag-edge',
       'text#name',
       'text#mod-text',
     ],
     muted: [],
     surface: [
+      'text#stars-value',
       'rect#combo-plate',
       'rect#diff-plate',
       'rect#bpm-plate',
+      'text#title',
+      'text#acc',
       'rect#avatar-frame',
-      'text#country-text',
+      'rect#flag-paper',
       'rect#name-plate',
+      'text#caption-plain',
     ],
     display: ['text#title'],
     body: [
       'text#combo-text',
       'text#diff-text',
       'text#bpm-text',
-      'text#country-text',
       'text#name',
       'text#mod-text',
-      'group#caption',
-      'group#caption-parts',
-      'group#caption-part',
-      'rect#caption-space',
       'text#caption-plain',
       'text#caption-accent',
     ],
@@ -325,7 +313,6 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#title',
       'text#grade',
       'text#acc',
-      'text#country-text',
       'text#name',
       'text#caption-plain',
     ],
@@ -334,43 +321,24 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'rect#combo-plate',
       'rect#diff-plate',
       'rect#bpm-plate',
-      'rect#country-plate',
       'rect#name-plate',
       'rect#mod-plate',
     ],
-    display: [
-      'text#title',
-      'text#name',
-      'group#caption',
-      'group#caption-parts',
-      'text#caption-accent',
-    ],
+    display: ['text#title', 'text#name', 'text#caption-accent'],
     body: [
-      'group#stars-word-tag',
       'text#stars-word',
       'text#combo-text',
       'text#diff-text',
       'text#bpm-text',
-      'text#country-text',
       'text#mod-text',
-      'group#caption',
-      'group#caption-parts',
-      'group#caption-part',
-      'rect#caption-space',
       'text#caption-plain',
     ],
     numbers: [
-      'group#result',
-      'rect#result-rule',
       'text#result-text',
       'text#stars-value',
-      'group#pp',
-      'rect#pp-rule',
       'text#pp-text',
       'text#grade',
       'text#acc',
-      'group#rank',
-      'rect#rank-rule',
       'text#rank-text',
     ],
   },
@@ -401,7 +369,6 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'polygon#bpm-right',
       'polygon#grade-plate',
       'polygon#avatar-ring',
-      'text#country-text',
       'polygon#name-plate',
       'text#mod-text',
     ],
@@ -410,28 +377,17 @@ const CHANGED: Readonly<Record<SetName, Readonly<Record<ThemeItem, readonly stri
       'text#combo-text',
       'text#diff-text',
       'text#bpm-text',
-      'text#country-text',
       'text#mod-text',
-      'group#caption',
-      'group#caption-parts',
-      'group#caption-part',
-      'rect#caption-space',
       'text#caption-plain',
       'text#caption-accent',
     ],
     numbers: [
-      'group#result',
-      'rect#result-rule',
       'text#result-text',
       'text#stars-value',
-      'group#pp',
-      'rect#pp-rule',
       'text#pp-text',
       'text#pp-unit',
       'text#grade',
       'text#acc',
-      'group#rank',
-      'rect#rank-rule',
       'text#rank-text',
     ],
   },
@@ -446,17 +402,17 @@ describe('the sets’ thumbnails read the text, muted and surface colours and th
     }
   }
 
-  it('read the muted colour in Hairline and Visor alone', () => {
+  it('read the muted colour in Hairline and Visor, and where a flag is edged with it', () => {
     const readers = (Object.keys(MANIFESTS) as SetName[]).filter(
       (set) => nodesChangedBy(set, 'muted').length > 0,
     );
-    expect(readers).toEqual(['hairline', 'visor']);
+    expect(readers).toEqual(['block', 'hairline', 'arcade', 'visor']);
   });
 
   it('draw the avatar initial in the avatar’s own font, whatever fonts the theme has', () => {
     const roles: FontRole[] = ['display', 'body', 'numbers'];
     for (const set of Object.keys(MANIFESTS) as SetName[]) {
-      const own = BUILTIN_THEMES[set];
+      const own = BUILTIN_THEMES[themeIdOfLook(set)];
       const initial = (fonts: ComponentTheme['fonts']) =>
         linesOf(set, { ...own, fonts }, { avatar: false, background: true }).get(
           'text#avatar-initial',
@@ -472,7 +428,7 @@ describe('the sets’ thumbnails read the text, muted and surface colours and th
 
   it('draw every node with the theme’s colours: a theme of other colours draws none of the old ones', () => {
     for (const set of Object.keys(MANIFESTS) as SetName[]) {
-      const own = BUILTIN_THEMES[set];
+      const own = BUILTIN_THEMES[themeIdOfLook(set)];
       const others = {
         ...own,
         colours: { ...own.colours, text: '#010203', surface: '#040506' },

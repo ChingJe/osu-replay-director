@@ -7,10 +7,12 @@
 import { Application, RenderTexture, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { sceneClock, sceneTimingOf, sceneValues } from '@ord/core';
-import { hudPlay, momentsOf } from '@ord/core/style-commands';
+import { hudCursor, hudPlay, momentsOf } from '@ord/core/style-commands';
 import type { FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
 import type { LookRequest } from '@ord/core/style-commands';
 import { sceneFill } from '../scenes/scene-pack-view.ts';
+import { windowAssetMedia } from '../render/media/asset-media.ts';
+import { HeldFlags, withoutUnreadableFlags } from '../render/media/held-flags.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import { shapeTextures } from '../render/pack/shape-textures.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
@@ -79,6 +81,7 @@ export function fillOf(
         scope.values = new Map(Object.entries(request.values));
         scope.time = request.time;
         scope.play = hudPlay(request);
+        scope.cursor = hudCursor(request);
       },
       request.time,
     ];
@@ -172,11 +175,13 @@ export async function drawMoments(
     if (text.includes('could not be drawn')) warnings.push(text);
     warn(...args);
   };
+  const media = windowAssetMedia();
+  const flags = new HeldFlags(media);
   const draw = new PackRenderer({
     pack,
     options: request.options,
     theme: request.theme,
-    pictures: pictureOf,
+    pictures: (ref) => (ref.source === 'flag' ? flags.picture(ref.id) : pictureOf(ref)),
     onReady: () => {},
   });
   try {
@@ -184,12 +189,20 @@ export async function drawMoments(
     draw.layout(density);
     for (const name of momentsOf(request)) {
       const [fill, pictureTime] = fillOf(request, pack.manifest, name);
-      draw.frame(fill, pictureTime);
+      const paint = (): void =>
+        draw.frame((scope) => {
+          fill(scope);
+          withoutUnreadableFlags(scope.values, media);
+        }, pictureTime);
+      paint();
+      // The flags are the application's own: a picture shows them, not a stand-in.
+      if (await flags.settle()) paint();
       if (warnings.length > 0) throw new Error(warnings.join('\n'));
       await visit({ name, draw });
     }
   } finally {
     console.warn = warn;
     draw.destroy();
+    flags.release();
   }
 }

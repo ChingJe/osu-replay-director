@@ -9,12 +9,13 @@ import { byId, placed } from './card-fixtures.ts';
 import { frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 import { VERTICAL_LOOKS } from './vertical-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const frameOf = (look: LookId, type: string, state: Partial<PackState> = {}): FrameNode[] => {
   const { manifest } = BUILTIN_PACKS.find(
     (pack) => pack.manifest.id === `builtin:${type}.${look}-vertical`,
   )!;
-  return frameIn(manifest, { name: 'parts', ...state }, BUILTIN_THEMES[look]);
+  return frameIn(manifest, { name: 'parts', ...state }, BUILTIN_THEMES[themeIdOfLook(look)]);
 };
 const textsOf = (frame: readonly FrameNode[]) =>
   placed(frame).flatMap(({ node }) => (node.type === 'text' ? [node] : []));
