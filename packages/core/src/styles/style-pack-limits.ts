@@ -41,7 +41,7 @@ export const SCANNED_ITEMS_PER_UNIT = 16;
 export const COMPARED_CHARS_PER_UNIT = 1600;
 
 /** The ms of the cursor's past that a call of `cursorSmooth` averages for one unit (rounded up). */
-export const CURSOR_SMOOTH_MS_PER_UNIT = 1;
+export const CURSOR_SMOOTH_MS_PER_UNIT = 8;
 
 const CHARS_BY_FUNCTION = Object.entries(TEXT_CHARS_PER_UNIT)
   .map(([name, chars]) => `\`${name}\` ${chars}`)

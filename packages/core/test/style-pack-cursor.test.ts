@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { parseExpression } from '../src/style-packs/expression.ts';
+import { compileExpression } from '../src/style-packs/run/compile.ts';
+import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
+import { CURSOR_SMOOTH_MS_PER_UNIT } from '../src/styles/style-pack-limits.ts';
 import type { PackCursor } from '../src/style-packs/run/scope.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
@@ -119,5 +123,19 @@ describe('the cursor and the functions that version 6 added', () => {
     expect(problems(thumbnail("{cursorSmooth('y', 100)}"))[0]).toContain(
       'calls cursorSmooth(), but a thumbnail is a still picture with no time',
     );
+  });
+
+  it('counts towards the work of the frame by the length it averages, with a cursor to average', () => {
+    const workOf = (source: string, cursor: PackCursor | null) => {
+      const scope = new FrameScope(new Map());
+      scope.cursor = cursor;
+      compileExpression(parseExpression(source))(scope);
+      return scope.work;
+    };
+    expect(CURSOR_SMOOTH_MS_PER_UNIT).toBe(8);
+    expect(workOf("cursorSmooth('x', 1000)", CURSOR)).toBe(125);
+    expect(workOf("cursorSmooth('y', 20)", CURSOR)).toBe(3);
+    expect(workOf("cursorSmooth('x', 1000) + cursorSmooth('x', 1000)", CURSOR)).toBe(250);
+    expect(workOf("cursorSmooth('x', 1000)", null)).toBe(0);
   });
 });
