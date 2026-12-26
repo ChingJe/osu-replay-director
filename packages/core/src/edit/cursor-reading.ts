@@ -150,3 +150,17 @@ export function clipCursorAt(
   const { cursor, play } = facts.of(playOf(clip));
   return cursorReading(cursor, cursorClockOf(timeline, clip, play), video);
 }
+
+const STILL_CLOCK: CursorClock = {
+  inPoint: 0,
+  start: 0,
+  rate: 1,
+  range: { start: Number.NEGATIVE_INFINITY, end: Number.POSITIVE_INFINITY },
+  failAt: Number.POSITIVE_INFINITY,
+  fails: [],
+};
+
+/** The cursor of `path` at `time` of a play at its normal speed with no failure effect, as a preview draws it. */
+export function pathCursorAt(path: CursorPath, time: number): PackCursor | null {
+  return cursorReading(path, STILL_CLOCK, time);
+}

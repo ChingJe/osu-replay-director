@@ -170,6 +170,7 @@ export function lookCases(
             events: inputs.events,
             tracks: inputs.tracks,
             places: inputs.places,
+            cursor: inputs.cursor,
           };
         },
         {

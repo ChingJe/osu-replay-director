@@ -7,7 +7,7 @@
 import { Application, RenderTexture, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
 import { sceneClock, sceneTimingOf, sceneValues } from '@ord/core';
-import { hudPlay, momentsOf } from '@ord/core/style-commands';
+import { hudCursor, hudPlay, momentsOf } from '@ord/core/style-commands';
 import type { FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
 import type { LookRequest } from '@ord/core/style-commands';
 import { sceneFill } from '../scenes/scene-pack-view.ts';
@@ -79,6 +79,7 @@ export function fillOf(
         scope.values = new Map(Object.entries(request.values));
         scope.time = request.time;
         scope.play = hudPlay(request);
+        scope.cursor = hudCursor(request);
       },
       request.time,
     ];

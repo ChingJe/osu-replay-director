@@ -6,7 +6,10 @@
  * (names, ranks and numbers belong to no one). Every set of `SETS` is checked in the same states:
  * a set added there needs nothing more here.
  */
+import { cursorAt } from '../edit/cursor-path.ts';
+import type { CursorPath } from '../edit/cursor-path.ts';
 import { modIconRef } from '../style-packs/run/mod-icon-items.ts';
+import { compilePack } from '../style-packs/run/program.ts';
 import { colourOfHex } from '../style-packs/run/values.ts';
 import type { Item, Value } from '../style-packs/run/values.ts';
 import type { PackEvent, ValueTrack } from '../style-packs/run/play-data.ts';
@@ -19,6 +22,64 @@ import { extremeFor } from './extreme-data.ts';
 export { TIME, middle };
 
 const colour = (hex: string): Value => colourOfHex(hex);
+
+/** A cursor path as plain lists (`CursorPath`), which a request carries to a page. */
+export interface PreviewCursorPath {
+  readonly times: readonly number[];
+  readonly xs: readonly number[];
+  readonly ys: readonly number[];
+}
+
+const CIRCLE_FROM = TIME - 3000;
+const STOP_FROM = TIME - 1800;
+const SHAKE_FROM = TIME - 600;
+
+/** The made-up cursor of the previews: a circle, a stop, then fast back and forth up to `TIME`. */
+function previewCursor(): PreviewCursorPath {
+  const times: number[] = [];
+  const xs: number[] = [];
+  const ys: number[] = [];
+  const at = (time: number, x: number, y: number) => {
+    times.push(time);
+    xs.push(x);
+    ys.push(y);
+  };
+  for (let step = 0; step <= 75; step += 1) {
+    const turn = (step / 75) * 2 * Math.PI;
+    at(CIRCLE_FROM + step * 16, 0.45 * Math.cos(turn), 0.45 * Math.sin(turn));
+  }
+  for (let step = 0; step <= 20; step += 1) {
+    at(SHAKE_FROM + step * 30, step % 2 === 0 ? 0.45 : -0.15, step % 2 === 0 ? 0 : 0.1);
+  }
+  return { times, xs, ys };
+}
+
+export const PREVIEW_CURSOR: PreviewCursorPath = previewCursor();
+
+/** `path` as the cursor path it lists. */
+export function cursorPathFrom(path: PreviewCursorPath): CursorPath {
+  return {
+    times: Float64Array.from(path.times),
+    xs: Float32Array.from(path.xs),
+    ys: Float32Array.from(path.ys),
+  };
+}
+
+const readsCursorOf = new WeakMap<StylePackManifest, boolean>();
+
+/** Whether `manifest` reads the cursor; a pack that cannot be compiled reads nothing. */
+function readsCursor(manifest: StylePackManifest): boolean {
+  let reads = readsCursorOf.get(manifest);
+  if (reads === undefined) {
+    try {
+      reads = compilePack(manifest).readsCursor;
+    } catch {
+      reads = false;
+    }
+    readsCursorOf.set(manifest, reads);
+  }
+  return reads;
+}
 
 /**
  * A leaderboard that follows the play: `count` made-up website scores and the play's row after
@@ -100,6 +161,8 @@ export interface PackState {
     | (() => PlaceTimeline | null);
   /** Set for the states of the extreme data set: the checks read them, the snapshots leave them out. */
   readonly extreme?: true;
+  /** Set for the states of a pack that reads the cursor alone. */
+  readonly cursor?: true;
 }
 
 const NOTHING = null;
@@ -204,6 +267,8 @@ function barMods(icons: boolean): Record<string, Value> {
 /** The states of the checks, in the order the snapshots list them. */
 export const PACK_STATES: readonly PackState[] = [
   { name: 'normal' },
+  { name: 'cursor-circle', time: CIRCLE_FROM + 400, cursor: true },
+  { name: 'cursor-stop', time: SHAKE_FROM - 200, cursor: true },
   { name: 'low-health', values: { hp: 0.2 } },
   { name: 'after-break', ...AFTER_BREAK },
   // No miss and no slider break yet, the combo the highest so far: the middle of the play has a
@@ -385,6 +450,7 @@ export const PACK_STATES: readonly PackState[] = [
  */
 export function appliesTo(manifest: StylePackManifest, state: PackState): boolean {
   if (state.only !== undefined && !state.only.includes(manifest.type)) return false;
+  if (state.cursor === true && !readsCursor(manifest)) return false;
   const keys = new Set((manifest.params ?? []).map((param) => param.key));
   return Object.keys(state.params ?? {}).every((key) => keys.has(key));
 }
@@ -398,6 +464,7 @@ export interface StateInputs {
   readonly events: Record<string, PackEvent[]>;
   readonly tracks: Record<string, ValueTrack>;
   readonly places: readonly (readonly [number, number, boolean])[] | null;
+  readonly cursor: PreviewCursorPath;
 }
 
 /** The parts of `state`'s frame at a time of the state's or the middle of the play, for `manifest`. */
@@ -415,8 +482,17 @@ export function stateInputs(
     if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean')
       options[key] = value;
   }
+  const cursor = cursorAt(cursorPathFrom(PREVIEW_CURSOR), time)!;
   return {
-    values: { ...middle(), ...state.values, time, beatmapTime: time },
+    values: {
+      ...middle(),
+      'cursor.x': cursor.x,
+      'cursor.y': cursor.y,
+      ...state.values,
+      time,
+      beatmapTime: time,
+    },
+    cursor: PREVIEW_CURSOR,
     options,
     time,
     events: state.events ?? {},
