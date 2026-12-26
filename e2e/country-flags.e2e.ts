@@ -11,6 +11,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { exportFramesDir, extractFrame, runExport } from './export-run.ts';
 import { waitForInspector } from './inspector.ts';
+import { savedProjectWhen } from './saved.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import {
@@ -159,6 +160,21 @@ describeWithFfmpeg('a country shown as its flag', () => {
     // The other flag is as large again: the clip left as it was is drawn as it was.
     expect(two).toBeGreaterThan(one * 1.8);
     expect(two).toBeLessThan(one * 2.2);
+    expect(launched.consoleErrors).toEqual([]);
+  });
+
+  it('stands under the country of the thumbnail too', async () => {
+    const row = '.thumb-insp [data-prop="option:countryAs"]';
+    await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
+    await page.click('.thumb-insp [data-tab="data"]');
+    await page.waitForSelector(`${row}.studio-row--off`);
+    await page.click('.thumb-insp [data-select="player-country"] .select__btn');
+    await page.click('.thumb-insp [data-select="player-country"] [role="option"][data-value="BD"]');
+    await page.waitForSelector(`${row}:not(.studio-row--off)`);
+    await page.click(`${row} [data-value="code"]`);
+    await savedProjectWhen(page, (saved) =>
+      JSON.stringify(saved.project.thumbnail).includes('"countryAs":"code"'),
+    );
     expect(launched.consoleErrors).toEqual([]);
   });
 });
