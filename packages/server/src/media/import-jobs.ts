@@ -38,6 +38,7 @@ import {
   convertArguments,
   convertedKind,
   convertedSounds,
+  copyLengthMs,
   copyMark,
   hasOwnClock,
 } from './convert-args.ts';
@@ -465,7 +466,7 @@ export class ImportJobs {
           args,
           output,
           input: request.file,
-          durationMs: facts.durationMs,
+          durationMs: copyLengthMs(facts, start),
           signal,
           progress: report,
         });

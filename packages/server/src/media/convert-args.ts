@@ -333,6 +333,12 @@ function keptClock(facts: MediaFacts, start: number | null | undefined): { shift
   return { shift: Math.max(0, start) };
 }
 
+/** How long the copy of `facts` is, ms: its length less the start a copy takes off; null when not known. */
+export function copyLengthMs(facts: MediaFacts, start: number | null | undefined): number | null {
+  if (facts.durationMs === null) return null;
+  return Math.max(0, facts.durationMs - (keptClock(facts, start)?.shift ?? 0) * 1000);
+}
+
 /** The output option that takes the kept clock's shift off (see `keptClock`). */
 function shiftArguments(request: ConvertRequest): string[] {
   const shift = keptClock(request.facts, request.start)?.shift ?? 0;

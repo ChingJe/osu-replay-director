@@ -19,6 +19,7 @@ let root: string;
 let folder: string;
 let done: ImportDone[];
 let warnings: string[];
+let ratios: (number | null)[];
 
 const FFMPEG: FfmpegInfo = {
   found: true,
@@ -109,6 +110,7 @@ beforeEach(async () => {
   folder = path.join(root, 'library', 'assets');
   done = [];
   warnings = [];
+  ratios = [];
 });
 
 afterEach(async () => {
@@ -134,6 +136,7 @@ async function setup(
     `import { appendFileSync, copyFileSync } from 'node:fs';
 const [, , fixture, ...args] = process.argv;
 appendFileSync(fixture + '.runs', 'x');
+process.stdout.write('out_time_us=500000\\nprogress=continue\\n');
 copyFileSync(fixture, args.at(-1));
 `,
   );
@@ -156,7 +159,9 @@ copyFileSync(fixture, args.at(-1));
       },
     },
     ffmpeg: { status: async () => info, testEncoders: async () => info },
-    progress: () => {},
+    progress: (entry) => {
+      if (entry.stage === 'converting') ratios.push(entry.ratio);
+    },
     done: (entry) => done.push(entry),
     warn: (message) => warnings.push(message),
     runner: { executable: process.execPath, args: [script, fixture] },
@@ -323,6 +328,20 @@ describe('a conversion cancelled while ffmpeg reads the original', () => {
     expect(done.map((entry) => entry.jobId)).toContain(id);
     expect(done.at(-1)).toMatchObject({ jobId: id, error: { code: 'CANCELLED' }, asset: null });
     expect(await runs()).toBe(1);
+  });
+});
+
+describe('the progress of a conversion', () => {
+  it.each([
+    ['that starts at 0', 0, 1000],
+    ['that starts long after 0, from its start', 600, 601_000],
+  ])('is told of a movie %s', async (_name, firstTime, durationMs) => {
+    const facts = { ...movie(), durationMs };
+    const { jobs, start } = await setup(true, async () => {}, facts, firstTime);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null]);
+    expect(ratios[0]).toBeCloseTo(0.5, 3);
   });
 });
 
