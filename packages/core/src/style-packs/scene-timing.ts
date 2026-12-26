@@ -10,6 +10,10 @@
  * entrance and exit motion.
  */
 
+import { DIRECTOR_THEME } from '../theme/theme.ts';
+import { paramValues } from './run/param-values.ts';
+import { sceneExitOf } from './run/scene-exit.ts';
+import type { Value } from './run/values.ts';
 import type { SceneTiming, StyleNode, StylePackManifest } from './types.ts';
 
 /**
@@ -28,6 +32,7 @@ export interface ResolvedSceneTiming {
   readonly settle: number;
   readonly in: number;
   readonly out: number;
+  readonly fade: boolean;
   readonly background: { readonly blur: number; readonly dim: number; readonly colour: string };
 }
 
@@ -60,16 +65,25 @@ export function enterEnd(manifest: Pick<StylePackManifest, 'root'>): number {
   return end;
 }
 
-/** The timing of a scene's pack: what it says, else the defaults (`settle`: from the animations). */
+/**
+ * The timing of a scene's pack: what it says, else the defaults (`settle`: from the animations).
+ * `out` and `fade` may read the parameters: `params` are the card's (`paramValues`), and the
+ * pack's defaults when left out.
+ */
 export function sceneTimingOf(
-  manifest: Pick<StylePackManifest, 'root'> & { readonly scene: SceneTiming },
+  manifest: Pick<StylePackManifest, 'root' | 'params' | 'assets'> & { readonly scene: SceneTiming },
+  params?: ReadonlyMap<string, Value>,
 ): ResolvedSceneTiming {
   const { scene } = manifest;
   return {
     natural: scene.natural,
     settle: scene.settle ?? Math.min(scene.natural, enterEnd(manifest)),
     in: scene.in ?? SCENE_DEFAULTS.in,
-    out: scene.out ?? SCENE_DEFAULTS.out,
+    ...sceneExitOf(
+      scene,
+      params ?? paramValues(manifest as StylePackManifest, {}, DIRECTOR_THEME),
+      SCENE_DEFAULTS.out,
+    ),
     background: { ...SCENE_DEFAULTS.background, ...scene.background },
   };
 }

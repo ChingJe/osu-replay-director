@@ -8,13 +8,15 @@ import { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 import { REFERENCE_FRAMES } from '../styles/reference-frame.ts';
 import { isSceneType } from './catalogue.ts';
 import type { PackContext } from './pack-context.ts';
+import { checkValue } from './properties.ts';
+import { FORMAT_VERSION_6 } from './types.ts';
 
 /** The range of the natural length of a scene (ms). */
 const SCENE_NATURAL_MS = Object.freeze({ min: 1000, max: 10_000 });
 /** The range of the card's own entrance and exit (ms). */
-const SCENE_FADE_MS = Object.freeze({ min: 0, max: 2000 });
+export const SCENE_FADE_MS = Object.freeze({ min: 0, max: 2000 });
 
-const SCENE_KEYS = ['natural', 'settle', 'in', 'out', 'background'];
+const SCENE_KEYS = ['natural', 'settle', 'in', 'out', 'fade', 'background'];
 const BACKGROUND_KEYS = ['blur', 'dim', 'colour'];
 
 function checkNumber(
@@ -107,9 +109,23 @@ export function checkScene(context: PackContext, json: Record<string, unknown>):
     checkNumber(context, 'scene.settle', scene.settle, 0, naturalOk ? (natural as number) : 0);
   }
   for (const key of ['in', 'out'] as const) {
-    if (scene[key] !== undefined) {
+    // An `out` that is an expression reads the parameters, which are not registered yet.
+    if (scene[key] !== undefined && !(key === 'out' && typeof scene[key] === 'string')) {
       checkNumber(context, `scene.${key}`, scene[key], SCENE_FADE_MS.min, SCENE_FADE_MS.max);
     }
   }
   if (scene.background !== undefined) checkBackground(context, scene.background);
+}
+
+/** Checks what of `scene` may read the parameters, once they are registered. */
+export function checkSceneExit(context: PackContext, json: Record<string, unknown>): void {
+  const { scene } = json;
+  if (!isSceneType(context.elementType) || !isPlainObject(scene)) return;
+  const scope = context.scope({ paramsOnly: true });
+  if (typeof scene.out === 'string' && context.has('scene.out', FORMAT_VERSION_6)) {
+    checkValue(context, 'scene.out', scene.out, 'number', scope);
+  }
+  if (Object.hasOwn(scene, 'fade') && context.has('scene.fade', FORMAT_VERSION_6)) {
+    checkValue(context, 'scene.fade', scene.fade, 'boolean', scope);
+  }
 }

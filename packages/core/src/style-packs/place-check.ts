@@ -125,7 +125,7 @@ export class PlaceCheck {
   private framesDiffer(input: Readonly<PlaceCheckInput>): boolean {
     const { pack, params, theme, data, own } = input;
     const program = this.programOf(pack);
-    const timing = sceneTimingOf(pack.manifest);
+    const timing = sceneTimingOf(pack.manifest, params as ReadonlyMap<string, Value>);
     // A clip as long as the card's natural length: the pack's time is the clip's.
     const clock = sceneClock(timing, timing.settle, timing.natural);
     const { box } = pack.manifest;

@@ -44,7 +44,7 @@ export function cardDrawer(manifest: StylePackManifest) {
   const program = compilePack(manifest);
   const params = paramValues(manifest, { exit: 'fade' }, look.theme);
   const theme = themeValues(look.theme);
-  const timing = sceneTimingOf({ root: manifest.root, scene: manifest.scene! });
+  const timing = sceneTimingOf({ ...manifest, scene: manifest.scene! }, params);
   // The player card has another layout without the website.
   const states = manifest.type === 'playerCard' ? [ONLINE, OFFLINE] : [ONLINE];
   const scopes = states.map((data) => {
@@ -70,7 +70,8 @@ export function cardDrawer(manifest: StylePackManifest) {
         weight: 400,
       });
     });
-    const whole = cardLook({ inMs: timing.in, outMs: timing.out }, time, length);
+    const fadeMs = timing.fade ? timing.out : 0;
+    const whole = cardLook({ inMs: timing.in, outMs: fadeMs }, time, length);
     return JSON.stringify([whole, frames]);
   };
 }

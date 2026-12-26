@@ -30,7 +30,7 @@ import { checkKeyframes } from './validate-keyframes.ts';
 import { checkRoot } from './validate-nodes.ts';
 import { checkFollow } from './validate-follow.ts';
 import { checkEnabledIf, checkParams, registerParams } from './validate-params.ts';
-import { checkScene } from './validate-scene.ts';
+import { checkScene, checkSceneExit } from './validate-scene.ts';
 import { checkThumbnail } from './validate-thumbnail.ts';
 
 /** The element types a pack can style: not the playfield and videos, which are drawn by the program. */
@@ -514,6 +514,7 @@ function checkedPack(
   checkThumbnail(context, json);
   checkVars(context, json.vars);
   registerParams(context, json.params);
+  checkSceneExit(context, json);
   checkFollow(context, json);
   const files = checkFiles(context, json, fileNames);
   checkKeyframeNames(context, json.keyframes);

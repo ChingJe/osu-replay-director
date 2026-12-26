@@ -127,8 +127,10 @@ export interface SceneTiming {
   settle?: number;
   /** The card's own entrance (fading in, growing from 96 %), ms; 0 for none. */
   in?: number;
-  /** The card's own exit (fading out), ms; 0 for none. */
-  out?: number;
+  /** How long before the end of the clip the card leaves, ms; or an expression of parameters. */
+  out?: number | string;
+  /** Whether the program fades the whole card out over `out`; or an expression of parameters. */
+  fade?: boolean | string;
   /** What the background clip under the card starts with. */
   background?: { blur?: number; dim?: number; colour?: string };
 }

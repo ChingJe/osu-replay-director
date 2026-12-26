@@ -32,7 +32,7 @@ export function sceneStyleTiming(
     const { manifest } = pack;
     return manifest.scene === undefined
       ? null
-      : sceneTimingOf({ root: manifest.root, scene: manifest.scene });
+      : sceneTimingOf({ ...manifest, scene: manifest.scene });
   }
   return null;
 }

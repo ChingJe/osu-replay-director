@@ -13,6 +13,7 @@ import {
   defaultOptions,
   sceneClock,
   sceneTimingOf,
+  paramValues,
   sceneValues,
   shapeOfStyle,
 } from '@ord/core';
@@ -83,7 +84,8 @@ export function sceneStillThumb(
   const pack = scenePackOf(style.id);
   const context = canvas.getContext('2d');
   if (pack === undefined || context === null) return tile;
-  const timing = sceneTimingOf(pack.manifest);
+  const drawn = options ?? defaultOptions(style.options);
+  const timing = sceneTimingOf(pack.manifest, paramValues(pack.manifest, drawn, theme));
   // The card at the moment its entrance is done, in a clip as long as its natural length.
   const clock = sceneClock(timing, timing.settle, timing.natural);
   const play = readOf(data ?? SAMPLE_SCENE_DATA);
@@ -96,7 +98,7 @@ export function sceneStillThumb(
     .paint(
       {
         pack,
-        options: options ?? defaultOptions(style.options),
+        options: drawn,
         theme,
         pictures: NO_PICTURES,
         fill: sceneFill(values, clock),
