@@ -95,3 +95,42 @@ it.each([
     expect(projects.id === before).toBe(!made);
   },
 );
+
+it.each([
+  ['waits', 'leaves'],
+  ['is on its way', 'leaves'],
+  ['waits', 'edits again'],
+] as const)(
+  'keeps the edits made before the time line is made again when their version was deleted elsewhere and the write %s, then %s',
+  async (write, then) => {
+    const { projects, state, timeline, onDisk, main, files, metas, aside, leave } = await opened();
+    const deleted = projects.id!;
+    files.delete(deleted);
+    metas.delete(deleted);
+    expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+    const sending = held();
+    if (write === 'is on its way') {
+      main.saveGate = sending.gate;
+      await vi.advanceTimersByTimeAsync(1100);
+    }
+    expect(projects.attach(SLOWER, context, LOAD_LOOK).instead).toBe('timeline');
+    main.saveGate = null;
+    sending.release();
+    await flushProjects();
+    expect(projects.id).not.toBe(deleted);
+    expect(files.get(projects.id!)).toMatchObject({ timeline });
+    if (then === 'edits again') {
+      state.commit({ layoutPresetId: 'later' }, 'Edit');
+      await flushProjects();
+      expect(files.get(projects.id!)).toMatchObject({ layoutPresetId: 'later' });
+      expect(aside).toEqual([expect.objectContaining({ timeline })]);
+    }
+    await leave();
+    expect(onDisk()).toContainEqual(timeline);
+    expect(toasts).toEqual([
+      expect.stringMatching(
+        /^The version “.+” was deleted\. Your changes to it are saved as a new version, “.+”\.$/,
+      ),
+    ]);
+  },
+);

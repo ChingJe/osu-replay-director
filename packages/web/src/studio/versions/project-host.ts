@@ -301,6 +301,7 @@ export class ProjectHost {
       writeUnwritten: (state) => this.writeUnwritten(state),
       queueWrite: (state) => this.queueWrite(state),
       changed: () => this.changed(),
+      draftName: () => freeVersionName(this.describe().title, this.follow.taken),
     });
   }
 

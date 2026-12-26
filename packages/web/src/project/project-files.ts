@@ -55,6 +55,8 @@ const pending = new Map<string, readonly Pending[]>();
 /** The entry of each project whose write was sent and not yet answered. */
 const sent = new Map<string, Pending>();
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** The writes of the round under way, one id for each: what is kept for a new version meanwhile joins it. */
+let writingTurns: string[] | null = null;
 /** The writes in order, so that a flush waits for those under way. */
 let writing: Promise<void> = Promise.resolve();
 /** The page that listens for `pagehide` (there is one in the app; tests make several). */
@@ -87,11 +89,19 @@ export type ProjectFileEvent =
     }
   /**
    * A write found the file deleted (the version was deleted elsewhere); the change is not kept.
-   * `edited`: an edit of the user's was in it, which no file holds now.
+   * `edited`: an edit of the user's was in it, which no file holds now. `lost`: what waited.
    */
-  | { readonly kind: 'gone'; readonly id: string; readonly edited: boolean }
+  | {
+      readonly kind: 'gone';
+      readonly id: string;
+      readonly edited: boolean;
+      readonly lost: LostWrites;
+    }
   /** A write found the file written elsewhere since; it keeps that, and the change is not kept. */
   | { readonly kind: 'changed'; readonly id: string; readonly edited: boolean };
+
+/** The writes that waited for a file found deleted. */
+export type LostWrites = readonly Pending[];
 
 const fileListeners = new Set<(event: ProjectFileEvent) => void>();
 
@@ -177,7 +187,9 @@ async function writePending(): Promise<void> {
   if (savesHeld()) return;
   const failedNow = new Set<string>();
   const turns = [...pending].flatMap(([id, waiting]) => waiting.map(() => id));
-  for (const id of turns) {
+  writingTurns = turns;
+  for (let turn = 0; turn < turns.length; turn++) {
+    const id = turns[turn]!;
     // What is first now, which may be newer than what was when this write began. What comes after
     // one that failed waits for it.
     const entry = pending.get(id)?.[0];
@@ -214,6 +226,7 @@ async function writePending(): Promise<void> {
         // the user deleted does not come back. The changes that came while the write was sent
         // were waiting too.
         const { edited } = writeStatusOf(id);
+        const lost = pending.get(id) ?? [];
         pending.delete(id);
         failedIds.delete(id);
         if (code === 'CHANGED_ELSEWHERE') {
@@ -221,7 +234,7 @@ async function writePending(): Promise<void> {
           continue;
         }
         savedAt.delete(id);
-        fileEvent({ kind: 'gone', id, edited });
+        fileEvent({ kind: 'gone', id, edited, lost });
         continue;
       }
       setSaveProblem('projects', problemOfFailedWrite('The project', error));
@@ -234,7 +247,39 @@ async function writePending(): Promise<void> {
       statusChanged();
     }
   }
+  writingTurns = null;
   if (failedNow.size === 0) setSaveProblem('projects', null);
+}
+
+/**
+ * Writes as the new version `id` what `lost` held before the time line was made again (the writes
+ * not setting a file aside for `mine`, the time line now). `rest`: an edit is among the others.
+ */
+export function keepAsNewVersion(
+  lost: LostWrites,
+  mine: object,
+  id: string,
+  name: string,
+): { kept: boolean; rest: boolean } {
+  const edit = (entry: Pending): boolean => !entry.keepTime;
+  const kept = lost.filter((entry) => entry.setAside !== mine);
+  const rest = lost.some((entry) => entry.setAside === mine && edit(entry));
+  if (!kept.some(edit)) return { kept: false, rest };
+  const createdAt = Date.now();
+  pending.set(
+    id,
+    kept.map((entry, index) => ({
+      ...entry,
+      meta: { ...entry.meta, name, createdAt },
+      create: index === 0 || entry.setAside !== null,
+      setAside: index === 0 ? null : entry.setAside,
+      keepTimeSinceSend: null,
+    })),
+  );
+  writingTurns?.push(...kept.map(() => id));
+  timer ??= setTimeout(() => void autosave(), WRITE_INTERVAL_MS);
+  statusChanged();
+  return { kept: true, rest };
 }
 
 /**

@@ -5,10 +5,11 @@
  * Either leaves what the studio holds in memory to be written as a new version.
  */
 
-import { nextVersionName, versionNames } from '@ord/core';
+import { newProjectId, nextVersionName, versionNames } from '@ord/core';
 import type { ProjectPlay, ProjectSummary } from '@ord/core';
 import { call, onEvent } from '../../ipc.ts';
 import {
+  keepAsNewVersion,
   onBeforeFlush,
   onProjectFile,
   onWriteStatus,
@@ -16,7 +17,7 @@ import {
   writeKeptSoon,
   writeStatusOf,
 } from '../../project/project-files.ts';
-import type { ProjectFileEvent } from '../../project/project-files.ts';
+import type { LostWrites, ProjectFileEvent } from '../../project/project-files.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import { showToast } from '../../ui/toast.ts';
 import { becomeDraft } from './version-ops.ts';
@@ -37,6 +38,8 @@ export interface FileFollowHost {
   /** Writes the project as it is now, whether or not a Save as is under way. */
   queueWrite(state: StudioState): void;
   changed(): void;
+  /** The name a draft's first write gives it. */
+  draftName(): string;
 }
 
 /** The files followed now, in the order they were opened, those of screens taken down whose last writes are not done included. */
@@ -185,7 +188,7 @@ export class FileFollow {
       return;
     }
     if (event.edited && this.h.state() !== null) kept.add(event);
-    if (event.kind === 'gone') this.markGone(event.id, event.edited);
+    if (event.kind === 'gone') this.markGone(event.id, event.edited, event.lost);
     else this.keepApart();
   }
 
@@ -214,17 +217,34 @@ export class FileFollow {
    * waiting to be written, so no file holds what the studio has: it is kept for a new version. A
    * version deleted with only a measure of its sound waiting stays deleted.
    */
-  markGone(id: string, lost: boolean): void {
+  markGone(id: string, lost: boolean, writes: LostWrites = []): void {
     const { ident } = this.h;
     if (id !== ident.id) return;
-    const { name } = ident;
+    const { name, unusable } = ident;
     this.forget();
+    if (unusable !== null && this.keepEarlier(writes, unusable, name)) return;
     this.orphaned = lost;
     if (this.stopWaiting === null) this.tellGone(lost);
     else if (lost) {
       this.lostName = name;
       writeKeptSoon();
     }
+  }
+
+  private keepEarlier(writes: LostWrites, unusable: object, name: string | null): boolean {
+    const id = newProjectId();
+    const draftName = this.h.draftName();
+    const { kept, rest } = keepAsNewVersion(writes, unusable, id, draftName);
+    if (!kept) return false;
+    const { ident } = this.h;
+    ident.id = id;
+    ident.name = draftName;
+    ident.unusable = unusable;
+    this.lostName = name;
+    this.orphaned = rest;
+    if (rest) writeKeptShortly();
+    this.h.changed();
+    return true;
   }
 
   /** The version is a draft from now on; `name` is what it will be called. */
