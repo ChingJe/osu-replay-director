@@ -149,20 +149,22 @@ describe('the cursor an element reads', () => {
     const value = onTracks(
       [hud('one', 0, 9000, 0), ofSecond(hud('two', 0, 9000, 0)), fail('f', 2000)],
       {
-        others: second(0, 10_000),
+        others: second(0, 3000),
       },
     );
     const left = cursorPathOf([at(0, 0), at(10_000, 0)]);
     const both = twoPlays(
       facts({ start: 0, end: 10_000, failTime: 2000 }, { cursor: left }),
-      facts({ start: 0, end: 10_000 }, { cursor: ACROSS }),
+      facts({ start: 0, end: 10_000, failTime: 3000 }, { cursor: ACROSS }),
     );
     const known = new PerPlay(
       both.first,
       both.others.map(({ play, facts: f }) => [play, f] as const),
     );
     expect(clipCursorAt(value, known, 'one', 4000)!.x).toBe(-1);
-    expect(clipCursorAt(value, known, 'two', 4000)!.x).toBeCloseTo(xAt(4000), 6);
+    expect(clipCursorAt(value, known, 'two', 2500)!.x).toBeCloseTo(xAt(2500), 6);
+    // The second play failed too, but the failure effect on the time line is the first play's.
+    expect(clipCursorAt(value, known, 'two', 3500)!.x).toBeCloseTo(xAt(3000), 6);
   });
 
   it('is no value without a cursor: no path, a path with no place, or an element of the result', () => {

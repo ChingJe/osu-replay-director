@@ -2,12 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { parseExpression } from '../src/style-packs/expression.ts';
 import { compileExpression } from '../src/style-packs/run/compile.ts';
 import { FrameScope } from '../src/style-packs/run/frame-scope.ts';
+import { compilePack } from '../src/style-packs/run/program.ts';
 import { formatStylePackError, validateStylePack } from '../src/style-packs/validate.ts';
 import { CURSOR_SMOOTH_MS_PER_UNIT } from '../src/styles/style-pack-limits.ts';
 import type { PackCursor } from '../src/style-packs/run/scope.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { minimalPack } from './style-pack-fixtures.ts';
-import { textOf } from './style-pack-run-fixtures.ts';
+import { packWith, textOf } from './style-pack-run-fixtures.ts';
 
 type Json = Record<string, unknown>;
 
@@ -137,5 +138,13 @@ describe('the cursor and the functions that version 6 added', () => {
     expect(workOf("cursorSmooth('y', 20)", CURSOR)).toBe(3);
     expect(workOf("cursorSmooth('x', 1000) + cursorSmooth('x', 1000)", CURSOR)).toBe(250);
     expect(workOf("cursorSmooth('x', 1000)", null)).toBe(0);
+  });
+
+  it('is told of by the program of a pack that reads it, so that the others are given none', () => {
+    const reads = (text: string) =>
+      compilePack(packWith({ ...V6, root: [{ type: 'text', text }] })).readsCursor;
+    expect(reads("{fixed(cursorSmooth('x', 100), 2)}")).toBe(true);
+    expect(reads('{fixed(cursor.y, 2)}')).toBe(true);
+    expect(reads('{fixed(sqrt(combo), 2)}')).toBe(false);
   });
 });
