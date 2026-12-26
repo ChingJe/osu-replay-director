@@ -172,6 +172,12 @@ export function sameFingerprint(a: Fingerprint, b: Fingerprint): boolean {
   return a.bytes === b.bytes && a.head === b.head && a.tail === b.tail;
 }
 
+/** The source a record keeps: the first, unless `b` is of the same original converted again where `a` was made the older way `replaces` names. */
+function keptSource(a: FileRecord['source'], b: FileRecord['source'], replaces?: string) {
+  if (a === null || b === null) return a ?? b;
+  return a.options === replaces && sameFingerprint(a, b) ? b : a;
+}
+
 /** Whether a file modified at `mtimeMs` is taken as still being written at `now`. */
 export function isStillWriting(mtimeMs: number, now: number): boolean {
   // A time a little ahead of the clock (the two read at once, a file system that rounds) is a file being
@@ -447,8 +453,8 @@ export class LinkRegistry {
     return new Map(Object.entries((await this.#read()).files));
   }
 
-  /** Records where the file held in the library `sha256` came from (the first record is kept, and completed). */
-  async recordFile(sha256: string, record: FileRecord): Promise<void> {
+  /** Records where the file held in the library `sha256` came from (the first record is kept, and completed; see `keptSource`). */
+  async recordFile(sha256: string, record: FileRecord, replaces?: string): Promise<void> {
     await this.#change((data) => {
       const before = data.files[sha256];
       // What the first record says stays; what it lacks (a file kept as it was, converted from the same source later) is filled in.
@@ -458,7 +464,7 @@ export class LinkRegistry {
           : {
               ...before,
               converted: before.converted ?? record.converted,
-              source: before.source ?? record.source,
+              source: keptSource(before.source, record.source, replaces),
               // `...before` keeps the first record's mark: a file the user added first stays theirs.
             };
     });

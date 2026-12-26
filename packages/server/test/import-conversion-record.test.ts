@@ -233,6 +233,18 @@ describe('a file converted the same way before', () => {
     expect(done.map((entry) => entry.error)).toEqual([null, null]);
     expect(await library.runs()).toBe(runs);
   });
+
+  it('is converted again once only when the new copy is the same file as the old one', async () => {
+    const library = await convertedBefore(movie(), -0.021);
+    library.start(sounds);
+    await library.jobs.idle();
+    library.start(sounds);
+    await library.jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null, null, null]);
+    // The fake ffmpeg writes the same file each time.
+    expect(new Set(done.map((entry) => entry.asset?.sha256)).size).toBe(1);
+    expect(await library.runs()).toBe(2);
+  });
 });
 
 describe('a conversion cancelled while it waits for the disk', () => {

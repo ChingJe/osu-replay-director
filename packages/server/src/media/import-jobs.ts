@@ -478,13 +478,17 @@ export class ImportJobs {
       // Gone already when it was added; left when the job was cancelled while it waited to be.
       await rm(output, { force: true }).catch(() => undefined);
     }
-    await assets.links.recordFile(added.sha256, {
-      origin: path.basename(request.file),
-      converted: work.label,
-      sounds: convertedSounds(converting),
-      source,
-      ...(request.beatmapVideo === undefined ? {} : { beatmapVideo: request.beatmapVideo }),
-    });
+    await assets.links.recordFile(
+      added.sha256,
+      {
+        origin: path.basename(request.file),
+        converted: work.label,
+        sounds: convertedSounds(converting),
+        source,
+        ...(request.beatmapVideo === undefined ? {} : { beatmapVideo: request.beatmapVideo }),
+      },
+      options === plain ? undefined : plain,
+    );
     const asset = await assets.info(added.sha256);
     return asset;
   }
