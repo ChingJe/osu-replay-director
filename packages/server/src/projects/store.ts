@@ -269,7 +269,7 @@ export class ProjectStore {
       try {
         await this.#refuseWrites();
         const aside = await setAside(file);
-        this.#seen.removed(id);
+        this.#seen.gone(id);
         this.#warn(
           `The project file ${path.basename(file)} was set aside as ${path.basename(aside)}: ${again}.`,
         );
@@ -289,7 +289,7 @@ export class ProjectStore {
       if ((await this.#openUnchanged(id)) === null) return null;
       try {
         const aside = path.basename(await setAside(this.#file(id)));
-        this.#seen.removed(id);
+        this.#seen.gone(id);
         return aside;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -363,7 +363,7 @@ export class ProjectStore {
 
   /** CONFLICT when `opened` (null: no file) is another project than the new one `id`. */
   #requireNoOther(id: string, opened: Opened | null): void {
-    if (opened === null) this.#seen.missed(id);
+    if (opened === null) this.#seen.gone(id);
     else if (!this.#seen.hasTried(id, opened.found.bodyHash)) {
       throw new OrdError('CONFLICT', 'A project with this id already exists.');
     }
@@ -606,7 +606,7 @@ export class ProjectStore {
         await this.#requireLibrary(NOT_DELETED);
         throw trashError(error);
       });
-      this.#seen.removed(id);
+      this.#seen.gone(id);
       // The copy kept of a version 1 file goes with the project, which is gone even when this fails.
       const backup = `${this.#file(id)}${V1_BACKUP_SUFFIX}`;
       await rm(backup, { force: true }).catch((error: unknown) =>

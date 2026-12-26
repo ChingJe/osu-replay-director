@@ -241,6 +241,13 @@ describe('a file set aside for a project made again', () => {
   it.each([
     ['set aside', (a: ProjectStore) => a.setAside(ID)],
     ['deleted', (a: ProjectStore) => a.delete(ID, (file) => rename(file, `${file}.trash`))],
+    [
+      'set aside as damaged when it was opened',
+      async (a: ProjectStore) => {
+        await writeFile(fileOf(), 'not a project');
+        expect(await a.get(ID)).toEqual({ status: 'damaged' });
+      },
+    ],
   ])(
     'is changed elsewhere when another file is there after it was %s, and stays byte for byte',
     async (_, remove) => {

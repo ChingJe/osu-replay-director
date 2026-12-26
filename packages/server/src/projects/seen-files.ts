@@ -78,7 +78,7 @@ async function readBodyHash(handle: FileHandle, info: Stats): Promise<string | n
   return bodyHashOf(await readAll(handle, info.size));
 }
 
-/** By project id. A file this run has not read, written or missed is not known: any will do. */
+/** By project id. A file this run has not read, written or found gone is not known: any will do. */
 export class SeenFiles {
   readonly #expected = new Map<string, Expected>();
   readonly #changes = new Map<string, number>();
@@ -119,14 +119,10 @@ export class SeenFiles {
     if (expected.seen?.bodyHash === seen.bodyHash) this.#expected.set(id, { ...expected, seen });
   }
 
-  removed(id: string): void {
+  /** There is no file: this run took it away, or found none where it makes a new one. */
+  gone(id: string): void {
     this.#changed(id);
     this.#expected.set(id, { seen: null, tried: NONE_TRIED });
-  }
-
-  /** A look found no file, where a new one is about to be made. */
-  missed(id: string): void {
-    this.#expected.set(id, { seen: null, tried: this.#expected.get(id)?.tried ?? NONE_TRIED });
   }
 
   hasTried(id: string, bodyHash: string | null): boolean {
