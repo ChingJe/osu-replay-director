@@ -32,8 +32,8 @@ export const RISO_INKS = Object.freeze({
   },
   /** The flat paper of the plates that carry no second ink, and of the bars that are spent. */
   flat: `(luma(theme.text) < 0.18 ? ${notBelow(FLAT, FLAT_FLOOR)} : ${FLAT})`,
-  /** A rank of the leaderboard, on the flat paper. */
-  rank: `(${LIGHT_PLATE} ? ${SECOND_INK} : theme.text)`,
+  /** A rank of the leaderboard, on the flat paper; a picked text colour takes it. */
+  rank: `(${LIGHT_PLATE} and not theme.edited.text ? ${SECOND_INK} : theme.text)`,
   /** Between the cells of a panel. */
   divider: 'alpha(theme.text, 0.15)',
   /** A miss printed on the picture. */
