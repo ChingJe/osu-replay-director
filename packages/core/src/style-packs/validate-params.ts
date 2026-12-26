@@ -161,6 +161,9 @@ function checkParam(
 function checkPlace(context: PackContext, param: Record<string, unknown>, path: string): void {
   if (!Object.hasOwn(param, 'under') || !context.has(`${path}.under`, FORMAT_VERSION_6)) return;
   if (param.under !== 'country') context.report(`${path}.under`, 'must be "country"');
+  else if (param.kind === 'asset') {
+    context.report(`${path}.under`, 'cannot place an asset parameter, whose file is chosen here');
+  }
 }
 
 /** What is wrong with the kind-specific fields of a parameter; null when they are sound. */

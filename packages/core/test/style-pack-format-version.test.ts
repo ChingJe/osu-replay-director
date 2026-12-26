@@ -87,6 +87,15 @@ describe('the flag of a country', () => {
     ]);
     expect(problems(placing(6, 'name'))).toEqual(['params[0].under: must be "country"']);
   });
+
+  it('does not place a parameter whose file is chosen under Country', () => {
+    const file = { key: 'as', kind: 'asset', label: 'As', default: '', types: ['png'] };
+    const pack = (param: Json): Json => ({ ...minimalPack(), formatVersion: 6, params: [param] });
+    expect(problems(pack(file))).toEqual([]);
+    expect(problems(pack({ ...file, under: 'country' }))).toEqual([
+      expect.stringMatching(/params\[0\]\.under: cannot place an asset parameter/),
+    ]);
+  });
 });
 
 describe('the format versions of a style pack', () => {

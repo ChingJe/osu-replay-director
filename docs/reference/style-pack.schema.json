@@ -1966,10 +1966,6 @@
             "enabledIf": {
               "$ref": "#/$defs/expr"
             },
-            "under": {
-              "description": "Draws the row in the Player section under Country instead of with the style's options, for a parameter that says how the style shows the country (from version 6).",
-              "const": "country"
-            },
             "default": {
               "const": ""
             },
