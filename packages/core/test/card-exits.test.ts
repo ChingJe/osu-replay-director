@@ -96,4 +96,21 @@ describe('the ways out of the cards', () => {
       });
     }
   }
+
+  it('take a small icon away with the words beside it, by Draw back', () => {
+    for (const [id, icon] of [
+      ['builtin:beatmapCard.hairline', 'ranked-top'],
+      ['builtin:results.hairline-vertical', 'globe-ring'],
+    ] as const) {
+      const manifest = EXITING_CARDS.find((card) => card.id === id)!;
+      const card = exitFrames(manifest, 'drawBack', ONLINE);
+      const { natural } = manifest.scene!;
+      const start = natural - card.timing.out;
+      expect(seen(card.at(start, natural), manifest.box), id).toContain(icon);
+      // The words are gone 240 ms into the way out, the lines of the card only later.
+      const later = seen(card.at(start + 240, natural), manifest.box);
+      expect(later, id).not.toContain(icon);
+      expect(later.length, id).toBeGreaterThan(0);
+    }
+  });
 });

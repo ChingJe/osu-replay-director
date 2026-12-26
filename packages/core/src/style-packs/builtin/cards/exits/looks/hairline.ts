@@ -14,10 +14,24 @@ const thin = (size: unknown): boolean => typeof size === 'number' && size <= LIN
 const isRule = (node: StyleNode): boolean =>
   node.type === 'rect' && (thin(node.height) || thin(node.width));
 
-const isCurve = (node: StyleNode): boolean =>
+/** A ring narrower than this is an icon beside its words: what stays behind is the large rings. */
+const LARGE_PX = 156;
+
+const isStrokedLine = (node: StyleNode): boolean =>
   node.type === 'polygon' && node.close === 'none' && node.stroke !== undefined;
 
-const isRing = (node: StyleNode): boolean => node.type === 'ellipse' && node.stroke !== undefined;
+const isRing = (node: StyleNode): boolean =>
+  node.type === 'ellipse' && node.stroke !== undefined && Number(node.width) >= LARGE_PX;
+
+/** The curves of the charts, which a group reveals: a small icon is drawn so too, under none. */
+function chartCurves(card: StyleNode): Map<StyleNode, StyleNode> {
+  const found = new Map<StyleNode, StyleNode>();
+  walkDrawnIn(card, (node, groups) => {
+    const clip = groups.findLast((group) => group.clip === true);
+    if (clip !== undefined && isStrokedLine(node)) found.set(node, clip);
+  });
+  return found;
+}
 
 /**
  * How far the middle of a rule `size` long moves to keep its start where it is while the rule
@@ -40,16 +54,11 @@ export const HAIRLINE_EXITS: CardExits = [
     write({ card, move }) {
       // A line is taken back by what is drawn of it once: a rule is scaled about its middle and
       // moved back, and a curve's group closes over it as it opened.
-      const curveClips = new Set<StyleNode>();
+      const curves = chartCurves(card);
       const draw = { at: 110, ms: 330, ease: 'in-out-cubic' } as const;
       walkDrawnIn(card, (node, groups) => {
-        if (isCurve(node)) {
-          const clip = groups.findLast((group) => group.clip === true);
-          if (clip === undefined) move(node, { opacity: 0 }, draw);
-          else {
-            curveClips.add(clip);
-            move(node, { opacity: 0 }, { at: 360, ms: 80, ease: 'linear' });
-          }
+        if (curves.has(node)) {
+          move(node, { opacity: 0 }, { at: 360, ms: 80, ease: 'linear' });
         } else if (isRule(node)) {
           const parent = groups.at(-1)!;
           const tall = thin(node.width);
@@ -64,10 +73,10 @@ export const HAIRLINE_EXITS: CardExits = [
           move(node, { opacity: 0 }, { at: 300, ms: 140, ease: 'linear' });
         }
       });
-      for (const clip of curveClips) move(clip, { width: 0 }, draw);
+      for (const clip of new Set(curves.values())) move(clip, { width: 0 }, draw);
       for (const node of topmost(
         card,
-        (leaf) => !isCurve(leaf) && !isRule(leaf) && !isRing(leaf),
+        (leaf) => !curves.has(leaf) && !isRule(leaf) && !isRing(leaf),
       )) {
         move(node, { opacity: 0 }, { ms: 240, ease: 'in-quad' });
       }
