@@ -259,6 +259,48 @@ describe('the name of a version whose time line was made again, when the file is
     expect(projects.name).toBe('Song');
     await leave();
   });
+
+  it('is the one it has when its file is set aside again, after it was given one here', async () => {
+    const { projects, main, metas, state, id, leave } = await remade();
+    main.failAside = true;
+    main.fail = true;
+    await vi.advanceTimersByTimeAsync(1100);
+    await projects.file.rename('Renamed here');
+    main.failAside = false;
+    main.fail = false;
+    await flushProjects();
+    expect(metas.get(id)!.name).toBe('Renamed here');
+    const again = withElement(state.committed.timeline, 'text', null, MAX_VIDEO_MS - 6000);
+    expect(state.commit({ timeline: again.timeline }, 'Add a text').ok).toBe(true);
+    await flushProjects();
+    const slowest = { ...FACTS, play: { ...FACTS.play, clockRate: 0.25 } };
+    expect(projects.attach(slowest, context, LOAD_LOOK).instead).toBe('timeline');
+    state.commit({ layoutPresetId: 'last' }, 'Edit');
+    metas.set(id, { ...metas.get(id)!, name: 'Renamed elsewhere' });
+    await flushProjects();
+    expect(metas.get(id)!.name).toBe('Renamed elsewhere');
+    await leave();
+  });
+});
+
+it('says once that the edits of a deleted version are kept beside the new one', async () => {
+  const { projects, state, timeline, files, metas, changedElsewhere, leave } = await opened();
+  const deleted = projects.id!;
+  files.delete(deleted);
+  metas.delete(deleted);
+  expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+  expect(projects.attach(SLOWER, context, LOAD_LOOK).instead).toBe('timeline');
+  state.commit({ layoutPresetId: 'later' }, 'Edit');
+  await flushProjects();
+  expect(toasts).toHaveLength(1);
+  changedElsewhere.add(projects.id!);
+  state.commit({ layoutPresetId: 'last' }, 'Edit');
+  await flushProjects();
+  await leave();
+  expect(files.get(projects.id!)).toMatchObject({ layoutPresetId: 'last' });
+  expect(toasts.slice(1)).toEqual([
+    '“Song 2” was changed on another computer, so your changes are saved as a new version, “Song 3”.',
+  ]);
 });
 
 it.each(['by a step', 'twice'] as const)(
