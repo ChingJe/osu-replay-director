@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { PerPlay } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline } from '@ord/core/edit';
-import { mediaNeeds, mediaSources, websitePicturesOf } from '../src/export/clip-media.ts';
+import {
+  flagCodesOf,
+  mediaNeeds,
+  mediaSources,
+  websitePicturesOf,
+} from '../src/export/clip-media.ts';
 import { pictureKey } from '../src/render/media/pictures.ts';
 
 const FILE_A = 'a'.repeat(64);
@@ -197,5 +202,18 @@ describe('the website’s pictures a video shows', () => {
       [FILE_A, 40],
       [pictureKey(COVER), 40],
     ]);
+  });
+});
+
+describe('the flags an export loads', () => {
+  it('are those of both players and of the countries typed into clips, each once', () => {
+    const typed = (country: string | null) => ({ player: { country } });
+    const clips = [typed('NP'), typed('FI'), typed('XX'), typed(null), { player: {} }, {}];
+    const players = [{ countryCode: 'FI' }, { countryCode: 'JP' }, { countryCode: 'XX' }, null];
+    expect(flagCodesOf(timeline(clips), players)).toEqual(['FI', 'JP', 'NP']);
+  });
+
+  it('are none when no country is known', () => {
+    expect(flagCodesOf(timeline([{}]), [{ countryCode: null }, undefined])).toEqual([]);
   });
 });
