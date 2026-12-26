@@ -193,6 +193,17 @@ describe('installing a kept pack again', () => {
     expect(await listed()).toEqual([installed.sha256]);
   });
 
+  it('repairs a kept folder that holds a file more while one of its files cannot be read', async () => {
+    const { file, sha256, folder } = await keptWithStrayFile();
+    expect(await listed()).toEqual([]);
+    const json = path.join(folder, 'style.json');
+    hooks.fail = (op, target) => (op === 'readFile' && target === json ? 'EBUSY' : null);
+    await install(service(), file);
+    hooks.fail = null;
+    expect(await readdir(folder)).not.toContain('stray.txt');
+    expect(await listed()).toEqual([sha256]);
+  });
+
   it('repairs a kept file damaged to bytes of the same length', async () => {
     const file = await put('a.ordstyle');
     const installed = await install(service(), file);

@@ -35,23 +35,34 @@ export interface PackStoreOptions {
   warn(message: string, error?: unknown): void;
 }
 
-/** How the kept folder `kept` compares with the staged one: `unreadable` when it could not be read now. */
+/**
+ * How the kept folder `kept` compares with the staged one: `unreadable` when the files are the
+ * same by name but some could not be read now.
+ */
 async function compareFiles(
   staged: string,
   kept: string,
 ): Promise<'same' | 'different' | 'unreadable'> {
   const these = await readPackFiles(staged);
-  let those: Map<string, Uint8Array>;
-  try {
-    those = await readPackFiles(kept);
-  } catch (error) {
+  const unread = (error: unknown): 'different' | 'unreadable' => {
     const code = (error as NodeJS.ErrnoException).code;
     return code !== undefined && MISSING.has(code) ? 'different' : 'unreadable';
+  };
+  let names: string[];
+  try {
+    names = await packFileNames(kept);
+  } catch (error) {
+    return unread(error);
   }
-  if (these.size !== those.size) return 'different';
-  for (const [name, bytes] of these) {
-    const other = those.get(name);
-    if (other === undefined || !Buffer.from(bytes).equals(other)) return 'different';
+  if (names.length !== these.size || names.some((name) => !these.has(name))) return 'different';
+  for (const name of names) {
+    let bytes: Buffer;
+    try {
+      bytes = await readFile(path.join(kept, ...name.split('/')));
+    } catch (error) {
+      return unread(error);
+    }
+    if (!bytes.equals(these.get(name)!)) return 'different';
   }
   return 'same';
 }
