@@ -179,6 +179,23 @@ describeWithFfmpeg('Exporting the edit time line', () => {
     );
     expect(card.error).toBeNull();
     expect(await drawnFrameHashes(page, card)).toEqual(whole.slice(cardFrom, cardFrom + 10));
+    // From the middle of the results card's own way out.
+    const [card1] = pictures.timeline.video
+      .flatMap((track) => track.clips)
+      .filter((clip) => clip.kind === 'scene' && clip.scene === 'results');
+    expect(card1).toMatchObject({ options: { exit: 'rewind' } });
+    const exitFrom = Math.round((1500 + 3000 + 720) / FRAME_MS);
+    const out = await runExport(
+      page,
+      named(pictures, 'range-exit', {
+        start: exitFrom * FRAME_MS,
+        end: (exitFrom + 10) * FRAME_MS,
+      }),
+    );
+    expect(out.error).toBeNull();
+    const leaving = await drawnFrameHashes(page, out);
+    expect(leaving).toEqual(whole.slice(exitFrom, exitFrom + 10));
+    expect(new Set(leaving).size).toBeGreaterThan(1);
     // And from the very first frame of a clip, and with motion blur.
     const start = await runExport(
       page,
