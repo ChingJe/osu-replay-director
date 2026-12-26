@@ -180,14 +180,25 @@ describe('Exporting a video', () => {
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
   });
 
-  it('cancels a waiting job and clears the finished ones', async () => {
-    await page.keyboard.press('Control+KeyE');
-    await page.waitForSelector('dialog[data-dialog="export"][open]');
-    await page.click('#export-start');
-    await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+  it('cancels a waiting job, and clears the finished ones and keeps the waiting ones', async () => {
+    for (let n = 0; n < 2; n++) {
+      await page.keyboard.press('Control+KeyE');
+      await page.waitForSelector('dialog[data-dialog="export"][open]');
+      await page.click('#export-start');
+      await page.waitForSelector('dialog[data-dialog="export"]', { state: 'detached' });
+    }
     await openQueuePanel();
-    await page.waitForSelector('.queue-item[data-state="queued"]');
-    await page.click('.queue-item[data-state="queued"] [data-queue-action="cancel"]');
+    const cancel = '.queue-item[data-state="queued"] [data-queue-action="cancel"]';
+    await page.locator(cancel).first().click();
+    await page.waitForSelector('.queue-item[data-state="cancelled"]');
+    await saveShot(page, 'export-queue-clear');
+    await page.click('[data-queue-action="clear"]');
+    await page.waitForSelector('.queue-item[data-state="cancelled"]', { state: 'detached' });
+    expect(await page.locator('.queue-item').count()).toBe(1);
+    expect(await page.getAttribute('.queue-item', 'data-state')).toBe('queued');
+    // Nothing finished is left to clear.
+    expect(await page.locator('[data-queue-action="clear"]').isVisible()).toBe(false);
+    await page.click(cancel);
     await page.waitForSelector('.queue-item[data-state="cancelled"]');
     await page.click('[data-queue-action="clear"]');
     await page.waitForSelector('.queue-panel__empty');
