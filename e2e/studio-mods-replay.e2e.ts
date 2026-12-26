@@ -1,14 +1,16 @@
-// End-to-end check of the note of a Mods clip on a stable replay without mods. Such a replay always
-// carries Classic, which the element leaves out, so the element draws nothing and the Inspector
-// says so: the note and the element ask the same function.
+// The mods of a stable replay's project: a Mods clip says why it draws nothing, and the play has
+// no Mods button or label, as a replay's mods cannot be changed.
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fakeOnlineAnswers } from './fake-online.ts';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
+import { waitForPlayback } from './player.ts';
 import { clickClip, openSyntheticReplayStudio, savedElementClips } from './studio-elements.ts';
 
 const NOTE = '[data-studio="inspector"] [data-hint="no-mods"]';
+const BUTTON = '[data-player="auto-mods-button"]';
+const LABEL = '[data-player="auto-mods"]';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -36,5 +38,17 @@ describe('the note of a Mods clip on a stable replay without mods', () => {
     expect(await page.getAttribute(NOTE, 'data-tip')).toBe(
       'This play has no mods, so nothing is drawn.',
     );
+  });
+});
+
+describe('a replay’s project', () => {
+  it('has no Mods button and no label, in the studio or in the playback view', async () => {
+    await waitForPlayback(page, () => true);
+    expect(await page.$(BUTTON)).toBeNull();
+    expect(await page.$(LABEL)).toBeNull();
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    expect(await page.$(BUTTON)).toBeNull();
+    expect(await page.$(LABEL)).toBeNull();
   });
 });
