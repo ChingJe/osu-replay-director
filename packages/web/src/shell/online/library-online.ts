@@ -20,7 +20,12 @@ export const REVEAL_WAIT_MS = 5000;
  * the wait is stopped).
  */
 export class PendingReveal<T> {
-  private pending: { id: string; resolve(item: T | null): void; timer: number } | null = null;
+  private pending: {
+    id: string;
+    resolve(item: T | null): void;
+    timer: number;
+    release(): void;
+  } | null = null;
 
   private readonly find: (id: string) => T | null;
   private readonly show: (item: T) => void;
@@ -38,10 +43,16 @@ export class PendingReveal<T> {
       const timer = window.setTimeout(() => {
         if (this.pending?.timer === timer) this.settle(null);
       }, REVEAL_WAIT_MS);
-      this.pending = { id, resolve, timer };
-      stop?.addEventListener('abort', () => {
+      const onAbort = (): void => {
         if (this.pending?.timer === timer) this.settle(null);
-      });
+      };
+      stop?.addEventListener('abort', onAbort);
+      this.pending = {
+        id,
+        resolve,
+        timer,
+        release: () => stop?.removeEventListener('abort', onAbort),
+      };
       this.listed();
     });
   }
@@ -61,6 +72,7 @@ export class PendingReveal<T> {
     if (pending === null) return;
     this.pending = null;
     window.clearTimeout(pending.timer);
+    pending.release();
     pending.resolve(item);
   }
 }

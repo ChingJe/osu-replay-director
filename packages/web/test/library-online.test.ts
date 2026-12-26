@@ -196,6 +196,27 @@ describe('waiting for a downloaded replay to be listed', () => {
     expect(shown).toEqual([]);
   });
 
+  it('leaves no listener on the signal once the wait ends', async () => {
+    for (const end of ['listed', 'timeout', 'another'] as const) {
+      const listed: string[] = [];
+      const { reveal } = setup(listed);
+      const stop = new AbortController();
+      const added = vi.spyOn(stop.signal, 'addEventListener');
+      const removed = vi.spyOn(stop.signal, 'removeEventListener');
+      const waiting = reveal.wait('imported:a', stop.signal);
+      if (end === 'listed') {
+        listed.push('imported:a');
+        reveal.listed();
+      } else if (end === 'timeout') {
+        vi.advanceTimersByTime(REVEAL_WAIT_MS);
+      } else {
+        void reveal.wait('imported:b');
+      }
+      await waiting;
+      expect(removed.mock.calls, end).toEqual(added.mock.calls.map((call) => call.slice(0, 2)));
+    }
+  });
+
   it('does not wait at all when told to stop already', async () => {
     const stop = new AbortController();
     stop.abort();
