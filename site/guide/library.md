@@ -131,7 +131,8 @@ computers can use it. When both computers change the same project at the same ti
 kept. The project keeps what the first computer saved, and the changes of the second become a new
 version with “2” after its name, such as “Final cut 2”. A message on the second computer tells you
 its name. Both computers need this version of the app or later, because older versions
-still write over the other computer's changes.
+still write over the other computer's changes. With a synced folder, let it finish syncing before
+you open the project on the other computer.
 
 ## Deleting
 
