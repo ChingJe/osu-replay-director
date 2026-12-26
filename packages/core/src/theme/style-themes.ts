@@ -8,9 +8,11 @@
  * clip does not follow the style afterwards.
  */
 
+import { sameData } from '../same-data.ts';
 import { LOOK_IDS, LOOK_STYLE_VARIANTS, themeIdOfLook } from './looks.ts';
 import type { LookId } from './looks.ts';
 import { isThemeUnedited, withBuiltinTheme } from './theme-items.ts';
+import { BUILTIN_THEMES } from './theme.ts';
 import type { BuiltinThemeId, ComponentTheme } from './theme.ts';
 
 /**
@@ -38,4 +40,20 @@ export function themeOfStyle(styleId: string): BuiltinThemeId | null {
 export function themeAfterStyleChange(theme: ComponentTheme, styleId: string): ComponentTheme {
   const set = themeOfStyle(styleId);
   return set !== null && isThemeUnedited(theme) ? withBuiltinTheme(set) : theme;
+}
+
+/** An unedited earlier theme of a set as the set's present one; any other theme as it is. */
+export function presentTheme(theme: Readonly<ComponentTheme>): Readonly<ComponentTheme> {
+  const look = LOOK_IDS.find((id) => id === theme.baseId);
+  return look === undefined || themeIdOfLook(look) === look || !isThemeUnedited(theme)
+    ? theme
+    : BUILTIN_THEMES[themeIdOfLook(look)];
+}
+
+/**
+ * Whether a theme counts as a layout preset's: a set's earlier theme does as its present one, so
+ * that a later version does not tell a stored project as changed.
+ */
+export function sameAsPreset(a: Readonly<ComponentTheme>, b: Readonly<ComponentTheme>): boolean {
+  return sameData(a, b) || sameData(presentTheme(a), presentTheme(b));
 }

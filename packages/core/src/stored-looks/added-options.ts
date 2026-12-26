@@ -65,6 +65,21 @@ const FORMER_DEFAULTS: Readonly<Record<string, Readonly<Record<string, OptionVal
   'builtin:strainGraph.riso': { speed: '#2f5bea' },
 };
 
+/** `options` of `style` as they are compared with a layout preset's: a former default is today's. */
+export function withPresentDefaults(
+  style: Pick<StyleDefinition, 'id' | 'options'>,
+  options: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const former = FORMER_DEFAULTS[style.id];
+  if (former === undefined) return options;
+  return Object.fromEntries(
+    Object.entries(options).map(([key, value]) => [
+      key,
+      former[key] === value ? style.options.find((spec) => spec.key === key)!.default : value,
+    ]),
+  );
+}
+
 /** The value a look of `style` had for each option that did not exist when it was stored. */
 export function addedValues(
   style: Pick<StyleDefinition, 'id' | 'type'>,
