@@ -129,7 +129,11 @@ export const ELEMENT_TYPE_INFO: Readonly<Record<ElementType, Readonly<ElementTyp
   playerInfo: info('Player info', 'playerInfo'),
   mapInfo: { ...info('Map info bar', 'mapInfo'), defaultStyle: 'builtin:mapInfo.broadcast' },
   mods: { ...info('Mods', 'mods'), defaultStyle: 'builtin:mods.arc' },
-  character: { ...info('Character', 'character'), defaultStyle: 'builtin:character.ink' },
+  character: {
+    ...info('Character', 'character'),
+    defaultStyle: 'builtin:character.ink',
+    sizing: 'uniform',
+  },
   skip: { ...hud('Skip button', 'skip'), defaultStyle: 'builtin:skip.skin' },
   countdown: hud('Countdown', 'countdown'),
   text: custom('Text', 'builtin:text.plain'),
