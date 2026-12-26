@@ -19,7 +19,7 @@ for a pack that reads the value: `performance` (the pp calculation), `online` (t
 - Version 3 adds `item.modStart` of `leaderboard.rows`, `item.modEnd` of `leaderboard.rows`, `item.hasModIcons` of `leaderboard.rows`, `item.icon` of `play.modList`, `item.icon.aspect` of `play.modList`, `item.icon` of `play.modBadges`, `item.icon.aspect` of `play.modBadges`, `item.hasModIcons` of `online.topPlays`, `item.icon` of `online.topPlays.mods`, `item.icon.aspect` of `online.topPlays.mods`, `item.icon` of `leaderboard.rowMods`, `item.icon.aspect` of `leaderboard.rowMods`, `rate.normal`, `play.hasModIcons`, `leaderboard.rowMods`, `theme.displayFont`, `theme.bodyFont`, `theme.numbersFont`, the font `jetbrains-mono`, the properties `overflow`, `textEdge`, `fitSpacing` and `endBefore` of a text, `slant` of its `plate` and `stepped` of a polygon; a pack of this version needs osu-replay-director 0.3.0 or later.
 - Version 4 adds `hitError.bins`; a pack of this version needs osu-replay-director 0.4.0 or later.
 - Version 5 adds `item.speed` of `leaderboard.rows`, `beatmap.stars`, `beatmap.stars.text`, `keys.used`, `keys.usedPresses`, `scene.finalTag`, `opacity()`, `theme.edited.text`, `theme.edited.muted`, `theme.edited.judgement.miss`, `orientation` of a style made for vertical videos, `onChip` of a text, `shadowIsPrint` of a text, `outlineEdge` of a rectangle, ellipse or polygon; a pack of this version needs osu-replay-director 0.4.0 or later.
-- Version 6 adds `cursor.x`, `cursor.y`, `sqrt()`, `atan2()`, `cursorSmooth()`, the element type `character`; a pack of this version needs osu-replay-director 0.5.0 or later.
+- Version 6 adds `player.flag`, `player.flag.ratio`, `cursor.x`, `cursor.y`, `token.flag`, `token.flag.ratio`, `sqrt()`, `atan2()`, `cursorSmooth()`, `under` of a parameter, the element type `character`; a pack of this version needs osu-replay-director 0.5.0 or later.
 
 ## Values
 
@@ -93,6 +93,8 @@ value with no data is no value (`null`); a pack decides what to show then.
 | `player.avatar` | `image` | - | `online` | The player’s avatar; no value without the osu! API. |
 | `player.country` | `text` | - | `online` | The player’s country code (`JP`), from the osu! API. |
 | `player.countryRank` | `number` | - | `online` | Country rank of the player, from the osu! API. |
+| `player.flag` | `image` | - | `online` | The flag of the player’s country at its own shape; no value without the osu! API, or when the application has no flag for the code. Needs `formatVersion` 6. |
+| `player.flag.ratio` | `number` | - | `online` | Width over height of the flag: 4:3 for most, 1 for Switzerland, narrower for Nepal; 1 when there is no flag. Needs `formatVersion` 6. |
 | `player.globalRank` | `number` | - | `online` | Global rank of the player, from the osu! API. |
 | `player.level` | `number` | - | `online` | Level of the player, from the osu! API. |
 | `player.name` | `text` | - | - | Name of the player of the replay (Auto’s name for Auto). |
@@ -476,6 +478,8 @@ its unit and signs (`x`, `pp`, `%`, `#`, `ms`, `px`, `h`): write `{play.pp.text}
 | `scene.length` | `number` | ms | - | How long the scene lasts, in the pack’s own time (the clip’s length times the speed-up). |
 | `scene.finalTag` | `boolean` | - | - | True when the card says that its numbers are the final result: its clip has the “Final result” tag on, shows the result, and starts before the play is over. False in every other scene, and in thumbnails and previews of styles. |
 | `scene.online` | `boolean` | - | `online` | True when the website gave the play’s player, or this clip has a value typed for a profile figure that only the website gives (a rank, the profile’s pp, accuracy, level, play count or play time, a country, a cover, an added badge, a month of plays, a best score of its own); false otherwise, so without the osu! API, for Auto and for a player the website does not have. The beatmap’s website data does not depend on it (`beatmap.status.text` has no value when the website has no beatmap). |
+| `player.flag` | `image` | - | `online` | The flag of the player’s country at its own shape; no value without the osu! API, or when the application has no flag for the code. |
+| `player.flag.ratio` | `number` | - | `online` | Width over height of the flag: 4:3 for most, 1 for Switzerland, narrower for Nepal; 1 when there is no flag. |
 | `online.topPlayIndex` | `number` | - | `online` | Where this play takes a place among the player’s best scores, from 0; no value when it takes none. |
 | `online.previousFirst.name` | `text` | - | `online` | Not provided any more: the leaderboard is read now, not when the play was set, so no value. |
 | `online.previousFirst.pp` | `number` | pp | `online` | Not provided any more; no value. |
@@ -648,6 +652,8 @@ text typed in the thumbnail’s Data tab reaches the pack.
 | `token.date` | `text` | - | Date of the play, `YYYY-MM-DD`. The text of the `{date}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.caption` | `text` | - | The sentence at the bottom of a thumbnail: place, mods and result unless it was typed; words in `{…}` are the accent colour. The text of the `{caption}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
 | `token.beatmap_url` | `text` | - | The difficulty’s page on the osu! website. The text of the `{beatmap_url}` token, as the thumbnail’s own texts write it (what was typed in the Data tab, else the source’s); no value when it is empty. |
+| `token.flag` | `image` | - | The flag of the country `token.country` writes; no value when the application has no flag for it. Needs `formatVersion` 6. |
+| `token.flag.ratio` | `number` | - | Width over height of the flag: 4:3 for most, 1 for Switzerland, narrower for Nepal; 1 when there is no flag. Needs `formatVersion` 6. |
 | `status.top` | `text` | - | The most notable fact of the play’s status (`#1`, `NEW TOP PLAY`, `FC`, `FAILED` or the misses), the text an automatic badge shows; no value when nothing is known. |
 | `status.topKind` | `text` | - | What kind of fact `status.top` is: `first`, `topPlay`, `fc` or `miss`; no value when it is none of them. |
 | `status.misses` | `text` | - | `FC` or the misses (`2 MISSES`); no value when they are not known. |

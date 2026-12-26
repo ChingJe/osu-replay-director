@@ -155,6 +155,8 @@ export interface PlayerPaper extends PaperInk {
 export interface LeaderboardPaper extends PaperInk {
   readonly kind: 'paper';
   readonly flat: string;
+  /** The colour of a rank on the flat paper. */
+  readonly rankInk: string;
   readonly plate: { readonly y: number; readonly height: number; readonly off: number };
   readonly rank: {
     readonly x: number;

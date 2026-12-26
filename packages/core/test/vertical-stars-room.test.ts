@@ -5,6 +5,7 @@ import { checkTextBoxes } from '../../../test-support/frame-text-boxes.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { frameIn } from './set-pack-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 /** The looks whose rating and difficulty share a row, and where that row ends. */
 const ROWS = [
@@ -23,7 +24,7 @@ describe.each(ROWS)('the row of the star rating of $look', ({ look, end }) => {
     ['newsreader', '10.00'],
     ['outfit', '8.88'],
   ] as const)('holds a long difficulty with %s numbers and %s stars', (numbers, stars) => {
-    const base = BUILTIN_THEMES[look];
+    const base = BUILTIN_THEMES[themeIdOfLook(look)];
     const theme = { ...base, fonts: { ...base.fonts, numbers } };
     const measurer = fontMeasurer(theme.fonts);
     const values = {

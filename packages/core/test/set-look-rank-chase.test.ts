@@ -42,7 +42,7 @@ const COLOURS: Readonly<
     near: { up: ['text', '#000000', '#000000'], down: ['text', '#000000', '#000000'] },
   },
   riso: {
-    far: { up: ['surface', 'text', 'accent'], down: ['surface', 'text', '#2f5bea'] },
+    far: { up: ['surface', 'text', 'accent'], down: ['surface', 'text', '#2a55e6'] },
     near: { up: ['text', 'surface', 'accent'], down: ['text', 'surface', 'surface'] },
   },
   visor: {

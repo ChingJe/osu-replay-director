@@ -43,14 +43,12 @@ const startOf = (value: EditTimeline, id: string): number => clipOf(value, id)!.
 describe('fitting a time line with two plays', () => {
   it.each<[string, PlayNumber, PlaysFacts]>([
     ['the first ends sooner', 1, twoPlays(played(BOTH.first, { end: 51_000 }), SECOND)],
-    ['the first starts later', 1, twoPlays(played(BOTH.first, { start: 9000 }), SECOND)],
     [
       'the second fails sooner',
       2,
       twoPlays(BOTH.first, played(SECOND, { end: 30_000, failTime: 30_000 })),
     ],
     ['the second passes', 2, twoPlays(BOTH.first, played(SECOND, { end: 61_000, failTime: null }))],
-    ['the second starts later', 2, twoPlays(BOTH.first, played(SECOND, { start: 9000 }))],
   ])('moves only the clips of the play that changed: %s', (_, play, now) => {
     const value = sideBySide();
     const before = JSON.stringify(value);
@@ -62,6 +60,23 @@ describe('fitting a time line with two plays', () => {
     expect(alone(fitted, play)).toEqual(
       fitTimelineToPlay(alone(value, play), factsAlone(now, play)),
     );
+  });
+
+  it('keeps the plays in step when the start of one moves', () => {
+    const value = sideBySide();
+    const second = fitTimelineToPlay(value, twoPlays(BOTH.first, played(SECOND, { start: 9000 })));
+    expect(clipsOf(second, FIRST_TRACKS)).toEqual(clipsOf(value, FIRST_TRACKS));
+    expect(clipOf(second, 'g2')).toMatchObject({ start: 11_000, inPoint: 9000 });
+    expect(['s2', 'e2', 'f2', 'card'].map((id) => startOf(second, id))).toEqual([
+      11_000, 11_000, 42_000, 63_000,
+    ]);
+    // Nothing is left before 5 s of the beatmap: the video starts there.
+    const first = fitTimelineToPlay(value, twoPlays(played(BOTH.first, { start: 9000 }), SECOND));
+    expect(clipOf(first, 'g1')).toMatchObject({ start: 7000, inPoint: 9000 });
+    expect(clipOf(first, 'g2')).toMatchObject({ start: 3000, inPoint: 5000 });
+    expect(['s1', 'e1', 's2', 'e2', 'f2', 'card'].map((id) => startOf(first, id))).toEqual([
+      7000, 7000, 3000, 3000, 38_000, 59_000,
+    ]);
   });
 
   it('keeps the card and its song after the play that ends last', () => {
@@ -82,7 +97,7 @@ describe('fitting a time line with two plays', () => {
     );
   });
 
-  it('keeps what lies beside the plays in step with the one that ends last', () => {
+  it('keeps what lies beside the plays in step with them', () => {
     const value = sideBySide();
     value.others![0]!.playExtent.end = 71_000;
     value.video[2]!.clips = [ofSecond(gameplay('g2', 7000, 5000, 71_000))];
@@ -100,8 +115,9 @@ describe('fitting a time line with two plays', () => {
         ),
         'm1',
       );
-    expect(songAt(9000, 5000)).toBe(40_000);
-    expect(songAt(1000, 9000)).toBe(36_000);
+    // The first moment left goes from 1 s of the beatmap to 5 s; in the other case it stays.
+    expect(songAt(9000, 5000)).toBe(36_000);
+    expect(songAt(1000, 9000)).toBe(40_000);
   });
 
   describe('when the starts of both plays move', () => {
@@ -181,9 +197,10 @@ describe('fitting a time line with two plays', () => {
         }
         const now = 1000 + Math.round(r() * 20) * 500;
         const fitted = fitTimelineToPlay(value, from(now));
-        const clips = [...FIRST_TRACKS, ...SECOND_TRACKS].flatMap((id) => clipsOf(fitted, [id]));
-        // A piece with too little left is kept, off, and pushes what follows it on its track.
-        if (now === start || clips.some((clip) => clip.disabled)) continue;
+        const clips = [...FIRST_TRACKS, ...SECOND_TRACKS]
+          .flatMap((id) => clipsOf(fitted, [id]))
+          .filter((clip) => !clip.disabled);
+        if (now === start) continue;
         const origins = clips.map((clip) => {
           const inPoint =
             clip.kind === 'element' ? clip.replay!.inPoint : (clip as PlayfieldClip).inPoint;
@@ -192,28 +209,27 @@ describe('fitting a time line with two plays', () => {
         expect(new Set(origins).size, `round ${round}: ${start} to ${now}`).toBe(1);
         moved++;
       }
-      expect(moved).toBeGreaterThan(200);
+      expect(moved).toBeGreaterThan(250);
     });
 
-    it('fits what is left over for one play to that play alone', () => {
+    it('goes by the first moment that either play still shows', () => {
       const value = trimmed();
-      const fitted = fitTimelineToPlay(value, from(6000, 3000));
-      const common = fitTimelineToPlay(value, from(3000));
-      expect(clipsOf(fitted, SECOND_TRACKS)).toEqual(clipsOf(common, SECOND_TRACKS));
-      expect(startOf(fitted, 'g2')).toBe(10_000);
-      expect(clipOf(fitted, 'g1')).toMatchObject({ start: 3000, inPoint: 6000 });
+      // The second begins at 10 s of the beatmap whether its replay starts at 3 s or at 6 s.
+      for (const start of [3000, 6000]) {
+        expect(originsOf(fitTimelineToPlay(value, from(6000, start)))).toEqual([
+          3000, 3000, 3000, 3000, 3000,
+        ]);
+      }
+      expect(originsOf(fitTimelineToPlay(value, from(3000, 6000)))).toEqual([0, 0, 0, 0, 0]);
     });
 
-    it('fits each alone when they are not in step', () => {
+    it('keeps the distance of two plays that are not in step', () => {
       const value = trimmed();
       for (const id of ['g2', 's2', 'e2']) clipOf(value, id)!.start += 20_000;
-      const now = from(6000);
-      const fitted = fitTimelineToPlay(value, now);
-      for (const play of [1, 2] as const) {
-        expect(alone(fitted, play)).toEqual(
-          fitTimelineToPlay(alone(value, play), factsAlone(now, play)),
-        );
-      }
+      const fitted = fitTimelineToPlay(value, from(6000));
+      expect(originsOf(value)).toEqual([-2000, -2000, -2000, -22_000, -22_000]);
+      expect(originsOf(fitted)).toEqual([3000, 3000, 3000, -17_000, -17_000]);
+      expect(startOf(fitted, 's2')).toBe(27_000);
     });
   });
 

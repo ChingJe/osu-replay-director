@@ -7,6 +7,7 @@ import {
   findListed,
   formatClockTime,
   isFinishedItem,
+  jobStyles,
   outputSize,
   skinByName,
 } from '@ord/core';
@@ -18,13 +19,33 @@ import type {
   ExportQueueState,
   LayoutPreset,
   ReplayInfo,
+  SkinInfo,
 } from '@ord/core';
-import { shapeOf } from '@ord/core/edit';
+import { MAX_SKIN_ENVIRONMENTS, SKIN_LIMIT, shapeOf, usedSkinEnvironments } from '@ord/core/edit';
+import type { SkinEnvironment } from '@ord/core/edit';
 import type { ExportQueue, LibraryService, LayoutPresetService } from '@ord/server';
 import { NotInLibraryError, OrdError } from '@ord/server';
 import { CLI_EXIT_CODES } from './cli.ts';
 import { readQueueableJob } from '../validate/validate-export.ts';
 import type { CliOverrides } from './cli.ts';
+
+/**
+ * Why a job made with a layout preset is refused when it uses the skin environments `used` (more
+ * than a time line can): the studio's rule, and the skins by their names in `skins`.
+ */
+function tooManySkins(used: readonly SkinEnvironment[], skins: readonly SkinInfo[]): string {
+  const named = used.map((environment) => {
+    const name = `“${skins.find(({ id }) => id === environment.skinId)?.name ?? environment.skinId}”`;
+    if (used.filter(({ skinId }) => skinId === environment.skinId).length === 1) return name;
+    const ignored = [
+      ...(environment.ignoreBeatmapSkin ? ['skin'] : []),
+      ...(environment.ignoreBeatmapColours ? ['colours'] : []),
+    ];
+    return ignored.length === 0 ? name : `${name} ignoring the beatmap’s ${ignored.join(' and ')}`;
+  });
+  const list = `${named.slice(0, -1).join(', ')} and ${named.at(-1)!}`;
+  return `${SKIN_LIMIT} With the layout preset it would use ${used.length}: ${list}.`;
+}
 
 export interface CliExportContext {
   library: Pick<LibraryService, 'importPaths' | 'listReplays' | 'listBeatmapSets' | 'listSkins'>;
@@ -337,14 +358,16 @@ export class CliExport {
         const made = await this.replayJob(input, look?.layoutPreset);
         if (look === null) return made;
         try {
-          return {
-            job: applyLayoutPresetToJob(
-              made.job,
-              this.layoutPresetAtJobRate(look.layoutPreset, made.job),
-              look.skinId,
-            ),
-            notes: made.notes,
-          };
+          const job = applyLayoutPresetToJob(
+            made.job,
+            this.layoutPresetAtJobRate(look.layoutPreset, made.job),
+            look.skinId,
+          );
+          const used = usedSkinEnvironments(job.timeline, jobStyles(job.look.stylePacks));
+          if (used.length > MAX_SKIN_ENVIRONMENTS) {
+            throw new RangeError(tooManySkins(used, await this.context.library.listSkins()));
+          }
+          return { job, notes: made.notes };
         } catch (error) {
           if (!(error instanceof RangeError)) throw error;
           throw new InputError(

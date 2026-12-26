@@ -32,7 +32,7 @@ export interface Call {
   };
 }
 
-/** A page whose main process keeps projects in memory; `fail` makes the writes fail. */
+/** A page whose main process keeps projects in memory; `fail` makes the writes and renames fail. */
 export function page() {
   const calls: Call[] = [];
   /** The projects by id. */
@@ -49,6 +49,8 @@ export function page() {
     newer: boolean;
     failGet: boolean;
     failAside: boolean;
+    /** The code every rename fails with before the file is looked for, as a name that is not one. */
+    renameError: string | null;
     asideGate: Promise<void> | null;
     /** Holds the answer to every read until it settles. */
     getGate: Promise<void> | null;
@@ -60,11 +62,14 @@ export function page() {
     newer: false,
     failGet: false,
     failAside: false,
+    renameError: null,
     asideGate: null,
     getGate: null,
     saveGate: null,
   };
   const refuse = new Set<string>();
+  /** The ids whose files were written elsewhere: a save that replaces one is refused. */
+  const changedElsewhere = new Set<string>();
   const events = new Map<string, Set<() => void>>();
   const emit = (event: string): void => {
     for (const listener of events.get(event) ?? []) listener();
@@ -111,6 +116,9 @@ export function page() {
         if (request.create === false && !files.has(request.id)) {
           return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
         }
+        if (request.create === false && changedElsewhere.has(request.id)) {
+          return { ok: false, error: { code: 'CHANGED_ELSEWHERE', message: 'changed' } };
+        }
         files.set(request.id, request.project);
         // A file that is replaced keeps its name and its time, as the main process keeps them.
         const kept = request.create === true ? undefined : metas.get(request.id);
@@ -124,9 +132,13 @@ export function page() {
         return { ok: true, value: null };
       }
       if (channel === 'projects.rename') {
+        if (state.renameError !== null) {
+          return { ok: false, error: { code: state.renameError, message: 'refused' } };
+        }
         if (!files.has(request.id)) {
           return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
         }
+        if (state.fail) return { ok: false, error: { code: 'WRITE_FAILED', message: 'read-only' } };
         const wanted = request.name!;
         if ([...metas].some(([other, meta]) => other !== request.id && meta.name === wanted)) {
           return { ok: false, error: { code: 'CONFLICT', message: `${wanted} is taken` } };
@@ -137,6 +149,9 @@ export function page() {
       if (channel === 'projects.setAside') {
         await state.asideGate;
         if (state.failAside) return { ok: false, error: { code: 'INTERNAL', message: 'busy' } };
+        if (changedElsewhere.has(request.id)) {
+          return { ok: false, error: { code: 'CHANGED_ELSEWHERE', message: 'changed' } };
+        }
         if (files.has(request.id)) aside.push(files.get(request.id));
         files.delete(request.id);
         return { ok: true, value: { fileName: 'abc.json.damaged' } };
@@ -172,5 +187,5 @@ export function page() {
     ord,
     addEventListener: (_event: string, listener: () => void) => listeners.push(listener),
   };
-  return { calls, files, aside, metas, saved, state, refuse, listeners, emit };
+  return { calls, files, aside, metas, saved, state, refuse, changedElsewhere, listeners, emit };
 }

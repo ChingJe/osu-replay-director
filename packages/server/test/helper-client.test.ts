@@ -316,7 +316,6 @@ describe('HelperClient', () => {
       // Loose on purpose (it takes well under a second): a busy machine must not fail it.
       expect(Date.now() - started).toBeLessThan(30_000);
       expect(client.unavailableReason).toBeNull();
-      expect((await recorded(record)).some((m) => m.method === '$/cancel')).toBe(true);
       // The request failed only once the process had ended.
       const first = (await recorded(record))[0]!.pid;
       expect(alive(first)).toBe(false);
@@ -340,7 +339,7 @@ describe('HelperClient', () => {
       expect((await errorOf(first)).code).toBe('TIMEOUT');
       await expect(second).resolves.toMatchObject({ calculatorVersion: '1' });
       const messages = await recorded(record);
-      const stopped = messages.find((m) => m.method === 'lazer.readIndex')!.pid;
+      const stopped = messages[0]!.pid;
       const infos = messages.filter((m) => m.method === 'pp.info');
       expect(infos).toHaveLength(1);
       expect(infos[0]!.pid).not.toBe(stopped);

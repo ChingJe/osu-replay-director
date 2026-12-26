@@ -12,6 +12,8 @@ import { themeItemOf, withThemeItem } from '../src/theme/theme-items.ts';
 import type { ThemeItemId } from '../src/theme/theme-items.ts';
 import { BUILTIN_THEMES, isBuiltinThemeId } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
+import type { LookId } from '../src/theme/looks.ts';
 
 const DRAWN = BUILTIN_STYLES.styles.filter(
   (style) => manifestOf(style) !== undefined && manifestOf(style)!.type !== 'thumbnail',
@@ -20,7 +22,9 @@ const DRAWN = BUILTIN_STYLES.styles.filter(
 /** The theme a built-in style is drawn for, by the family in its id. */
 function themeOf({ id }: StyleDefinition): ComponentTheme {
   const family = id.split('.')[1]!.split('-')[0]!;
-  return isBuiltinThemeId(family) ? BUILTIN_THEMES[family] : BUILTIN_THEMES.classic;
+  return isBuiltinThemeId(family)
+    ? BUILTIN_THEMES[themeIdOfLook(family as LookId)]
+    : BUILTIN_THEMES.classic;
 }
 
 const set = (theme: ComponentTheme, ...items: [ThemeItemId, unknown][]): ComponentTheme =>

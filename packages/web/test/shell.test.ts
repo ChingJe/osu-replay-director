@@ -180,6 +180,7 @@ describe('messages', () => {
         'This project was made by a newer version of osu-replay-director. Update the app to open it.',
         'the same',
       ],
+      CHANGED_ELSEWHERE: ['The project was changed on another computer.', 'the same'],
       CANCELLED: ['The import was cancelled.', 'the same'],
     };
 

@@ -15,9 +15,10 @@ import type { ExprType } from './catalogue.ts';
 import { STYLE_PACK_LIMITS } from '../styles/style-pack-limits.ts';
 import type { PackContext } from './pack-context.ts';
 import { paramSpec } from './param-spec.ts';
+import { FORMAT_VERSION_6 } from './types.ts';
 import type { StyleParam } from './types.ts';
 
-const COMMON_KEYS = ['key', 'kind', 'label', 'default', 'group', 'help', 'enabledIf'];
+const COMMON_KEYS = ['key', 'kind', 'label', 'default', 'group', 'help', 'enabledIf', 'under'];
 
 const KIND_KEYS: Readonly<Record<string, readonly string[]>> = dict<readonly string[]>({
   number: ['min', 'max', 'step', 'unit'],
@@ -132,6 +133,7 @@ function checkParam(
   text(context, `${path}.label`, param.label, STYLE_PACK_LIMITS.nameChars, true);
   text(context, `${path}.group`, param.group, STYLE_PACK_LIMITS.nameChars, false);
   text(context, `${path}.help`, param.help, STYLE_PACK_LIMITS.helpChars, false);
+  checkPlace(context, param, path);
   if (!Object.hasOwn(param, 'default')) context.report(`${path}.default`, 'is required');
   const problem = kindProblem(context, param, kind, path);
   if (problem !== null) {
@@ -153,6 +155,17 @@ function checkParam(
     typeof param.default === 'string'
   ) {
     context.hasFont(`${path}.default`, param.default);
+  }
+}
+
+function checkPlace(context: PackContext, param: Record<string, unknown>, path: string): void {
+  if (!Object.hasOwn(param, 'under') || !context.has(`${path}.under`, FORMAT_VERSION_6)) return;
+  if (param.under !== 'country') context.report(`${path}.under`, 'must be "country"');
+  else if (param.kind === 'asset') {
+    context.report(
+      `${path}.under`,
+      'cannot be used on an asset parameter: no file can be chosen there',
+    );
   }
 }
 

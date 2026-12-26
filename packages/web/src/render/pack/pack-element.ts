@@ -34,6 +34,8 @@ import type { AssetMedia, Picture } from '../media/asset-media.ts';
 import { windowModIcons } from '../media/mod-icon-store.ts';
 import type { ModIconStore } from '../media/mod-icon-store.ts';
 import { pictureKey } from '../media/pictures.ts';
+import { flagKey } from '../media/flag-files.ts';
+import { withoutUnreadableFlags } from '../media/held-flags.ts';
 import { ShownValues } from '../shown-values.ts';
 import type { HudState } from '../types.ts';
 import { elementTime } from '../hud/custom-picture.ts';
@@ -78,6 +80,12 @@ const MOD_VALUES: readonly string[] = [
   'leaderboard.rowMods',
   'online.topPlays.mods',
 ];
+
+/** The key the window's media keeps the picture of the reference `source`:`id` under. */
+function mediaKey(source: ImageRef['source'], id: string): string {
+  if (source === 'flag') return flagKey(id);
+  return source === 'avatar' || source === 'picture' ? pictureKey(id) : id;
+}
 
 /** The lines of the wrapping texts under `nodes`, placed by the groups' offsets and scales. */
 function collectLines(
@@ -241,6 +249,7 @@ export class PackElement implements HudElement {
           this.skinId === null ? null : this.modIcons.lookup(this.skinId),
           this.speedBeside,
         );
+        withoutUnreadableFlags(scope.values, this.media);
         scope.time = time;
         scope.cursor = program.readsCursor ? (state.cursor ?? null) : null;
         if (this.liveParams.length > 0) {
@@ -295,7 +304,7 @@ export class PackElement implements HudElement {
     const key = `${source}:${id}`;
     let picture = this.held.get(key);
     if (picture === undefined) {
-      picture = this.media.use(source === 'avatar' || source === 'picture' ? pictureKey(id) : id);
+      picture = this.media.use(mediaKey(source, id));
       this.held.set(key, picture);
     }
     return picture;

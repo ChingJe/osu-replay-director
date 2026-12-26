@@ -8,7 +8,7 @@
  * (`vitest -u`) to make a test pass: a changed frame is a change to how an old file draws.
  */
 import { describe, expect, it } from 'vitest';
-import { CLASSIC_THEME } from '@ord/core';
+import { BUILTIN_STYLES, CLASSIC_THEME, projectWithAddedOptions } from '@ord/core';
 import type { ComponentTheme } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import { cardFrame, ONLINE } from '../../core/test/card-fixtures.ts';
@@ -26,7 +26,11 @@ import {
 import { sampleJson } from './format-sample-read.ts';
 import type { Json } from './format-sample-read.ts';
 
-const project = sampleJson('format-2', 'project.json').project as Json;
+// Its looks completed as they are when the application reads it.
+const project = projectWithAddedOptions(
+  sampleJson('format-2', 'project.json').project,
+  BUILTIN_STYLES,
+) as Json;
 
 const snapshot = (name: string) => `__snapshots__/format-2/${name}.txt`;
 

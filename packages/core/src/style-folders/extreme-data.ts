@@ -36,6 +36,7 @@ import type { SceneData } from '../scenes/scene-data.ts';
 import type { ThumbnailFacts } from '../thumbnail/thumbnail-data.ts';
 import { sceneFacts } from '../thumbnail/thumbnail-data.ts';
 import { gradeColour } from '../grade-colors.ts';
+import { countryValues } from '../style-packs/run/flags.ts';
 import { modIconRef } from '../style-packs/run/mod-icon-items.ts';
 import { colourOfHex, colourOfNumber } from '../style-packs/run/values.ts';
 import type { Item, Value } from '../style-packs/run/values.ts';
@@ -209,7 +210,7 @@ const NARROW = variant(
   'titles and names of i, l and 1',
   scene({
     player: { name: many('i', 15) },
-    user: { username: many('i', 15) },
+    user: { username: many('i', 15), countryCode: 'CH' },
     beatmap: {
       title: many('i', 80),
       artist: many('l', 60),
@@ -219,6 +220,7 @@ const NARROW = variant(
   }),
   {
     'player.name': many('l', 15),
+    ...countryValues('CH'),
     'leaderboard.rows': board(8, 3, many('i', 15)),
   },
 );
@@ -229,7 +231,7 @@ const CJK = variant(
   'full-width titles in Japanese, Chinese and Korean; a name with spaces and brackets',
   scene({
     player: { name: 'zz_[Fake] -Qx' },
-    user: { username: 'zz_[Fake] -Qx' },
+    user: { username: 'zz_[Fake] -Qx', countryCode: 'NP' },
     beatmap: {
       title: '夜明けの空に架かる虹の橋を渡って (TV Size) 〜 約束の彼方へ',
       artist: '星河燈火樂團 feat. ダミー太郎',
@@ -239,6 +241,7 @@ const CJK = variant(
   }),
   {
     'player.name': 'zz_[Fake] -Qx',
+    ...countryValues('NP'),
     'leaderboard.rows': [
       row(1, 'a b_[c]-d', 9_100_000, 'HD'),
       row(2, 'zz_[Fake] -Qx', 9_000_000, 'HDDT', true),
@@ -530,7 +533,7 @@ const EMPTY = variant(
   {
     'player.name': 'Auto',
     'player.avatar': null,
-    'player.country': null,
+    ...countryValues(null),
     'player.countryRank': null,
     'player.globalRank': null,
     pp: null,

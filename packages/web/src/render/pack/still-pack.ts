@@ -13,6 +13,8 @@ import { Container, RenderTexture, WebGLRenderer } from 'pixi.js';
 import type { FrameScope } from '@ord/core';
 import type { ComponentTheme, OptionValues } from '@ord/core';
 import { useSoftwareTextCanvases } from '../text-canvas.ts';
+import { windowAssetMedia } from '../media/asset-media.ts';
+import { HeldFlags, withoutUnreadableFlags } from '../media/held-flags.ts';
 import { mediaMemory } from '../media/media-memory.ts';
 import { PackRenderer } from './pack-renderer.ts';
 import type { PackRendererInit } from './pack-renderer.ts';
@@ -27,7 +29,7 @@ const KEPT = 64;
 
 /**
  * The pictures of a still that are not the pack's own (the avatar, the beatmap's background, the
- * library's files). `identity` names exactly what `of` can give back, and is part of the key of
+ * library's files; not the flags). `identity` names all `of` can give back and is part of the key of
  * the picture: two requests whose pictures differ must not have the same identity.
  */
 export interface StillPictures {
@@ -164,11 +166,14 @@ export class StillPack {
 
   private async draw(request: StillRequest, key: string): Promise<ImageBitmap> {
     const renderer = await this.webgl();
+    const media = windowAssetMedia();
+    const flags = new HeldFlags(media);
     const painter = new PackRenderer({
       pack: request.pack,
       options: request.options,
       theme: request.theme,
-      pictures: request.pictures.of,
+      pictures: (ref, time) =>
+        ref.source === 'flag' ? flags.picture(ref.id) : request.pictures.of(ref, time),
       onReady: () => {},
     });
     const holder = new Container();
@@ -185,7 +190,13 @@ export class StillPack {
       // picture, which is what the renderer works the pack's text and blurs out by.
       const scale = request.size.width / box.width;
       painter.layout(scale);
-      painter.frame(request.fill, 0);
+      const paint = (): void =>
+        painter.frame((scope) => {
+          request.fill(scope);
+          withoutUnreadableFlags(scope.values, media);
+        }, 0);
+      paint();
+      if (await flags.settle()) paint();
       holder.scale.set(scale);
       holder.addChild(painter.display);
       renderer.render({ container: holder, target: texture, clear: true });
@@ -199,6 +210,7 @@ export class StillPack {
       painter.destroy();
       holder.destroy();
       texture?.destroy(true);
+      flags.release();
       request.pictures.release?.();
     }
   }

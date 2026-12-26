@@ -7,7 +7,7 @@ import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import { SET_ELEMENT_TYPES } from '../src/style-packs/builtin/sets/geometry.ts';
 import { SETS } from '../src/style-packs/builtin/sets/index.ts';
 import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbnail-sets.ts';
-import { LOOK_IDS } from '../src/theme/looks.ts';
+import { LOOK_IDS, themeIdOfLook } from '../src/theme/looks.ts';
 import { BUILTIN_THEMES, BUILTIN_THEME_IDS, BUILTIN_THEME_NAMES } from '../src/theme/theme.ts';
 
 /** The built-in layout presets that are a look: those named by a look id. */
@@ -15,7 +15,7 @@ const LOOK_PRESETS = BUILTIN_LAYOUT_PRESETS.filter((preset) =>
   (LOOK_IDS as readonly string[]).includes(preset.id.slice('builtin:'.length)),
 );
 
-const NAMES = LOOK_IDS.map((id) => BUILTIN_THEME_NAMES[id]);
+const NAMES = LOOK_IDS.map((id) => BUILTIN_THEME_NAMES[themeIdOfLook(id)]);
 
 describe('every list of the built-in looks has the same looks, in the same order', () => {
   it('has looks to check', () => {
@@ -41,10 +41,23 @@ describe('every list of the built-in looks has the same looks, in the same order
   });
 
   it('the built-in themes', () => {
-    expect(BUILTIN_THEME_IDS).toEqual(['classic', 'director', ...LOOK_IDS]);
+    expect(BUILTIN_THEME_IDS).toEqual([
+      'classic',
+      'director',
+      'arc',
+      'block',
+      'hairline',
+      'arcade',
+      'riso-2',
+      'riso',
+      'visor',
+      'facet',
+    ]);
     expect(Object.keys(BUILTIN_THEMES)).toEqual([...BUILTIN_THEME_IDS]);
     expect(Object.keys(BUILTIN_THEME_NAMES)).toEqual([...BUILTIN_THEME_IDS]);
-    expect(LOOK_IDS.map((id) => BUILTIN_THEMES[id].baseId)).toEqual([...LOOK_IDS]);
+    expect(LOOK_IDS.map((id) => BUILTIN_THEMES[themeIdOfLook(id)].baseId)).toEqual(
+      LOOK_IDS.map(themeIdOfLook),
+    );
   });
 
   it('BUILTIN_LAYOUT_PRESETS', () => {
@@ -64,7 +77,7 @@ describe('every list of the built-in looks has the same looks, in the same order
         id,
       ).toEqual(SCENE_KINDS.map((kind) => `builtin:${kind}.${id}`));
       expect(parts.thumb!.styleId, id).toBe(`builtin:thumbnail.${id}`);
-      expect(parts.thumb!.theme.baseId, id).toBe(id);
+      expect(parts.thumb!.theme.baseId, id).toBe(themeIdOfLook(id));
     }
   });
 

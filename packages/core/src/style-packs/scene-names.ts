@@ -7,7 +7,7 @@
 import type { SceneField } from '../scenes/scene-data.ts';
 import type { StyleNeed } from '../styles/registry.ts';
 import { dict, typesOf } from './catalogue.ts';
-import { FORMAT_VERSION_5 } from './types.ts';
+import { FORMAT_VERSION_5, FORMAT_VERSION_6 } from './types.ts';
 import type { ExprType, NameInfo } from './catalogue.ts';
 
 /** A name a scene pack reads, with what the application must prepare for it. */
@@ -53,6 +53,16 @@ export const SCENE_VALUE_INFO: Readonly<Record<string, SceneNameInfo>> = dict<Sc
     {
       need: 'online',
     },
+  ),
+  'player.flag': sceneField(
+    'image',
+    'The flag of the player’s country at its own shape; no value without the osu! API, or when the application has no flag for the code.',
+    { need: 'online', since: FORMAT_VERSION_6 },
+  ),
+  'player.flag.ratio': sceneField(
+    'number',
+    'Width over height of the flag: 4:3 for most, 1 for Switzerland, narrower for Nepal; 1 when there is no flag.',
+    { need: 'online', since: FORMAT_VERSION_6 },
   ),
   'online.topPlayIndex': sceneField(
     'number',

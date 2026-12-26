@@ -1,4 +1,6 @@
 // The versions of a play's project in the studio.
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
 import type { ExportJob } from '@ord/core';
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline } from '@ord/core/edit';
@@ -88,9 +90,27 @@ async function typeName(name: string): Promise<void> {
   await page.fill(FIELD, name);
 }
 
+/** The sentence told when the open version was written on another computer. */
+const CHANGED_ELSEWHERE =
+  /^“(.+)” was changed on another computer, so your changes are saved as a new version, “(.+)”\.$/;
+
+/** Every notice the page has shown since it was opened, each once. */
+const notices = (): Promise<string[]> =>
+  page.evaluate(() => (window as unknown as { __seenNotices: string[] }).__seenNotices);
+
 beforeAll(async () => {
   launched = await launchApp();
   page = launched.page;
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    (window as unknown as { __seenNotices: string[] }).__seenNotices = seen;
+    new MutationObserver(() => {
+      for (const node of document.querySelectorAll('.toast .msg')) {
+        const text = node.textContent ?? '';
+        if (!seen.includes(text)) seen.push(text);
+      }
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
   await openAutoStudio(launched);
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.waitForSelector(NAME);
@@ -521,6 +541,68 @@ describe('the versions of a play', () => {
       (await invoke(page, 'projects.list', {})).map((entry) => fileOf(entry.id)),
     );
     expect(found.some((stored) => hasClip(stored, added))).toBe(true);
+  });
+
+  it('keeps the edits as a new version when another computer wrote the open one', async () => {
+    // Everything before, on this one computer alone, told nothing of another computer.
+    expect((await notices()).filter((text) => CHANGED_ELSEWHERE.test(text))).toEqual([]);
+    await page.evaluate(() => {
+      for (const toast of document.querySelectorAll('.toast')) toast.remove();
+    });
+    await page.click('.tabs [data-tab="projects"]');
+    await page.waitForSelector('#project-list[data-state="ready"]');
+    await page.locator('#project-list [data-action="open-project"]').first().click();
+    await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
+    if ((await page.locator('.playback[data-studio]').count()) === 0)
+      await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    await flushSaves(page);
+    const open = await openProject();
+    const name = await headerName();
+    // The other computer's app saves the version with marks of its own, on the drive they
+    // share. Read from the disk: asking the app for it would count as opening it to edit.
+    const file = path.join(launched.dataDir, 'projects', `${open.id!}.json`);
+    const mine = await readFile(file, 'utf8');
+    const end = mine.indexOf('\n');
+    const body = JSON.parse(mine.slice(end + 1, mine.lastIndexOf('}'))) as {
+      inOut: { in: number | null; out: number | null };
+    };
+    const theirs = `${mine.slice(0, end + 1)}${JSON.stringify({ ...body, inOut: { in: 0, out: 500 } })}}\n`;
+    await writeFile(file, theirs);
+    const added = await addElement(page, 'text');
+    const notice = page.locator('.toast-region .toast:has-text("was changed on another computer")');
+    await notice.waitFor();
+    const told = CHANGED_ELSEWHERE.exec(await notice.locator('.msg').innerText());
+    expect(told?.[1]).toBe(name);
+    const made = told![2]!;
+    expect(made).not.toBe(name);
+    await page.waitForFunction(
+      (wanted) => document.querySelector('[data-studio="project-name"]')?.textContent === wanted,
+      made,
+    );
+    const now = await openProject();
+    expect(now.id).not.toBe(open.id);
+    expect(await chipState()).toBe('saved');
+    await openMenu();
+    expect(await page.locator(`.version-menu [data-version="${now.id!}"]`).innerText()).toContain(
+      made,
+    );
+    expect(await page.locator(`.version-menu [data-version="${open.id!}"]`).innerText()).toContain(
+      name,
+    );
+    await page.keyboard.press('Escape');
+    expect(hasClip(await fileOf(now.id!), added)).toBe(true);
+    expect(await readFile(file, 'utf8')).toBe(theirs);
+    // Read to the end at both sizes: it wraps at the bottom of the page.
+    for (const size of ['1920', '1280'] as const) {
+      if (size === '1280') await page.setViewportSize({ width: 1280, height: 720 });
+      await shot(`changed-elsewhere-${size}`);
+      expect(
+        await notice.locator('.msg').evaluate((node) => node.scrollWidth <= node.clientWidth),
+      ).toBe(true);
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    expect((await notices()).filter((text) => CHANGED_ELSEWHERE.test(text))).toHaveLength(1);
   });
 
   it('logged no console errors', () => {

@@ -195,7 +195,7 @@ export function paperTrack(tokens: SetTokens, shape: TrackPaper): DrawnTrack {
       colour,
     });
   return {
-    numberMarkColour: ACCENT,
+    numberMarkColour: tokens.counters.unitInk ?? ACCENT,
     fillColour: ACCENT,
     nodes: [
       { type: 'rect', id: 'track', ...track, ...base, fill: 'theme.text' },

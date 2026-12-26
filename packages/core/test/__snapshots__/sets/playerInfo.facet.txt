@@ -16,18 +16,17 @@ group#known 0,0 380x124
         polygon#name-chip-right 72,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f rotate 180 origin 6,15
   group#country-rank 0,0 0x0
     group#country-rank-row 0,41 144x28
-      group#country-chip 78.8,0 65.2x28
+      group#country-chip 72.67,0 71.33x28
         polygon#country-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
-        group#country-chip-body 8,0 49.2x28
-          rect#country-chip-fill 0,0 49.2x28 fill #15111f
+        group#country-chip-body 8,0 55.33x28
+          rect#country-chip-fill 0,0 55.33x28 fill #15111f
           rect#country-chip-rule 1,0 0x28 fill none
           group#country-line 1,0 0x28
-            group#country-tag 0,6 21.2x16
-              rect#country-tag-fill 0,0 21.2x16 fill #a47dff
-              rect#country-tag-rule 4,0 0x16 fill none
-              text#country-code 4,8 0x0 "XX" body 11 w600 left/middle #111111
-            text#country-rank-number 27.2,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
-        polygon#country-chip-right 56.2,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f rotate 180 origin 4.5,14
+            group#flag-unit 0,3.5 27.33x21
+              image#flag 1,1 25.33x19 flag:FI fill
+              rect#flag-edge 1,1 25.33x19 fill none stroke 1 #5a48a0
+            text#country-rank-number 33.33,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
+        polygon#country-chip-right 62.33,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f rotate 180 origin 4.5,14
   group#global-rank 0,0 0x0
     group#global-rank-row 236,41 144x28
       group#global-chip 0,0 70x28
@@ -60,18 +59,17 @@ group#known 0,0 380x124
         polygon#name-chip-right 72,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f rotate 180 origin 6,15
   group#country-rank 0,0 0x0
     group#country-rank-row 0,41 144x28
-      group#country-chip 78.8,0 65.2x28
+      group#country-chip 72.67,0 71.33x28
         polygon#country-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
-        group#country-chip-body 8,0 49.2x28
-          rect#country-chip-fill 0,0 49.2x28 fill #15111f
+        group#country-chip-body 8,0 55.33x28
+          rect#country-chip-fill 0,0 55.33x28 fill #15111f
           rect#country-chip-rule 1,0 0x28 fill none
           group#country-line 1,0 0x28
-            group#country-tag 0,6 21.2x16
-              rect#country-tag-fill 0,0 21.2x16 fill #a47dff
-              rect#country-tag-rule 4,0 0x16 fill none
-              text#country-code 4,8 0x0 "XX" body 11 w600 left/middle #111111
-            text#country-rank-number 27.2,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
-        polygon#country-chip-right 56.2,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f rotate 180 origin 4.5,14
+            group#flag-unit 0,3.5 27.33x21
+              image#flag 1,1 25.33x19 flag:FI fill
+              rect#flag-edge 1,1 25.33x19 fill none stroke 1 #5a48a0
+            text#country-rank-number 33.33,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
+        polygon#country-chip-right 62.33,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f rotate 180 origin 4.5,14
   group#global-rank 0,0 0x0
     group#global-rank-row 236,41 144x28
       group#global-chip 0,0 70x28
@@ -104,18 +102,17 @@ group#known 0,0 380x124
         polygon#name-chip-right 72,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f rotate 180 origin 6,15
   group#country-rank 0,0 0x0
     group#country-rank-row 0,41 144x28
-      group#country-chip 78.8,0 65.2x28
+      group#country-chip 72.67,0 71.33x28
         polygon#country-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
-        group#country-chip-body 8,0 49.2x28
-          rect#country-chip-fill 0,0 49.2x28 fill #15111f
+        group#country-chip-body 8,0 55.33x28
+          rect#country-chip-fill 0,0 55.33x28 fill #15111f
           rect#country-chip-rule 1,0 0x28 fill none
           group#country-line 1,0 0x28
-            group#country-tag 0,6 21.2x16
-              rect#country-tag-fill 0,0 21.2x16 fill #a47dff
-              rect#country-tag-rule 4,0 0x16 fill none
-              text#country-code 4,8 0x0 "XX" body 11 w600 left/middle #111111
-            text#country-rank-number 27.2,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
-        polygon#country-chip-right 56.2,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f rotate 180 origin 4.5,14
+            group#flag-unit 0,3.5 27.33x21
+              image#flag 1,1 25.33x19 flag:FI fill
+              rect#flag-edge 1,1 25.33x19 fill none stroke 1 #5a48a0
+            text#country-rank-number 33.33,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
+        polygon#country-chip-right 62.33,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f rotate 180 origin 4.5,14
   group#global-rank 0,0 0x0
     group#global-rank-row 236,41 144x28
       group#global-chip 0,0 70x28
@@ -148,18 +145,17 @@ group#known 0,0 380x124
         polygon#name-chip-right 72,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f rotate 180 origin 6,15
   group#country-rank 0,0 0x0
     group#country-rank-row 0,41 144x28
-      group#country-chip 78.8,0 65.2x28
+      group#country-chip 72.67,0 71.33x28
         polygon#country-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
-        group#country-chip-body 8,0 49.2x28
-          rect#country-chip-fill 0,0 49.2x28 fill #15111f
+        group#country-chip-body 8,0 55.33x28
+          rect#country-chip-fill 0,0 55.33x28 fill #15111f
           rect#country-chip-rule 1,0 0x28 fill none
           group#country-line 1,0 0x28
-            group#country-tag 0,6 21.2x16
-              rect#country-tag-fill 0,0 21.2x16 fill #a47dff
-              rect#country-tag-rule 4,0 0x16 fill none
-              text#country-code 4,8 0x0 "XX" body 11 w600 left/middle #111111
-            text#country-rank-number 27.2,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
-        polygon#country-chip-right 56.2,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f rotate 180 origin 4.5,14
+            group#flag-unit 0,3.5 27.33x21
+              image#flag 1,1 25.33x19 flag:FI fill
+              rect#flag-edge 1,1 25.33x19 fill none stroke 1 #5a48a0
+            text#country-rank-number 33.33,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
+        polygon#country-chip-right 62.33,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f rotate 180 origin 4.5,14
   group#global-rank 0,0 0x0
     group#global-rank-row 236,41 144x28
       group#global-chip 0,0 70x28
@@ -209,18 +205,17 @@ group#known 0,0 380x124
         polygon#name-chip-right 72,0 12x30 4 points 0,12..0,30 #8dd33fa162 closed fill #15111f rotate 180 origin 6,15
   group#country-rank 0,0 0x0
     group#country-rank-row 0,41 144x28
-      group#country-chip 78.8,0 65.2x28
+      group#country-chip 72.67,0 71.33x28
         polygon#country-chip-left 0,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f
-        group#country-chip-body 8,0 49.2x28
-          rect#country-chip-fill 0,0 49.2x28 fill #15111f
+        group#country-chip-body 8,0 55.33x28
+          rect#country-chip-fill 0,0 55.33x28 fill #15111f
           rect#country-chip-rule 1,0 0x28 fill none
           group#country-line 1,0 0x28
-            group#country-tag 0,6 21.2x16
-              rect#country-tag-fill 0,0 21.2x16 fill #a47dff
-              rect#country-tag-rule 4,0 0x16 fill none
-              text#country-code 4,8 0x0 "XX" body 11 w600 left/middle #111111
-            text#country-rank-number 27.2,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
-        polygon#country-chip-right 56.2,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f rotate 180 origin 4.5,14
+            group#flag-unit 0,3.5 27.33x21
+              image#flag 1,1 25.33x19 flag:FI fill
+              rect#flag-edge 1,1 25.33x19 fill none stroke 1 #5a48a0
+            text#country-rank-number 33.33,14 0x0 "#3" numbers 20 w600 left/middle #f3efff
+        polygon#country-chip-right 62.33,0 9x28 4 points 0,9..0,28 #a208a4ee8e closed fill #15111f rotate 180 origin 4.5,14
   group#global-rank 0,0 0x0
     group#global-rank-row 236,41 144x28
       group#global-chip 0,0 70x28

@@ -1,86 +1,86 @@
 ## normal
 group#board 0,0 416x76
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 410x70 fill #2f5bea
-    rect#plate-paper 0,0 410x70 fill #eee5d3
+    rect#plate-ink 6,6 410x70 fill #2a55e6
+    rect#plate-paper 0,0 410x70 fill #e0e4e8
   group#flashes 0,0 0x0
   group#strip 0,0 410x70 clip
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
-          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2f5bea
+          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2a55e6
           group#gap-fit 164,3.4 80x32
-            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #1d1b18
-        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #1d1b18
+            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #15181d
+        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #15181d
     rect#place-block 0,0 122x70 fill #ff3d8b
     group#place 0,0 0x0
-      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #1d1b18
-  rect#track 122,63 288x7 fill #d3c8b2
+      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #15181d
+  rect#track 122,63 288x7 fill #c3c6cb
   group#bars 0,0 0x0
-    rect#bar 122,63 232.07x7 fill #2f5bea
+    rect#bar 122,63 232.07x7 fill #2a55e6
 
 ## low-health
 group#board 0,0 416x76
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 410x70 fill #2f5bea
-    rect#plate-paper 0,0 410x70 fill #eee5d3
+    rect#plate-ink 6,6 410x70 fill #2a55e6
+    rect#plate-paper 0,0 410x70 fill #e0e4e8
   group#flashes 0,0 0x0
   group#strip 0,0 410x70 clip
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
-          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2f5bea
+          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2a55e6
           group#gap-fit 164,3.4 80x32
-            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #1d1b18
-        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #1d1b18
+            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #15181d
+        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #15181d
     rect#place-block 0,0 122x70 fill #ff3d8b
     group#place 0,0 0x0
-      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #1d1b18
-  rect#track 122,63 288x7 fill #d3c8b2
+      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #15181d
+  rect#track 122,63 288x7 fill #c3c6cb
   group#bars 0,0 0x0
-    rect#bar 122,63 232.07x7 fill #2f5bea
+    rect#bar 122,63 232.07x7 fill #2a55e6
 
 ## after-break
 group#board 0,0 416x76
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 410x70 fill #2f5bea
-    rect#plate-paper 0,0 410x70 fill #eee5d3
+    rect#plate-ink 6,6 410x70 fill #2a55e6
+    rect#plate-paper 0,0 410x70 fill #e0e4e8
   group#flashes 0,0 0x0
   group#strip 0,0 410x70 clip
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
-          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2f5bea
+          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2a55e6
           group#gap-fit 164,3.4 80x32
-            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #1d1b18
-        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #1d1b18
+            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #15181d
+        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #15181d
     rect#place-block 0,0 122x70 fill #ff3d8b
     group#place 0,0 0x0
-      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #1d1b18
-  rect#track 122,63 288x7 fill #d3c8b2
+      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #15181d
+  rect#track 122,63 288x7 fill #c3c6cb
   group#bars 0,0 0x0
-    rect#bar 122,63 232.07x7 fill #2f5bea
+    rect#bar 122,63 232.07x7 fill #2a55e6
 
 ## kiai-beat
 group#board 0,0 416x76
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 410x70 fill #2f5bea
-    rect#plate-paper 0,0 410x70 fill #eee5d3
+    rect#plate-ink 6,6 410x70 fill #2a55e6
+    rect#plate-paper 0,0 410x70 fill #e0e4e8
   group#flashes 0,0 0x0
   group#strip 0,0 410x70 clip
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
-          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2f5bea
+          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2a55e6
           group#gap-fit 164,3.4 80x32
-            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #1d1b18
-        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #1d1b18
+            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #15181d
+        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #15181d
     rect#place-block 0,0 122x70 fill #ff3d8b
     group#place 0,0 0x0
-      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #1d1b18
-  rect#track 122,63 288x7 fill #d3c8b2
+      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #15181d
+  rect#track 122,63 288x7 fill #c3c6cb
   group#bars 0,0 0x0
-    rect#bar 122,63 232.07x7 fill #2f5bea
+    rect#bar 122,63 232.07x7 fill #2a55e6
 
 ## no-api
 
@@ -89,83 +89,83 @@ group#board 0,0 416x76
 ## long-mods
 group#board 0,0 416x76
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 410x70 fill #2f5bea
-    rect#plate-paper 0,0 410x70 fill #eee5d3
+    rect#plate-ink 6,6 410x70 fill #2a55e6
+    rect#plate-paper 0,0 410x70 fill #e0e4e8
   group#flashes 0,0 0x0
   group#strip 0,0 410x70 clip
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
-          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2f5bea
+          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2a55e6
           group#gap-fit 164,3.4 80x32
-            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #1d1b18
-        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #1d1b18
+            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #15181d
+        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #15181d
     rect#place-block 0,0 122x70 fill #ff3d8b
     group#place 0,0 0x0
-      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #1d1b18
-  rect#track 122,63 288x7 fill #d3c8b2
+      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #15181d
+  rect#track 122,63 288x7 fill #c3c6cb
   group#bars 0,0 0x0
-    rect#bar 122,63 232.07x7 fill #2f5bea
+    rect#bar 122,63 232.07x7 fill #2a55e6
 
 ## row-mod-icons
 group#board 0,0 416x76
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 410x70 fill #2f5bea
-    rect#plate-paper 0,0 410x70 fill #eee5d3
+    rect#plate-ink 6,6 410x70 fill #2a55e6
+    rect#plate-paper 0,0 410x70 fill #e0e4e8
   group#flashes 0,0 0x0
   group#strip 0,0 410x70 clip
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
-          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2f5bea
+          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2a55e6
           group#gap-fit 164,3.4 80x32
-            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #1d1b18
-        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #1d1b18
+            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #15181d
+        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #15181d
     rect#place-block 0,0 122x70 fill #ff3d8b
     group#place 0,0 0x0
-      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #1d1b18
-  rect#track 122,63 288x7 fill #d3c8b2
+      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #15181d
+  rect#track 122,63 288x7 fill #c3c6cb
   group#bars 0,0 0x0
-    rect#bar 122,63 232.07x7 fill #2f5bea
+    rect#bar 122,63 232.07x7 fill #2a55e6
 
 ## row-mod-lines
 group#board 0,0 416x76
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 410x70 fill #2f5bea
-    rect#plate-paper 0,0 410x70 fill #eee5d3
+    rect#plate-ink 6,6 410x70 fill #2a55e6
+    rect#plate-paper 0,0 410x70 fill #e0e4e8
   group#flashes 0,0 0x0
   group#strip 0,0 410x70 clip
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
-          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2f5bea
+          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2a55e6
           group#gap-fit 164,3.4 80x32
-            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #1d1b18
-        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #1d1b18
+            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #15181d
+        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #15181d
     rect#place-block 0,0 122x70 fill #ff3d8b
     group#place 0,0 0x0
-      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #1d1b18
-  rect#track 122,63 288x7 fill #d3c8b2
+      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #15181d
+  rect#track 122,63 288x7 fill #c3c6cb
   group#bars 0,0 0x0
-    rect#bar 122,63 232.07x7 fill #2f5bea
+    rect#bar 122,63 232.07x7 fill #2a55e6
 
 ## row-mod-icon-lines
 group#board 0,0 416x76
   group#plate 0,0 0x0
-    rect#plate-ink 6,6 410x70 fill #2f5bea
-    rect#plate-paper 0,0 410x70 fill #eee5d3
+    rect#plate-ink 6,6 410x70 fill #2a55e6
+    rect#plate-paper 0,0 410x70 fill #e0e4e8
   group#flashes 0,0 0x0
   group#strip 0,0 410x70 clip
     group#rows 0,0 0x0
       group#row 0,0 0x0
         group#gap-part 0,0 0x0
-          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2f5bea
+          polygon#arrow 136,10 0x0 3 points 0,17..10,0 #3e119bbae0 closed fill #2a55e6
           group#gap-fit 164,3.4 80x32
-            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #1d1b18
-        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #1d1b18
+            text#gap 0,25.6 0x0 "1.54M" numbers 32 w900 left/baseline #15181d
+        text#rival 136,59 0x0 "Cedar" body 28 w700 left/baseline #15181d
     rect#place-block 0,0 122x70 fill #ff3d8b
     group#place 0,0 0x0
-      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #1d1b18
-  rect#track 122,63 288x7 fill #d3c8b2
+      text#rank 61,52 0x0 "#4" numbers 46 w900 center/baseline #15181d
+  rect#track 122,63 288x7 fill #c3c6cb
   group#bars 0,0 0x0
-    rect#bar 122,63 232.07x7 fill #2f5bea
+    rect#bar 122,63 232.07x7 fill #2a55e6

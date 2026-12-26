@@ -6,11 +6,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ExportJob, PictureRef } from '@ord/core';
 import { sampleExportJob, sampleReplayJob } from '../../../test-support/export-job.ts';
-import { sampleSceneData } from '../../../test-support/scene-data.ts';
+import { sampleOnline, sampleSceneData } from '../../../test-support/scene-data.ts';
 import { quietFor } from '../../../test-support/timing.ts';
 import { loadExport } from '../src/export/export-load.ts';
 import { windowAssetMedia } from '../src/render/media/asset-media.ts';
 import type { Picture } from '../src/render/media/asset-media.ts';
+import { flagKey } from '../src/render/media/flag-files.ts';
 import { pictureKey } from '../src/render/media/pictures.ts';
 import type { SceneDataInput } from '../src/scenes/build-scene-data.ts';
 
@@ -117,6 +118,36 @@ describe('the pictures of an export', () => {
     expect(keys.map((key) => held.get(key))).toEqual([1, 1]);
     result.releasePictures();
     expect(keys.map((key) => held.get(key))).toEqual([0, 0]);
+  });
+
+  it('wait for the flag of the player’s country before any frame', async () => {
+    vi.stubGlobal('window', {});
+    let arrive = (): void => {};
+    const loading = new Promise<void>((resolve) => {
+      arrive = resolve;
+    });
+    const media = windowAssetMedia();
+    const used: string[] = [];
+    const released: string[] = [];
+    vi.spyOn(media, 'use').mockImplementation((key) => {
+      used.push(key);
+      const flag = { key, loaded: loading, status: 'loading', textureAt: () => null };
+      return flag as unknown as Picture;
+    });
+    vi.spyOn(media, 'release').mockImplementation(({ key }) => void released.push(key));
+    const job = sampleExportJob();
+    job.online = { ...job.online, player: { ...sampleOnline().player!, countryCode: 'FI' } };
+    let loaded = false;
+    const load = loadExport(job).then((result) => {
+      loaded = true;
+      return result;
+    });
+    await quietFor(50);
+    expect(used).toEqual([flagKey('FI')]);
+    expect(loaded).toBe(false);
+    arrive();
+    (await load).releasePictures();
+    expect(released).toEqual([flagKey('FI')]);
   });
 
   it('are left out of the cards when they are no longer kept, and the export tells of it', async () => {

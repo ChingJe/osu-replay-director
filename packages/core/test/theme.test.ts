@@ -8,6 +8,7 @@ import {
   isColourValue,
 } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 function check(value: unknown): string | null {
   return firstProblem(() => checkComponentTheme(value, 'theme'));
@@ -24,7 +25,7 @@ describe('component themes', () => {
     const themes = [
       ['classic', CLASSIC_THEME] as const,
       ['director', DIRECTOR_THEME] as const,
-      ...SETS.map((tokens) => [tokens.id, tokens.theme] as const),
+      ...SETS.map((tokens) => [themeIdOfLook(tokens.id), tokens.theme] as const),
     ];
     for (const [id, theme] of themes) {
       expect(check(theme)).toBeNull();

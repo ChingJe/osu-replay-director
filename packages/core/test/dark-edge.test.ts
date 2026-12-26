@@ -20,6 +20,7 @@ import { element, timeline, videoTrack } from './edit-fixtures.ts';
 import { clipOf, ok } from './edit-ops-fixtures.ts';
 import { PACK_STATES, appliesTo, frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const MANIFESTS = BUILTIN_PACKS.map(({ manifest }) => manifest);
 const manifestOf = (name: string) => MANIFESTS.find(({ id }) => id === `builtin:${name}`)!;
@@ -30,7 +31,7 @@ const CLIPS = BUILTIN_LAYOUT_PRESETS.flatMap(({ parts, shape }) =>
 const STATES = PACK_STATES.filter((state) => state.only === undefined);
 
 const themed = (name: string, text: Partial<ComponentTheme['text']> = {}): ComponentTheme => {
-  const theme = BUILTIN_THEMES[lookOf(name)];
+  const theme = BUILTIN_THEMES[themeIdOfLook(lookOf(name))];
   return { ...theme, text: { ...theme.text, ...text } };
 };
 
@@ -271,7 +272,10 @@ describe('the edges under the thin lines of the horizontal styles', () => {
     expect(graphs.filter(({ type }) => type === 'strainGraph').length).toBeGreaterThan(5);
     for (const manifest of graphs) {
       const name = manifest.id.replace('builtin:', '');
-      const look = lookOf(name) in BUILTIN_THEMES ? BUILTIN_THEMES[lookOf(name)] : CLASSIC_THEME;
+      const look =
+        lookOf(name) in BUILTIN_THEMES
+          ? BUILTIN_THEMES[themeIdOfLook(lookOf(name))]
+          : CLASSIC_THEME;
       for (const state of STATES.filter((each) => appliesTo(manifest, each))) {
         const at = (outline: number | undefined) =>
           frameIn(manifest, state, {

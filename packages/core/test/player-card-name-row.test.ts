@@ -5,6 +5,7 @@
  * has the room the mods' chips leave.
  */
 import { describe, expect, it } from 'vitest';
+import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { PESSIMISTIC_MEASURER } from '../../../test-support/pessimistic-measurer.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
@@ -33,10 +34,21 @@ function playerData(base: SceneData, name: string, rank: number | null): SceneDa
   };
 }
 
-function draw(index: number, data: SceneData, measurer: TextMeasurer): FrameNode[] {
+/** The two ways a country is shown, with the node that shows it. */
+const COUNTRY = [
+  ['code', 'country'],
+  ['flag', 'flag-unit'],
+] as const;
+
+function draw(
+  index: number,
+  data: SceneData,
+  measurer: TextMeasurer,
+  countryAs: 'code' | 'flag' = 'code',
+): FrameNode[] {
   const manifest = CARDS[index]!;
   const { theme } = lookOfCard(manifest.id);
-  return cardFrame(manifest, data, {}, manifest.scene!.settle!, theme, measurer);
+  return cardFrame(manifest, data, { countryAs }, manifest.scene!.settle!, theme, measurer);
 }
 
 const text = (frame: FrameNode[], id: string): TextFrame => byId(frame, id)!.node as TextFrame;
@@ -47,6 +59,25 @@ const left = (frame: FrameNode[], id: string): number => {
 };
 const right = (frame: FrameNode[], id: string): number =>
   left(frame, id) + text(frame, id).textWidth;
+
+/**
+ * Where the rank's left edge is: as drawn; with the pessimistic measurer, whose commas are as
+ * wide as its letters (0.62 against 0.3), as the room the layout reserves for it says (its widest
+ * digits at the share): the clearance holds the name and the country to what the layout promises,
+ * and the real fonts are held to the drawn rank in `e2e/look-checks.e2e.ts`.
+ */
+function rankLeftAt(
+  frame: FrameNode[],
+  measurerName: string,
+  tokens: ReturnType<typeof lookOfCard>['tokens'],
+): number {
+  if (measurerName !== 'pessimistic') return left(frame, 'global-rank');
+  const { digit, comma } = lookFigures(tokens);
+  const rank = text(frame, 'global-rank');
+  const commas = Math.floor(Math.max(rank.text.length - 1, 0) / 4);
+  const ems = rank.text.length * digit - commas * (digit - comma);
+  return 1584 - ems * rank.size;
+}
 
 /**
  * Where the name, the country code and the rank stand, by look and rank, for the name
@@ -96,18 +127,7 @@ describe('the name and the rank of the player card', () => {
       const where = `${manifest.id} (${measurerName})`;
       const rankShare = (frame: FrameNode[]): number =>
         text(frame, 'global-rank').size / tokens.sizes.rank;
-      // Where the rank's left edge is: as drawn with the fixed-width measurer; with the
-      // pessimistic one, whose commas are as wide as its letters (0.62 against 0.3), as the room
-      // the layout reserves for it says (its widest digits at the share): the clearance holds the
-      // name and the country code to what the layout promises, and the real fonts are held to the
-      // drawn rank in `e2e/look-checks.e2e.ts`.
-      const rankLeft = (frame: FrameNode[]): number => {
-        if (measurerName === 'fixed-width') return left(frame, 'global-rank');
-        const { digit, comma } = lookFigures(tokens);
-        const length = text(frame, 'global-rank').text.length;
-        const ems = length * digit - Math.floor(Math.max(length - 1, 0) / 4) * (digit - comma);
-        return 1584 - ems * tokens.sizes.rank * rankShare(frame);
-      };
+      const rankLeft = (frame: FrameNode[]): number => rankLeftAt(frame, measurerName, tokens);
 
       // A name of ten characters with a rank of up to six digits is drawn as it was: the rank at
       // its full size, the name at its size, the country code after it (the same for every
@@ -151,64 +171,76 @@ describe('the name and the rank of the player card', () => {
         }
       }
 
-      it(`${where}: a rank of seven digits and a name of 15 characters shrink to one share`, () => {
-        const frame = draw(index, playerData(ONLINE, 'nightwhiskerpl', 1_234_567), measurer);
-        const share = rankShare(frame);
-        expect(share).toBeGreaterThanOrEqual(0.6);
-        expect(share).toBeLessThan(1);
-        const name = text(frame, 'name');
-        expect(name.text).toBe('nightwhiskerpl');
-        // Not squeezed: smaller in height as it is in width.
-        if (name.shrink < 1) expect(name.shrinkBoth).toBe(true);
-        expect(right(frame, 'name')).toBeLessThan(byId(frame, 'country')!.x);
-        expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
-          rankLeft(frame),
-        );
-      });
-
-      it(`${where}: the widest name and rank are drawn whole, side by side`, () => {
-        const frame = draw(index, playerData(ONLINE, WIDE_15, 9_999_999), measurer);
-        expect(rankShare(frame)).toBeGreaterThanOrEqual(0.6);
-        expect(rankShare(frame)).toBeLessThan(1);
-        const name = text(frame, 'name');
-        expect(name.text).toBe(WIDE_15);
-        expect(right(frame, 'name')).toBeLessThan(byId(frame, 'country')!.x);
-        expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
-          rankLeft(frame),
-        );
-        if (measurerName === 'pessimistic') {
-          // W is as wide as the estimate allows, so the name needs no shrinking; the test says
-          // something only if the name fits.
-          expect(right(frame, 'name')).toBeLessThan(rankLeft(frame));
-        }
-      });
-
-      it(`${where}: a name of 15 wide letters is more than its estimate says; it is made smaller evenly, so nothing overlaps`, () => {
-        // The estimate takes the average letter of the look, a W is far above it: the share of the
-        // rank is too high for this name, and the name makes up for it by shrinking to its room.
-        for (const rank of [1_284, 123_456, 1_234_567]) {
-          const frame = draw(index, playerData(ONLINE, WIDE_15, rank), measurer);
+      for (const [countryAs, country] of COUNTRY) {
+        it(`${where}, country ${countryAs}: a rank of seven digits and a name of 15 characters shrink to one share`, () => {
+          const frame = draw(
+            index,
+            playerData(ONLINE, 'nightwhiskerpl', 1_234_567),
+            measurer,
+            countryAs,
+          );
+          const share = rankShare(frame);
+          expect(share).toBeGreaterThanOrEqual(0.6);
+          expect(share).toBeLessThan(1);
           const name = text(frame, 'name');
-          expect(name.text).toBe(WIDE_15);
+          expect(name.text).toBe('nightwhiskerpl');
+          // Not squeezed: smaller in height as it is in width.
           if (name.shrink < 1) expect(name.shrinkBoth).toBe(true);
-          expect(right(frame, 'name')).toBeLessThan(byId(frame, 'country')!.x);
-          expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
+          expect(right(frame, 'name')).toBeLessThan(byId(frame, country)!.x);
+          expect(byId(frame, country)!.x + byId(frame, country)!.node.width).toBeLessThan(
             rankLeft(frame),
           );
-        }
-      });
+        });
 
-      it(`${where}: a name of 40 characters is made small, the rank is at 0.6, nothing overlaps`, () => {
-        const frame = draw(index, playerData(ONLINE, 'W'.repeat(40), 9_999_999), measurer);
-        expect(rankShare(frame)).toBeCloseTo(0.6, 9);
-        const name = text(frame, 'name');
-        expect(name.text).toBe('W'.repeat(40));
-        expect(name.shrink).toBeLessThan(0.5);
-        expect(name.shrinkBoth).toBe(true);
-        expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
-          rankLeft(frame),
-        );
-      });
+        it(`${where}, country ${countryAs}: the widest name and rank are drawn whole, side by side`, () => {
+          const frame = draw(index, playerData(ONLINE, WIDE_15, 9_999_999), measurer, countryAs);
+          expect(rankShare(frame)).toBeGreaterThanOrEqual(0.6);
+          expect(rankShare(frame)).toBeLessThan(1);
+          const name = text(frame, 'name');
+          expect(name.text).toBe(WIDE_15);
+          expect(right(frame, 'name')).toBeLessThan(byId(frame, country)!.x);
+          expect(byId(frame, country)!.x + byId(frame, country)!.node.width).toBeLessThan(
+            rankLeft(frame),
+          );
+          if (measurerName === 'pessimistic') {
+            // W is as wide as the estimate allows, so the name needs no shrinking; the test says
+            // something only if the name fits.
+            expect(right(frame, 'name')).toBeLessThan(rankLeft(frame));
+          }
+        });
+
+        it(`${where}, country ${countryAs}: a name of 15 wide letters is more than its estimate says; it is made smaller evenly, so nothing overlaps`, () => {
+          // The estimate takes the average letter of the look, a W is far above it: the share of the
+          // rank is too high for this name, and the name makes up for it by shrinking to its room.
+          for (const rank of [1_284, 123_456, 1_234_567]) {
+            const frame = draw(index, playerData(ONLINE, WIDE_15, rank), measurer, countryAs);
+            const name = text(frame, 'name');
+            expect(name.text).toBe(WIDE_15);
+            if (name.shrink < 1) expect(name.shrinkBoth).toBe(true);
+            expect(right(frame, 'name')).toBeLessThan(byId(frame, country)!.x);
+            expect(byId(frame, country)!.x + byId(frame, country)!.node.width).toBeLessThan(
+              rankLeft(frame),
+            );
+          }
+        });
+
+        it(`${where}, country ${countryAs}: a name of 40 characters is made small, the rank is at 0.6, nothing overlaps`, () => {
+          const frame = draw(
+            index,
+            playerData(ONLINE, 'W'.repeat(40), 9_999_999),
+            measurer,
+            countryAs,
+          );
+          expect(rankShare(frame)).toBeCloseTo(0.6, 9);
+          const name = text(frame, 'name');
+          expect(name.text).toBe('W'.repeat(40));
+          expect(name.shrink).toBeLessThan(0.5);
+          expect(name.shrinkBoth).toBe(true);
+          expect(byId(frame, country)!.x + byId(frame, country)!.node.width).toBeLessThan(
+            rankLeft(frame),
+          );
+        });
+      }
     }
   });
 });
@@ -237,6 +269,26 @@ describe('the name of the player card without the osu! API', () => {
         const leftMost = Math.min(...chips.map((chip) => chip.x));
         expect(right(frame, 'off-name')).toBeLessThanOrEqual(leftMost + 1);
       });
+    }
+  });
+});
+
+describe('the flag on the player card', () => {
+  CARDS.forEach((manifest, index) => {
+    const { theme, tokens } = lookOfCard(manifest.id);
+    const fonts = fontMeasurer(theme.fonts);
+    for (const [measurerName, measurer] of [...MEASURERS, ['real fonts', fonts] as const]) {
+      for (const [name, rank] of [
+        ['Mochimochi', 1_234_567],
+        [WIDE_15, 9_999_999],
+      ] as const) {
+        it(`${manifest.id} (${measurerName}), ${name}: stands clear of the global rank`, () => {
+          const frame = draw(index, playerData(ONLINE, name, rank), measurer, 'flag');
+          const flag = byId(frame, 'flag-unit')!;
+          const rankLeft = rankLeftAt(frame, measurerName, tokens);
+          expect(rankLeft - flag.x - flag.node.width).toBeGreaterThanOrEqual(20);
+        });
+      }
     }
   });
 });

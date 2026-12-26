@@ -1,7 +1,9 @@
-/** The command line's job of a layout preset made for the other shape than the replay's project. */
+/** The command line's job of a layout preset that does not fit the replay's project (its shape, its skins). */
 import { afterEach, expect, it, vi } from 'vitest';
-import { BUILTIN_LAYOUT_PRESETS, builtinSceneLooks } from '@ord/core';
-import type { FrameShape } from '@ord/core';
+import { BUILTIN_LAYOUT_PRESETS, DEFAULT_SKIN_ID, builtinSceneLooks } from '@ord/core';
+import type { FrameShape, LayoutPreset, SkinInfo } from '@ord/core';
+import { elementClipsOf, layoutPresetTracksOf } from '@ord/core/edit';
+import { newLayoutPreset } from '../src/layout-presets/layout-preset-look.ts';
 import { NO_ONLINE } from '../src/playback/online-play.ts';
 import { FACTS, loadProject, projectMemory, saveProject } from './project-fixtures.ts';
 import { exportPlay } from './website-play.ts';
@@ -24,8 +26,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** The job of a replay whose project is of `shape`, with the built-in preset `id` asked for. */
-async function jobOf(shape: FrameShape, id: string): Promise<unknown> {
+/** The job of a replay whose project is of `shape`, with `preset` (a built-in one's id) asked for. */
+async function jobOf(
+  shape: FrameShape,
+  preset: string | LayoutPreset,
+  skins: readonly SkinInfo[] = [],
+): Promise<unknown> {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   const store = projectMemory();
   const hash = 'ab'.repeat(16);
@@ -43,6 +49,7 @@ async function jobOf(shape: FrameShape, id: string): Promise<unknown> {
     'projects.list': [summary],
     'projects.get': { status: 'ok', project: store.get('k'), version: 2 },
     'settings.read': { portable: null, machine: null, notices: [] },
+    'library.listSkins': skins,
   };
   vi.stubGlobal('window', {
     addEventListener: () => {},
@@ -58,7 +65,9 @@ async function jobOf(shape: FrameShape, id: string): Promise<unknown> {
   return window.ordExportPage!.replayJob({
     replayId: `imported:${hash}`,
     beatmap: { setId: 'imported:set', md5: 'cd'.repeat(16) },
-    layoutPreset: BUILTIN_LAYOUT_PRESETS.find((preset) => preset.id === id) as never,
+    layoutPreset: (typeof preset === 'string'
+      ? BUILTIN_LAYOUT_PRESETS.find(({ id }) => id === preset)
+      : preset) as never,
   });
 }
 
@@ -82,4 +91,26 @@ it.each<[FrameShape, string]>([
   ['horizontal', 'builtin:arc'],
 ])('is made for a %s project with %s', async (shape, id) => {
   expect(await jobOf(shape, id)).toMatchObject({ job: { source: { kind: 'replay' } } });
+});
+
+it('is refused, saying why, when the tracks of the layout preset bring too many skins', async () => {
+  const skins: SkinInfo[] = ['One', 'Two', 'Three', 'Four'].map((name) => ({
+    id: `imported:${name.toLowerCase()}`,
+    name,
+    author: '',
+    builtin: false,
+  }));
+  const { timeline } = loadProject('t', builtinSceneLooks(), projectMemory());
+  const drawn = elementClipsOf(timeline).filter((clip) => clip.skinId !== undefined);
+  drawn.forEach((clip, index) => {
+    clip.skinId = skins[index % skins.length]!.id;
+  });
+  expect(drawn.some((clip) => clip.skinId === DEFAULT_SKIN_ID)).toBe(false);
+  const nameOf = (id: string): string | null => skins.find((skin) => skin.id === id)?.name ?? null;
+  const tracks = layoutPresetTracksOf(timeline, 1000 / 60, nameOf);
+  const preset = newLayoutPreset('Many skins', { tracks }, '1.0.0', null);
+  expect(await jobOf('horizontal', preset, skins)).toEqual({
+    error:
+      'The layout preset could not be applied. A time line can use at most 4 different skins (counting the ignore-beatmap switches).',
+  });
 });

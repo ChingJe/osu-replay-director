@@ -11,6 +11,7 @@ import { THUMBNAIL_BY_LOOK } from '../src/style-packs/builtin/thumbnails/thumbna
 import { LOOK_IDS } from '../src/theme/looks.ts';
 import type { StyleNode, StylePackManifest } from '../src/style-packs/types.ts';
 import { lookCases } from './look-cases.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const SETS = THUMBNAIL_BY_LOOK;
 
@@ -33,7 +34,7 @@ describe('the title of a thumbnail', () => {
   it.each(LOOK_IDS)('in %s is shrunk to the style’s least at most, in every font', (look) => {
     const least = titleLeast(SETS[look]);
     expect(least).toBeGreaterThan(0);
-    const own = { ...BUILTIN_THEMES[look].fonts };
+    const own = { ...BUILTIN_THEMES[themeIdOfLook(look)].fonts };
     let seen = 0;
     for (const display of FONT_IDS) {
       const fonts = { ...own, display };

@@ -6,7 +6,9 @@ import type { EditTimeline } from './edit-timeline.ts';
 import { timelineAssets } from './media-assets.ts';
 import { MAX_SKIN_ENVIRONMENTS } from './playfield-look.ts';
 
-export const TOO_MANY_SKINS = `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches). Use the Skin menu, or select the clips that still use the old skin too.`;
+export const SKIN_LIMIT = `A time line can use at most ${MAX_SKIN_ENVIRONMENTS} different skins (counting the ignore-beatmap switches).`;
+
+export const TOO_MANY_SKINS = `${SKIN_LIMIT} Use the Skin menu, or select the clips that still use the old skin too.`;
 
 export function timelineRefusal(
   timeline: Readonly<EditTimeline>,

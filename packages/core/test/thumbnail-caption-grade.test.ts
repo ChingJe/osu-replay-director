@@ -15,6 +15,7 @@ import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { MEASURER } from './style-pack-run-fixtures.ts';
 import { thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { WEBSITE_VALUES, played } from './thumbnail-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 /** Long lists of mods: a rate of its own written after the speed mod, and eleven mods. */
 const MODS = ['DT(1.37x)HRFLHDSDSO', 'HDDTHRFLSDSOEZNFTDCL'];
@@ -61,7 +62,7 @@ const MEASURERS: readonly (readonly [
 ];
 
 describe.each(LOOK_IDS)('the caption of the %s thumbnail', (look) => {
-  const theme = BUILTIN_THEMES[look];
+  const theme = BUILTIN_THEMES[themeIdOfLook(look)];
   for (const [label, measuring] of MEASURERS) {
     for (const grade of GRADES) {
       it.each(MODS)(`ends right of the grade ${grade} with the mods %s (${label})`, (mods) => {

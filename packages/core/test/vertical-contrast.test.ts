@@ -43,9 +43,9 @@ const FAINT = 0.7;
 const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical');
 
 /**
- * What falls short, by element: texts and marks that stand on the picture itself (the health and the strain of Arc, the marks of
- * Hairline, the bars of Arcade), colours of a look that are close to its own plate, and the part of
- * a strain graph that is played, dimmed for the white title a phone writes over it.
+ * What falls short, by element: texts and marks on the picture itself (Arc's health and strain,
+ * Hairline's marks, Arcade's bars), colours close to their own plate (the rim of Riso's key track,
+ * just under 3:1) and the played part of a strain graph, dimmed for a phone's white title.
  */
 const KNOWN: Readonly<Record<string, readonly string[]>> = {
   'health.arc': ['fill-left', 'fill-right'],
@@ -57,12 +57,10 @@ const KNOWN: Readonly<Record<string, readonly string[]>> = {
   'leaderboard.hairline-vertical': ['arrow'],
   'health.arcade': ['polygon'],
   'strainGraph.arcade': ['rect'],
-  'mapInfo.riso-vertical': ['difficulty'],
   'health.riso': ['fill-left', 'fill-right'],
-  'hitError.riso-vertical': ['mean', 'mean-tick', 'ur-label'],
-  'combo.riso-vertical': ['unit'],
-  'pp.riso-vertical': ['unit'],
-  'accuracy.riso-vertical': ['over', 'under'],
+  'hitError.riso-vertical': ['mean-tick'],
+  'keys.riso-vertical': ['track-line'],
+  'accuracy.riso-vertical': ['over'],
   'strainGraph.riso': ['speed-area'],
   'strainGraph.visor-vertical': ['aim-played', 'speed-played'],
   'strainGraph.facet': ['polygon'],

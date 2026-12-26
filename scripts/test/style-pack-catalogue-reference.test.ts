@@ -137,9 +137,12 @@ describe('the generated catalogue reference', () => {
     expect(bins).toContain('`hitError.bins`');
     const vertical = text.split('\n').find((line) => line.startsWith('- Version 5 adds'));
     expect(vertical).toContain('`orientation`');
-    const cursor = text.split('\n').find((line) => line.startsWith('- Version 6 adds'));
+    const sixth = text.split('\n').find((line) => line.startsWith('- Version 6 adds'));
     for (const name of ['`cursor.x`', '`cursor.y`', '`cursorSmooth()`', '`sqrt()`', '`atan2()`']) {
-      expect(cursor, name).toContain(name);
+      expect(sixth, name).toContain(name);
+    }
+    for (const name of ['`player.flag`', '`token.flag`', '`under` of a parameter']) {
+      expect(sixth, name).toContain(name);
     }
   });
 

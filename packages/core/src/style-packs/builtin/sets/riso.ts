@@ -1,13 +1,8 @@
 import { RISO_THEME } from '../../../theme/theme.ts';
-import { RISO_INKS } from '../riso-inks.ts';
+import { RISO_DARKER as DARKER, RISO_INKS, RISO_LIGHTER as LIGHTER } from '../riso-inks.ts';
 import type { PlateInk, SetTokens } from './token-types.ts';
 
 const { ink: INK, secondInk: SECOND_INK } = RISO_INKS;
-
-// Not simply the text and the paper: a theme with light text on dark would swap them.
-const DARK_TEXT = 'luma(theme.text) < luma(theme.surfaceSolid)';
-const DARKER = `(${DARK_TEXT} ? theme.text : theme.surfaceSolid)`;
-const LIGHTER = `(${DARK_TEXT} ? theme.surfaceSolid : theme.text)`;
 
 const ON_COLOUR: PlateInk = {
   threshold: 0.18,
@@ -154,6 +149,7 @@ export const RISO_TOKENS: SetTokens = {
       kind: 'paper',
       secondInk: SECOND_INK,
       flat: RISO_INKS.flat,
+      rankInk: RISO_INKS.rank,
       plate: { y: 3, height: 40, off: 3 },
       rank: { x: 15, y: 23, size: 21, maxWidth: 28, tightWidth: 22 },
       avatar: { x: 30, y: 7, side: 32, initialY: 16.5, initialSize: 17 },
@@ -207,8 +203,9 @@ export const RISO_TOKENS: SetTokens = {
   counters: {
     breakColour: 'theme.judgement.miss',
     comboMark: 'x',
-    markPlace: 'accent-end',
-    ppUnit: 'accent',
+    markPlace: 'apart-end',
+    ppUnit: 'apart',
+    unitInk: RISO_INKS.unit,
     pop: { scale: 1.12, duration: 150, easing: 'ease-out' },
     breakFlash: 'text',
   },
@@ -235,13 +232,13 @@ export const RISO_TOKENS: SetTokens = {
     standIn: SECOND_INK,
     standInInk: 'theme.surfaceSolid',
     neutral: '#c9ced4',
-    divider: '#1d1b1826',
+    divider: RISO_INKS.divider,
     mark: INK,
     mean: '#ff3d8b',
     track: 'surface',
     spent: RISO_INKS.flat,
     rest: RISO_INKS.flat,
-    plates: { raised: RISO_INKS.flat, smallInk: INK, onLight: INK },
+    plates: { raised: RISO_INKS.flat, smallInk: RISO_INKS.onFlat, onLight: INK },
   },
   variants: {
     comboTrack: {

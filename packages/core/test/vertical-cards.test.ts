@@ -9,6 +9,7 @@ import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
 import { AUTO, OFFLINE, ONLINE, cardFrame } from './card-fixtures.ts';
 import { VERTICAL_LOOKS as LOOKS, written } from './vertical-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const LEAST_TEXT = 26;
 /** The width of the dark edge round what stands without a plate, px. */
@@ -51,7 +52,7 @@ const PLAYS = {
 };
 
 describe.each(LOOKS)('the vertical cards of %s', (look) => {
-  const theme = BUILTIN_THEMES[look];
+  const theme = BUILTIN_THEMES[themeIdOfLook(look)];
   const measurer = fontMeasurer(theme.fonts);
   const card = (kind: 'beatmapCard' | 'results') =>
     CARD_MANIFESTS.find(({ id }) => id === `builtin:${kind}.${look}-vertical`)!;

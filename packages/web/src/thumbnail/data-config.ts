@@ -11,7 +11,7 @@ import { currentStyles } from '../render/pack/installed-packs.ts';
 import { boardQueryOf } from '@ord/core';
 import type { DataPanelConfig } from './data-panel.ts';
 import type { ThumbnailScene } from './render.ts';
-import { thumbnailBoardInput } from './style-input.ts';
+import { thumbnailBoardInput, thumbnailCountryRows } from './style-input.ts';
 import type { StyleInputHost, ThumbnailStyleRows } from './style-input.ts';
 import type { ThumbnailSources } from './thumbnail-sources.ts';
 import { thumbnailPlayerNeeds } from './website-places.ts';
@@ -61,6 +61,7 @@ export function dataTabConfig(parts: DataTabParts): DataPanelConfig {
       commit(next, label);
     },
     sourceValues: () => sources.data?.facts.values ?? null,
+    countryRows: (off) => thumbnailCountryRows(parts.styleHost(), off),
     files: libraryFileChooser(parts.toast, state),
     toast: (message) => parts.toast(message, 'error'),
     websiteLine: () => parts.websiteLine('thumbnail', () => websiteNeeds(state.project.thumbnail)),

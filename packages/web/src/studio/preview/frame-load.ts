@@ -14,6 +14,7 @@ import type { EditTimeline } from '@ord/core/edit';
 import { knownAssets, layoutAssets } from '../../assets/asset-catalogue.ts';
 import { loadPictures } from '../../export/export-load.ts';
 import type { LoadedPictures } from '../../export/export-load.ts';
+import { flagCodesOf } from '../../export/clip-media.ts';
 import { jobLacks } from '../../export/job-lacks.ts';
 import { drawnAvatars, previewOnline } from '../../export/job-online.ts';
 import { NO_ONLINE, askThrough } from '../../playback/online-play.ts';
@@ -163,6 +164,7 @@ async function waitFor(
     const pictures = await loadPictures({
       look: { assets },
       online: { avatars: drawnAvatars(online, shown), pictures: online.pictures },
+      flags: flagCodesOf(shown, [sources?.player, online.player]),
     });
     let kept = false;
     try {

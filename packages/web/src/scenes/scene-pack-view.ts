@@ -44,6 +44,8 @@ import type { AssetMedia, Picture } from '../render/media/asset-media.ts';
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import type { ModIconStore } from '../render/media/mod-icon-store.ts';
 import { pictureKey, pictureKeyOfUrl } from '../render/media/pictures.ts';
+import { flagKey } from '../render/media/flag-files.ts';
+import { withoutUnreadableFlags } from '../render/media/held-flags.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
 import type { PackFailure } from '../render/pack/undrawn.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
@@ -225,10 +227,11 @@ export class ScenePackView implements SceneView {
     let texture: Texture | null = null;
     if (ref.source === 'avatar') texture = images.avatar?.textureAt(time, this.clip) ?? null;
     else if (ref.source === 'beatmap') texture = images.background;
-    else if (ref.source === 'library' || ref.source === 'picture') {
-      // The library's files by hash, and the website's downloaded pictures by hash (a cover, a
-      // badge, a beatmap's card cover): both are held until the view is destroyed.
-      const key = ref.source === 'picture' ? pictureKey(ref.id) : ref.id;
+    else if (ref.source === 'library' || ref.source === 'picture' || ref.source === 'flag') {
+      // The library's files by hash, the website's downloaded pictures by hash (a cover, a badge,
+      // a beatmap's card cover) and the flags: all are held until the view is destroyed.
+      let key = ref.source === 'picture' ? pictureKey(ref.id) : ref.id;
+      if (ref.source === 'flag') key = flagKey(ref.id);
       let picture = this.held.get(key);
       if (picture === undefined) {
         picture = this.media.use(key);
@@ -303,6 +306,7 @@ export class ScenePackView implements SceneView {
     }
     const values = live === null ? this.values : this.live.at(live);
     values.set('scene.finalTag', finalTag);
+    withoutUnreadableFlags(values, this.media);
     const clock = sceneClock(this.timing, sceneTime, duration);
     const look = cardLook({ inMs: this.timing.in, outMs: this.timing.out }, sceneTime, duration);
     this.card.alpha = look.alpha;

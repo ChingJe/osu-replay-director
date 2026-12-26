@@ -47,7 +47,7 @@ const THEMES: readonly TextTheme[] = [
   ['block', 'saira-semi-condensed', 'saira-semi-condensed', 'saira-semi-condensed', 0.12, true],
   ['hairline', 'newsreader', 'outfit', 'outfit', 0.2, true],
   ['arcade', 'nunito', 'nunito', 'nunito', 0.04, false],
-  ['riso', 'nunito', 'outfit', 'nunito', 0.14, true],
+  ['riso-2', 'nunito', 'outfit', 'nunito', 0.14, true],
   ['visor', 'jetbrains-mono', 'jetbrains-mono', 'jetbrains-mono', 0.16, true],
   ['facet', 'outfit', 'outfit', 'outfit', 0.1, true],
 ].map(([name, display, body, numbers, letterSpacing, uppercase]) => ({

@@ -10,6 +10,7 @@ import { modIconRef } from '../src/style-packs/run/mod-icon-items.ts';
 import { frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 import { VERTICAL_LOOKS as LOOKS, written } from './vertical-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 /** A row that is drawn a few hundredths smaller to fit its room is as readable. */
 const TOLERANCE = 0.7;
@@ -24,7 +25,7 @@ const DIFFICULTIES = [
 ];
 
 describe.each(LOOKS)('the texts of %s in its own fonts', (look) => {
-  const theme = BUILTIN_THEMES[look];
+  const theme = BUILTIN_THEMES[themeIdOfLook(look)];
   const measurer = fontMeasurer(theme.fonts);
   const textsOf = (element: string, values: NonNullable<PackState['values']>) => {
     const id = `builtin:${element}.${look}-vertical`;

@@ -16,6 +16,7 @@ import { LOOK_IDS } from '../src/theme/looks.ts';
 import type { FrameNode, TextFrame } from '../src/style-packs/run/frame-types.ts';
 import { find, thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { WEBSITE_VALUES, played } from './thumbnail-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 const LEFT = NAME_X;
 const RIGHT = PP_RIGHT;
@@ -52,13 +53,13 @@ const ROWS = [
 ];
 
 describe.each(SETS)('the mods row of %s', (name, set) => {
-  const own = { ...BUILTIN_THEMES[name].fonts } as Fonts;
+  const own = { ...BUILTIN_THEMES[themeIdOfLook(name)].fonts } as Fonts;
   for (const fonts of combinations(own)) {
     for (const size of [undefined, 72]) {
       it.each(ROWS)(
         `stays in its room in ${JSON.stringify(fonts)}, Mods size ${size ?? 'default'}, with %s`,
         (mods) => {
-          const theme = { ...BUILTIN_THEMES[name], fonts };
+          const theme = { ...BUILTIN_THEMES[themeIdOfLook(name)], fonts };
           const frame = thumbnailFrame(
             set,
             size === undefined ? {} : { modsSize: size },

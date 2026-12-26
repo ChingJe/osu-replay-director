@@ -11,6 +11,7 @@ import type { SetTokens } from '../src/style-packs/builtin/sets/token-types.ts';
 import { PRESET_ELEMENT_TYPES, SET_BOXES } from '../src/style-packs/builtin/sets/geometry.ts';
 import { SETS, SET_MANIFESTS, setManifests } from '../src/style-packs/builtin/sets/index.ts';
 import { CHECKED_SETS, checkedPacks } from './set-pack-states.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 describe('the sets of styles', () => {
   it('are all checked, each with its theme', () => {
@@ -18,7 +19,7 @@ describe('the sets of styles', () => {
     expect(CHECKED_SETS.map(({ tokens }) => tokens.id)).toEqual(SETS.map((tokens) => tokens.id));
     for (const { tokens, theme } of CHECKED_SETS) {
       expect(theme, tokens.id).toBe(tokens.theme);
-      expect(theme.baseId, tokens.id).toBe(tokens.id);
+      expect(theme.baseId, tokens.id).toBe(themeIdOfLook(tokens.id));
     }
   });
 

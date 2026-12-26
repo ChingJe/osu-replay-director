@@ -44,6 +44,7 @@ export {
   gameSoundSkinIds,
   skinClipsOf,
   skinEnvironmentsOf,
+  usedSkinEnvironments,
   withClipSkins,
   withStoryboardSkins,
 } from './clip-skins.ts';
@@ -74,6 +75,7 @@ export { letterFactsOfClip } from './clip-letters.ts';
 export {
   DEFAULT_PLAYFIELD_LOOK,
   DEFAULT_PLAYFIELD_SEED,
+  MAX_SKIN_ENVIRONMENTS,
   failureClip,
   newPlayfieldSeed,
   storedPlayfieldSeed,
@@ -92,7 +94,7 @@ export { COVERED_BY_ANY, COVERED_BY_PLATFORM } from './platform-areas.ts';
 export { edgesPlan, edgesRefusal } from './edges-plan.ts';
 export type { EdgesPlan, TooTall } from './edges-plan.ts';
 export { frameOfTimeline, shapeOf, storedShapeOf } from './frame-shape.ts';
-export { TOO_MANY_SKINS, timelineRefusal } from './timeline-refusal.ts';
+export { SKIN_LIMIT, TOO_MANY_SKINS, timelineRefusal } from './timeline-refusal.ts';
 export { DEFAULT_TIMELINE_RULES } from './rules.ts';
 export { BACKGROUND_LIMITS } from '../styles/background-limits.ts';
 export {

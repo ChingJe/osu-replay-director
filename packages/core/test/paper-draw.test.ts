@@ -9,14 +9,14 @@ import { CLEAR } from '../src/style-packs/builtin/shared.ts';
 
 describe('inkRect', () => {
   it('moves a numeric box right and down, and takes a missing x or y as 0', () => {
-    expect(inkRect('a-ink', { x: -6, width: 10, height: 4 }, '#2f5bea', 4)).toEqual({
+    expect(inkRect('a-ink', { x: -6, width: 10, height: 4 }, '#2a55e6', 4)).toEqual({
       type: 'rect',
       id: 'a-ink',
       x: -2,
       y: 4,
       width: 10,
       height: 4,
-      fill: '#2f5bea',
+      fill: '#2a55e6',
     });
   });
 
@@ -60,15 +60,15 @@ describe('inkCopy and textInk', () => {
   });
 
   it('leaves the text’s shadow off the copy', () => {
-    const shadowed = { ...text, shadow: { x: 4, y: 4, blur: 0, colour: '#2f5bea' } };
-    expect(textInk(shadowed, '#2f5bea', 4, 'translate').shadow).toBeUndefined();
+    const shadowed = { ...text, shadow: { x: 4, y: 4, blur: 0, colour: '#2a55e6' } };
+    expect(textInk(shadowed, '#2a55e6', 4, 'translate').shadow).toBeUndefined();
     expect(inkCopy(shadowed, 4, 'translate', {}).shadow).toEqual(shadowed.shadow);
   });
 
   it('draws a text plate in the ink with the text itself in no colour', () => {
-    const twin = textInk(text, '#2f5bea', 4, 'translate');
+    const twin = textInk(text, '#2a55e6', 4, 'translate');
     expect(twin.colour).toBe(CLEAR);
-    expect(twin.plate).toEqual({ fill: '#2f5bea', padding: [2, 4] });
+    expect(twin.plate).toEqual({ fill: '#2a55e6', padding: [2, 4] });
     expect(twin.translate).toEqual([4, 4]);
   });
 });

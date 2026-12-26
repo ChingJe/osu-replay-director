@@ -197,18 +197,20 @@ function placedFromHere(backing: Backing): string {
   return backing.kind === 'rule' ? `on, under ${backing.noun}` : `on ${backing.noun}`;
 }
 
+const unitInk = (tokens: SetTokens): string => tokens.counters.unitInk ?? 'theme.accent';
+
 /** What the combo says after its number: the highest combo and the unit, or the unit alone. */
 function comboRest(tokens: SetTokens): string {
   const { comboMark, markPlace } = tokens.counters;
-  // The mark that is in the accent after the highest combo is a text of its own after this one.
-  if (markPlace === 'accent-end') return "{var(--max) ? ' / ' + thousands(combo.max ?? 0) : ''}";
+  // The mark that stands apart after the highest combo is a text of its own after this one.
+  if (markPlace === 'apart-end') return "{var(--max) ? ' / ' + thousands(combo.max ?? 0) : ''}";
   return `{var(--max) ? ' / ' + thousands(combo.max ?? 0) + '${comboMark}' : '${comboMark}'}`;
 }
 
-/** What the pp says after its number: the full combo pp and the unit, or the unit alone (the unit is a text of its own when it is in the accent). */
+/** What the pp says after its number: the full combo pp and the unit, or the unit alone (unless the unit is a text of its own). */
 function ppRest(tokens: SetTokens): string {
   const { pp } = tokens.units;
-  const unit = tokens.counters.ppUnit === 'accent' ? '' : pp;
+  const unit = tokens.counters.ppUnit === 'apart' ? '' : pp;
   return `{var(--fc) and var(--fcNow) != null ? ' / ' + thousands(var(--fcNow)) + '${unit}' : '${unit}'}`;
 }
 
@@ -373,9 +375,9 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
           weight: tokens.numberWeight,
           colour: inkMuted(tokens),
           tabular: true,
-          ...(markPlace === 'accent-number' ? { maxWidth: REST_BESIDE_MARK, shrink: 'both' } : {}),
+          ...(markPlace === 'apart-number' ? { maxWidth: REST_BESIDE_MARK, shrink: 'both' } : {}),
         }),
-        ...(markPlace === 'accent-end'
+        ...(markPlace === 'apart-end'
           ? {
               after: [
                 setText(tokens, {
@@ -384,12 +386,12 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
                   y: 0,
                   size: tokens.ramp.secondary,
                   weight: tokens.numberWeight,
-                  colour: 'theme.accent',
+                  colour: unitInk(tokens),
                 }),
               ],
             }
           : {}),
-        ...(markPlace === 'accent-number'
+        ...(markPlace === 'apart-number'
           ? {
               afterPrimary: [
                 setText(tokens, {
@@ -398,7 +400,7 @@ export function comboSet(tokens: SetTokens): StylePackManifest {
                   y: 0,
                   size: tokens.ramp.primary,
                   weight: tokens.primaryWeight,
-                  colour: 'theme.accent',
+                  colour: unitInk(tokens),
                 }),
               ],
             }
@@ -489,7 +491,7 @@ export function ppSet(tokens: SetTokens): StylePackManifest {
         }),
       ),
       ...(gem === undefined ? {} : { stone: gem, stoneRoom: gemRoom('theme.accent', 216, 192) }),
-      ...(tokens.counters.ppUnit === 'accent'
+      ...(tokens.counters.ppUnit === 'apart'
         ? {
             after: [
               setText(tokens, {
@@ -498,7 +500,7 @@ export function ppSet(tokens: SetTokens): StylePackManifest {
                 y: 0,
                 size: tokens.ramp.secondary,
                 weight: tokens.numberWeight,
-                colour: 'theme.accent',
+                colour: unitInk(tokens),
               }),
             ],
           }

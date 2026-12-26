@@ -4,7 +4,7 @@
 // the labels that are let further across on a platform whose fonts make them so.
 import type { LookCase } from '../packages/core/test/look-cases.ts';
 import type { LabelInk } from '../packages/web/test/card-shot-harness/label-ink.ts';
-import type { LookRequest } from '../test-support/look-request.ts';
+import type { CardRequest, LookRequest } from '../test-support/look-request.ts';
 
 /**
  * How far, px, the ink of a label may be from the middle of its plate down and along. The ink's
@@ -78,7 +78,7 @@ export function countryCases(cases: readonly LookCase[]): LookCase[] {
 export const wantsCrops = (found: LookCase, shotsDir: string | undefined): boolean =>
   shotsDir !== undefined && CROPPED.includes(found.where);
 
-/** `request` (of a card with online data) with the player in the country `code`. */
+/** `request` (of a card with online data) with the player in the country `code`, written. */
 export function withCountry(request: LookRequest, code: string): LookRequest {
   if (request.surface !== 'card' || request.data.player.online === null) {
     throw new Error('the card has no online player to give a country to');
@@ -87,7 +87,11 @@ export function withCountry(request: LookRequest, code: string): LookRequest {
     data: { player: { online: { countryCode: string } } };
   };
   copy.data.player.online.countryCode = code;
-  return copy as unknown as LookRequest;
+  // As the code: a flag has no letters to measure.
+  return {
+    ...(copy as unknown as CardRequest),
+    options: { ...request.options, countryAs: 'code' },
+  };
 }
 
 /** A label as measured, with where it was drawn. */

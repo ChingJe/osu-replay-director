@@ -86,15 +86,15 @@ describe('the thumbnail style rows', () => {
     const { input } = host('builtin:thumbnail.arc');
     expect(input.themeSection.themes).toHaveLength(1);
     // The built-in thumbnails read the theme's accent (through the Accent option), text,
-    // surface and three fonts; Hairline reads the muted colour too.
+    // surface and three fonts; Block, Hairline and Arcade read the muted colour too.
     const shared = ['accent', 'text', 'surface', 'fonts.display', 'fonts.numbers', 'fonts.body'];
     expect([...input.themeSection.used].sort()).toEqual([...shared].sort());
     expect(input.themeSection.used.has('card.radius')).toBe(false);
     for (const [name, muted] of [
       ['arc', false],
-      ['block', false],
+      ['block', true],
       ['hairline', true],
-      ['arcade', false],
+      ['arcade', true],
       ['riso', false],
     ] as const) {
       const used = host(`builtin:thumbnail.${name}`).input.themeSection.used;

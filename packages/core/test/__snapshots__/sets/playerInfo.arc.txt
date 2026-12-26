@@ -5,10 +5,10 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
   text#name 190,90 0x0 "Player" numbers 22 w700 center/middle #f0f0f0 shadow 1,2 blur 0 #000000
   group#country-rank 0,0 146x0
-    text#country-number 114,14 0x0 "#3" numbers 20 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#country 120,6 26x16
-      rect#tag 0,0 26x16 fill #2a2d31
-      text#code 13,8.5 0x0 "XX" numbers 11 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+    text#country-number 111.33,14 0x0 "#3" numbers 20 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    group#flag-unit 117.33,3 28.67x22
+      image#flag 1,1 26.67x20 flag:FI fill
+      rect#flag-edge 1,1 26.67x20 fill none stroke 1 #f0f0f0@0.34
   group#global-rank 0,0 0x0
     ellipse#globe-ring 234,5 18x18 fill none stroke 3 #f0f0f0
     ellipse#globe-dot 240,11 6x6 fill #f0f0f0
@@ -21,10 +21,10 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
   text#name 190,90 0x0 "Player" numbers 22 w700 center/middle #f0f0f0 shadow 1,2 blur 0 #000000
   group#country-rank 0,0 146x0
-    text#country-number 114,14 0x0 "#3" numbers 20 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#country 120,6 26x16
-      rect#tag 0,0 26x16 fill #2a2d31
-      text#code 13,8.5 0x0 "XX" numbers 11 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+    text#country-number 111.33,14 0x0 "#3" numbers 20 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    group#flag-unit 117.33,3 28.67x22
+      image#flag 1,1 26.67x20 flag:FI fill
+      rect#flag-edge 1,1 26.67x20 fill none stroke 1 #f0f0f0@0.34
   group#global-rank 0,0 0x0
     ellipse#globe-ring 234,5 18x18 fill none stroke 3 #f0f0f0
     ellipse#globe-dot 240,11 6x6 fill #f0f0f0
@@ -37,10 +37,10 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
   text#name 190,90 0x0 "Player" numbers 22 w700 center/middle #f0f0f0 shadow 1,2 blur 0 #000000
   group#country-rank 0,0 146x0
-    text#country-number 114,14 0x0 "#3" numbers 20 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#country 120,6 26x16
-      rect#tag 0,0 26x16 fill #2a2d31
-      text#code 13,8.5 0x0 "XX" numbers 11 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+    text#country-number 111.33,14 0x0 "#3" numbers 20 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    group#flag-unit 117.33,3 28.67x22
+      image#flag 1,1 26.67x20 flag:FI fill
+      rect#flag-edge 1,1 26.67x20 fill none stroke 1 #f0f0f0@0.34
   group#global-rank 0,0 0x0
     ellipse#globe-ring 234,5 18x18 fill none stroke 3 #f0f0f0
     ellipse#globe-dot 240,11 6x6 fill #f0f0f0
@@ -53,10 +53,10 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
   text#name 190,90 0x0 "Player" numbers 22 w700 center/middle #f0f0f0 shadow 1,2 blur 0 #000000
   group#country-rank 0,0 146x0
-    text#country-number 114,14 0x0 "#3" numbers 20 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#country 120,6 26x16
-      rect#tag 0,0 26x16 fill #2a2d31
-      text#code 13,8.5 0x0 "XX" numbers 11 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+    text#country-number 111.33,14 0x0 "#3" numbers 20 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    group#flag-unit 117.33,3 28.67x22
+      image#flag 1,1 26.67x20 flag:FI fill
+      rect#flag-edge 1,1 26.67x20 fill none stroke 1 #f0f0f0@0.34
   group#global-rank 0,0 0x0
     ellipse#globe-ring 234,5 18x18 fill none stroke 3 #f0f0f0
     ellipse#globe-dot 240,11 6x6 fill #f0f0f0
@@ -76,10 +76,10 @@ group#known 0,0 380x124
     text#initial 32,32 0x0 "P" numbers 34 w900 center/middle #d0d4d8 shadow 1,2 blur 0 #000000
   text#name 190,90 0x0 "Player" numbers 22 w700 center/middle #f0f0f0 shadow 1,2 blur 0 #000000
   group#country-rank 0,0 146x0
-    text#country-number 114,14 0x0 "#3" numbers 20 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
-    group#country 120,6 26x16
-      rect#tag 0,0 26x16 fill #2a2d31
-      text#code 13,8.5 0x0 "XX" numbers 11 w800 center/middle #dddddd shadow 1,2 blur 0 #000000
+    text#country-number 111.33,14 0x0 "#3" numbers 20 w700 right/middle #f0f0f0 shadow 1,2 blur 0 #000000
+    group#flag-unit 117.33,3 28.67x22
+      image#flag 1,1 26.67x20 flag:FI fill
+      rect#flag-edge 1,1 26.67x20 fill none stroke 1 #f0f0f0@0.34
   group#global-rank 0,0 0x0
     ellipse#globe-ring 234,5 18x18 fill none stroke 3 #f0f0f0
     ellipse#globe-dot 240,11 6x6 fill #f0f0f0

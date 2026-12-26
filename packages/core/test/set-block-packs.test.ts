@@ -122,12 +122,12 @@ describe('the top row', () => {
 
 describe('the player', () => {
   it('has a frame and a bar under the picture, the name on a block and each rank on a block', () => {
-    const normal = draw('playerInfo');
+    const normal = draw('playerInfo', state('normal', { params: { countryAs: 'code' } }));
     expect(find<RectFrame>(normal, 'frame')).toMatchObject({ x: -6, y: -6, width: 76, height: 76 });
     expect(find<RectFrame>(normal, 'bar')).toMatchObject({ x: 152, y: 82, width: 76, height: 6 });
     expect(text(normal, 'name')).toBe('PLAYER');
     expect(text(normal, 'country-rank-number')).toBe('#3');
-    expect(text(normal, 'country-rank-label')).toBe('XX');
+    expect(text(normal, 'country-rank-label')).toBe('FI');
     expect(text(normal, 'global-rank-number')).toBe('#12');
     expect(text(normal, 'global-rank-label')).toBe('GLOBAL');
     const left = find<RectFrame>(normal, 'country-rank-block')!;
@@ -144,6 +144,7 @@ describe('the player', () => {
         'player.countryRank': 123456,
         'player.country': 'XXX',
       },
+      params: { countryAs: 'code' },
     });
     const frames = draw('playerInfo', wide);
     for (const id of ['country-rank', 'global-rank']) {

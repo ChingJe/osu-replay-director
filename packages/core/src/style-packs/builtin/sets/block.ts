@@ -135,7 +135,7 @@ export const BLOCK_TOKENS: SetTokens = {
   counters: {
     breakColour: 'theme.judgement.miss',
     comboMark: 'X',
-    markPlace: 'accent-end',
+    markPlace: 'apart-end',
     pop: { scale: 1.12, duration: 150, easing: 'ease-out' },
     breakFlash: 'plate',
   },

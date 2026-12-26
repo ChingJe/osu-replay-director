@@ -22,6 +22,7 @@ import { outline } from './set-pack-outline.ts';
 import { frameIn } from './set-pack-states.ts';
 import type { PackState } from './set-pack-states.ts';
 import { VERTICAL_LOOKS as LOOKS } from './vertical-fixtures.ts';
+import { themeIdOfLook } from '../src/theme/looks.ts';
 
 type Look = (typeof LOOKS)[number];
 type Params = NonNullable<PackState['params']>;
@@ -31,8 +32,8 @@ const manifestOf = (id: string) =>
 const frameOf = (look: Look, type: string, state: Partial<PackState> = {}): FrameNode[] =>
   frameIn(
     manifestOf(`builtin:${type}.${look}-vertical`),
-    { name: 'sides', measurer: fontMeasurer(BUILTIN_THEMES[look].fonts), ...state },
-    BUILTIN_THEMES[look],
+    { name: 'sides', measurer: fontMeasurer(BUILTIN_THEMES[themeIdOfLook(look)].fonts), ...state },
+    BUILTIN_THEMES[themeIdOfLook(look)],
   );
 const textsOf = (nodes: readonly FrameNode[]): Map<string, string> =>
   new Map(
@@ -68,11 +69,11 @@ function inkIn(look: Look, type: string, values: Record<string, Value>) {
   const manifest = manifestOf(clip.styleId);
   const rect = clip.transform.rect ?? { ...manifest.place!, ...manifest.box };
   const scale = rect.width / manifest.box.width;
-  const measurer = fontMeasurer(BUILTIN_THEMES[look].fonts);
+  const measurer = fontMeasurer(BUILTIN_THEMES[themeIdOfLook(look)].fonts);
   const frame = frameIn(
     manifest,
     { name: 'ink', values, params: clip.options as Params, measurer },
-    BUILTIN_THEMES[look],
+    BUILTIN_THEMES[themeIdOfLook(look)],
   );
   const edge = Math.max(
     0,
@@ -240,21 +241,23 @@ describe.each(LOOKS)('the elements of the vertical layout preset of %s', (look) 
         const manifest = manifestOf(styleId);
         const rect = transform.rect ?? { ...manifest.place!, ...manifest.box };
         const scale = rect.width / manifest.box.width;
-        return [fontMeasurer(BUILTIN_THEMES[look].fonts), PESSIMISTIC_MEASURER].flatMap(
-          (measurer) =>
-            shapeBounds(
-              frameIn(
-                manifest,
-                { name: 'fullest', values: FULLEST, params: options as Params, measurer },
-                BUILTIN_THEMES[look],
-              ),
-            ).map(({ id, x0, y0, x1, y1 }) => ({
-              id: `${type} ${id}`,
-              x0: rect.x + x0 * scale,
-              x1: rect.x + x1 * scale,
-              y0: rect.y + y0 * scale,
-              y1: rect.y + y1 * scale,
-            })),
+        return [
+          fontMeasurer(BUILTIN_THEMES[themeIdOfLook(look)].fonts),
+          PESSIMISTIC_MEASURER,
+        ].flatMap((measurer) =>
+          shapeBounds(
+            frameIn(
+              manifest,
+              { name: 'fullest', values: FULLEST, params: options as Params, measurer },
+              BUILTIN_THEMES[themeIdOfLook(look)],
+            ),
+          ).map(({ id, x0, y0, x1, y1 }) => ({
+            id: `${type} ${id}`,
+            x0: rect.x + x0 * scale,
+            x1: rect.x + x1 * scale,
+            y0: rect.y + y0 * scale,
+            y1: rect.y + y1 * scale,
+          })),
         );
       });
 
@@ -274,7 +277,7 @@ describe.each(LOOKS)('the elements of the vertical layout preset of %s', (look) 
 
   it('are hidden there by the card of the beatmap', () => {
     const card = manifestOf(`builtin:beatmapCard.${look}-vertical`);
-    const theme = BUILTIN_THEMES[look];
+    const theme = BUILTIN_THEMES[themeIdOfLook(look)];
     const grounds = shapeBounds(
       cardFrame(card, ONLINE, {}, card.scene!.natural / 2, theme, fontMeasurer(theme.fonts)),
     ).filter(({ id }) => CARD_GROUNDS.test(id ?? ''));
@@ -436,7 +439,7 @@ describe.each(LOOKS)('two elements at the sides of %s', (look) => {
     ['hitError', { op: 'setLook', option: { key: 'ur', value: false } }],
   ] as const)('are each their own: editing one of the %s leaves the other', (type, edit) => {
     const styleId = `builtin:${type}.${look}-vertical`;
-    const theme = BUILTIN_THEMES[look];
+    const theme = BUILTIN_THEMES[themeIdOfLook(look)];
     const both = timeline({
       video: ['a', 'b'].map((id) =>
         videoTrack(`track-${id}`, [element(id, type, 0, 1000, { styleId, theme })]),

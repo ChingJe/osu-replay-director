@@ -14,6 +14,7 @@ export function paramSpec(param: StyleParam, packFonts: readonly string[]): Opti
     ...(param.group === undefined ? {} : { group: param.group }),
     ...(param.help === undefined ? {} : { help: param.help }),
     ...(param.enabledIf === undefined ? {} : { enabledIf: param.enabledIf }),
+    ...(param.under === undefined ? {} : { under: param.under }),
   };
   switch (param.kind) {
     case 'number':

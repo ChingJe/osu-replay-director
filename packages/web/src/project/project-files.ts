@@ -10,7 +10,7 @@
  *
  * What happens to a file besides the writes is told to the project that owns it
  * ({@link onProjectFile}): the name the file was made with when it is not the one asked for, and
- * the file being gone when a later write finds it deleted.
+ * the file being gone, or written elsewhere, when a later write finds it so.
  */
 
 import {
@@ -55,6 +55,8 @@ const pending = new Map<string, readonly Pending[]>();
 /** The entry of each project whose write was sent and not yet answered. */
 const sent = new Map<string, Pending>();
 let timer: ReturnType<typeof setTimeout> | undefined;
+/** The writes of the round under way, one id for each: what is kept for a new version meanwhile joins it. */
+let writingTurns: string[] | null = null;
 /** The writes in order, so that a flush waits for those under way. */
 let writing: Promise<void> = Promise.resolve();
 /** The page that listens for `pagehide` (there is one in the app; tests make several). */
@@ -87,9 +89,24 @@ export type ProjectFileEvent =
     }
   /**
    * A write found the file deleted (the version was deleted elsewhere); the change is not kept.
-   * `edited`: an edit of the user's was in it, which no file holds now.
+   * `edited`: an edit of the user's was in it, which no file holds now. `lost`: what waited.
    */
-  | { readonly kind: 'gone'; readonly id: string; readonly edited: boolean };
+  | {
+      readonly kind: 'gone';
+      readonly id: string;
+      readonly edited: boolean;
+      readonly lost: LostWrites;
+    }
+  /** A write found the file written elsewhere since; it keeps that, and the change is not kept. */
+  | {
+      readonly kind: 'changed';
+      readonly id: string;
+      readonly edited: boolean;
+      readonly lost: LostWrites;
+    };
+
+/** The writes that waited for a file found deleted or written elsewhere. */
+export type LostWrites = readonly Pending[];
 
 const fileListeners = new Set<(event: ProjectFileEvent) => void>();
 
@@ -124,6 +141,11 @@ export function writeStatusOf(id: string | null): WriteStatus {
   };
 }
 
+/** Whether a write waiting for the project `id` sets its file aside for `setAside` (see `saveProject`). */
+export function waitsToSetAside(id: string, setAside: object): boolean {
+  return pending.get(id)?.some((entry) => entry.setAside === setAside) === true;
+}
+
 /** Whether the project `id` is being written now (a write sent and not yet answered). */
 export function isBeingWritten(id: string): boolean {
   return writingId === id;
@@ -147,9 +169,10 @@ function hasBridge(): boolean {
  * written with.
  */
 async function send(id: string, entry: Pending): Promise<ProjectMeta> {
+  const meta = await metaOfSetAside(id, entry);
   const request = {
     id,
-    meta: entry.meta,
+    meta,
     project: entry.project,
     create: entry.create,
     keepTime: entry.keepTime,
@@ -158,24 +181,53 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
   if (entry.setAside !== null) await call('projects.setAside', { id });
   try {
     await call('projects.save', request);
-    return entry.meta;
+    return meta;
   } catch (error) {
     if (!(error instanceof IpcCallError) || error.code !== 'CONFLICT' || !entry.create) throw error;
     const taken = versionNames(await call('projects.list', {}), entry.meta.plays[0]!);
-    const name = freeVersionName(entry.meta.name, taken);
+    const name = freeVersionName(meta.name, taken);
     // The same name is free: the id is what was taken, and another try would be refused too.
-    if (name === entry.meta.name) throw error;
-    const meta = { ...entry.meta, name };
-    await call('projects.save', { ...request, meta });
-    return meta;
+    if (name === meta.name) throw error;
+    const free = { ...meta, name };
+    await call('projects.save', { ...request, meta: free });
+    return free;
   }
+}
+
+/** The names the files set aside by writes still waiting had (they are no longer listed). */
+const asideNames = new Map<string, string>();
+/** The names given here to versions whose file could not be renamed, for the writes that set it aside. */
+const givenNames = new Map<string, string>();
+
+/**
+ * `entry`'s meta with the name of the file it sets aside, which may have been renamed here or
+ * elsewhere since the write was asked for (`entry` makes a new file that takes the name it is given).
+ */
+async function metaOfSetAside(id: string, entry: Pending): Promise<ProjectMeta> {
+  if (entry.setAside === null) return entry.meta;
+  const listed = (await call('projects.list', {})).find((summary) => summary.id === id);
+  if (listed?.meta != null) asideNames.set(id, listed.meta.name);
+  const name = givenNames.get(id) ?? asideNames.get(id);
+  return name === undefined ? entry.meta : { ...entry.meta, name };
+}
+
+/**
+ * The version `id` is renamed here: the file a waiting write set aside takes `name` too, and so
+ * does the file that write makes when the rename is refused (`renamed` false).
+ */
+export function renameSetAside(id: string, name: string, renamed = true): void {
+  if (asideNames.has(id)) asideNames.set(id, name);
+  if (renamed) givenNames.delete(id);
+  else givenNames.set(id, name);
 }
 
 async function writePending(): Promise<void> {
   if (savesHeld()) return;
   const failedNow = new Set<string>();
   const turns = [...pending].flatMap(([id, waiting]) => waiting.map(() => id));
-  for (const id of turns) {
+  writingTurns = turns;
+  for (let turn = 0; turn < turns.length; turn++) {
+    const id = turns[turn]!;
     // What is first now, which may be newer than what was when this write began. What comes after
     // one that failed waits for it.
     const entry = pending.get(id)?.[0];
@@ -202,19 +254,31 @@ async function writePending(): Promise<void> {
       else pending.delete(id);
       savedAt.set(id, Date.now());
       failedIds.delete(id);
+      if (entry.setAside !== null) {
+        asideNames.delete(id);
+        givenNames.delete(id);
+      }
       fileEvent({ kind: 'written', id, meta, created: entry.create, setAside: entry.setAside });
     } catch (error) {
-      if (error instanceof IpcCallError && error.code === 'NOT_FOUND' && !entry.create) {
-        // The version was deleted elsewhere: nothing is written, and it is not a failed write.
-        // Its project keeps the changes in memory and makes a version of its own at its next one.
-        // Only edits are kept for a new version: a measure of the loudness waiting alone is
-        // dropped with the file, so a version the user deleted does not come back. The changes
-        // that came while the write was sent were waiting too.
+      const code = error instanceof IpcCallError ? error.code : null;
+      // A new file too may be found written elsewhere: one to set aside, or one that a try told as
+      // failed had made.
+      if (code === 'CHANGED_ELSEWHERE' || (code === 'NOT_FOUND' && !entry.create)) {
+        // The version was deleted or written elsewhere: nothing is written, and it is not a failed
+        // write. Its project keeps the changes in memory for a version of its own. Only edits are
+        // kept for a new version: a measure of the loudness waiting alone is dropped, so a version
+        // the user deleted does not come back. The changes that came while the write was sent
+        // were waiting too.
         const { edited } = writeStatusOf(id);
+        const lost = pending.get(id) ?? [];
         pending.delete(id);
-        savedAt.delete(id);
         failedIds.delete(id);
-        fileEvent({ kind: 'gone', id, edited });
+        if (code === 'CHANGED_ELSEWHERE') {
+          fileEvent({ kind: 'changed', id, edited, lost });
+          continue;
+        }
+        savedAt.delete(id);
+        fileEvent({ kind: 'gone', id, edited, lost });
         continue;
       }
       setSaveProblem('projects', problemOfFailedWrite('The project', error));
@@ -227,7 +291,39 @@ async function writePending(): Promise<void> {
       statusChanged();
     }
   }
+  writingTurns = null;
   if (failedNow.size === 0) setSaveProblem('projects', null);
+}
+
+/**
+ * Writes as the new version `id` what `lost` held before the time line was made again (the writes
+ * not setting a file aside for `mine`, the time line now). `rest`: an edit is among the others.
+ */
+export function keepAsNewVersion(
+  lost: LostWrites,
+  mine: object,
+  id: string,
+  name: string,
+): { kept: boolean; rest: boolean } {
+  const edit = (entry: Pending): boolean => !entry.keepTime;
+  const kept = lost.filter((entry) => entry.setAside !== mine);
+  const rest = lost.some((entry) => entry.setAside === mine && edit(entry));
+  if (!kept.some(edit)) return { kept: false, rest };
+  const createdAt = Date.now();
+  pending.set(
+    id,
+    kept.map((entry, index) => ({
+      ...entry,
+      meta: { ...entry.meta, name, createdAt },
+      create: index === 0 || entry.setAside !== null,
+      setAside: index === 0 ? null : entry.setAside,
+      keepTimeSinceSend: null,
+    })),
+  );
+  writingTurns?.push(...kept.map(() => id));
+  timer ??= setTimeout(() => void autosave(), WRITE_INTERVAL_MS);
+  statusChanged();
+  return { kept: true, rest };
 }
 
 /**
@@ -322,6 +418,12 @@ let keepSoon = false;
  */
 export function writeKeptSoon(): void {
   keepSoon = true;
+}
+
+/** {@link writeKeptSoon}, also when no write is under way or coming. */
+export function writeKeptShortly(): void {
+  keepSoon = true;
+  timer ??= setTimeout(() => void autosave(), WRITE_INTERVAL_MS);
 }
 
 /** How many more times a flush writes after the hooks have asked for something to be written. */
