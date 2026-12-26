@@ -131,7 +131,12 @@ describe('ungroup', () => {
   it('ungroups tracks that are locked', () => {
     const base = grouped();
     base.video[1]!.locked = true;
-    ok(base, { op: 'ungroup', group: 'cam-group' });
+    const result = ok(base, { op: 'ungroup', group: 'cam-group' });
+    expect(result.timeline.groups).toEqual([]);
+    expect([track(result.timeline, 'over'), track(result.timeline, 'cam')]).toMatchObject([
+      { group: null, locked: true },
+      { group: null, locked: false },
+    ]);
   });
 
   it('refuses an unknown group', () => {
