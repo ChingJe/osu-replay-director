@@ -14,10 +14,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0 translate -40,0 opacity 0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -298,10 +299,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0 translate -13.27,0 opacity 0.67
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -582,10 +584,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -866,10 +869,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -1150,10 +1154,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -1435,10 +1440,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -1728,10 +1734,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -2313,10 +2320,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -2365,10 +2373,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -2423,10 +2432,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "Mochimochi" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -2707,15 +2717,16 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 595.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 595.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 96.33 w800 right/top #e9ecee shadow 4,4 blur 0 #2a55e6
+      text#global-rank 1584,22 0x0 "#1,284" numbers 100 w800 right/top #e9ecee shadow 4,4 blur 0 #2a55e6
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #e9ecee shadow 4,4 blur 0 #2a55e6
     group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2a55e6
@@ -2991,15 +3002,16 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 516.62,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 539.7,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#123,456" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 145.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 79.21 w800 right/top #e9ecee shadow 4,4 blur 0 #2a55e6
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 82.89 w800 right/top #e9ecee shadow 4,4 blur 0 #2a55e6
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w800 right/top #e9ecee shadow 4,4 blur 0 #2a55e6
     group#panel-shadow 308,462 1320x412
       rect#panel-shadow-ink 0,0 1320x412 fill #2a55e6
@@ -3323,10 +3335,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6
@@ -3350,10 +3363,11 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 76 w800 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
-        group#country 405.66,28 52x34
-          rect#country-strut 14,0 0x34 fill none
-          rect#country-plate 0,0 52x34 fill #2a55e6
-          text#country-text 14,17 0x0 "FI" body 24 w800 left/middle #e9ecee cap 16.8 shift 0,1.2
+        group#flag-unit 405.66,21 67.33x54
+          rect#flag-second 6,6 61.33x48 fill #2a55e6
+          rect#flag-paper 0,0 61.33x48 fill #e0e4e8
+          image#flag 4,4 53.33x40 flag:FI fill
+          rect#flag-edge 4,4 53.33x40 fill none stroke 1 #15181d
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w700 left/top #e9ecee shadow 4,4 blur 0 #2a55e6
         text#country-name 65.66,0 0x0 "Finland" body 32 w700 left/top #babec2 shadow 4,4 blur 0 #2a55e6

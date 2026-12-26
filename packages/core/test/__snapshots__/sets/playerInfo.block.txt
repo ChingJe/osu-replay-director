@@ -11,8 +11,12 @@ group#known 0,0 380x124
   group#country-rank 0,0 0x0
     rect#country-rank-block 18,38 130x36 fill #26262a
     group#country-rank-line 18,0 130x0
-      text#country-rank-number 43.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
-      text#country-rank-label 69.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
+      text#country-rank-number 35.67,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
+      group#flag-unit 61.67,42 32.67x28
+        rect#flag-block 0,0 32.67x26 fill #0b0b0c
+        rect#flag-bar 0,26 32.67x2 fill #ffd200
+        image#flag 3,3 26.67x20 flag:FI fill
+        rect#flag-edge 3,3 26.67x20 fill none stroke 1 #8d8d93
   group#global-rank 0,0 0x0
     rect#global-rank-block 232,38 130x36 fill #26262a
     group#global-rank-line 232,0 130x0
@@ -32,8 +36,12 @@ group#known 0,0 380x124
   group#country-rank 0,0 0x0
     rect#country-rank-block 18,38 130x36 fill #26262a
     group#country-rank-line 18,0 130x0
-      text#country-rank-number 43.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
-      text#country-rank-label 69.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
+      text#country-rank-number 35.67,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
+      group#flag-unit 61.67,42 32.67x28
+        rect#flag-block 0,0 32.67x26 fill #0b0b0c
+        rect#flag-bar 0,26 32.67x2 fill #ffd200
+        image#flag 3,3 26.67x20 flag:FI fill
+        rect#flag-edge 3,3 26.67x20 fill none stroke 1 #8d8d93
   group#global-rank 0,0 0x0
     rect#global-rank-block 232,38 130x36 fill #26262a
     group#global-rank-line 232,0 130x0
@@ -53,8 +61,12 @@ group#known 0,0 380x124
   group#country-rank 0,0 0x0
     rect#country-rank-block 18,38 130x36 fill #26262a
     group#country-rank-line 18,0 130x0
-      text#country-rank-number 43.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
-      text#country-rank-label 69.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
+      text#country-rank-number 35.67,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
+      group#flag-unit 61.67,42 32.67x28
+        rect#flag-block 0,0 32.67x26 fill #0b0b0c
+        rect#flag-bar 0,26 32.67x2 fill #ffd200
+        image#flag 3,3 26.67x20 flag:FI fill
+        rect#flag-edge 3,3 26.67x20 fill none stroke 1 #8d8d93
   group#global-rank 0,0 0x0
     rect#global-rank-block 232,38 130x36 fill #26262a
     group#global-rank-line 232,0 130x0
@@ -74,8 +86,12 @@ group#known 0,0 380x124
   group#country-rank 0,0 0x0
     rect#country-rank-block 18,38 130x36 fill #26262a
     group#country-rank-line 18,0 130x0
-      text#country-rank-number 43.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
-      text#country-rank-label 69.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
+      text#country-rank-number 35.67,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
+      group#flag-unit 61.67,42 32.67x28
+        rect#flag-block 0,0 32.67x26 fill #0b0b0c
+        rect#flag-bar 0,26 32.67x2 fill #ffd200
+        image#flag 3,3 26.67x20 flag:FI fill
+        rect#flag-edge 3,3 26.67x20 fill none stroke 1 #8d8d93
   group#global-rank 0,0 0x0
     rect#global-rank-block 232,38 130x36 fill #26262a
     group#global-rank-line 232,0 130x0
@@ -106,8 +122,12 @@ group#known 0,0 380x124
   group#country-rank 0,0 0x0
     rect#country-rank-block 18,38 130x36 fill #26262a
     group#country-rank-line 18,0 130x0
-      text#country-rank-number 43.94,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
-      text#country-rank-label 69.94,57.54 0x0 "XX" body 13 w800 left/middle #8d8d93
+      text#country-rank-number 35.67,56 0x0 "#3" numbers 20 w800 left/middle #f4f4f0
+      group#flag-unit 61.67,42 32.67x28
+        rect#flag-block 0,0 32.67x26 fill #0b0b0c
+        rect#flag-bar 0,26 32.67x2 fill #ffd200
+        image#flag 3,3 26.67x20 flag:FI fill
+        rect#flag-edge 3,3 26.67x20 fill none stroke 1 #8d8d93
   group#global-rank 0,0 0x0
     rect#global-rank-block 232,38 130x36 fill #26262a
     group#global-rank-line 232,0 130x0

@@ -1,5 +1,6 @@
 /** The player element of a cut set: a cut frame round the picture, the name and the ranks on plates that hug them. */
 
+import { CODE_ON, flagAt, playerFlag, roomBeside } from './flag-player-info.ts';
 import { onChip } from '../shared.ts';
 import type { StyleNode } from '../../types.ts';
 import { CUT_ON_ACCENT, cutChip, cutEdge, cutPlate } from '../cut-draw.ts';
@@ -90,7 +91,7 @@ function countryTag(tokens: SetTokens, shape: PlayerCut): StyleNode {
   return {
     type: 'group',
     id: 'country-tag',
-    visible: 'var(--country) and player.country != null',
+    visible: CODE_ON,
     y: tag.y,
     hug: true,
     padding: [0, tag.padX, 0, tag.padX],
@@ -153,7 +154,10 @@ function rankRow(
  */
 export function cutRanks(tokens: SetTokens, shape: PlayerCut): StyleNode[] {
   const { rank } = shape;
-  const number = (id: string, text: string, maxWidth: number): StyleNode =>
+  const flag = playerFlag(tokens);
+  // The room of the number beside the flag: what it has beside the code's tag, about 2 characters.
+  const beside = rank.countryMax + 2 * shape.tag.padX + Math.round(1.5 * shape.tag.size);
+  const number = (id: string, text: string, maxWidth: number | string): StyleNode =>
     setText(tokens, {
       id,
       text,
@@ -190,7 +194,12 @@ export function cutRanks(tokens: SetTokens, shape: PlayerCut): StyleNode[] {
         'country-chip',
         line('country-line', [
           countryTag(tokens, shape),
-          number('country-rank-number', "{'#' + thousands(player.countryRank)}", rank.countryMax),
+          flagAt(flag, shape.tag.y + shape.tag.height / 2),
+          number(
+            'country-rank-number',
+            "{'#' + thousands(player.countryRank)}",
+            roomBeside(flag, beside, rank.countryMax),
+          ),
         ]),
       ),
     }),

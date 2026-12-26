@@ -119,7 +119,7 @@ describe('the player', () => {
           kiai: at.kiai ?? false,
           'beat.phase': at.none === true ? null : (at.phase ?? 0.4),
         },
-        params: at.pulse === undefined ? {} : { pulse: at.pulse },
+        params: { countryAs: 'code', ...(at.pulse === undefined ? {} : { pulse: at.pulse }) },
       }),
     );
 
@@ -166,7 +166,7 @@ describe('the player', () => {
 
   it('puts the ranks on slanted light blocks at either end, the country code after the first', () => {
     const frames = player();
-    expect(text(frames, 'country-rank-text')).toBe('#3 XX');
+    expect(text(frames, 'country-rank-text')).toBe('#3 FI');
     expect(text(frames, 'global-rank-text')).toBe('#12');
     expect(find<TextFrame>(frames, 'country-rank-text')!.colour).toEqual(hex('#000000'));
     expect(find<PolygonFrame>(frames, 'country-rank-block')!.fill).toEqual(hex('#ffffff'));

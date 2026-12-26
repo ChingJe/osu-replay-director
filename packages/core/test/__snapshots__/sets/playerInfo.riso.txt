@@ -12,17 +12,17 @@ group#known 0,0 380x124
       rect#name-chip-strut 10,0 0x30 fill none
       text#name 10,15 0x0 "Player" body 20 w700 left/middle #15181d
   group#country-rank 0,41 144x28
-    group#country-chip 80.08,0 63.92x28
-      rect#country-chip-ink 3,3 63.92x28 fill #2a55e6
-      rect#country-chip-paper 0,0 63.92x28 fill #e0e4e8
+    group#country-chip 67.67,0 76.33x28
+      rect#country-chip-ink 3,3 76.33x28 fill #2a55e6
+      rect#country-chip-paper 0,0 76.33x28 fill #e0e4e8
       rect#country-chip-strut 9,0 0x28 fill none
-      group#country-line 9,4 45.92x20
-        group#country 0,2 19.92x16
-          rect#country-ink 0,0 19.92x16 fill #2a55e6
-          rect#country-paper 0,0 19.92x16 fill #2a55e6
-          rect#country-strut 4,0 0x16 fill none
-          text#code 4,8.5 0x0 "XX" body 11 w700 left/middle #e0e4e8
-        text#country-number 25.92,10 0x0 "#3" numbers 20 w900 left/middle #15181d
+      group#country-line 9,1 58.33x26
+        group#flag-unit 0,0 32.33x26
+          rect#flag-second 3,3 29.33x23 fill #2a55e6
+          rect#flag-paper 0,0 29.33x23 fill #e0e4e8
+          image#flag 2,2 25.33x19 flag:FI fill
+          rect#flag-edge 2,2 25.33x19 fill none stroke 1 #15181d
+        text#country-number 38.33,13 0x0 "#3" numbers 20 w900 left/middle #15181d
   group#global-rank 236,41 144x28
     group#global-chip 0,0 72x28
       rect#global-chip-ink 3,3 72x28 fill #2a55e6
@@ -48,17 +48,17 @@ group#known 0,0 380x124
       rect#name-chip-strut 10,0 0x30 fill none
       text#name 10,15 0x0 "Player" body 20 w700 left/middle #15181d
   group#country-rank 0,41 144x28
-    group#country-chip 80.08,0 63.92x28
-      rect#country-chip-ink 3,3 63.92x28 fill #2a55e6
-      rect#country-chip-paper 0,0 63.92x28 fill #e0e4e8
+    group#country-chip 67.67,0 76.33x28
+      rect#country-chip-ink 3,3 76.33x28 fill #2a55e6
+      rect#country-chip-paper 0,0 76.33x28 fill #e0e4e8
       rect#country-chip-strut 9,0 0x28 fill none
-      group#country-line 9,4 45.92x20
-        group#country 0,2 19.92x16
-          rect#country-ink 0,0 19.92x16 fill #2a55e6
-          rect#country-paper 0,0 19.92x16 fill #2a55e6
-          rect#country-strut 4,0 0x16 fill none
-          text#code 4,8.5 0x0 "XX" body 11 w700 left/middle #e0e4e8
-        text#country-number 25.92,10 0x0 "#3" numbers 20 w900 left/middle #15181d
+      group#country-line 9,1 58.33x26
+        group#flag-unit 0,0 32.33x26
+          rect#flag-second 3,3 29.33x23 fill #2a55e6
+          rect#flag-paper 0,0 29.33x23 fill #e0e4e8
+          image#flag 2,2 25.33x19 flag:FI fill
+          rect#flag-edge 2,2 25.33x19 fill none stroke 1 #15181d
+        text#country-number 38.33,13 0x0 "#3" numbers 20 w900 left/middle #15181d
   group#global-rank 236,41 144x28
     group#global-chip 0,0 72x28
       rect#global-chip-ink 3,3 72x28 fill #2a55e6
@@ -84,17 +84,17 @@ group#known 0,0 380x124
       rect#name-chip-strut 10,0 0x30 fill none
       text#name 10,15 0x0 "Player" body 20 w700 left/middle #15181d
   group#country-rank 0,41 144x28
-    group#country-chip 80.08,0 63.92x28
-      rect#country-chip-ink 3,3 63.92x28 fill #2a55e6
-      rect#country-chip-paper 0,0 63.92x28 fill #e0e4e8
+    group#country-chip 67.67,0 76.33x28
+      rect#country-chip-ink 3,3 76.33x28 fill #2a55e6
+      rect#country-chip-paper 0,0 76.33x28 fill #e0e4e8
       rect#country-chip-strut 9,0 0x28 fill none
-      group#country-line 9,4 45.92x20
-        group#country 0,2 19.92x16
-          rect#country-ink 0,0 19.92x16 fill #2a55e6
-          rect#country-paper 0,0 19.92x16 fill #2a55e6
-          rect#country-strut 4,0 0x16 fill none
-          text#code 4,8.5 0x0 "XX" body 11 w700 left/middle #e0e4e8
-        text#country-number 25.92,10 0x0 "#3" numbers 20 w900 left/middle #15181d
+      group#country-line 9,1 58.33x26
+        group#flag-unit 0,0 32.33x26
+          rect#flag-second 3,3 29.33x23 fill #2a55e6
+          rect#flag-paper 0,0 29.33x23 fill #e0e4e8
+          image#flag 2,2 25.33x19 flag:FI fill
+          rect#flag-edge 2,2 25.33x19 fill none stroke 1 #15181d
+        text#country-number 38.33,13 0x0 "#3" numbers 20 w900 left/middle #15181d
   group#global-rank 236,41 144x28
     group#global-chip 0,0 72x28
       rect#global-chip-ink 3,3 72x28 fill #2a55e6
@@ -120,17 +120,17 @@ group#known 0,0 380x124
       rect#name-chip-strut 10,0 0x30 fill none
       text#name 10,15 0x0 "Player" body 20 w700 left/middle #15181d
   group#country-rank 0,41 144x28
-    group#country-chip 80.08,0 63.92x28
-      rect#country-chip-ink 3,3 63.92x28 fill #2a55e6
-      rect#country-chip-paper 0,0 63.92x28 fill #e0e4e8
+    group#country-chip 67.67,0 76.33x28
+      rect#country-chip-ink 3,3 76.33x28 fill #2a55e6
+      rect#country-chip-paper 0,0 76.33x28 fill #e0e4e8
       rect#country-chip-strut 9,0 0x28 fill none
-      group#country-line 9,4 45.92x20
-        group#country 0,2 19.92x16
-          rect#country-ink 0,0 19.92x16 fill #2a55e6
-          rect#country-paper 0,0 19.92x16 fill #2a55e6
-          rect#country-strut 4,0 0x16 fill none
-          text#code 4,8.5 0x0 "XX" body 11 w700 left/middle #e0e4e8
-        text#country-number 25.92,10 0x0 "#3" numbers 20 w900 left/middle #15181d
+      group#country-line 9,1 58.33x26
+        group#flag-unit 0,0 32.33x26
+          rect#flag-second 3,3 29.33x23 fill #2a55e6
+          rect#flag-paper 0,0 29.33x23 fill #e0e4e8
+          image#flag 2,2 25.33x19 flag:FI fill
+          rect#flag-edge 2,2 25.33x19 fill none stroke 1 #15181d
+        text#country-number 38.33,13 0x0 "#3" numbers 20 w900 left/middle #15181d
   group#global-rank 236,41 144x28
     group#global-chip 0,0 72x28
       rect#global-chip-ink 3,3 72x28 fill #2a55e6
@@ -170,17 +170,17 @@ group#known 0,0 380x124
       rect#name-chip-strut 10,0 0x30 fill none
       text#name 10,15 0x0 "Player" body 20 w700 left/middle #15181d
   group#country-rank 0,41 144x28
-    group#country-chip 80.08,0 63.92x28
-      rect#country-chip-ink 3,3 63.92x28 fill #2a55e6
-      rect#country-chip-paper 0,0 63.92x28 fill #e0e4e8
+    group#country-chip 67.67,0 76.33x28
+      rect#country-chip-ink 3,3 76.33x28 fill #2a55e6
+      rect#country-chip-paper 0,0 76.33x28 fill #e0e4e8
       rect#country-chip-strut 9,0 0x28 fill none
-      group#country-line 9,4 45.92x20
-        group#country 0,2 19.92x16
-          rect#country-ink 0,0 19.92x16 fill #2a55e6
-          rect#country-paper 0,0 19.92x16 fill #2a55e6
-          rect#country-strut 4,0 0x16 fill none
-          text#code 4,8.5 0x0 "XX" body 11 w700 left/middle #e0e4e8
-        text#country-number 25.92,10 0x0 "#3" numbers 20 w900 left/middle #15181d
+      group#country-line 9,1 58.33x26
+        group#flag-unit 0,0 32.33x26
+          rect#flag-second 3,3 29.33x23 fill #2a55e6
+          rect#flag-paper 0,0 29.33x23 fill #e0e4e8
+          image#flag 2,2 25.33x19 flag:FI fill
+          rect#flag-edge 2,2 25.33x19 fill none stroke 1 #15181d
+        text#country-number 38.33,13 0x0 "#3" numbers 20 w900 left/middle #15181d
   group#global-rank 236,41 144x28
     group#global-chip 0,0 72x28
       rect#global-chip-ink 3,3 72x28 fill #2a55e6

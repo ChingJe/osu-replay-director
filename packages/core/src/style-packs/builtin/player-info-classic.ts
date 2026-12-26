@@ -8,6 +8,7 @@ import {
   widgetText,
   withSpeed,
 } from './shared.ts';
+import { codeShown, countryAsParam, flagShown, flagUnit } from './flag-draw.ts';
 
 /** The badge with the profile picture, its ring, and where the text starts. */
 const AVATAR = { size: 64, ring: 3 } as const;
@@ -38,6 +39,20 @@ const COUNTRY_TAG = { fill: '#1e2430', border: '#cfd4de', text: '#ffffff' } as c
  * rank would run past the box.
  */
 const ONE_LINE = '(play.hasModIcons or var(--long) or var(--speedShown))';
+
+const CODE_ON = `player.country != null and (${codeShown('player')})`;
+const FLAG_ON = flagShown('player');
+/** The country's flag, as high as a tag; `prefix` tells the two places apart. */
+const flag = (prefix: string) =>
+  flagUnit({
+    frame: { line: COUNTRY_TAG.border },
+    height: TAG.height,
+    scale: 1,
+    of: 'player',
+    accent: 'theme.accent',
+    visible: FLAG_ON,
+    prefix,
+  });
 
 /** A tag's frame and its text; `x` is where its left edge is (an expression or a number). */
 function tag(
@@ -112,10 +127,8 @@ function detailsInOneLine(): StyleNode {
     fitWidth: TEXT_ROOM,
     layout: { direction: 'row', gap: TAG.gap },
     children: [
-      tag('country-line', 0, '{player.country}', COUNTRY_TAG, {
-        visible: 'player.country != null',
-        y: 0,
-      }),
+      tag('country-line', 0, '{player.country}', COUNTRY_TAG, { visible: CODE_ON, y: 0 }),
+      { ...flag('line-').node, y: -1 },
       {
         type: 'group',
         id: 'mod-icons-line',
@@ -195,14 +208,17 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
   description: 'The player with a round profile picture, their name, country, mods and rank.',
   box: { width: BOX_WIDTH, height: 72 },
   place: { x: 24, y: 126 },
+  params: [countryAsParam('flag')],
   vars: {
     // Tags are laid left to right after the text starts: the country (when known), then the mods,
     // then the rank.
     lead: 'player.country != null ? 1 : 0',
     speedShown: OWN_SPEED,
     mods: `min(length(play.modList) ?? 0, ${MAX_MODS})`,
+    // The room the country takes before the mods, its gap included.
+    countryRoom: `var(--lead) * ((${FLAG_ON} ? ${flag('').width} : ${TAG.width}) + ${TAG.gap})`,
     // The widest letter of the rank is 9.8 px wide.
-    long: `${TAG.width + TAG.gap} * (var(--lead) + var(--mods)) + 9.8 * length('#' + thousands(player.globalRank ?? 0)) > ${TEXT_ROOM}`,
+    long: `var(--countryRoom) + ${TAG.width + TAG.gap} * var(--mods) + 9.8 * length('#' + thousands(player.globalRank ?? 0)) > ${TEXT_ROOM}`,
   },
   root: [
     {
@@ -269,8 +285,14 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
           shrink: 'both',
         },
         tag('country', TEXT_X, '{player.country}', COUNTRY_TAG, {
-          visible: `player.country != null and not ${ONE_LINE}`,
+          visible: `${CODE_ON} and not ${ONE_LINE}`,
         }),
+        {
+          ...flag('').node,
+          x: TEXT_X,
+          y: DETAILS_Y - flag('').height / 2,
+          visible: `${FLAG_ON} and not ${ONE_LINE}`,
+        },
         detailsInOneLine(),
         {
           type: 'repeat',
@@ -280,7 +302,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
           max: MAX_MODS,
           item: tag(
             'mod',
-            `${TEXT_X} + ${TAG.width + TAG.gap} * (var(--lead) + index)`,
+            `${TEXT_X} + var(--countryRoom) + ${TAG.width + TAG.gap} * index`,
             '{item.acronym}',
             MOD_TAG,
           ),
@@ -295,7 +317,7 @@ export const PLAYER_INFO_CLASSIC = builtinManifest({
             weight: 500,
             colour: '#cfd4de',
           }),
-          x: `${TEXT_X} + ${TAG.width + TAG.gap} * (var(--lead) + var(--mods))`,
+          x: `${TEXT_X} + var(--countryRoom) + ${TAG.width + TAG.gap} * var(--mods)`,
           visible: `not ${ONE_LINE}`,
         },
       ],

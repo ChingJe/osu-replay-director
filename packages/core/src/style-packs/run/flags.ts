@@ -4,7 +4,7 @@
  */
 
 import { COUNTRY_CODES } from '../../country-codes.ts';
-import type { ImageRef } from './values.ts';
+import type { ImageRef, Value } from './values.ts';
 
 const FLAG_CODES: ReadonlySet<string> = new Set(COUNTRY_CODES);
 
@@ -21,4 +21,13 @@ export function flagValue(code: unknown): ImageRef | null {
 /** Width over height of the flag of `code`; 1 when there is none, so that a size made of it stays sound. */
 export function flagRatio(code: unknown): number {
   return flagValue(code) === null ? 1 : (RATIOS[code as string] ?? 4 / 3);
+}
+
+/** What a HUD's values say of the player's country `code`. */
+export function countryValues(code: string | null): Record<string, Value> {
+  return {
+    'player.country': code,
+    'player.flag': flagValue(code),
+    'player.flag.ratio': flagRatio(code),
+  };
 }

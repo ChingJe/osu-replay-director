@@ -22,13 +22,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0 translate -40,0 opacity 0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -276,13 +277,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0 translate -13.27,0 opacity 0.67
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -530,13 +532,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -784,13 +787,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -1038,13 +1042,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -1293,13 +1298,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -1556,13 +1562,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -2188,13 +2195,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -2250,13 +2258,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -2318,13 +2327,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "Mochimochi" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -2572,18 +2582,19 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 72 w700 left/top #e6fff8
-        group#country 560,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 560,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,284" numbers 91.07 w600 right/top #e6fff8
+      text#global-rank 1584,22 0x0 "#1,284" numbers 95.37 w600 right/top #e6fff8
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w600 right/top #e6fff8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
@@ -2826,18 +2837,19 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "AVeryLongNameOk" display 72 w700 left/top #e6fff8
-        group#country 496.65,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 519.15,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#123,456" body 32 w500 left/top #e6fff8
         text#country-name 140,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
     group#standing 0,228 0x0
-      text#global-rank 1584,22 0x0 "#1,234,567" numbers 73.56 w600 right/top #e6fff8
+      text#global-rank 1584,22 0x0 "#1,234,567" numbers 77.03 w600 right/top #e6fff8
       text#total-pp 1582,138 0x0 "9,872pp" numbers 42 w600 right/top #e6fff8
     group#panel-clip 300,440 1320x414 clip
       group#panel 0,0 1320x412
@@ -3139,13 +3151,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0
@@ -3177,13 +3190,14 @@ group#card 0,0 1920x1080
     group#name-block 526,262 0x0
       group#name-row 0,0 0x0
         text#name 0,0 0x0 "nightwhisk" display 72 w700 left/top #e6fff8
-        group#country 380,27 46x34
-          rect#country-strut 0,0 0x34 fill none
-          polygon#country-frame-tl 0,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4
-          polygon#country-frame-tr 46,0 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,1 origin 0,0
-          polygon#country-frame-bl 0,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,9 origin 0,0
-          polygon#country-frame-br 46,25 0x0 3 points 8,1..1,8 #c23651e24e open fill none stroke 2 #3ee8c4 scale -1,-1 translate 0,9 origin 0,0
-          text#country-text 12,17 0x0 "FI" body 22 w600 left/middle #3ee8c4 cap 15.4 shift 0,1.1
+        group#flag-unit 380,17 66.67x54
+          image#flag 8,8 50.67x38 flag:FI fill
+          group#flag-corners 0,0 66.67x54
+            polygon#flag-corners-tl 0,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4
+            polygon#flag-corners-tr 54.67,0 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,1 translate 12,0 origin 0,0
+            polygon#flag-corners-bl 0,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale 1,-1 translate 0,12 origin 0,0
+            polygon#flag-corners-br 54.67,42 0x0 3 points 11,1..1,11 #dd9f1da72b open fill none stroke 2 #3ee8c4 scale -1,-1 translate 12,12 origin 0,0
+          rect#flag-edge 8,8 50.67x38 fill none stroke 1 #3ee8c4@0.4
       group#second-row 0,102 0x0
         text#country-rank 0,0 0x0 "#42" body 32 w500 left/top #e6fff8
         text#country-name 60,0 0x0 "Finland" body 32 w500 left/top #8fb9b0

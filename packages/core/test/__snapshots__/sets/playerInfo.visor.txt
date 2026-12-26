@@ -11,7 +11,14 @@ group#known 0,0 380x124
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
-      text#country-code 102.16,59 0x0 "XX" body 12 w500 left/middle #3ee8c4
+      group#flag-unit 85,45.5 33x27
+        image#flag 4.5,4.5 24x18 flag:FI fill
+        group#flag-corners 0,0 33x27
+          polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4
+          polygon#flag-corners-tr 27.25,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale -1,1 translate 5.75,0 origin 0,0
+          polygon#flag-corners-bl 0,21.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale 1,-1 translate 0,5.75 origin 0,0
+          polygon#flag-corners-br 27.25,21.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale -1,-1 translate 5.75,5.75 origin 0,0
+        rect#flag-edge 4.5,4.5 24x18 fill none stroke 1 #3ee8c4@0.4
       text#country-rank-number 144,59 0x0 "#3" numbers 20 w600 right/middle #e6fff8
   group#global-rank 0,0 0x0
     group#global-line 236,0 144x124
@@ -33,7 +40,14 @@ group#known 0,0 380x124
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
-      text#country-code 102.16,59 0x0 "XX" body 12 w500 left/middle #3ee8c4
+      group#flag-unit 85,45.5 33x27
+        image#flag 4.5,4.5 24x18 flag:FI fill
+        group#flag-corners 0,0 33x27
+          polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4
+          polygon#flag-corners-tr 27.25,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale -1,1 translate 5.75,0 origin 0,0
+          polygon#flag-corners-bl 0,21.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale 1,-1 translate 0,5.75 origin 0,0
+          polygon#flag-corners-br 27.25,21.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale -1,-1 translate 5.75,5.75 origin 0,0
+        rect#flag-edge 4.5,4.5 24x18 fill none stroke 1 #3ee8c4@0.4
       text#country-rank-number 144,59 0x0 "#3" numbers 20 w600 right/middle #e6fff8
   group#global-rank 0,0 0x0
     group#global-line 236,0 144x124
@@ -55,7 +69,14 @@ group#known 0,0 380x124
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
-      text#country-code 102.16,59 0x0 "XX" body 12 w500 left/middle #3ee8c4
+      group#flag-unit 85,45.5 33x27
+        image#flag 4.5,4.5 24x18 flag:FI fill
+        group#flag-corners 0,0 33x27
+          polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4
+          polygon#flag-corners-tr 27.25,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale -1,1 translate 5.75,0 origin 0,0
+          polygon#flag-corners-bl 0,21.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale 1,-1 translate 0,5.75 origin 0,0
+          polygon#flag-corners-br 27.25,21.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale -1,-1 translate 5.75,5.75 origin 0,0
+        rect#flag-edge 4.5,4.5 24x18 fill none stroke 1 #3ee8c4@0.4
       text#country-rank-number 144,59 0x0 "#3" numbers 20 w600 right/middle #e6fff8
   group#global-rank 0,0 0x0
     group#global-line 236,0 144x124
@@ -77,7 +98,14 @@ group#known 0,0 380x124
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
-      text#country-code 102.16,59 0x0 "XX" body 12 w500 left/middle #3ee8c4
+      group#flag-unit 85,45.5 33x27
+        image#flag 4.5,4.5 24x18 flag:FI fill
+        group#flag-corners 0,0 33x27
+          polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4
+          polygon#flag-corners-tr 27.25,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale -1,1 translate 5.75,0 origin 0,0
+          polygon#flag-corners-bl 0,21.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale 1,-1 translate 0,5.75 origin 0,0
+          polygon#flag-corners-br 27.25,21.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale -1,-1 translate 5.75,5.75 origin 0,0
+        rect#flag-edge 4.5,4.5 24x18 fill none stroke 1 #3ee8c4@0.4
       text#country-rank-number 144,59 0x0 "#3" numbers 20 w600 right/middle #e6fff8
   group#global-rank 0,0 0x0
     group#global-line 236,0 144x124
@@ -111,7 +139,14 @@ group#known 0,0 380x124
   text#name 190,96 0x0 "PLAYER" body 17 w500 center/middle #e6fff8
   group#country-rank 0,0 0x0
     group#country-line 0,0 144x124
-      text#country-code 102.16,59 0x0 "XX" body 12 w500 left/middle #3ee8c4
+      group#flag-unit 85,45.5 33x27
+        image#flag 4.5,4.5 24x18 flag:FI fill
+        group#flag-corners 0,0 33x27
+          polygon#flag-corners-tl 0,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4
+          polygon#flag-corners-tr 27.25,0 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale -1,1 translate 5.75,0 origin 0,0
+          polygon#flag-corners-bl 0,21.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale 1,-1 translate 0,5.75 origin 0,0
+          polygon#flag-corners-br 27.25,21.25 0x0 3 points 5,0.75..0.75,5 #eca18ca617 open fill none stroke 1.5 #3ee8c4 scale -1,-1 translate 5.75,5.75 origin 0,0
+        rect#flag-edge 4.5,4.5 24x18 fill none stroke 1 #3ee8c4@0.4
       text#country-rank-number 144,59 0x0 "#3" numbers 20 w600 right/middle #e6fff8
   group#global-rank 0,0 0x0
     group#global-line 236,0 144x124

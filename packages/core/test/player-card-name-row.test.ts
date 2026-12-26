@@ -33,10 +33,21 @@ function playerData(base: SceneData, name: string, rank: number | null): SceneDa
   };
 }
 
-function draw(index: number, data: SceneData, measurer: TextMeasurer): FrameNode[] {
+/** The two ways a country is shown, with the node that shows it. */
+const COUNTRY = [
+  ['code', 'country'],
+  ['flag', 'flag-unit'],
+] as const;
+
+function draw(
+  index: number,
+  data: SceneData,
+  measurer: TextMeasurer,
+  countryAs: 'code' | 'flag' = 'code',
+): FrameNode[] {
   const manifest = CARDS[index]!;
   const { theme } = lookOfCard(manifest.id);
-  return cardFrame(manifest, data, {}, manifest.scene!.settle!, theme, measurer);
+  return cardFrame(manifest, data, { countryAs }, manifest.scene!.settle!, theme, measurer);
 }
 
 const text = (frame: FrameNode[], id: string): TextFrame => byId(frame, id)!.node as TextFrame;
@@ -151,64 +162,76 @@ describe('the name and the rank of the player card', () => {
         }
       }
 
-      it(`${where}: a rank of seven digits and a name of 15 characters shrink to one share`, () => {
-        const frame = draw(index, playerData(ONLINE, 'nightwhiskerpl', 1_234_567), measurer);
-        const share = rankShare(frame);
-        expect(share).toBeGreaterThanOrEqual(0.6);
-        expect(share).toBeLessThan(1);
-        const name = text(frame, 'name');
-        expect(name.text).toBe('nightwhiskerpl');
-        // Not squeezed: smaller in height as it is in width.
-        if (name.shrink < 1) expect(name.shrinkBoth).toBe(true);
-        expect(right(frame, 'name')).toBeLessThan(byId(frame, 'country')!.x);
-        expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
-          rankLeft(frame),
-        );
-      });
-
-      it(`${where}: the widest name and rank are drawn whole, side by side`, () => {
-        const frame = draw(index, playerData(ONLINE, WIDE_15, 9_999_999), measurer);
-        expect(rankShare(frame)).toBeGreaterThanOrEqual(0.6);
-        expect(rankShare(frame)).toBeLessThan(1);
-        const name = text(frame, 'name');
-        expect(name.text).toBe(WIDE_15);
-        expect(right(frame, 'name')).toBeLessThan(byId(frame, 'country')!.x);
-        expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
-          rankLeft(frame),
-        );
-        if (measurerName === 'pessimistic') {
-          // W is as wide as the estimate allows, so the name needs no shrinking; the test says
-          // something only if the name fits.
-          expect(right(frame, 'name')).toBeLessThan(rankLeft(frame));
-        }
-      });
-
-      it(`${where}: a name of 15 wide letters is more than its estimate says; it is made smaller evenly, so nothing overlaps`, () => {
-        // The estimate takes the average letter of the look, a W is far above it: the share of the
-        // rank is too high for this name, and the name makes up for it by shrinking to its room.
-        for (const rank of [1_284, 123_456, 1_234_567]) {
-          const frame = draw(index, playerData(ONLINE, WIDE_15, rank), measurer);
+      for (const [countryAs, country] of COUNTRY) {
+        it(`${where}, country ${countryAs}: a rank of seven digits and a name of 15 characters shrink to one share`, () => {
+          const frame = draw(
+            index,
+            playerData(ONLINE, 'nightwhiskerpl', 1_234_567),
+            measurer,
+            countryAs,
+          );
+          const share = rankShare(frame);
+          expect(share).toBeGreaterThanOrEqual(0.6);
+          expect(share).toBeLessThan(1);
           const name = text(frame, 'name');
-          expect(name.text).toBe(WIDE_15);
+          expect(name.text).toBe('nightwhiskerpl');
+          // Not squeezed: smaller in height as it is in width.
           if (name.shrink < 1) expect(name.shrinkBoth).toBe(true);
-          expect(right(frame, 'name')).toBeLessThan(byId(frame, 'country')!.x);
-          expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
+          expect(right(frame, 'name')).toBeLessThan(byId(frame, country)!.x);
+          expect(byId(frame, country)!.x + byId(frame, country)!.node.width).toBeLessThan(
             rankLeft(frame),
           );
-        }
-      });
+        });
 
-      it(`${where}: a name of 40 characters is made small, the rank is at 0.6, nothing overlaps`, () => {
-        const frame = draw(index, playerData(ONLINE, 'W'.repeat(40), 9_999_999), measurer);
-        expect(rankShare(frame)).toBeCloseTo(0.6, 9);
-        const name = text(frame, 'name');
-        expect(name.text).toBe('W'.repeat(40));
-        expect(name.shrink).toBeLessThan(0.5);
-        expect(name.shrinkBoth).toBe(true);
-        expect(byId(frame, 'country')!.x + byId(frame, 'country')!.node.width).toBeLessThan(
-          rankLeft(frame),
-        );
-      });
+        it(`${where}, country ${countryAs}: the widest name and rank are drawn whole, side by side`, () => {
+          const frame = draw(index, playerData(ONLINE, WIDE_15, 9_999_999), measurer, countryAs);
+          expect(rankShare(frame)).toBeGreaterThanOrEqual(0.6);
+          expect(rankShare(frame)).toBeLessThan(1);
+          const name = text(frame, 'name');
+          expect(name.text).toBe(WIDE_15);
+          expect(right(frame, 'name')).toBeLessThan(byId(frame, country)!.x);
+          expect(byId(frame, country)!.x + byId(frame, country)!.node.width).toBeLessThan(
+            rankLeft(frame),
+          );
+          if (measurerName === 'pessimistic') {
+            // W is as wide as the estimate allows, so the name needs no shrinking; the test says
+            // something only if the name fits.
+            expect(right(frame, 'name')).toBeLessThan(rankLeft(frame));
+          }
+        });
+
+        it(`${where}, country ${countryAs}: a name of 15 wide letters is more than its estimate says; it is made smaller evenly, so nothing overlaps`, () => {
+          // The estimate takes the average letter of the look, a W is far above it: the share of the
+          // rank is too high for this name, and the name makes up for it by shrinking to its room.
+          for (const rank of [1_284, 123_456, 1_234_567]) {
+            const frame = draw(index, playerData(ONLINE, WIDE_15, rank), measurer, countryAs);
+            const name = text(frame, 'name');
+            expect(name.text).toBe(WIDE_15);
+            if (name.shrink < 1) expect(name.shrinkBoth).toBe(true);
+            expect(right(frame, 'name')).toBeLessThan(byId(frame, country)!.x);
+            expect(byId(frame, country)!.x + byId(frame, country)!.node.width).toBeLessThan(
+              rankLeft(frame),
+            );
+          }
+        });
+
+        it(`${where}, country ${countryAs}: a name of 40 characters is made small, the rank is at 0.6, nothing overlaps`, () => {
+          const frame = draw(
+            index,
+            playerData(ONLINE, 'W'.repeat(40), 9_999_999),
+            measurer,
+            countryAs,
+          );
+          expect(rankShare(frame)).toBeCloseTo(0.6, 9);
+          const name = text(frame, 'name');
+          expect(name.text).toBe('W'.repeat(40));
+          expect(name.shrink).toBeLessThan(0.5);
+          expect(name.shrinkBoth).toBe(true);
+          expect(byId(frame, country)!.x + byId(frame, country)!.node.width).toBeLessThan(
+            rankLeft(frame),
+          );
+        });
+      }
     }
   });
 });

@@ -9,6 +9,7 @@
  * `schema/` come with them, so that the folder explains itself.
  */
 
+import { unsaidInLayout } from '../stored-looks/added-options.ts';
 import { copyData } from '../field-checks.ts';
 import type { LayoutPreset } from '../layout-presets/layout-preset.ts';
 import { BUILTIN_STYLES } from '../style-packs/builtin-styles.ts';
@@ -217,6 +218,11 @@ export function newFolderFromPreset(
     const manifest = builtinPack(choice.style);
     if (manifest === undefined) return;
     files.set(`${folder}/style.json`, styleText(manifest, folder));
+    // What the entry left out as a built-in style's, the folder's own style would read as its default.
+    const unsaid = Object.entries(unsaidInLayout(choice.style)).filter(([key, value]) =>
+      manifest.params?.some((param) => param.key === key && param.default !== value),
+    );
+    if (unsaid.length > 0) choice.options = { ...Object.fromEntries(unsaid), ...choice.options };
     delete choice.style;
   };
   for (const type of LOOK_ELEMENT_TYPES) take(written.elements[type], { kind: 'element', type });

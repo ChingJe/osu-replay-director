@@ -51,10 +51,11 @@ group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2a55e6
   rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2a55e6
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #e0e4e8
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
 rect#name-plate-ink 745,404 470x72 fill #2a55e6
 rect#name-plate 739,398 470x72 fill #e0e4e8
 text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
@@ -212,10 +213,11 @@ group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2a55e6
   rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2a55e6
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #e0e4e8
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
 rect#name-plate-ink 745,404 470x72 fill #2a55e6
 rect#name-plate 739,398 470x72 fill #e0e4e8
 text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
@@ -376,10 +378,11 @@ group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2a55e6
   rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2a55e6
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #e0e4e8
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
 rect#name-plate-ink 745,404 470x72 fill #2a55e6
 rect#name-plate 739,398 470x72 fill #e0e4e8
 text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
@@ -540,10 +543,11 @@ group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2a55e6
   rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2a55e6
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #e0e4e8
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
 rect#name-plate-ink 745,404 470x72 fill #2a55e6
 rect#name-plate 739,398 470x72 fill #e0e4e8
 text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
@@ -733,10 +737,11 @@ group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2a55e6
   rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2a55e6
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #e0e4e8
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
 rect#name-plate-ink 745,404 470x72 fill #2a55e6
 rect#name-plate 739,398 470x72 fill #e0e4e8
 text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
@@ -879,10 +884,11 @@ group#avatar 565,396 150x150
   rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2a55e6
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #e0e4e8
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
 rect#name-plate-ink 745,404 470x72 fill #2a55e6
 rect#name-plate 739,398 470x72 fill #e0e4e8
 text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
@@ -962,10 +968,11 @@ group#avatar 565,396 150x150
   rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   rect#avatar-disc 0,0 150x150 fill #8a5a68
   text#avatar-initial 0,0 150x150 "SP" nunito 51 w800 center/middle #ffffff
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2a55e6
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #e0e4e8
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
 rect#name-plate-ink 745,404 470x72 fill #2a55e6
 rect#name-plate 739,398 470x72 fill #e0e4e8
 text#name 767,411 0x46 "Sample Player" outfit 46 w700 left/middle #15181d
@@ -1033,10 +1040,11 @@ group#avatar 565,396 150x150
   rect#avatar-ink 2,2 166x166 fill #2a55e6
   rect#avatar-frame -8,-8 166x166 fill #e0e4e8
   image#avatar-picture 0,0 150x150 avatar:avatar cover
-group#country 605,528 44.64x34
-  rect#country-plate 0,0 44.64x34 fill #2a55e6
-  rect#country-rule 10,0 0x34 fill none
-  text#country-text 10,6 0x22 "FI" outfit 22 w700 left/middle #e0e4e8
+group#flag-unit 604,519 72.67x58
+  rect#flag-second 6,6 66.67x52 fill #2a55e6
+  rect#flag-paper 0,0 66.67x52 fill #e0e4e8
+  image#flag 4,4 58.67x44 flag:FI fill
+  rect#flag-edge 4,4 58.67x44 fill none stroke 1 #15181d
 rect#name-plate-ink 745,404 470x72 fill #2a55e6
 rect#name-plate 739,398 470x72 fill #e0e4e8
 text#name 767,411 0x46 "AVeryLongNameOk" outfit 46 w700 left/middle #15181d

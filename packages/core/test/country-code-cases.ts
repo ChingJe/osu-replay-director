@@ -4,6 +4,7 @@
  */
 import { fontMeasurer } from '../../../test-support/font-measurer.ts';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import { countryValues } from '../src/style-packs/run/flags.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { StylePackManifest, StyleParam } from '../src/style-packs/types.ts';
 import { themeIdOfLook } from '../src/theme/looks.ts';
@@ -132,7 +133,9 @@ function framesWith(
     }
     return PACK_STATES.filter((state) => appliesTo(manifest, state)).map((asked) => {
       const state = withinRange(manifest, asked);
-      const values = { 'player.country': CODE, ...state.values };
+      // A state without the website has no country; the others are drawn with one that has a flag.
+      const known = state.values?.['player.country'] !== null;
+      const values = { ...state.values, ...(known ? countryValues(CODE) : {}) };
       const drawn = {
         ...state,
         values,
