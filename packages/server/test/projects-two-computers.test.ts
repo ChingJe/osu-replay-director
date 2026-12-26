@@ -2,7 +2,17 @@
  * A library on a drive two computers share: each computer's app is a store of its own on the same
  * folder, and a save does not write over what the other wrote since this one last read or wrote the file.
  */
-import { cp, mkdir, readFile, readdir, rename, stat, utimes, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  mkdir,
+  readFile,
+  readdir,
+  rename,
+  rm,
+  stat,
+  utimes,
+  writeFile,
+} from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ProjectMeta } from '@ord/core';
@@ -223,6 +233,31 @@ describe('a file set aside for a project made again', () => {
     await writeFile(fileOf(), 'not a project');
     expect(await a.setAside(ID)).toBe(`${ID}.json.damaged-3`);
   });
+});
+
+describe('a file read while it is away or of a newer version', () => {
+  const NEWER = `{"format":"osu-replay-director/project","version":3,"id":"${ID}","meta":{},"project":\n{}}\n`;
+
+  it.each([
+    ['not there', 'to edit', () => rm(fileOf()), { status: 'missing' }, false],
+    ['not there', 'to peek', () => rm(fileOf()), { status: 'missing' }, true],
+    ['of a newer version', 'to edit', () => writeFile(fileOf(), NEWER), { status: 'newer' }, false],
+    ['of a newer version', 'to peek', () => writeFile(fileOf(), NEWER), { status: 'newer' }, true],
+  ])(
+    'still refuses a save over the other’s file when it was %s, read %s',
+    async (_, _how, away, answer, peek) => {
+      const a = computer();
+      await a.save(ID, META, { edit: 1 }, true);
+      await open(a);
+      await away();
+      expect(await a.get(ID, peek)).toEqual(answer);
+      await rm(fileOf(), { force: true });
+      await computer().save(ID, META, { edit: 'on b' }, true);
+      const written = await bytesOf();
+      await expect(a.save(ID, META, { edit: 'on a' }, false)).rejects.toMatchObject(CHANGED);
+      expect(await bytesOf()).toEqual(written);
+    },
+  );
 });
 
 describe('one computer', () => {

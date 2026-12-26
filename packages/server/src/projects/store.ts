@@ -205,19 +205,16 @@ export class ProjectStore {
    */
   async #read(id: string, toEdit: boolean): Promise<StoredProject | string> {
     const file = this.#file(id);
+    // A file away or of a newer version leaves what was seen: it may come back as another's.
     const keep = this.#seen.keeperFrom(id);
-    const forget = <T>(answer: T): T => {
-      keep(undefined);
-      return answer;
-    };
     let info: Stats;
     let bytes: Buffer;
     try {
       const handle = await open(file, 'r');
       try {
         info = await handle.stat();
-        if (!info.isFile()) return forget({ status: 'missing' });
-        if (isNewer(await firstLineOf(handle))) return forget({ status: 'newer' });
+        if (!info.isFile()) return { status: 'missing' };
+        if (isNewer(await firstLineOf(handle))) return { status: 'newer' };
         if (info.size > MAX_PROJECT_BYTES * 2) return 'it is too large';
         bytes = await readAll(handle, info.size);
       } finally {
@@ -225,10 +222,10 @@ export class ProjectStore {
       }
     } catch (error) {
       const { code } = error as NodeJS.ErrnoException;
-      if (code === 'EISDIR') return forget({ status: 'missing' });
+      if (code === 'EISDIR') return { status: 'missing' };
       if (code !== 'ENOENT') throw error;
       await this.#requireLibrary(NOT_READ);
-      return forget({ status: 'missing' });
+      return { status: 'missing' };
     }
     const modifiedAt = Math.floor(info.mtimeMs);
     let parsed: unknown;
