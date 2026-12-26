@@ -524,7 +524,6 @@ function namePlate(look: SetLook, name: SetLook['nameBox']): StyleNode[] {
   return [...plate, ...bar, ...frame];
 }
 
-/** The player: the picture with the country under it, and the name and the mods beside it. */
 /** The flag's height and where it stands: on the picture's foot, under it, or lower under it. */
 const FLAG_PLACES = {
   foot: { height: 44, scale: 2, middle: 545 },
@@ -553,6 +552,7 @@ function countryFlag(look: SetLook, place: keyof typeof FLAG_PLACES): StyleNode 
   };
 }
 
+/** The player: the picture with the country under it, and the name and the mods beside it. */
 function player(look: SetLook): StyleNode[] {
   const { nameBox: name, avatar: face, country } = look;
   const barWidth = name.bar?.width ?? name.reserve ?? 0;
