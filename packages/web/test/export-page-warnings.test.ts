@@ -36,7 +36,9 @@ vi.mock('../src/export/export-audio.ts', () => ({
     _loaded: unknown,
     _send: unknown,
     options: { onWarning(message: string): void },
-  ) => made.audio.forEach((message) => options.onWarning(message)),
+  ) => {
+    for (const message of made.audio) options.onWarning(message);
+  },
 }));
 vi.mock('../src/export/frame-renderer.ts', () => ({
   createFrameRenderer: async () => ({
