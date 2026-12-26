@@ -290,10 +290,8 @@ function compileBinary(expr: Extract<Expr, { kind: 'binary' }>): Evaluator {
 /** Whether `a` is `b`, adding to `work` what comparing two texts reads. */
 function compared(scope: EvalScope, a: Value, b: Value): boolean {
   if (typeof a === 'string' && typeof b === 'string') {
-    scope.work =
-      (scope.work ?? 0) +
-      textCost(a, COMPARED_CHARS_PER_UNIT) +
-      textCost(b, COMPARED_CHARS_PER_UNIT);
+    // Not rounded: thousands of short comparisons read next to nothing.
+    scope.work = (scope.work ?? 0) + (a.length + b.length) / COMPARED_CHARS_PER_UNIT;
   }
   return sameValue(a, b);
 }

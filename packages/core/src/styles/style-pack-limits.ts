@@ -80,7 +80,7 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
       SCANNED_ITEMS_PER_UNIT +
       ' items, and `==` and `!=` one for every ' +
       COMPARED_CHARS_PER_UNIT.toLocaleString('en-US') +
-      ' characters of each text they compare. The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn.',
+      ' characters of the texts they compare (not rounded). The `length` of a list and what variables read count nothing here (variables count towards `frameWork`). An element that would draw more is not drawn.',
   ),
   frameWork: count(
     200_000,

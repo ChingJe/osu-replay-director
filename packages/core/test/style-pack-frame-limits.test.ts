@@ -233,7 +233,24 @@ describe('whether a frame of many polygons is drawn', () => {
       expect(threeFrames(one(1), rows)).toEqual([true, true, true]);
     });
 
-    it('counts one more for every 1,600 characters of each of two texts it compares', () => {
+    it('counts next to nothing for short texts it compares', () => {
+      const pack = packWith(
+        {
+          formatVersion: 5,
+          vars: { side: "'mid'" },
+          root: Array.from({ length: 40 }, () => ({
+            type: 'polygon',
+            each: 'leaderboard.rowMods',
+            pointX: 'index',
+            pointY: "var(--side) == 'left' ? 1 : 0",
+          })),
+        },
+        'leaderboard',
+      );
+      expect(threeFrames(pack, rows)).toEqual([true, true, true]);
+    });
+
+    it('counts one more for every 1,600 characters of two texts it compares', () => {
       const compares = Array.from({ length: 6 }, () => '(var(--t) == var(--s) ? 1 : 0)')
         .concat(Array.from({ length: 6 }, () => '(var(--t) != var(--s) ? 1 : 0)'))
         .join(' + ');
