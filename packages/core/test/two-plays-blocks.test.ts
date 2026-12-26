@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { EditTimeline } from '../src/edit/edit-timeline.ts';
+import type { AudioClip, EditTimeline } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { audioTrack, element, gameplay, playAudio, scene, videoTrack } from './edit-fixtures.ts';
 import { clipOf } from './edit-ops-fixtures.ts';
@@ -10,10 +10,10 @@ const LONG = [1000, 50_000] as const;
 
 /** `id start: from-to`, `off` after what is off, for every sound. */
 const heard = (value: EditTimeline): string[] =>
-  value.audio.flatMap((track) =>
-    (track.clips as ReturnType<typeof playAudio>[] as { [key: string]: unknown }[]).map(
+  value.audio.flatMap(({ clips }) =>
+    (clips as Extract<AudioClip, { part: 'play' }>[]).map(
       ({ id, start, inPoint, outPoint, disabled }) =>
-        `${id} ${start}: ${inPoint}-${outPoint}${disabled === true ? ' off' : ''}`,
+        `${id} ${start}: ${inPoint}-${outPoint}${disabled ? ' off' : ''}`,
     ),
   );
 
