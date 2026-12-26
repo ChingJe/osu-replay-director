@@ -56,7 +56,8 @@ fonts and what it needs. Some styles read data that takes work to prepare. **Nee
 - `hits`: the judgements as they happen.
 
 A pack runs no code. It only says how to draw values the app gives it, within limits the app checks
-before installing.
+before installing. Some limits can only be checked while a frame is drawn: a style over one of them
+is left out of that frame, and the **Style** section and the warnings of an export say so.
 
 ## Remove a pack
 
@@ -242,6 +243,26 @@ does not move a text to another group; a colour expression that picks another co
 another state of the play does.
 
 A pack of version 5 needs osu-replay-director 0.4.0 or later, like one of version 4.
+
+Version 6 adds the cursor and three functions:
+
+- `cursor.x` and `cursor.y`: where the cursor is on the playfield, from -1 at its left (top) edge to
+  1 at its right (bottom) edge, 0 in the middle, held at the edge outside it. The replay records the
+  cursor at moments; between two of them the place is worked out from both. A clip cut in two, a play
+  at another speed and the slow motion of a failure read it at the same moment as the playfield.
+  Without a cursor (an element that shows the result, a play with no cursor) it has no value. A card
+  and a thumbnail cannot read it. The playfield is wider than it is high (4:3), so multiply
+  `cursor.y` by 0.75 before you work out an angle or a distance:
+  `atan2(cursor.y * 0.75, cursor.x)`.
+- `cursorSmooth('x', 300)`: where the cursor was over the last 300 real milliseconds, averaged with
+  the latest moments weighing the most. The axis is `'x'` or `'y'` and the length a number written
+  out, at most 1,000. At 1.5x the same length covers 1.5 times as much of the beatmap. Each call
+  counts towards `frameWork`, one unit for every 8 ms it averages.
+- `sqrt(x)` and `atan2(y, x)`, the angle of a point in degrees (turning the way `rotate` does). A
+  square root of a number below 0, and the angle of (0, 0), have no value.
+
+The previews of a style that reads the cursor draw a made-up cursor that goes round a circle, stops,
+then goes fast back and forth. A pack of version 6 needs osu-replay-director 0.5.0 or later.
 
 ### A style for vertical videos
 

@@ -184,6 +184,60 @@ describe('waiting for a downloaded replay to be listed', () => {
     expect(shown).toEqual([]);
   });
 
+  it('stops waiting, and selects nothing afterwards, once told to stop', async () => {
+    const listed: string[] = [];
+    const { reveal, shown } = setup(listed);
+    const stop = new AbortController();
+    const waiting = reveal.wait('imported:a', stop.signal);
+    stop.abort();
+    listed.push('imported:a');
+    reveal.listed();
+    expect(await waiting).toBeNull();
+    expect(shown).toEqual([]);
+  });
+
+  it('leaves no listener on the signal once the wait ends', async () => {
+    for (const end of ['listed', 'timeout', 'another'] as const) {
+      const listed: string[] = [];
+      const { reveal } = setup(listed);
+      const stop = new AbortController();
+      const added = vi.spyOn(stop.signal, 'addEventListener');
+      const removed = vi.spyOn(stop.signal, 'removeEventListener');
+      const waiting = reveal.wait('imported:a', stop.signal);
+      if (end === 'listed') {
+        listed.push('imported:a');
+        reveal.listed();
+      } else if (end === 'timeout') {
+        vi.advanceTimersByTime(REVEAL_WAIT_MS);
+      } else {
+        void reveal.wait('imported:b');
+      }
+      await waiting;
+      expect(removed.mock.calls, end).toEqual(added.mock.calls.map((call) => call.slice(0, 2)));
+    }
+  });
+
+  it('does not wait at all when told to stop already', async () => {
+    const stop = new AbortController();
+    stop.abort();
+    const { reveal, shown } = setup(['imported:a']);
+    expect(await reveal.wait('imported:a', stop.signal)).toBeNull();
+    expect(shown).toEqual([]);
+  });
+
+  it('keeps waiting for a replay when a wait already stopped comes after it', async () => {
+    const listed: string[] = [];
+    const { reveal, shown } = setup(listed);
+    const second = reveal.wait('imported:b', new AbortController().signal);
+    const closed = new AbortController();
+    closed.abort();
+    expect(await reveal.wait('imported:a', closed.signal)).toBeNull();
+    listed.push('imported:b');
+    reveal.listed();
+    expect(await second).toBe('imported:b');
+    expect(shown).toEqual(['imported:b']);
+  });
+
   it('stops waiting for one replay when another is waited for', async () => {
     const listed: string[] = [];
     const { reveal } = setup(listed);

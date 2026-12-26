@@ -235,6 +235,8 @@ const READERS: Readonly<Record<string, Reader>> = Object.freeze(
     'countdown.progress': (f: Frame) => f.state.countdown?.progress ?? null,
     'countdown.opacity': (f: Frame) => f.state.countdown?.alpha ?? null,
     'skip.visible': (f: Frame) => f.state.showSkip,
+    'cursor.x': (f: Frame) => f.state.cursor?.x ?? null,
+    'cursor.y': (f: Frame) => f.state.cursor?.y ?? null,
   }),
 );
 

@@ -21,6 +21,7 @@ const drawn = vi.hoisted(() => ({
   watch: '',
   boardsIn: false,
   fails: null as Error | null,
+  undrawn: [] as unknown[],
 }));
 interface Created {
   size: { width: number; height: number };
@@ -48,6 +49,7 @@ vi.mock('../src/studio/preview/preview-renderer.ts', async () => {
           if (drawn.fails !== null) throw drawn.fails;
         },
         png: async () => PNG,
+        undrawnClips: () => drawn.undrawn,
         dispose: () => {},
       }),
     },
@@ -60,6 +62,7 @@ vi.mock('../src/playback/result-hud.ts', () => ({
 const { rememberAsset } = await import('../src/assets/asset-catalogue.ts');
 const { windowAssetMedia } = await import('../src/render/media/asset-media.ts');
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
+const { UndrawnLog } = await import('../src/render/pack/undrawn.ts');
 
 let next = 0;
 /** A picture of the library, whose bytes come when `answer` is called. */
@@ -133,6 +136,7 @@ function hostOf({ timeline = newTimeline(), feed = null, scenes = async () => nu
     scenes,
     cardPlaces: () => undefined,
     toast: (message: string) => toasts.push(message),
+    undrawn: new UndrawnLog(),
   } as unknown as PreviewHostConfig;
   return { host: new PreviewHost(config), state, video };
 }
@@ -184,6 +188,7 @@ beforeEach(() => {
     sizes: [],
     boardsIn: false,
     fails: null,
+    undrawn: [],
   });
   vi.stubGlobal('window', {
     ord: {
@@ -249,6 +254,18 @@ describe('a saved frame', () => {
     expect(
       await hostOf({ timeline: withPictures([elsewhere.sha256]) }).host.framePicture(0),
     ).toEqual({ png: PNG, warnings: [] });
+  });
+
+  it('says which element the picture is without', async () => {
+    drawn.undrawn = [
+      {
+        clip: { kind: 'element', type: 'combo', name: null },
+        found: { styleId: 'example:combo.heavy', reason: 'it draws too much', atMs: 0 },
+      },
+    ];
+    expect((await hostOf({}).host.framePicture(DURING))!.warnings).toEqual([
+      'Combo (style example:combo.heavy) is not drawn in this frame: it draws too much.',
+    ]);
   });
 
   it('is the last frame at the end of the video', async () => {

@@ -38,6 +38,14 @@ export interface Point {
   readonly y: number;
 }
 
+/** The cursor an element reads: where it is on the playfield at the frame, −1 to 1 on each axis. */
+export interface PackCursor {
+  readonly x: number;
+  readonly y: number;
+  /** The weighted average of `axis` over the last `ms` of real time (see `cursorSmooth`). */
+  smooth(axis: 'x' | 'y', ms: number): number;
+}
+
 export interface EvalScope {
   /** Kept between frames by the renderer (nothing a frame evaluates changes it). */
   readonly moveTables?: MoveTables;
@@ -67,6 +75,8 @@ export interface EvalScope {
   ends: { readonly first: Point; readonly last: Point } | null;
   /** Inside keyframes started by an event: what the event carries. */
   event: Item | null;
+  /** The cursor of the element's play; absent or null without one. */
+  readonly cursor?: PackCursor | null;
   /** What calls, joins and comparisons have read so far (see `readCost` in `compile.ts`). */
   work?: number;
   /** What the variables worked out so far have read, which `work` leaves out. */

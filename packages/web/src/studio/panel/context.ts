@@ -14,7 +14,7 @@ import type {
   SceneData,
   UnsetScoresFrom,
 } from '@ord/core';
-import type { ElementClip, PlayFacts, PlayfieldSeed } from '@ord/core/edit';
+import type { ElementClip, PlayFacts, PlayfieldSeed, SceneClip } from '@ord/core/edit';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
@@ -59,6 +59,8 @@ export interface PanelContext {
   /** Called while drawing; asks nothing once the data is there or an ask failed. */
   wantScenes(): void;
   scenesLoad(): ScenesLoad;
+  /** The Style section's line when the preview could not draw one of `clips`; null when it did. */
+  undrawnLine(clips: readonly (ElementClip | SceneClip)[]): string | null;
   /** Every row of the board `query` names (listed or left off), best first; null while it is not known. */
   boardRows(query: Readonly<BoardQuery>): readonly BoardRowEntry[] | null;
   /**

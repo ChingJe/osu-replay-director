@@ -5,8 +5,8 @@
  */
 import { CLASSIC_THEME, validateStylePack } from '@ord/core';
 import type { StylePackManifest } from '@ord/core';
-import type { Texture } from 'pixi.js';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ImageSource, Texture } from 'pixi.js';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
 import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import type { AssetMedia, Picture } from '../src/render/media/asset-media.ts';
@@ -18,11 +18,26 @@ fakeTextMeasuring();
 
 const destroyed: string[] = [];
 
+/** A decoded picture; one that was closed counts as destroyed. */
+class Bitmap {
+  readonly width = 4;
+  readonly height = 4;
+  private readonly url: string;
+  constructor(url: string) {
+    this.url = url;
+  }
+  close(): void {
+    destroyed.push(this.url);
+  }
+}
+
 vi.mock('../src/scenes/scene-images.ts', () => ({
-  loadTexture: (url: string | null) =>
-    Promise.resolve(
-      url === null ? null : ({ destroy: () => destroyed.push(url) } as unknown as Texture),
-    ),
+  loadTexture: async (url: string | null) =>
+    url === null
+      ? null
+      : new Texture({
+          source: new ImageSource({ resource: new Bitmap(url) as unknown as ImageBitmap }),
+        }),
 }));
 
 /** Media whose picture is there unless it is named `lost`; a picture let go of counts as destroyed. */
@@ -82,7 +97,9 @@ describe('createScenePackView', () => {
   beforeEach(() => {
     destroyed.length = 0;
     fontFails = false;
+    vi.stubGlobal('ImageBitmap', Bitmap);
   });
+  afterEach(() => vi.unstubAllGlobals());
 
   it('destroys the pictures it loaded when the view cannot be made', async () => {
     const pack = await source(minimalScenePack());

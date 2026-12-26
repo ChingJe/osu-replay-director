@@ -22,6 +22,8 @@ import { el } from '../../dom.ts';
 import { keepingOpenMenu } from '../../ui/dropdown.ts';
 import { linksOf } from '../../project/style-links.ts';
 import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
+import { notDrawnAt } from '../../render/pack/undrawn.ts';
+import type { Undrawn } from '../../render/pack/undrawn.ts';
 import type { StyleFolds } from '../style/style-fold.ts';
 import type { FileChooser } from '../../ui/options-form.ts';
 import type { StudioState } from '../../project/studio-state.ts';
@@ -87,6 +89,8 @@ export interface InspectorConfig {
   sceneDataFor(query: Readonly<BoardQuery>): SceneData | null;
   wantScenes(): void;
   scenesLoad(): ScenesLoad;
+  /** What the preview could not draw of a clip (`UndrawnLog.of`). */
+  undrawnOf(clip: Readonly<ElementClip | SceneClip>): Undrawn | undefined;
   /** The playhead, video ms. */
   playhead(): number;
   /** Moves the playhead to video time `ms`. */
@@ -238,9 +242,31 @@ export class Inspector {
       this.config.website.unsetScoresFrom,
       // The project panel's Website data.
       state.selected.clips.length === 0 ? this.config.keeper.face : null,
+      this.styledClips()
+        .map((clip) => this.undrawnLine([clip]) ?? '')
+        .join(),
       // A Player section's tips say whether the data is on its way. Last: see `refresh`.
       this.config.scenesLoad(),
     ];
+  }
+
+  private styled: {
+    readonly of: readonly unknown[];
+    readonly clips: readonly (ElementClip | SceneClip)[];
+  } | null = null;
+
+  private styledClips(): readonly (ElementClip | SceneClip)[] {
+    const { timeline, selected } = this.config.state;
+    const of = [timeline, selected];
+    if (this.styled === null || !same(this.styled.of, of)) {
+      const places = clipPlaces(timeline);
+      const clips = selected.clips.flatMap((id) => {
+        const clip = places.get(id)?.clip;
+        return clip?.kind === 'element' || clip?.kind === 'scene' ? [clip] : [];
+      });
+      this.styled = { of, clips };
+    }
+    return this.styled.clips;
   }
 
   private placed: {
@@ -249,17 +275,19 @@ export class Inspector {
   } | null = null;
 
   private placeClips(): readonly (ElementClip | SceneClip)[] {
-    const { timeline, selected } = this.config.state;
-    const of = [timeline, selected, currentStyles()];
+    const of = [this.styledClips(), currentStyles()];
     if (this.placed === null || !same(this.placed.of, of)) {
-      const places = clipPlaces(timeline);
-      const clips = selected.clips.flatMap((id) => {
-        const clip = places.get(id)?.clip;
-        return clip?.kind === 'element' || clip?.kind === 'scene' ? [clip] : [];
-      });
-      this.placed = { of, clips: clipsShowingPlace(clips) };
+      this.placed = { of, clips: clipsShowingPlace(this.styledClips()) };
     }
     return this.placed.clips;
+  }
+
+  /** The line about the first moment the preview could not draw one of `clips`; null: it drew all. */
+  private undrawnLine(clips: readonly (ElementClip | SceneClip)[]): string | null {
+    const [first] = clips
+      .flatMap((clip) => this.config.undrawnOf(clip) ?? [])
+      .sort((a, b) => a.atMs - b.atMs);
+    return first === undefined ? null : notDrawnAt(first);
   }
 
   /** Draws it again for the state as it is (not while one of its fields is being typed in). */
@@ -350,6 +378,7 @@ export class Inspector {
       sceneDataFor: (query) => this.config.sceneDataFor(query),
       wantScenes: () => this.config.wantScenes(),
       scenesLoad: () => this.config.scenesLoad(),
+      undrawnLine: (clips) => this.undrawnLine(clips),
       reveal: (id) => this.config.reveal(id),
       refreshFiles: () => this.config.refreshFiles(),
       openMixer: () => this.config.openMixer(),

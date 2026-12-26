@@ -40,6 +40,9 @@ export const SCANNED_ITEMS_PER_UNIT = 16;
 /** The characters of each text that `==` and `!=` compare for one unit. */
 export const COMPARED_CHARS_PER_UNIT = 1600;
 
+/** The ms of the cursor's past that a call of `cursorSmooth` averages for one unit (rounded up). */
+export const CURSOR_SMOOTH_MS_PER_UNIT = 8;
+
 const CHARS_BY_FUNCTION = Object.entries(TEXT_CHARS_PER_UNIT)
   .map(([name, chars]) => `\`${name}\` ${chars}`)
   .join(', ');
@@ -84,7 +87,9 @@ export const STYLE_PACK_LIMIT_INFO = Object.freeze({
   ),
   frameWork: count(
     200_000,
-    'What everything one frame works out (properties, variables, repeats, follow options, keyframes) reads, counted as for `framePoints`; what the points of polygons read counts there instead. A frame that would read more is not drawn.',
+    'What everything one frame works out (properties, variables, repeats, follow options, keyframes) reads, counted as for `framePoints`, and each call of `cursorSmooth` one for every ' +
+      CURSOR_SMOOTH_MS_PER_UNIT +
+      ' ms it averages (rounded up); what the points of polygons read counts there instead. A frame that would read more is not drawn.',
   ),
   params: count(32, 'Parameters of the pack.'),
   vars: count(64, 'Variables of the pack.'),

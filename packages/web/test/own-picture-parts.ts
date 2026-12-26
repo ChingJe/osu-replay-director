@@ -18,7 +18,7 @@ import { sampleSceneData } from '../../../test-support/scene-data.ts';
 import { scenePackManifest } from '../../../test-support/scene-pack.ts';
 import { computeLayout } from '../src/render/layout.ts';
 import { AssetMedia } from '../src/render/media/asset-media.ts';
-import type { Picture } from '../src/render/media/asset-media.ts';
+import type { Picture, PictureDecoder } from '../src/render/media/asset-media.ts';
 import { pictureKey } from '../src/render/media/pictures.ts';
 import { preparePacks } from '../src/render/pack/pack-resources.ts';
 import type { SkinTextures } from '../src/render/skin-textures.ts';
@@ -55,7 +55,11 @@ export const framed = (x: number, file = STILL): FramedPicture => ({
 /** The width of every picture of `fakeMedia`, which nothing else drawn has, plus its frame. */
 const WIDTH = 400;
 
-export function fakeMedia(): { media: AssetMedia; fetched: string[] } {
+/** The bytes of a decoded frame of the animations of `fakeMedia`. */
+export const FRAME_BYTES = 4 * 2 * 4;
+
+/** `budget`: the bytes of decoded frames it keeps (the window's share when not given). */
+export function fakeMedia(budget?: () => number): { media: AssetMedia; fetched: string[] } {
   const fetched: string[] = [];
   const texture = (frame: number): Texture => {
     const made = new Texture();
@@ -63,7 +67,7 @@ export function fakeMedia(): { media: AssetMedia; fetched: string[] } {
     Object.defineProperty(made, 'height', { value: 200 });
     return made;
   };
-  const media = new AssetMedia({
+  const decoder: PictureDecoder = {
     fetch: async (key) => {
       fetched.push(key);
       return FILES.get(key) ?? null;
@@ -74,7 +78,8 @@ export function fakeMedia(): { media: AssetMedia; fetched: string[] } {
       frame: async (index) => texture(index),
       close: () => {},
     }),
-  });
+  };
+  const media = budget === undefined ? new AssetMedia(decoder) : new AssetMedia(decoder, budget);
   return { media, fetched };
 }
 

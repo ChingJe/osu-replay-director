@@ -209,6 +209,20 @@ describe('the thumbnail and the text beside a video', () => {
     expect(warned.length).toBe(1);
   });
 
+  it('count what a long list of warnings leaves out, with what the export left out', async () => {
+    const queue = await openQueue();
+    await queue.enqueue(job(), [], YOUTUBE);
+    for (const name of await readdir(path.join(root, 'settings'), { withFileTypes: true })) {
+      if (name.isDirectory()) await rm(path.join(root, 'settings', name.name), { recursive: true });
+    }
+    // Twenty lines of an export that had 23 warnings, and one of the files beside the video.
+    const lines = Array.from({ length: 19 }, (_, k) => `Warning ${k + 1}.`);
+    const done = await render(queue, [...lines, 'and 4 more']);
+    expect(done.warnings).toHaveLength(20);
+    expect(done.warnings.slice(1, 19)).toEqual(lines.slice(0, 18));
+    expect(done.warnings.at(-1)).toBe('and 5 more');
+  });
+
   it.each([
     ['ENOSPC', 'The drive ran out of space; the thumbnail and the text were not saved.'],
     ['EBADF', 'The thumbnail and the text could not be saved beside the video.'],

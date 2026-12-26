@@ -12,6 +12,7 @@
  */
 
 import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
+import type { UndrawnLog } from '../../render/pack/undrawn.ts';
 import { boardQueryOf, sceneDataForCard } from '@ord/core';
 import type {
   BoardQuery,
@@ -103,6 +104,8 @@ export interface PreviewRendererInput {
   /** The motion blur its frames are drawn with (the export's when they are to be its frames). */
   readonly motionBlur: MotionBlurSettings;
   readonly project: PreviewProject;
+  /** Where what a style could not draw is kept; absent: each renderer of the project its own. */
+  readonly undrawn?: UndrawnLog | undefined;
   /** Told when a skin of the video could not be loaded (its plays are drawn in another skin). */
   readonly onProblem?: ((message: string) => void) | undefined;
 }
@@ -134,6 +137,8 @@ export class PreviewRenderer {
    * until the view of its new look is made.
    */
   private shownClips = new Map<string, CardShown>();
+  /** The cards whose look has no view yet: a frame says nothing of whether their style can draw. */
+  private readonly viewless = new Set<string>();
   /** Lets go of the pictures of the parts made before, once a frame is drawn by the new ones. */
   private letGo: () => void = () => {};
   /** The scene data as text, by the object made: data made again with the same content is the same. */
@@ -227,6 +232,11 @@ export class PreviewRenderer {
     return this.game.contextLost;
   }
 
+  /** See `PlanRenderer.undrawnClips`; none before the first draw. */
+  undrawnClips(): ReturnType<PlanRenderer['undrawnClips']> {
+    return this.plan?.undrawnClips() ?? [];
+  }
+
   /** The renderer's own count of playbacks made (the bound of what a preview holds). */
   get sessions(): number {
     return this.shots.size;
@@ -295,15 +305,13 @@ export class PreviewRenderer {
             return;
           }
           this.sceneViews.set(key, view);
-          // The plan takes the view now (when no draw is under way, else when it ends), not at the
-          // next draw, which would be whenever the user next edits and would make the cards (a good
-          // part of a second on a slow card) in the middle of that. The frame on show is drawn
-          // again with it only if it shows a card: nothing else changes, and a warm-up under way for
-          // another frame is left alone.
+          // Taken now (or when the draw under way ends): at the next draw, making the cards would
+          // take a good part of a second in the middle of an edit. The frame on show is drawn again
+          // if it shows a card, or if a line about a clip not drawn waits for a frame to go away.
           this.pending ??= { project: this.current, scenes: this.currentScenes };
           this.viewsReady = true;
           this.takeViews();
-          if (this.showsScene) this.onViews();
+          if (this.showsScene || this.input.undrawn?.empty === false) this.onViews();
         },
         (error) => {
           // The card goes on showing the view it had, if any; the next sync tries again.
@@ -367,11 +375,13 @@ export class PreviewRenderer {
     const timelineBefore = this.current.timeline;
     if (project.lineage !== this.current.lineage) this.shownClips.clear();
     this.current = project;
+    this.input.undrawn?.madeOf(project);
     this.currentScenes = scenes;
     const views = new Map<string, SceneView>();
     const looks = new Map<string, SceneView>();
     const shown = new Map<string, string>();
-    for (const [lookKey, { kind, look, own }] of cardLooks(project.timeline)) {
+    this.viewless.clear();
+    for (const [lookKey, { kind, look, own, cards }] of cardLooks(project.timeline)) {
       const wanted = this.viewKey(kind, look, own, scenes);
       // Until the view of a card's new data is made, the card shows the one it had (not nothing,
       // which the video playing past it would show as a gap); one that could not be made leaves it
@@ -387,6 +397,9 @@ export class PreviewRenderer {
         looks.set(lookKey, view);
         shown.set(lookKey, key);
       }
+      const ids = cards.map(({ id }) => id);
+      if (view === undefined) for (const id of ids) this.viewless.add(id);
+      else if (earlier !== undefined && earlier !== key) this.input.undrawn?.forget(ids);
     }
     this.shownViews = shown;
     const held = this.holdViews(project, looks, shown);
@@ -440,6 +453,7 @@ export class PreviewRenderer {
       scenes: looks,
       heldScenes: held,
       sceneData: built.scenes?.data ?? null,
+      undrawn: this.input.undrawn,
       results: new PerPlay(project.result),
     };
     this.plan = new PlanRenderer(
@@ -525,7 +539,9 @@ export class PreviewRenderer {
     if (this.disposed) return false;
     this.drawing++;
     try {
-      return await this.drawFrame(index, how);
+      const whole = await this.drawFrame(index, how);
+      if (!how.abandon()) this.input.undrawn?.settle(this.viewless);
+      return whole;
     } finally {
       this.drawing--;
       this.takeViews();

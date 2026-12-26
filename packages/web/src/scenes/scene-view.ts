@@ -7,6 +7,7 @@
 
 import type { OwnValues } from '@ord/core/edit';
 import type { Container } from 'pixi.js';
+import type { PackFailure } from '../render/pack/undrawn.ts';
 import type { HudState } from '../render/types.ts';
 
 /** What of a clip its look does not say. */
@@ -17,6 +18,8 @@ export interface SceneShown {
   readonly finalTag: boolean;
   /** The clip's own values (see `ShownValues`); absent: those the view was made with. */
   readonly own?: OwnValues | undefined;
+  /** The clip's id, by which an animation keeps the frame it shows; absent: no clip. */
+  readonly clip?: string | undefined;
 }
 
 /**
@@ -38,6 +41,8 @@ export interface SceneView {
    * clip `shown` tells of: clips of one look share a view, so each says it every time.
    */
   update(sceneTime: number, duration: number, shown?: Readonly<SceneShown>): void;
+  /** Why the last `update` shows nothing of the card's style; null or absent when it drew. */
+  failure?(): PackFailure | null;
   /** Settles once the pictures it draws are loaded, or cannot be; it is laid out before. */
   loadPictures(): Promise<void>;
   destroy(): void;

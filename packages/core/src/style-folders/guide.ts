@@ -467,6 +467,7 @@ function previewDataLines(): string[] {
     '',
     `- ${code('combo-break')} is just after a miss that broke the combo: the events ${events} happened 100 ms before.`,
     `- ${code('no-data')} has neither the website’s data nor the pp calculation: ${noDataNames().map(code).join(', ')} have no value.`,
+    `- The made-up cursor goes round a circle from 7 s to 8.2 s, stops until 9.4 s, then goes fast back and forth up to 10 s. A style that reads it (${code('cursor.x')}, ${code('cursor.y')}, ${code('cursorSmooth')}) is also drawn in ${code('cursor-circle')} (7.4 s) and ${code('cursor-stop')} (9.2 s).`,
     `- ${code('cjk-names')} has names with spaces and brackets but no Chinese, Japanese or Korean for an element: what an element reads by name is an osu! player name, which is plain ASCII. The titles, artist, difficulty and creator in those scripts are read by the cards and the thumbnail.`,
     `- When a style has an option with one of the keys ${stateOptionKeys().map(code).join(', ')}, the states of its type set it to what they show (a leaderboard drawn at the top of its list and following the play, the hit error panel off…).`,
     '',
