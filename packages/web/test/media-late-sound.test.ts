@@ -9,7 +9,7 @@ import { mixMediaOf } from '../src/export/audio/media-sources.ts';
 import { planMix } from '../src/export/audio/mix-plan.ts';
 import type { MixSources } from '../src/export/audio/mix-plan.ts';
 import { mix } from '../src/export/audio/mixer.ts';
-import { SparsePcm } from '../src/render/media/sparse-pcm.ts';
+import type { SparsePcm } from '../src/render/media/sparse-pcm.ts';
 import { newTimeline } from './project-fixtures.ts';
 
 const RATE = 48_000;
@@ -44,7 +44,7 @@ vi.mock('../src/render/media/sound-windows.ts', async (original) => ({
   soundProblem: async () => null,
 }));
 
-const FILE: AssetRef = { sha256: 'a'.repeat(64), type: 'mka', name: 'voice.mka' };
+const FILE: AssetRef = { sha256: 'a'.repeat(64), type: 'm4a', name: 'voice.m4a' };
 
 afterEach(() => {
   track.startUs = 0;
