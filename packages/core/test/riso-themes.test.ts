@@ -196,6 +196,15 @@ describe('the inks of Riso', () => {
       expect(rounded(drawn.flat), id).not.toEqual(channels(BUILTIN_THEMES[id].colours.surface));
     }
   });
+
+  it('stay light on the picture whatever plate colour is picked under dark text', () => {
+    for (const surface of ['#202020', '#808080', '#d04040']) {
+      const drawn = inksIn(withThemeItem(withBuiltinTheme('riso-2'), 'surface', surface));
+      const [ink, muted] = [drawn.picture, drawn.muted].map(relativeLuminance);
+      expect(ink, surface).toBeGreaterThanOrEqual(relativeLuminance(colour('#e8ebed')));
+      expect(muted, surface).toBeGreaterThanOrEqual(relativeLuminance(colour('#b9bdc1')));
+    }
+  });
 });
 
 describe('small print on the grey paper', () => {

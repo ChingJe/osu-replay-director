@@ -9,6 +9,10 @@ const SECOND_INK = '#2a55e6';
 // The blue reads better than the pink on a light plate only (WCAG luminance above 0.18).
 const LIGHT_PLATE = `${DARK_TEXT} and luma(theme.surfaceSolid) > 0.18`;
 
+/** `ink`, or `floor` where a picked plate colour makes it darker than that. */
+const notBelow = (ink: string, floor: string) =>
+  `(luma(${ink}) > luma(${floor}) ? ${ink} : ${floor})`;
+
 export const RISO_INKS = Object.freeze({
   /** The black ink of small text on paper. */
   ink: 'theme.text',
@@ -18,8 +22,8 @@ export const RISO_INKS = Object.freeze({
   unit: `${LIGHT_PLATE} ? ${SECOND_INK} : theme.accent`,
   /** Text drawn straight on the picture, and its quieter form. */
   picture: {
-    ink: `mix(${RISO_LIGHTER}, #ffffff, 0.28)`,
-    muted: `mix(${RISO_LIGHTER}, ${RISO_DARKER}, 0.185)`,
+    ink: notBelow(`mix(${RISO_LIGHTER}, #ffffff, 0.28)`, '#e8ebed'),
+    muted: notBelow(`mix(${RISO_LIGHTER}, ${RISO_DARKER}, 0.185)`, '#b9bdc1'),
   },
   /** The flat paper of the plates that carry no second ink, and of the bars that are spent. */
   flat: 'mix(theme.surfaceSolid, theme.text, 0.145)',
