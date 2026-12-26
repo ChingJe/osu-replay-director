@@ -98,9 +98,14 @@ export type ProjectFileEvent =
       readonly lost: LostWrites;
     }
   /** A write found the file written elsewhere since; it keeps that, and the change is not kept. */
-  | { readonly kind: 'changed'; readonly id: string; readonly edited: boolean };
+  | {
+      readonly kind: 'changed';
+      readonly id: string;
+      readonly edited: boolean;
+      readonly lost: LostWrites;
+    };
 
-/** The writes that waited for a file found deleted. */
+/** The writes that waited for a file found deleted or written elsewhere. */
 export type LostWrites = readonly Pending[];
 
 const fileListeners = new Set<(event: ProjectFileEvent) => void>();
@@ -267,7 +272,7 @@ async function writePending(): Promise<void> {
         pending.delete(id);
         failedIds.delete(id);
         if (code === 'CHANGED_ELSEWHERE') {
-          fileEvent({ kind: 'changed', id, edited });
+          fileEvent({ kind: 'changed', id, edited, lost });
           continue;
         }
         savedAt.delete(id);

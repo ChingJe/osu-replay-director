@@ -65,6 +65,8 @@ export function page() {
     saveGate: null,
   };
   const refuse = new Set<string>();
+  /** The ids whose files were written elsewhere: a save that replaces one is refused. */
+  const changedElsewhere = new Set<string>();
   const events = new Map<string, Set<() => void>>();
   const emit = (event: string): void => {
     for (const listener of events.get(event) ?? []) listener();
@@ -110,6 +112,9 @@ export function page() {
         }
         if (request.create === false && !files.has(request.id)) {
           return { ok: false, error: { code: 'NOT_FOUND', message: 'gone' } };
+        }
+        if (request.create === false && changedElsewhere.has(request.id)) {
+          return { ok: false, error: { code: 'CHANGED_ELSEWHERE', message: 'changed' } };
         }
         files.set(request.id, request.project);
         // A file that is replaced keeps its name and its time, as the main process keeps them.
@@ -173,5 +178,5 @@ export function page() {
     ord,
     addEventListener: (_event: string, listener: () => void) => listeners.push(listener),
   };
-  return { calls, files, aside, metas, saved, state, refuse, listeners, emit };
+  return { calls, files, aside, metas, saved, state, refuse, changedElsewhere, listeners, emit };
 }

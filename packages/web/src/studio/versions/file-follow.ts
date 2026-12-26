@@ -194,18 +194,19 @@ export class FileFollow {
     }
     if (event.edited && this.h.state() !== null) kept.add(event);
     if (event.kind === 'gone') this.markGone(event.id, event.edited, event.lost);
-    else this.keepApart();
+    else this.keepApart(event.lost);
   }
 
   /**
-   * The version was written elsewhere while edits of the user's waited: the file keeps what was
-   * written there, and what the studio has is written at once as a new version, named as Save as
-   * names one. Its undo history stays.
+   * The version was written elsewhere while edits of the user's waited (`writes`): the file keeps
+   * what was written there, and what the studio has is written at once as a new version, named as
+   * Save as names one. Its undo history stays.
    */
-  private keepApart(): void {
-    const { name } = this.h.ident;
+  private keepApart(writes: LostWrites): void {
+    const { name, unusable } = this.h.ident;
     this.forget(name === null ? null : nextVersionName(name, this.taken));
     this.changedName = name;
+    if (unusable !== null && this.keepEarlier(writes, unusable, name, false)) return;
     this.orphaned = true;
     writeKeptShortly();
   }
@@ -227,7 +228,7 @@ export class FileFollow {
     if (id !== ident.id) return;
     const { name, unusable } = ident;
     this.forget();
-    if (unusable !== null && this.keepEarlier(writes, unusable, name)) return;
+    if (unusable !== null && this.keepEarlier(writes, unusable, name, true)) return;
     this.orphaned = lost;
     if (this.stopWaiting === null) this.tellGone(lost);
     else if (lost) {
@@ -236,7 +237,17 @@ export class FileFollow {
     }
   }
 
-  private keepEarlier(writes: LostWrites, unusable: object, name: string | null): boolean {
+  /**
+   * Writes as a new version the edits in `writes` made before the time line was made again (see
+   * `keepAsNewVersion`); false when there were none. `deleted`: the version `name` was deleted, not
+   * written elsewhere.
+   */
+  private keepEarlier(
+    writes: LostWrites,
+    unusable: object,
+    name: string | null,
+    deleted: boolean,
+  ): boolean {
     const id = newProjectId();
     const newName = name === null ? this.h.draftName() : nextVersionName(name, this.taken);
     // The kept writes are queued before the version is theirs: a screen taken down would stop following.
@@ -247,7 +258,7 @@ export class FileFollow {
     ident.id = id;
     ident.name = newName;
     ident.unusable = unusable;
-    this.lostName = name;
+    if (deleted) this.lostName = name;
     this.keptAside = rest;
     this.orphaned = rest;
     if (rest) writeKeptShortly();
@@ -279,7 +290,7 @@ export class FileFollow {
   private tellChanged(name: string): void {
     if (this.changedName === null) return;
     tell(
-      `“${this.changedName}” was changed on another computer, so your changes are saved as a new version, “${name}”.`,
+      `“${this.changedName}” was changed on another computer, so your changes are saved as a new version, “${name}”.${this.aside()}`,
     );
     this.changedName = null;
   }

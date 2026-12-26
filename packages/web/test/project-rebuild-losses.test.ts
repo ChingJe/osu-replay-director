@@ -151,6 +151,39 @@ it('keeps the edits made before and after the time line is made again when their
   ]);
 });
 
+it.each(['leaves', 'edits again'] as const)(
+  'keeps the edits made before the time line is made again when their version was written elsewhere, then %s',
+  async (then) => {
+    const { projects, state, timeline, onDisk, files, changedElsewhere, aside, leave } =
+      await opened();
+    const theirs = projects.id!;
+    const before = files.get(theirs);
+    changedElsewhere.add(theirs);
+    expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+    expect(projects.attach(SLOWER, context, LOAD_LOOK).instead).toBe('timeline');
+    if (then === 'edits again') state.commit({ layoutPresetId: 'later' }, 'Edit');
+    await flushProjects();
+    await leave();
+    expect(files.get(theirs)).toBe(before);
+    expect(projects.id).not.toBe(theirs);
+    expect(projects.name).toBe('Song 2');
+    expect(onDisk()).toContainEqual(timeline);
+    if (then === 'edits again') {
+      expect(files.get(projects.id!)).toMatchObject({ layoutPresetId: 'later' });
+      expect(aside).toEqual([expect.objectContaining({ timeline })]);
+    } else {
+      expect(files.get(projects.id!)).toMatchObject({ timeline });
+    }
+    const besides =
+      then === 'edits again'
+        ? ' Those made before its timeline was made again are kept beside it, with “.damaged” at the end of the file’s name.'
+        : '';
+    expect(toasts).toEqual([
+      `“Song” was changed on another computer, so your changes are saved as a new version, “Song 2”.${besides}`,
+    ]);
+  },
+);
+
 it('only renames the file of a version whose writes failed when its time line was made again', async () => {
   const { projects, state, timeline, refuse, files, metas, aside, leave } = await opened();
   const id = projects.id!;
