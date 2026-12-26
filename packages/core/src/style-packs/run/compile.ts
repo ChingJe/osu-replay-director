@@ -433,18 +433,20 @@ const CHARS_PER_WORK: Readonly<Record<string, number>> = Object.freeze(
 function readCost(name: string, values: readonly Value[], result: Value): number {
   const [first] = values;
   if (Array.isArray(first)) {
-    if (name === 'indexOf') return scanCost(first);
+    if (name === 'indexOf') return scanCost(first.length);
     if (name === 'slice' || name === 'take') {
       const given = Array.isArray(result) ? result.length : 0;
-      return name === 'take' && values.length > 2 ? given + scanCost(first) : given;
+      // The items `take` gives count already; only the rest of the list counts as looked through.
+      const looked = name === 'take' && values.length > 2 && given > 0;
+      return looked ? given + scanCost(first.length - given) : given;
     }
   }
   return values.reduce((sum: number, value) => sum + valueCost(name, value), 0);
 }
 
-/** What looking through `items` for one of them reads. */
-function scanCost(items: readonly unknown[]): number {
-  return Math.ceil(items.length / SCANNED_ITEMS_PER_UNIT);
+/** What looking through `items` items of a list for one of them reads. */
+function scanCost(items: number): number {
+  return Math.ceil(items / SCANNED_ITEMS_PER_UNIT);
 }
 
 /** What `name` reads of one argument: a list 1 per item, a text by its length. */

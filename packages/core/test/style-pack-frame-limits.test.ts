@@ -525,4 +525,10 @@ describe('a frame of a style that looks through a list too often', () => {
     expect(taking(16_001, 1, 200)).toEqual([false, false, false]);
     expect(taking(16_001, 1, 100)).toEqual([true, true, true]);
   });
+
+  it('counts only the items take() with a field gives when the list has no more', () => {
+    expect(taking(16_000, 16_000, 12)).toEqual([true, true, true]);
+    expect(taking(16_000, 20_000, 12)).toEqual([true, true, true]);
+    expect(taking(16_000, 16_000, 13)).toEqual([false, false, false]);
+  });
 });
