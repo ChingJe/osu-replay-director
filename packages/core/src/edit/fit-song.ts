@@ -59,11 +59,11 @@ export function rangesOfSong(
     kept.forEach(({ song }, n) => {
       // One with too little left is part of the piece before it, or of the first that is left.
       const range = { in: n === 0 ? start : kept[n]!.in, out: kept[n + 1]?.in ?? end };
-      ranges.set(song.clip.id, rangeWithin(range, soundNow, song.minimum));
+      ranges.set(song.clip.id, rangeWithin(range, song.from.in, soundNow, song.minimum));
     });
     for (const { song, ...range } of pieces) {
       if (!ranges.has(song.clip.id)) {
-        ranges.set(song.clip.id, rangeWithin(range, soundNow, song.minimum));
+        ranges.set(song.clip.id, rangeWithin(range, song.from.in, soundNow, song.minimum));
       }
     }
   }

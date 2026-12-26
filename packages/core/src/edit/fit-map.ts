@@ -57,14 +57,15 @@ export function movedRange(
   return { in: edge(range.in, was.start, now.start), out };
 }
 
-/** `range`, or the least there may be at the nearest place inside `extent` when it is less. */
+/** `range`, or where that is too short the least there may be, inside `extent` nearest to `was`. */
 export function rangeWithin(
   range: Readonly<{ in: number; out: number }>,
+  was: number,
   extent: Readonly<ReplayRange>,
   minimum: number,
 ): NewRange {
   if (range.out - range.in >= minimum) return { in: range.in, out: range.out, fits: true };
-  const start = Math.min(Math.max(extent.start, range.in), extent.end - minimum);
+  const start = Math.min(Math.max(extent.start, was), extent.end - minimum);
   return { in: start, out: start + minimum, fits: false };
 }
 

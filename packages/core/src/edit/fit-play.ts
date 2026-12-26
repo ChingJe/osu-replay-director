@@ -197,7 +197,7 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
       const extent = isSong(clip) ? soundExtentOf : extentOf;
       const within = extent(now, play);
       const moved = movedRange(old, extent(before, play), within);
-      ranges.set(clip.id, rangeWithin(moved, within, minimum));
+      ranges.set(clip.id, rangeWithin(moved, old.in, within, minimum));
     }
   }
 
