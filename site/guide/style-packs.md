@@ -297,7 +297,12 @@ how long before the end of the clip `scene.exit` happens, in milliseconds:
     ]
   }
 ],
-"keyframes": { "slide-out": { "100%": { "translate": [1400, 0] } } }
+"keyframes": {
+  "slide-out": {
+    "57%": { "translate": [1400, 0] },
+    "100%": { "translate": [1400, 0] }
+  }
+}
 ```
 
 and on the node that leaves:
@@ -307,11 +312,14 @@ and on the node that leaves:
   {
     "keyframes": "slide-out",
     "on": "scene.exit",
-    "duration": "var(--exit) == 'slide' ? 400 : 0",
+    "duration": "var(--exit) == 'slide' ? 700 : 0",
     "easing": "ease-in"
   }
 ]
 ```
+
+When an animation has run, its node is as it was before. So what is to stay gone runs until the clip
+ends: here over all 700 ms of `scene.out`, out after the first 400 (`57%`) and held there.
 
 The `style.json` of a pack of version 6 may be up to 512 KB, that of an earlier version up to 256 KB.
 
