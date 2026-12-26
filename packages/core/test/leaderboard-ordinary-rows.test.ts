@@ -1,6 +1,6 @@
 /**
- * Rows with at most four digits of misses and an accuracy under 100 % draw as the published looks
- * drew them, in every built-in theme and numbers font: their frame trees are pinned.
+ * Rows with at most four digits of misses, none beside an accuracy of 100 %, draw as the published
+ * looks drew them, in every built-in theme and numbers font: their frame trees are pinned.
  */
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';

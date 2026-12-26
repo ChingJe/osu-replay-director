@@ -314,6 +314,14 @@ describe('a board its size cuts', () => {
     expect(liveLeaderboard(cut, sources(), LIVE, 102.5, 'A').liveRank).toBe(51);
   });
 
+  it('gives no place among the rows it cut off when the website has more scores', () => {
+    const full: LeaderboardSource = { ...cut, scores: [...MANY, score('More', 1, 1)] };
+    expect(livePlaceKnown(full, sources(), 103.5)).toBe(true);
+    expect(livePlace(full, sources(), 102.5)).toBe(50);
+    expect(livePlaceKnown(full, sources(), 102.5)).toBe(false);
+    expect(liveLeaderboard(full, sources(), LIVE, 102.5, 'A').liveRank).toBeNull();
+  });
+
   it('shows the place in a window that follows the play', () => {
     const items = liveLeaderboard(cut, sources(), LIVE, below, 'A').rows as unknown as Item[];
     const options = { rows: 8, anchor: 'bottom', duration: 0, places: 4, stretch: 3 } as const;

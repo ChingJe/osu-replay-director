@@ -72,8 +72,6 @@ describe.each(CHECKED_SETS.filter(({ tokens }) => PLATES[tokens.id] !== undefine
         const live = (rows[index] as { live?: boolean }).live === true;
         const nodes = all(row);
         for (const id of TEXTS) {
-          // On Arcade's accent the misses are as the look's own theme has them.
-          if (id === 'misses' && live && tokens.id === 'arcade') continue;
           const text = nodes.find((node) => node.id === id);
           if (text?.type !== 'text') throw new Error(`No text ${id}`);
           const plate = fillOf(
@@ -120,16 +118,17 @@ describe('a colour a person picked', () => {
     'count.miss': 3,
   }));
 
+  function drawnAs(colour: unknown, hex: string): boolean {
+    const { r, g, b } = colourOfHex(hex)!;
+    const one = colour as Partial<Colour> | null | undefined;
+    return one?.r === r && one.g === g && one.b === b;
+  }
+
   /** The texts and the fills drawn in `hex`, by their place in the frame and their id. */
   function drawnIn(frame: readonly FrameNode[], hex: string): string[] {
-    const { r, g, b } = colourOfHex(hex)!;
-    const same = (colour: unknown): boolean => {
-      const one = colour as Partial<Colour> | null | undefined;
-      return one?.r === r && one.g === g && one.b === b;
-    };
     return frame.flatMap(all).flatMap((node, at) => {
       const colour = node.type === 'text' ? node.colour : 'fill' in node ? node.fill : null;
-      return same(colour) ? [`${at} ${node.id}`] : [];
+      return drawnAs(colour, hex) ? [`${at} ${node.id}`] : [];
     });
   }
 
@@ -157,6 +156,17 @@ describe('a colour a person picked', () => {
           for (const nodes of seen) expect(nodes).toEqual(seen[0]);
         });
       }
+
+      it('is drawn on the row of the play where the other rows have it: judgement.miss', () => {
+        const picked = '#0a0b0c';
+        const state = { name: 'picked', values: { 'leaderboard.rows': rows } };
+        const frame = frameIn(manifest, state, withThemeItem(base, 'judgement.miss', picked));
+        const drawn = (frame.flatMap(all).filter(({ id: node }) => node === 'row') as GroupFrame[])
+          .map((row) => all(row).find(({ id: node }) => node === 'misses'))
+          .flatMap((node) => (node?.type === 'text' ? [node.colour] : []));
+        const asPicked = drawn.map((colour) => drawnAs(colour, picked));
+        expect(new Set(asPicked).size).toBeLessThanOrEqual(1);
+      });
     },
   );
 });

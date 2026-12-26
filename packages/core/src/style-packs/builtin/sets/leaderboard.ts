@@ -54,7 +54,7 @@ const INITIAL_LIFT = "(theme.numbersFont == 'newsreader' ? 1 : 0)";
 /** The least space between the misses and the texts beside them, px. */
 const MISSES_APART = 2;
 
-/** A row whose accuracy is written as 100.00 and has misses, which only a typed row can have. */
+/** A row whose accuracy is written as 100.00 and has misses. */
 const PERFECT_BESIDE_MISSES = 'item.count.miss > 0 and length(item.accuracy.text) > 5';
 
 /** The `Mods gap` option: the space between the pp column and the mods column. */
