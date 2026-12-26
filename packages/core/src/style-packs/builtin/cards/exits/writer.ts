@@ -50,6 +50,11 @@ export interface ExitScene {
   readonly card: StyleNode;
   /** Takes `node` to `target`, where it stays; nothing for no node. */
   readonly move: (node: StyleNode | null, target: Target, step: Step) => void;
+  /**
+   * Makes `node` clear once the movements are over. What has left the frame still shows round a
+   * card drawn smaller than it.
+   */
+  readonly vanish: (node: StyleNode) => void;
 }
 
 /** A 30 fps video's last frame is this long before the end: nothing may be left in it. */
@@ -57,6 +62,9 @@ const LAST_FRAME_MS = 34;
 
 /** A way out lasts at least this long, so that its end holds until the clip is over. */
 const HOLD_PER_PERCENT_MS = 20;
+
+/** How long what has left goes clear over, ms, when there is that long after the movements. */
+const VANISH_MS = 30;
 
 export class ExitWriter {
   readonly keyframes: Record<string, StyleKeyframes> = {};
@@ -83,6 +91,16 @@ export class ExitWriter {
       };
       node.animations = [...((node.animations as unknown[] | undefined) ?? []), animation];
     };
+  }
+
+  /** Makes a node clear when the movements of `value`, `ms` long, are over; see `mover`. */
+  vanisher(value: string, ms: number, total: number): ExitScene['vanish'] {
+    const move = this.mover(value, total);
+    const end = Math.min(ms, total - LAST_FRAME_MS);
+    const room = total - LAST_FRAME_MS - end;
+    const fade = room > 0 ? Math.min(VANISH_MS, room) : 1;
+    const at = room > 0 ? end : end - fade;
+    return (node) => move(node, { opacity: 0 }, { at, ms: fade, ease: 'linear' });
   }
 
   #set(frames: StyleKeyframes): string {

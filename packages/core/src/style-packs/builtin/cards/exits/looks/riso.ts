@@ -33,10 +33,13 @@ export const RISO_EXITS: CardExits = [
     value: 'sheetOut',
     label: 'Sheet out',
     ms: 420,
-    write({ kind, card, move }) {
+    write({ kind, card, move, vanish }) {
       const dx = kind === 'vertical-results' ? 1150 : 1900;
       const parts = partsOf(kind, card);
-      for (const part of parts) move(part, { translate: moved(part, dx, 0) }, { ms: 360 });
+      for (const part of parts) {
+        move(part, { translate: moved(part, dx, 0) }, { ms: 360 });
+        vanish(part);
+      }
       walk(card, (node) => {
         if (!isSecondInk(node) || parts.includes(node)) return;
         const behind = { translate: moved(node, -70, 0) };

@@ -102,7 +102,7 @@ export const BLOCK_EXITS: CardExits = [
     value: 'drop',
     label: 'Drop',
     ms: 420,
-    write({ kind, card, move }) {
+    write({ kind, card, move, vanish }) {
       const groups = falling(kind, card);
       const apart = groups.length === 2 ? 90 : 60;
       const drop = kind === 'vertical-results' ? 1700 : 1100;
@@ -110,6 +110,7 @@ export const BLOCK_EXITS: CardExits = [
         for (const node of group) {
           const step = { at: i * apart, ms: 420 - (groups.length - 1) * apart };
           move(node, { translate: moved(node, 0, drop) }, step);
+          vanish(node);
         }
       });
     },

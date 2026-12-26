@@ -26,9 +26,12 @@ function shrink(move: ExitScene['move'], node: StyleNode): void {
  */
 const RESULTS_TRAVEL = { top: -1200, left: -900, right: 900, 'top-right': 1100 } as const;
 
-function split({ kind, card, move }: ExitScene): void {
+function split({ kind, card, move, vanish }: ExitScene): void {
   for (const part of partsOf(kind, card)) {
-    const pull = (dx: number, at: number) => away(move, part, dx, { at, ms: 380 - at });
+    const pull = (dx: number, at: number) => {
+      away(move, part, dx, { at, ms: 380 - at });
+      vanish(part);
+    };
     if (kind === 'results') {
       const side = sideOf(part);
       if (side === 'middle' && idOf(part) !== 'stars-plate') shrink(move, part);
@@ -56,13 +59,14 @@ export const ARCADE_EXITS: CardExits = [
     value: 'slideOut',
     label: 'Slide out',
     ms: 400,
-    write({ kind, card, move }) {
+    write({ kind, card, move, vanish }) {
       const dx = kind === 'vertical-results' ? 1150 : 1900;
       partsOf(kind, card).forEach((part, i) => {
         let at = isPanel(part) ? 80 : 0;
         if (kind === 'results') at = RESULTS_DELAY[sideOf(part)];
         else if (kind === 'vertical-results') at = Math.min(140, i * 14);
         away(move, part, dx, { at, ms: 400 - at });
+        vanish(part);
       });
     },
   },

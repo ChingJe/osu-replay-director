@@ -30,7 +30,9 @@ export function writeExits(
 ): WrittenExits {
   const writer = new ExitWriter();
   for (const exit of exits) {
-    exit.write({ kind, card, move: writer.mover(exit.value, exit.ms + early) });
+    const total = exit.ms + early;
+    const move = writer.mover(exit.value, total);
+    exit.write({ kind, card, move, vanish: writer.vanisher(exit.value, exit.ms, total) });
   }
   const [first, second] = exits;
   return {

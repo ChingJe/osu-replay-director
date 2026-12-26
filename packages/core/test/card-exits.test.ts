@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { LONG_AND_WIDE } from '../src/style-folders/card-states.ts';
 import type { SceneData } from '../src/scenes/scene-data.ts';
 import type { StylePackManifest } from '../src/style-packs/types.ts';
-import { EXITING_CARDS, exitFrames, exitsOf, seen } from './card-exit-fixtures.ts';
+import { aroundCard, EXITING_CARDS, exitFrames, exitsOf, seen } from './card-exit-fixtures.ts';
 import { AUTO, OFFLINE, ONLINE } from './card-fixtures.ts';
 
 /** How long the movements of each way out take, ms. */
@@ -35,6 +35,9 @@ const STATES: readonly [string, SceneData][] = [
   ['as Auto', AUTO],
   ['with long names and big numbers', LONG_AND_WIDE],
 ];
+
+/** How long after its movements what left the frame is clear round it too, ms. */
+const vanishAfter = ({ type }: StylePackManifest): number => (EARLY[type] === 0 ? 0 : 30);
 
 /** Where in a clip `length` ms long the movements of a way out are over. */
 function outAt(manifest: StylePackManifest, exit: string, out: number, length: number): number {
@@ -73,12 +76,17 @@ describe('the ways out of the cards', () => {
           const { out } = card.timing;
           expect(out).toBe(MOVEMENTS[`${lookOf(manifest)}.${value}`]! + EARLY[manifest.type]!);
           expect(card.timing.fade).toBe(false);
+          const round = aroundCard(manifest.box);
           // Shorter than the entrance and the exit together, natural, and three times as long.
           for (const length of [900, natural, 3 * natural]) {
             const done = outAt(manifest, value, out, length);
             for (const time of framesFrom(done, length)) {
               const left = seen(card.at(time, length), manifest.box);
               expect(left, `${state}, ${length} ms, at ${time}`).toEqual([]);
+            }
+            for (const time of framesFrom(done + vanishAfter(manifest), length)) {
+              const left = seen(card.at(time, length), manifest.box, round);
+              expect(left, `drawn smaller: ${state}, ${length} ms, at ${time}`).toEqual([]);
             }
           }
           // It was there to leave.

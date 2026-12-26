@@ -144,10 +144,24 @@ function inkOf(node: Exclude<FrameNode, { type: 'group' }>): Box | null {
   return node.width <= NOTHING || node.height <= NOTHING ? null : [0, 0, node.width, node.height];
 }
 
-/** The ids of the nodes of `nodes` that show something inside a frame `width` × `height`. */
+/**
+ * The box round a card `width` × `height` that a video can show of it drawn smaller or placed in
+ * another frame: three times its size, which holds it at a third, and as high as a vertical frame
+ * shows round a horizontal card.
+ */
+export function aroundCard({ width, height }: Readonly<{ width: number; height: number }>): Box {
+  const high = Math.max(3 * height, (width * 16) / 9);
+  return [-width, (height - high) / 2, 2 * width, (height + high) / 2];
+}
+
+/**
+ * The ids of the nodes of `nodes` that show something inside `view`, or inside the card's own
+ * frame `width` × `height`.
+ */
 export function seen(
   nodes: readonly FrameNode[],
   { width, height }: Readonly<{ width: number; height: number }>,
+  view: Box = [0, 0, width, height],
 ): string[] {
   const found: string[] = [];
   const visit = (list: readonly FrameNode[], outer: Matrix, clip: Box, opacity: number) => {
@@ -167,6 +181,6 @@ export function seen(
         found.push(node.id ?? node.type);
     }
   };
-  visit(nodes, [1, 0, 0, 1, 0, 0], [0, 0, width, height], 1);
+  visit(nodes, [1, 0, 0, 1, 0, 0], view, 1);
   return found;
 }
