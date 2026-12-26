@@ -257,6 +257,18 @@ describe('how Ink moves', () => {
     expect(Math.sign(onOne - onTwo)).toBe(Math.sign(atOne - atTwo));
   });
 
+  it('forgets a press of a key 240 ms after it, so the next press of that key is timed alone', () => {
+    const later: Press[] = [
+      { key: 1, down: 300, up: 500 },
+      { key: 2, down: 200, up: 500 },
+    ];
+    const paw = (presses: readonly Press[]) => {
+      const nodes = frame({ time: 330, presses });
+      return [node(nodes, 'key-leg-fill'), node(nodes, 'eyes')];
+    };
+    expect(paw([{ key: 1, down: 0, up: 100 }, ...later])).toEqual(paw(later));
+  });
+
   it('blinks and breathes by the clock alone', () => {
     const shut = (stance: Stance): number[] => {
       const times: number[] = [];

@@ -88,7 +88,7 @@ const KEY_REST: Point = [KEY_MIDDLE[0] + 52, KEY_MIDDLE[1] - 96];
 const PRESS_MEMORY = 240;
 
 const sinceDown = (k: 1 | 2) =>
-  `k${k}.count == null ? ${PRESS_MEMORY} : clamp((transition(k${k}.count, ${PRESS_MEMORY}, linear) - k${k}.count + 1) * ${PRESS_MEMORY}, 0, ${PRESS_MEMORY})`;
+  `k${k}.count == null ? ${PRESS_MEMORY} : (transition(k${k}.count, ${PRESS_MEMORY}, linear) - k${k}.count + 1) * ${PRESS_MEMORY}`;
 
 export const INK_VARS: Record<string, string> = {
   u: `cursor.x == null ? ${REST.u} : clamp((cursor.x + 1) / 2, -0.03, 1.03)`,
