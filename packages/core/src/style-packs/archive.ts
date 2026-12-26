@@ -58,8 +58,7 @@ export function styleJsonLimit(json: unknown): number {
  * twice, more images or fonts than allowed, an entry larger than its limit or all of them
  * larger than theirs, an entry that unpacks to more than 100 times
  * its packed size, or no `style.json`. Null when none is. Sizes are claimed by the archive;
- * the reader counts the bytes it unpacks and stops at the same limits. `jsonLimit` is the most
- * bytes of `style.json` (see `styleJsonLimit`).
+ * the reader counts the bytes it unpacks and stops at the same limits.
  */
 export function styleArchiveProblem(
   entries: readonly ArchiveEntry[],

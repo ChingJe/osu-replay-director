@@ -273,6 +273,8 @@ the cursor, how long ago each key moved, three functions and the flag of a count
   are typed, not with the style's other options. A parameter of kind `asset` cannot be
   placed there.
 
+The `style.json` of a pack of version 6 may be up to 512 KB, that of an earlier version up to 256 KB.
+
 The previews of a style that reads the cursor draw a made-up cursor that goes round a circle, stops,
 then goes fast back and forth. A pack of version 6 needs osu-replay-director 0.5.0 or later.
 
