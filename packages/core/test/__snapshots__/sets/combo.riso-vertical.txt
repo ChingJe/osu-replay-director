@@ -7,7 +7,7 @@ group#known 0,0 335x182
     group#main-line 0,0 329x124
       group#main-fit 82,21.2 165x96
         text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #15181d
-        text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
+        text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #2a55e6
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0
@@ -46,7 +46,7 @@ group#known 0,0 335x182
     group#main-line 0,0 329x124
       group#main-fit 82,21.2 165x96
         text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #15181d
-        text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
+        text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #2a55e6
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0
@@ -85,7 +85,7 @@ group#known 0,0 335x182
     group#main-line 0,0 329x124
       group#main-fit 130,21.2 69x96
         text#value 0,76.8 0x0 "0" numbers 96 w900 left/baseline #c25557
-        text#unit 51,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
+        text#unit 51,76.8 0x0 "x" numbers 36 w900 left/baseline #2a55e6
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0
@@ -124,7 +124,7 @@ group#known 0,0 335x182
     group#main-line 0,0 329x124
       group#main-fit 82,21.2 165x96
         text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #15181d
-        text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
+        text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #2a55e6
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0
@@ -163,7 +163,7 @@ group#known 0,0 335x182
     group#main-line 0,0 329x124
       group#main-fit 82,21.2 165x96
         text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #15181d
-        text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
+        text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #2a55e6
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0
@@ -202,7 +202,7 @@ group#known 0,0 335x182
     group#main-line 0,0 329x124
       group#main-fit 82,21.2 165x96
         text#value 0,76.8 0x0 "412" numbers 96 w900 left/baseline #15181d
-        text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #ff3d8b
+        text#unit 147,76.8 0x0 "x" numbers 36 w900 left/baseline #2a55e6
   group#stub 0,0 329x176
     rect#stub-plate 0,124 329x52 fill #ff3d8b
     group#stub-holes 0,0 0x0

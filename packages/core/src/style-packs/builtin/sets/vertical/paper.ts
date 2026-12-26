@@ -308,7 +308,7 @@ function counter(tokens: SetTokens, shape: VerticalPaper, spec: VerticalCounter)
           gap: 3,
           align: 'center',
           keeps: '50%',
-          children: [value, { ...unit, colour: 'theme.accent' }],
+          children: [value, { ...unit, colour: tokens.counters.unitInk ?? 'theme.accent' }],
         }),
       ],
     },

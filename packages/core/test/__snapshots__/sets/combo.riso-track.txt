@@ -5,7 +5,7 @@ group#known 0,0 240x56
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
     text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #15181d
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
     rect#track 14,45 202x2 fill #15181d
     rect#best 14,36 67.86x9 fill #2a55e6
@@ -19,7 +19,7 @@ group#known 0,0 240x56
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
     text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #15181d
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
     rect#track 14,45 202x2 fill #15181d
     rect#best 14,36 67.86x9 fill #2a55e6
@@ -33,7 +33,7 @@ group#known 0,0 240x56
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
     text#value 0,17.5 0x0 "0" numbers 28 w900 left/middle #c25557
-    text#mark 14,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#mark 14,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
     rect#track 14,45 202x2 fill #15181d
     rect#best 14,36 67.86x9 fill #2a55e6
@@ -47,7 +47,7 @@ group#known 0,0 240x56
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
     text#value 0,17.5 0x0 "520" numbers 28 w900 left/middle #15181d
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
     rect#track 14,45 202x2 fill #15181d
     rect#best 14,36 67.86x9 fill #2a55e6
@@ -63,7 +63,7 @@ group#known 0,0 240x56
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
     text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #15181d
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
     rect#track 14,45 202x2 fill #15181d
     rect#best 14,36 67.86x9 fill #2a55e6
@@ -77,7 +77,7 @@ group#known 0,0 240x56
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
     text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #15181d
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
     rect#track 14,45 202x2 fill #15181d
     rect#best 14,36 67.86x9 fill #2a55e6
@@ -91,7 +91,7 @@ group#known 0,0 240x56
     rect#plate-paper 0,0 236x52 fill #e0e4e8
   group#numbers 13,0 0x0
     text#value 0,17.5 0x0 "412" numbers 28 w900 left/middle #15181d
-    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #ff3d8b
+    text#mark 42,19.26 0x0 "x" numbers 20 w900 left/middle #2a55e6
   group#length 0,0 0x0
     rect#track 14,45 202x2 fill #15181d
     rect#best 14,36 67.86x9 fill #2a55e6

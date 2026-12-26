@@ -160,7 +160,7 @@ export const ARCADE_TOKENS: SetTokens = {
   counters: {
     breakColour: '#ff3d3d',
     comboMark: 'x',
-    markPlace: 'accent-number',
+    markPlace: 'apart-number',
     pop: { scale: 1.25, duration: 220, easing: 'out-back' },
     breakFlash: BURST,
   },

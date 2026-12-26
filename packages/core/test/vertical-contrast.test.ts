@@ -60,8 +60,6 @@ const KNOWN: Readonly<Record<string, readonly string[]>> = {
   'health.riso': ['fill-left', 'fill-right'],
   'hitError.riso-vertical': ['mean-tick'],
   'keys.riso-vertical': ['track-line'],
-  'combo.riso-vertical': ['unit'],
-  'pp.riso-vertical': ['unit'],
   'accuracy.riso-vertical': ['over'],
   'strainGraph.riso': ['speed-area'],
   'strainGraph.visor-vertical': ['aim-played', 'speed-played'],

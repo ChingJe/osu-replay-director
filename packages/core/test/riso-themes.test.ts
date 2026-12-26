@@ -3,7 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ElementClip, SceneClip } from '../src/edit/edit-timeline.ts';
 import { withBuiltinTheme, withThemeItem } from '../src/index.ts';
+import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
 import { RISO_INKS } from '../src/style-packs/builtin/riso-inks.ts';
+import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
+import type { StylePackManifest } from '../src/style-packs/types.ts';
 import { isColour, relativeLuminance } from '../src/style-packs/run/values.ts';
 import type { Colour } from '../src/style-packs/run/values.ts';
 import { themeAfterStyleChange } from '../src/theme/style-themes.ts';
@@ -11,8 +14,13 @@ import { isThemeUnedited } from '../src/theme/theme-items.ts';
 import { BUILTIN_THEMES, checkComponentTheme } from '../src/theme/theme.ts';
 import type { ComponentTheme } from '../src/theme/theme.ts';
 import { themeValues } from './builtin-pack-fixtures.ts';
+import { cardFrame } from './card-fixtures.ts';
+import { statesOf, timeOf } from './card-pack-states.ts';
 import { element, scene, timeline, videoTrack } from './edit-fixtures.ts';
 import { clipOf, ok } from './edit-ops-fixtures.ts';
+import * as painting from './painted-frame.ts';
+import type { Rgb } from './painted-frame.ts';
+import { PACK_STATES, frameIn } from './set-pack-states.ts';
 import { frameOf, packWith } from './style-pack-run-fixtures.ts';
 
 const GREY = BUILTIN_THEMES['riso-2'];
@@ -141,6 +149,7 @@ describe('the theme the Riso styles bring', () => {
 });
 
 describe('the inks of Riso', () => {
+  // The units changed ink on purpose, on both papers; they are not inks of this list.
   it('stay within 6 of 255 a channel of what was written out for cream', () => {
     const drawn = inksIn(CREAM);
     for (const [name, hex] of Object.entries(WRITTEN_OUT)) {
@@ -197,5 +206,55 @@ describe('small print on the grey paper', () => {
       );
     expect(nearest(GREY)).toBeGreaterThanOrEqual(nearest(CREAM));
     expect(GREY.colours.judgement).toEqual(CREAM.colours.judgement);
+  });
+});
+
+/** The frame of the built-in style `id` in an ordinary state. */
+function drawnIn(id: string, theme: Readonly<ComponentTheme>): FrameNode[] {
+  const { manifest } = BUILTIN_PACKS.find((pack) => pack.manifest.id === id)!;
+  if (manifest.scene === undefined) {
+    return frameIn(
+      manifest,
+      PACK_STATES.find(({ name }) => name === 'normal')!,
+      theme,
+    );
+  }
+  const card: StylePackManifest = manifest;
+  const state = statesOf(card)[0]!;
+  return cardFrame(
+    card,
+    state.data,
+    state.options,
+    timeOf({ ...state, time: 'settle' }, card),
+    theme,
+  );
+}
+
+/** The lowest contrast of the text `id` with what is under it, at any point of it. */
+function contrastUnder(nodes: readonly FrameNode[], id: string): number {
+  const painted = painting.paintedOf(nodes);
+  const found = painted.find(({ node }) => node.id === id);
+  if (found?.node.type !== 'text' || found.node.text === '') throw new Error(`no text ${id}`);
+  const { node, map, opacity } = found;
+  const shapes = painted.filter((other) => other.node.type !== 'text');
+  return Math.min(
+    ...painting.textPoints(node).map((point) => {
+      const under: Rgb = painting.colourAt(shapes, [0, 0, 0], painting.toFrame(map, point));
+      return painting.contrast(under, painting.over(under, node.colour, opacity));
+    }),
+  );
+}
+
+describe('the units after a counter', () => {
+  it.each([
+    ['builtin:combo.riso', 'mark'],
+    ['builtin:combo.riso-track', 'mark'],
+    ['builtin:pp.riso', 'mark'],
+    ['builtin:combo.riso-vertical', 'unit'],
+    ['builtin:pp.riso-vertical', 'unit'],
+  ])('read at 4.5:1 or more on both papers: %s %s', (styleId, id) => {
+    for (const theme of [GREY, CREAM]) {
+      expect(contrastUnder(drawnIn(styleId, theme), id), theme.baseId).toBeGreaterThan(4.5);
+    }
   });
 });

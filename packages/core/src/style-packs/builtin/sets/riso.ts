@@ -202,8 +202,9 @@ export const RISO_TOKENS: SetTokens = {
   counters: {
     breakColour: 'theme.judgement.miss',
     comboMark: 'x',
-    markPlace: 'accent-end',
-    ppUnit: 'accent',
+    markPlace: 'apart-end',
+    ppUnit: 'apart',
+    unitInk: SECOND_INK,
     pop: { scale: 1.12, duration: 150, easing: 'ease-out' },
     breakFlash: 'text',
   },

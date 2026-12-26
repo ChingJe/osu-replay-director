@@ -6,7 +6,7 @@ group#known 0,0 240x56
   group#numbers 0,0 236x0
     text#value 47,26 0x0 "515" numbers 28 w900 left/middle #15181d
     text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #4a525c
-    text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
+    text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #2a55e6
 
 ## low-health
 group#known 0,0 240x56
@@ -16,7 +16,7 @@ group#known 0,0 240x56
   group#numbers 0,0 236x0
     text#value 47,26 0x0 "515" numbers 28 w900 left/middle #15181d
     text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #4a525c
-    text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
+    text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #2a55e6
 
 ## after-break
 group#known 0,0 240x56
@@ -26,7 +26,7 @@ group#known 0,0 240x56
   group#numbers 0,0 236x0
     text#value 47,26 0x0 "515" numbers 28 w900 left/middle #15181d
     text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #4a525c
-    text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
+    text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #2a55e6
 
 ## kiai-beat
 group#known 0,0 240x56
@@ -36,7 +36,7 @@ group#known 0,0 240x56
   group#numbers 0,0 236x0
     text#value 47,26 0x0 "515" numbers 28 w900 left/middle #15181d
     text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #4a525c
-    text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
+    text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #2a55e6
 
 ## no-api
 group#known 0,0 240x56
@@ -46,7 +46,7 @@ group#known 0,0 240x56
   group#numbers 0,0 236x0
     text#value 47,26 0x0 "515" numbers 28 w900 left/middle #15181d
     text#rest 89,27.76 0x0 " / 1,477" numbers 20 w900 left/middle #4a525c
-    text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
+    text#mark 169,27.76 0x0 "pp" numbers 20 w900 left/middle #2a55e6
 
 ## no-performance
 group#known 0,0 240x56
@@ -56,4 +56,4 @@ group#known 0,0 240x56
   group#numbers 0,0 236x0
     text#value 101,26 0x0 "—" numbers 28 w900 left/middle #15181d
     text#rest 115,27.76 0x0 "" numbers 20 w900 left/middle #4a525c
-    text#mark 115,27.76 0x0 "pp" numbers 20 w900 left/middle #ff3d8b
+    text#mark 115,27.76 0x0 "pp" numbers 20 w900 left/middle #2a55e6
