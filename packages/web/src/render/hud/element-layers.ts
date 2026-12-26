@@ -15,6 +15,7 @@ import { lookKey } from '@ord/core/edit';
 import type { OwnValues } from '@ord/core/edit';
 import type { Texture } from 'pixi.js';
 import { windowAssetMedia } from '../media/asset-media.ts';
+import type { PackFailure } from '../pack/undrawn.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState, PartLook, VideoLook } from '../types.ts';
 import type { FrameLayout, HudElement } from './element.ts';
@@ -235,6 +236,11 @@ export class ElementLayers {
       time,
     );
     return { under: placed.under, front: placed.front };
+  }
+
+  /** Why the look `key` was not drawn when it was last shown; null when it was, or has no part. */
+  failureOf(key: string): PackFailure | null {
+    return this.parts.get(key)?.part.failure?.() ?? null;
   }
 
   /**

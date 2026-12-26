@@ -8,6 +8,7 @@ import type { YuvLayout } from '@ord/core';
 import {
   PerPlay,
   clipsOfPlay,
+  playOf,
   primaryPlayfieldLook,
   skinEnvironmentOf,
   skinEnvironmentsOf,
@@ -15,6 +16,7 @@ import {
 import type { OtherPlay, PlayNumber } from '@ord/core/edit';
 import { resultHud } from '../playback/result-hud.ts';
 import { currentStyles } from '../render/pack/installed-packs.ts';
+import { leftOutLine } from '../render/pack/undrawn.ts';
 import type { SceneView } from '../scenes/scene-view.ts';
 import type { LoadedExport } from './export-load.ts';
 import { skinFailure } from './skin-failure.ts';
@@ -44,7 +46,8 @@ export interface FrameRenderer {
   frameSource(layout: YuvLayout): FrameSource;
   /**
    * What the video draws otherwise than the job says, for the user: elements in styles this
-   * version does not draw (`describeStyleWarning`).
+   * version does not draw (`describeStyleWarning`), and those a frame drawn so far is without
+   * (`leftOutLine`).
    */
   readonly warnings: readonly string[];
   /** The graphics adapter drawing the frames, as its driver names it; null when it gives no name. */
@@ -56,6 +59,7 @@ class ExportFrameRenderer implements FrameRenderer {
   readonly canvas: HTMLCanvasElement;
   private readonly host: HTMLElement;
   private readonly games: PerPlay<PlayGames>;
+  private readonly plays: LoadedExport['plays'];
   private readonly renderer: PlanRenderer;
   private readonly scenes: ReadonlyMap<string, SceneView>;
   private readonly size: { readonly width: number; readonly height: number };
@@ -71,6 +75,7 @@ class ExportFrameRenderer implements FrameRenderer {
   ) {
     this.host = host;
     this.games = games;
+    this.plays = loaded.plays;
     this.canvas = games.first.host.canvas;
     const { job } = loaded;
     const { width, height } = job.video;
@@ -107,7 +112,12 @@ class ExportFrameRenderer implements FrameRenderer {
   }
 
   get warnings(): readonly string[] {
-    return this.renderer.warnings;
+    const leftOut = this.renderer
+      .undrawnClips()
+      .map(({ clip, found }) =>
+        this.plays.of(playOf(clip)).told(leftOutLine(clip, found, 'video')),
+      );
+    return [...this.renderer.warnings, ...leftOut];
   }
 
   get adapter(): string | null {

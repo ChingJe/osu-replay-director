@@ -32,6 +32,7 @@ import { PlayerFailure } from '../src/play/player-failure.ts';
 import { PlayerPlays } from '../src/play/player-plays.ts';
 import { projectVideoLook } from '../src/playback/video-look.ts';
 import { PackElement } from '../src/render/pack/pack-element.ts';
+import { UndrawnLog } from '../src/render/pack/undrawn.ts';
 import { createObjectPlayStates } from '../src/render/types.ts';
 import type { HudState, RenderFrame } from '../src/render/types.ts';
 import type { Pixel } from './frame-pixels.ts';
@@ -229,12 +230,14 @@ function exported(line: EditTimeline, at: number, shown: string | undefined): Sh
     },
     scenes: new Map(),
     storyboard: null,
+    undrawn: new UndrawnLog(),
     elements: new PerPlay({
       has: () => true,
       box: (_key: string, rect: unknown) => rect ?? REFERENCE_FRAMES.horizontal,
       styleOf: () => 'style',
       show: (key: string) => ({ under: null, front: front(key) }),
       textLines: () => null,
+      failureOf: () => null,
     } as never),
     results: new PerPlay(HUD),
     resolvedRects: new Map([['playfield', PLAYFIELD]]),

@@ -46,6 +46,7 @@ import type { LiveTemplate } from './pack-params.ts';
 import { PackRenderer } from './pack-renderer.ts';
 import type { PackSource } from './pack-resources.ts';
 import { readPackValues } from './pack-values.ts';
+import type { PackFailure } from './undrawn.ts';
 import type { DrawablePicture } from './pack-view.ts';
 
 export interface PackElementInit {
@@ -194,6 +195,10 @@ export class PackElement implements HudElement {
     this.readsRows =
       this.renderer.program.values.includes('leaderboard.rows') &&
       shownPictureReads(init.pack.manifest, init.options).rows;
+  }
+
+  failure(): PackFailure | null {
+    return this.renderer.failure;
   }
 
   /** Lays the element out in a box of `width`×`height` reference pixels (a pack that fills). */

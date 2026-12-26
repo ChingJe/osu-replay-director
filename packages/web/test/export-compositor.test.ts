@@ -1,11 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { DEFAULT_PLAYFIELD_SEED, PerPlay, clipLayers } from '@ord/core/edit';
+import {
+  DEFAULT_PLAYFIELD_SEED,
+  PerPlay,
+  clipLayers,
+  elementClipsOf,
+  lookKey,
+} from '@ord/core/edit';
 import type { ClipLayer, FrameAdvance, FramePlan, Layer, Placement } from '@ord/core/edit';
 import { croppedBox, placementMap } from '../src/geometry/affine.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
 import { gameplay, timeline, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { SKIN_HEALTH_STYLE } from '../src/render/hud/element-layers.ts';
+import { UndrawnLog } from '../src/render/pack/undrawn.ts';
+import { newTimeline } from './project-fixtures.ts';
 
 interface Call {
   op: string;
@@ -250,6 +258,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
       return parts(id, anchor);
     },
     textLines: () => null,
+    failureOf: () => null,
   };
   const games = { host: game, of: () => game };
   const input = {
@@ -1063,6 +1072,48 @@ describe('the elements', () => {
       map: placementMap(own, [200, 120], PER),
       crop: croppedBox(rect, own.crop, PER),
     });
+  });
+});
+
+describe('what a style could not draw', () => {
+  it('is kept by clip with the video’s first such moment, and not for the clips that drew', () => {
+    const video = newTimeline();
+    const clips = elementClipsOf(video);
+    const [heavy, light] = [clips[0]!, clips[1]!];
+    const copy = { ...heavy, id: `${heavy.id}-copy` };
+    video.video.push(videoTrack('copy', [copy]));
+    const undrawn = new UndrawnLog();
+    const failing = { styleId: 'builtin:pp.classic', reason: 'this style draws too much' };
+    // Two clips of one look share the part: only what it shows for `heavy` is too much.
+    let shownFor = '';
+    let drawnAt = 0;
+    const elements = {
+      has: () => true,
+      box: () => ({ x: 0, y: 0, width: 100, height: 100 }),
+      styleOf: () => 'style',
+      textLines: () => null,
+      show: (...given: unknown[]) => {
+        shownFor = given[6] as string;
+        return { under: null, front: { name: 'front', alpha: 1 } };
+      },
+      failureOf: () => (shownFor === heavy.id && drawnAt >= 12_000 ? failing : null),
+    };
+    const rigged = rig({
+      timeline: video,
+      elements: new PerPlay(elements),
+      undrawn,
+    } as unknown as Partial<CompositorInput>);
+    const layers = [heavy, copy, light].map((clip) =>
+      element(lookKey(clip), { clipId: clip.id, type: clip.type }),
+    );
+    for (drawnAt of [0, 12_000, 14_000]) {
+      rigged.compositor.beginFrame();
+      rigged.compositor.compose(planOf(...layers), drawnAt, null);
+      rigged.compositor.endFrame();
+    }
+    expect(undrawn.clipsIn(video).map(({ clip, found }) => [clip.id, found.atMs])).toEqual([
+      [heavy.id, 12_000],
+    ]);
   });
 });
 

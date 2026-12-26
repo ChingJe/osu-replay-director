@@ -21,6 +21,7 @@ const fakes = vi.hoisted(() => ({
   gamesLeft: 0,
   lost: 'no' as 'no' | 'drawing' | 'encoding',
   encoded: false,
+  undrawn: [] as unknown[],
 }));
 
 vi.mock('../src/export/plan-renderer.ts', () => ({
@@ -40,6 +41,7 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
       destroy: () => fakes.gamesLeft--,
     };
   },
+  createEnvironmentGame: async () => ({ destroy: () => {} }),
   createShot: () => ({}),
   partsOf: () => 'parts',
   PlanRenderer: class {
@@ -62,6 +64,9 @@ vi.mock('../src/export/plan-renderer.ts', () => ({
       this.renders.push({ index, options });
       return true;
     }
+    undrawnClips() {
+      return fakes.undrawn;
+    }
     dispose(): void {}
   },
 }));
@@ -71,6 +76,9 @@ vi.mock('../src/export/play-games.ts', () => ({
     extraBytes = 0;
     constructor(host: unknown) {
       this.host = host;
+    }
+    texturesOf() {
+      return undefined;
     }
     async ensure() {
       await nextTurn();
@@ -154,6 +162,7 @@ beforeEach(() => {
     gamesLeft: 0,
     lost: 'no',
     encoded: false,
+    undrawn: [],
   });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -169,7 +178,7 @@ describe('a frame saved as a picture', () => {
     } as never);
     await exported.render(61);
     const ofExport = last();
-    expect(await draw(61)).toEqual(new Uint8Array([7, 7]));
+    expect(await draw(61)).toEqual({ png: new Uint8Array([7, 7]), undrawn: [] });
     const saved = last();
     expect(saved).not.toBe(ofExport);
 
@@ -237,5 +246,31 @@ describe('a frame saved as a picture', () => {
   it('is given up when the preview is let go of', async () => {
     expect(await draw(0, () => true)).toBeNull();
     expect(fakes.gamesLeft).toBe(0);
+  });
+
+  it('names what a style could not draw, in the picture and in a video of two plays', async () => {
+    const clip = { kind: 'element', type: 'combo', name: null, play: 2 };
+    const found = {
+      styleId: 'example:combo.heavy',
+      reason: 'this style draws too much in one frame',
+      atMs: 72_500,
+    };
+    fakes.undrawn = [{ clip, found }];
+    expect((await draw(0))!.undrawn).toEqual([
+      'Combo (style example:combo.heavy) is not drawn in this frame: this style draws too much in one frame.',
+    ]);
+    const second = { play: { play, result: {} }, widgets: sources, facts };
+    const exported = await createFrameRenderer({
+      job: { timeline: { ...timeline, others: [{ play: 2 }] }, video: VIDEO },
+      plays: new PerPlay({ ...second, told: (line: string) => line }, [
+        [2, { ...second, told: (line: string) => `Second play (Ann): ${line}` }],
+      ]),
+      absent: new Set(),
+      offline: { names: new Map() },
+      scenes: { data: (scenes as { data: unknown }).data },
+    } as never);
+    expect(exported.warnings).toEqual([
+      'Second play (Ann): Combo (style example:combo.heavy) is not drawn in some frames, first at 1:12: this style draws too much in one frame.',
+    ]);
   });
 });

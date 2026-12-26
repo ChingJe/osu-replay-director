@@ -50,6 +50,7 @@ import { SKIN_HEALTH_STYLE } from '../../render/hud/element-layers.ts';
 import type { ElementLayers, ShownElement } from '../../render/hud/element-layers.ts';
 import type { GameRenderer } from '../../render/renderer.ts';
 import type { PlayGames } from '../play-games.ts';
+import type { PackFailure, UndrawnClip, UndrawnLog } from '../../render/pack/undrawn.ts';
 import type { HudState } from '../../render/types.ts';
 import { gpuFailure } from '../gpu-failure.ts';
 import { capturedFrame } from '../shot-capture.ts';
@@ -88,6 +89,8 @@ export interface CompositorInput {
   /** The beatmap's storyboard; null when it has none. */
   readonly storyboard: StoryboardSource | null;
   readonly elements: PerPlay<ElementLayers>;
+  /** Told of the elements and cards a style could not draw. */
+  readonly undrawn: UndrawnLog;
   /** What the elements of each play show where its result is (cards, or no play). */
   readonly results: PerPlay<Readonly<HudState>>;
   /** Boxes of the clips whose `rect` is null (`PlanInput.resolvedRects`). */
@@ -122,6 +125,8 @@ export class Compositor {
   /** The failure effects, by the id of their clip. */
   private readonly effects = new Map<string, FailureEffect>();
   private readonly failClips = new Map<string, FailClip>();
+  /** The element and card clips, by id. */
+  private readonly styledClips = new Map<string, UndrawnClip>();
   /** The playbacks the plan being composed reads, by session. */
   private shotsOfSession = new Map<string, Shot>();
   /** The plan being composed. */
@@ -138,7 +143,7 @@ export class Compositor {
     this.backgrounds = new BackgroundPictures(size, this.perReference);
     this.black.rect(0, 0, size.width, size.height).fill(0x000000);
     this.storyboardBase.rect(0, 0, size.width, size.height).fill(0x000000);
-    this.readFailures(input.timeline);
+    this.readClips(input.timeline);
   }
 
   /**
@@ -152,11 +157,17 @@ export class Compositor {
     );
   }
 
-  /** Takes the failure effects of `timeline`. */
-  private readFailures(timeline: EditTimeline): void {
+  /** Takes the failure effects of `timeline`, and its element and card clips. */
+  private readClips(timeline: EditTimeline): void {
     this.failClips.clear();
+    this.styledClips.clear();
     for (const track of timeline.video) {
-      for (const clip of track.clips) if (clip.kind === 'fail') this.failClips.set(clip.id, clip);
+      for (const clip of track.clips) {
+        if (clip.kind === 'fail') this.failClips.set(clip.id, clip);
+        else if (clip.kind === 'element' || clip.kind === 'scene') {
+          this.styledClips.set(clip.id, clip);
+        }
+      }
     }
     // The effect of a clip that is gone goes with it.
     for (const [id, effect] of this.effects) {
@@ -169,7 +180,7 @@ export class Compositor {
   /** The time line changed without changing the parts the compositor draws (see `PlanRenderer.setTimeline`). */
   setTimeline(timeline: EditTimeline): void {
     this.input = { ...this.input, timeline };
-    this.readFailures(timeline);
+    this.readClips(timeline);
   }
 
   /**
@@ -563,9 +574,19 @@ export class Compositor {
       finalTag,
       own: held === undefined ? layer.own : held.own,
     });
+    // A held view draws the look the card had before, so it says nothing of this one.
+    if (held === undefined && placement.opacity > 0) {
+      this.noteFailure(layer.clipId, time, view.failure?.() ?? null);
+    }
     const map = placementMap(placement, centreOf(this.referenceFrame), this.perReference);
     const crop = croppedBox(this.referenceFrame, placement.crop, this.perReference);
     this.kit.drawMapped([view.display], map, placement.opacity, crop, target);
+  }
+
+  private noteFailure(clipId: string, time: number, failure: PackFailure | null): void {
+    if (failure === null) return;
+    const clip = this.styledClips.get(clipId);
+    if (clip !== undefined) this.input.undrawn.note(clip, time, failure);
   }
 
   // ---- the failure effect ------------------------------------------------------------------------
@@ -719,6 +740,7 @@ export class Compositor {
     // An element at no opacity (the first frame of a dissolve in) still counts as there, so that
     // it starts fresh and its media is brought to the frame; it just draws nothing.
     if (!(opacity > 0)) return;
+    this.noteFailure(layer.clipId, time, elements.failureOf(key));
     this.ensureBase(target, canvas);
     const map = placementMap(placement, centreOf(box), this.perReference);
     const crop = croppedBox(box, placement.crop, this.perReference);

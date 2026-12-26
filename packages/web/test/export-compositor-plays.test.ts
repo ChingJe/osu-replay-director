@@ -82,6 +82,7 @@ const elementsOf = (name: string) => ({
   box: () => ({ x: 0, y: 0, width: 10, height: 10 }),
   styleOf: () => 'style',
   textLines: () => null,
+  failureOf: () => null,
   show: (_: string, _rect: unknown, _anchor: string, state: object, time: number) => {
     done.push(`${name} shows ${JSON.stringify(state)} at ${time}`);
     return { under: null, front: {} };

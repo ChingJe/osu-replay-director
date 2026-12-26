@@ -12,6 +12,7 @@
  */
 
 import { currentStyles, installedPacks } from '../../render/pack/installed-packs.ts';
+import type { UndrawnLog } from '../../render/pack/undrawn.ts';
 import { boardQueryOf, sceneDataForCard } from '@ord/core';
 import type {
   BoardQuery,
@@ -103,6 +104,8 @@ export interface PreviewRendererInput {
   /** The motion blur its frames are drawn with (the export's when they are to be its frames). */
   readonly motionBlur: MotionBlurSettings;
   readonly project: PreviewProject;
+  /** Where what a style could not draw is kept; absent: each renderer of the project its own. */
+  readonly undrawn?: UndrawnLog | undefined;
   /** Told when a skin of the video could not be loaded (its plays are drawn in another skin). */
   readonly onProblem?: ((message: string) => void) | undefined;
 }
@@ -225,6 +228,11 @@ export class PreviewRenderer {
   /** Whether the WebGL context was lost: nothing can be drawn with this renderer any more. */
   get lost(): boolean {
     return this.game.contextLost;
+  }
+
+  /** See `PlanRenderer.undrawnClips`; none before the first draw. */
+  undrawnClips(): ReturnType<PlanRenderer['undrawnClips']> {
+    return this.plan?.undrawnClips() ?? [];
   }
 
   /** The renderer's own count of playbacks made (the bound of what a preview holds). */
@@ -440,6 +448,7 @@ export class PreviewRenderer {
       scenes: looks,
       heldScenes: held,
       sceneData: built.scenes?.data ?? null,
+      undrawn: this.input.undrawn,
       results: new PerPlay(project.result),
     };
     this.plan = new PlanRenderer(
