@@ -322,32 +322,37 @@ const OWN_CLOCK: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * How a copy keeps the original's times: null when it is made as before, else the seconds taken
- * off them at the output. Without `-copyts` ffmpeg moves the input's earliest time to 0 before the
+ * The seconds taken off a copy that keeps the original's times (`-copyts`); null when it does not:
+ * a start of 0 or none read. Without `-copyts` ffmpeg moves the earliest time to 0 before the
  * encoder puts the first picture on a frame of its rate, up to a frame off the sound
- * (https://ffmpeg.org/ffmpeg.html#Advanced-options). A codec's delay before 0 is kept; a later
- * start is taken off after the encoders. A start at 0, or none printed, gives the copy made before.
+ * (https://ffmpeg.org/ffmpeg.html#Advanced-options); a later start is taken off after the encoders.
  */
-export function keptClock(
-  facts: MediaFacts,
-  start: number | null | undefined,
-): { shift: number } | null {
+function keptClock(facts: MediaFacts, start: number | null | undefined): { shift: number } | null {
   if (!hasOwnClock(facts) || start === null || start === undefined || start === 0) return null;
   return { shift: Math.max(0, start) };
 }
 
-/** The output option that takes the kept clock's shift off (see `keptClock`). */
+/**
+ * How long the copy of `facts` is, ms; null when not known. A length no longer than the start was
+ * not counted from 0: mkvmerge 82 writes a Matroska `Duration` from the file's first picture or
+ * sound, and an MP4 of fragments without an edit list plays only as long as its samples.
+ */
+export function copyLengthMs(facts: MediaFacts, start: number | null | undefined): number | null {
+  if (facts.durationMs === null) return null;
+  const less = facts.durationMs - (keptClock(facts, start)?.shift ?? 0) * 1000;
+  return less > 0 ? less : facts.durationMs;
+}
+
 function shiftArguments(request: ConvertRequest): string[] {
   const shift = keptClock(request.facts, request.start)?.shift ?? 0;
   return shift > 0 ? ['-output_ts_offset', String(-shift)] : [];
 }
 
-/** The input's earliest time when the copy keeps the original's times (see `keptClock`), seconds. */
+/** Seconds; null when the copy does not keep the original's times. */
 function keptStart(request: ConvertRequest): number | null {
   return keptClock(request.facts, request.start) === null ? null : (request.start ?? null);
 }
 
-/** Whether the application reads the times of `facts`' container itself (so that a copy may keep them). */
 export function hasOwnClock(facts: MediaFacts): boolean {
   return OWN_CLOCK.has(facts.container);
 }
@@ -417,6 +422,27 @@ function picturePlan(request: ConvertRequest): string[] {
   ];
 }
 
+/**
+ * The constant frame rate a video copy is made at, its pictures put on its frames by their times
+ * (the `fps` filter); null when the source's rate is constant and within the limit.
+ */
+function constantRateOf(facts: MediaFacts): { value: number; fraction: string } | null {
+  const rates = facts.video?.frameRate ?? null;
+  return rates !== null && (rates.variable || rates.average > MEDIA_LIMITS.fps)
+    ? constantFrameRate(rates.average)
+    : null;
+}
+
+/**
+ * Added to the options a copy is recorded under, so that a copy written without it is not found:
+ * `|clock` when it keeps the original's times, `|frames` when a changing rate is made constant.
+ */
+export function copyMark(facts: MediaFacts, start: number | null | undefined): string {
+  if (keptClock(facts, start) !== null) return '|clock';
+  const changing = facts.video?.frameRate?.variable === true;
+  return convertedKind(facts) === 'mp4' && changing ? '|frames' : '';
+}
+
 /** The conversion of `request.facts` with ffmpeg (see the module's notes). */
 export function convertArguments(request: ConvertRequest): string[] {
   const { facts, options, tools } = request;
@@ -425,20 +451,24 @@ export function convertArguments(request: ConvertRequest): string[] {
   if (kind === 'm4a') return soundPlan(request);
   const video = facts.video;
   const halved = options.size === 'half';
-  // The frame rate: constant when the source's varies or is past the limit; the key frames come
-  // every second of it (or of the video's time when the rate is not known).
   const rates = video?.frameRate ?? null;
-  const constant =
-    rates !== null && (rates.variable || rates.average > MEDIA_LIMITS.fps)
-      ? constantFrameRate(rates.average)
-      : null;
-  // `-fps_mode cfr` fills the time from 0 to a kept first picture; the filter starts there.
-  const filtered = constant !== null && keptClock(facts, request.start) !== null;
+  const constant = constantRateOf(facts);
+  const filtered =
+    constant !== null && (rates?.variable === true || keptClock(facts, request.start) !== null);
   const filters: string[] = [];
   if (video?.progressive === false) {
     filters.push(tools.filters.bwdif ? 'bwdif=mode=send_frame' : 'yadif=mode=0');
   }
-  if (filtered) filters.push(`fps=${constant.fraction}`);
+  // `-fps_mode cfr` puts a changing rate's pictures up to a frame off their times, and fills the
+  // time from 0 to a kept first picture (packages/server/test/convert-timing.test.ts).
+  if (filtered) {
+    // `fps` drops a last picture it rounds onto the frame the video ends on, unless a clone ends
+    // the video later (ffmpeg 6.1; https://ffmpeg.org/ffmpeg-filters.html#tpad).
+    if (rates?.variable === true) {
+      filters.push(`tpad=stop_mode=clone:stop_duration=${1 / constant.value}`);
+    }
+    filters.push(`fps=${constant.fraction}`);
+  }
   const scale = scaleFilter(video, halved);
   if (scale !== null) filters.push(scale);
   const hdr = video !== null && isHdrVideo(video);

@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { ImportDone, SoundChoice } from '@ord/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
+import { pictureStamps, stampedPictureInput } from '../../../test-support/picture-stamps.ts';
 import {
   ffmpegMarks,
   ffmpegPictureStart,
@@ -117,6 +118,25 @@ function pictures(file: string): number {
   return Number.parseInt(result.stdout, 10);
 }
 
+/** Where the last picture of `file` stops and how long it is stored to play, seconds. */
+function pictureEnd(file: string): { end: number; frame: number } {
+  const result = spawnSync(
+    FFPROBE,
+    [
+      ...['-v', 'error', '-select_streams', 'v:0'],
+      ...['-show_entries', 'packet=pts_time,duration_time', '-of', 'csv=p=0', file],
+    ],
+    { encoding: 'utf8', windowsHide: true },
+  );
+  const last = result.stdout
+    .split(/\r?\n/)
+    .map((line) => line.split(',').map((value) => Number.parseFloat(value)))
+    .filter(([time]) => Number.isFinite(time))
+    .sort((a, b) => a[0]! - b[0]!)
+    .at(-1)!;
+  return { end: last[0]! + last[1]!, frame: last[1]! };
+}
+
 /** How many seconds of sound the first sound track of `file` stores, an edit list's skip included. */
 function storedSoundSeconds(file: string): number {
   const result = spawnSync(
@@ -138,6 +158,25 @@ function storedSoundSeconds(file: string): number {
 function fromPicture(file: string, shift = 0): number[] {
   const picture = ffmpegPictureStart(file)!;
   return ffmpegMarks(file, shift).map((time) => time - picture);
+}
+
+/**
+ * How much later than in `original` each picture of `copy` first plays against the sound, seconds
+ * (the sound's clocks lined up by its first mark).
+ */
+function pictureLateness(copy: string, original: string): number[] {
+  const offset = ffmpegMarks(copy)[0]! - ffmpegMarks(original)[0]!;
+  const times = new Map(pictureStamps(original).map(({ time, stamp }) => [stamp, time]));
+  const seen = new Set<number>();
+  const late: number[] = [];
+  for (const { time, stamp } of pictureStamps(copy)) {
+    if (seen.has(stamp)) continue;
+    seen.add(stamp);
+    const before = times.get(stamp);
+    if (before === undefined) throw new Error(`picture ${stamp} is not in the original`);
+    late.push(time - offset - before);
+  }
+  return late;
 }
 
 const within = (got: readonly number[], wanted: readonly number[], seconds = 0.0005): void => {
@@ -189,6 +228,61 @@ describeWithFfmpeg('the times of a converted copy', () => {
       within(
         ffmpegMarks(copy),
         ffmpegMarks(file, start).map((time) => time - start),
+      );
+    },
+    120_000,
+  );
+
+  it.each([
+    ['30 then 60 a second', 'if(lt(t\\,2)\\,not(mod(n\\,2))\\,1)'],
+    ['60 then 30 a second', 'if(lt(t\\,2)\\,1\\,not(mod(n\\,2)))'],
+    [
+      '30 a second with short runs of 60',
+      'not(mod(n\\,2))+between(t\\,0.5\\,0.9)+between(t\\,1.6\\,2)+between(t\\,3\\,3.4)',
+    ],
+    ['30 a second less one picture in 40', 'not(mod(n\\,2))*lt(mod(n/2\\,40)\\,39)'],
+  ])(
+    'shows each picture of an MP4 starting at 0 at %s within 14 ms of its time against the sound',
+    async (_name, kept) => {
+      const file = ffmpegMade(`variable-${kept.length}.mp4`, [
+        ...stampedPictureInput(4),
+        ...markedSoundInput(4),
+        ...['-map', '0:v', '-map', '1:a', '-vf', `select=${kept}`, '-fps_mode', 'passthrough'],
+        ...[...HEVC, '-c:a', 'aac'],
+      ]);
+      expect(ffmpegStart(file)).toBe(0);
+      const late = pictureLateness(await converted(file), file);
+      expect(late.length).toBeGreaterThan(100);
+      expect(Math.max(...late.map(Math.abs))).toBeLessThan(0.014);
+    },
+    60_000,
+  );
+
+  it.each([
+    ['10 a second', 'last.mp4', 6, 'not(mod(n\\,if(lt(t\\,3)\\,4\\,12)))', 0],
+    ['10 a second in Matroska', 'last.mkv', 6, 'not(mod(n\\,if(lt(t\\,3)\\,4\\,12)))', 0],
+    ['5 a second', 'last5.mp4', 8, 'not(mod(n\\,if(lt(t\\,4)\\,10\\,14)))', 0],
+    ['1 a second', 'last1.mp4', 16, 'not(mod(n\\,60))+eq(n\\,90)', 0],
+    ['5 a second, long after 0', 'late5.mp4', 8, 'not(mod(n\\,if(lt(t\\,4)\\,10\\,14)))', 600],
+  ])(
+    'ends a copy of a video at about %s on the last picture, on the frame nearest its time',
+    async (_name, name, seconds, kept, shift) => {
+      const file = ffmpegMade(name, [
+        ...stampedPictureInput(seconds),
+        ...markedSoundInput(seconds),
+        ...['-map', '0:v', '-map', '1:a', '-vf', `select=${kept}`, '-fps_mode', 'passthrough'],
+        ...[...HEVC, '-c:a', 'aac', '-output_ts_offset', String(shift)],
+      ]);
+      const copy = await converted(file);
+      expect(pictureStamps(copy).at(-1)!.stamp).toBe(pictureStamps(file).at(-1)!.stamp);
+      // The sound's clocks lined up by its first mark, as above.
+      const offset = ffmpegMarks(copy)[0]! - ffmpegMarks(file, ffmpegStart(file))[0]!;
+      const over = pictureEnd(copy).end - offset - pictureEnd(file).end;
+      // The nearest frame is up to half a frame late, and the picture plays for one.
+      expect(over).toBeLessThan(1.5 * pictureEnd(copy).frame);
+      within(
+        ffmpegMarks(copy),
+        ffmpegMarks(file, ffmpegStart(file)).map((time) => time + offset),
       );
     },
     120_000,
