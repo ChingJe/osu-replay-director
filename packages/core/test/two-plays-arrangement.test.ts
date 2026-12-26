@@ -1,6 +1,6 @@
 /**
  * Two plays laid out in one picture: each on its side, nothing over anything else, and in a
- * vertical video nothing where a platform draws, with the longest values a play can have.
+ * vertical video all within y 131 to 1738, with the longest values a play can have.
  */
 import { describe, expect, it } from 'vitest';
 import { arrangedJob } from '../../../test-support/arranged-plays.ts';
@@ -134,6 +134,25 @@ describe('the arrangement of two plays', () => {
     expect([...one!.crop, ...two!.crop].filter((side) => side > 0)).toHaveLength(2);
   });
 
+  it('stands in a vertical picture as large as it was chosen, in even steps', () => {
+    const { playfields, elements } = arrangeTwoPlays('vertical');
+    for (const { rect } of playfields) {
+      expect([rect.width, rect.height]).toEqual([(607 * 4) / 3, 607]);
+      expect(rect.x + rect.width / 2).toBeCloseTo(540, 9);
+    }
+    expect(playfields.map(({ rect }) => rect.y)).toEqual([291.7, 1030.7]);
+    expect((1 - playfields[0]!.crop[3]) * 1920).toBeCloseTo(964.7, 9);
+    const tops = elements.map(({ type, rect }) => [type, Math.round(rect.y * 1000) / 1000]);
+    expect(tops).toEqual([
+      ['comparison', 889.7],
+      ['mapInfo', 131],
+      ['playerInfo', 197],
+      ['playerInfo', 1681.7],
+      ['accuracy', 249],
+      ['accuracy', 1640.7],
+    ]);
+  });
+
   it.each(SHAPES)('turns the sides of a %s picture with the plays', (shape) => {
     const [usual, turned] = [arrangeTwoPlays(shape, 1), arrangeTwoPlays(shape, 2)];
     const swap = (play: number | null) => (play === null ? null : 3 - play);
@@ -200,22 +219,25 @@ describe('the arrangement of two plays', () => {
     expect(pairs).toEqual([]);
   });
 
-  it.each(Object.keys(STATES))('vertical: clear of the platforms and large enough, %s', (state) => {
-    const drawn = arrangeTwoPlays('vertical').elements.map((element) =>
-      boxesOf(element, STATES[state]!),
-    );
-    for (const { sizes, texts, shapes } of drawn) {
-      for (const size of sizes) expect(size).toBeGreaterThanOrEqual(27.99);
-      for (const { what, x0, y0, x1, y1 } of [...texts, ...shapes]) {
-        const edge = /-(?:bar|bed)/u.test(what) ? 2 : 0.5;
-        const [from, to] = y1 <= 790 ? [72, 1008] : [200, 880];
-        expect(x0, what).toBeGreaterThanOrEqual(from - edge);
-        expect(x1, what).toBeLessThanOrEqual(to + edge);
-        expect(y0, what).toBeGreaterThanOrEqual(230);
-        expect(y1, what).toBeLessThanOrEqual(1520);
+  it.each(Object.keys(STATES))(
+    'vertical: within y 131 to 1738, the sides kept free, and large enough, %s',
+    (state) => {
+      const drawn = arrangeTwoPlays('vertical').elements.map((element) =>
+        boxesOf(element, STATES[state]!),
+      );
+      for (const { sizes, texts, shapes } of drawn) {
+        for (const size of sizes) expect(size).toBeGreaterThanOrEqual(27.99);
+        for (const { what, x0, y0, x1, y1 } of [...texts, ...shapes]) {
+          const edge = /-(?:bar|bed)/u.test(what) ? 2 : 0.5;
+          const [from, to] = y1 <= 790 ? [72, 1008] : [200, 880];
+          expect(x0, what).toBeGreaterThanOrEqual(from - edge);
+          expect(x1, what).toBeLessThanOrEqual(to + edge);
+          expect(y0, what).toBeGreaterThanOrEqual(131);
+          expect(y1, what).toBeLessThanOrEqual(1738);
+        }
       }
-    }
-  });
+    },
+  );
 
   it('makes a job that can be exported', () => {
     for (const shape of SHAPES as readonly Shape[]) {

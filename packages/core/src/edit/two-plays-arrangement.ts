@@ -33,6 +33,8 @@ export interface TwoPlaysArrangement {
 
 type Halves<T> = readonly [T, T];
 
+const UPRIGHT = { x: (1080 - (607 * 4) / 3) / 2, width: (607 * 4) / 3, height: 607 } as const;
+
 /** The playfields (512 by 384 osu! pixels) of the left or upper play and of the other, and the crops. */
 const PLAYFIELDS: Readonly<
   Record<FrameShape, { readonly rects: Halves<LayoutRect>; readonly crops: Halves<Crop> }>
@@ -49,19 +51,19 @@ const PLAYFIELDS: Readonly<
   },
   vertical: {
     rects: [
-      { x: 240.48, y: 391.72, width: 599.04, height: 449.28 },
-      { x: 240.48, y: 973, width: 599.04, height: 449.28 },
+      { ...UPRIGHT, y: 291.7 },
+      { ...UPRIGHT, y: 1030.7 },
     ],
-    // They meet between the two bars of the comparison, at y 907 of 1920.
+    // They meet between the two bars of the comparison.
     crops: [
-      [0, 0, 0, 1 - 907 / 1920],
-      [0, 907 / 1920, 0, 0],
+      [0, 0, 0, 1 - 964.7 / 1920],
+      [0, 964.7 / 1920, 0, 0],
     ],
   },
 };
 
 /** How far below the upper play's its player and its figures stand, in a vertical video. */
-const LOWER = { playerInfo: 1169, accuracy: 1076 } as const;
+const LOWER = { playerInfo: 1484.7, accuracy: 1391.7 } as const;
 
 function secondBox(type: keyof typeof LOWER, shape: PairShape): LayoutRect {
   const box = PAIR_BOXES[shape][type];

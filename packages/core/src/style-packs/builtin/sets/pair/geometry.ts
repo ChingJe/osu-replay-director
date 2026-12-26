@@ -14,10 +14,10 @@ export const PAIR_BOXES = {
     mapInfo: { x: 680, y: 26, width: 560, height: 92 },
   },
   vertical: {
-    comparison: { x: 198, y: 832, width: 684, height: 150 },
-    playerInfo: { x: 200, y: 297, width: 680, height: 56 },
-    accuracy: { x: 200, y: 349, width: 680, height: 44 },
-    mapInfo: { x: 72, y: 231, width: 936, height: 44 },
+    comparison: { x: 198, y: 889.7, width: 684, height: 150 },
+    playerInfo: { x: 200, y: 197, width: 680, height: 56 },
+    accuracy: { x: 200, y: 249, width: 680, height: 44 },
+    mapInfo: { x: 72, y: 131, width: 936, height: 44 },
   },
 } as const satisfies Record<PairShape, Record<string, SetBox>>;
 
