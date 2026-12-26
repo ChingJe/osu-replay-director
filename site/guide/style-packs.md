@@ -56,7 +56,8 @@ fonts and what it needs. Some styles read data that takes work to prepare. **Nee
 - `hits`: the judgements as they happen.
 
 A pack runs no code. It only says how to draw values the app gives it, within limits the app checks
-before installing.
+before installing. Some limits can only be checked while a frame is drawn: a style over one of them
+is left out of that frame, and the **Style** section and the warnings of an export say so.
 
 ## Remove a pack
 

@@ -8,6 +8,7 @@ import type { Container } from 'pixi.js';
 import type { LayoutRect, SkinIni } from '@ord/core';
 import type { Layout } from '../layout.ts';
 import type { MediaNeed } from '../media/asset-media.ts';
+import type { PackFailure } from '../pack/undrawn.ts';
 import type { SkinTextures } from '../skin-textures.ts';
 import type { HudState } from '../types.ts';
 
@@ -63,6 +64,8 @@ export interface HudElement {
    * coordinates (reference pixels from its top left); absent for an element with no such text.
    */
   lineBoxes?(): LayoutRect[];
+  /** Why the last `update` shows nothing of a style pack's element; null or absent when it drew. */
+  failure?(): PackFailure | null;
   /** The video the element shows, and whether it loops it; absent or null for one without. */
   readonly video?: Readonly<Pick<MediaNeed, 'file' | 'loop'>> | null;
   /**

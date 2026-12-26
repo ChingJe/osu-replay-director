@@ -2,6 +2,7 @@
 
 import { el } from '../../dom.ts';
 import { Abandoned } from '../../export/frame-run.ts';
+import { leftOutLine } from '../../render/pack/undrawn.ts';
 import type { FrameHost } from './frame-host.ts';
 import { loadFrame } from './frame-load.ts';
 import { PreviewRenderer } from './preview-renderer.ts';
@@ -14,13 +15,19 @@ export interface FramePicture {
 
 const DRIVER_LOST = 'The graphics driver stopped responding. Save the frame again.';
 
+/** What was drawn: the PNG, and a line for each element or card the frame is without. */
+export interface DrawnPicture {
+  readonly png: Uint8Array;
+  readonly undrawn: readonly string[];
+}
+
 /** Null once `gone` says that what the frame is drawn from was let go of. */
 export async function drawPicture(
   input: Omit<PreviewRendererInput, 'container'>,
   scenes: PreviewScenes | null,
   index: number,
   gone: () => boolean,
-): Promise<Uint8Array | null> {
+): Promise<DrawnPicture | null> {
   const container = el('div', { class: 'frame-picture', attrs: { 'aria-hidden': 'true' } });
   document.body.append(container);
   let renderer: PreviewRenderer | null = null;
@@ -42,7 +49,10 @@ export async function drawPicture(
     const png = await renderer.png();
     // A canvas whose context is lost still gives a picture: an empty one.
     if (renderer.lost) throw new Error(DRIVER_LOST);
-    return png;
+    const undrawn = renderer
+      .undrawnClips()
+      .map(({ clip, found }) => leftOutLine(clip, found, 'frame'));
+    return { png, undrawn };
   } catch (error) {
     if (gone() || error instanceof Abandoned) return null;
     throw error;
@@ -58,8 +68,8 @@ export async function framePicture(host: FrameHost, ms: number): Promise<FramePi
   if (loaded === null) return null;
   try {
     const { input, scenes, index, warnings } = loaded;
-    const png = await drawPicture(input, scenes, index, () => host.gone());
-    return png && { png, warnings };
+    const drawn = await drawPicture(input, scenes, index, () => host.gone());
+    return drawn && { png: drawn.png, warnings: [...warnings, ...drawn.undrawn] };
   } finally {
     loaded.release();
   }

@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
-  MAX_EXPORT_WARNINGS,
+  cappedWarnings,
   formatFileName,
   hasUnnamedVideo,
   isFinishedItem,
@@ -497,7 +497,7 @@ export class ExportQueue {
       settle(entry.item, 'done');
       entry.item.fileName = active.output.fileName;
       entry.item.bytes = bytes;
-      entry.item.warnings = [...told, ...warnings].slice(0, MAX_EXPORT_WARNINGS);
+      entry.item.warnings = cappedWarnings([...told, ...warnings]);
       entry.item.peakLimited = peakLimited && { ...peakLimited };
       for (const warning of warnings) console.warn(`Export ${id}: ${warning}`);
       entry.item.finishedAt = this.now();

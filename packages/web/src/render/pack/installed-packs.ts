@@ -41,11 +41,24 @@ function rebuild(): void {
   for (const listener of [...listeners]) listener();
 }
 
+let unread = false;
+
 /** Replaces the list of installed packs; the registry is made again (the drafts stay). */
 export function setInstalledPacks(next: readonly InstalledStylePack[]): void {
   installed = next;
+  unread = false;
   rebuild();
   for (const listener of [...installedListeners]) listener();
+}
+
+/** The list stays as it was, and whoever shows it says that it could not be read. */
+export function setInstalledPacksUnread(): void {
+  unread = true;
+  rebuild();
+}
+
+export function installedPacksUnread(): boolean {
+  return unread;
 }
 
 /** Names the drafts whose pictures and fonts are kept (the versions the style folders show now). */

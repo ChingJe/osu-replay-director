@@ -475,6 +475,7 @@ export class CliExport {
       const input = this.jobs.get(item.id)?.input;
       if (item.state === 'done') {
         const file = await this.context.exports.outputPath(item.id);
+        for (const warning of item.warnings) this.warn(input ?? item.title, warning);
         if (this.json) {
           this.context.stdout(JSON.stringify({ type: 'done', input, file, bytes: item.bytes }));
         } else {

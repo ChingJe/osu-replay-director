@@ -45,6 +45,7 @@ import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import type { ModIconStore } from '../render/media/mod-icon-store.ts';
 import { pictureKey, pictureKeyOfUrl } from '../render/media/pictures.ts';
 import { PackRenderer } from '../render/pack/pack-renderer.ts';
+import type { PackFailure } from '../render/pack/undrawn.ts';
 import type { PackSource } from '../render/pack/pack-resources.ts';
 import type { DrawablePicture } from '../render/pack/pack-view.ts';
 import { ShownValues } from '../render/shown-values.ts';
@@ -303,6 +304,10 @@ export class ScenePackView implements SceneView {
     this.card.alpha = look.alpha;
     this.card.scale.set(this.frameScale * look.scale);
     this.renderer.frame(sceneFill(values, clock), sceneTime);
+  }
+
+  failure(): PackFailure | null {
+    return this.renderer.failure;
   }
 
   destroy(): void {

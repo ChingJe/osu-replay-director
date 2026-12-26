@@ -5,6 +5,7 @@ import type { FrameAdvance, FramePlan, Layer, PlayNumber } from '@ord/core/edit'
 import { gameplay, videoTrack } from '../../core/test/edit-fixtures.ts';
 import { Compositor } from '../src/export/compose/compositor.ts';
 import type { CompositorInput } from '../src/export/compose/compositor.ts';
+import { UndrawnLog } from '../src/render/pack/undrawn.ts';
 import { ShotPool } from '../src/export/compose/shot-pool.ts';
 import type { Shot } from '../src/export/compose/shot-pool.ts';
 
@@ -82,6 +83,7 @@ const elementsOf = (name: string) => ({
   box: () => ({ x: 0, y: 0, width: 10, height: 10 }),
   styleOf: () => 'style',
   textLines: () => null,
+  failureOf: () => null,
   show: (_: string, _rect: unknown, _anchor: string, state: object, time: number) => {
     done.push(`${name} shows ${JSON.stringify(state)} at ${time}`);
     return { under: null, front: {} };
@@ -128,6 +130,7 @@ function compositor(): Compositor {
     scenes: new Map(),
     storyboard: null,
     elements: pair(elementsOf('A'), elementsOf('B')),
+    undrawn: new UndrawnLog(),
     results: pair({ result: 1 }, { result: 2 }),
     resolvedRects: new Map(),
   } as unknown as CompositorInput);

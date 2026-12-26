@@ -1783,7 +1783,6 @@
     "packages/web/src/studio/preview/preview-host.ts": 7,
     "packages/web/src/studio/preview/preview-measure-feed.ts": 9,
     "packages/web/src/studio/preview/preview-mix.ts": 4,
-    "packages/web/src/studio/preview/preview-renderer.ts": 5,
     "packages/web/src/studio/preview/preview-result.ts": 4,
     "packages/web/src/studio/preview/preview-screen.ts": 4,
     "packages/web/src/studio/preview/preview-stream-gains.ts": 43,

@@ -349,3 +349,56 @@ describe('a layout preset file that carries the picture a card pack shows', () =
     );
   });
 });
+
+/**
+ * The combo pack with 200 rectangles that, from a combo of 5 on, read more text than one frame
+ * may.
+ */
+function heavyPack(): ReturnType<typeof exampleManifest> {
+  const manifest = exampleManifest('combo-pop');
+  manifest.id = 'example:combo.heavy';
+  manifest.formatVersion = 5;
+  manifest.vars = {
+    u: `'${'1 '.repeat(50)}'`,
+    t: Array.from({ length: 20 }, () => 'var(--u)').join(' + '),
+  };
+  const read = `combo >= 5 ? ${Array.from({ length: 8 }, () => 'length(var(--t))').join(' + ')} : 0`;
+  const rect = { type: 'rect', fill: '#ffffff', x: read, y: read, width: read, height: read };
+  (manifest.root as unknown[]).push(...Array.from({ length: 200 }, () => rect));
+  return manifest;
+}
+
+describe('a pack that draws too much once the combo has grown', () => {
+  const problem = '[data-studio="inspector"] .studio-problem';
+
+  it('says so in the Style section of that element, until another style is picked', async () => {
+    // The layout presets above replaced the combo clips: one is left in a built-in style.
+    const element = (await savedElementClips(page)).find(
+      (clip) => clip.type === 'combo' && clip.styleId !== PACK_ID,
+    )!;
+    await selectClip(page, element.id);
+    await waitForInspector(page, element.id);
+    const file = path.join(launched.tempDir, 'heavy.ordstyle');
+    await writeFile(file, stylePackZip(heavyPack()));
+    await importFile(file);
+    await page.click('dialog[data-dialog="style-pack-install"] [data-action="confirm"]');
+    await page.waitForSelector('[data-style="example:combo.heavy"][aria-pressed="true"]');
+    // Far into the play, where the combo is long past 5.
+    await page.evaluate(
+      (ms) => {
+        const preview = window.__ordTestPreview!;
+        preview.seekFrame(Math.round((ms * preview.status().rate) / 1000));
+      },
+      element.start + element.duration * 0.6,
+    );
+    await page.waitForSelector(problem);
+    expect(await page.textContent(problem)).toMatch(
+      /^Not drawn at \d+:\d\d: this style draws too much in one frame\.$/,
+    );
+    await saveShot(page, 'style-pack-not-drawn');
+
+    await setStylesOpen(page, true);
+    await page.click(`[data-studio="style-picker"] [data-style="${element.styleId}"]`);
+    await page.waitForSelector(problem, { state: 'detached' });
+  });
+});

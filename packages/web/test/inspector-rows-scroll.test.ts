@@ -61,6 +61,7 @@ function lists() {
     boxes: () => new Map(),
     sceneData: () => null,
     scenesLoad: () => null,
+    undrawnOf: () => undefined,
     playhead: () => 0,
     keys: () => ({ selection: null }),
     website: { version: 0, hint: () => null, videoNeeds: () => ({ boards: [] }) },

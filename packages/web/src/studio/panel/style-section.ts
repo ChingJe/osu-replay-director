@@ -22,7 +22,12 @@ import type {
 import { el } from '../../dom.ts';
 import { describeStyleWarning } from '../../render/hud/hud.ts';
 import { offeredStyles, otherShapeNote, shownDraftIds } from './offered-styles.ts';
-import { currentStyles, isDraftStyle, packSourceOf } from '../../render/pack/installed-packs.ts';
+import {
+  currentStyles,
+  installedPacksUnread,
+  isDraftStyle,
+  packSourceOf,
+} from '../../render/pack/installed-packs.ts';
 import type { FolderTarget } from '../../project/style-folder-target.ts';
 import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import { linksOf } from '../../project/style-links.ts';
@@ -79,6 +84,8 @@ export interface StyleSectionInput {
   readonly onReset: () => void;
   /** Options the caller shows elsewhere; they are left out of the form. */
   readonly hidden?: (spec: OptionSpec) => boolean;
+  /** The line about a clip the preview could not draw (`notDrawnAt`); absent or null: none. */
+  readonly undrawn?: string | null;
   /** Rows the caller puts between the note and the form for the style in use (the leaderboard's data). */
   readonly before?: (style: StyleDefinition) => HTMLElement[];
   /** Rows the caller puts after the form of the style's options (the clips' `Mod icons`). */
@@ -227,7 +234,10 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   const picker = el('div', {
     attrs: { 'data-studio': 'style-picker', 'data-prop': 'style', 'data-focus-key': 'style' },
   });
-  const rows = links === null || folder === null ? [] : folderRows(links, input.state, folder);
+  const rows = [
+    ...(installedPacksUnread() ? [problem('The installed style packs could not be read.')] : []),
+    ...(links === null || folder === null ? [] : folderRows(links, input.state, folder)),
+  ];
   // One style leaves nothing to choose: the heading stays, for the "+" that imports another and
   // for the tip about the style, and the tiles and folds go.
   if (styles.length === 1 && (input.styles.length === 1 || styles[0]!.id === input.styleId)) {
@@ -357,9 +367,10 @@ function removePackRow(state: StudioState, style: StyleDefinition): HTMLElement[
  */
 export function styleDetails(input: StyleSectionInput): HTMLElement[] {
   const { styles } = input;
-  if (input.styleId === null) return [];
-  const style = styles.find((entry) => entry.id === input.styleId);
   const parts: HTMLElement[] = [];
+  if (input.undrawn !== null && input.undrawn !== undefined) parts.push(problem(input.undrawn));
+  if (input.styleId === null) return parts;
+  const style = styles.find((entry) => entry.id === input.styleId);
   // A style that is not installed: it is drawn in the type's default.
   const { warning } = resolveStyle(currentStyles(), input.type, input.styleId);
   if (warning !== null) parts.push(problem(describeStyleWarning(warning)));

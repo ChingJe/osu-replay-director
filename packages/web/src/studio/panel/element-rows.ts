@@ -21,7 +21,7 @@ import { styleSection } from './style-section.ts';
 
 type StyleRowsContext = Pick<
   PanelContext,
-  'state' | 'files' | 'styleFolds' | 'replayMods' | 'modsDraft' | 'unsetScoresFrom'
+  'state' | 'files' | 'styleFolds' | 'replayMods' | 'modsDraft' | 'unsetScoresFrom' | 'undrawnLine'
 >;
 
 /**
@@ -54,6 +54,7 @@ export function styleRows(
     styleId: look.styleId,
     options: single === null ? look.options : single.options,
     mixed: look.mixed,
+    undrawn: ctx.undrawnLine(elements),
     styles,
     folds,
     files,

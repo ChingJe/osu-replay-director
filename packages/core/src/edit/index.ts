@@ -128,6 +128,7 @@ export {
   stepWithPlay,
 } from './replay.ts';
 export { canReadReplay, heldInReplay } from './ops/set-replay.ts';
+export { clipName } from './ops/draft.ts';
 export { playEnd, playIsDecided } from './play-facts.ts';
 export {
   PerPlay,
