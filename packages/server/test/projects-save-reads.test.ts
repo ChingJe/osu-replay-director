@@ -78,4 +78,8 @@ it.each([
     // Opened to check it, and again right before it is replaced; the new file is looked at open.
     expect(counted).toEqual({ opens: 2, bytesRead: 16 * 1024, looks: 0, temporaryOpens: 1 });
   }
+  await store.rename(ID, 'Renamed');
+  counted.bytesRead = 0;
+  await store.save(ID, META, big, false, keepTime);
+  expect(counted.bytesRead).toBe(16 * 1024);
 });

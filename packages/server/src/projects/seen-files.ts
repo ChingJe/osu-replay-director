@@ -115,8 +115,9 @@ export class SeenFiles {
 
   /** `seen` has another first line than the file it replaced, and the same body, whoever wrote that. */
   renamed(id: string, seen: Seen): void {
-    const expected = this.#expected.get(id) ?? { seen, tried: NONE_TRIED };
-    if (expected.seen?.bodyHash === seen.bodyHash) this.#expected.set(id, { ...expected, seen });
+    const expected = this.#expected.get(id);
+    if (expected !== undefined && expected.seen?.bodyHash !== seen.bodyHash) return;
+    this.#expected.set(id, { seen, tried: NONE_TRIED });
   }
 
   /** There is no file: this run took it away, or found none where it makes a new one. */
