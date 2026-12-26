@@ -150,7 +150,8 @@ interface PlateInks {
 /**
  * The colours of the pieces whose colour no part and no theme role decides, so each look picks its
  * own: the "Score" tag of the results, the grade's letter, the player's country code, the beatmap's
- * version in the player card's now-playing line and the star rating of the beatmap card.
+ * version in the player card's now-playing line, the star rating of the beatmap card and the pp of
+ * the results on its plate of the accent (left out: by how light the accent is).
  */
 export interface CardInks {
   readonly scoreTag: PlateInks;
@@ -158,6 +159,7 @@ export interface CardInks {
   readonly country: PlateInks;
   readonly version: string;
   readonly stars: PlateInks;
+  readonly pp?: string;
 }
 
 /**

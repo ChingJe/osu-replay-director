@@ -90,6 +90,7 @@ export const RISO_CARD_TOKENS: CardTokens = {
     country: { fill: RISO_INKS.secondInk, ink: RISO_INKS.picture.ink },
     version: RISO_INKS.secondInk,
     stars: { fill: 'theme.accent', ink: 'theme.text' },
+    pp: RISO_INKS.onPink,
   },
   captionTag: { kind: 'paper', side: 10, height: 30, off: 3, secondInk: RISO_INKS.secondInk },
   results: {

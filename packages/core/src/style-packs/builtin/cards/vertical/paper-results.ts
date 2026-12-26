@@ -110,7 +110,7 @@ function ppBlock(context: PartContext): StyleNode {
           room: width - 32,
           numberRoom: 220,
           weight: 900,
-          colour: INK,
+          colour: context.tokens.inks.pp ?? INK,
         }),
       ),
       ...failedTexts(context, {

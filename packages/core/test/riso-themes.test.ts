@@ -149,7 +149,8 @@ describe('the theme the Riso styles bring', () => {
 });
 
 describe('the inks of Riso', () => {
-  // The units changed ink on purpose, on both papers; they are not inks of this list.
+  // The units and the pp of the results card changed ink on purpose, on both papers; they are
+  // not inks of this list.
   it('stay within 6 of 255 a channel of what was written out for cream', () => {
     const drawn = inksIn(CREAM);
     for (const [name, hex] of Object.entries(WRITTEN_OUT)) {
@@ -245,16 +246,31 @@ function contrastUnder(nodes: readonly FrameNode[], id: string): number {
   );
 }
 
-describe('the units after a counter', () => {
+describe('the units and the pp of the results card', () => {
   it.each([
     ['builtin:combo.riso', 'mark'],
     ['builtin:combo.riso-track', 'mark'],
     ['builtin:pp.riso', 'mark'],
     ['builtin:combo.riso-vertical', 'unit'],
     ['builtin:pp.riso-vertical', 'unit'],
+    ['builtin:results.riso', 'pp-label-text'],
+    ['builtin:results.riso-vertical', 'pp'],
+    ['builtin:results.riso-vertical', 'pp-unit'],
   ])('read at 4.5:1 or more on both papers: %s %s', (styleId, id) => {
     for (const theme of [GREY, CREAM]) {
       expect(contrastUnder(drawnIn(styleId, theme), id), theme.baseId).toBeGreaterThan(4.5);
+    }
+  });
+
+  it('keep the pp on the pink plate dark with a theme of light text on dark', () => {
+    const dark = withThemeItem(withBuiltinTheme('riso-2'), 'text', '#eef1f5');
+    const theme = withThemeItem(dark, 'surface', '#1c212b');
+    expect(contrastUnder(drawnIn('builtin:results.riso', theme), 'pp-label-text')).toBeGreaterThan(
+      4.5,
+    );
+    for (const id of ['pp', 'pp-unit']) {
+      const drawn = drawnIn('builtin:results.riso-vertical', theme);
+      expect(contrastUnder(drawn, id), id).toBeGreaterThan(4.5);
     }
   });
 });

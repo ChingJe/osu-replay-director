@@ -10,6 +10,8 @@ export const RISO_INKS = Object.freeze({
   ink: 'theme.text',
   /** The blue slipped beside every plate, under the pink print. */
   secondInk: '#2a55e6',
+  /** Text on the pink print: dark with any theme. */
+  onPink: RISO_DARKER,
   /** Text drawn straight on the picture, and its quieter form. */
   picture: {
     ink: `mix(${RISO_LIGHTER}, #ffffff, 0.28)`,
