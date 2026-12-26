@@ -1,0 +1,155 @@
+## normal
+group#known 0,0 680x40
+  group#line 0,0 680x40
+    group#line-fit 165.7,1 348.6x38
+      group#box 0,0 348.6x38
+        group#box-left 0,0 11x38
+          polygon#box-left-fill 0,0 0x0 4 points 0,11..0,38 #8f2b3da1f1 closed fill #15111f
+          polygon#box-left-line 0,0 0x0 4 points 11,0.75..11,37.25 #0d4e13ba93 open fill none stroke 1.5 #5a48a0
+          polygon#box-mark 0,0 0x0 3 points 0,0..0,7 #a4d48a038b closed fill #a47dff
+        group#box-body 10,0 328.6x38
+          rect#box-fill 0,0 328.6x38 fill #15111f
+          rect#box-rule 8,0 0x38 fill none
+          rect#box-over 0,0 328.6x1.5 fill #5a48a0
+          rect#box-under 0,36.5 328.6x1.5 fill #5a48a0
+          group#counts 8,6.1 312.6x29
+            group#accurate 0,0 111.5x29
+              text#accuracy 0,23.2 0x0 "98.42%" numbers 29 w700 left/baseline #f3efff
+              text#grade 97,23.2 0x0 "S" numbers 29 w700 left/baseline #6fdc8c
+            text#combo 136.5,23.2 0x0 "412x" numbers 29 w700 left/baseline #f3efff
+            group#missed 219.5,0 93.1x29
+              text#miss-label 0,23.2 0x0 "MISS" numbers 29 w700 left/baseline #ff6b6b
+              text#misses 78.6,23.2 0x0 "1" numbers 29 w700 left/baseline #f3efff
+        group#box-right 337.6,0 11x38
+          polygon#box-right-fill 0,0 0x0 4 points 0,0..0,38 #68ba2140be closed fill #15111f
+          polygon#box-right-line 0,0 0x0 4 points 0,0.75..0,37.25 #9802687342 open fill none stroke 1.5 #5a48a0
+
+## low-health
+group#known 0,0 680x40
+  group#line 0,0 680x40
+    group#line-fit 165.7,1 348.6x38
+      group#box 0,0 348.6x38
+        group#box-left 0,0 11x38
+          polygon#box-left-fill 0,0 0x0 4 points 0,11..0,38 #8f2b3da1f1 closed fill #15111f
+          polygon#box-left-line 0,0 0x0 4 points 11,0.75..11,37.25 #0d4e13ba93 open fill none stroke 1.5 #5a48a0
+          polygon#box-mark 0,0 0x0 3 points 0,0..0,7 #a4d48a038b closed fill #a47dff
+        group#box-body 10,0 328.6x38
+          rect#box-fill 0,0 328.6x38 fill #15111f
+          rect#box-rule 8,0 0x38 fill none
+          rect#box-over 0,0 328.6x1.5 fill #5a48a0
+          rect#box-under 0,36.5 328.6x1.5 fill #5a48a0
+          group#counts 8,6.1 312.6x29
+            group#accurate 0,0 111.5x29
+              text#accuracy 0,23.2 0x0 "98.42%" numbers 29 w700 left/baseline #f3efff
+              text#grade 97,23.2 0x0 "S" numbers 29 w700 left/baseline #6fdc8c
+            text#combo 136.5,23.2 0x0 "412x" numbers 29 w700 left/baseline #f3efff
+            group#missed 219.5,0 93.1x29
+              text#miss-label 0,23.2 0x0 "MISS" numbers 29 w700 left/baseline #ff6b6b
+              text#misses 78.6,23.2 0x0 "1" numbers 29 w700 left/baseline #f3efff
+        group#box-right 337.6,0 11x38
+          polygon#box-right-fill 0,0 0x0 4 points 0,0..0,38 #68ba2140be closed fill #15111f
+          polygon#box-right-line 0,0 0x0 4 points 0,0.75..0,37.25 #9802687342 open fill none stroke 1.5 #5a48a0
+
+## after-break
+group#known 0,0 680x40
+  group#line 0,0 680x40
+    group#line-fit 180.2,1 319.6x38
+      group#box 0,0 319.6x38
+        group#box-left 0,0 11x38
+          polygon#box-left-fill 0,0 0x0 4 points 0,11..0,38 #8f2b3da1f1 closed fill #15111f
+          polygon#box-left-line 0,0 0x0 4 points 11,0.75..11,37.25 #0d4e13ba93 open fill none stroke 1.5 #5a48a0
+          polygon#box-mark 0,0 0x0 3 points 0,0..0,7 #a4d48a038b closed fill #a47dff
+        group#box-body 10,0 299.6x38
+          rect#box-fill 0,0 299.6x38 fill #15111f
+          rect#box-rule 8,0 0x38 fill none
+          rect#box-over 0,0 299.6x1.5 fill #5a48a0
+          rect#box-under 0,36.5 299.6x1.5 fill #5a48a0
+          group#counts 8,6.1 283.6x29
+            group#accurate 0,0 111.5x29
+              text#accuracy 0,23.2 0x0 "98.42%" numbers 29 w700 left/baseline #f3efff
+              text#grade 97,23.2 0x0 "S" numbers 29 w700 left/baseline #6fdc8c
+            text#combo 136.5,23.2 0x0 "0x" numbers 29 w700 left/baseline #f3efff
+            group#missed 190.5,0 93.1x29
+              text#miss-label 0,23.2 0x0 "MISS" numbers 29 w700 left/baseline #ff6b6b
+              text#misses 78.6,23.2 0x0 "2" numbers 29 w700 left/baseline #f3efff
+        group#box-right 308.6,0 11x38
+          polygon#box-right-fill 0,0 0x0 4 points 0,0..0,38 #68ba2140be closed fill #15111f
+          polygon#box-right-line 0,0 0x0 4 points 0,0.75..0,37.25 #9802687342 open fill none stroke 1.5 #5a48a0
+
+## kiai-beat
+group#known 0,0 680x40
+  group#line 0,0 680x40
+    group#line-fit 165.7,1 348.6x38
+      group#box 0,0 348.6x38
+        group#box-left 0,0 11x38
+          polygon#box-left-fill 0,0 0x0 4 points 0,11..0,38 #8f2b3da1f1 closed fill #15111f
+          polygon#box-left-line 0,0 0x0 4 points 11,0.75..11,37.25 #0d4e13ba93 open fill none stroke 1.5 #5a48a0
+          polygon#box-mark 0,0 0x0 3 points 0,0..0,7 #a4d48a038b closed fill #a47dff
+        group#box-body 10,0 328.6x38
+          rect#box-fill 0,0 328.6x38 fill #15111f
+          rect#box-rule 8,0 0x38 fill none
+          rect#box-over 0,0 328.6x1.5 fill #5a48a0
+          rect#box-under 0,36.5 328.6x1.5 fill #5a48a0
+          group#counts 8,6.1 312.6x29
+            group#accurate 0,0 111.5x29
+              text#accuracy 0,23.2 0x0 "98.42%" numbers 29 w700 left/baseline #f3efff
+              text#grade 97,23.2 0x0 "S" numbers 29 w700 left/baseline #6fdc8c
+            text#combo 136.5,23.2 0x0 "412x" numbers 29 w700 left/baseline #f3efff
+            group#missed 219.5,0 93.1x29
+              text#miss-label 0,23.2 0x0 "MISS" numbers 29 w700 left/baseline #ff6b6b
+              text#misses 78.6,23.2 0x0 "1" numbers 29 w700 left/baseline #f3efff
+        group#box-right 337.6,0 11x38
+          polygon#box-right-fill 0,0 0x0 4 points 0,0..0,38 #68ba2140be closed fill #15111f
+          polygon#box-right-line 0,0 0x0 4 points 0,0.75..0,37.25 #9802687342 open fill none stroke 1.5 #5a48a0
+
+## no-api
+group#known 0,0 680x40
+  group#line 0,0 680x40
+    group#line-fit 165.7,1 348.6x38
+      group#box 0,0 348.6x38
+        group#box-left 0,0 11x38
+          polygon#box-left-fill 0,0 0x0 4 points 0,11..0,38 #8f2b3da1f1 closed fill #15111f
+          polygon#box-left-line 0,0 0x0 4 points 11,0.75..11,37.25 #0d4e13ba93 open fill none stroke 1.5 #5a48a0
+          polygon#box-mark 0,0 0x0 3 points 0,0..0,7 #a4d48a038b closed fill #a47dff
+        group#box-body 10,0 328.6x38
+          rect#box-fill 0,0 328.6x38 fill #15111f
+          rect#box-rule 8,0 0x38 fill none
+          rect#box-over 0,0 328.6x1.5 fill #5a48a0
+          rect#box-under 0,36.5 328.6x1.5 fill #5a48a0
+          group#counts 8,6.1 312.6x29
+            group#accurate 0,0 111.5x29
+              text#accuracy 0,23.2 0x0 "98.42%" numbers 29 w700 left/baseline #f3efff
+              text#grade 97,23.2 0x0 "S" numbers 29 w700 left/baseline #6fdc8c
+            text#combo 136.5,23.2 0x0 "412x" numbers 29 w700 left/baseline #f3efff
+            group#missed 219.5,0 93.1x29
+              text#miss-label 0,23.2 0x0 "MISS" numbers 29 w700 left/baseline #ff6b6b
+              text#misses 78.6,23.2 0x0 "1" numbers 29 w700 left/baseline #f3efff
+        group#box-right 337.6,0 11x38
+          polygon#box-right-fill 0,0 0x0 4 points 0,0..0,38 #68ba2140be closed fill #15111f
+          polygon#box-right-line 0,0 0x0 4 points 0,0.75..0,37.25 #9802687342 open fill none stroke 1.5 #5a48a0
+
+## no-performance
+group#known 0,0 680x40
+  group#line 0,0 680x40
+    group#line-fit 165.7,1 348.6x38
+      group#box 0,0 348.6x38
+        group#box-left 0,0 11x38
+          polygon#box-left-fill 0,0 0x0 4 points 0,11..0,38 #8f2b3da1f1 closed fill #15111f
+          polygon#box-left-line 0,0 0x0 4 points 11,0.75..11,37.25 #0d4e13ba93 open fill none stroke 1.5 #5a48a0
+          polygon#box-mark 0,0 0x0 3 points 0,0..0,7 #a4d48a038b closed fill #a47dff
+        group#box-body 10,0 328.6x38
+          rect#box-fill 0,0 328.6x38 fill #15111f
+          rect#box-rule 8,0 0x38 fill none
+          rect#box-over 0,0 328.6x1.5 fill #5a48a0
+          rect#box-under 0,36.5 328.6x1.5 fill #5a48a0
+          group#counts 8,6.1 312.6x29
+            group#accurate 0,0 111.5x29
+              text#accuracy 0,23.2 0x0 "98.42%" numbers 29 w700 left/baseline #f3efff
+              text#grade 97,23.2 0x0 "S" numbers 29 w700 left/baseline #6fdc8c
+            text#combo 136.5,23.2 0x0 "412x" numbers 29 w700 left/baseline #f3efff
+            group#missed 219.5,0 93.1x29
+              text#miss-label 0,23.2 0x0 "MISS" numbers 29 w700 left/baseline #ff6b6b
+              text#misses 78.6,23.2 0x0 "1" numbers 29 w700 left/baseline #f3efff
+        group#box-right 337.6,0 11x38
+          polygon#box-right-fill 0,0 0x0 4 points 0,0..0,38 #68ba2140be closed fill #15111f
+          polygon#box-right-line 0,0 0x0 4 points 0,0.75..0,37.25 #9802687342 open fill none stroke 1.5 #5a48a0

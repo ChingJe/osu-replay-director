@@ -106,6 +106,15 @@ const notches =
     return { size: lit.length, middle: x, lit: (fill?.node.opacity ?? 0) > 0.5 };
   };
 
+/** The half of a cut stone on the side, and whether its lit faces show. */
+const stone: TwoPlayLook['read'] = (all, side) => {
+  const { node, x } = found(all, `${side}-stone`);
+  const across = (node as PolygonFrame).points.filter((_, i) => i % 2 === 0);
+  const [from, to] = [Math.min(...across), Math.max(...across)];
+  const lit = all.find((one) => one.node.id === `${side}-lit-half`);
+  return { size: to - from, middle: x + (from + to) / 2, lit: (lit?.node.opacity ?? 0) > 0.5 };
+};
+
 const each = (count: number, id: (i: number) => string): string[] =>
   Array.from({ length: count }, (_, i) => id(i));
 
@@ -189,5 +198,17 @@ export const TWO_PLAY_LOOKS: readonly TwoPlayLook[] = [
     oneGap: true,
     sizes: (lead) => [280 * lead, 0],
     read: reach(() => 'left-scale-reach', 'y', 296.7),
+  },
+  {
+    look: 'facet',
+    shape: 'horizontal',
+    sizes: (lead) => [317 + 70 * Math.min(1, 8 * lead) + 98 * lead, 317],
+    read: stone,
+  },
+  {
+    look: 'facet',
+    shape: 'vertical',
+    sizes: (lead) => [340 + 320 * lead, 340],
+    read: stone,
   },
 ];

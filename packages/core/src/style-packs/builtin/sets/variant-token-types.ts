@@ -28,9 +28,10 @@ export interface SetVariants {
 
 /** The styles for videos of two plays: the comparison, and the player, the small figures and the song around it. */
 export interface PairTokens {
-  readonly shape: PairPlain | PairBlocks | PairLines | PairSlants | PairSheets | PairBrackets;
-  /** The edge of what has no plate, as `edges` of the set. */
-  readonly edge: LineEdge;
+  readonly shape:
+    PairPlain | PairBlocks | PairLines | PairSlants | PairSheets | PairBrackets | PairGems;
+  /** The edge of what has no plate, as `edges` of the set; none where all of it is on plates. */
+  readonly edge?: LineEdge;
 }
 
 /** A block for each play, taller for the one that leads, and everything else on blocks. */
@@ -78,6 +79,17 @@ export interface PairSheets {
   readonly kind: 'sheets';
   /** The ink of the right play. */
   readonly secondInk: string;
+}
+
+/** A cut stone that says who is ahead, and everything else on plates with cut corners. */
+export interface PairGems {
+  readonly kind: 'gems';
+  /** The thin outline of a plate and of a stone that is not lit. */
+  readonly outline: string;
+  /** The lit line: between the playfields, round the stone, and the difference. */
+  readonly light: string;
+  /** Under the acronym of a mod. */
+  readonly raised: string;
 }
 
 /** A bar for each play, and figures on rounded plates. */

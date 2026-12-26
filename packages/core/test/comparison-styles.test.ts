@@ -338,6 +338,68 @@ describe('the scales of Visor', () => {
   });
 });
 
+describe('the cut stone of Facet', () => {
+  const stoneOf = (shape: TwoPlayLook['shape'], left: number | null, right: number | null) => {
+    const one = TWO_PLAY_LOOKS.find((each) => each.look === 'facet' && each.shape === shape)!;
+    return placed(framesOf(packOf(one), [input(one, left, right)])[0]!);
+  };
+
+  it.each([
+    [
+      'horizontal',
+      ['left-face-upper', 'right-face-upper'],
+      ['left-face-lower', 'right-face-lower'],
+    ],
+    ['vertical', ['left-left-end', 'left-right-end'], ['right-left-end', 'right-right-end']],
+  ] as const)('lights both ends from one lamp at the upper left, %s', (shape, ...pairs) => {
+    const nodes = [...stoneOf(shape, 500, 400), ...stoneOf(shape, 400, 500)];
+    const brightness = (id: string): number => {
+      const { fill } = nodes.find(({ node }) => node.id === id)!.node as PolygonFrame;
+      const { r, g, b } = fill as Colour;
+      return r + g + b;
+    };
+    for (const [left, right] of pairs) {
+      expect(brightness(left!), left).toBeGreaterThan(brightness(right!));
+    }
+  });
+
+  it('writes = on the dividing line while the two are level', () => {
+    const written = (left: number | null, right: number | null) =>
+      stoneOf('horizontal', left, right)
+        .filter(({ node }) => node.id === 'level' || /-gap$/u.test(node.id ?? ''))
+        .map(({ node }) => (node as TextFrame).text);
+    expect(written(400, 400)).toEqual(['=']);
+    expect(written(500, 400)).toEqual(['+100']);
+    expect(written(null, 400)).toEqual([]);
+    expect(written(null, null)).toEqual([]);
+  });
+
+  it.each([
+    ['playerInfo', 'name-plate'],
+    ['accuracy', 'box'],
+  ] as const)('cuts the plates of the right play from the other side, %s', (type, plate) => {
+    const theme = BUILTIN_THEMES[themeIdOfLook('facet')]!;
+    const manifest = BUILTIN_PACKS.find(
+      (pack) => pack.manifest.id === packIdOf(type, 'facet', 'horizontal'),
+    )!.manifest;
+    const marks = (side: 'left' | 'right') =>
+      placed(
+        framesOf(manifest, [
+          {
+            values: { 'progress.total': 100, 'player.name': 'Vey', 'accuracy.text': '99.00' },
+            theme: themeValues(theme),
+            params: { ...paramsOf(manifest, theme, { name: 'one', values: {} }), side },
+            measurer: fontMeasurer(theme.fonts),
+          },
+        ])[0]!,
+      )
+        .map(({ node }) => node.id ?? '')
+        .filter((id) => new RegExp(`${plate}-mark(?:-end)?$`, 'u').test(id));
+    expect(marks('left').map((id) => id.replace('left-', ''))).toEqual([`${plate}-mark`]);
+    expect(marks('right').map((id) => id.replace('right-', ''))).toEqual([`${plate}-mark-end`]);
+  });
+});
+
 describe('the two inks of Riso', () => {
   const inked = (shape: TwoPlayLook['shape'], left: number | null, right: number | null) => {
     const { theme, node } = nodesOf('riso', shape, left ?? 0, right ?? 0);

@@ -410,6 +410,16 @@ builtin:keys.facet-vertical
   keys.usedPresses: item.beatmapEnd item.beatmapStart item.lane
 builtin:hitError.facet-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.facet
+builtin:playerInfo.facet-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.facet-pair
+builtin:mapInfo.facet-pair
+builtin:comparison.facet-vertical
+builtin:playerInfo.facet-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.facet-pair-vertical
+builtin:mapInfo.facet-pair-vertical
 builtin:playerCard.arc
   play.modBadges: item.acronym item.icon item.icon.aspect
   player.badgeImages: item.image

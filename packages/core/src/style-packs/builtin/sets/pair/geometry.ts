@@ -21,7 +21,7 @@ export function pairPlace(
   };
 }
 
-export function pairVariant(shape: PairShape, edge: LineEdge): SetVariant {
+export function pairVariant(shape: PairShape, edge: LineEdge | undefined): SetVariant {
   return shape === 'vertical'
     ? { id: 'pair-vertical', name: 'Two plays, vertical', edge }
     : { id: 'pair', name: 'Two plays', edge };

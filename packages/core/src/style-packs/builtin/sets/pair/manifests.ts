@@ -5,6 +5,7 @@ import { pairFigures, pairPlayer, pairSong } from './around.ts';
 import { blockPairDrawing } from './blocks.ts';
 import { comparisonStyle } from './comparison.ts';
 import type { PairDrawing } from './drawing.ts';
+import { gemPairDrawing } from './gems.ts';
 import { linePairDrawing } from './lines.ts';
 import { plainDrawing } from './plain.ts';
 import { bracketPairDrawing } from './brackets.ts';
@@ -25,6 +26,8 @@ function drawingOf({ shape }: PairTokens): PairDrawing {
       return bracketPairDrawing(shape);
     case 'sheets':
       return sheetPairDrawing(shape);
+    case 'gems':
+      return gemPairDrawing(shape);
   }
 }
 

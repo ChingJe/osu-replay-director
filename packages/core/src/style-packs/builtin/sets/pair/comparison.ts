@@ -14,7 +14,7 @@ import type { PairShape } from './geometry.ts';
 export function comparisonStyle(
   tokens: SetTokens,
   drawing: PairDrawing,
-  edge: LineEdge,
+  edge: LineEdge | undefined,
   shape: PairShape,
 ): StylePackManifest {
   const root = drawing.comparison(tokens, shape);
@@ -23,7 +23,7 @@ export function comparisonStyle(
     description: drawing.describes[shape].comparison,
     ...pairPlace(drawing.boxes[shape].comparison, shape),
     vars: { ...COMPARE_VARS, ...drawing.vars?.(shape) },
-    root: drawing.bareComparison === true ? withEdges(root, edge, use) : root,
+    root: drawing.bareComparison === true && edge !== undefined ? withEdges(root, edge, use) : root,
   };
   return setManifest(tokens, 'comparison', spec, shape === 'vertical' ? VERTICAL : undefined);
 }

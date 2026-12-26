@@ -130,7 +130,7 @@ const PLAYER_PARAMS: readonly StyleParam[] = [
 export function pairPlayer(
   tokens: SetTokens,
   drawing: PairDrawing,
-  edge: LineEdge,
+  edge: LineEdge | undefined,
   shape: PairShape,
 ): StylePackManifest {
   const sided =
@@ -152,7 +152,7 @@ export function pairPlayer(
 export function pairFigures(
   tokens: SetTokens,
   drawing: PairDrawing,
-  edge: LineEdge,
+  edge: LineEdge | undefined,
   shape: PairShape,
 ): StylePackManifest {
   const box = drawing.boxes[shape].accuracy;
@@ -187,7 +187,7 @@ export function pairFigures(
 export function pairSong(
   tokens: SetTokens,
   drawing: PairDrawing,
-  edge: LineEdge,
+  edge: LineEdge | undefined,
   shape: PairShape,
 ): StylePackManifest {
   const { id, name } = pairVariant(shape, edge);
