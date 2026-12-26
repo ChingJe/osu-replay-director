@@ -488,6 +488,20 @@ than its box is drawn smaller as a whole. A new project does not have the elemen
 layout presets do not place it: add it from the Elements tab (it stands at the right, above the
 keys). Applying a built-in layout preset replaces a Mods track; save your own layout preset to keep it.
 
+The **Character** element draws a small figure at a desk that plays along with the replay. Its one
+style, **Ink**, is a black cat with a pen on a drawing tablet and a paw on two keys. The pen's tip
+follows the cursor exactly. The head and the eyes follow it a moment later, so quick jumps look
+calm. The paw on the keys presses the key that is held; in fast alternating presses it stays
+between the two keys and leans toward the one that is down. The cat blinks and breathes by the
+clock alone, so the same moment always looks the same, in the preview and in the export. Without a
+cursor or key data the cat rests with its pen in the middle of the tablet.
+
+Ink's options are colours, in two groups: **Cat** (Body, Outline, Eyes, Paws) and **Desk** (Desk,
+Tablet, Keys, Pressed key, Pen). Every colour is drawn as you pick it; the edges and shadows are
+worked out from it, and two parts given the same colour still keep a line between them. A new
+project does not have the element and the built-in layout presets do not place it: add it from the
+Elements tab (it stands at the right, below the keys, 380 pixels wide).
+
 The strain graph, the leaderboard, the keys and the mods of these styles fill their box: they draw at the
 scale the box's height gives them and spread their columns across its width, so a narrow box keeps
 its text at its size. A leaderboard in a box taller than 400 pixels (in the 1920 by 1080 frame) may be
