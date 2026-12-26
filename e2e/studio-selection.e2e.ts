@@ -194,8 +194,6 @@ describe('a gap', () => {
     const gap = page.locator('[data-lane="cards"] [data-gap]').first();
     await gap.click();
     await inspectorShows('project');
-    // Not a double press: the gap between the two presses is longer than a double press allows,
-    // so the second click is a single press again.
     await pressesApart(page);
     await gap.dblclick();
     await inspectorShows('empty space');

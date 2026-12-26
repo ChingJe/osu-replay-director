@@ -81,5 +81,5 @@ export async function dragTo(
 
 /** Ends the timeline's window for a double press: the next press is one of its own. */
 export async function pressesApart(page: Page): Promise<void> {
-  await page.evaluate(() => window.__ordTestEndDoublePress?.());
+  await page.evaluate(() => window.__ordTestEndDoublePress!());
 }
