@@ -12,7 +12,6 @@
 import { copyData } from '../field-checks.ts';
 import { isSong, mapOfOnePlay, movedRange, rangeWithin, setRange } from './fit-map.ts';
 import type { NewRange, Rates, Reader, VideoTimeMap } from './fit-map.ts';
-import { rangesOfSong } from './fit-song.ts';
 import { placeInStep, settleBeside } from './fit-two-plays.ts';
 import { playMomentAt } from './replay.ts';
 import type { ReplayRange } from './replay.ts';
@@ -201,7 +200,7 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
     }
   }
 
-  const reading = tracks.flatMap((track, index) =>
+  const readers = tracks.flatMap((track, index) =>
     (track.clips as (VideoClip | AudioClip)[]).flatMap((clip): Reader[] => {
       const from = oldRanges.get(clip.id);
       if (from === undefined) return [];
@@ -211,9 +210,7 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
       return [{ clip, track: index, from: { ...place, ...from }, range, minimum }];
     }),
   );
-  const song = before.others === undefined ? null : rangesOfSong(reading, before, now, rates.from);
-  const readers = reading.map((one) => ({ ...one, range: song?.get(one.clip.id) ?? one.range }));
-  const inStep = song === null ? null : placeInStep(readers, playsOf(before), rates);
+  const inStep = before.others === undefined ? null : placeInStep(readers, before, now, rates);
   const map: VideoTimeMap = inStep?.map ?? mapOfOnePlay(readers, rates);
   const mapFor = (clip: Readonly<VideoClip | AudioClip>): VideoTimeMap =>
     (readsAPlay(clip) ? inStep?.own.get(playOf(clip)) : undefined) ?? map;

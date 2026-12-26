@@ -14,9 +14,10 @@ import {
   TimeMap,
 } from './fit-map.ts';
 import type { NewRange, Rates, Reader, Refit, Stretch } from './fit-map.ts';
+import { rangesOfSong } from './fit-song.ts';
 import { MIN_CLIP_MS, SCENE_CLIP_LIMITS } from './limits.ts';
-import { playOf } from './plays.ts';
-import type { PlayNumber } from './plays.ts';
+import { playOf, playsOf } from './plays.ts';
+import type { PlayExtents, PlayNumber } from './plays.ts';
 
 type AnyClip = VideoClip | AudioClip;
 
@@ -27,8 +28,7 @@ interface Span {
 
 interface Part {
   from: Stretch;
-  /** The beatmap range that is left; null when nothing is. */
-  left: { in: number; out: number } | null;
+  readers: Reader[];
 }
 
 interface Body {
@@ -109,22 +109,28 @@ const bodyOf = (origin: number, readers: Reader[]): Body => ({
 function partsOf(readers: readonly Reader[]): Part[] {
   const rank = Math.min(...readers.map(({ clip }) => rankOf(clip)));
   const parts: Part[] = [];
-  for (const { clip, from, range } of readers) {
+  for (const reader of readers) {
+    const { clip, from } = reader;
     if (rankOf(clip) !== rank) continue;
-    const left = range.fits ? { in: range.in, out: range.out } : null;
     const last = parts.at(-1);
     if (last === undefined || from.start > last.from.end + TIME_EPSILON) {
-      parts.push({ from: { ...from }, left });
+      parts.push({ from: { ...from }, readers: [reader] });
       continue;
     }
     if (from.end > last.from.end) Object.assign(last.from, { end: from.end, out: from.out });
-    if (left === null) continue;
-    last.left = {
-      in: Math.min(left.in, last.left?.in ?? left.in),
-      out: Math.max(left.out, last.left?.out ?? left.out),
-    };
+    last.readers.push(reader);
   }
   return parts;
+}
+
+/** The beatmap range that is left of a part; null when nothing is. */
+function leftOf({ readers }: Part): Spot['range'] | null {
+  const ranges = readers.map(({ range }) => range).filter(({ fits }) => fits);
+  if (ranges.length === 0) return null;
+  return {
+    in: Math.min(...ranges.map((range) => range.in)),
+    out: Math.max(...ranges.map((range) => range.out)),
+  };
 }
 
 const liesOn = ({ from }: Reader, body: Body): boolean =>
@@ -152,7 +158,7 @@ function pushOf(body: Body, begin: number, placed: readonly Body[], rates: Rates
   const endOf = ({ from, range }: Reader, move: number): number =>
     startOf(from, range.in, move, rates) + (range.out - range.in) / rates.to;
   const fits = ({ range }: Reader): boolean => range.fits;
-  const nothingLeft = body.parts.every(({ left }) => left === null);
+  const nothingLeft = body.parts.every((part) => leftOf(part) === null);
   let push = 0;
   for (const own of body.readers.filter(fits)) {
     const start = startOf(own.from, own.range.in, body.move!, rates);
@@ -174,7 +180,9 @@ function pushOf(body: Body, begin: number, placed: readonly Body[], rates: Rates
  * end of the one before it, so that the first moment left of a body is shown where the body began.
  */
 function moveBodies(leading: readonly Body[], rates: Rates): TimeMap {
-  const parts = leading.flatMap((body) => body.parts.map((part) => ({ body, ...part })));
+  const parts = leading.flatMap((body) =>
+    body.parts.map((part) => ({ body, from: part.from, left: leftOf(part) })),
+  );
   parts.sort((a, b) => a.from.start - b.from.start);
   let shift = 0;
   let latest = Number.NEGATIVE_INFINITY;
@@ -183,7 +191,7 @@ function moveBodies(leading: readonly Body[], rates: Rates): TimeMap {
     const last = from === body.parts.at(-1)!.from;
     if (body.move === null && (left !== null || last)) {
       const placed = leading.filter(({ move }) => move !== null);
-      const starts = body.parts.flatMap((part) => (part.left === null ? [] : [part.left.in]));
+      const starts = body.parts.flatMap((part) => leftOf(part)?.in ?? []);
       // A body of which no part is left keeps the moment its last part ended at.
       const first = left === null ? from.out : Math.min(...starts);
       body.move = first - start * rates.to - originOf(from, rates.from);
@@ -276,28 +284,6 @@ function settleReaders(
   return spots;
 }
 
-/** A piece of the song that has grown over one that came after it ends where that one begins. */
-function endBeforeNextSong(
-  readers: readonly Reader[],
-  spots: Map<string, Spot>,
-  rates: Rates,
-): void {
-  const songs = readers.filter(({ clip }) => isSong(clip));
-  for (const { clip, from, minimum } of songs) {
-    const spot = spots.get(clip.id);
-    if (spot === undefined) continue;
-    const { start, range } = spot;
-    const starts = songs
-      .filter((other) => other.from.start >= from.end - TIME_EPSILON)
-      .flatMap((other) => spots.get(other.clip.id) ?? [])
-      .map((next) => next.start);
-    const out = range.in + (Math.min(...starts) - start) * rates.to;
-    if (out >= range.out - TIME_EPSILON) continue;
-    if (out - range.in < minimum - TIME_EPSILON) spots.delete(clip.id);
-    else spots.set(clip.id, { start, range: { in: range.in, out } });
-  }
-}
-
 /** Without a spot a clip is off: with the least there may be, or as much as it had if it was off. */
 function placeOf(
   { clip, from, range, minimum }: Reader,
@@ -327,65 +313,71 @@ function ownMap(
   return new TimeMap(refits, rates);
 }
 
-function movesOf(
-  readers: readonly Reader[],
-  bodies: readonly Body[],
-  map: TimeMap,
-  rates: Rates,
-): Map<Reader, number> {
-  const moves = new Map<Reader, number>();
+function blockOf(body: Body): Body {
+  return body.host === null ? body : blockOf(body.host);
+}
+
+/** The block each clip that is on moves with. */
+function blocksOf(bodies: readonly Body[]): Map<Reader, Body> {
+  const blocks = new Map<Reader, Body>();
   for (const body of bodies) {
     const fields = [body, ...bodies].filter(({ rank }) => rank === 0);
     for (const reader of body.readers) {
       // What shows no more than a playfield of another body keeps its distance to that.
-      moves.set(reader, (fields.find((one) => liesOn(reader, one)) ?? body).move!);
+      blocks.set(reader, blockOf(fields.find((one) => liesOn(reader, one)) ?? body));
     }
   }
-  const apart = ({ start, end }: Stretch, body: Body): number =>
-    Math.max(body.readers[0]!.from.start - end, start - body.end);
-  for (const reader of readers.filter((one) => !moves.has(one))) {
-    const { from } = reader;
-    const nearest = bodies
-      .filter(({ origin }) => oneOrigin(origin, originOf(from, rates.from)))
-      .sort((a, b) => apart(from, a) - apart(from, b))[0];
-    moves.set(reader, nearest?.move ?? from.start * rates.from - map.map(from.start) * rates.to);
-  }
-  return moves;
+  return blocks;
+}
+
+/** How much a clip that is off moves: with the nearest body in step with it. */
+function moveOfOff({ from }: Reader, bodies: readonly Body[], map: TimeMap, rates: Rates): number {
+  const apart = (body: Body): number =>
+    Math.max(body.readers[0]!.from.start - from.end, from.start - body.end);
+  const [nearest] = bodies
+    .filter(({ origin }) => oneOrigin(origin, originOf(from, rates.from)))
+    .sort((a, b) => apart(a) - apart(b));
+  if (nearest !== undefined) return blockOf(nearest).move!;
+  return from.start * rates.from - map.map(from.start) * rates.to;
 }
 
 /** Where the clips that read two plays go. What is off, or has too little left, moves nothing. */
 export function placeInStep(
   readers: readonly Reader[],
-  plays: readonly PlayNumber[],
+  was: PlayExtents,
+  now: PlayExtents,
   rates: Rates,
 ): PlaysInStep {
   const on = readers.filter(({ clip }) => !clip.disabled);
   const bodies = hostsOf(bodiesOf(on, rates.from));
+  const blocks = blocksOf(bodies);
+
+  const song = rangesOfSong(on, (reader) => blocks.get(reader), was, now, rates.from);
+  // The bodies hold the same readers, so what is left of the song counts where they go.
+  for (const reader of on) reader.range = song.get(reader.clip.id) ?? reader.range;
+
   const leading = bodies.filter(({ host }) => host === null);
   const map = moveBodies(leading, rates);
-  for (const body of bodies) body.move ??= body.host!.move;
-  const moves = movesOf(readers, bodies, map, rates);
-
+  const moveOf = (reader: Reader): number =>
+    blocks.get(reader)?.move ?? moveOfOff(reader, bodies, map, rates);
   const lead = new Set(leading.flatMap((body) => body.readers));
   const claim = (reader: Reader): number => (lead.has(reader) ? 0 : 3) + rankOf(reader.clip);
   const spots = new Map<string, Spot>();
   for (const track of new Set(on.map((one) => one.track))) {
     const clips = on.filter((one) => one.track === track && one.range.fits);
     clips.sort((a, b) => claim(a) - claim(b) || a.from.start - b.from.start);
-    const settled = settleReaders(clips, (one) => moves.get(one)!, rates);
-    for (const [id, spot] of settled) spots.set(id, spot);
+    for (const [id, spot] of settleReaders(clips, moveOf, rates)) spots.set(id, spot);
   }
-  endBeforeNextSong(on, spots, rates);
 
   const own = new Map<PlayNumber, TimeMap>();
-  for (const play of plays) {
+  for (const play of playsOf(was)) {
     const clips = on.filter(({ clip }) => playOf(clip) === play);
     if (clips.length > 0) own.set(play, ownMap(clips, spots, rates));
   }
   const places = new Map(
     readers.map((reader) => {
       const { id } = reader.clip;
-      return [id, placeOf(reader, spots.get(id), moves.get(reader)!, rates)] as const;
+      return [id, placeOf(reader, spots.get(id), moveOf(reader), rates)] as const;
     }),
   );
   return { map, own, places };
