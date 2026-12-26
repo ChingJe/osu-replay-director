@@ -269,8 +269,9 @@ Every element and card has a theme of its own, which gives its style its colours
 fonts and plate. Under the style picker the inspector has a **Theme** section, folded to one line
 by default: the arrow, **Theme**, the name of the built-in theme it is based on (in the accent
 colour once something is edited), a swatch that sets the accent colour without opening the section,
-and a reset. Open it (the arrow, or Enter on it) for **Based on**, which copies one of the six
-built-in themes into the clip, and every item that something draws from, in three groups: **Colours**
+and a reset. Open it (the arrow, or Enter on it) for **Based on**, which copies one of the
+built-in themes into the clip (**Riso** is on cool grey paper, **Riso cream** on cream paper), and
+every item that something draws from, in three groups: **Colours**
 (accent, text, muted, surface and its opacity, border and its opacity, the four judgement colours),
 **Type** (the three fonts, letter spacing, capital labels, text outline and its colour, text shadow) and **Plates** (the widget
 plate, the card plate, card corners). A row the clip's style does not draw from is greyed out, with
