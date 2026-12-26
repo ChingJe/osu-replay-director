@@ -164,9 +164,10 @@ function hasBridge(): boolean {
  * written with.
  */
 async function send(id: string, entry: Pending): Promise<ProjectMeta> {
+  const meta = await metaOfSetAside(id, entry);
   const request = {
     id,
-    meta: entry.meta,
+    meta,
     project: entry.project,
     create: entry.create,
     keepTime: entry.keepTime,
@@ -175,17 +176,37 @@ async function send(id: string, entry: Pending): Promise<ProjectMeta> {
   if (entry.setAside !== null) await call('projects.setAside', { id });
   try {
     await call('projects.save', request);
-    return entry.meta;
+    return meta;
   } catch (error) {
     if (!(error instanceof IpcCallError) || error.code !== 'CONFLICT' || !entry.create) throw error;
     const taken = versionNames(await call('projects.list', {}), entry.meta.plays[0]!);
     const name = freeVersionName(entry.meta.name, taken);
     // The same name is free: the id is what was taken, and another try would be refused too.
-    if (name === entry.meta.name) throw error;
-    const meta = { ...entry.meta, name };
-    await call('projects.save', { ...request, meta });
-    return meta;
+    if (name === meta.name) throw error;
+    const free = { ...meta, name };
+    await call('projects.save', { ...request, meta: free });
+    return free;
   }
+}
+
+/** The names the files set aside by writes still waiting had (they are no longer listed). */
+const asideNames = new Map<string, string>();
+
+/**
+ * `entry`'s meta with the name of the file it sets aside, which may have been renamed elsewhere
+ * since the write was asked for (`entry` makes a new file that takes the name it is given).
+ */
+async function metaOfSetAside(id: string, entry: Pending): Promise<ProjectMeta> {
+  if (entry.setAside === null) return entry.meta;
+  const listed = (await call('projects.list', {})).find((summary) => summary.id === id);
+  if (listed?.meta != null) asideNames.set(id, listed.meta.name);
+  const name = asideNames.get(id);
+  return name === undefined ? entry.meta : { ...entry.meta, name };
+}
+
+/** The version `id` was renamed here: the file a waiting write set aside takes `name` too. */
+export function renameSetAside(id: string, name: string): void {
+  if (asideNames.has(id)) asideNames.set(id, name);
 }
 
 async function writePending(): Promise<void> {
@@ -221,6 +242,7 @@ async function writePending(): Promise<void> {
       else pending.delete(id);
       savedAt.set(id, Date.now());
       failedIds.delete(id);
+      if (entry.setAside !== null) asideNames.delete(id);
       fileEvent({ kind: 'written', id, meta, created: entry.create, setAside: entry.setAside });
     } catch (error) {
       const code = error instanceof IpcCallError && !entry.create ? error.code : null;

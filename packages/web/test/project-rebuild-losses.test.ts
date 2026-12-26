@@ -1,5 +1,5 @@
 /** Edits made before the time line is made again, when other rare things happen at the same moment. */
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { builtinSceneLooks } from '@ord/core';
 import { DEFAULT_TIMELINE_RULES, MAX_VIDEO_MS } from '@ord/core/edit';
 import { flushProjects } from '../src/project/project-files.ts';
@@ -148,4 +148,42 @@ it('only renames the file of a version whose writes failed when its time line wa
   expect(aside).toEqual([]);
   expect(files.get(id)).toMatchObject({ timeline });
   expect(metas.get(id)!.name).toBe('Renamed');
+});
+
+describe('the name of a version whose time line was made again, when the file is set aside', () => {
+  const remade = async () => {
+    const made = await opened();
+    const { projects, state, timeline } = made;
+    expect(state.commit({ timeline }, 'Add a text').ok).toBe(true);
+    await flushProjects();
+    expect(projects.attach(SLOWER, context, LOAD_LOOK).instead).toBe('timeline');
+    state.commit({ layoutPresetId: 'later' }, 'Edit');
+    return { ...made, id: projects.id! };
+  };
+
+  it('is the one it was given elsewhere while the write waited', async () => {
+    const { projects, metas, files, aside, timeline, id, leave } = await remade();
+    metas.set(id, { ...metas.get(id)!, name: 'Renamed elsewhere' });
+    await flushProjects();
+    expect(aside).toEqual([expect.objectContaining({ timeline })]);
+    expect(files.get(id)).toMatchObject({ layoutPresetId: 'later' });
+    expect(metas.get(id)!.name).toBe('Renamed elsewhere');
+    expect(projects.name).toBe('Renamed elsewhere');
+    await leave();
+  });
+
+  it.each([
+    ['before it is set aside', 'failAside'],
+    ['after it was set aside', 'fail'],
+  ] as const)('is the one it is given here %s', async (_, failing) => {
+    const { projects, main, metas, id, leave } = await remade();
+    main[failing] = true;
+    await vi.advanceTimersByTimeAsync(1100);
+    await projects.file.rename('Renamed here');
+    main[failing] = false;
+    await flushProjects();
+    expect(metas.get(id)!.name).toBe('Renamed here');
+    expect(projects.name).toBe('Renamed here');
+    await leave();
+  });
 });

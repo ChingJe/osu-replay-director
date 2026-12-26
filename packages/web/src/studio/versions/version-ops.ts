@@ -21,6 +21,7 @@ import {
   flushProjects,
   isBeingWritten,
   loadStoredProject,
+  renameSetAside,
   waitsToSetAside,
   writeStatusOf,
 } from '../../project/project-files.ts';
@@ -222,6 +223,8 @@ export class VersionOps {
       (ident.unusable !== null && waitsToSetAside(id, ident.unusable))
     ) {
       if (this.h.state() === null) throw new Error('The project has not loaded yet');
+      // The write that sets the file aside takes the name the file has.
+      if (id !== null && ident.hasFile) await this.renameFile(id, wanted);
       ident.name = wanted;
       await this.h.keep();
       this.h.changed();
@@ -237,6 +240,16 @@ export class VersionOps {
       // Deleted elsewhere since it was opened: it is a draft now, as at a write that finds it gone.
       if (!(error instanceof IpcCallError) || error.code !== 'NOT_FOUND') throw error;
       this.h.gone(id);
+    }
+  }
+
+  /** Renames the file of `id` unless it was set aside already. */
+  private async renameFile(id: string, name: string): Promise<void> {
+    renameSetAside(id, name);
+    try {
+      await call('projects.rename', { id, name });
+    } catch (error) {
+      if (!(error instanceof IpcCallError) || error.code !== 'NOT_FOUND') throw error;
     }
   }
 
