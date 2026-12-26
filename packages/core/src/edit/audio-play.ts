@@ -127,7 +127,7 @@ export function addPlay(
   let songTail = tail;
   if (once && !over && failing !== undefined) {
     songTail = { at: end, curves: [] };
-    if (neighbours.outOf !== 'none') {
+    if (neighbours.outOf === 'cut') {
       songTail = tailEdge(end, length, neighbours.outOf, roomAfter);
       const stop = [1, 0].map((gain) => ({ at: songTail.at, gain }));
       stems.music.curves.push(...songTail.curves, stop);

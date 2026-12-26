@@ -146,6 +146,8 @@ describe('the song under two plays', () => {
     ];
     const muted = playAudio('s1', 0, 1000, 50_000);
     muted.stems.musicDb = -60;
+    const mutedAfter = cutAt(19_000);
+    (mutedAfter[1] as typeof muted).stems.musicDb = -60;
 
     // The failure's own fade in is over at 19 040 ms: a song that does not lead into it has a dip.
     it.each<[string, AudioClip[], number, number]>([
@@ -162,6 +164,8 @@ describe('the song under two plays', () => {
         18_900,
       ],
       ['without the song', [muted], 50_000, 19_040],
+      ['cut there before one without the song', mutedAfter, 50_000, 18_900],
+      ['cut there after the end of the other play', cutAt(19_000), 15_000, 18_900],
       ['going on', [playAudio('s1', 0, 1000, 50_000)], 50_000, 18_900],
       ['ending with the play', [playAudio('s1', 0, 1000, 20_000)], 50_000, 18_900],
     ])('sounds once, all through it, with a sound %s', (_, clips, otherEnd, from) => {
