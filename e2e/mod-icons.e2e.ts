@@ -197,7 +197,7 @@ describe('mod icons of the clips and the cards', () => {
 
   /** Puts the project back as the play first made it, and looks at its first results card. */
   async function openFirstCard(): Promise<void> {
-    cutMs = 1000;
+    cutMs = 3000;
     const [card] = cards(firstSaved.timeline);
     if (card === undefined) throw new Error('The project has no results card');
     expect(card.duration).toBeGreaterThan(2 * cutMs);
@@ -388,7 +388,8 @@ describe('mod icons of the clips and the cards', () => {
           SceneClip,
           SceneClip,
         ];
-        inFirst = from + cutMs / 2;
+        // Each piece is looked at once the card has come in: a cut card plays on as the whole one.
+        inFirst = from + cutMs - 500;
         inSecond = from + cutMs + cutMs / 2;
         await clearSelection();
         await settle();
