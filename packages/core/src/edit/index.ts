@@ -128,6 +128,7 @@ export {
   readsReplay,
   replayClipOrigin,
   replayInPoint,
+  stepOfClip,
   stepWithPlay,
 } from './replay.ts';
 export { canReadReplay, heldInReplay } from './ops/set-replay.ts';

@@ -7,7 +7,7 @@
 
 import { clipDuration, clipEnd, TIME_EPSILON } from './clips.ts';
 import type { TransitionAlign, VideoClip, VideoTrack, VideoTransition } from './edit-timeline.ts';
-import { extentOf, playOf } from './plays.ts';
+import { rangeRead } from './plays.ts';
 import type { PlayExtents } from './plays.ts';
 
 /** One transition as it plays. */
@@ -56,7 +56,7 @@ export function transitionPosition(
 
 /** How long (video ms) the clip's own source goes on past its end, for a window reaching past it. */
 function sourceAfter(clip: Readonly<VideoClip>, clockRate: number, extents: PlayExtents): number {
-  const { end } = extentOf(extents, playOf(clip));
+  const { end } = rangeRead(extents, clip);
   switch (clip.kind) {
     case 'playfield':
       return Math.max(0, (end - clip.outPoint) / clockRate);
@@ -75,7 +75,7 @@ function sourceAfter(clip: Readonly<VideoClip>, clockRate: number, extents: Play
 
 /** How long (video ms) the clip's own source goes back before its start. */
 function sourceBefore(clip: Readonly<VideoClip>, clockRate: number, extents: PlayExtents): number {
-  const { start } = extentOf(extents, playOf(clip));
+  const { start } = rangeRead(extents, clip);
   switch (clip.kind) {
     case 'playfield':
       return Math.max(0, (clip.inPoint - start) / clockRate);

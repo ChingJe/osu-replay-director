@@ -1,0 +1,148 @@
+/** The edits of a comparison whose first play starts later and ends sooner than the second. */
+import { describe, expect, it } from 'vitest';
+import type { EditTimeline, ElementClip, VideoTransition } from '../src/edit/edit-timeline.ts';
+import type { EditContext, TimelineEdit } from '../src/edit/ops/timeline-edit.ts';
+import { stepOfClip } from '../src/edit/replay.ts';
+import { STRUCTURE_IDS } from '../src/edit/structure-tracks.ts';
+import { trackTransitions } from '../src/edit/transition-windows.ts';
+import { element, transition, videoTrack } from './edit-fixtures.ts';
+import { clipOf, CTX, ok, problemOf, refused } from './edit-ops-fixtures.ts';
+import { fields, to } from './two-plays-fixtures.ts';
+import type { Cut } from './two-plays-fixtures.ts';
+
+const FIRST = [5000, 40_000] as const;
+const SECOND = [1000, 61_000] as const;
+const CONTEXT: EditContext = { ...CTX, facts: to(FIRST, SECOND) };
+
+/** Both plays in step: beatmap time 1000 is 3000 ms into the video. */
+const playing = (
+  first: readonly Cut[] = [[7000, ...FIRST]],
+  other: readonly Cut[] = [[3000, ...SECOND]],
+) => {
+  const value = fields(first, other, [FIRST, SECOND]);
+  value.video[0]!.id = STRUCTURE_IDS.playfield;
+  return value;
+};
+
+const versus = (start: number, duration: number, inPoint: number | null, id = 'versus') =>
+  element(id, 'comparison', start, duration, {
+    replay: inPoint === null ? null : { inPoint },
+  });
+
+function compared(...clip: Parameters<typeof versus>): EditTimeline {
+  const value = playing();
+  value.video.push(videoTrack('versus-track', [versus(...clip)]));
+  expect(problemOf(value)).toBeNull();
+  return value;
+}
+
+const versusIn = (value: EditTimeline) => clipOf(value, 'versus') as ElementClip;
+const edited = (value: EditTimeline, edit: TimelineEdit) =>
+  versusIn(ok(value, edit, CONTEXT).timeline);
+const setReplay = (patch: Extract<TimelineEdit, { op: 'setReplay' }>['patch']): TimelineEdit => ({
+  op: 'setReplay',
+  clips: ['versus'],
+  patch,
+});
+
+describe('a comparison of plays of different lengths', () => {
+  it('is trimmed back to the start of the play that starts first', () => {
+    const trim = (end: number): TimelineEdit => ({
+      op: 'trim',
+      clips: ['versus'],
+      edge: 'start',
+      to: end,
+      alone: false,
+    });
+    const value = compared(9000, 10_000, 7000);
+    expect(edited(value, trim(3000))).toMatchObject({
+      start: 3000,
+      duration: 16_000,
+      replay: { inPoint: 1000 },
+    });
+    expect(refused(value, trim(2000), CONTEXT)).toContain('the replay begins there');
+  });
+
+  it('has its start set anywhere either play has something to show', () => {
+    const value = compared(9000, 10_000, 7000);
+    const from = (startsAt: number) => edited(value, setReplay({ startsAt })).replay!.inPoint;
+    expect([0, 2000, 50_000, 99_000].map(from)).toEqual([1000, 2000, 50_000, 61_000]);
+  });
+
+  it('is matched to the play that is there, and to the later end past both', () => {
+    for (const [start, inPoint] of [
+      [3500, 1500],
+      [20_000, 18_000],
+      [45_000, 43_000],
+      [70_000, 61_000],
+    ] as const) {
+      const value = compared(start, 1000, 7000);
+      expect(edited(value, setReplay({ startsAt: 'match' })).replay, `at ${start}`).toEqual({
+        inPoint,
+      });
+      expect(stepOfClip(value, versusIn(value))).toBe(inPoint);
+    }
+  });
+
+  it('goes by the first play where both are there and out of step', () => {
+    const value = playing([[7000, ...FIRST]], [[4000, ...SECOND]]);
+    value.video.push(videoTrack('versus-track', [versus(20_000, 1000, null)]));
+    expect(edited(value, setReplay({ source: 'replay' })).replay).toEqual({ inPoint: 18_000 });
+    expect(edited(compared(20_000, 1000, 7000), setReplay({ startsAt: 'match' })).replay).toEqual({
+      inPoint: 18_000,
+    });
+  });
+
+  it('has source for a transition as long as either play goes on', () => {
+    const joined = (cut: number, join: Partial<VideoTransition['at']>) => {
+      const track = videoTrack(
+        'versus-track',
+        [versus(cut - 1000, 1000, cut - 3000), versus(cut, 1000, cut - 2000, 'after')],
+        {
+          transitions: [
+            transition('x', 'crossDissolve', 400, {
+              edge: 'join',
+              left: 'versus',
+              right: 'after',
+              align: 'center',
+              ...join,
+            } as VideoTransition['at']),
+          ],
+        },
+      );
+      return trackTransitions(track, 1, 20, playing())[0]!.held;
+    };
+    // Past the end of the first play, before its start, and at the ends of the longer one.
+    expect(joined(50_000, {})).toEqual({ left: 0, right: 0 });
+    expect(joined(5000, {})).toEqual({ left: 0, right: 0 });
+    expect(joined(63_000, {}).left).toBe(200);
+    expect(joined(3000, {}).right).toBe(200);
+  });
+
+  it('is as long as the plays under it together when it is added', () => {
+    const added = (value: EditTimeline, at: number) => {
+      const result = ok(value, { op: 'addElement', type: 'comparison', at }, CONTEXT);
+      const clip = clipOf(result.timeline, result.select![0]!) as ElementClip;
+      return [clip.start, clip.duration, clip.replay!.inPoint];
+    };
+    for (const at of [3500, 20_000, 50_000]) {
+      expect(added(playing(), at), `at ${at}`).toEqual([3000, 60_000, 1000]);
+    }
+    // A second out of step, the plays are of no one comparison.
+    expect(added(playing(undefined, [[4000, ...SECOND]]), 20_000)).toEqual([7000, 35_000, 5000]);
+    // The second play is seen only after the first one is over.
+    const apart = playing(undefined, [[50_000, 48_000, 61_000]]);
+    expect(added(apart, 20_000)).toEqual([7000, 35_000, 5000]);
+  });
+
+  it('leaves every other new element as long as the play it is over', () => {
+    const value = playing(undefined, [[20_000, 18_000, 61_000]]);
+    const lengthOf = (type: 'comparison' | 'score') => {
+      const result = ok(value, { op: 'addElement', type, at: 10_000 }, CONTEXT);
+      const { start, duration } = clipOf(result.timeline, result.select![0]!) as ElementClip;
+      return [start, duration];
+    };
+    expect(lengthOf('comparison')).toEqual([7000, 56_000]);
+    expect(lengthOf('score')).toEqual([7000, 35_000]);
+  });
+});
