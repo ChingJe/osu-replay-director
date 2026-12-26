@@ -1,7 +1,7 @@
 import { TIME_EPSILON } from './clips.ts';
 import { inStep, isSong, movedRange, overlaps, rangeWithin, rankOf } from './fit-map.ts';
 import type { NewRange, Reader } from './fit-map.ts';
-import { extentOf, soundExtentOf } from './plays.ts';
+import { soundExtentOf } from './plays.ts';
 import type { PlayExtents } from './plays.ts';
 
 const meets = (a: number, b: number): boolean => Math.abs(a - b) <= TIME_EPSILON;
@@ -43,21 +43,13 @@ export function rangesOfSong(
       (one) =>
         rankOf(one.clip) === 0 &&
         inStep(one, first, rate) &&
-        chain.some(({ from }) => overlaps(from, one.from)),
+        chain.some(({ from }) => overlaps(from, one.from) || meets(from.out, one.from.in)),
     );
     const left = pictures.filter(({ range }) => range.fits);
     const pictureEnd = Math.max(...pictures.map(({ from }) => from.out));
     const pictureEndNow = Math.max(...left.map(({ range }) => range.out));
-    // A song that ended with a play or with the pictures goes with that end, up to its next piece.
-    const later = songs.filter(
-      (one) => inStep(one, last, rate) && one.from.in > last.from.out + TIME_EPSILON,
-    );
-    const limit = Math.min(...later.map(({ from }) => from.in));
-    const ends = [
-      ...(meets(last.from.out, extentOf(was, 1).end) ? [extentOf(now, 1).end] : []),
-      ...(meets(last.from.out, pictureEnd) ? [pictureEndNow] : []),
-    ];
-    end = Math.max(end, Math.min(limit, Math.max(...ends)));
+    // A song that ended with the pictures goes with their end; one that ended before them stays.
+    if (meets(last.from.out, pictureEnd)) end = Math.max(end, pictureEndNow);
     if (left.length > 0 && last.from.out <= pictureEnd + TIME_EPSILON) {
       end = Math.min(end, pictureEndNow);
     }

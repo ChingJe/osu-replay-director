@@ -128,13 +128,45 @@ describe('the song under two plays, fitted', () => {
     ]);
   });
 
-  it('goes on with its play up to the next piece, on any track', () => {
-    const next: Piece = [24_000, 25_000, 50_000];
+  it('stays where it ended before the pictures did, though its play ended there too', () => {
     const second: Range = [1000, 50_000];
-    const tracks: Piece[][] = [[[0, 1000, 20_000]], [next]];
-    expect(songAfter([[1000, 20_000], second], [[1000, 30_000], second], tracks)).toEqual([
-      [[0, 1000, 25_000]],
-      [next],
+    const tracks: Piece[][] = [[[0, 1000, 20_000]]];
+    expect(songAfter([[1000, 20_000], second], [[1000, 30_000], second], tracks)).toEqual(tracks);
+  });
+
+  it('stays where a cut of the pictures is, though its play ended there and goes on', () => {
+    const extents = [
+      [1000, 20_000],
+      [1000, 50_000],
+    ] as [Range, Range];
+    const others: [number, number, number][] = [
+      [0, 1000, 20_000],
+      [19_000, 20_000, 50_000],
+    ];
+    const value = fields([[0, 1000, 20_000]], others, extents as never);
+    value.audio = [audioTrack('sound', [playAudio('s', 0, 1000, 20_000)])];
+    const fitted = fitTimelineToPlay(value, to([1000, 30_000], extents[1]));
+    expect(fitted.audio[0]!.clips).toMatchObject([{ start: 0, inPoint: 1000, outPoint: 20_000 }]);
+  });
+
+  it('goes on with the pictures while the next block, with its own song, comes later', () => {
+    const extents = [
+      [1000, 20_000],
+      [1000, 50_000],
+    ] as [Range, Range];
+    const others: [number, number, number][] = [
+      [0, 1000, 20_000],
+      [24_000, 25_000, 50_000],
+    ];
+    const value = fields([[0, 1000, 20_000]], others, extents as never);
+    value.audio = [
+      audioTrack('sound', [playAudio('s', 0, 1000, 20_000)]),
+      audioTrack('more', [playAudio('t', 24_000, 25_000, 50_000)]),
+    ];
+    const fitted = fitTimelineToPlay(value, to([1000, 30_000], extents[1]));
+    expect(fitted.audio.map(({ clips }) => clips)).toMatchObject([
+      [{ start: 0, inPoint: 1000, outPoint: 30_000 }],
+      [{ start: 34_000, inPoint: 25_000, outPoint: 50_000 }],
     ]);
   });
 
