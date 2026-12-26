@@ -22,11 +22,34 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  # Each system's check runs in parts at the same time: everything but the bulk of the unit
+  # tests once, and those tests in three shards. `check-linux` and `check-windows` collect them.
+  check-linux-static:
     if: github.event.repository.private == false
-    name: check (ubuntu-latest)
+    name: check-static (ubuntu-latest)
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: helpers/ord-helper/global.json
+      - run: npm ci
+      - run: npm run check:static
+
+  check-linux-tests:
+    if: github.event.repository.private == false
+    name: check-tests (ubuntu-latest, ${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -43,12 +66,28 @@ jobs:
           ffmpeg -version | head -1
           ffprobe -version | head -1
       - run: npm ci
-      - run: npm run check
+      - run: node scripts/test-helper.mjs --fixtures
+      - run: node scripts/run-tests.mjs rest --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         env:
           ORD_REQUIRE_FFMPEG: '1'
 
-  # The Windows check in parts that run at the same time: everything but the bulk of the unit
-  # tests once, and those tests in three shards. `check-windows` collects them.
+  # The branch protection requires a check of this name. It runs also when a part failed or was
+  # cancelled, since a skipped required check counts as passed.
+  check-linux:
+    if: always() && github.event.repository.private == false
+    name: check (ubuntu-latest)
+    needs: [check-linux-static, check-linux-tests]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every part passed
+        env:
+          STATIC: ${{ needs.check-linux-static.result }}
+          TESTS: ${{ needs.check-linux-tests.result }}
+        run: |
+          echo "static: $STATIC, tests: $TESTS"
+          test "$STATIC" = success && test "$TESTS" = success
+
   check-windows-static:
     if: github.event.repository.private == false
     name: check-static (windows-latest)
@@ -88,8 +127,7 @@ jobs:
       - run: node scripts/test-helper.mjs --fixtures
       - run: node scripts/run-tests.mjs rest --shard=${{ matrix.shard }}/${{ strategy.job-total }}
 
-  # The branch protection requires a check of this name. It runs also when a part failed or was
-  # cancelled, since a skipped required check counts as passed.
+  # Required by the branch protection, like `check-linux`.
   check-windows:
     if: always() && github.event.repository.private == false
     name: check (windows-latest)
