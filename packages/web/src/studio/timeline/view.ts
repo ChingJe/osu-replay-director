@@ -115,8 +115,7 @@ function unseenNodes(model: ViewModel, clip: Readonly<ElementClip>): HTMLElement
 function settleNodes(model: ViewModel, clip: Extract<VideoClip, { kind: 'scene' }>): HTMLElement[] {
   const timing = model.sceneTiming(clip);
   if (timing === null) return [];
-  // The card is as long as its clip and what trimming skipped of its start; the mark is left out
-  // when the entrance was trimmed away.
+  // Left out when trimming or a cut put the entrance outside this clip.
   const timed = model.timedLength(clip);
   const at = sceneSettleAt(timing, timed) - clip.inPoint;
   if (at < 0 || at > clip.duration) return [];
