@@ -1,4 +1,4 @@
-import { PEAKS_PER_WINDOW, PEAK_FRAMES, parsePeaksFile, windowPeaks } from '@ord/core';
+import { PEAKS_PER_WINDOW, PEAK_FRAMES, parsePeaksFile, playedMs, windowPeaks } from '@ord/core';
 import type { PeaksFile } from '@ord/core';
 import { call } from '../../../ipc.ts';
 import { MediaFile } from '../../../render/media/media-file.ts';
@@ -81,10 +81,7 @@ export async function openTrack(sha256: string, stream: number): Promise<OpenTra
       binMs: (PEAK_FRAMES * 1000) / track.sampleRate,
       rate: track.sampleRate,
       windows: opened.windows,
-      durationMs:
-        file.header.video === null
-          ? (opened.endFrame * 1000) / track.sampleRate
-          : file.header.video.durationUs / 1000,
+      durationMs: playedMs(file.header.video, track),
       async peaksOf(w) {
         if (kept !== null && kept.written[w] === 1) {
           return kept.peaks.subarray(w * PEAKS_PER_WINDOW, (w + 1) * PEAKS_PER_WINDOW);
