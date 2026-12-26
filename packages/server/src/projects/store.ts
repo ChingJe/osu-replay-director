@@ -188,7 +188,6 @@ async function firstLineOf(handle: FileHandle): Promise<Header | NewerHeader | n
   return parseHeaderLine(text.slice(0, end));
 }
 
-/** The first line of the file `file` (see {@link firstLineOf}). */
 async function readFirstLine(file: string): Promise<Header | NewerHeader | null> {
   const handle = await open(file, 'r');
   try {
@@ -547,8 +546,9 @@ export class ProjectStore {
 
   /**
    * NOT_FOUND when the file is not there; CHANGED_ELSEWHERE when it is not as this run last saw
-   * it, or a newer version wrote it. The size and time come from the open file: an SMB client
-   * answers a look by path from what it cached of the file, for up to about 10 seconds.
+   * it, or a newer version wrote it. The size and time come from the open file: the Windows SMB
+   * client answers a look by path from a cache kept 10 seconds by default (FileInfoCacheLifetime,
+   * https://learn.microsoft.com/en-us/windows-server/administration/performance-tuning/role/file-server/).
    */
   async #openUnchanged(id: string): Promise<Opened> {
     const handle = await this.#openToSave(id);
