@@ -3,7 +3,7 @@
  * window's media before it draws: each clip keeps its own frame while the frame of its time is decoded.
  */
 import { defaultSkinIni } from '@ord/core';
-import { clipLayers, lookKey } from '@ord/core/edit';
+import { clipLayers, lookKey, PerPlay } from '@ord/core/edit';
 import type { EditTimeline, FramePlan } from '@ord/core/edit';
 import { describe, expect, it, vi } from 'vitest';
 import { fakeTextMeasuring } from '../../../test-support/text-measure.ts';
@@ -62,7 +62,9 @@ function preview(ahead: 'a' | 'b') {
   });
   const renderer = Object.assign(Object.create(PlanRenderer.prototype) as MediaStep, {
     iconSkins: new Set(),
-    setup: { play: { data: { storyboard: null } }, widgets: { sources: null } },
+    setup: {
+      plays: new PerPlay({ play: { data: { storyboard: null } }, widgets: { sources: null } }),
+    },
     mediaOf: mediaSources(value),
     sceneData: null,
   });
@@ -111,6 +113,9 @@ describe('two clips of one animated picture in the preview', () => {
       // Frame 2, the one of the clip ahead 60 ms on, is not decoded yet.
       expect(await draw(1210)).toEqual({ [ahead]: 1, [behind]: 0 });
       await until(async () => (await draw(1210))[ahead] === 2, { what: 'frame 2' });
+      expect([0, 2].map((frame) => shared.media!.peek(GIF)!.shows(frame))).toEqual([true, true]);
+      await draw(9000);
+      expect([0, 2].map((frame) => shared.media!.peek(GIF)!.shows(frame))).toEqual([false, false]);
       destroy();
     },
   );

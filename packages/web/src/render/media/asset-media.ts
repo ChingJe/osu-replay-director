@@ -196,8 +196,8 @@ export class Picture implements FrameOwner {
 
   /**
    * What `clip` draws `time` ms after the element began: the frame of that time once decoded;
-   * until then the frame the clip showed last (its decoding is started, unless a frame could not
-   * be decoded). Null while nothing can be drawn.
+   * until then the frame the clip showed last, or the one drawn for no clip (its decoding is
+   * started, unless a frame could not be decoded). Null while nothing can be drawn.
    */
   textureAt(time: number, clip = ''): Texture | null {
     if (this.still !== null) return this.still;
@@ -215,7 +215,7 @@ export class Picture implements FrameOwner {
         () => this.changed(),
       );
     }
-    const shown = this.shown.get(clip);
+    const shown = this.shown.get(clip) ?? this.shown.get('');
     return shown === undefined ? null : (this.frames.get(shown) ?? null);
   }
 

@@ -266,7 +266,7 @@ export class ScenePackView implements SceneView {
     await Promise.all(
       [...this.held.values()].map(async (picture) => {
         await picture.loaded;
-        // An animation draws the frame it showed last until the one asked for is decoded.
+        // Drawn for no clip: every clip draws it until the frame of its own time is decoded.
         await picture.prepare(0).then(
           () => picture.textureAt(0),
           () => null,

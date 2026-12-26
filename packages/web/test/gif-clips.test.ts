@@ -13,6 +13,7 @@ import { ElementLayers } from '../src/render/hud/element-layers.ts';
 import { createPickSurface } from '../src/studio/monitor/pick-surface.ts';
 import { Hud } from '../src/render/hud/hud.ts';
 import type { AssetMedia } from '../src/render/media/asset-media.ts';
+import type { ScenePackView } from '../src/scenes/scene-pack-view.ts';
 import { added, videoLook } from './hud-look.ts';
 import {
   FRAME_BYTES,
@@ -22,6 +23,7 @@ import {
   TEXTURES,
   WINDOWS,
   cardWithCover,
+  cardWithWebsite,
   fakeMedia,
   frameShown,
   framed,
@@ -63,9 +65,12 @@ function elements(): Surface {
 }
 
 /** Cards of one look, which share their view. */
-async function cards(): Promise<Surface> {
+async function cards(
+  make: (media: AssetMedia) => Promise<ScenePackView> = (media) =>
+    cardWithCover(media, framed(0, GIF)),
+): Promise<Surface> {
   const { media } = fakeMedia(() => budget);
-  const view = await cardWithCover(media, framed(0, GIF));
+  const view = await make(media);
   return {
     media,
     draw: (clip, time) => {
@@ -115,7 +120,8 @@ function player(): Surface & { drawOnly(clocks: Record<string, number>): (number
 
 const SURFACES: [string, () => Surface | Promise<Surface>][] = [
   ['in the preview and the export', elements],
-  ['on cards', cards],
+  ['on cards', () => cards()],
+  ['on cards, as the website’s avatar', () => cards((media) => cardWithWebsite(media, 'avatar'))],
   ['in the player', player],
 ];
 
@@ -172,6 +178,9 @@ describe('the frame a clip of an animated picture shows', () => {
     expect(surface.drawOnly({ a: 0 })).toEqual([0, null]);
     expect(surface.media.frameBytes).toBe(FRAME_BYTES);
     expect(surface.media.peek(GIF)!.shows(1)).toBe(false);
+    // The last one leaves too.
+    surface.drawOnly({});
+    expect(surface.media.frameBytes).toBe(0);
     surface.destroy();
   });
 
