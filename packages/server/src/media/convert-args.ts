@@ -49,6 +49,8 @@ export interface ConvertRequest {
   encoder: ConversionEncoder;
   /** The ffmpeg's version (`-fps_mode` needs 5.1; an older one says `-vsync`); unknown is taken as new. */
   version?: string | null;
+  /** The earliest time of the input as ffmpeg reads it, seconds; null or absent when not known. */
+  start?: number | null;
 }
 
 /** Whether an ffmpeg of `version` knows `-fps_mode` (5.1 and later; a build named by a date or commit count is taken as new). */
@@ -289,7 +291,7 @@ export function convertedKind(facts: MediaFacts): ConvertedKind {
 function inputArguments(request: ConvertRequest): string[] {
   const demuxer = demuxerOf(request.facts);
   return [
-    ...(keepsClock(request.facts) ? ['-copyts'] : []),
+    ...(keptClock(request.facts, request.start) === null ? [] : ['-copyts']),
     '-protocol_whitelist',
     'file',
     ...(demuxer === null ? [] : ['-f', demuxer]),
@@ -310,10 +312,28 @@ const OWN_CLOCK: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * Without `-copyts` ffmpeg moves the earliest time of the input to 0, which is often a codec's
- * delay before 0 (https://ffmpeg.org/ffmpeg.html#Advanced-options).
+ * How a copy keeps the original's times: null when it is made as before, else the seconds taken
+ * off them at the output. Without `-copyts` ffmpeg moves the input's earliest time to 0 before the
+ * encoder puts the first picture on a frame of its rate, up to a frame off the sound
+ * (https://ffmpeg.org/ffmpeg.html#Advanced-options). A codec's delay before 0 is kept; a later
+ * start is taken off after the encoders. A start at 0, or none printed, gives the copy made before.
  */
-export function keepsClock(facts: MediaFacts): boolean {
+export function keptClock(
+  facts: MediaFacts,
+  start: number | null | undefined,
+): { shift: number } | null {
+  if (!hasOwnClock(facts) || start === null || start === undefined || start === 0) return null;
+  return { shift: Math.max(0, start) };
+}
+
+/** The output option that takes the kept clock's shift off (see `keptClock`). */
+function shiftArguments(request: ConvertRequest): string[] {
+  const shift = keptClock(request.facts, request.start)?.shift ?? 0;
+  return shift > 0 ? ['-output_ts_offset', String(-shift)] : [];
+}
+
+/** Whether the application reads the times of `facts`' container itself (so that a copy may keep them). */
+export function hasOwnClock(facts: MediaFacts): boolean {
   return OWN_CLOCK.has(facts.container);
 }
 
@@ -340,6 +360,7 @@ function soundPlan(request: ConvertRequest): string[] {
     ...['-vn', ...sound.graph, ...sound.maps],
     ...audioEncode(sound.mono),
     ...(downmix ? ['-ac', '2'] : []),
+    ...shiftArguments(request),
     ...['-movflags', '+faststart', '-map_metadata', '-1', request.output],
   ];
 }
@@ -397,7 +418,7 @@ export function convertArguments(request: ConvertRequest): string[] {
       ? constantFrameRate(rates.average)
       : null;
   // `-fps_mode cfr` fills the time from 0 to a kept first picture; the filter starts there.
-  const filtered = constant !== null && keepsClock(facts);
+  const filtered = constant !== null && keptClock(facts, request.start) !== null;
   const filters: string[] = [];
   if (video?.progressive === false) {
     filters.push(tools.filters.bwdif ? 'bwdif=mode=send_frame' : 'yadif=mode=0');
@@ -433,6 +454,7 @@ export function convertArguments(request: ConvertRequest): string[] {
     ...(hdr ? ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'] : []),
     ...encoderArgs(request.encoder, options, gop, bitrateFor(video, fps, options)),
     ...(sound.any ? [...audioEncode(sound.mono), ...(downmix ? ['-ac', '2'] : [])] : ['-an']),
+    ...shiftArguments(request),
     ...MP4_OUTPUT,
     request.output,
   ];

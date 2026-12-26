@@ -240,7 +240,7 @@ describe('video conversion arguments', () => {
     ] as const) {
       const rates = { average, min: 12, max: 480, variable: average < 100 };
       const args = convertArguments(
-        request({ facts: facts({ video: video({ frameRate: rates }) }) }),
+        request({ facts: facts({ video: video({ frameRate: rates }) }), start: -0.021 }),
       );
       expect([after(args, '-fps_mode'), after(args, '-r'), after(args, '-g')]).toEqual([
         'passthrough',
@@ -253,8 +253,15 @@ describe('video conversion arguments', () => {
       progressive: false,
       frameRate: { ...video().frameRate!, variable: true },
     });
-    const args = convertArguments(request({ facts: facts({ video: interlaced }) }));
+    const args = convertArguments(request({ facts: facts({ video: interlaced }), start: -0.021 }));
     expect(filterOf(args).slice(0, 2)).toEqual(['bwdif=mode=send_frame', 'fps=30']);
+    // A copy made as before gets its constant rate as before.
+    const before = convertArguments(request({ facts: facts({ video: interlaced }), start: 0 }));
+    expect([after(before, '-fps_mode'), after(before, '-r'), filterOf(before)[1]]).toEqual([
+      'cfr',
+      '30',
+      'format=yuv420p',
+    ]);
   });
 
   it('deinterlaces first, with bwdif when the build has it and yadif otherwise', () => {
@@ -587,15 +594,24 @@ describe('the input of a conversion', () => {
 });
 
 describe('the clock of a conversion', () => {
-  const of = (container: string, kind: MediaFacts['kind'] = 'video') =>
-    convertArguments(request({ facts: facts({ kind, container }) }));
-  const sound = (container: string) =>
+  /** AAC's delay in Matroska, before 0. */
+  const EARLY = -0.021;
+  const of = (
+    container: string,
+    kind: MediaFacts['kind'] = 'video',
+    start: number | null = EARLY,
+  ) => convertArguments(request({ facts: facts({ kind, container }), start }));
+  const sound = (container: string, start: number | null = EARLY) =>
     convertArguments(
-      request({ facts: facts({ kind: 'audio', container, video: null }), output: 'out.m4a' }),
+      request({
+        facts: facts({ kind: 'audio', container, video: null }),
+        output: 'out.m4a',
+        start,
+      }),
     );
 
   it.each(['mp4', 'm4v', 'mov', 'matroska', 'webm'])(
-    'keeps the times of the original for a video in %s, which the application reads itself',
+    'keeps the times of the original for a video in %s that starts before 0, which the application reads itself',
     (container) => {
       const args = of(container);
       expect(args.indexOf('-copyts')).toBeGreaterThan(-1);
@@ -603,9 +619,31 @@ describe('the clock of a conversion', () => {
     },
   );
 
-  it('keeps them for a sound alone in Matroska or MP4', () => {
+  it('keeps them for a sound alone in Matroska or MP4 that starts before 0', () => {
     expect(sound('mka')).toContain('-copyts');
     expect(sound('m4a')).toContain('-copyts');
+  });
+
+  it('takes a later start off at the output, after the encoders', () => {
+    for (const args of [of('matroska', 'video', 599.979), sound('mka', 599.979)]) {
+      expect(args).toContain('-copyts');
+      expect(after(args, '-output_ts_offset')).toBe('-599.979');
+      expect(args.indexOf('-output_ts_offset')).toBeGreaterThan(args.indexOf('-c:a'));
+      expect(args.indexOf('-output_ts_offset')).toBeLessThan(args.indexOf(args.at(-1)!));
+    }
+    expect(of('matroska')).not.toContain('-output_ts_offset');
+  });
+
+  it('makes the copy as before when the original starts at 0 or ffmpeg cannot tell', () => {
+    for (const start of [0, null]) {
+      for (const args of [of('matroska', 'video', start), sound('mka', start)]) {
+        expect(args).not.toContain('-copyts');
+        expect(args).not.toContain('-output_ts_offset');
+      }
+    }
+    expect(convertArguments(request({ facts: facts({ container: 'matroska' }) }))).not.toContain(
+      '-copyts',
+    );
   });
 
   it('starts a file only ffmpeg reads, and a plain sound file, at its first time', () => {

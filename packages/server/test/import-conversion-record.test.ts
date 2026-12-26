@@ -111,6 +111,7 @@ async function setup(
   amix = true,
   inspected: (file: string) => Promise<void> = async () => {},
   facts: MediaFacts = movie(),
+  firstTime = -0.021,
 ) {
   const original = path.join(root, 'movie.mov');
   await writeFile(original, new Uint8Array(64));
@@ -147,6 +148,12 @@ copyFileSync(fixture, args.at(-1));
     progress: () => {},
     done: (entry) => done.push(entry),
     runner: { executable: process.execPath, args: [script, fixture] },
+    // ffmpeg reading the original: the earliest time it prints.
+    run: async () => ({
+      code: 1,
+      stdout: '',
+      stderr: `Input #0, mov, from 'movie.mov':\n  Duration: 00:00:01.00, start: ${firstTime.toFixed(6)}, bitrate: 8 kb/s\n`,
+    }),
   });
   const start = (sounds: SoundChoice, file = original): string =>
     jobs.start({ file, store: 'copy', quality: 'balanced', size: 'full', sounds });
@@ -187,15 +194,13 @@ describe('the sound recorded for a converted file', () => {
 });
 
 describe('a file converted the same way before', () => {
-  it.each([
-    ['converted again from a movie whose times a copy keeps now', movie(), 2],
-    ['kept for a sound file whose times a copy does not keep', sound(), 1],
-  ] as const)('is %s', async (_name, facts, runs) => {
-    const sounds = { tracks: [0], mix: false };
-    const library = await setup(true, async () => {}, facts as MediaFacts);
+  const sounds = { tracks: [0], mix: false };
+
+  /** Imports the original once, and makes its record that of a copy made before the copies kept the times of the original. */
+  async function convertedBefore(facts: MediaFacts, start: number) {
+    const library = await setup(true, async () => {}, facts, start);
     library.start(sounds);
     await library.jobs.idle();
-    // The record of a copy made before the copies kept the times of the original.
     expect(done.map((entry) => entry.error)).toEqual([null]);
     const registry = path.join(folder, 'media.json');
     const data = JSON.parse(await readFile(registry, 'utf8'));
@@ -203,6 +208,26 @@ describe('a file converted the same way before', () => {
       if (record.source !== null) record.source.options = `balanced|full|${JSON.stringify(sounds)}`;
     }
     await writeFile(registry, JSON.stringify(data));
+    return library;
+  }
+
+  it.each([
+    [
+      'converted again from a movie that starts before 0, whose times a copy keeps now',
+      movie(),
+      -0.021,
+      2,
+    ],
+    ['kept for a movie that starts at 0, whose copy is made as before', movie(), 0, 1],
+    [
+      'converted again from a movie that starts after 0, whose start a copy takes off now',
+      movie(),
+      600,
+      2,
+    ],
+    ['kept for a sound file whose times a copy does not keep', sound(), -0.021, 1],
+  ] as const)('is %s', async (_name, facts, start, runs) => {
+    const library = await convertedBefore(facts as MediaFacts, start);
     library.start(sounds);
     await library.jobs.idle();
     expect(done.map((entry) => entry.error)).toEqual([null, null]);

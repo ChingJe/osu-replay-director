@@ -117,25 +117,50 @@ describeWithFfmpeg('the times of a converted copy', () => {
     60_000,
   );
 
-  it('adds no pictures before a changing frame rate that starts late', async () => {
-    const file = made('late.mkv', [
-      ...VARIABLE,
-      ...HEVC,
-      '-c:a',
-      'aac',
-      '-output_ts_offset',
-      '600',
-    ]);
-    expect(ffmpegStart(file)).toBeGreaterThan(599);
-    const copy = await converted(file);
-    expect(Math.abs(pictures(copy) - pictures(file))).toBeLessThanOrEqual(2);
-    expect(Math.abs(ffmpegPictureStart(copy)! - ffmpegPictureStart(file)!)).toBeLessThan(1 / 30);
-    within(ffmpegMarks(copy), ffmpegMarks(file));
-  }, 120_000);
+  it.each([
+    ['at a constant frame rate', 'late.mkv', [...HEVC, '-c:a', 'aac'], 0.0005],
+    // A changing rate is made constant: the pictures are put on frames of the copy's rate.
+    [
+      'at a changing frame rate, adding no pictures',
+      'late-variable.mkv',
+      [...VARIABLE, ...HEVC, '-c:a', 'aac'],
+      1 / 30,
+    ],
+  ])(
+    'starts a copy at 0 when the original starts long after it, %s, the sound moved by as much',
+    async (_name, name, args, picture) => {
+      const file = made(name, [...args, '-output_ts_offset', '600']);
+      const start = ffmpegStart(file);
+      expect(start).toBeGreaterThan(599);
+      const copy = await converted(file);
+      expect(ffmpegStart(copy)).toBeLessThan(0.05);
+      expect(Math.abs(pictures(copy) - pictures(file))).toBeLessThanOrEqual(2);
+      expect(
+        Math.abs(ffmpegPictureStart(copy)! - (ffmpegPictureStart(file)! - start)),
+      ).toBeLessThan(picture);
+      within(
+        ffmpegMarks(copy),
+        ffmpegMarks(file, start).map((time) => time - start),
+      );
+    },
+    120_000,
+  );
 
   it('keeps those of a sound alone in Matroska', async () => {
     const file = made('ac3.mka', ['-c:a', 'ac3'], false);
     within(ffmpegMarks(await converted(file)), ffmpegMarks(file));
+  }, 60_000);
+
+  it('starts a copy of a sound alone at 0 when the original starts later', async () => {
+    const file = made('late.mka', ['-c:a', 'ac3', '-output_ts_offset', '5'], false);
+    const start = ffmpegStart(file);
+    expect(start).toBeGreaterThan(4.9);
+    const copy = await converted(file);
+    expect(ffmpegStart(copy)).toBeLessThan(0.05);
+    within(
+      ffmpegMarks(copy),
+      ffmpegMarks(file, start).map((time) => time - start),
+    );
   }, 60_000);
 
   it('starts an MPEG-TS file at its first time, its sound moved by as much', async () => {
