@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILTIN_LAYOUT_PRESETS } from '../src/layout-presets/builtin-layout-presets.ts';
 import { CHARACTER_INK } from '../src/style-packs/builtin/character/ink.ts';
 import { PEN_PLANE } from '../src/style-packs/builtin/character/desk.ts';
+import { PEN_HOLD } from '../src/style-packs/builtin/character/ink-motion.ts';
 import type { FrameNode } from '../src/style-packs/run/frame-types.ts';
 import type { PackEvent, ValueTrack } from '../src/style-packs/run/play-data.ts';
 import type { PackCursor } from '../src/style-packs/run/scope.ts';
@@ -324,18 +325,40 @@ describe('how Ink moves', () => {
     expect(pen.x).toBeLessThan(tipOf(1, 0)[0]);
   });
 
-  it('keeps both bones of each front leg the same length wherever the paws go', () => {
+  it('keeps both bones of each front leg the same length and the pen in the paw', () => {
+    const corners = [
+      [-0.1, -0.1],
+      [1.1, -0.1],
+      [-0.1, 1.1],
+      [1.1, 1.1],
+    ] as const;
+    const samples: [number, number, number, number][] = corners.map(([u, v]) => [
+      u,
+      v,
+      u < 0.5 ? 1 : -1,
+      v < 0.5 ? 1 : -1,
+    ]);
     for (let i = 0; i < 60; i++) {
-      const u = ((i * 37) % 60) / 50 - 0.1;
-      const v = ((i * 23) % 60) / 50 - 0.1;
+      samples.push([
+        ((i * 37) % 60) / 50 - 0.1,
+        ((i * 23) % 60) / 50 - 0.1,
+        ((i * 11) % 60) / 30 - 1,
+        ((i * 41) % 60) / 30 - 1,
+      ]);
+    }
+    samples.forEach(([u, v, sx, sy], i) => {
       const presses: Press[] = i % 3 === 0 ? [] : [{ key: i % 3 === 1 ? 1 : 2, down: 0, up: 9999 }];
-      const nodes = frame({ cursor: [u * 2 - 1, v * 2 - 1], presses, time: 100 });
+      const nodes = frame({ cursor: [u * 2 - 1, v * 2 - 1], smooth: [sx, sy], presses, time: 100 });
       for (const leg of ['pen', 'key'] as const) {
         const { reach, elbow } = legOf(nodes, leg);
-        expect(reach, `${leg} ${i}`).toBeLessThanOrEqual(397);
+        expect(reach, `${leg} ${i}`).toBeLessThan(397);
         expect(Math.hypot(reach / 2, elbow), `${leg} ${i}`).toBeCloseTo(200, 1);
       }
-    }
+      const paw = node(nodes, 'pen-leg-fill');
+      const pen = node(nodes, 'pen');
+      expect(pen.x - paw.x, `${i}`).toBeCloseTo(PEN_HOLD, 6);
+      expect(pen.y - paw.y, `${i}`).toBeCloseTo(PEN_HOLD, 6);
+    });
   });
 });
 
