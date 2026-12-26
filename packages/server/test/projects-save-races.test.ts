@@ -149,3 +149,21 @@ it('catches a change made right after a save, at the next save', async () => {
   await expect(store.save(ID, META, { n: 2 }, false)).rejects.toMatchObject(CHANGED);
   expect(await readFile(fileOf(), 'utf-8')).toBe(`{"written":"elsewhere"}\n{}`);
 });
+
+it('takes a save, not an opening it overlaps that read the file before it, as what the file is', async () => {
+  const store = await opened();
+  let release = (): void => {};
+  const until = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const isOpen = new Promise<void>((resolve) => {
+    injected.holdRead = { opened: resolve, until };
+  });
+  const opening = store.get(ID);
+  await isOpen;
+  await store.save(ID, META, { n: 1, more: 'text' }, false);
+  release();
+  expect(await opening).toMatchObject({ status: 'ok' });
+  await store.save(ID, META, { n: 2 }, false);
+  expect(await store.get(ID, true)).toMatchObject({ project: { n: 2 } });
+});

@@ -298,6 +298,8 @@ export class ProjectStore {
   readonly #writes = new WriteTracker();
   /** Each project file as this run last read or wrote it, by id. */
   readonly #seen = new Map<string, Seen>();
+  /** How many times the entry of each id in `#seen` was changed. */
+  readonly #changes = new Map<string, number>();
   /** The end of the last save asked for: saves run one after the other, so that the checks of a new project hold. */
   #lastSave: Promise<unknown> = Promise.resolve();
 
@@ -381,14 +383,23 @@ export class ProjectStore {
    */
   async #read(id: string, toEdit: boolean): Promise<StoredProject | string> {
     const file = this.#file(id);
+    // A save that ran meanwhile kept what the file is now: this read may be of the file before it.
+    const changes = this.#changes.get(id);
+    const keep = (seen: Seen | undefined): void => {
+      if (this.#changes.get(id) === changes) this.#remember(id, seen);
+    };
+    const forget = <T>(answer: T): T => {
+      keep(undefined);
+      return answer;
+    };
     let info: Stats;
     let bytes: Buffer;
     try {
       const handle = await open(file, 'r');
       try {
         info = await handle.stat();
-        if (!info.isFile()) return this.#forget(id, { status: 'missing' });
-        if (isNewer(await firstLineOf(handle))) return this.#forget(id, { status: 'newer' });
+        if (!info.isFile()) return forget({ status: 'missing' });
+        if (isNewer(await firstLineOf(handle))) return forget({ status: 'newer' });
         if (info.size > MAX_PROJECT_BYTES * 2) return 'it is too large';
         bytes = await readAll(handle, info.size);
       } finally {
@@ -396,10 +407,10 @@ export class ProjectStore {
       }
     } catch (error) {
       const { code } = error as NodeJS.ErrnoException;
-      if (code === 'EISDIR') return this.#forget(id, { status: 'missing' });
+      if (code === 'EISDIR') return forget({ status: 'missing' });
       if (code !== 'ENOENT') throw error;
       await this.#requireLibrary(NOT_READ);
-      return this.#forget(id, { status: 'missing' });
+      return forget({ status: 'missing' });
     }
     const modifiedAt = Math.floor(info.mtimeMs);
     let parsed: unknown;
@@ -413,13 +424,7 @@ export class ProjectStore {
       return 'it is not the project it is named for';
     }
     // Only what the studio opens to edit is what its later saves must find there.
-    if (toEdit) {
-      this.#seen.set(id, {
-        size: info.size,
-        modifiedMs: info.mtimeMs,
-        bodyHash: bodyHashOf(bytes),
-      });
-    }
+    if (toEdit) keep({ size: info.size, modifiedMs: info.mtimeMs, bodyHash: bodyHashOf(bytes) });
     return {
       status: 'ok',
       project: parsed.project,
@@ -446,7 +451,7 @@ export class ProjectStore {
       try {
         await this.#refuseWrites();
         const aside = await setAside(file);
-        this.#seen.delete(id);
+        this.#remember(id, undefined);
         this.#warn(
           `The project file ${path.basename(file)} was set aside as ${path.basename(aside)}: ${again}.`,
         );
@@ -466,7 +471,7 @@ export class ProjectStore {
       await refuseNewer(this.#file(id));
       try {
         const aside = path.basename(await setAside(this.#file(id)));
-        this.#seen.delete(id);
+        this.#remember(id, undefined);
         return aside;
       } catch (error) {
         if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
@@ -618,13 +623,9 @@ export class ProjectStore {
   }
 
   #remember(id: string, seen: Seen | undefined): void {
+    this.#changes.set(id, (this.#changes.get(id) ?? 0) + 1);
     if (seen === undefined) this.#seen.delete(id);
     else this.#seen.set(id, seen);
-  }
-
-  #forget<T>(id: string, answer: T): T {
-    this.#seen.delete(id);
-    return answer;
   }
 
   /**
@@ -731,7 +732,7 @@ export class ProjectStore {
         atTime(modifiedMs),
       );
       // The rename keeps a body written elsewhere, which must still stop the studio's next save.
-      if (seen !== undefined && seen.bodyHash !== bodyHashOf(`\n${rest}`)) this.#seen.set(id, seen);
+      if (seen !== undefined && seen.bodyHash !== bodyHashOf(`\n${rest}`)) this.#remember(id, seen);
     });
     return this.#summaryOf(id);
   }
@@ -770,7 +771,7 @@ export class ProjectStore {
         await this.#requireLibrary(NOT_DELETED);
         throw trashError(error);
       });
-      this.#seen.delete(id);
+      this.#remember(id, undefined);
       // The copy kept of a version 1 file goes with the project, which is gone even when this fails.
       const backup = `${this.#file(id)}${V1_BACKUP_SUFFIX}`;
       await rm(backup, { force: true }).catch((error: unknown) =>
