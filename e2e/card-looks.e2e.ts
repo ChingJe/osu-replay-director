@@ -92,8 +92,19 @@ describe('a card clip owns its look', () => {
   it('splits the results card; restyling the second half leaves the first half’s picture alone', async () => {
     await showCard('results');
     await saveShot(page, 'card-looks-one-card');
+    const whole = cardsOf(await savedNow(), 'results')[0]!;
+    const cut = whole.start + Math.round(whole.duration * 0.7);
+    const nearCut = async (): Promise<string> => {
+      await seekTo(page, cut - 200);
+      return monitorHash();
+    };
+    const uncut = await nearCut();
+    await seekTo(page, cut);
     await page.keyboard.press('Control+KeyK');
     const split = await savedWhen((saved) => cardsOf(saved, 'results').length === 2);
+    // A card that leaves by itself does not leave at the cut: the later half goes on with it.
+    expect(whole.options.exit).not.toBe('fade');
+    expect(await nearCut()).toBe(uncut);
     [firstHalf, secondHalf] = cardsOf(split, 'results').map((card) => card.id) as [string, string];
     const [a, b] = cardsOf(split, 'results');
     // Each half has its own copy of the look, whatever the other looks like later.

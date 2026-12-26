@@ -37,6 +37,7 @@ import type { ReplayClip } from '../replay.ts';
 import { extentOf, playField, playOf } from '../plays.ts';
 import { showsFinalTag } from '../final-tag.ts';
 import { behindLayers } from './card-behind.ts';
+import { cardLengthOf } from './card-end.ts';
 import { cursorShiftAt, pictureShiftOf } from './follow.ts';
 import { placementOf } from './placement.ts';
 import { selectFrame, windowsCache } from './select.ts';
@@ -176,6 +177,7 @@ export function planOfSelection(
       }
       case 'scene': {
         const sceneDuration = clip.inPoint + clip.duration;
+        const cardLength = cardLengthOf(timeline.video, clip);
         return {
           kind: 'scene',
           clipId: clip.id,
@@ -185,6 +187,7 @@ export function planOfSelection(
           ...ownField(clip),
           sceneTime: clampMaxWins(clip.inPoint + (time - clip.start), 0, sceneDuration),
           sceneDuration,
+          ...(cardLength > sceneDuration ? { cardLength } : {}),
           placement: place(clip),
           ...(needsPlayback(clip, finalFromOf(input.facts, timeline, playOf(clip)))
             ? { data: readAt(clip) }

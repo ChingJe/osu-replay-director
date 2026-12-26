@@ -81,6 +81,21 @@ describe('its strength', () => {
     expect(behindAt(cut, 7100)?.blur).toBeCloseTo(BEHIND.blur);
   });
 
+  it('tells an earlier piece of a card that was cut where the whole card ends', () => {
+    const cut = ok(over([results('r', 5000)]), {
+      op: 'split',
+      clips: ['r'],
+      at: 7000,
+      alone: false,
+    }).timeline;
+    const layerAt = (t: number) => ofKind(layersAt(input(cut), t), 'scene')[0]!;
+    const second = cut.video[1]!.clips[1]!;
+    expect(layerAt(6000).cardLength).toBe(5000);
+    expect(layerAt(8000).cardLength).toBeUndefined();
+    second.start += 100;
+    expect(layerAt(6000).cardLength).toBeUndefined();
+  });
+
   it('follows the opacity and the fades of the card', () => {
     const half = { ...results('x', 0).transform, opacity: { value: 0.5, keys: [] } };
     expect(behindAt(over([results('r', 5000, { transform: half })]), 7000)?.blur).toBeCloseTo(10);

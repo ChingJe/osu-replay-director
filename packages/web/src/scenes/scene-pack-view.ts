@@ -25,6 +25,7 @@ import {
   sceneTimingOf,
   paramValues,
   sceneValues,
+  timedLength,
 } from '@ord/core';
 import type {
   BoardQuery,
@@ -291,7 +292,10 @@ export class ScenePackView implements SceneView {
   update(
     sceneTime: number,
     duration: number,
-    { live, finalTag, own, clip = '' }: Readonly<SceneShown> = { live: null, finalTag: false },
+    { live, finalTag, own, clip = '', cardLength }: Readonly<SceneShown> = {
+      live: null,
+      finalTag: false,
+    },
   ): void {
     this.clip = clip;
     if (this.own.take(own)) {
@@ -308,7 +312,8 @@ export class ScenePackView implements SceneView {
     const values = live === null ? this.values : this.live.at(live);
     values.set('scene.finalTag', finalTag);
     withoutUnreadableFlags(values, this.media);
-    const clock = sceneClock(this.timing, sceneTime, duration);
+    const length = timedLength(this.timing, duration, cardLength);
+    const clock = sceneClock(this.timing, sceneTime, length);
     const fadeMs = this.timing.fade ? this.timing.out : 0;
     const look = cardLook({ inMs: this.timing.in, outMs: fadeMs }, sceneTime, duration);
     this.card.alpha = look.alpha;
