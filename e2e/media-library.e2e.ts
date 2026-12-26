@@ -567,7 +567,10 @@ describeWithLocalData('the media library window', [LOCAL_FILES.mediaSampleManife
     const used = page.locator(`${libraryFile(key('fresh.png'))} [data-library-used]`);
     await used.waitFor();
     // Unused in the sense of nothing naming it, but kept for the first minutes: it says so.
-    expect(await used.innerText()).toMatch(/^Kept \d+ more min$/);
+    await untilValue(
+      () => used.innerText(),
+      (text) => /^Kept \d+ more min$/.test(text),
+    );
     expect(await used.getAttribute('data-tip')).toContain('Remove unused files leaves it');
     expect(await used.innerText()).not.toContain('Unused');
     await shot('kept');
