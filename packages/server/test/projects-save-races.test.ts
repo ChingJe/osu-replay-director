@@ -442,6 +442,21 @@ it('refuses a new file over one that another computer saved after a try told as 
   expect(await other.get(ID, true)).toMatchObject({ project: { n: 'on the other' } });
 });
 
+it('refuses a new project whose id another project has, and leaves that byte for byte', async () => {
+  const store = await opened();
+  const text = await readFile(fileOf(), 'utf-8');
+  const fresh = new ProjectStore(
+    () => projects,
+    () => {},
+  );
+  for (const one of [store, fresh]) {
+    await expect(
+      one.save(ID, { ...META, name: 'Another' }, { n: 'another' }, true),
+    ).rejects.toMatchObject({ code: 'CONFLICT' });
+    expect(await readFile(fileOf(), 'utf-8')).toBe(text);
+  }
+});
+
 it('refuses a new file when another is put in its place while it is written', async () => {
   const store = await opened();
   await store.delete(ID, (file) => rm(file));
