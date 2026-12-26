@@ -37,6 +37,7 @@ function fakeMedia(loaded: boolean): {
       return { key, textureAt: () => (loaded ? Texture.WHITE : null) } as unknown as Picture;
     },
     release: (picture: Picture) => released.push(picture.key),
+    peek: () => undefined,
   } as unknown as AssetMedia;
   return { media, used, released };
 }

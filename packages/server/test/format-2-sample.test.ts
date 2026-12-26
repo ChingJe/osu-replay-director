@@ -12,6 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { withoutStoredFailStyle } from '../../../test-support/stored-failure.ts';
+import { withoutAddedCountry } from '../../../test-support/stored-country.ts';
 import { LayoutPresetStore } from '../src/layout-presets/store.ts';
 import { describeSampleProject, useTempStore } from './format-sample-stores.ts';
 
@@ -71,6 +72,8 @@ describe('the format 2 sample layout preset in the layout preset store', () => {
       }
     }
     const file = await readFile(fixture('layout-preset.json'), 'utf-8');
-    expect(written).toEqual(withoutStoredFailStyle(JSON.parse(file) as unknown));
+    expect(withoutAddedCountry(written)).toEqual(
+      withoutStoredFailStyle(JSON.parse(file) as unknown),
+    );
   });
 });

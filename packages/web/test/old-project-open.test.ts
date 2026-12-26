@@ -7,7 +7,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { validateStylePack } from '@ord/core';
+import { BUILTIN_STYLES, projectWithAddedOptions, validateStylePack } from '@ord/core';
 import type { ProjectMeta } from '@ord/core';
 import { DEFAULT_PREFS } from '../src/prefs/prefs.ts';
 import { loadPrefs, savePrefs } from '../src/prefs/prefs-store.ts';
@@ -167,7 +167,11 @@ describe('opening a project of the current format', () => {
   });
 
   it('keeps a beatmap card that has Show mods on', async () => {
-    const stored = structuredClone(fixture('format-2', 'project.json').project) as Json;
+    // Completed first with the options newer than the sample, so that nothing else is added.
+    const stored = projectWithAddedOptions(
+      structuredClone(fixture('format-2', 'project.json').project),
+      BUILTIN_STYLES,
+    ) as Json;
     for (const clip of beatmapCards(stored)) clip.options.showMods = true;
     stored.scenes.beatmapCard[0].options.showMods = true;
     // The source 0.3.0 stored on every leaderboard is read as nobody's choice.

@@ -26,6 +26,7 @@ import { startNewProject } from '../src/layout-presets/project-start.ts';
 import { openProject, projectOf } from '../src/project/project.ts';
 import { PLAYER_DIM, loadProject, newState } from './project-fixtures.ts';
 import { withoutStoredFailStyle } from '../../../test-support/stored-failure.ts';
+import { withoutAddedCountry } from '../../../test-support/stored-country.ts';
 import { SAMPLE_FACTS, SAMPLE_PROJECT_ID, SAMPLE_SKINS } from './format-sample.ts';
 import { expectOpensAsStored, sampleJson, sampleText } from './format-sample-read.ts';
 import type { Json } from './format-sample-read.ts';
@@ -106,7 +107,7 @@ describe('the format 2 sample layout preset', () => {
   it('is written back as it was read: no key added or dropped', () => {
     // Read otherwise than it is stored: the beatmap card without `Show mods` as off, and the source
     // of the leaderboard, which 0.3.0 stored chosen or not, as nobody's choice.
-    const read = structuredClone(preset) as unknown as {
+    const read = withoutAddedCountry(preset) as unknown as {
       parts: {
         scenes: { beatmapCard: { options: Record<string, unknown> }[] };
         tracks: LayoutPresetTracks;

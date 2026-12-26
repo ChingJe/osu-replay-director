@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_STYLES,
+  projectWithAddedOptions,
   boardQueryOf,
   builtinLayoutPresetById,
   cardChangesOf,
@@ -40,7 +41,10 @@ import { FRAME_MS, SAMPLE_SKINS } from './format-sample.ts';
 import { editContext, loadProject } from './project-fixtures.ts';
 
 const open = (name: string): StudioProject =>
-  openSample(sampleJson('v0.4.0', name).project, V040_FACTS).project;
+  openSample(
+    projectWithAddedOptions(sampleJson('v0.4.0', name).project, BUILTIN_STYLES),
+    V040_FACTS,
+  ).project;
 
 const wide = open('project-horizontal.json');
 const tall = open('project-vertical.json');

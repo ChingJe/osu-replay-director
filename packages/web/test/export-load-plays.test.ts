@@ -106,7 +106,7 @@ beforeEach(() => {
   vi.spyOn(media, 'use').mockImplementation((key) => {
     held.set(key, (held.get(key) ?? 0) + 1);
     const status = key === pictureKey('f'.repeat(64)) ? 'failed' : 'ready';
-    return { key, loaded: Promise.resolve(), status } as unknown as Picture;
+    return { key, loaded: Promise.resolve(), status, textureAt: () => null } as unknown as Picture;
   });
   vi.spyOn(media, 'release').mockImplementation(({ key }) => {
     held.set(key, held.get(key)! - 1);
