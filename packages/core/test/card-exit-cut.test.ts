@@ -11,11 +11,24 @@ import { FRAME, input, layersAt, ofKind } from './edit-plan-fixtures.ts';
 const START = 2000;
 const LENGTH = 6000;
 
-const whole = (): EditTimeline =>
-  timeline({ video: [videoTrack('main', [scene('r', START, LENGTH)])] });
+const card = (id: string, start: number, duration: number, exit: string): SceneClip =>
+  scene(id, start, duration, {
+    scene: 'results',
+    styleId: 'builtin:results.arc',
+    options: { exit },
+  });
 
-const cutAt = (at: number): EditTimeline =>
-  ok(whole(), { op: 'split', clips: ['r'], at: START + at, alone: false }).timeline;
+const whole = (exit: string, length = LENGTH): EditTimeline =>
+  timeline({ video: [videoTrack('main', [card('r', START, length, exit)])] });
+
+const cutAt = (exit: string, at: number): EditTimeline =>
+  ok(whole(exit), { op: 'split', clips: ['r'], at: START + at, alone: false }).timeline;
+
+const cutInThree = (exit: string): EditTimeline => {
+  const two = cutAt(exit, 2000);
+  const later = piecesOf(two)[1]!.id;
+  return ok(two, { op: 'split', clips: [later], at: START + 4000, alone: false }).timeline;
+};
 
 const piecesOf = (value: EditTimeline) => value.video[0]!.clips as SceneClip[];
 
@@ -49,80 +62,109 @@ describe('a card that leaves by itself, cut in two', () => {
   // A first piece shorter than the card's natural length, one longer, and one near its end.
   it.each([1000, 4000, LENGTH - 1000])('plays as the whole card at every frame (%i ms)', (at) => {
     for (const exit of owns) {
-      expect(clocks(cutAt(at), exit)).toEqual(clocks(whole(), exit));
+      expect(clocks(cutAt(exit, at), exit)).toEqual(clocks(whole(exit), exit));
     }
   });
 
   it('plays as the whole card when it is cut into three', () => {
-    const three = ok(cutAt(2000), {
-      op: 'split',
-      clips: [piecesOf(cutAt(2000))[1]!.id],
-      at: START + 4000,
-      alone: false,
-    }).timeline;
-    expect(piecesOf(three)).toHaveLength(3);
-    for (const exit of owns) expect(clocks(three, exit)).toEqual(clocks(whole(), exit));
+    for (const exit of owns) {
+      expect(piecesOf(cutInThree(exit))).toHaveLength(3);
+      expect(clocks(cutInThree(exit), exit)).toEqual(clocks(whole(exit), exit));
+    }
   });
 
+  /** The first piece of `changed`, `end` ms long, is drawn as that much of the whole card. */
+  const playsOn = (exit: string, changed: EditTimeline, end: number) => {
+    const first = clocks(changed, exit, START, START + end);
+    expect(first).toEqual(clocks(whole(exit), exit, START, START + end));
+  };
+
   it('goes on into a later piece with a look and an Exit of its own', () => {
-    const changed = cutAt(4000);
-    const second = piecesOf(changed)[1]!;
-    second.styleId = 'builtin:results.block';
-    second.options = { exit: 'fade' };
     for (const exit of owns) {
-      const first = clocks(changed, exit, START, START + 4000);
-      expect(first).toEqual(clocks(whole(), exit, START, START + 4000));
+      const changed = cutAt(exit, 4000);
+      const second = piecesOf(changed)[1]!;
+      second.styleId = 'builtin:results.block';
+      second.options = { exit: 'fade' };
+      playsOn(exit, changed, 4000);
     }
   });
 
   it('goes on into a later piece that was moved to another track', () => {
-    const moved = cutAt(4000);
-    const second = piecesOf(moved).pop()!;
-    moved.video.push(videoTrack('above', [second]));
     for (const exit of owns) {
-      const first = clocks(moved, exit, START, START + 4000);
-      expect(first).toEqual(clocks(whole(), exit, START, START + 4000));
+      const moved = cutAt(exit, 4000);
+      moved.video.push(videoTrack('above', [piecesOf(moved).pop()!]));
+      playsOn(exit, moved, 4000);
     }
   });
 
-  /** The first piece leaves before its own end. */
-  const leaves = (value: EditTimeline, end: number) => {
+  /** The first piece of what `made` gives, `end` ms long, leaves as a card of that length. */
+  const leaves = (made: (exit: string) => EditTimeline, end: number) => {
     for (const exit of owns) {
-      const first = clocks(value, exit, START, START + end);
+      const first = clocks(made(exit), exit, START, START + end);
+      expect(first).toEqual(clocks(whole(exit, end), exit, START, START + end));
       expect(first.some(({ leaving }) => leaving)).toBe(true);
     }
   };
 
   it('leaves at the end of its first piece once the pieces are pulled apart', () => {
-    const apart = cutAt(4000);
-    piecesOf(apart)[1]!.start += 1000;
-    leaves(apart, 4000);
+    leaves((exit) => {
+      const apart = cutAt(exit, 4000);
+      piecesOf(apart)[1]!.start += 1000;
+      return apart;
+    }, 4000);
   });
 
   it('leaves at the end of its first piece when the later one is not on screen', () => {
-    const disabled = cutAt(4000);
-    piecesOf(disabled)[1]!.disabled = true;
-    leaves(disabled, 4000);
-    const hidden = cutAt(4000);
-    hidden.video.push({ ...videoTrack('off', [piecesOf(hidden).pop()!]), disabled: true });
-    leaves(hidden, 4000);
+    leaves((exit) => {
+      const disabled = cutAt(exit, 4000);
+      piecesOf(disabled)[1]!.disabled = true;
+      return disabled;
+    }, 4000);
+    leaves((exit) => {
+      const hidden = cutAt(exit, 4000);
+      hidden.video.push({ ...videoTrack('off', [piecesOf(hidden).pop()!]), disabled: true });
+      return hidden;
+    }, 4000);
   });
 
   it('leaves at the end of its first piece when the middle one of three is disabled', () => {
-    const three = ok(cutAt(2000), {
-      op: 'split',
-      clips: [piecesOf(cutAt(2000))[1]!.id],
-      at: START + 4000,
-      alone: false,
-    }).timeline;
-    piecesOf(three)[1]!.disabled = true;
-    leaves(three, 2000);
+    leaves((exit) => {
+      const three = cutInThree(exit);
+      piecesOf(three)[1]!.disabled = true;
+      return three;
+    }, 2000);
   });
 
-  it('leaves at the end of its first piece when another card follows', () => {
-    const other = timeline({
-      video: [videoTrack('main', [scene('r', START, 4000), scene('p', START + 4000, 2000)])],
-    });
-    leaves(other, 4000);
+  it('leaves at the end of its clip when another card follows', () => {
+    // The card after it is longer, and starts from its own beginning.
+    const followed = (exit: string) =>
+      timeline({
+        video: [
+          videoTrack('main', [
+            card('r', START, 4000, exit),
+            card('next', START + 4000, 9000, exit),
+          ]),
+        ],
+      });
+    leaves(followed, 4000);
+  });
+
+  it('leaves at the end of its clip when the card that follows is of another scene', () => {
+    leaves((exit) => {
+      const other = cutAt(exit, 4000);
+      Object.assign(piecesOf(other)[1]!, {
+        scene: 'playerCard',
+        styleId: 'builtin:playerCard.arc',
+      });
+      return other;
+    }, 4000);
+  });
+});
+
+describe('a card that fades out, cut in two', () => {
+  it('fades out at the end of each piece, as a card of that length', () => {
+    const first = clocks(cutAt('fade', 4000), 'fade', START, START + 4000);
+    expect(first).toEqual(clocks(whole('fade', 4000), 'fade', START, START + 4000));
+    expect(first.some(({ leaving }) => leaving)).toBe(true);
   });
 });
