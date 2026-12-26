@@ -7,9 +7,9 @@ import type { LaunchedApp } from './launch.ts';
 import { stillBox, waitForStableLayout } from './layout.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { savedProjectWhen } from './saved.ts';
-import { rulerBox } from './timeline-parts.ts';
+import { pressesApart, rulerBox } from './timeline-parts.ts';
 import { saveShot } from './shots.ts';
-import { quietFor, spacedBy } from './timing.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -19,8 +19,6 @@ const CONTROLS = '[data-player="controls"] .controls';
 const MONITOR = '[data-studio="monitor"]';
 /** How long the page is watched for something that must not happen (a longer time is only safer). */
 const QUIET_MS = 500;
-/** A pause longer than the time in which two presses of a button make a double press. */
-const CLICK_GAP_MS = 700;
 /** Where the playhead's line is on the page (px): the video time it stands at, on the lanes. */
 const playheadX = async (): Promise<number> =>
   (await page.locator('[data-studio="playhead"]').boundingBox())!.x;
@@ -196,9 +194,7 @@ describe('a gap', () => {
     const gap = page.locator('[data-lane="cards"] [data-gap]').first();
     await gap.click();
     await inspectorShows('project');
-    // Not a double press: the gap between the two presses is longer than a double press allows,
-    // so the second click is a single press again.
-    await spacedBy(CLICK_GAP_MS);
+    await pressesApart(page);
     await gap.dblclick();
     await inspectorShows('empty space');
     // A click elsewhere on empty space goes back to the Project.

@@ -1,14 +1,5 @@
-// End-to-end checks of the mods element in the running studio, on a synthetic map played by Auto
-// with the mods HD and DT at 1.30×, and two skins made at test time (one has the icon of HD):
-//  - a new project has no Mods element, and the Elements tab lists it; adding it puts a clip in
-//    Arc with no box of its own, and what it draws is in its place in the right column;
-//  - its looks draw it differently, Speed and Align change the picture, and the Inspector
-//    has rows for them and for Mod icons;
-//  - the Mod icons choice draws the skin's icon for HD and a badge for DT, and Text badges
-//    brings back the picture there was;
-//  - two Mods clips are independent: editing A leaves B's stored fields and picture as they were;
-//  - an export draws the same frames as the preview, bit for bit.
-// The pictures of each look, at their natural place and enlarged, are saved for a look.
+// The Mods element in the running studio, on Auto with HD and DT at 1.30× and on a stable replay
+// (the export is compared in export-like-preview); the pictures of each look are saved.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { EditTimeline, ElementClip } from '@ord/core/edit';
@@ -25,18 +16,11 @@ import {
   clearSelection as clearSelectionOf,
   settle as settleOf,
 } from './mod-icons-wait.ts';
-import {
-  comparePreviewWithExport,
-  onFrameGrid,
-  playStart,
-  previewHash,
-  previewPixels,
-} from './preview-rig.ts';
+import { onFrameGrid, playStart, previewHash, previewPixels } from './preview-rig.ts';
 import type { Bounds } from './preview-rig.ts';
 import { waitForPlayback } from './player.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
-import type { SavedProjectData } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticReplayFile } from './synthetic-replay.ts';
@@ -46,12 +30,8 @@ import { writeResult } from './shots.ts';
 
 let launched: LaunchedApp;
 let page: Page;
-let render: { log: string[]; errors: string[] };
-/** Where the exported range starts, ms. */
+/** Where the play starts, ms. */
 let from = 0;
-/** The part of the video that is exported, ms. */
-const SPAN_MS = 4000;
-/** Where the pictures of the looks are kept for a look, besides the test results. */
 
 const INSPECTOR = '[data-studio="inspector"]';
 const ICONS_ROW = `${INSPECTOR} [data-prop="modIcons"]`;
@@ -112,7 +92,7 @@ async function chooseModIcons(value: string): Promise<void> {
 
 describe('the mods element', () => {
   beforeAll(async () => {
-    ({ launched, page, render } = await launchWithLongMap());
+    ({ launched, page } = await launchWithLongMap());
     // The play is Auto's, with HD and DT at 1.30×.
     await page.click('[data-subtab="auto"]');
     await page.click('[data-auto-mod="HD"]');
@@ -129,17 +109,7 @@ describe('the mods element', () => {
       () => undefined,
       () => {},
     );
-    const first = structuredClone((await savedProject(page)).project) as SavedProjectData;
-    from = onFrameGrid(playStart(first.timeline));
-    // The range of the export is marked in the project, so the studio is opened again on it.
-    await openStudioWith(
-      page,
-      false,
-      () => undefined,
-      (project) => {
-        project.inOut = { in: from, out: from + SPAN_MS };
-      },
-    );
+    from = onFrameGrid(playStart((await savedProject(page)).project.timeline));
     await page.setViewportSize({ width: 1920, height: 1080 });
     await settle();
   }, 300_000);
@@ -268,21 +238,6 @@ describe('the mods element', () => {
     expect(a!.options).toMatchObject({ align: 'left' });
     expect(await previewHash(page, inSecond)).toBe(secondBefore);
     expect(await previewHash(page, inFirst)).not.toBe(firstBefore);
-  });
-
-  describeWithFfmpeg('in an export', () => {
-    it('is drawn as the preview draws it, bit for bit, in both clips', async () => {
-      const { unequal, identical } = await comparePreviewWithExport(page, from, {
-        span: SPAN_MS,
-        scenarios: [
-          { name: 'first clip', at: 1000 },
-          { name: 'second clip', at: 3000 },
-        ],
-      });
-      expect(unequal).toEqual([]);
-      expect(identical).toBe(2);
-      expect(render.errors).toEqual([]);
-    }, 900_000);
   });
 });
 

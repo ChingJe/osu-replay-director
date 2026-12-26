@@ -1,11 +1,5 @@
-// End-to-end check of the player's timeline markers: the synthetic replay
-// (`synthetic-replay.ts`) misses the second circle and hits the third for a
-// 100, so its timeline has one miss marker and one 100 marker. A click on a
-// marker moves the playback a second before it, paused; with the miss
-// markers hidden, the next-marker key only goes to the 100. A replay that
-// never clicks on a map with HP 10 fails: a flag marks where, and the rest of
-// the timeline is greyed out; the play ends there with the project's failure
-// effect. Auto's timeline has no markers and says why.
+// The markers of the player's timeline and of the studio's marker lane, on a synthetic replay
+// that misses one circle and hits another for a 100, and on one that fails.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { EditTimeline, TimelineEdit } from '@ord/core/edit';
@@ -20,6 +14,8 @@ import { clickTimeline, playbackSnapshot, waitForPlayback } from './player.ts';
 import { clickTrackWav, syntheticOsuFile } from './synthetic-map.ts';
 import { syntheticBeatmapMd5, syntheticReplayFile } from './synthetic-replay.ts';
 import { saveShot } from './shots.ts';
+import { stillBox } from './layout.ts';
+import { quietFor } from './timing.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -63,6 +59,32 @@ async function markerTimes(kind: string): Promise<number[]> {
     markers.map((marker) => Number((marker as HTMLElement).dataset.time)),
   );
 }
+
+/** The x (page pixels) of the centre of the marker of `kind`, and of the studio's playhead. */
+const markerX = async (kind: string): Promise<number> => {
+  const box = await stillBox(page.locator(`.tl-marker[data-kind="${kind}"]`));
+  return box.x + box.width / 2;
+};
+const playheadX = async (): Promise<number> =>
+  (await page.locator('[data-studio="playhead"]').boundingBox())!.x;
+
+/** The colour the player's token `variable` is, as the page computes it. */
+const tokenColour = (variable: string): Promise<string> =>
+  page.evaluate((name) => {
+    const probe = document.createElement('i');
+    probe.style.color = `var(${name})`;
+    document.body.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  }, variable);
+
+/** The colour of a marker's head (what its `::after` is painted). */
+const headColour = (kind: string): Promise<string> =>
+  page.evaluate(
+    (selector) => getComputedStyle(document.querySelector(selector)!, '::after').backgroundColor,
+    `.tl-marker[data-kind="${kind}"]`,
+  );
 
 beforeAll(async () => {
   launched = await launchApp();
@@ -251,5 +273,92 @@ describe('timeline markers', () => {
       'Auto is all 300s, so there are no markers.',
     );
     expect(await page.$$('.timeline__marker')).toHaveLength(0);
+  });
+});
+
+describe('the transport row', () => {
+  beforeAll(async () => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await playReplayOf('Synthetic Song');
+    await waitForPlayback(page, (now) => now.playing);
+    await page.keyboard.press('Space');
+    await waitForPlayback(page, (now) => !now.playing);
+  }, 120_000);
+
+  it('has the Speed select in the player, and not in the studio', async () => {
+    expect(await page.locator('[data-select="speed"]').isVisible()).toBe(true);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    expect(await page.locator('[data-select="speed"]').isVisible()).toBe(false);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    expect(await page.locator('[data-select="speed"]').isVisible()).toBe(true);
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+  });
+});
+
+describe('the studio marker lane', () => {
+  it('draws each kind in the player’s colour, with a tip of kind and time', async () => {
+    await page.waitForSelector('.tl-marker[data-kind="miss"]');
+    expect(await page.locator('.tl-marker').count()).toBe(2);
+    expect(await headColour('miss')).toBe(await tokenColour('--color-judge-miss'));
+    expect(await headColour('hit100')).toBe(await tokenColour('--color-judge-100'));
+    expect(await headColour('miss')).not.toBe(await headColour('hit100'));
+    const missTip = (await page.getAttribute('.tl-marker[data-kind="miss"]', 'data-tip'))!;
+    expect(missTip).toMatch(/^Miss · \d+:\d\d\.\d\d · combo \d+ → 0$/);
+    expect(await page.getAttribute('.tl-marker[data-kind="hit100"]', 'data-tip')).toMatch(
+      /^100 · \d+:\d\d\.\d\d/,
+    );
+    expect(await page.textContent('[data-act="marker-filter"]')).toContain('4/4');
+    await saveShot(page, 'studio-markers-lane.png');
+  });
+
+  it('hides a kind with the filter, remembers it, and counts the kinds', async () => {
+    await page.click('[data-act="marker-filter"]');
+    await page.waitForSelector('[data-menu="markers"]');
+    expect(
+      await page.textContent('[data-menu="markers"] label:has([data-marker-kind="miss"])'),
+    ).toContain('1');
+    await page.uncheck('[data-marker-kind="miss"]');
+    await page.waitForSelector('.tl-marker[data-kind="miss"]', { state: 'detached' });
+    expect(await page.locator('.tl-marker[data-kind="hit100"]').count()).toBe(1);
+    expect(await page.textContent('[data-act="marker-filter"]')).toContain('3/4');
+    await saveShot(page, 'studio-markers-filter.png');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-menu="markers"]', { state: 'detached' });
+    // Kept in the machine prefs: the studio opened again draws the same.
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback:not([data-studio])');
+    await page.keyboard.press('KeyE');
+    await page.waitForSelector('.playback[data-studio]');
+    expect(await page.locator('.tl-marker[data-kind="miss"]').count()).toBe(0);
+  });
+
+  it('jumps to the next shown marker with the button and the key, and back', async () => {
+    // Miss hidden: the next marker from the start is the 100.
+    await page.click('[data-act="marker-next"]');
+    await expect
+      .poll(async () => Math.abs((await playheadX()) - (await markerX('hit100'))))
+      .toBeLessThan(3);
+    // Nothing after it: the playhead stays.
+    const at = await playheadX();
+    await page.click('[data-act="marker-next"]');
+    await quietFor(200);
+    expect(await playheadX()).toBe(at);
+    // Back to the start with the miss shown again: Shift+N goes to the miss before the 100.
+    await page.click('[data-act="marker-filter"]');
+    await page.check('[data-marker-kind="miss"]');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('.tl-marker[data-kind="miss"]');
+    await page.keyboard.press('Shift+KeyN');
+    await expect
+      .poll(async () => Math.abs((await playheadX()) - (await markerX('miss'))))
+      .toBeLessThan(3);
+    await page.keyboard.press('KeyN');
+    await expect
+      .poll(async () => Math.abs((await playheadX()) - (await markerX('hit100'))))
+      .toBeLessThan(3);
+    expect(await page.textContent('[data-act="marker-filter"]')).toContain('4/4');
   });
 });

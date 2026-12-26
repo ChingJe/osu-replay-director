@@ -49,4 +49,12 @@ describe('a double press on a gap', () => {
     // The third press starts a new pair.
     expect(r.doublePress(press(1900, true, 141))).toBe(false);
   });
+
+  it('is not made by a quick press after the window was ended', () => {
+    const { router: r } = router();
+    r.doublePress(press(1000, true));
+    r.endDoublePress();
+    expect(r.doublePress(press(1100, true))).toBe(false);
+    expect(r.doublePress(press(1200, true))).toBe(true);
+  });
 });

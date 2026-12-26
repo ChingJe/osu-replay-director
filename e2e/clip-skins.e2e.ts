@@ -1,24 +1,13 @@
-// End-to-end check that two playfield clips of one project draw with their own skins: the
-// Skin row of the Inspector changes the picture of that clip in the preview and of no other clip,
-// and an export of the same range draws the same pictures (bit for bit) as the preview. On the
-// same two clips, the {skin} of a text is the name of the skin drawn at the moment of the text:
-// the preview shows each part with its skin's name (the same pixels as a text that writes that
-// name), and an export of the range draws the preview's pictures bit for bit.
+// Two playfield clips of one project draw with their own skins in the preview, and a text's
+// {skin} is the name of the skin drawn at its moment (the export is compared in export-like-preview).
 import { elementClipsOf } from '@ord/core/edit';
 import type { EditTimeline, PlayfieldClip } from '@ord/core/edit';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { describeWithFfmpeg } from '../test-support/ffmpeg.ts';
 import { chooseClipSkin, waitForInspector } from './inspector.ts';
 import { invoke } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
-import {
-  comparePreviewWithExport,
-  onFrameGrid,
-  playStart,
-  previewHash,
-  waitForPreview,
-} from './preview-rig.ts';
+import { onFrameGrid, playStart, previewHash, waitForPreview } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { savedProject } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
@@ -26,7 +15,6 @@ import { savedTimeline, savedWhen } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
-let render: { log: string[]; errors: string[] };
 let from = 0;
 
 /** Where the play is cut: the first clip is the first two seconds of the range. */
@@ -42,7 +30,7 @@ function playClips(timeline: EditTimeline): PlayfieldClip[] {
 }
 
 beforeAll(async () => {
-  ({ launched, page, render } = await launchWithLongMap());
+  ({ launched, page } = await launchWithLongMap());
   await openStudioWith(
     page,
     true,
@@ -50,15 +38,6 @@ beforeAll(async () => {
     () => {},
   );
   from = onFrameGrid(playStart((await savedProject(page)).project.timeline));
-  // The range of the export is marked in the project, so the studio is opened again on it.
-  await openStudioWith(
-    page,
-    false,
-    () => undefined,
-    (project) => {
-      project.inOut = { in: from, out: from + SPAN_MS };
-    },
-  );
   await page.setViewportSize({ width: 1920, height: 1080 });
   await waitForPreview(page, (now) => now.ready && now.exact, 120_000);
 }, 300_000);
@@ -96,21 +75,6 @@ describe('the skin of a playfield clip', () => {
     expect(await previewHash(page, inSecond)).not.toBe(secondBefore);
     expect(await previewHash(page, inFirst)).toBe(firstBefore);
   });
-});
-
-describeWithFfmpeg('the skins of two clips in an export', () => {
-  it('are drawn as the preview draws them, bit for bit, in both clips', async () => {
-    const { unequal, identical } = await comparePreviewWithExport(page, from, {
-      span: SPAN_MS,
-      scenarios: [
-        { name: 'first clip', at: CUT_MS / 2 },
-        { name: 'second clip', at: CUT_MS + CUT_MS / 2 },
-      ],
-    });
-    expect(unequal).toEqual([]);
-    expect(identical).toBe(2);
-    expect(render.errors).toEqual([]);
-  }, 900_000);
 });
 
 /** The skins of the two parts, as the first test of this file left them. */
@@ -193,21 +157,6 @@ describe('the skin a text writes', () => {
   });
 });
 
-describeWithFfmpeg('the pictures of the export', () => {
-  it('are the preview’s, bit for bit, in both parts', async () => {
-    const { unequal, identical } = await comparePreviewWithExport(page, from, {
-      span: SPAN_MS,
-      scenarios: [
-        { name: 'first part', at: IN_FIRST },
-        { name: 'second part', at: IN_SECOND },
-      ],
-    });
-    expect(unequal).toEqual([]);
-    expect(identical).toBe(2);
-    expect(render.errors).toEqual([]);
-  }, 900_000);
-
-  it('logged no console errors', () => {
-    expect(launched.consoleErrors).toEqual([]);
-  });
+it('logged no console errors', () => {
+  expect(launched.consoleErrors).toEqual([]);
 });
