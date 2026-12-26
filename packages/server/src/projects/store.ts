@@ -387,11 +387,12 @@ export class ProjectStore {
   }
 
   /** NOT_FOUND when the file is not there. */
-  async #openToSave(id: string): Promise<FileHandle> {
+  async #openToSave(id: string, waitOutLocks = true): Promise<FileHandle> {
+    const opening = (): Promise<FileHandle> => open(this.#file(id), 'r');
     try {
-      return await retryWhileLocked(() => open(this.#file(id), 'r'), {
-        delaysMs: OPEN_RETRY_DELAYS_MS,
-      });
+      return waitOutLocks
+        ? await retryWhileLocked(opening, { delaysMs: OPEN_RETRY_DELAYS_MS })
+        : await opening();
     } catch (error) {
       const { code } = error as NodeJS.ErrnoException;
       if (code !== 'ENOENT' && code !== 'EISDIR') throw error;
@@ -402,7 +403,8 @@ export class ProjectStore {
 
   /** CHANGED_ELSEWHERE when the file of `id` is no longer the one `checked` describes. */
   async #requireStill(id: string, checked: Checked): Promise<void> {
-    const handle = await this.#openToSave(id);
+    // A lock is not waited out here: the rename this runs before waits it out, and runs this again.
+    const handle = await this.#openToSave(id, false);
     try {
       if (!(await isSameFile(checked, await handle.stat(), handle))) {
         throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);

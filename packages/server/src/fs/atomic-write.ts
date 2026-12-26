@@ -74,9 +74,9 @@ interface AtomicWriteOptions {
    */
   modifiedAt?: Date | number;
   /**
-   * Runs just before the rename, given the path of the written temporary file, and again before
-   * each new attempt when the target was in use. When it throws, the temporary file is removed,
-   * the target is left as it is and the error is thrown.
+   * Runs just before the rename (given the temporary file, written and timed), and again before
+   * each new attempt when the target was in use: whoever held it open may have saved it meanwhile.
+   * When it throws, the temporary file is removed, the target is left and the error is thrown.
    */
   beforeRename?: (temporary: string) => Promise<void>;
 }

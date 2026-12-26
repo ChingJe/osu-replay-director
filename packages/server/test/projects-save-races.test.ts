@@ -24,6 +24,8 @@ const injected = vi.hoisted(() => ({
   lockedTemporaries: 0,
   /** How many of the next renames onto a project file fail once they are done, as a lost reply does. */
   lostRenames: 0,
+  /** How long the waits asked for took in all, ms: none is waited out. */
+  slept: 0,
   /** Runs at every listing of the projects folder, before it is read. */
   onReaddir: null as null | (() => Promise<void>),
 }));
@@ -96,6 +98,13 @@ vi.mock('node:fs/promises', async (original) => {
   };
 });
 
+vi.mock('node:timers/promises', () => ({
+  setTimeout: async (ms?: number, value?: unknown) => {
+    injected.slept += ms ?? 0;
+    return value;
+  },
+}));
+
 const ID = 'aaaaaaaaaaaa';
 const META: ProjectMeta = {
   name: 'Final cut',
@@ -125,6 +134,7 @@ beforeEach(async () => {
     holdOpen: null,
     lockedTemporaries: 0,
     lostRenames: 0,
+    slept: 0,
     onReaddir: null,
   });
 });
@@ -169,6 +179,25 @@ it('waits out a project file another program holds for a moment', async () => {
   await store.save(ID, META, { n: 1 }, false);
   expect(injected.lockedOpens).toBe(0);
   expect(await store.get(ID, true)).toMatchObject({ project: { n: 1 } });
+});
+
+it('gives up on a file locked at the last look before the time the page waits for its writes', async () => {
+  const store = await opened();
+  const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+  // Only Windows refuses a rename onto a file in use, so only there is a rename tried again.
+  Object.defineProperty(process, 'platform', { value: 'win32' });
+  try {
+    injected.afterTemporary = () => {
+      injected.lockedOpens = Number.POSITIVE_INFINITY;
+    };
+    await expect(store.save(ID, META, { n: 1 }, false)).rejects.toThrow();
+  } finally {
+    Object.defineProperty(process, 'platform', platform);
+    injected.lockedOpens = 0;
+  }
+  expect(injected.slept).toBeGreaterThan(0);
+  expect(injected.slept).toBeLessThan(5000);
+  expect(await store.get(ID, true)).toMatchObject({ project: { n: 0 } });
 });
 
 it('refuses a save when the file is written elsewhere while the save writes, and leaves it', async () => {
