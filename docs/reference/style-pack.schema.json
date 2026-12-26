@@ -26,7 +26,7 @@
       "const": "osu-replay-director/style"
     },
     "formatVersion": {
-      "description": "The version of the format the pack is written for. A pack may only use what its version has: version 2 adds item.score.total of leaderboard.rows, follow of a leaderboard pack with the values it opens (follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot, follow.gap.opacity) and the fields of follow.rows; version 3 adds item.modStart of leaderboard.rows, item.modEnd of leaderboard.rows, item.hasModIcons of leaderboard.rows, item.icon of play.modList, item.icon.aspect of play.modList, item.icon of play.modBadges, item.icon.aspect of play.modBadges, item.hasModIcons of online.topPlays, item.icon of online.topPlays.mods, item.icon.aspect of online.topPlays.mods, item.icon of leaderboard.rowMods, item.icon.aspect of leaderboard.rowMods, rate.normal, play.hasModIcons, leaderboard.rowMods, theme.displayFont, theme.bodyFont, theme.numbersFont, the font jetbrains-mono, the properties overflow, textEdge, fitSpacing and endBefore of a text, slant of its plate and stepped of a polygon; version 4 adds hitError.bins; version 5 adds item.speed of leaderboard.rows, beatmap.stars, beatmap.stars.text, keys.used, keys.usedPresses, scene.finalTag, opacity(), theme.edited.text, theme.edited.muted, theme.edited.judgement.miss, orientation of a style made for vertical videos, onChip of a text, shadowIsPrint of a text, outlineEdge of a rectangle, ellipse or polygon; version 6 adds player.flag, player.flag.ratio, k1.sinceDown, k2.sinceDown, k1.sinceUp, k2.sinceUp, cursor.x, cursor.y, left.pp, right.pp, token.flag, token.flag.ratio, sqrt(), atan2(), cursorSmooth(), under of a parameter, the element types character and comparison. A pack of version 3 needs osu-replay-director 0.3.0 or later; a pack of version 4 needs osu-replay-director 0.4.0 or later; a pack of version 5 needs osu-replay-director 0.4.0 or later; a pack of version 6 needs osu-replay-director 0.5.0 or later.",
+      "description": "The version of the format the pack is written for. A pack may only use what its version has: version 2 adds item.score.total of leaderboard.rows, follow of a leaderboard pack with the values it opens (follow.rows, follow.height, follow.liveSlot, follow.scrolled, follow.gap.slot, follow.gap.opacity) and the fields of follow.rows; version 3 adds item.modStart of leaderboard.rows, item.modEnd of leaderboard.rows, item.hasModIcons of leaderboard.rows, item.icon of play.modList, item.icon.aspect of play.modList, item.icon of play.modBadges, item.icon.aspect of play.modBadges, item.hasModIcons of online.topPlays, item.icon of online.topPlays.mods, item.icon.aspect of online.topPlays.mods, item.icon of leaderboard.rowMods, item.icon.aspect of leaderboard.rowMods, rate.normal, play.hasModIcons, leaderboard.rowMods, theme.displayFont, theme.bodyFont, theme.numbersFont, the font jetbrains-mono, the properties overflow, textEdge, fitSpacing and endBefore of a text, slant of its plate and stepped of a polygon; version 4 adds hitError.bins; version 5 adds item.speed of leaderboard.rows, beatmap.stars, beatmap.stars.text, keys.used, keys.usedPresses, scene.finalTag, opacity(), theme.edited.text, theme.edited.muted, theme.edited.judgement.miss, orientation of a style made for vertical videos, onChip of a text, shadowIsPrint of a text, outlineEdge of a rectangle, ellipse or polygon; version 6 adds player.flag, player.flag.ratio, k1.sinceDown, k2.sinceDown, k1.sinceUp, k2.sinceUp, cursor.x, cursor.y, left.pp, right.pp, token.flag, token.flag.ratio, sqrt(), atan2(), cursorSmooth(), under of a parameter, scene.fade, an expression as scene.out, the element types character and comparison. A pack of version 3 needs osu-replay-director 0.3.0 or later; a pack of version 4 needs osu-replay-director 0.4.0 or later; a pack of version 5 needs osu-replay-director 0.4.0 or later; a pack of version 6 needs osu-replay-director 0.5.0 or later.",
       "enum": [1, 2, 3, 4, 5, 6]
     },
     "id": {
@@ -161,10 +161,28 @@
           "maximum": 2000
         },
         "out": {
-          "description": "The card's own exit in ms: fading out over the end of the clip. 0: none. Default 400. scene.exit happens this long before the end of the clip.",
-          "type": "number",
-          "minimum": 0,
-          "maximum": 2000
+          "description": "The card's own exit in ms: scene.exit happens this long before the end of the clip, and the program fades the card out over that time (see fade). 0: none. Default 400. From version 6 also an expression of the parameters, held to 0 to 2000.",
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2000
+            },
+            {
+              "type": "string"
+            }
+          ]
+        },
+        "fade": {
+          "description": "false: the program neither fades nor enlarges the whole card as it leaves, and the pack draws its way out alone. An expression reads the parameters only (from version 6). Default true.",
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string"
+            }
+          ]
         },
         "background": {
           "description": "What the background clip under the card starts with; any key left out takes the default (blur 28, dim 0.7, colour #0c1220).",
@@ -315,7 +333,9 @@
             "tint": {},
             "size": {},
             "letterSpacing": {},
-            "colour": {}
+            "colour": {},
+            "trimStart": {},
+            "trimEnd": {}
           }
         }
       }

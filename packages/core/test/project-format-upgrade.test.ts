@@ -157,6 +157,7 @@ describe('upgrading a project written by 0.2.2', () => {
               'credit',
               'showMods',
               'countryAs',
+              'exit',
             ])
               delete options[key];
           };

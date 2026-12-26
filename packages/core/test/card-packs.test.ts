@@ -6,6 +6,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_PACKS } from '../src/style-packs/builtin/index.ts';
+import { sceneTimingOf } from '../src/style-packs/scene-timing.ts';
 import { CARD_MANIFESTS } from '../src/style-packs/builtin/cards/index.ts';
 import { CARD_LOOKS } from '../src/style-packs/builtin/cards/tokens.ts';
 import { contentBox } from '../src/style-packs/run/frame-fit.ts';
@@ -124,10 +125,14 @@ describe('the new cards as packs', () => {
     }
   });
 
-  it('enter by themselves, are done at their settle time and fade out at the end', () => {
+  it('enter by themselves and are done at their settle time, with a fade of 400 ms to choose', () => {
     for (const manifest of CARD_MANIFESTS) {
       expect(manifest.scene?.in, manifest.id).toBe(0);
-      expect(manifest.scene?.out, manifest.id).toBe(400);
+      const fade = sceneTimingOf(
+        { ...manifest, scene: manifest.scene! },
+        new Map([['exit', 'fade']]),
+      );
+      expect([fade.out, fade.fade], manifest.id).toEqual([400, true]);
       expect(manifest.scene?.background, manifest.id).toEqual(
         lookOfCard(manifest.id).tokens.background,
       );

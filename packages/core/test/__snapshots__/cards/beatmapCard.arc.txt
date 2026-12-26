@@ -538,7 +538,7 @@ group#card 0,0 1920x1080
                 text#facts-ranked-0 0,20.8 0x0 "2025-03-14" numbers 26 w900 left/baseline #f0f0f0 shadow 0,2 blur 0 #000000@0.55
                 text#facts-ranked-1 140,20.8 0x0 "ranked" body 19 w700 left/baseline #9aa0a6
 
-## online, exit (4300 ms)
+## online, exit (4040 ms)
 group#card 0,0 1920x1080
   group#stack 300,202 0x0
     group#banner-box 0,0 1320x226

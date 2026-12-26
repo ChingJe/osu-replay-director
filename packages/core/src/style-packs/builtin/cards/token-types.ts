@@ -26,6 +26,7 @@ import type {
   PaperCounts,
   TopPlayPaper,
 } from './card-paper-tokens.ts';
+import type { CardExits } from './exits/writer.ts';
 
 /** What a card's background clip starts with (see the pack's `scene.background`). */
 export interface CardBackground {
@@ -390,6 +391,8 @@ export interface CardTokens {
    */
   readonly fitSpacing: number;
   readonly background: CardBackground;
+  /** The ways the look's cards leave besides fading out. */
+  readonly exits: CardExits;
   /** The corner radius is the theme's, at most this. */
   readonly radiusCap: number;
   readonly textShadow: HardShadow | null;

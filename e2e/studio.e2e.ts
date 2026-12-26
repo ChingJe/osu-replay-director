@@ -344,6 +344,7 @@ describe('the studio', () => {
         credit: true,
         showMods: true,
         ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
+        exit: 'blockByBlock',
       },
     });
     expect(project.scenes.results[0]!.styleId).toBe('builtin:results.arc');

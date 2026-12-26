@@ -110,6 +110,7 @@ describe('a scene chosen in an installed pack', () => {
         playCount: true,
         countryAs: 'flag',
         facts: true,
+        exit: 'rewind',
       },
       theme: CLASSIC_THEME,
     });

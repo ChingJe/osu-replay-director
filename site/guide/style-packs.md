@@ -272,6 +272,54 @@ the cursor, how long ago each key moved, three functions and the flag of a count
 - `"under": "country"` of a parameter: its row is shown below **Country** where the player's data
   are typed, not with the style's other options. A parameter of kind `asset` cannot be
   placed there.
+- `scene.fade` of a card: with `false` the program does not fade the whole card out and enlarge it
+  at its end, so how the card leaves is up to the animations on `scene.exit`. It and `scene.out`
+  may be expressions of the parameters.
+
+A card that leaves by a movement of its own, or fades, as its **Exit** option says. `scene.out` is
+how long before the end of the clip `scene.exit` happens, in milliseconds:
+
+```json
+"scene": {
+  "natural": 4500,
+  "out": "var(--exit) == 'slide' ? 700 : 400",
+  "fade": "var(--exit) == 'fade'"
+},
+"params": [
+  {
+    "key": "exit",
+    "label": "Exit",
+    "kind": "enum",
+    "default": "slide",
+    "choices": [
+      { "value": "fade", "label": "Fade" },
+      { "value": "slide", "label": "Slide out" }
+    ]
+  }
+],
+"keyframes": {
+  "slide-out": {
+    "57%": { "translate": [1400, 0] },
+    "100%": { "translate": [1400, 0] }
+  }
+}
+```
+
+and on the node that leaves:
+
+```json
+"animations": [
+  {
+    "keyframes": "slide-out",
+    "on": "scene.exit",
+    "duration": "var(--exit) == 'slide' ? 700 : 0",
+    "easing": "ease-in"
+  }
+]
+```
+
+When an animation has run, its node is as it was before. So what is to stay gone runs until the clip
+ends: here over all 700 ms of `scene.out`, out after the first 400 (`57%`) and held there.
 
 The `style.json` of a pack of version 6 may be up to 512 KB, that of an earlier version up to 256 KB.
 

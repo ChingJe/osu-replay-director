@@ -6,7 +6,7 @@
 // they draw the same.
 import { Application, RenderTexture, Texture } from 'pixi.js';
 import type { Container } from 'pixi.js';
-import { sceneClock, sceneTimingOf, sceneValues } from '@ord/core';
+import { paramValues, sceneClock, sceneTimingOf, sceneValues } from '@ord/core';
 import { hudCursor, hudPlay, momentsOf } from '@ord/core/style-commands';
 import type { FrameScope, ImageRef, StylePackManifest, Value } from '@ord/core';
 import type { LookRequest } from '@ord/core/style-commands';
@@ -71,6 +71,7 @@ export function fillOf(
   if (request.surface === 'card') {
     const timing = sceneTimingOf(
       manifest as StylePackManifest & { scene: NonNullable<StylePackManifest['scene']> },
+      paramValues(manifest, request.options, request.theme),
     );
     const time = request.times[moment]!;
     return [sceneFill(sceneValues(request.data), sceneClock(timing, time, request.length)), time];

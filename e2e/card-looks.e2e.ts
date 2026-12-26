@@ -20,7 +20,7 @@ import type { SavedProject } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
 import { clickStyle } from './style-menu.ts';
-import { selectClipAndShow } from './timeline-parts.ts';
+import { seekTo, selectClipAndShow } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -92,8 +92,19 @@ describe('a card clip owns its look', () => {
   it('splits the results card; restyling the second half leaves the first half’s picture alone', async () => {
     await showCard('results');
     await saveShot(page, 'card-looks-one-card');
+    const whole = cardsOf(await savedNow(), 'results')[0]!;
+    const cut = whole.start + Math.round(whole.duration * 0.7);
+    const nearCut = async (): Promise<string> => {
+      await seekTo(page, cut - 200);
+      return monitorHash();
+    };
+    const uncut = await nearCut();
+    await seekTo(page, cut);
     await page.keyboard.press('Control+KeyK');
     const split = await savedWhen((saved) => cardsOf(saved, 'results').length === 2);
+    // A card that leaves by itself does not leave at the cut: the later half goes on with it.
+    expect(whole.options.exit).not.toBe('fade');
+    expect(await nearCut()).toBe(uncut);
     [firstHalf, secondHalf] = cardsOf(split, 'results').map((card) => card.id) as [string, string];
     const [a, b] = cardsOf(split, 'results');
     // Each half has its own copy of the look, whatever the other looks like later.
@@ -272,5 +283,30 @@ describe('a card clip owns its look', () => {
       (saved.project.scenes as Record<string, { styleId: string }[]>).playerCard![0]!.styleId,
     ).toBe(wanted);
     expect(await page.locator('[data-studio="status"] .studio-modified-badge').count()).toBe(0);
+  });
+
+  it('changes how one of two results cards leaves, and only that one looks otherwise', async () => {
+    const [first, second] = cardsOf(await savedNow(), 'results');
+    /** The card's picture while its own way out is under way and a fade has not begun. */
+    const leaving = async (card: SceneClip): Promise<string> => {
+      await showCard(card.id);
+      await seekTo(page, card.start + card.duration - 800);
+      return monitorHash();
+    };
+    const firstBefore = await leaving(first!);
+    const secondBefore = await leaving(second!);
+    expect(second!.options.exit).not.toBe('fade');
+    const menu = page.locator('[data-select="option-exit"]');
+    if ((await menu.count()) > 0) {
+      await menu.locator('.select__btn').click();
+      await menu.locator('[role="option"][data-value="fade"]').click();
+    } else await page.click('[data-segmented="option-exit"] [data-value="fade"]');
+    const saved = await savedWhen((now) => cardsOf(now, 'results')[1]?.options.exit === 'fade');
+    expect(cardsOf(saved, 'results')[0]!.options).toEqual(first!.options);
+    expect(await leaving(first!)).toBe(firstBefore);
+    expect(await leaving(second!)).not.toBe(secondBefore);
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen((now) => cardsOf(now, 'results')[1]?.options.exit === second!.options.exit);
+    expect(await leaving(second!)).toBe(secondBefore);
   });
 });

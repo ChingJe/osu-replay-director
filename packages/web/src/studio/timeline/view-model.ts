@@ -50,6 +50,8 @@ export interface ViewModel extends KeyViewModel {
   readonly visible: Span;
   /** The natural length and the end of the entrance of the style a card clip is drawn in; null for none. */
   readonly sceneTiming: (clip: SceneClip) => { natural: number; settle: number } | null;
+  /** The length a card clip's card is timed by (`cardTimedLength`). */
+  readonly timedLength: (clip: SceneClip) => number;
   /** Whether a card draws the play's place (false only when known): a card that draws none has no board mark. */
   readonly drawsPlace: CardPlaceJudge | undefined;
   /** What a leaderboard nobody chose a source for lists. */

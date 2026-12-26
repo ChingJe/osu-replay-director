@@ -29,6 +29,7 @@ describe('sceneStyleTiming', () => {
       settle: 1500,
       in: SCENE_DEFAULTS.in,
       out: SCENE_DEFAULTS.out,
+      fade: true,
       background: SCENE_DEFAULTS.background,
     });
     const background = { blur: 5, dim: 0.2, colour: '#102030' };
@@ -48,7 +49,8 @@ describe('sceneStyleTiming', () => {
         // Every entrance is done within the style's natural length.
         expect(timing.settle, id).toBeLessThanOrEqual(timing.natural);
         expect(timing.settle, id).toBeGreaterThan(0);
-        expect([timing.in, timing.out], id).toEqual([0, 400]);
+        // A new card leaves by a movement of its own, so the program does not fade it.
+        expect([timing.in, timing.fade], id).toEqual([0, false]);
       }
     }
   });

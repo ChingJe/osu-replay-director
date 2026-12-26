@@ -408,7 +408,8 @@ export interface SceneClip extends ClipBase {
   duration: number;
   /**
    * The card's own time at the clip's start (trimming the left edge skips its entrance), ms ≥ 0;
-   * the card lasts `inPoint + duration` in all, so its exit ends with the clip.
+   * the card lasts `inPoint + duration` in all, so its exit ends with the clip, unless it goes on
+   * in a later piece (`cardTimedLength`).
    */
   inPoint: number;
   transform: ClipTransform;

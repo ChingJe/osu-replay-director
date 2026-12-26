@@ -6,6 +6,7 @@ import {
   defaultStyleId,
   sceneClock,
   sceneTimingOf,
+  paramValues,
   sceneValues,
 } from '@ord/core';
 import type { SceneData } from '@ord/core';
@@ -39,14 +40,15 @@ export function sampleCardRequest(
   const style = currentStyles().get(id);
   const pack = scenePackOf(id);
   if (style === undefined || pack === undefined) return null;
-  const timing = sceneTimingOf(pack.manifest);
+  const options = defaultOptions(style.options);
+  const timing = sceneTimingOf(pack.manifest, paramValues(pack.manifest, options, CLASSIC_THEME));
   const clock = sceneClock(timing, timing.settle, timing.natural);
   const values = new Map(sceneValues(connected ? API_SAMPLE : offline()));
   withoutMissingPictures(values, NO_IMAGES);
   if (connected) values.set('player.avatar', { kind: 'image', source: 'avatar', id: 'sample' });
   return {
     pack,
-    options: defaultOptions(style.options),
+    options,
     theme: CLASSIC_THEME,
     pictures,
     fill: sceneFill(values, clock),

@@ -747,7 +747,7 @@ group#card 0,0 1080x1920
     polygon#credit-plate 0,0 0x0 6 points 0.75,14.75..0.75,55.25 #da04514d2b closed fill #15111f stroke 1.5 #5a48a0
     text#credit 24,38 0x0 "made with osu-replay-director" body 28 w700 left/baseline #a49dbb
 
-## with the best scores, exit (6800 ms)
+## with the best scores, exit (6220 ms)
 group#card 0,0 1080x1920
   group#grade-circle 262,290 556x556
     polygon#grade-gem-frame 0,0 0x0 4 points 278,-14..-14,278 #64f9a68387 closed fill none stroke 2 #af8dff

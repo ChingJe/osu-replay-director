@@ -227,6 +227,8 @@ function versionAdditions() {
   added.set(FORMAT_VERSION_6, [
     ...(added.get(FORMAT_VERSION_6) ?? []),
     '`under` of a parameter',
+    '`scene.fade`',
+    'an expression as `scene.out`',
     'the element types `character` and `comparison`',
   ]);
   return added;

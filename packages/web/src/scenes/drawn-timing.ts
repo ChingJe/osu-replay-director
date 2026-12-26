@@ -10,6 +10,8 @@
 
 import { resolveSceneChoice, sceneClock, sceneStyleTiming } from '@ord/core';
 import type { ResolvedSceneTiming, SceneChoice, SceneKind } from '@ord/core';
+import { cardTimedLength } from '@ord/core/edit';
+import type { SceneClip, VideoTrack } from '@ord/core/edit';
 import { currentStyles, installedPacks } from '../render/pack/installed-packs.ts';
 
 /** The timing of the card `look` (a card clip's scene, style and options) as drawn; null only for a style that has none (none is). */
@@ -20,11 +22,16 @@ export function drawnSceneTiming(
   return sceneStyleTiming(styleId, installedPacks());
 }
 
+/** The length the card of `clip` is timed by on the tracks `tracks`, in the style drawn now. */
+export function drawnTimedLength(tracks: readonly VideoTrack[], clip: Readonly<SceneClip>): number {
+  return cardTimedLength(tracks, clip, currentStyles());
+}
+
 /**
  * What the inspector says of a card's length against its style: the clip's length, then either
  * how much faster the style's animations run (the card is shorter than the style's natural
- * length) or the natural length. `cardMs` is the card's whole length: its clip's and what
- * trimming skipped of its start.
+ * length) or the natural length. `cardMs` is the length the card is timed by
+ * (`drawnTimedLength`).
  */
 export function lengthText(
   clipMs: number,

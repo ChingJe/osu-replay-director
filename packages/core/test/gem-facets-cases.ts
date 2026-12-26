@@ -79,7 +79,7 @@ export function gemCases(manifest: StylePackManifest, gem: boolean): GemCase[] {
   const options = [
     {},
     ...(manifest.params ?? [])
-      .filter((param) => param.key !== GEM_KEY)
+      .filter((param) => param.key !== GEM_KEY && param.key !== 'exit')
       .flatMap((param) => changes(param).map((value) => ({ [param.key]: value }))),
   ] as Record<string, boolean | number | string>[];
   const accents = [THEME, { ...THEME, accent: '#ffd200' }];

@@ -7,6 +7,7 @@
 // an ordinary card holds no more than its ceiling, and that the shapes of a card are pictures at
 // all.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { EXITING_CARDS, exitsOf } from '../packages/core/test/card-exit-fixtures.ts';
 import { lookCases } from '../packages/core/test/look-cases.ts';
 import { openHarness } from './harness-page.ts';
 import type { HarnessPage } from './harness-page.ts';
@@ -40,10 +41,29 @@ afterAll(async () => {
   await harness?.close();
 });
 
-/** Every card pack's first ordinary case, drawn over its whole length frame by frame (60 a second). */
-function entranceRequests(): { look: string; where: string; request: CardRequest }[] {
+interface Entrance {
+  readonly look: string;
+  readonly where: string;
+  readonly request: CardRequest;
+}
+
+/** The ways out a card offers that are its own and are not the one it starts with. */
+function otherExits(pack: string): string[] {
+  const manifest = EXITING_CARDS.find(({ id }) => id === pack);
+  if (manifest === undefined) return [];
+  const chosen = manifest.params!.find(({ key }) => key === 'exit')!.default;
+  return exitsOf(manifest)
+    .map(({ value }) => value)
+    .filter((value) => value !== chosen && value !== 'fade');
+}
+
+/**
+ * Every card pack's first ordinary case, drawn over its whole length frame by frame (60 a second),
+ * leaving by each way out of its own (the program's fade draws no other picture).
+ */
+function entranceRequests(): Entrance[] {
   const seen = new Set<string>();
-  const found: { look: string; where: string; request: CardRequest }[] = [];
+  const found: Entrance[] = [];
   for (const entry of lookCases()) {
     if (entry.surface !== 'card' || entry.tier !== 'ordinary' || seen.has(entry.pack)) continue;
     seen.add(entry.pack);
@@ -53,11 +73,12 @@ function entranceRequests(): { look: string; where: string; request: CardRequest
     for (let at = 0, frame = 0; at <= request.length; at = (++frame * 1000) / 60) {
       times[`frame-${frame}`] = at;
     }
-    found.push({
-      look: entry.pack.replace('builtin:', ''),
-      where: entry.where,
-      request: { ...request, times },
-    });
+    const look = entry.pack.replace('builtin:', '');
+    found.push({ look, where: entry.where, request: { ...request, times } });
+    for (const exit of otherExits(entry.pack)) {
+      const options = { ...request.options, exit };
+      found.push({ look, where: exit, request: { ...request, options, times } });
+    }
   }
   return found;
 }
@@ -138,6 +159,7 @@ describe('the pictures of a card while its elements enter', () => {
         const last = moments[moments.length - 1]!;
         rows.push({
           look: found.look,
+          where: found.where,
           frames: moments.length,
           // Pictures drawn over the whole entrance, and the most the cache held at a moment.
           made: last.shapes.made,
@@ -157,13 +179,13 @@ describe('the pictures of a card while its elements enter', () => {
         `${name}: ${rows
           .map(
             (row) =>
-              `${row.look} ${row.made} pictures in ${row.frames} frames, peak ${(row.peakBytes / 1024 / 1024).toFixed(1)} MiB`,
+              `${row.look} (${row.where}) ${row.made} pictures in ${row.frames} frames, peak ${(row.peakBytes / 1024 / 1024).toFixed(1)} MiB`,
           )
           .join('; ')}`,
       );
       expect(rows.map((row) => row.look)).toEqual(expect.arrayContaining([...GEM_CARDS]));
       expect(
-        rows.filter((row) => row.made === 0).map((row) => row.look),
+        rows.filter((row) => row.made === 0).map((row) => `${row.look} (${row.where})`),
         'looks whose entrance draws no picture',
       ).toEqual([]);
       // A card draws the pictures of its distinct shapes once and a few more for the sizes a
@@ -176,7 +198,7 @@ describe('the pictures of a card while its elements enter', () => {
           .filter((row) => row.made > mostPicturesOf(row.look))
           .map(
             (row) =>
-              `${row.look}: ${row.made} pictures over ${row.frames} frames, at most ${mostPicturesOf(row.look)}`,
+              `${row.look} (${row.where}): ${row.made} pictures over ${row.frames} frames, at most ${mostPicturesOf(row.look)}`,
           ),
         'looks drawing too many pictures over their entrance',
       ).toEqual([]);

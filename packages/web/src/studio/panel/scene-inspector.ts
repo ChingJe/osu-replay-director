@@ -12,7 +12,7 @@ import { letterFactsOfClip, themeItemsUsedByAny } from '@ord/core/edit';
 import type { SceneClip, VideoClip } from '@ord/core/edit';
 import { el } from '../../dom.ts';
 import { currentStyles } from '../../render/pack/installed-packs.ts';
-import { drawnSceneTiming, lengthText } from '../../scenes/drawn-timing.ts';
+import { drawnSceneTiming, drawnTimedLength, lengthText } from '../../scenes/drawn-timing.ts';
 import { infoRow, withTip } from './parts.ts';
 import type { PanelContext } from './context.ts';
 import { commonLook, drawnValuesIn } from './common-look.ts';
@@ -39,10 +39,10 @@ function lengthTip(naturalMs: number): string {
  * shorter, the factor the style's animations run faster by. Nothing can be typed here: the
  * clip's length is dragged on the timeline.
  */
-function lengthRow(clip: Extract<VideoClip, { kind: 'scene' }>): HTMLElement {
+function lengthRow(ctx: PanelContext, clip: Extract<VideoClip, { kind: 'scene' }>): HTMLElement {
   const timing = drawnSceneTiming(clip);
-  const text =
-    timing === null ? null : lengthText(clip.duration, clip.inPoint + clip.duration, timing);
+  const timed = drawnTimedLength(ctx.state.timeline.video, clip);
+  const text = timing === null ? null : lengthText(clip.duration, timed, timing);
   const value = el(
     'span',
     { class: 'studio-row__value', attrs: { 'data-studio': 'clip-length' } },
@@ -160,7 +160,7 @@ export function sceneRows(
   clip: Extract<VideoClip, { kind: 'scene' }>,
 ): HTMLElement[] {
   return [
-    lengthRow(clip),
+    lengthRow(ctx, clip),
     ...sourceRows(ctx, [clip]),
     ...cardBehindRows(ctx.state, [clip]),
     ...cardStyleRows(ctx, [clip]),

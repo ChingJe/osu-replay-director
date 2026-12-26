@@ -1,3 +1,4 @@
+import { ARC_EXITS } from '../exits/looks/arc.ts';
 import { ARC_THEME } from '../../../../theme/theme.ts';
 import { RULE_COLOUR } from '../expr.ts';
 import type { CardBackground, CardTokens } from '../token-types.ts';
@@ -14,6 +15,7 @@ export const ARC_CARD_TOKENS: CardTokens = {
   theme: ARC_THEME,
   fitSpacing: 0.08,
   background: CARD_BACKGROUND,
+  exits: ARC_EXITS,
   radiusCap: 14,
   textShadow: { x: 0, y: 2, alpha: 0.55 },
   rule: RULE_COLOUR,

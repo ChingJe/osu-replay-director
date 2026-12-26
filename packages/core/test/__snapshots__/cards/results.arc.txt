@@ -1587,7 +1587,7 @@ group#card 0,0 1920x1080
     text#source 1840,1004 0x0 "pp · official calculator, 2026.718.0" body 18 w700 right/top #9aa0a6
     text#credit 80,1004 0x0 "made with osu-replay-director" body 18 w700 left/top #9aa0a6
 
-## with the best scores, exit (6800 ms)
+## with the best scores, exit (6240 ms)
 group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3

@@ -1,3 +1,4 @@
+import { ARCADE_EXITS } from '../exits/looks/arcade.ts';
 import { ARCADE_THEME } from '../../../../theme/theme.ts';
 import { RULE_COLOUR } from '../expr.ts';
 import type { CardTokens } from '../token-types.ts';
@@ -11,6 +12,7 @@ export const ARCADE_CARD_TOKENS: CardTokens = {
   theme: ARCADE_THEME,
   fitSpacing: 0.04,
   background: FLAT_BACKGROUND,
+  exits: ARCADE_EXITS,
   radiusCap: 0,
   textShadow: { x: 3, y: 3, alpha: 1 },
   rule: RULE_COLOUR,

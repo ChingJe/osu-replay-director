@@ -236,6 +236,7 @@ describe('buildExportJob', () => {
       ppSource: true,
       credit: true,
       ...boardQueryToOptions(DEFAULT_BOARD_QUERY),
+      exit: 'rewind',
     });
   });
 

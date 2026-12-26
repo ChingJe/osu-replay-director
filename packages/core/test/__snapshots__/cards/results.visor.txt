@@ -2646,7 +2646,7 @@ group#card 0,0 1920x1080
     text#source 1840,1004 0x0 "PP · OFFICIAL CALCULATOR, 2026.718.0" body 18 w500 right/top #8fb9b0
     text#credit 80,1004 0x0 "MADE WITH OSU-REPLAY-DIRECTOR" body 18 w500 left/top #8fb9b0
 
-## with the best scores, exit (6800 ms)
+## with the best scores, exit (6190 ms)
 group#card 0,0 1920x1080
   group#head 80,38 0x0
     group#head-title 0,0 847.52x48.3

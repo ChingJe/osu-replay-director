@@ -10,7 +10,7 @@ import type { CardPlaceJudge, UnsetScoresFrom } from '@ord/core';
 import { timelineEnd } from '@ord/core/edit';
 import type { PlayFacts } from '@ord/core/edit';
 import { assetName, hasAsset, linkStatus, mediaLengths } from '../../assets/asset-catalogue.ts';
-import { drawnSceneTiming } from '../../scenes/drawn-timing.ts';
+import { drawnSceneTiming, drawnTimedLength } from '../../scenes/drawn-timing.ts';
 import type { TimelineAction } from '../../keys/timeline-keys.ts';
 import { placeChildren } from '../../dom.ts';
 import type { TimelineDrag } from '../../ui/timeline-drag.ts';
@@ -550,6 +550,7 @@ export class StudioTimeline {
       end: this.end(),
       visible: this.rulerSpan,
       sceneTiming: (clip) => drawnSceneTiming(clip),
+      timedLength: (clip) => drawnTimedLength(state.timeline.video, clip),
       drawsPlace: this.config.cardPlaces(),
       unsetScoresFrom: this.config.unsetScoresFrom(),
       media: {

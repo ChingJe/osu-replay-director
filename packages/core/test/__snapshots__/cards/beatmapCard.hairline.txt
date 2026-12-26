@@ -522,7 +522,7 @@ group#card 0,0 1920x1080
                 text#facts-ranked-1 138,20.8 0x0 "RANKED" body 19 w700 left/baseline #a8a59f
   rect#rule-reach 300,197.5 1x14 fill none
 
-## online, exit (4300 ms)
+## online, exit (3960 ms)
 group#card 0,0 1920x1080
   group#stack 300,211.5 0x0
     group#banner-box 0,0 1320x221

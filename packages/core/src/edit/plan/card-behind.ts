@@ -15,12 +15,12 @@ export function behindLayers(index: number, shown: readonly Shown[]): Layer[] {
   let blur = 0;
   for (const { clip, layer, share } of shown) {
     if (clip.kind !== 'scene' || layer.kind !== 'scene' || clip.behind === undefined) continue;
-    const { sceneTime, sceneDuration, placement } = layer;
+    const { sceneTime, sceneDuration, timedLength = sceneDuration, placement } = layer;
     const strength =
       share *
       placement.opacity *
       ease(fraction(sceneTime, SCENE_DEFAULTS.in)) *
-      ease(fraction(sceneDuration - sceneTime, SCENE_DEFAULTS.out));
+      ease(fraction(timedLength - sceneTime, SCENE_DEFAULTS.out));
     dim += clip.behind.dim * strength;
     blur += clip.behind.blur * strength;
   }

@@ -23,6 +23,7 @@ import {
   sceneDataForCard,
   scenePlayData,
   sceneTimingOf,
+  paramValues,
   sceneValues,
 } from '@ord/core';
 import type {
@@ -183,7 +184,7 @@ export class ScenePackView implements SceneView {
     this.media = media ?? windowAssetMedia();
     this.modIcons = modIcons ?? windowModIcons();
     this.hiddenMods = hiddenMods ?? [];
-    this.timing = sceneTimingOf(pack.manifest);
+    this.timing = sceneTimingOf(pack.manifest, paramValues(pack.manifest, options, theme));
     this.data = data;
     this.own = new ShownValues({ player: data.player.overrides, topPlays: data.topPlays });
     this.board = board ?? DEFAULT_BOARD_QUERY;
@@ -290,7 +291,10 @@ export class ScenePackView implements SceneView {
   update(
     sceneTime: number,
     duration: number,
-    { live, finalTag, own, clip = '' }: Readonly<SceneShown> = { live: null, finalTag: false },
+    { live, finalTag, own, clip = '', timedLength = duration }: Readonly<SceneShown> = {
+      live: null,
+      finalTag: false,
+    },
   ): void {
     this.clip = clip;
     if (this.own.take(own)) {
@@ -307,8 +311,9 @@ export class ScenePackView implements SceneView {
     const values = live === null ? this.values : this.live.at(live);
     values.set('scene.finalTag', finalTag);
     withoutUnreadableFlags(values, this.media);
-    const clock = sceneClock(this.timing, sceneTime, duration);
-    const look = cardLook({ inMs: this.timing.in, outMs: this.timing.out }, sceneTime, duration);
+    const clock = sceneClock(this.timing, sceneTime, timedLength);
+    const fadeMs = this.timing.fade ? this.timing.out : 0;
+    const look = cardLook({ inMs: this.timing.in, outMs: fadeMs }, sceneTime, duration);
     this.card.alpha = look.alpha;
     this.card.scale.set(this.frameScale * look.scale);
     this.renderer.frame(sceneFill(values, clock), sceneTime);

@@ -1138,7 +1138,7 @@ group#card 0,0 1920x1080
                 text#facts-level-0 0,24 0x0 "102" numbers 30 w900 left/baseline #ffffff shadow 3,3 blur 0 #000000
                 text#facts-level-1 57.24,24 0x0 "level" body 22 w700 left/baseline #cfcfcf
 
-## online, exit (4300 ms)
+## online, exit (4310 ms)
 group#card 0,0 1920x1080
   group#online 0,0 1920x1080
     group#banner-cut 0,0 0x0
@@ -2101,7 +2101,7 @@ group#card 0,0 1920x1080
             text#np-version 386.92,32 0x0 "[Crimson Insane]" body 32 w700 left/baseline #c6f432 shadow 3,3 blur 0 #000000
             text#np-artist 620.92,32 0x0 "Lumen Drift" body 32 w700 left/baseline #cfcfcf shadow 3,3 blur 0 #000000
 
-## without the osu! API, on the way out (4300 ms)
+## without the osu! API, on the way out (4310 ms)
 group#card 0,0 1920x1080
   group#offline 0,3 1920x1080
     group#banner-offline-cut 0,0 0x0

@@ -38,9 +38,9 @@ describe('the 0.4.0 sample vertical layout preset in the layout preset store', (
     await store.save(id, read.layoutPreset);
     const stored = await readFile(fixture('layout-preset-vertical.json'), 'utf-8');
     const kept = withoutStoredFailStyle(JSON.parse(stored) as unknown);
-    // Reading added the newer option at the end of the looks that have it.
+    // Reading added the newer options at the end of the looks that have them.
     const written = await readFile(file, 'utf-8');
-    expect(written.replaceAll(/,\n\s*"countryAs": "code"/g, '')).toBe(
+    expect(written.replaceAll(/,\n\s*"(countryAs": "code|exit": "fade)"/g, '')).toBe(
       `${JSON.stringify(kept, null, 2)}\n`,
     );
     expect(at.warnings).toEqual([]);

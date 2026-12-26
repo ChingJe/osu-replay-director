@@ -48,14 +48,19 @@ export async function selectClipAndShow(page: Page, selector: string): Promise<v
   await page.mouse.click(clip.x + clip.width * 0.4, ruler.y + ruler.height / 2);
 }
 
-/** Puts the playhead at video time `ms` (a click on the ruler) and presses `key` (I or O) to mark it. */
-export async function markAt(page: Page, ms: number, key: 'KeyI' | 'KeyO'): Promise<void> {
+/** Puts the playhead at video time `ms` (a click on the ruler). */
+export async function seekTo(page: Page, ms: number): Promise<void> {
   await page.locator('[data-lane="ruler"]').waitFor({ state: 'visible' });
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
   const ruler = await rulerBox(page);
   await page.mouse.click(await xOfTime(page, ms), ruler.y + ruler.height / 2);
+}
+
+/** Puts the playhead at video time `ms` and presses `key` (I or O) to mark it. */
+export async function markAt(page: Page, ms: number, key: 'KeyI' | 'KeyO'): Promise<void> {
+  await seekTo(page, ms);
   await page.locator('[data-studio="timeline"]').focus();
   await page.keyboard.press(key);
 }

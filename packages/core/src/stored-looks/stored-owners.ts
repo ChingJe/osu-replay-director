@@ -73,7 +73,7 @@ export function stepScenes(scenes: unknown, step: LookStep): unknown {
       if (result !== choice) changed = true;
       return result;
     });
-    next[kind] = list;
+    next[kind] = list.every((choice, at) => choice === choices[at]) ? choices : list;
   }
   return changed ? next : scenes;
 }

@@ -9,10 +9,14 @@ const FRAME_MS = 1000 / 60;
 
 type ScenePack = StylePackManifest & { readonly scene: SceneTiming };
 
+/** What a card that leaves by its fade reads as `var(--exit)`. */
+const FADE: ReadonlyMap<string, string> = new Map([['exit', 'fade']]);
+
 /** How far the only node of `pack` is moved sideways at `time` ms into a clip `length` ms long. */
 function movedAt(pack: ScenePack, time: number, length: number): number {
-  const clock = sceneClock(sceneTimingOf(pack), time, length);
+  const clock = sceneClock(sceneTimingOf(pack, FADE), time, length);
   const [node] = frameOf(pack, {
+    params: Object.fromEntries(FADE),
     time: clock.time,
     play: scenePlayData(clock),
     values: { 'scene.time': clock.time, 'scene.length': clock.length },
@@ -28,14 +32,14 @@ function outer(manifest: StylePackManifest): ScenePack {
 
 /** The moves of `pack` over the frames of the exit, the last just before the end of the clip. */
 function exitOf(pack: ScenePack, length: number): number[] {
-  const { out } = sceneTimingOf(pack);
+  const { out } = sceneTimingOf(pack, FADE);
   const frames = Math.floor(out / FRAME_MS);
   return Array.from({ length: frames }, (_, i) =>
     movedAt(pack, length - (frames - i) * FRAME_MS + FRAME_MS / 2, length),
   );
 }
 
-describe('a card on its way out', () => {
+describe('a card on its way out by the fade', () => {
   it('is checked for every kind of card, in the shapes it has', () => {
     const kinds = new Set(CARD_MANIFESTS.map((m) => `${m.type} ${m.orientation ?? 'horizontal'}`));
     expect([...kinds].sort()).toEqual([
@@ -53,7 +57,7 @@ describe('a card on its way out', () => {
   for (const manifest of CARD_MANIFESTS.filter(inPlace)) {
     it(`${manifest.id} does not move as it fades, however short its clip`, () => {
       const card = outer(manifest);
-      expect(sceneTimingOf(card).out).toBe(400);
+      expect(sceneTimingOf(card, FADE).out).toBe(400);
       for (const length of [1000, 2000, card.scene.natural]) {
         expect(exitOf(card, length)).toEqual(Array.from({ length: 24 }, () => 0));
       }
@@ -66,7 +70,7 @@ describe('a card on its way out', () => {
       const { natural } = card.scene;
       const atNatural = exitOf(card, natural);
       for (const length of [1000, 2000, 3000, natural, natural + 2000]) {
-        const { out } = sceneTimingOf(card);
+        const { out } = sceneTimingOf(card, FADE);
         expect(movedAt(card, length - out - 1, length)).toBe(0);
         const moves = exitOf(card, length);
         expect(moves).toHaveLength(24);
