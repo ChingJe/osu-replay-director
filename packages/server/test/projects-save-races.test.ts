@@ -22,6 +22,8 @@ const injected = vi.hoisted(() => ({
   holdRead: null as null | { opened: () => void; until: Promise<void> },
   /** Holds the next opening of a project file to read, before it opens, until it resolves. */
   holdOpen: null as null | { reached: () => void; until: Promise<void> },
+  /** How many of the next reads of a project file fail as a drive that does not answer does. */
+  failedReads: 0,
   /** How many of the next openings of a temporary file fail as a locked file does. */
   lockedTemporaries: 0,
   /**
@@ -85,8 +87,17 @@ vi.mock('node:fs/promises', async (original) => {
       }
       const handle = await actual.open(file, flags);
       if (String(file).endsWith('.tmp')) take('afterTemporaryOpen');
+      if (!String(file).endsWith('.json')) return handle;
+      if (injected.failedReads > 0) {
+        injected.failedReads--;
+        return Object.assign(handle, {
+          read: async () => {
+            throw Object.assign(new Error('EIO: i/o error, read'), { code: 'EIO' });
+          },
+        });
+      }
       const hold = injected.holdRead;
-      if (hold === null || !String(file).endsWith('.json')) return handle;
+      if (hold === null) return handle;
       injected.holdRead = null;
       const read = handle.read.bind(handle) as (...args: unknown[]) => Promise<unknown>;
       let held = false;
@@ -139,6 +150,7 @@ beforeEach(async () => {
     afterRename: null,
     holdRead: null,
     holdOpen: null,
+    failedReads: 0,
     lockedTemporaries: 0,
     renames: [],
     slept: 0,
@@ -195,6 +207,24 @@ it('waits out a project file another program holds for a moment', async () => {
   await store.save(ID, META, { n: 1 }, false);
   expect(injected.lockedOpens).toBe(0);
   expect(await store.get(ID, true)).toMatchObject({ project: { n: 1 } });
+});
+
+it('fails, to be tried again, when the first line cannot be read, and then keeps its name and the version 1 file', async () => {
+  const text = `${JSON.stringify({ format: 'osu-replay-director/project', version: 1, id: ID, meta: META }).slice(0, -1)},"project":\n{"old":true}}\n`;
+  await mkdir(projects);
+  writeFileSync(fileOf(), text.replace('Final cut', 'Renamed elsewhere'));
+  const store = await anotherOpened();
+  injected.failedReads = 1;
+  await expect(store.save(ID, META, { n: 1 }, false)).rejects.toMatchObject({
+    code: 'FOLDER_UNREACHABLE',
+  });
+  expect(injected.failedReads).toBe(0);
+  await store.save(ID, META, { n: 1 }, false);
+  expect(await store.get(ID, true)).toMatchObject({
+    meta: { name: 'Renamed elsewhere' },
+    project: { n: 1 },
+  });
+  expect(readdirSync(projects)).toContain(`${ID}.json.v1-backup`);
 });
 
 it('gives up on a file locked at the last look before the time the page waits for its writes', async () => {

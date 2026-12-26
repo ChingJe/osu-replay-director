@@ -378,7 +378,7 @@ export class ProjectStore {
     const opening = (): Promise<FileHandle> => open(this.#file(id), 'r');
     const waiting = retryWhileLocked(opening, { delaysMs: OPEN_RETRY_DELAYS_MS });
     return this.#lookAt(waiting, async (handle, info) => {
-      const header = await firstLineOf(handle).catch(() => null);
+      const header = await firstLineOf(handle);
       if (isNewer(header)) throw new OrdError('CHANGED_ELSEWHERE', madeByNewer('This project'));
       const found = await this.#seen.look(id, info, handle);
       if (found === null) throw new OrdError('CHANGED_ELSEWHERE', CHANGED_ELSEWHERE);
