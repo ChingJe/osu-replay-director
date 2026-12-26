@@ -17,7 +17,7 @@ import { thumbnailFrame } from './thumbnail-pack-fixtures.ts';
 import { thumbnailStates } from './thumbnail-states.ts';
 
 /** The option that says how the country is written; it is not one of the options changed here. */
-export const COUNTRY_AS_KEY = 'countryAs';
+const COUNTRY_AS_KEY = 'countryAs';
 
 /** A country every look has a flag for; the states of the cases are all drawn with it. */
 const CODE = 'FI';

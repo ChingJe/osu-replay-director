@@ -3,8 +3,8 @@
  * flag-icons package), and what a style pack reads of the flag of a country.
  */
 
-import { COUNTRY_CODES } from './country-codes.ts';
-import type { ImageRef } from './style-packs/run/values.ts';
+import { COUNTRY_CODES } from '../../country-codes.ts';
+import type { ImageRef } from './values.ts';
 
 const FLAG_CODES: ReadonlySet<string> = new Set(COUNTRY_CODES);
 

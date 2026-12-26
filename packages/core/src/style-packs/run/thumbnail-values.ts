@@ -7,7 +7,7 @@
  * and `beatmap.background`) are not here: the host that draws knows where they are.
  */
 
-import { flagRatio, flagValue } from '../../flags.ts';
+import { flagRatio, flagValue } from './flags.ts';
 import { statusKind } from '../../text-status.ts';
 import type { ThumbnailData } from '../../thumbnail/thumbnail-data.ts';
 import { captionParts } from '../../thumbnail/thumbnail-result.ts';

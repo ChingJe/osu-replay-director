@@ -43,6 +43,8 @@ import { skinNames } from '../library/skin-name.ts';
 import { currentStyles, setInstalledPacks } from '../render/pack/installed-packs.ts';
 import { preparePacks } from '../render/pack/pack-resources.ts';
 import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts';
+import { HeldFlags } from '../render/media/held-flags.ts';
+import { flagCodesOf } from './clip-media.ts';
 import { loadWidgetSources } from '../playback/widget-load.ts';
 import { avatarOf, pictureUrl } from '../render/media/pictures.ts';
 import { sceneDataFor } from '../scenes/build-scene-data.ts';
@@ -223,16 +225,24 @@ async function loadWebsitePictures(
   }
 }
 
+/** Loads the flags of `codes`, so that no frame is drawn before one; returns their release. */
+async function loadFlags(codes: readonly string[]): Promise<() => void> {
+  const flags = new HeldFlags(windowAssetMedia());
+  for (const code of codes) flags.picture(code);
+  await flags.settle();
+  return () => flags.release();
+}
+
 /**
- * Loads the pictures of the job's elements and the website's pictures it lists (profile pictures,
- * covers, badges), so that every frame draws them. A file of an element that is not in the
+ * Loads the pictures of the job's elements, the website's it lists (profile pictures, covers,
+ * badges) and the flags, so that every frame draws them. A file of an element that is not in the
  * library any more does not fail the job (see `findOfflineMedia`). A picture of the website no
- * longer kept (the API cache was cleared) is drawn as the preview draws one it does not have (a
- * player's initial, a card without a cover), and said in a warning.
+ * longer kept (cleared cache) is drawn as the preview draws a missing one, and said in a warning.
  */
 export async function loadPictures(job: {
   readonly look: { readonly assets: readonly AssetRef[] };
   readonly online: Pick<ExportJob['online'], 'avatars' | 'pictures'>;
+  readonly flags: readonly string[];
 }): Promise<LoadedPictures> {
   const present = await libraryHashes();
   const absent = new Set(
@@ -243,11 +253,13 @@ export async function loadPictures(job: {
   const releaseFiles = await loadFiles(job.look.assets, absent);
   try {
     const website = await loadWebsitePictures(job.online);
+    const releaseFlags = await loadFlags(job.flags);
     return {
       ...website,
       release: () => {
         releaseFiles();
         website.release();
+        releaseFlags();
       },
       absent,
     };
@@ -280,7 +292,13 @@ export async function loadExport(job: ExportJob): Promise<LoadedExport> {
     );
   }
   const packProblems = prepared.problems;
-  const pictures = await loadPictures(job);
+  const flags = flagCodesOf(
+    job.timeline,
+    jobPlays(job)
+      .all()
+      .map(({ online }) => online.player),
+  );
+  const pictures = await loadPictures({ ...job, flags });
   const releases = [pictures.release];
   const release = (): void => {
     for (const each of releases) each();

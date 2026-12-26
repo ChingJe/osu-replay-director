@@ -23,7 +23,8 @@
         "asset-magic.ts",
         "star-colors.ts",
         "skin-name-length.ts",
-        "same-data.ts"
+        "same-data.ts",
+        "country-codes.ts"
       ]
     },
     { "name": "objects", "folders": ["objects"] },

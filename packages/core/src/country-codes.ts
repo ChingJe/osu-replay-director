@@ -1,8 +1,5 @@
-/**
- * The ISO 3166-1 alpha-2 codes a country can be chosen from (the osu! website's own, with Kosovo's
- * `xk`): what a player's country can be chosen from and what has a flag. Kept in lower case, as the names of
- * flag picture sets are, and put in capitals when read: a stored country code is in capitals.
- */
+/** The countries a player can have (osu!'s ISO 3166-1 alpha-2 codes, Kosovo's `xk` among them):
+ * what can be chosen and what has a flag; in lower case as picture sets name them. */
 
 const LOWER_CASE_CODES: readonly string[] = [
   'ad',

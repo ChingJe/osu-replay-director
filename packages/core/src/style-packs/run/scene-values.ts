@@ -34,7 +34,7 @@ import { beatmapValues } from '../../scenes/beatmap-values.ts';
 import type { BeatmapValues } from '../../scenes/beatmap-values.ts';
 import { playerValues, shownPlace, typedWebsiteValues } from '../../scenes/player-values.ts';
 import type { PlayerValues } from '../../scenes/player-values.ts';
-import { flagRatio, flagValue } from '../../flags.ts';
+import { flagRatio, flagValue } from './flags.ts';
 import { playerPictureValue } from './player-picture.ts';
 import { topPlayRank } from '../../scenes/scene-pictures.ts';
 import { SCENE_FIELDS, sceneText } from '../../scenes/scene-data.ts';

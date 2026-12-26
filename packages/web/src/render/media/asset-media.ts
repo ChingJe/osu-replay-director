@@ -21,6 +21,7 @@ import { ImageSource, Texture } from 'pixi.js';
 import { VIDEO_TYPES, animationFrameAt, probeImage } from '@ord/core';
 import type { AssetRef, ImageInfo } from '@ord/core';
 import { isWebsitePicture, pictureKey, mediaPictureUrl } from './pictures.ts';
+import { flagPng, isFlagKey } from './flag-files.ts';
 import { DecoderPool } from './decoder-pool.ts';
 import { FrameCache } from './frame-cache.ts';
 import { mediaMemory } from './media-memory.ts';
@@ -36,7 +37,7 @@ export interface PictureDecoder {
    */
   fetch(key: string): Promise<Uint8Array | null>;
   /** A still picture (an animation's first frame). */
-  still(bytes: Uint8Array, info: Readonly<ImageInfo>): Promise<Texture>;
+  still(bytes: Uint8Array, info: Readonly<ImageInfo>, key: string): Promise<Texture>;
   /** An animation, whose frames are decoded one at a time. */
   animation(bytes: Uint8Array, info: Readonly<ImageInfo>): Promise<AnimationFrames>;
 }
@@ -56,12 +57,13 @@ const MIME: Readonly<Record<ImageInfo['type'], string>> = {
   gif: 'image/gif',
 };
 
-function bitmapTexture(bitmap: ImageBitmap): Texture {
+function bitmapTexture(bitmap: ImageBitmap, mipmaps = false): Texture {
   return new Texture({
     source: new ImageSource({
       resource: bitmap,
       alphaMode: 'premultiply-alpha-on-upload',
       scaleMode: 'linear',
+      autoGenerateMipmaps: mipmaps,
       autoGarbageCollect: false,
     }),
   });
@@ -70,14 +72,16 @@ function bitmapTexture(bitmap: ImageBitmap): Texture {
 /** The browser's decoders, reading the pictures through `ord://asset/` and `ord://picture/`. */
 const BROWSER_DECODER: PictureDecoder = {
   async fetch(key) {
+    if (isFlagKey(key)) return flagPng(key);
     const response = await fetch(mediaPictureUrl(key));
     if (response.status === 404) return null;
     if (!response.ok) throw new Error(`HTTP ${response.status} for a picture of the library`);
     return new Uint8Array(await response.arrayBuffer());
   },
-  async still(bytes, info) {
+  async still(bytes, info, key) {
     const blob = new Blob([bytes as Uint8Array<ArrayBuffer>], { type: MIME[info.type] });
-    return bitmapTexture(await createImageBitmap(blob));
+    // A flag is drawn many times smaller than it is kept.
+    return bitmapTexture(await createImageBitmap(blob), isFlagKey(key));
   },
   async animation(bytes, info) {
     const decoder = new ImageDecoder({
@@ -168,7 +172,7 @@ export class Picture implements FrameOwner {
         if (this.closed) animation.close();
         else this.animation = animation;
       } else {
-        const still = await decoder.still(bytes, info);
+        const still = await decoder.still(bytes, info, this.key);
         if (this.closed) still.destroy(true);
         else this.still = still;
       }
