@@ -525,6 +525,9 @@ Each value comes from the replay or the osu! website until you give your own. Ty
 choose a country, or press **Choose…** for a picture. With **No picture** beside it, the look draws the
 first letter of the name or leaves the frame empty. A number can be typed with or without its signs (`#1,234`, `98.71%`), and `none` shows no rank.
 
+Below **Country**, **Shown as** draws the country as its flag or writes its code (in the thumbnail's
+**Data** tab it is below `{country}`). A country with no flag is written as its code.
+
 To give one value back to the replay or the website, press the reset button at the end of its row, or
 empty its field. The reset button in the section's heading does it for every value. These values belong
 to the clip: another clip keeps its own, and a layout preset does not keep them.
