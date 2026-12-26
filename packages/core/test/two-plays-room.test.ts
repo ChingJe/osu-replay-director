@@ -2,15 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EditTimeline, StoryboardClip } from '../src/edit/edit-timeline.ts';
 import { fitTimelineToPlay } from '../src/edit/fit-play.ts';
 import { storyboardClip } from '../src/edit/media-clips.ts';
-import {
-  audioTrack,
-  element,
-  fail,
-  gameplay,
-  playAudio,
-  scene,
-  videoTrack,
-} from './edit-fixtures.ts';
+import { audioTrack, element, fail, playAudio, scene, videoTrack } from './edit-fixtures.ts';
 import { clipOf } from './edit-ops-fixtures.ts';
 import { fields, ofSecond, said, to, WHOLE } from './two-plays-fixtures.ts';
 import type { Cut } from './two-plays-fixtures.ts';
