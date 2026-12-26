@@ -10,9 +10,17 @@ group#board 0,0 416x76
           group#gap-fit 174,5.4 80x32
             text#gap 0,25.6 0x0 "1.54M" numbers 32 w600 left/baseline #f3efff
         text#rival 144,60 0x0 "Cedar" body 28 w500 left/baseline #d9cbff
-    polygon#place-facet 0,0 0x0 5 points 0,14..0,76 #3c04b8368e closed fill #a47dff
+    polygon#place-setting 0,0 0x0 5 points 2.75,15.15..2.75,73.25 #6b690925d2 closed fill #15111f stroke 1.5 #af8dff
+    polygon#place-table 0,0 0x0 5 points 6,16.5..6,70 #7acba6ac84 closed fill #a47dff
+    polygon#place-top 0,0 0x0 4 points 32,6..29,9 #494199a48b closed fill #c2a8ff
+    polygon#place-bottom 0,0 0x0 4 points 6,70..6,65 #2c5b455330 closed fill #906edf
+    polygon#place-left 0,0 0x0 4 points 6,32..6,56 #5a46e16f04 closed fill #c2a8ff
+    polygon#place-right 0,0 0x0 4 points 126.2,6..118.2,6 #bbbf8d7934 closed fill #8d6bdb
+    polygon#place-bright 0,0 0x0 4 points 6,16.5..6,32 #dddd7617f9 closed fill #d9c9ff
+    polygon#place-lower 0,0 0x0 4 points 6,56..6,70 #92d0360d8e closed fill #9e78f5
+    polygon#place-dark 0,0 0x0 3 points 113.6,54..93.4,70 #a468f11522 closed fill #8a69d6
     group#place 0,0 0x0
-      text#rank 62,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+      text#rank 60,54 0x0 "#4" numbers 46 w700 center/baseline #111111
   rect#track 134,66 258x5 fill #2c2342
   group#bars 0,0 0x0
     rect#bar 134,66 207.89x5 fill #a47dff
@@ -29,9 +37,17 @@ group#board 0,0 416x76
           group#gap-fit 174,5.4 80x32
             text#gap 0,25.6 0x0 "1.54M" numbers 32 w600 left/baseline #f3efff
         text#rival 144,60 0x0 "Cedar" body 28 w500 left/baseline #d9cbff
-    polygon#place-facet 0,0 0x0 5 points 0,14..0,76 #3c04b8368e closed fill #a47dff
+    polygon#place-setting 0,0 0x0 5 points 2.75,15.15..2.75,73.25 #6b690925d2 closed fill #15111f stroke 1.5 #af8dff
+    polygon#place-table 0,0 0x0 5 points 6,16.5..6,70 #7acba6ac84 closed fill #a47dff
+    polygon#place-top 0,0 0x0 4 points 32,6..29,9 #494199a48b closed fill #c2a8ff
+    polygon#place-bottom 0,0 0x0 4 points 6,70..6,65 #2c5b455330 closed fill #906edf
+    polygon#place-left 0,0 0x0 4 points 6,32..6,56 #5a46e16f04 closed fill #c2a8ff
+    polygon#place-right 0,0 0x0 4 points 126.2,6..118.2,6 #bbbf8d7934 closed fill #8d6bdb
+    polygon#place-bright 0,0 0x0 4 points 6,16.5..6,32 #dddd7617f9 closed fill #d9c9ff
+    polygon#place-lower 0,0 0x0 4 points 6,56..6,70 #92d0360d8e closed fill #9e78f5
+    polygon#place-dark 0,0 0x0 3 points 113.6,54..93.4,70 #a468f11522 closed fill #8a69d6
     group#place 0,0 0x0
-      text#rank 62,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+      text#rank 60,54 0x0 "#4" numbers 46 w700 center/baseline #111111
   rect#track 134,66 258x5 fill #2c2342
   group#bars 0,0 0x0
     rect#bar 134,66 207.89x5 fill #a47dff
@@ -48,9 +64,17 @@ group#board 0,0 416x76
           group#gap-fit 174,5.4 80x32
             text#gap 0,25.6 0x0 "1.54M" numbers 32 w600 left/baseline #f3efff
         text#rival 144,60 0x0 "Cedar" body 28 w500 left/baseline #d9cbff
-    polygon#place-facet 0,0 0x0 5 points 0,14..0,76 #3c04b8368e closed fill #a47dff
+    polygon#place-setting 0,0 0x0 5 points 2.75,15.15..2.75,73.25 #6b690925d2 closed fill #15111f stroke 1.5 #af8dff
+    polygon#place-table 0,0 0x0 5 points 6,16.5..6,70 #7acba6ac84 closed fill #a47dff
+    polygon#place-top 0,0 0x0 4 points 32,6..29,9 #494199a48b closed fill #c2a8ff
+    polygon#place-bottom 0,0 0x0 4 points 6,70..6,65 #2c5b455330 closed fill #906edf
+    polygon#place-left 0,0 0x0 4 points 6,32..6,56 #5a46e16f04 closed fill #c2a8ff
+    polygon#place-right 0,0 0x0 4 points 126.2,6..118.2,6 #bbbf8d7934 closed fill #8d6bdb
+    polygon#place-bright 0,0 0x0 4 points 6,16.5..6,32 #dddd7617f9 closed fill #d9c9ff
+    polygon#place-lower 0,0 0x0 4 points 6,56..6,70 #92d0360d8e closed fill #9e78f5
+    polygon#place-dark 0,0 0x0 3 points 113.6,54..93.4,70 #a468f11522 closed fill #8a69d6
     group#place 0,0 0x0
-      text#rank 62,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+      text#rank 60,54 0x0 "#4" numbers 46 w700 center/baseline #111111
   rect#track 134,66 258x5 fill #2c2342
   group#bars 0,0 0x0
     rect#bar 134,66 207.89x5 fill #a47dff
@@ -67,9 +91,17 @@ group#board 0,0 416x76
           group#gap-fit 174,5.4 80x32
             text#gap 0,25.6 0x0 "1.54M" numbers 32 w600 left/baseline #f3efff
         text#rival 144,60 0x0 "Cedar" body 28 w500 left/baseline #d9cbff
-    polygon#place-facet 0,0 0x0 5 points 0,14..0,76 #3c04b8368e closed fill #a47dff
+    polygon#place-setting 0,0 0x0 5 points 2.75,15.15..2.75,73.25 #6b690925d2 closed fill #15111f stroke 1.5 #af8dff
+    polygon#place-table 0,0 0x0 5 points 6,16.5..6,70 #7acba6ac84 closed fill #a47dff
+    polygon#place-top 0,0 0x0 4 points 32,6..29,9 #494199a48b closed fill #c2a8ff
+    polygon#place-bottom 0,0 0x0 4 points 6,70..6,65 #2c5b455330 closed fill #906edf
+    polygon#place-left 0,0 0x0 4 points 6,32..6,56 #5a46e16f04 closed fill #c2a8ff
+    polygon#place-right 0,0 0x0 4 points 126.2,6..118.2,6 #bbbf8d7934 closed fill #8d6bdb
+    polygon#place-bright 0,0 0x0 4 points 6,16.5..6,32 #dddd7617f9 closed fill #d9c9ff
+    polygon#place-lower 0,0 0x0 4 points 6,56..6,70 #92d0360d8e closed fill #9e78f5
+    polygon#place-dark 0,0 0x0 3 points 113.6,54..93.4,70 #a468f11522 closed fill #8a69d6
     group#place 0,0 0x0
-      text#rank 62,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+      text#rank 60,54 0x0 "#4" numbers 46 w700 center/baseline #111111
   rect#track 134,66 258x5 fill #2c2342
   group#bars 0,0 0x0
     rect#bar 134,66 207.89x5 fill #a47dff
@@ -90,9 +122,17 @@ group#board 0,0 416x76
           group#gap-fit 174,5.4 80x32
             text#gap 0,25.6 0x0 "1.54M" numbers 32 w600 left/baseline #f3efff
         text#rival 144,60 0x0 "Cedar" body 28 w500 left/baseline #d9cbff
-    polygon#place-facet 0,0 0x0 5 points 0,14..0,76 #3c04b8368e closed fill #a47dff
+    polygon#place-setting 0,0 0x0 5 points 2.75,15.15..2.75,73.25 #6b690925d2 closed fill #15111f stroke 1.5 #af8dff
+    polygon#place-table 0,0 0x0 5 points 6,16.5..6,70 #7acba6ac84 closed fill #a47dff
+    polygon#place-top 0,0 0x0 4 points 32,6..29,9 #494199a48b closed fill #c2a8ff
+    polygon#place-bottom 0,0 0x0 4 points 6,70..6,65 #2c5b455330 closed fill #906edf
+    polygon#place-left 0,0 0x0 4 points 6,32..6,56 #5a46e16f04 closed fill #c2a8ff
+    polygon#place-right 0,0 0x0 4 points 126.2,6..118.2,6 #bbbf8d7934 closed fill #8d6bdb
+    polygon#place-bright 0,0 0x0 4 points 6,16.5..6,32 #dddd7617f9 closed fill #d9c9ff
+    polygon#place-lower 0,0 0x0 4 points 6,56..6,70 #92d0360d8e closed fill #9e78f5
+    polygon#place-dark 0,0 0x0 3 points 113.6,54..93.4,70 #a468f11522 closed fill #8a69d6
     group#place 0,0 0x0
-      text#rank 62,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+      text#rank 60,54 0x0 "#4" numbers 46 w700 center/baseline #111111
   rect#track 134,66 258x5 fill #2c2342
   group#bars 0,0 0x0
     rect#bar 134,66 207.89x5 fill #a47dff
@@ -109,9 +149,17 @@ group#board 0,0 416x76
           group#gap-fit 174,5.4 80x32
             text#gap 0,25.6 0x0 "1.54M" numbers 32 w600 left/baseline #f3efff
         text#rival 144,60 0x0 "Cedar" body 28 w500 left/baseline #d9cbff
-    polygon#place-facet 0,0 0x0 5 points 0,14..0,76 #3c04b8368e closed fill #a47dff
+    polygon#place-setting 0,0 0x0 5 points 2.75,15.15..2.75,73.25 #6b690925d2 closed fill #15111f stroke 1.5 #af8dff
+    polygon#place-table 0,0 0x0 5 points 6,16.5..6,70 #7acba6ac84 closed fill #a47dff
+    polygon#place-top 0,0 0x0 4 points 32,6..29,9 #494199a48b closed fill #c2a8ff
+    polygon#place-bottom 0,0 0x0 4 points 6,70..6,65 #2c5b455330 closed fill #906edf
+    polygon#place-left 0,0 0x0 4 points 6,32..6,56 #5a46e16f04 closed fill #c2a8ff
+    polygon#place-right 0,0 0x0 4 points 126.2,6..118.2,6 #bbbf8d7934 closed fill #8d6bdb
+    polygon#place-bright 0,0 0x0 4 points 6,16.5..6,32 #dddd7617f9 closed fill #d9c9ff
+    polygon#place-lower 0,0 0x0 4 points 6,56..6,70 #92d0360d8e closed fill #9e78f5
+    polygon#place-dark 0,0 0x0 3 points 113.6,54..93.4,70 #a468f11522 closed fill #8a69d6
     group#place 0,0 0x0
-      text#rank 62,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+      text#rank 60,54 0x0 "#4" numbers 46 w700 center/baseline #111111
   rect#track 134,66 258x5 fill #2c2342
   group#bars 0,0 0x0
     rect#bar 134,66 207.89x5 fill #a47dff
@@ -128,9 +176,17 @@ group#board 0,0 416x76
           group#gap-fit 174,5.4 80x32
             text#gap 0,25.6 0x0 "1.54M" numbers 32 w600 left/baseline #f3efff
         text#rival 144,60 0x0 "Cedar" body 28 w500 left/baseline #d9cbff
-    polygon#place-facet 0,0 0x0 5 points 0,14..0,76 #3c04b8368e closed fill #a47dff
+    polygon#place-setting 0,0 0x0 5 points 2.75,15.15..2.75,73.25 #6b690925d2 closed fill #15111f stroke 1.5 #af8dff
+    polygon#place-table 0,0 0x0 5 points 6,16.5..6,70 #7acba6ac84 closed fill #a47dff
+    polygon#place-top 0,0 0x0 4 points 32,6..29,9 #494199a48b closed fill #c2a8ff
+    polygon#place-bottom 0,0 0x0 4 points 6,70..6,65 #2c5b455330 closed fill #906edf
+    polygon#place-left 0,0 0x0 4 points 6,32..6,56 #5a46e16f04 closed fill #c2a8ff
+    polygon#place-right 0,0 0x0 4 points 126.2,6..118.2,6 #bbbf8d7934 closed fill #8d6bdb
+    polygon#place-bright 0,0 0x0 4 points 6,16.5..6,32 #dddd7617f9 closed fill #d9c9ff
+    polygon#place-lower 0,0 0x0 4 points 6,56..6,70 #92d0360d8e closed fill #9e78f5
+    polygon#place-dark 0,0 0x0 3 points 113.6,54..93.4,70 #a468f11522 closed fill #8a69d6
     group#place 0,0 0x0
-      text#rank 62,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+      text#rank 60,54 0x0 "#4" numbers 46 w700 center/baseline #111111
   rect#track 134,66 258x5 fill #2c2342
   group#bars 0,0 0x0
     rect#bar 134,66 207.89x5 fill #a47dff
@@ -147,9 +203,17 @@ group#board 0,0 416x76
           group#gap-fit 174,5.4 80x32
             text#gap 0,25.6 0x0 "1.54M" numbers 32 w600 left/baseline #f3efff
         text#rival 144,60 0x0 "Cedar" body 28 w500 left/baseline #d9cbff
-    polygon#place-facet 0,0 0x0 5 points 0,14..0,76 #3c04b8368e closed fill #a47dff
+    polygon#place-setting 0,0 0x0 5 points 2.75,15.15..2.75,73.25 #6b690925d2 closed fill #15111f stroke 1.5 #af8dff
+    polygon#place-table 0,0 0x0 5 points 6,16.5..6,70 #7acba6ac84 closed fill #a47dff
+    polygon#place-top 0,0 0x0 4 points 32,6..29,9 #494199a48b closed fill #c2a8ff
+    polygon#place-bottom 0,0 0x0 4 points 6,70..6,65 #2c5b455330 closed fill #906edf
+    polygon#place-left 0,0 0x0 4 points 6,32..6,56 #5a46e16f04 closed fill #c2a8ff
+    polygon#place-right 0,0 0x0 4 points 126.2,6..118.2,6 #bbbf8d7934 closed fill #8d6bdb
+    polygon#place-bright 0,0 0x0 4 points 6,16.5..6,32 #dddd7617f9 closed fill #d9c9ff
+    polygon#place-lower 0,0 0x0 4 points 6,56..6,70 #92d0360d8e closed fill #9e78f5
+    polygon#place-dark 0,0 0x0 3 points 113.6,54..93.4,70 #a468f11522 closed fill #8a69d6
     group#place 0,0 0x0
-      text#rank 62,54 0x0 "#4" numbers 46 w700 center/baseline #111111
+      text#rank 60,54 0x0 "#4" numbers 46 w700 center/baseline #111111
   rect#track 134,66 258x5 fill #2c2342
   group#bars 0,0 0x0
     rect#bar 134,66 207.89x5 fill #a47dff

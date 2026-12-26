@@ -4,7 +4,7 @@
  * plan there, sample for sample.
  */
 import { describe, expect, it } from 'vitest';
-import { timelineEnd } from '@ord/core/edit';
+import { PerPlay, timelineEnd } from '@ord/core/edit';
 import { mixPlanOf } from '../src/export/audio/audio-plan.ts';
 import type { MixPlanInput, PlaySounds } from '../src/export/audio/audio-plan.ts';
 import type { Pcm } from '../src/export/audio/mix-types.ts';
@@ -45,10 +45,10 @@ function sounds(): PlaySounds {
 function input(range: MixPlanInput['range']): MixPlanInput {
   return {
     timeline: newTimeline(),
-    facts: FACTS,
+    facts: new PerPlay(FACTS),
     frameMs: 1000 / 60,
     offline: new Set(),
-    sounds: sounds(),
+    sounds: new PerPlay(sounds()),
     media: { files: new Map() },
     solo: { preview: true, tracks: new Set() },
     range,

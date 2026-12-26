@@ -25,6 +25,7 @@ import type {
   SceneKind,
 } from '@ord/core';
 import {
+  PerPlay,
   cardLookKey,
   clipLayers,
   ownValuesOf,
@@ -439,18 +440,20 @@ export class PreviewRenderer {
       scenes: looks,
       heldScenes: held,
       sceneData: built.scenes?.data ?? null,
-      result: project.result,
+      results: new PerPlay(project.result),
     };
     this.plan = new PlanRenderer(
       {
-        games: this.games,
-        play: this.input.play,
-        widgets: this.input.widgets,
-        facts: this.input.facts,
+        plays: new PerPlay({
+          games: this.games,
+          play: this.input.play,
+          widgets: this.input.widgets,
+          facts: this.input.facts,
+          makeShot: (index: number, games: PlayGames) => this.shotOf(index, games),
+        }),
         size: this.input.size,
         fps: this.input.fps,
         motionBlur: this.input.motionBlur,
-        makeShot: (index, games) => this.shotOf(index, games),
       },
       planProject,
     );

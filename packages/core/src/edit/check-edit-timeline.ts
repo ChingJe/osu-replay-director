@@ -83,7 +83,9 @@ function checkOthers(value: unknown, path: string): ReadonlySet<OtherPlay> {
     if (!(play > previous)) fail(`${at}.play`, 'after the play before it by number');
     previous = play;
     plays.add(play);
-    checkProjectPlay(fields.replay, `${at}.replay`);
+    if (checkProjectPlay(fields.replay, `${at}.replay`).kind !== 'replay') {
+      fail(`${at}.replay.kind`, 'replay');
+    }
     checkPlayExtent(fields.playExtent, `${at}.playExtent`);
   });
   return plays;

@@ -35,13 +35,17 @@ import type { FrameKeys, LayoutRect, MotionBlurSettings, SceneData } from '@ord/
 import {
   FramePlanner,
   clipLayers,
+  clipsOfPlay,
   elementClipFile,
   lookKey,
   shapeOf,
   skinEnvironmentsOf,
-  onePlay,
+  factsOfPlays,
+  playField,
+  playOf,
+  playsOf,
 } from '@ord/core/edit';
-import type { FramePlan } from '@ord/core/edit';
+import type { FramePlan, PerPlay, PlayNumber } from '@ord/core/edit';
 import type { ClipLayer, EditTimeline, PlanInput, PlayFacts, PlayfieldLook } from '@ord/core/edit';
 import { playedBeatmapColours } from '../playback/beatmap-overrides.ts';
 import { createPlaySession } from '../playback/playback-setup.ts';
@@ -58,6 +62,7 @@ import { MissingPicture, windowAssetMedia } from '../render/media/asset-media.ts
 import { windowModIcons } from '../render/media/mod-icon-store.ts';
 import { GameRenderer } from '../render/renderer.ts';
 import type { HudState, PartLook, RendererConfig } from '../render/types.ts';
+import type { SkinTextures } from '../render/skin-textures.ts';
 import type { SkinResolver } from '../skin/types.ts';
 import type { HeldScenes, SceneView } from '../scenes/scene-view.ts';
 import { IDENTITY } from '../geometry/affine.ts';
@@ -71,11 +76,10 @@ import { capturingRenderer } from './shot-capture.ts';
 import { FrameRun } from './frame-run.ts';
 import type { RunOptions } from './frame-run.ts';
 
-/** What a renderer draws frames of: the play and the renderer the compositor draws with. */
-export interface PlanRenderSetup {
+export interface PlanPlay {
   /**
-   * The renderers that draw the plays, in one skin environment each (the host's, a fixed-size
-   * renderer at the video's size, draws the rest of the frame); the caller owns them.
+   * The renderers that draw the play, in one skin environment each (the first play's host, a
+   * fixed-size renderer at the video's size, draws the rest of the frame); the caller owns them.
    */
   readonly games: PlayGames;
   /** What sessions of the play are made from. */
@@ -84,16 +88,20 @@ export interface PlanRenderSetup {
   readonly widgets: Readonly<Pick<WidgetFeed, 'sources'>>;
   /** What the time line is drawn from. */
   readonly facts: PlayFacts;
-  /** The video's size in pixels: the renderer's frame. */
-  readonly size: { readonly width: number; readonly height: number };
-  readonly fps: number;
-  readonly motionBlur: MotionBlurSettings;
   /**
    * Makes the playback of the play for the renderers' shot `index`, on its own clock. Absent:
    * a new one each time. A caller that makes more renderers over the same play keeps them
    * (each is made again from the start by the next frame, so they need not be new).
    */
   readonly makeShot?: (index: number, games: PlayGames) => Shot;
+}
+
+export interface PlanRenderSetup {
+  readonly plays: PerPlay<PlanPlay>;
+  /** The video's size in pixels: the renderer's frame. */
+  readonly size: { readonly width: number; readonly height: number };
+  readonly fps: number;
+  readonly motionBlur: MotionBlurSettings;
 }
 
 /** What the time line and the look of the video are, which an edit of the project changes. */
@@ -108,8 +116,8 @@ export interface PlanProject {
   readonly heldScenes?: HeldScenes;
   /** What the failure effect reads; null without it (a failure shows the play only). */
   readonly sceneData: SceneData | null;
-  /** What elements show where the play's result is (cards, or no play). */
-  readonly result: Readonly<HudState>;
+  /** What the elements of each play show where its result is (cards, or no play). */
+  readonly results: PerPlay<Readonly<HudState>>;
 }
 
 /** How `PlanRenderer.render` gets to a frame that does not follow the last one (see `RunOptions`). */
@@ -121,7 +129,7 @@ const WARM_SCENE_MS = 3000;
 export class PlanRenderer {
   /** The elements' parts and the compositor of the project, made once for it. */
   private compositor: Compositor;
-  private readonly elements: ElementLayers;
+  private readonly elements: PerPlay<ElementLayers>;
   private scenes: ReadonlyMap<string, SceneView>;
   private input: PlanInput;
   private planner: FramePlanner;
@@ -144,20 +152,23 @@ export class PlanRenderer {
     this.setup = setup;
     this.scenes = project.scenes;
     this.sceneData = project.sceneData;
-    const game = setup.games.host;
+    const game = setup.plays.first.games.host;
+    const facts = setup.plays.map((each) => each.facts);
     const { timeline } = project;
     // The looks some clip has, but not those whose file the library lacks: nothing is made of
     // them (a part would ask for the file), their clips draw the placeholder.
-    const looks = new Map<string, PartLook>();
+    const looksOf = setup.plays.map(() => new Map<string, PartLook>());
     const lost = new Map<string, PartLook>();
-    // The environment each skin element draws with: the one `skinEnvironmentsOf` counts for it.
-    const { of: environmentOf } = skinEnvironmentsOf(timeline, currentStyles());
+    // The environment each skin element draws with: the one loaded for it among its play's.
+    const environments = setup.plays.map((_, play) =>
+      skinEnvironmentsOf(clipsOfPlay(timeline, play), currentStyles()),
+    );
     for (const track of timeline.video) {
       for (const clip of track.clips) {
         if (clip.kind !== 'element') continue;
         const key = lookKey(clip);
         const file = elementClipFile(clip, currentStyles());
-        const environment = environmentOf(clip);
+        const environment = environments.of(playOf(clip)).of(clip);
         const look: PartLook = {
           key,
           type: clip.type,
@@ -167,23 +178,40 @@ export class PlanRenderer {
           ...(clip.player === undefined ? {} : { player: clip.player }),
           ...(clip.rows === undefined ? {} : { rows: clip.rows }),
           ...(clip.skinId === undefined ? {} : { skinId: clip.skinId }),
+          ...playField(playOf(clip)),
           ...(environment === null ? {} : { environment }),
         };
-        if (file === null || !project.absent.has(file)) looks.set(key, look);
+        if (file === null || !project.absent.has(file)) looksOf.of(playOf(clip)).set(key, look);
         else lost.set(key, look);
       }
     }
-    const elements = game.elementLayers({
-      looks: [...looks.values()],
-      skinOf: (environment) => setup.games.skinOf(environment),
-    });
+    const elements = setup.plays.map(({ games }, play) =>
+      games.host.elementLayers(
+        {
+          looks: [...looksOf.of(play).values()],
+          skinOf: (environment) => games.skinOf(environment),
+        },
+        () => game.backgroundPicture,
+      ),
+    );
     this.elements = elements;
-    elements.layout(game.frameLayout);
-    this.warnings = elements.warnings.map(describeStyleWarning);
+    for (const each of elements.all()) each.layout(game.frameLayout);
+    const warnings = elements.map((each) => each.warnings.map(describeStyleWarning));
+    this.warnings = [
+      ...warnings.first,
+      ...warnings
+        .all()
+        .slice(1)
+        .flat()
+        .filter((each) => !warnings.first.includes(each)),
+    ];
     // The boxes of the clips that have none of their own, worked out once.
     const resolvedRects = new Map<string, LayoutRect>();
-    for (const key of looks.keys()) {
-      if (elements.has(key)) resolvedRects.set(key, elements.box(key, null));
+    for (const [play, looks] of looksOf.entries()) {
+      const parts = elements.of(play);
+      for (const key of looks.keys()) {
+        if (parts.has(key)) resolvedRects.set(key, parts.box(key, null));
+      }
     }
     // A look whose file is missing has no part, but its clips draw the placeholder in the box
     // the style gives.
@@ -196,7 +224,7 @@ export class PlanRenderer {
     this.resolvedRects = resolvedRects;
     this.input = {
       timeline,
-      facts: onePlay(setup.facts),
+      facts: factsOfPlays(facts, playsOf(timeline)),
       frameMs: 1000 / setup.fps,
       offline: project.offline,
       styles: currentStyles(),
@@ -207,16 +235,16 @@ export class PlanRenderer {
     this.iconSkins = modIconSkinsOf(timeline);
     this.frameKeys = frameKeysOf(this.planner, setup.fps);
     this.compositor = new Compositor({
-      games: setup.games,
+      games: setup.plays.map((each) => each.games),
       timeline,
-      facts: setup.facts,
+      facts,
       size: setup.size,
-      makeShot: (index) => this.makeShot(index),
+      makeShot: (index, play) => this.makeShot(index, play),
       scenes: project.scenes,
       heldScenes: project.heldScenes,
-      storyboard: setup.play.data.storyboard,
+      storyboard: setup.plays.first.play.data.storyboard,
       elements,
-      result: project.result,
+      results: project.results,
       resolvedRects,
     });
     this.run = new FrameRun({
@@ -229,11 +257,11 @@ export class PlanRenderer {
     });
   }
 
-  /** A playback of the play on its own manual clock, drawing with the renderer's shot `index`. */
-  private makeShot(index: number): Shot {
-    const { setup } = this;
-    if (setup.makeShot !== undefined) return setup.makeShot(index, setup.games);
-    return createShot(setup.play, setup.widgets, setup.games, index);
+  /** A playback of `play` on its own manual clock, drawing with its renderers' shot `index`. */
+  private makeShot(index: number, play: PlayNumber): Shot {
+    const own = this.setup.plays.of(play);
+    if (own.makeShot !== undefined) return own.makeShot(index, own.games);
+    return createShot(own.play, own.widgets, own.games, index);
   }
 
   /**
@@ -302,7 +330,7 @@ export class PlanRenderer {
    * memory); the preview asks for them and draws what is there.
    */
   private async prepareStoryboard(layers: readonly ClipLayer[], wait: boolean): Promise<void> {
-    const source = this.setup.play.data.storyboard;
+    const source = this.setup.plays.first.play.data.storyboard;
     if (source === null || !layers.some((layer) => layer.kind === 'storyboard')) return;
     const paths = new Set<string>();
     this.compositor.storyboardPictures(layers, paths);
@@ -327,7 +355,7 @@ export class PlanRenderer {
     const { files, pictures } = mediaNeeds(
       this.mediaOf,
       layers,
-      websitePicturesOf(this.setup.widgets.sources, this.sceneData),
+      this.setup.plays.map(({ widgets }) => websitePicturesOf(widgets.sources, this.sceneData)),
     );
     windowAssetMedia().onScreen(files);
     const needs = [...files, ...pictures];
@@ -393,7 +421,7 @@ export class PlanRenderer {
     this.disposed = true;
     this.compositor.dispose();
     // The parts let go of the pictures and videos they hold.
-    this.elements.destroy();
+    for (const each of this.elements.all()) each.destroy();
   }
 }
 
@@ -494,14 +522,16 @@ export async function createEnvironmentGame(
     readonly size?: PlanGameInput['size'] | undefined;
     readonly skin: SkinResolver;
     readonly look: PlayfieldLook;
+    readonly sharedTextures?: SkinTextures | undefined;
   },
 ): Promise<GameRenderer> {
-  const { container, play, look, size, skin } = input;
+  const { container, play, look, size, skin, sharedTextures } = input;
   // Without a size the renderer fits the host's frame in its container, as the player's does.
   const frame = size ?? host.frameLayout.frame;
   return GameRenderer.create({
     ...planGameConfig(container, play, look, frame, size !== undefined, skin),
     sharedRenderer: host.pixiRenderer,
+    sharedTextures,
     // The host has the picture; a shared renderer has no use for one.
     backgroundUrl: null,
   });

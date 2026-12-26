@@ -13,7 +13,7 @@
  */
 
 import type { AssetRef } from '../asset-refs.ts';
-import type { ProjectPlay } from '../library/project-play.ts';
+import type { ReplayPlay } from '../library/project-play.ts';
 import type { Anchor, LayoutRect } from '../styles/reference-frame.ts';
 import type { SceneKind } from '../scene-kinds.ts';
 import type { ElementType } from '../styles/element-types.ts';
@@ -40,10 +40,10 @@ export const OTHER_PLAYS = [2] as const;
 
 export type OtherPlay = (typeof OTHER_PLAYS)[number];
 
-/** A play of the same beatmap at the same clock rate, beside the time line's first. */
+/** A replay of the same beatmap at the same clock rate, beside the time line's first. */
 export interface OtherPlayEntry {
   play: OtherPlay;
-  replay: ProjectPlay;
+  replay: ReplayPlay;
   /** As `EditTimeline.playExtent`, for the clips of this play. */
   playExtent: { start: number; end: number };
 }

@@ -664,7 +664,7 @@ export function guideText(kind: GuideKind): string {
           ],
           [
             code('options'),
-            'Values of the style’s options. Only what differs from the style’s defaults needs to be written.',
+            'Values of the style’s options. Only what differs from the style’s defaults needs to be written, with one exception: a built-in Facet style is flat unless `"gemFacets": true` is written.',
           ],
           [
             code('theme'),

@@ -11,7 +11,7 @@ import type { GameRenderer } from '../src/render/renderer.ts';
 const hoisted = vi.hoisted(() => ({
   /** The skins loaded, in order, and the renderers made with them. */
   skinsLoaded: [] as string[],
-  made: [] as { skinId: string; destroyed: boolean; resets: number[] }[],
+  made: [] as { skinId: string; destroyed: boolean; resets: number[]; shared: unknown }[],
   /** The skins loaded for their pictures only (no renderer), and whether each was destroyed. */
   pictures: [] as { skinId: string; destroyed: boolean }[],
   /** The sources uploaded to the GPU. */
@@ -46,12 +46,19 @@ vi.mock('../src/render/skin-textures.ts', () => ({
 }));
 vi.mock('../src/render/hud/font.ts', () => ({ loadHudFont: async () => undefined }));
 vi.mock('../src/export/plan-renderer.ts', () => ({
-  createEnvironmentGame: async (_host: unknown, input: { look: PlayfieldLook }) => {
-    const entry = { skinId: input.look.skinId, destroyed: false, resets: [] as number[] };
+  createEnvironmentGame: async (
+    _host: unknown,
+    input: { look: PlayfieldLook; sharedTextures?: unknown },
+  ) => {
+    const { look, sharedTextures: shared } = input;
+    const entry = { skinId: look.skinId, destroyed: false, resets: [] as number[], shared };
     hoisted.made.push(entry);
     return {
       skinId: input.look.skinId,
-      skin: { token: `loaded-${hoisted.made.length}-${input.look.skinId}` },
+      skin: {
+        token: `loaded-${hoisted.made.length}-${input.look.skinId}`,
+        textures: { sources: [], bytes: 1024 * 1024, of: input.look.skinId },
+      },
       // Each skin's textures take 1 MiB, and the host's (made elsewhere) 5 MiB.
       skinBytes: 1024 * 1024,
       destroy: () => {
@@ -78,11 +85,11 @@ const look = (skinId: string, extra: Partial<PlayfieldLook> = {}): PlayfieldLook
   ...extra,
 });
 
-function games(onProblem?: (message: string, skinId: string) => void) {
+function games(onProblem?: (message: string, skinId: string) => void, beside?: PlayGames) {
   const host = {
     host: true,
     skinBytes: 5 * 1024 * 1024,
-    skin: { token: 'host' },
+    skin: { token: 'host', textures: 'the host’s' },
     pixiRenderer: { texture: { initSource: (source: unknown) => hoisted.uploaded.push(source) } },
     destroy: vi.fn(),
     resetShot: vi.fn(),
@@ -92,6 +99,7 @@ function games(onProblem?: (message: string, skinId: string) => void) {
     play: { data: { manifest: {} }, rules: {} } as never,
     size: { width: 640, height: 360 },
     ...(onProblem === undefined ? {} : { onProblem }),
+    beside,
   };
   return { host, set: new PlayGames(host, HOST_ENV, input) };
 }
@@ -143,6 +151,49 @@ describe('the skin of an environment, for a HUD part', () => {
     expect(set.skinOf(env('imported:a'))).toBeNull();
     await set.ensure([env('imported:a')]);
     expect(set.skinOf(env('imported:a'))?.token).not.toBe(first?.token);
+  });
+});
+
+describe('the renderers of a second play', () => {
+  it('draw from the images the first one’s have, and load those they have not', async () => {
+    const first = games().set;
+    await first.ensure([env('imported:a')]);
+    const { set } = games(undefined, first);
+    const ignoring = env('imported:a', { ignoreBeatmapSkin: true });
+    await set.ensure([env('imported:a'), ignoring, env('imported:b')]);
+    expect(hoisted.made.slice(1).map(({ skinId, shared }) => [skinId, shared])).toEqual([
+      ['imported:a', expect.objectContaining({ of: 'imported:a' })],
+      ['imported:a', undefined],
+      ['imported:b', undefined],
+    ]);
+  });
+
+  it('give a skin element the first one’s images, and leave them when they are let go of', async () => {
+    const first = games().set;
+    await first.ensure([env('imported:a')]);
+    const { set } = games(undefined, first);
+    const shared = first.skinOf(env('imported:a'))!.textures;
+    const destroy = vi.fn();
+    Object.assign(shared, { destroy });
+    await set.ensure([], [env('imported:a'), env('imported:b')]);
+    expect(set.skinOf(env('imported:a'))?.textures).toBe(shared);
+    expect(hoisted.pictures.map(({ skinId }) => skinId)).toEqual(['imported:b']);
+    expect(set.extraBytes).toBe(512 * 1024);
+    set.dispose();
+    expect(destroy).not.toHaveBeenCalled();
+    expect(hoisted.pictures[0]!.destroyed).toBe(true);
+  });
+
+  it('give a skin element the pictures the first one loaded for its own', async () => {
+    const { set: first } = games();
+    await first.ensure([], [env('stable:a')]);
+    const { set: second } = games(undefined, first);
+    await second.ensure([], [env('stable:a')]);
+    expect(hoisted.pictures).toEqual([{ skinId: 'stable:a', destroyed: false }]);
+    expect(second.skinOf(env('stable:a'))).not.toBeNull();
+    expect(second.extraBytes).toBe(0);
+    second.dispose();
+    expect(hoisted.pictures[0]!.destroyed).toBe(false);
   });
 });
 

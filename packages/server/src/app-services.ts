@@ -9,6 +9,7 @@ import {
   OSU_API_REQUESTS_PER_MINUTE,
   isLinkKey,
   isUnfinishedItem,
+  jobPlays,
   parseApiRefreshMs,
 } from '@ord/core';
 import type { AssetUsage, IpcEventName, IpcEvents, LibraryKind } from '@ord/core';
@@ -427,9 +428,10 @@ export async function createAppServices(options: AppServicesOptions): Promise<Ap
     ...exports
       .state()
       .items.filter(isUnfinishedItem)
-      .flatMap((item) => [
-        ...(item.job.online?.avatars ?? []).map((avatar) => avatar.sha256),
-        ...(item.job.online?.pictures ?? []).map((picture) => picture.sha256),
+      .flatMap((item) => jobPlays(item.job).all())
+      .flatMap(({ online }) => [
+        ...(online?.avatars ?? []).map((avatar) => avatar.sha256),
+        ...(online?.pictures ?? []).map((picture) => picture.sha256),
       ]),
   ];
   // Pictures long unused, but those a job in the queue draws.

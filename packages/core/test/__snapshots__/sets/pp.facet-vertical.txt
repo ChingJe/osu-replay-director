@@ -1,73 +1,121 @@
 ## normal
 group#known 0,0 335x182
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,181.25 #4ddf0b76f7 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#foot 0,0 0x0 5 points 0.75,130..0.75,181.25 #67e511dbbb closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,181.25 #bf649ab449 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 6,6..6,127 #2a3a780e8e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 62,6..57,11 #6370f6d188 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 6,127..6,120 #8a576bbe81 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 6,62..6,97 #cbf32878a7 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 308.5,6..294.5,6 #b1d57b3621 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 6,6..6,62 #c8a36241e4 closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 6,97..6,127 #2dc9bf69d6 closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 329,87..289,127 #4970ac5150 closed fill #8a69d6
+  polygon#stone-foot 0,0 0x0 5 points 6,133..6,176 #1f92fdd478 closed fill #2c2342 stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
       group#main-fit 78.5,27.4 178x92
-        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #f3efff
-        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #111111
+        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #111111
   group#second-line 0,0 335x182
     group#second-fit 91,139.8 153x34
       text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
 
 ## low-health
 group#known 0,0 335x182
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,181.25 #4ddf0b76f7 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#foot 0,0 0x0 5 points 0.75,130..0.75,181.25 #67e511dbbb closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,181.25 #bf649ab449 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 6,6..6,127 #2a3a780e8e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 62,6..57,11 #6370f6d188 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 6,127..6,120 #8a576bbe81 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 6,62..6,97 #cbf32878a7 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 308.5,6..294.5,6 #b1d57b3621 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 6,6..6,62 #c8a36241e4 closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 6,97..6,127 #2dc9bf69d6 closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 329,87..289,127 #4970ac5150 closed fill #8a69d6
+  polygon#stone-foot 0,0 0x0 5 points 6,133..6,176 #1f92fdd478 closed fill #2c2342 stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
       group#main-fit 78.5,27.4 178x92
-        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #f3efff
-        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #111111
+        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #111111
   group#second-line 0,0 335x182
     group#second-fit 91,139.8 153x34
       text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
 
 ## after-break
 group#known 0,0 335x182
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,181.25 #4ddf0b76f7 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#foot 0,0 0x0 5 points 0.75,130..0.75,181.25 #67e511dbbb closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,181.25 #bf649ab449 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 6,6..6,127 #2a3a780e8e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 62,6..57,11 #6370f6d188 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 6,127..6,120 #8a576bbe81 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 6,62..6,97 #cbf32878a7 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 308.5,6..294.5,6 #b1d57b3621 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 6,6..6,62 #c8a36241e4 closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 6,97..6,127 #2dc9bf69d6 closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 329,87..289,127 #4970ac5150 closed fill #8a69d6
+  polygon#stone-foot 0,0 0x0 5 points 6,133..6,176 #1f92fdd478 closed fill #2c2342 stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
       group#main-fit 78.5,27.4 178x92
-        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #f3efff
-        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #111111
+        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #111111
   group#second-line 0,0 335x182
     group#second-fit 91,139.8 153x34
       text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
 
 ## kiai-beat
 group#known 0,0 335x182
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,181.25 #4ddf0b76f7 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#foot 0,0 0x0 5 points 0.75,130..0.75,181.25 #67e511dbbb closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,181.25 #bf649ab449 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 6,6..6,127 #2a3a780e8e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 62,6..57,11 #6370f6d188 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 6,127..6,120 #8a576bbe81 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 6,62..6,97 #cbf32878a7 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 308.5,6..294.5,6 #b1d57b3621 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 6,6..6,62 #c8a36241e4 closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 6,97..6,127 #2dc9bf69d6 closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 329,87..289,127 #4970ac5150 closed fill #8a69d6
+  polygon#stone-foot 0,0 0x0 5 points 6,133..6,176 #1f92fdd478 closed fill #2c2342 stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
       group#main-fit 78.5,27.4 178x92
-        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #f3efff
-        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #111111
+        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #111111
   group#second-line 0,0 335x182
     group#second-fit 91,139.8 153x34
       text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
 
 ## no-api
 group#known 0,0 335x182
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,181.25 #4ddf0b76f7 closed fill #15111f stroke 1.5 #5a48a0
-  polygon#foot 0,0 0x0 5 points 0.75,130..0.75,181.25 #67e511dbbb closed fill #2c2342 stroke 1.5 #5a48a0
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,181.25 #bf649ab449 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 6,6..6,127 #2a3a780e8e closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 62,6..57,11 #6370f6d188 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 6,127..6,120 #8a576bbe81 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 6,62..6,97 #cbf32878a7 closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 308.5,6..294.5,6 #b1d57b3621 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 6,6..6,62 #c8a36241e4 closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 6,97..6,127 #2dc9bf69d6 closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 329,87..289,127 #4970ac5150 closed fill #8a69d6
+  polygon#stone-foot 0,0 0x0 5 points 6,133..6,176 #1f92fdd478 closed fill #2c2342 stroke 1.5 #5a48a0
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
       group#main-fit 78.5,27.4 178x92
-        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #f3efff
-        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+        text#value 138,73.6 0x0 "515" numbers 92 w600 right/baseline #111111
+        text#unit 142,73.6 0x0 "pp" numbers 36 w600 left/baseline #111111
   group#second-line 0,0 335x182
     group#second-fit 91,139.8 153x34
       text#second-value 0,27.2 0x0 "/ 1,477pp" numbers 34 w600 left/baseline #d9cbff
 
 ## no-performance
 group#known 0,0 335x182
-  polygon#plate 0,0 0x0 6 points 0.75,0.75..0.75,181.25 #4ddf0b76f7 closed fill #15111f stroke 1.5 #5a48a0
+  polygon#gem-setting 0,0 0x0 8 points 0.75,0.75..0.75,181.25 #bf649ab449 closed fill #15111f stroke 1.5 #af8dff
+  polygon#gem-table 0,0 0x0 8 points 6,6..6,176 #7e7621ae68 closed fill #a47dff
+  polygon#gem-top 0,0 0x0 4 points 62,6..57,11 #6370f6d188 closed fill #c2a8ff
+  polygon#gem-bottom 0,0 0x0 4 points 6,176..6,169 #a4b69ca8f3 closed fill #906edf
+  polygon#gem-left 0,0 0x0 4 points 6,62..6,146 #80ab9a7d0a closed fill #c2a8ff
+  polygon#gem-right 0,0 0x0 6 points 308.5,6..294.5,6 #7b876874d8 closed fill #906edf
+  polygon#gem-bright 0,0 0x0 4 points 6,6..6,62 #c8a36241e4 closed fill #d9c9ff
+  polygon#gem-lower 0,0 0x0 4 points 6,146..6,176 #1ac5eabe0d closed fill #9e78f5
+  polygon#gem-dark 0,0 0x0 4 points 329,136..289,176 #cf75f1e86c closed fill #8a69d6
   group#numbers 0,0 335x182
     group#main-line 0,0 335x182
       group#main-fit 124.5,51.4 86x92
-        text#value 46,73.6 0x0 "—" numbers 92 w600 right/baseline #f3efff
-        text#unit 50,73.6 0x0 "pp" numbers 36 w600 left/baseline #a49dbb
+        text#value 46,73.6 0x0 "—" numbers 92 w600 right/baseline #111111
+        text#unit 50,73.6 0x0 "pp" numbers 36 w600 left/baseline #111111

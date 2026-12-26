@@ -18,7 +18,7 @@ import { withoutKept } from '../styles/kept-options.ts';
 import type { StyleRegistry } from '../styles/registry.ts';
 import type { LayoutPresetPart, LayoutPresetParts } from './layout-preset.ts';
 import { sameData } from '../same-data.ts';
-import { madeMemory, orderChanged, recordingMemory } from './made-changes.ts';
+import { comparedSinceMade, madeMemory, orderChanged, recordingMemory } from './made-changes.ts';
 import type { MadeChanges, MadeKey, MadeMemory } from './made-changes.ts';
 import { ownCursor, ownEncoder, ownMotionBlur, ownOptions, ownTheme } from './made-content.ts';
 import { tracksChange } from './tracks-changes.ts';
@@ -196,10 +196,13 @@ function compare(
       const was = saved.scenes[kind];
       const is = now.scenes[kind];
       // A built-in layout preset names only the options it sets; the project has every option.
-      const completed = (choice: { styleId: string; options: unknown }): unknown => {
+      const completed = (choice: {
+        styleId: string;
+        options: unknown;
+      }): Record<string, unknown> => {
         const style = registry.get(choice.styleId);
         return style === undefined
-          ? choice.options
+          ? (choice.options as Record<string, unknown>)
           : resolveStoredOptions(style, choice.options).values;
       };
       // Each card, in time order, against the look applying the layout preset would give it
@@ -220,11 +223,8 @@ function compare(
           {
             label: `${label} options`,
             key: key('options'),
-            same: sameData(completed(before), completed(after)),
-            content: () => [
-              after.styleId,
-              ownOptions(completed(after) as Record<string, unknown>, after.styleId, registry),
-            ],
+            same: sameData(...comparedSinceMade(completed(before), completed(after), memory)),
+            content: () => [after.styleId, ownOptions(completed(after), after.styleId, registry)],
           },
         );
         if (!sameData(before.theme, after.theme)) {

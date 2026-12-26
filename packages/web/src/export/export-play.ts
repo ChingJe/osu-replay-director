@@ -81,16 +81,19 @@ async function findReplay(replayId: string, md5: string): Promise<ReplayInfo> {
   return info;
 }
 
-/** Loads the job's play. Throws `PlayLoadError` or an IPC error. */
-export async function loadExportPlay(job: PlaySpec): Promise<ExportPlay> {
+/**
+ * Loads the job's play. Throws `PlayLoadError` or an IPC error. `beside`: another play of the same
+ * difficulty, whose files are taken instead of loaded again.
+ */
+export async function loadExportPlay(job: PlaySpec, beside?: ExportPlay): Promise<ExportPlay> {
   const { source, look } = job;
-  const { setId, filename } = await findDifficulty(job);
+  const { setId, filename } = beside?.target ?? (await findDifficulty(job));
   const target: PlayTarget = { setId, filename, skinId: look.skinId };
   const replayInfo =
     source.kind === 'replay' ? await findReplay(source.replayId, source.beatmap.md5) : null;
   const replay = replayInfo === null ? null : await loadReplay(replayInfo);
   const rules = source.kind === 'auto' ? autoRules(source.mods) : replayRules(replay!);
-  const data = await loadPlayData(target, rules, look);
+  const data = await loadPlayData(target, rules, look, beside?.play.data);
   const { startTime } = playRange(data, rules);
   const { frames, keyFrames } = playFrames(
     data.beatmap,
