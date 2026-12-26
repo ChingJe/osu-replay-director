@@ -21,8 +21,8 @@ const injected = vi.hoisted(() => ({
   afterTemporaryOpen: null as null | (() => void),
   /** Runs once, right after a temporary file is renamed onto a project file. */
   afterRename: null as null | (() => void),
-  /** Holds the first read of the next project file opened to read until it resolves. */
-  holdRead: null as null | { opened: () => void; until: Promise<void> },
+  /** Holds the next reading of a project file, once it has read and closed it, until it resolves. */
+  holdRead: null as null | { read: () => void; until: Promise<void> },
   /** Holds the next opening of a project file to read, before it opens, until it resolves. */
   holdOpen: null as null | { reached: () => void; until: Promise<void> },
   /** How many of the next reads of a project file fail as a drive that does not answer does. */
@@ -118,16 +118,13 @@ vi.mock('node:fs/promises', async (original) => {
       const hold = injected.holdRead;
       if (hold === null) return handle;
       injected.holdRead = null;
-      const read = handle.read.bind(handle) as (...args: unknown[]) => Promise<unknown>;
-      let held = false;
-      hold.opened();
+      const close = handle.close.bind(handle);
       return Object.assign(handle, {
-        read: async (...args: unknown[]) => {
-          if (!held) {
-            held = true;
-            await hold.until;
-          }
-          return read(...args);
+        // Closed first: Windows does not let a save replace a file that is open.
+        close: async () => {
+          await close();
+          hold.read();
+          await hold.until;
         },
       });
     },
@@ -406,11 +403,11 @@ describe('one computer whose writes fail, some of them after they were done', ()
     const until = new Promise<void>((resolve) => {
       release = resolve;
     });
-    const isOpen = new Promise<void>((resolve) => {
-      injected.holdRead = { opened: resolve, until };
+    const isRead = new Promise<void>((resolve) => {
+      injected.holdRead = { read: resolve, until };
     });
     const opening = store.get(ID);
-    await isOpen;
+    await isRead;
     injected.renames = ['lost'];
     expect(await save(store, 'tried')).toBe(REPORTED);
     release();
@@ -509,11 +506,11 @@ it('takes a save, not an opening it overlaps that read the file before it, as wh
   const until = new Promise<void>((resolve) => {
     release = resolve;
   });
-  const isOpen = new Promise<void>((resolve) => {
-    injected.holdRead = { opened: resolve, until };
+  const isRead = new Promise<void>((resolve) => {
+    injected.holdRead = { read: resolve, until };
   });
   const opening = store.get(ID);
-  await isOpen;
+  await isRead;
   await store.save(ID, META, { n: 1, more: 'text' }, false);
   release();
   expect(await opening).toMatchObject({ status: 'ok' });
