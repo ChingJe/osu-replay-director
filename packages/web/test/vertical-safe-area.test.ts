@@ -37,7 +37,7 @@ const VERTICAL = BUILTIN_PACKS.map((pack) => pack.manifest).filter(
 const CASES = lookCases();
 const PRESETS = BUILTIN_LAYOUT_PRESETS.filter(({ shape }) => shape === 'vertical');
 const themeOf = (id: string) =>
-  BUILTIN_THEMES[themeIdOfLook(/([a-z]+)-vertical$/u.exec(id)![1] as LookId)];
+  BUILTIN_THEMES[themeIdOfLook(/[.:]([a-z]+)(?:-pair)?-vertical$/u.exec(id)![1] as LookId)];
 
 /** `box` of something `width` px wide drawn in `rect`. */
 const placedIn = (rect: LayoutRect, width: number, box: Box): Box => {

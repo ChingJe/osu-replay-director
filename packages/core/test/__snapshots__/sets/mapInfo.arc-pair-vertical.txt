@@ -1,0 +1,107 @@
+## normal
+group#known 0,0 936x44
+  group#strip 0,0 936x44
+    group#plate 240.25,0 455.51x44
+      rect#surface 0,0 455.51x44 fill #16181b@0.92
+      rect#strut 22,0 0x44 fill none
+      group#words 22,7.68 411.51x22.68
+        text#title 0,22.68 0x0 "Sample Song" display 32 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 22.4 shift 0,0
+        text#difficulty 194.24,22.26 0x0 "[Insane]" body 28 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+        group#rating 324.47,0 87.03x22.29
+          group#rated 0,0 87.03x22.29
+            polygon#star 11.72,12.32 0x0 10 points 0,-12.32..-3.26,-4.49 #db505b1952 closed fill #4aa3df
+            text#stars 28.8,22.26 0x0 "9.61" numbers 28 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+
+## low-health
+group#known 0,0 936x44
+  group#strip 0,0 936x44
+    group#plate 240.25,0 455.51x44
+      rect#surface 0,0 455.51x44 fill #16181b@0.92
+      rect#strut 22,0 0x44 fill none
+      group#words 22,7.68 411.51x22.68
+        text#title 0,22.68 0x0 "Sample Song" display 32 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 22.4 shift 0,0
+        text#difficulty 194.24,22.26 0x0 "[Insane]" body 28 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+        group#rating 324.47,0 87.03x22.29
+          group#rated 0,0 87.03x22.29
+            polygon#star 11.72,12.32 0x0 10 points 0,-12.32..-3.26,-4.49 #db505b1952 closed fill #4aa3df
+            text#stars 28.8,22.26 0x0 "9.61" numbers 28 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+
+## after-break
+group#known 0,0 936x44
+  group#strip 0,0 936x44
+    group#plate 240.25,0 455.51x44
+      rect#surface 0,0 455.51x44 fill #16181b@0.92
+      rect#strut 22,0 0x44 fill none
+      group#words 22,7.68 411.51x22.68
+        text#title 0,22.68 0x0 "Sample Song" display 32 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 22.4 shift 0,0
+        text#difficulty 194.24,22.26 0x0 "[Insane]" body 28 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+        group#rating 324.47,0 87.03x22.29
+          group#rated 0,0 87.03x22.29
+            polygon#star 11.72,12.32 0x0 10 points 0,-12.32..-3.26,-4.49 #db505b1952 closed fill #4aa3df
+            text#stars 28.8,22.26 0x0 "9.61" numbers 28 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+
+## kiai-beat
+group#known 0,0 936x44
+  group#strip 0,0 936x44
+    group#plate 240.25,0 455.51x44
+      rect#surface 0,0 455.51x44 fill #16181b@0.92
+      rect#strut 22,0 0x44 fill none
+      group#words 22,7.68 411.51x22.68
+        text#title 0,22.68 0x0 "Sample Song" display 32 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 22.4 shift 0,0
+        text#difficulty 194.24,22.26 0x0 "[Insane]" body 28 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+        group#rating 324.47,0 87.03x22.29
+          group#rated 0,0 87.03x22.29
+            polygon#star 11.72,12.32 0x0 10 points 0,-12.32..-3.26,-4.49 #db505b1952 closed fill #4aa3df
+            text#stars 28.8,22.26 0x0 "9.61" numbers 28 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+
+## no-api
+group#known 0,0 936x44
+  group#strip 0,0 936x44
+    group#plate 240.25,0 455.51x44
+      rect#surface 0,0 455.51x44 fill #16181b@0.92
+      rect#strut 22,0 0x44 fill none
+      group#words 22,7.68 411.51x22.68
+        text#title 0,22.68 0x0 "Sample Song" display 32 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 22.4 shift 0,0
+        text#difficulty 194.24,22.26 0x0 "[Insane]" body 28 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+        group#rating 324.47,0 87.03x22.29
+          group#rated 0,0 87.03x22.29
+            polygon#star 11.72,12.32 0x0 10 points 0,-12.32..-3.26,-4.49 #db505b1952 closed fill #4aa3df
+            text#stars 28.8,22.26 0x0 "9.61" numbers 28 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+
+## no-performance
+group#known 0,0 936x44
+  group#strip 0,0 936x44
+    group#plate 291.76,0 352.47x44
+      rect#surface 0,0 352.47x44 fill #16181b@0.92
+      rect#strut 22,0 0x44 fill none
+      group#words 22,7.96 308.47x22.4
+        text#title 0,22.4 0x0 "Sample Song" display 32 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 22.4 shift 0,0
+        text#difficulty 194.24,21.98 0x0 "[Insane]" body 28 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+
+## bar-mods
+group#known 0,0 936x44
+  group#strip 0,0 936x44
+    group#plate 240.25,0 455.51x44
+      rect#surface 0,0 455.51x44 fill #16181b@0.92
+      rect#strut 22,0 0x44 fill none
+      group#words 22,7.68 411.51x22.68
+        text#title 0,22.68 0x0 "Sample Song" display 32 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 22.4 shift 0,0
+        text#difficulty 194.24,22.26 0x0 "[Insane]" body 28 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+        group#rating 324.47,0 87.03x22.29
+          group#rated 0,0 87.03x22.29
+            polygon#star 11.72,12.32 0x0 10 points 0,-12.32..-3.26,-4.49 #db505b1952 closed fill #4aa3df
+            text#stars 28.8,22.26 0x0 "9.61" numbers 28 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+
+## bar-mod-icons
+group#known 0,0 936x44
+  group#strip 0,0 936x44
+    group#plate 240.25,0 455.51x44
+      rect#surface 0,0 455.51x44 fill #16181b@0.92
+      rect#strut 22,0 0x44 fill none
+      group#words 22,7.68 411.51x22.68
+        text#title 0,22.68 0x0 "Sample Song" display 32 w800 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 22.4 shift 0,0
+        text#difficulty 194.24,22.26 0x0 "[Insane]" body 28 w700 left/baseline #9aa0a6 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0
+        group#rating 324.47,0 87.03x22.29
+          group#rated 0,0 87.03x22.29
+            polygon#star 11.72,12.32 0x0 10 points 0,-12.32..-3.26,-4.49 #db505b1952 closed fill #4aa3df
+            text#stars 28.8,22.26 0x0 "9.61" numbers 28 w700 left/baseline #f0f0f0 shadow 1,2 blur 0 #000000 cap 19.6 shift 0,0

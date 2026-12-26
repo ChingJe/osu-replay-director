@@ -84,7 +84,9 @@ describe('every list of the built-in looks has the same looks, in the same order
   it('each look has 13 element styles, 3 cards and 1 thumbnail among the built-in packs', () => {
     const ids = BUILTIN_PACKS.map((pack) => pack.manifest.id);
     for (const id of LOOK_IDS) {
-      const ofLook = ids.filter((packId) => packId.endsWith(`.${id}`));
+      const ofLook = ids.filter(
+        (packId) => packId.endsWith(`.${id}`) && !packId.startsWith('builtin:comparison.'),
+      );
       expect(
         ofLook.filter((packId) =>
           SET_ELEMENT_TYPES.some((type) => packId === `builtin:${type}.${id}`),
