@@ -18,6 +18,8 @@ const injected = vi.hoisted(() => ({
   afterRename: null as null | (() => void),
   /** Holds the first read of the next project file opened to read until it resolves. */
   holdRead: null as null | { opened: () => void; until: Promise<void> },
+  /** Holds the next opening of a project file to read, before it opens, until it resolves. */
+  holdOpen: null as null | { reached: () => void; until: Promise<void> },
 }));
 
 vi.mock('node:fs/promises', async (original) => {
@@ -46,6 +48,12 @@ vi.mock('node:fs/promises', async (original) => {
       if (to.endsWith('.json')) take('afterRename');
     },
     open: async (file: string, flags?: string) => {
+      const waiting = injected.holdOpen;
+      if (waiting !== null && String(file).endsWith('.json') && flags === 'r') {
+        injected.holdOpen = null;
+        waiting.reached();
+        await waiting.until;
+      }
       if (String(file).endsWith('.json') && flags === 'r' && injected.lockedOpens > 0) {
         injected.lockedOpens--;
         throw Object.assign(new Error('EBUSY: resource busy or locked, open'), { code: 'EBUSY' });
@@ -96,6 +104,7 @@ beforeEach(async () => {
     afterTemporary: null,
     afterRename: null,
     holdRead: null,
+    holdOpen: null,
   });
 });
 afterEach(() => removeTempRoot(root));
@@ -166,4 +175,26 @@ it('takes a save, not an opening it overlaps that read the file before it, as wh
   expect(await opening).toMatchObject({ status: 'ok' });
   await store.save(ID, META, { n: 2 }, false);
   expect(await store.get(ID, true)).toMatchObject({ project: { n: 2 } });
+});
+
+it('keeps what the later of two overlapping openings read, a file saved elsewhere between', async () => {
+  const store = await opened();
+  let release = (): void => {};
+  const until = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const reached = new Promise<void>((resolve) => {
+    injected.holdOpen = { reached: resolve, until };
+  });
+  const later = store.get(ID);
+  await reached;
+  expect(await store.get(ID)).toMatchObject({ status: 'ok', project: { n: 0 } });
+  await new ProjectStore(
+    () => projects,
+    () => {},
+  ).save(ID, META, { n: 5 }, false);
+  release();
+  expect(await later).toMatchObject({ status: 'ok', project: { n: 5 } });
+  await store.save(ID, META, { n: 6 }, false);
+  expect(await store.get(ID, true)).toMatchObject({ project: { n: 6 } });
 });

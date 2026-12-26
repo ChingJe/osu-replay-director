@@ -58,22 +58,27 @@ export class SeenFiles {
     return this.#seen.get(id);
   }
 
-  /** Undefined forgets the file. */
+  /** What a write or a removal of the file `id` left; undefined forgets the file. */
   keep(id: string, seen: Seen | undefined): void {
     this.#changes.set(id, (this.#changes.get(id) ?? 0) + 1);
-    if (seen === undefined) this.#seen.delete(id);
-    else this.#seen.set(id, seen);
+    this.#set(id, seen);
   }
 
   /**
    * A keeper for a read of the file `id` that starts now and may overlap a write: what it keeps is
-   * dropped when anything was kept for `id` since, which may be of a newer file than it read.
+   * dropped when a write or a removal kept something for `id` since, which may be of a newer file
+   * than it read. Of overlapping reads, the one that ends last is kept.
    */
   keeperFrom(id: string): (seen: Seen | undefined) => void {
     const changes = this.#changes.get(id);
     return (seen) => {
-      if (this.#changes.get(id) === changes) this.keep(id, seen);
+      if (this.#changes.get(id) === changes) this.#set(id, seen);
     };
+  }
+
+  #set(id: string, seen: Seen | undefined): void {
+    if (seen === undefined) this.#seen.delete(id);
+    else this.#seen.set(id, seen);
   }
 
   /**
