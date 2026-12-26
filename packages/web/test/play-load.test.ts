@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MAX_SLIDER_POINTS, createRules, parseBeatmap, parseSkinIni } from '@ord/core';
 import { osuFile } from '../../../test-support/osu-file.ts';
 import { PlayLoadError, loadPlayData, playableBeatmap } from '../src/playback/load.ts';
+import type { PlayData } from '../src/playback/load.ts';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -44,5 +45,48 @@ describe('the beatmap of a play', () => {
     const lazer = await load('lazer');
     expect(lazer.beatmap.hitObjects).toHaveLength(1);
     expect(lazer.beatmap.hitObjects[0]).toMatchObject({ tickDistance: 140 });
+  });
+
+  it('takes the files of the play beside it, and loads the skin only when it is another', async () => {
+    const osu = osuFile({
+      timingPoints: ['0,500,4,1,0,100,1,0', '3000,-50,-1,1,0,100,0,0'],
+      hitObjects: ['0,0,4000,2,0,L|450:0,1,440'],
+    });
+    const asked: string[] = [];
+    vi.stubGlobal('window', {
+      ord: {
+        invoke: (channel: string, { id }: { id: string }) => {
+          asked.push(`${channel} ${id}`);
+          const value = { id, files: { 'map.osu': 'map.osu' }, ini: parseSkinIni('') };
+          return Promise.resolve({ ok: true, value });
+        },
+      },
+    });
+    const fetched = vi.fn(() => Promise.resolve(new Response(osu)));
+    vi.stubGlobal('fetch', fetched);
+    const load = (client: 'stable' | 'lazer', skinId: string, ignore: boolean, beside?: PlayData) =>
+      loadPlayData(
+        { setId: 'imported:1', filename: 'map.osu', skinId },
+        createRules({ client }),
+        { ignoreBeatmapSkin: ignore },
+        beside,
+      );
+    const first = await load('stable', 'imported:2', true);
+    asked.length = 0;
+    fetched.mockClear();
+    const same = await load('lazer', 'imported:2', true, first);
+    expect(asked).toEqual([]);
+    expect(same.skin).toBe(first.skin);
+    expect(same.manifest).toBe(first.manifest);
+    expect(same.storyboard).toBe(first.storyboard);
+    // Its own rules read the file.
+    expect(first.beatmap.hitObjects[0]).toMatchObject({ tickDistance: 280 });
+    expect(same.beatmap.hitObjects[0]).toMatchObject({ tickDistance: 140 });
+    expect((await load('stable', 'imported:2', false, first)).skin).not.toBe(first.skin);
+    asked.length = 0;
+    const other = await load('stable', 'imported:3', true, first);
+    expect(other.skinId).toBe('imported:3');
+    expect(asked).toContain('library.skinManifest imported:3');
+    expect(fetched).not.toHaveBeenCalled();
   });
 });

@@ -1,10 +1,12 @@
 /** A saved frame and an export are drawn by the same class, from the same input, with the same run-up. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PerPlay } from '@ord/core/edit';
+import type { PlanRenderSetup } from '../src/export/plan-renderer.ts';
 import { nextTurn } from '../../../test-support/timing.ts';
 import { installFakeDom } from './fake-dom.ts';
 
 interface Made {
-  readonly setup: Record<string, unknown>;
+  readonly setup: PlanRenderSetup;
   readonly project: Record<string, unknown>;
   readonly renders: { index: number; options: Record<string, unknown> }[];
 }
@@ -160,9 +162,7 @@ describe('a frame saved as a picture', () => {
   it('is drawn from what the export draws the same frame from', async () => {
     const exported = await createFrameRenderer({
       job: { timeline, video: VIDEO },
-      play: { play, result: {} },
-      widgets: sources,
-      facts,
+      plays: new PerPlay({ play: { play, result: {} }, widgets: sources, facts }),
       absent: new Set(),
       offline: { names: new Map() },
       scenes: { data: (scenes as { data: unknown }).data },
@@ -173,8 +173,12 @@ describe('a frame saved as a picture', () => {
     const saved = last();
     expect(saved).not.toBe(ofExport);
 
-    const made = { games: null, makeShot: null };
-    expect({ ...saved.setup, ...made }).toEqual({ ...ofExport.setup, ...made });
+    const drawnFrom = ({ setup }: Made) => {
+      const { plays, ...rest } = setup;
+      const own = plays.map((each) => ({ ...each, games: null, makeShot: null }));
+      return { ...rest, plays: own.all() };
+    };
+    expect(drawnFrom(saved)).toEqual(drawnFrom(ofExport));
     // No card still waits for its view.
     expect(saved.project).toEqual({ ...(ofExport.project as object), heldScenes: new Map() });
     expect(saved.renders.map((render) => render.index)).toEqual([61]);

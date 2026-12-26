@@ -1,6 +1,8 @@
 import { afterEach, expect, describe, it, vi } from 'vitest';
 import { recordFrameHash } from '../src/export/test-hook.ts';
 
+type Snapshot = NonNullable<Window['__ordTestExports']>['exports'][string];
+
 /** A canvas whose pixels all have the value `level`; `reads` counts how often they are read back. */
 function canvasOf(level: number, reads: { count: number }): HTMLCanvasElement {
   const gl = {
@@ -50,5 +52,41 @@ describe('the hashes of the frames an export draws', () => {
 
   it('are not made, and no pixels are read back, when no test asks', () => {
     expect(drawn(null)).toEqual({ hashes: [], reads: 0 });
+  });
+});
+
+describe('the hashes of the halves of a frame', () => {
+  const [RED, BLUE] = [0xff0000ff, 0xffff0000];
+  /** Two rows of four pixels. */
+  function halvesOf(rows: readonly number[]) {
+    const snapshot: { halves?: Snapshot['halves'] } = {};
+    vi.stubGlobal('__ORD_TEST_HOOKS__', true);
+    vi.stubGlobal('window', { __ordTestExports: { exports: { job: snapshot } } });
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => (key === 'ordTestHashHalves' ? 'all' : null),
+    });
+    const gl = {
+      drawingBufferWidth: 4,
+      drawingBufferHeight: 2,
+      getParameter: () => null,
+      bindFramebuffer: () => {},
+      readPixels: (...args: unknown[]) => {
+        (args[6] as Uint8Array).set(new Uint8Array(Uint32Array.from(rows).buffer));
+      },
+    };
+    recordFrameHash('job', 0, { getContext: () => gl } as unknown as HTMLCanvasElement);
+    return snapshot.halves![0]!;
+  }
+
+  it('change with a pixel of that half alone, in any row', () => {
+    const plain = halvesOf(Array.from({ length: 8 }, () => RED));
+    for (let changed = 0; changed < 8; changed++) {
+      const found = halvesOf(Array.from({ length: 8 }, (_, i) => (i === changed ? BLUE : RED)));
+      const onLeft = changed % 4 < 2;
+      expect(found.left.hash === plain.left.hash, `pixel ${changed}`).toBe(!onLeft);
+      expect(found.right.hash === plain.right.hash, `pixel ${changed}`).toBe(onLeft);
+      expect([found.left.varied, found.right.varied]).toEqual([onLeft, !onLeft]);
+    }
+    expect([plain.left.varied, plain.right.varied]).toEqual([false, false]);
   });
 });

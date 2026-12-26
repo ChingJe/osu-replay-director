@@ -34,7 +34,7 @@ import { CLOCK_RATE_LIMITS, MAX_VIDEO_MS, MIN_CLIP_MS, SCENE_CLIP_LIMITS } from 
 import { MIN_SEGMENT_MS, playEnd } from './play-facts.ts';
 import { settleTimelineRounding } from './settle-rounding.ts';
 import { settleTimelineTransitions } from './settle-transitions.ts';
-import { extentOf, factsOf, playOf, playsOf, readsAPlay } from './plays.ts';
+import { extentOf, factsOf, playOf, playsOf, readsAPlay, soundExtentOf } from './plays.ts';
 import type { PlayExtents, PlayNumber, PlaysFacts } from './plays.ts';
 
 type PlayAudio = Extract<AudioClip, { kind: 'gameplayAudio'; part: 'play' }>;
@@ -215,7 +215,11 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
       oldRanges.set(clip.id, old);
       const minimum = leastOf(reader, rate);
       const play = playOf(clip);
-      ranges.set(clip.id, refitRange(old, extentOf(before, play), extentOf(now, play), minimum));
+      // A sound that runs on past its own play ends with the song.
+      const own = extentOf(before, play).end;
+      const runsOn = reader.kind === 'gameplayAudio' && old.out > own + TIME_EPSILON;
+      const extent = runsOn ? soundExtentOf : extentOf;
+      ranges.set(clip.id, refitRange(old, extent(before, play), extent(now, play), minimum));
     }
   }
 
