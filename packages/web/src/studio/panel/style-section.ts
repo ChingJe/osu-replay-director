@@ -22,7 +22,12 @@ import type {
 import { el } from '../../dom.ts';
 import { describeStyleWarning } from '../../render/hud/hud.ts';
 import { offeredStyles, otherShapeNote, shownDraftIds } from './offered-styles.ts';
-import { currentStyles, isDraftStyle, packSourceOf } from '../../render/pack/installed-packs.ts';
+import {
+  currentStyles,
+  installedPacksUnread,
+  isDraftStyle,
+  packSourceOf,
+} from '../../render/pack/installed-packs.ts';
 import type { FolderTarget } from '../../project/style-folder-target.ts';
 import { LaterEdit, mayApply } from '../../project/later-edit.ts';
 import { linksOf } from '../../project/style-links.ts';
@@ -227,7 +232,10 @@ export function stylePicker(input: StyleSectionInput): HTMLElement {
   const picker = el('div', {
     attrs: { 'data-studio': 'style-picker', 'data-prop': 'style', 'data-focus-key': 'style' },
   });
-  const rows = links === null || folder === null ? [] : folderRows(links, input.state, folder);
+  const rows = [
+    ...(installedPacksUnread() ? [problem('The installed style packs could not be read.')] : []),
+    ...(links === null || folder === null ? [] : folderRows(links, input.state, folder)),
+  ];
   // One style leaves nothing to choose: the heading stays, for the "+" that imports another and
   // for the tip about the style, and the tiles and folds go.
   if (styles.length === 1 && (input.styles.length === 1 || styles[0]!.id === input.styleId)) {
