@@ -1,9 +1,6 @@
 /**
- * What the five sets' thumbnails read of their theme: the text, muted and surface colours and the
- * display, body and numbers fonts, each node of the frame by the item it is drawn from. The
- * table is what changes in the frame (by the id of its node) when one item of the set's own
- * theme is changed, in a state with a picture and a result; the muted colour is read by Hairline
- * alone. The avatar's initial is drawn in the font of the avatar, whatever the theme's fonts.
+ * What each set's thumbnail reads of its theme: the nodes, by id, that change when one colour or
+ * font of the set's own theme is changed, with a picture and a result.
  */
 import { describe, expect, it } from 'vitest';
 import { BUILTIN_THEMES } from '../src/theme/theme.ts';
