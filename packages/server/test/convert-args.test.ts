@@ -254,9 +254,7 @@ describe('video conversion arguments', () => {
           gop,
         ]);
         const first = variable ? [`tpad=stop_mode=clone:stop_duration=${1 / 29.97}`] : [];
-        expect(filterOf(args).slice(0, -1)).toEqual(
-          filtered ? [...first, `fps=${fraction}`] : [],
-        );
+        expect(filterOf(args).slice(0, -1)).toEqual(filtered ? [...first, `fps=${fraction}`] : []);
       }
     }
     const interlaced = video({
