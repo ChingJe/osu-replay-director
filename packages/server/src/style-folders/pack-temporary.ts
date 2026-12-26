@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import {
+  TEMPORARY_DIGITS,
   TEMPORARY_ENDING,
   TEMPORARY_MARK,
   fittingName,
@@ -42,13 +43,15 @@ function isLeftoverOf(name: string, target: string): boolean {
   // An archive of a look is written beside the temporary file, under its name and an ending more.
   const own = name.replace(TEMPORARY_ENDING, '');
   const start = startFor(target);
-  if (own.startsWith(start) && /^[0-9a-f]{12}$/.test(own.slice(start.length))) return true;
+  const digits = own.slice(start.length);
+  if (own.startsWith(start) && digits.length === TEMPORARY_DIGITS && /^[0-9a-f]+$/.test(digits))
+    return true;
   const ending = TEMPORARY_ENDING.exec(name)?.[0];
   if (ending === undefined) return false;
   if (own === target || own.replace(TEMPORARY_ENDING, '') === target) return true;
   // Versions before named it after the target, cut to fit: within the target, or within its first ending.
   const rest = own.startsWith(target) ? own.slice(target.length) : '';
-  const whole = rest + `${TEMPORARY_MARK}000000000000`.slice(rest.length);
+  const whole = rest + (TEMPORARY_MARK + '0'.repeat(TEMPORARY_DIGITS)).slice(rest.length);
   return TEMPORARY_ENDING.test(whole) && fittingName(target + whole, ending) === name;
 }
 
