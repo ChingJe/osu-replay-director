@@ -24,9 +24,14 @@ import {
   withThemeItem,
   withThemeItemReset,
   withThemeReset,
-} from '../src/index.ts';
-import type { ThemeItem, ThemeItemId, ThemeItemSection, ThemeItemValue } from '../src/index.ts';
-import { ThemeItemError } from '../src/theme/theme-items.ts';
+  ThemeItemError,
+} from '../src/theme/theme-items.ts';
+import type {
+  ThemeItem,
+  ThemeItemId,
+  ThemeItemSection,
+  ThemeItemValue,
+} from '../src/theme/theme-items.ts';
 
 const ITEM_IDS: readonly ThemeItemId[] = [
   'accent',

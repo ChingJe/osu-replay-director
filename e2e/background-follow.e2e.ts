@@ -17,7 +17,6 @@ import {
   waitForPreview,
 } from './preview-rig.ts';
 import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
-import { savedProject } from './saved.ts';
 import { clickClip } from './studio-elements.ts';
 import { savedTimeline, savedWhen } from './timeline-parts.ts';
 
@@ -67,26 +66,19 @@ async function playerPictureAt(time: number, range: PlaybackSnapshot['range']): 
 
 beforeAll(async () => {
   ({ launched, page, render } = await launchWithLongMap());
-  await openStudioWith(
-    page,
-    true,
-    () => undefined,
-    () => {},
-  );
-  from = onFrameGrid(playStart((await savedProject(page)).project.timeline));
-  // The range of the export is marked in the project, so the studio is opened again on it.
   const opened = await openStudioWith(
     page,
-    false,
-    () => undefined,
-    (project) => {
-      project.inOut = { in: from, out: from + SPAN_MS };
+    true,
+    (saved) => onFrameGrid(playStart(saved.project.timeline)),
+    (project, start) => {
+      project.inOut = { in: start, out: start + SPAN_MS };
       for (const clip of project.timeline.video.flatMap((track) => track.clips)) {
         if (clip.kind === 'playfield') clip.transform.opacity.value = 0;
         else if (clip.kind !== 'background') clip.disabled = true;
       }
     },
   );
+  from = onFrameGrid(playStart(opened.project.timeline));
   play = opened.project.timeline.video
     .flatMap((track) => track.clips)
     .find((clip): clip is PlayfieldClip => clip.kind === 'playfield')!;

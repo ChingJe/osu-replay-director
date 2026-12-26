@@ -31,15 +31,23 @@ import type {
 import { OrdError, toIpcError } from '../errors.ts';
 import type { AssetLibrary } from '../assets/asset-library.ts';
 import { TEMPORARY_PREFIX } from '../assets/asset-files.ts';
-import { untilAborted } from '../assets/file-io.ts';
+import { throwIfAborted, untilAborted } from '../assets/file-io.ts';
 import { isNetworkPath } from '../fs/local-path.ts';
 import { requireSpace } from './disk-space.ts';
-import { convertArguments, convertedKind, convertedSounds } from './convert-args.ts';
+import {
+  convertArguments,
+  convertedKind,
+  convertedSounds,
+  hasOwnClock,
+  keptClock,
+} from './convert-args.ts';
 import type { ConversionEncoder } from './convert-args.ts';
 import { PROGRESS_INTERVAL_MS, runConversion } from './convert.ts';
 import { judgingFfmpeg } from './inspector.ts';
 import { readableFacts } from './readable-facts.ts';
+import { runProgram } from '../ffmpeg/detect.ts';
 import type { RunProgram } from '../ffmpeg/detect.ts';
+import { startWithFfmpeg } from '../ffmpeg/probe.ts';
 import type { InspectedFile } from './inspector.ts';
 import { Lane } from './lane.ts';
 import { linkTypeOf, hasIndex } from './link-type.ts';
@@ -397,8 +405,14 @@ export class ImportJobs {
     const { signal } = job.controller;
     const { facts, info } = work;
     const { assets } = this.#options;
-    // The same file converted the same way before is kept: it is not converted again.
-    const options = `${request.quality}|${request.size}|${JSON.stringify(request.sounds)}`;
+    const start = hasOwnClock(facts)
+      ? await startWithFfmpeg(info, request.file, this.#options.run ?? runProgram, signal)
+      : null;
+    throwIfAborted(signal);
+    // The same file converted the same way before is kept: it is not converted again. A copy
+    // made before copies kept the original's times is not the same way.
+    const plain = `${request.quality}|${request.size}|${JSON.stringify(request.sounds)}`;
+    const options = keptClock(facts, start) === null ? plain : `${plain}|clock`;
     const print = await fingerprintOf(request.file);
     const source = { bytes: print.bytes, head: print.head, tail: print.tail, options };
     const before = await assets.links.convertedFrom(source);
@@ -432,6 +446,7 @@ export class ImportJobs {
       tools: info.media,
       encoder,
       version: info.version,
+      start,
     };
     const args = convertArguments(converting);
     const executable = this.#options.runner?.executable ?? info.path;
@@ -464,13 +479,17 @@ export class ImportJobs {
       // Gone already when it was added; left when the job was cancelled while it waited to be.
       await rm(output, { force: true }).catch(() => undefined);
     }
-    await assets.links.recordFile(added.sha256, {
-      origin: path.basename(request.file),
-      converted: work.label,
-      sounds: convertedSounds(converting),
-      source,
-      ...(request.beatmapVideo === undefined ? {} : { beatmapVideo: request.beatmapVideo }),
-    });
+    await assets.links.recordFile(
+      added.sha256,
+      {
+        origin: path.basename(request.file),
+        converted: work.label,
+        sounds: convertedSounds(converting),
+        source,
+        ...(request.beatmapVideo === undefined ? {} : { beatmapVideo: request.beatmapVideo }),
+      },
+      options === plain ? undefined : plain,
+    );
     const asset = await assets.info(added.sha256);
     return asset;
   }

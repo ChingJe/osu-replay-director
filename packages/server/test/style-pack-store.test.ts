@@ -156,11 +156,20 @@ describe('reading a pack back', () => {
     expect(warnings[0]).toContain('is no longer sound');
   });
 
-  it('is null when the folder of the pack is gone but its archive is not', async () => {
+  it('unpacks the pack again when its folder is gone but its archive is not', async () => {
     const store = storeIn('a');
     const sha256 = await placed(store);
     await rm(store.directory(sha256), { recursive: true });
+    expect((await store.load(sha256))?.manifest.id).toBe(exampleManifest('combo-pop').id);
+    expect((await stat(path.join(store.directory(sha256), 'style.json'))).isFile()).toBe(true);
+    expect(warnings).toEqual([expect.stringContaining('unpacked again')]);
+  });
+
+  it('is null when the folder of the pack and its archive are gone', async () => {
+    const store = storeIn('a');
+    const sha256 = await placed(store);
+    await rm(store.directory(sha256), { recursive: true });
+    await rm(store.archiveFile(sha256));
     expect(await store.load(sha256)).toBeNull();
-    expect((await stat(store.archiveFile(sha256))).isFile()).toBe(true);
   });
 });

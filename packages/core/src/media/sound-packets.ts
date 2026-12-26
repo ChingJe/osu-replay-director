@@ -31,7 +31,10 @@ export interface PlacedPackets {
   /** The sample each packet's own first sample is, never before that of the packet before. */
   starts: Float64Array;
   samples: Uint32Array;
-  /** How many samples after the time of its packet the first sample plays: 0 when that time is right. */
+  /**
+   * How many samples after the time of the first packet the first sample plays: 0 when that time
+   * is right, more when the first packets give no samples (the next one keeps its own time).
+   */
   later: number;
 }
 
@@ -55,7 +58,7 @@ export function placePackets(sound: SoundPackets): PlacedPackets {
     for (let i = packet - 1; i >= 0 && starts[i]! > starts[packet]!; i--)
       starts[i] = starts[packet]!;
   }
-  return { starts, samples, later };
+  return { starts, samples, later: later + (times[first] ?? 0) - (times[0] ?? 0) };
 }
 
 /** The samples of packets that last until the next one's time. */

@@ -26,6 +26,7 @@ import {
   distOptions,
   downloadName,
   hostPlatform,
+  missingResources,
   repoLayout,
   stagedPackageJson,
 } from './dist-config.mjs';
@@ -94,6 +95,23 @@ await require(path.join(layout.desktopDist, 'main.mjs'), 'the built main process
 await require(path.join(layout.desktopDist, 'preload.cjs'), 'the built preload script');
 await require(path.join(layout.helper, info.helperExecutable), 'the helper build');
 
+/** The Electron files of the installed `electron` package, so the package holds the tested build. */
+const electronExecutable = createRequire(path.join(desktopDir, 'package.json'))('electron');
+const electronDist = path.dirname(electronExecutable);
+
+const config = distConfig({
+  root,
+  platform,
+  version: desktopPackage.version,
+  stageDir,
+  outDir,
+  electronVersion,
+  electronDist,
+});
+const missing = missingResources(config);
+for (const { from, to } of missing) console.error(`Missing the package's ${to}: ${from}`);
+if (missing.length > 0) process.exit(1);
+
 // The staged application folder: what Electron starts. Source maps stay out of the package.
 await rm(stageDir, { recursive: true, force: true });
 await mkdir(stageDir, { recursive: true });
@@ -107,20 +125,7 @@ await cp(layout.desktopDist, path.join(stageDir, 'dist'), {
 });
 await rm(outDir, { recursive: true, force: true });
 
-/** The Electron files of the installed `electron` package, so the package holds the tested build. */
-const electronExecutable = createRequire(path.join(desktopDir, 'package.json'))('electron');
-const electronDist = path.dirname(electronExecutable);
-
 const builder = await import('electron-builder');
-const config = distConfig({
-  root,
-  platform,
-  version: desktopPackage.version,
-  stageDir,
-  outDir,
-  electronVersion,
-  electronDist,
-});
 await builder.build(buildRequest({ platform, dir: options.dir, config }, builder));
 
 if (options.dir) {

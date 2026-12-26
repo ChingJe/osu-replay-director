@@ -148,34 +148,36 @@ describe('a save made while a version is put back', () => {
     expect(await text('style.json')).toContain('1.0.2');
   });
 
-  it('is tried again when the folder cannot be read for a moment, and asked about when it stays so', async () => {
-    if (process.platform === 'win32' || process.getuid?.() === 0) return;
-    const first = await twoVersions();
-    const style = path.join(folder(), 'style.json');
-    await chmod(style, 0o000);
-    try {
-      let settled = false;
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'is tried again when the folder cannot be read for a moment, and asked about when it stays so',
+    async () => {
+      const first = await twoVersions();
+      const style = path.join(folder(), 'style.json');
+      await chmod(style, 0o000);
+      try {
+        let settled = false;
+        const answer = service.useVersion(first.link, 1, false).then((value) => {
+          settled = true;
+          return value;
+        });
+        await reach(() => settled, 'the person to be asked');
+        expect(await answer).toEqual({ status: 'unsaved' });
+      } finally {
+        await chmod(style, 0o644);
+      }
+      // A lock that ends before the tries do: the first try fails, the folder is readable at the next.
+      await chmod(style, 0o000);
+      let answered = false;
       const answer = service.useVersion(first.link, 1, false).then((value) => {
-        settled = true;
+        answered = true;
         return value;
       });
-      await reach(() => settled, 'the person to be asked');
-      expect(await answer).toEqual({ status: 'unsaved' });
-    } finally {
+      await quietFor(100);
       await chmod(style, 0o644);
-    }
-    // A lock that ends before the tries do: the first try fails, the folder is readable at the next.
-    await chmod(style, 0o000);
-    let answered = false;
-    const answer = service.useVersion(first.link, 1, false).then((value) => {
-      answered = true;
-      return value;
-    });
-    await quietFor(100);
-    await chmod(style, 0o644);
-    await reach(() => answered, 'the answer');
-    expect((await answer).status).toBe('done');
-  });
+      await reach(() => answered, 'the answer');
+      expect((await answer).status).toBe('done');
+    },
+  );
 });
 
 describe('errors that wait a moment', () => {
@@ -367,6 +369,84 @@ describe('links made and ended', () => {
     await reach(() => latest(outcome.state.link).versions.length === 2, 'the version');
   });
 
+  it('goes with the project when the project gets its file while the folder is being linked', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const linking = service.open(folder(), 'combo');
+    // The project the page has open gets its file before the folder has been read.
+    service.follow('abcdef123456', true);
+    const outcome = await linking;
+    if (outcome.status !== 'linked') throw new Error('not linked');
+    expect(service.states().map((state) => state.link)).toEqual([outcome.state.link]);
+    await writeStyleFiles(folder(), comboManifest(2));
+    await reach(() => latest(outcome.state.link).versions.length === 2, 'the version');
+  });
+
+  it.each([1, 2, 5])(
+    'makes one link of a folder opened again right after its project got its file (%i ms)',
+    async (ms) => {
+      await writeStyleFiles(folder(), comboManifest(1));
+      service.follow(null, false);
+      const first = service.open(folder(), 'combo');
+      await quietFor(ms);
+      service.follow('abcdef123456', true);
+      const second = service.open(folder(), 'combo');
+      const [a, b] = await Promise.all([first, second]);
+      if (a.status !== 'linked' || b.status !== 'linked') throw new Error('not linked');
+      expect(b.state.link).toBe(a.state.link);
+      expect(service.states().map((state) => state.link)).toEqual([a.state.link]);
+    },
+  );
+
+  it('links nothing for a project with no file that the page left while the folder was read', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const linking = service.open(folder(), 'combo');
+    service.follow('abcdef123456', false);
+    expect(await linking).toEqual({ status: 'cancelled' });
+    expect(service.follow(null, false)).toEqual([]);
+    // Opened in another project with no file, it is a link of its own, watched.
+    const state = await link();
+    expect(service.states().map(({ link }) => link)).toEqual([state.link]);
+    await writeStyleFiles(folder(), comboManifest(2));
+    await reach(() => latest(state.link).versions.length === 2, 'the version');
+  });
+
+  it('links nothing for a project with no file left for another with no file', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const linking = service.open(folder(), 'combo');
+    service.follow(null, false);
+    expect(await linking).toEqual({ status: 'cancelled' });
+    expect(service.states()).toEqual([]);
+  });
+
+  it('links the folder opened again in the next project with no file, while the first is read', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow(null, false);
+    const left = service.open(folder(), 'combo');
+    await new Promise((resolve) => setImmediate(resolve));
+    service.follow(null, false);
+    const opened = await service.open(folder(), 'combo');
+    expect(await left).toEqual({ status: 'cancelled' });
+    if (opened.status !== 'linked') throw new Error(`not linked: ${opened.status}`);
+    expect(service.states().map(({ link }) => link)).toEqual([opened.state.link]);
+  });
+
+  it('stays with its project when the page goes on from another project as a third', async () => {
+    await writeStyleFiles(folder(), comboManifest(1));
+    service.follow('abcdef123456', false);
+    const linking = service.open(folder(), 'combo');
+    service.follow('fedcba654321', false);
+    service.follow('aaaaaaaaaaaa', true);
+    const outcome = await linking;
+    if (outcome.status !== 'linked') throw new Error('not linked');
+    expect(service.states()).toEqual([]);
+    expect(service.follow('abcdef123456', false).map(({ link }) => link)).toEqual([
+      outcome.state.link,
+    ]);
+  });
+
   it('gives every link an id of its own that cannot be guessed from the others', async () => {
     const ids = new Set<string>();
     for (let n = 0; n < 12; n++) {
@@ -390,13 +470,13 @@ describe('links made and ended', () => {
     });
   });
 
-  it('names a folder reached through a link by the folder it is, and watches that', async () => {
+  it('names a folder reached through a link by the folder it is, and watches that', async (context) => {
     await writeStyleFiles(folder(), comboManifest(1));
     const alias = path.join(root, 'alias');
     try {
       await symlink(folder(), alias, 'dir');
     } catch {
-      return;
+      context.skip('needs the right to make a link');
     }
     const outcome = await service.open(alias, 'combo');
     expect(outcome.status === 'linked' && outcome.state.name).toBe('mine');

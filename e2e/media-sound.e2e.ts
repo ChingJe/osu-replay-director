@@ -13,6 +13,7 @@ import path from 'node:path';
 import type { Page } from 'playwright';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import { FFMPEG, describeWithFfmpeg } from '../test-support/ffmpeg.ts';
+import { ffmpegSoundStart } from '../test-support/sound-marks.ts';
 import { answerImportDialog, invoke, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { ffmpeg } from './test-videos.ts';
@@ -110,9 +111,16 @@ function reference(file: string, rate: number, filter?: string): Float32Array {
   );
   if (result.status !== 0) throw new Error(`ffmpeg failed: ${result.stderr.toString()}`);
   const bytes = result.stdout;
-  return new Float32Array(
+  const decoded = new Float32Array(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
   );
+  // On the track's clock: a first Vorbis packet that gives no sound leaves the first sample later,
+  // and what plays before 0 is not heard.
+  const first = Math.round(ffmpegSoundStart(file) * rate);
+  if (first <= 0) return decoded.subarray(-first);
+  const placed = new Float32Array(first + decoded.length);
+  placed.set(decoded, first);
+  return placed;
 }
 
 /** The lag (within ±`max` samples) at which `b` lines up with `a`, and the RMS of their difference there, dBFS. */

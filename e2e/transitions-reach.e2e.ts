@@ -11,7 +11,7 @@ import { launchWithLongMap, openStudioWith } from './preview-setup.ts';
 import { trackOf } from './saved.ts';
 import { saveShot } from './shots.ts';
 import { settledBox, stillBox, type Box } from './layout.ts';
-import { spacedBy } from './timing.ts';
+import { pressesApart } from './timeline-parts.ts';
 
 let launched: LaunchedApp;
 let page: Page;
@@ -110,7 +110,7 @@ async function pressAt(
   }
   const { x } = found;
   // Not a double press with the one before, whose block may be a few pixels away.
-  await spacedBy(500);
+  await pressesApart(page);
   await page.mouse.click(x, box.y + box.height / 2);
 }
 

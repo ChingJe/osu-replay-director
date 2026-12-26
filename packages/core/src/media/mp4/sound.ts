@@ -9,6 +9,7 @@ import { damaged } from '../reader.ts';
 import type { VideoReader } from '../reader.ts';
 import { aacJudgedType, mp4SoundCodec, parseAudioConfig } from '../sound-codecs.ts';
 import type { PcmLayout, SoundCodecInfo } from '../sound-codecs.ts';
+import { readVorbisLayout } from '../vorbis.ts';
 import { child } from './boxes.ts';
 import type { Box } from './boxes.ts';
 
@@ -76,6 +77,9 @@ function opusHead(dops: Uint8Array): Uint8Array {
   return head;
 }
 
+const ESDS_BYTES = 65_536;
+const UNREAD_OBJECT_TYPE = 0;
+
 /** What `esds` holds: the object type indication and the decoder's configuration. */
 function readEsds(bytes: Uint8Array): { objectType: number; config: Uint8Array | null } | null {
   let at = 4; // version and flags
@@ -130,17 +134,18 @@ export function soundEntry(reader: VideoReader, entry: Box, name: string | null)
   let objectType: number | null = null;
   let audioType: number | null = null;
   const esds = child(reader, inner, 'esds');
-  if (esds !== null && esds.end - esds.body <= 4096) {
-    const parsed = readEsds(reader.slice(esds.body, esds.end - esds.body));
-    if (parsed !== null) {
-      objectType = parsed.objectType;
-      const config = parsed.config === null ? null : parseAudioConfig(parsed.config);
-      if (config !== null) {
-        audioType = aacJudgedType(config);
-        channels = config.channels ?? channels;
-        sampleRate = config.sampleRate ?? sampleRate;
-      }
-    }
+  // Vorbis keeps its three headers there, which may take several kilobytes.
+  const large = esds !== null && esds.end - esds.body > ESDS_BYTES;
+  const fields =
+    esds === null || large ? null : readEsds(reader.slice(esds.body, esds.end - esds.body));
+  if (large) objectType = UNREAD_OBJECT_TYPE;
+  else if (fields !== null) objectType = fields.objectType;
+  const aac = mp4SoundCodec(type, objectType, null).codec === 'aac';
+  const config = !aac || fields?.config == null ? null : parseAudioConfig(fields.config);
+  if (config !== null) {
+    audioType = aacJudgedType(config);
+    channels = config.channels ?? channels;
+    sampleRate = config.sampleRate ?? sampleRate;
   }
   const dOps = type === 'Opus' ? child(reader, inner, 'dOps') : null;
   let description: Uint8Array | null = null;
@@ -163,9 +168,10 @@ export function soundEntry(reader: VideoReader, entry: Box, name: string | null)
     description.set(blocks, 4);
   }
   const info = mp4SoundCodec(type, objectType, audioType);
-  if (info.codec === 'aac' && esds !== null && esds.end - esds.body <= 4096) {
-    description = readEsds(reader.slice(esds.body, esds.end - esds.body))?.config ?? null;
-  }
+  if (info.codec === 'aac' || info.codec === 'vorbis') description = fields?.config ?? null;
+  const vorbis =
+    info.codec === 'vorbis' && description !== null ? readVorbisLayout(description) : null;
+  if (vorbis !== null) ({ channels, sampleRate } = vorbis);
   let pcm: PcmLayout | null = null;
   if (info.codec === 'pcm') {
     bitDepth = PCM_DEPTHS[type] ?? (bitDepth === 0 ? null : bitDepth);

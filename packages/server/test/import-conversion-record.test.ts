@@ -3,13 +3,14 @@
  * numbering, not the tracks that were picked in the original; and that a conversion cancelled
  * before it is added leaves no file. A program stands for ffmpeg.
  */
-import { readdir, writeFile } from 'node:fs/promises';
+import { readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { FfmpegInfo, ImportDone, MediaFacts, SoundChoice } from '@ord/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeMp4 } from '../../../test-support/videos.ts';
 import { AssetLibrary } from '../src/assets/asset-library.ts';
 import { inProcessChecks } from '../src/assets/media-check.ts';
+import type { RunProgram } from '../src/ffmpeg/detect.ts';
 import { ImportJobs } from '../src/media/import-jobs.ts';
 import { Lane } from '../src/media/lane.ts';
 import { makeTempRoot, removeTempRoot } from './helpers.ts';
@@ -83,6 +84,18 @@ function movie(): MediaFacts {
   } as MediaFacts;
 }
 
+/** An MP3 file whose sound is not read as it is. */
+function sound(): MediaFacts {
+  const [track] = movie().sounds;
+  return {
+    ...movie(),
+    kind: 'audio',
+    container: 'mp3',
+    video: null,
+    sounds: [{ ...track!, direct: false }],
+  };
+}
+
 beforeEach(async () => {
   root = await makeTempRoot();
   folder = path.join(root, 'library', 'assets');
@@ -95,7 +108,13 @@ afterEach(async () => {
 });
 
 /** The jobs of a library whose files are all movies to convert, once `inspected` lets a file through. */
-async function setup(amix = true, inspected: (file: string) => Promise<void> = async () => {}) {
+async function setup(
+  amix = true,
+  inspected: (file: string) => Promise<void> = async () => {},
+  facts: MediaFacts = movie(),
+  firstTime = -0.021,
+  read?: RunProgram,
+) {
   const original = path.join(root, 'movie.mov');
   await writeFile(original, new Uint8Array(64));
   const fixture = path.join(root, 'converted.mp4');
@@ -103,8 +122,9 @@ async function setup(amix = true, inspected: (file: string) => Promise<void> = a
   const script = path.join(root, 'fake-ffmpeg.mjs');
   await writeFile(
     script,
-    `import { copyFileSync } from 'node:fs';
+    `import { appendFileSync, copyFileSync } from 'node:fs';
 const [, , fixture, ...args] = process.argv;
+appendFileSync(fixture + '.runs', 'x');
 copyFileSync(fixture, args.at(-1));
 `,
   );
@@ -123,17 +143,27 @@ copyFileSync(fixture, args.at(-1));
     inspector: {
       inspect: async (file) => {
         await inspected(file);
-        return { facts: movie(), bytes: 64 };
+        return { facts, bytes: 64 };
       },
     },
     ffmpeg: { status: async () => info, testEncoders: async () => info },
     progress: () => {},
     done: (entry) => done.push(entry),
     runner: { executable: process.execPath, args: [script, fixture] },
+    // ffmpeg reading the original: the earliest time it prints.
+    run:
+      read ??
+      (async () => ({
+        code: 1,
+        stdout: '',
+        stderr: `Input #0, mov, from 'movie.mov':\n  Duration: 00:00:01.00, start: ${firstTime.toFixed(6)}, bitrate: 8 kb/s\n`,
+      })),
   });
   const start = (sounds: SoundChoice, file = original): string =>
     jobs.start({ file, store: 'copy', quality: 'balanced', size: 'full', sounds });
-  return { assets, jobs, start };
+  const runs = async (): Promise<number> =>
+    (await readFile(`${fixture}.runs`, 'utf8').catch(() => '')).length;
+  return { assets, jobs, start, runs };
 }
 
 async function convert(sounds: SoundChoice, amix = true) {
@@ -164,6 +194,112 @@ describe('the sound recorded for a converted file', () => {
       tracks: [0, 1],
       mix: false,
     });
+  });
+});
+
+describe('a file converted the same way before', () => {
+  const sounds = { tracks: [0], mix: false };
+
+  /** Imports the original once, and makes its record that of a copy made before the copies kept the times of the original. */
+  async function convertedBefore(facts: MediaFacts, start: number) {
+    const library = await setup(true, async () => {}, facts, start);
+    library.start(sounds);
+    await library.jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null]);
+    const registry = path.join(folder, 'media.json');
+    const data = JSON.parse(await readFile(registry, 'utf8'));
+    for (const record of Object.values<{ source: { options: string } | null }>(data.files)) {
+      if (record.source !== null) record.source.options = `balanced|full|${JSON.stringify(sounds)}`;
+    }
+    await writeFile(registry, JSON.stringify(data));
+    return library;
+  }
+
+  it.each([
+    [
+      'converted again from a movie that starts before 0, whose times a copy keeps now',
+      movie(),
+      -0.021,
+      2,
+    ],
+    ['kept for a movie that starts at 0, whose copy is made as before', movie(), 0, 1],
+    [
+      'converted again from a movie that starts after 0, whose start a copy takes off now',
+      movie(),
+      600,
+      2,
+    ],
+    ['kept for a sound file whose times a copy does not keep', sound(), -0.021, 1],
+  ] as const)('is %s', async (_name, facts, start, runs) => {
+    const library = await convertedBefore(facts as MediaFacts, start);
+    library.start(sounds);
+    await library.jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null, null]);
+    expect(await library.runs()).toBe(runs);
+  });
+
+  it('is converted again once only when the new copy is the same file as the old one', async () => {
+    const library = await convertedBefore(movie(), -0.021);
+    library.start(sounds);
+    await library.jobs.idle();
+    library.start(sounds);
+    await library.jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null, null, null]);
+    // The fake ffmpeg writes the same file each time.
+    expect(new Set(done.map((entry) => entry.asset?.sha256)).size).toBe(1);
+    expect(await library.runs()).toBe(2);
+  });
+});
+
+describe('a conversion cancelled while ffmpeg reads the original', () => {
+  it('stops at once, and converts nothing', async () => {
+    let reads = 0;
+    // An ffmpeg that answers only when it is stopped, as one held up by a slow disk would.
+    const held: RunProgram = (_program, _args, { signal }) => {
+      reads++;
+      return new Promise((resolve) => {
+        signal?.addEventListener('abort', () => resolve({ code: null, stdout: '', stderr: '' }));
+      });
+    };
+    const { jobs, start, runs } = await setup(true, async () => {}, movie(), 0, held);
+    const id = start({ tracks: [0], mix: false });
+    await vi.waitFor(() => expect(reads).toBe(1), { timeout: 10_000 });
+    jobs.cancel(id);
+    await vi.waitFor(() => expect(done.map((entry) => entry.jobId)).toEqual([id]), {
+      timeout: 5_000,
+    });
+    expect(done[0]!.error).toMatchObject({ code: 'CANCELLED' });
+    await jobs.idle();
+    expect(await runs()).toBe(0);
+  });
+  it('ends cancelled when a copy made before would be kept', async () => {
+    let reads = 0;
+    let hold = false;
+    const read: RunProgram = (_program, _args, { signal }) => {
+      reads++;
+      if (!hold) {
+        return Promise.resolve({
+          code: 1,
+          stdout: '',
+          stderr: `Input #0, mov, from 'movie.mov':\n  Duration: 00:00:01.00, start: 0.000000, bitrate: 8 kb/s\n`,
+        });
+      }
+      return new Promise((resolve) => {
+        signal?.addEventListener('abort', () => resolve({ code: null, stdout: '', stderr: '' }));
+      });
+    };
+    const { jobs, start, runs } = await setup(true, async () => {}, movie(), 0, read);
+    start({ tracks: [0], mix: false });
+    await jobs.idle();
+    expect(done.map((entry) => entry.error)).toEqual([null]);
+    hold = true;
+    const id = start({ tracks: [0], mix: false });
+    await vi.waitFor(() => expect(reads).toBe(2), { timeout: 10_000 });
+    jobs.cancel(id);
+    await jobs.idle();
+    expect(done.map((entry) => entry.jobId)).toContain(id);
+    expect(done.at(-1)).toMatchObject({ jobId: id, error: { code: 'CANCELLED' }, asset: null });
+    expect(await runs()).toBe(1);
   });
 });
 

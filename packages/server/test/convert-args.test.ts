@@ -199,6 +199,8 @@ describe('video conversion arguments', () => {
       convertArguments(
         request({
           facts: facts({
+            kind: 'other',
+            container: 'avi',
             video: video({ frameRate: { average, min: 12, max: 60, variable: true } }),
           }),
         }),
@@ -219,6 +221,8 @@ describe('video conversion arguments', () => {
 
   it('converts a video faster than 240 fps to 240 fps even when the rate is constant', () => {
     const fast = facts({
+      kind: 'other',
+      container: 'avi',
       video: video({ frameRate: { average: 480, min: 480, max: 480, variable: false } }),
     });
     const args = convertArguments(request({ facts: fast }));
@@ -226,6 +230,37 @@ describe('video conversion arguments', () => {
       'cfr',
       '240',
       '240',
+    ]);
+  });
+
+  it('makes the rate constant with a filter where the times of the original are kept', () => {
+    for (const [average, fraction, gop] of [
+      [29.98, '30000/1001', '30'],
+      [480, '240', '240'],
+    ] as const) {
+      const rates = { average, min: 12, max: 480, variable: average < 100 };
+      const args = convertArguments(
+        request({ facts: facts({ video: video({ frameRate: rates }) }), start: -0.021 }),
+      );
+      expect([after(args, '-fps_mode'), after(args, '-r'), after(args, '-g')]).toEqual([
+        'passthrough',
+        undefined,
+        gop,
+      ]);
+      expect(filterOf(args)[0]).toBe(`fps=${fraction}`);
+    }
+    const interlaced = video({
+      progressive: false,
+      frameRate: { ...video().frameRate!, variable: true },
+    });
+    const args = convertArguments(request({ facts: facts({ video: interlaced }), start: -0.021 }));
+    expect(filterOf(args).slice(0, 2)).toEqual(['bwdif=mode=send_frame', 'fps=30']);
+    // A copy made as before gets its constant rate as before.
+    const before = convertArguments(request({ facts: facts({ video: interlaced }), start: 0 }));
+    expect([after(before, '-fps_mode'), after(before, '-r'), filterOf(before)[1]]).toEqual([
+      'cfr',
+      '30',
+      'format=yuv420p',
     ]);
   });
 
@@ -338,7 +373,10 @@ describe('video conversion arguments', () => {
     expect(after(args, '-vf')?.split(',format=')[0]).toBe(
       "scale=w='trunc(min(1,3840/max(iw,ih))*iw/2)*2':h='trunc(min(1,3840/max(iw,ih))*ih/2)*2'",
     );
-    expect(after(args, '-force_key_frames')).toBe('expr:gte(t,n_forced*1)');
+    // A second after the key frame before, from wherever the first picture is.
+    expect(after(args, '-force_key_frames')).toBe(
+      'expr:if(isnan(prev_forced_t),1,gte(t-prev_forced_t,1))',
+    );
     expect(args).not.toContain('-g');
     expect(args.flatMap((arg, index) => (arg === '-map' ? [args[index + 1]] : []))).toEqual([
       '0:v:0',
@@ -552,6 +590,98 @@ describe('the input of a conversion', () => {
       '-i',
       converted.input,
     ]);
+  });
+});
+
+describe('the clock of a conversion', () => {
+  /** AAC's delay in Matroska, before 0. */
+  const EARLY = -0.021;
+  const of = (
+    container: string,
+    kind: MediaFacts['kind'] = 'video',
+    start: number | null = EARLY,
+  ) => convertArguments(request({ facts: facts({ kind, container }), start }));
+  const sound = (container: string, start: number | null = EARLY) =>
+    convertArguments(
+      request({
+        facts: facts({ kind: 'audio', container, video: null }),
+        output: 'out.m4a',
+        start,
+      }),
+    );
+
+  it.each(['mp4', 'm4v', 'mov', 'matroska', 'webm'])(
+    'keeps the times of the original for a video in %s that starts before 0, which the application reads itself',
+    (container) => {
+      const args = of(container);
+      expect(args.indexOf('-copyts')).toBeGreaterThan(-1);
+      expect(args.indexOf('-copyts')).toBeLessThan(args.indexOf('-i'));
+    },
+  );
+
+  it('keeps them for a sound alone in Matroska or MP4 that starts before 0', () => {
+    expect(sound('mka')).toContain('-copyts');
+    expect(sound('m4a')).toContain('-copyts');
+  });
+
+  it('takes a later start off at the output, after the encoders', () => {
+    for (const args of [of('matroska', 'video', 599.979), sound('mka', 599.979)]) {
+      expect(args).toContain('-copyts');
+      expect(after(args, '-output_ts_offset')).toBe('-599.979');
+      expect(args.indexOf('-output_ts_offset')).toBeGreaterThan(args.indexOf('-c:a'));
+      expect(args.indexOf('-output_ts_offset')).toBeLessThan(args.indexOf(args.at(-1)!));
+    }
+    expect(of('matroska')).not.toContain('-output_ts_offset');
+  });
+
+  it('pads the tracks it mixes from the earliest time of a kept clock', () => {
+    const [track] = facts().sounds;
+    const tracks = [track!, { ...track!, index: 1 }];
+    const mixed = (start: number | null, kind: MediaFacts['kind'] = 'video') =>
+      after(
+        convertArguments(
+          request({
+            facts: facts({
+              kind,
+              container: 'matroska',
+              sounds: tracks,
+              ...(kind === 'audio' ? { video: null } : {}),
+            }),
+            output: kind === 'audio' ? 'out.m4a' : 'out.mp4',
+            options: { quality: 'balanced', size: 'full', sounds: { tracks: [0, 1], mix: true } },
+            start,
+          }),
+        ),
+        '-filter_complex',
+      );
+    const graph = (pad: string) =>
+      `[0:a:0]aresample=48000${pad},aformat=channel_layouts=stereo[s0];` +
+      `[0:a:1]aresample=48000${pad},aformat=channel_layouts=stereo[s1];` +
+      '[s0][s1]amix=inputs=2:normalize=0[mixed]';
+    expect(mixed(599.979)).toBe(graph(',aresample=first_pts=28798992'));
+    expect(mixed(599.979, 'audio')).toBe(graph(',aresample=first_pts=28798992'));
+    expect(mixed(EARLY)).toBe(graph(',aresample=first_pts=-1008'));
+    expect(mixed(0)).toBe(graph(''));
+    expect(mixed(null)).toBe(graph(''));
+  });
+
+  it('makes the copy as before when the original starts at 0 or ffmpeg cannot tell', () => {
+    for (const start of [0, null]) {
+      for (const args of [of('matroska', 'video', start), sound('mka', start)]) {
+        expect(args).not.toContain('-copyts');
+        expect(args).not.toContain('-output_ts_offset');
+      }
+    }
+    expect(convertArguments(request({ facts: facts({ container: 'matroska' }) }))).not.toContain(
+      '-copyts',
+    );
+  });
+
+  it('starts a file only ffmpeg reads, and a plain sound file, at its first time', () => {
+    for (const container of ['avi', 'mpegts', 'flv', 'asf'])
+      expect(of(container, 'other')).not.toContain('-copyts');
+    for (const container of ['wav', 'mp3', 'ogg', 'flac'])
+      expect(sound(container)).not.toContain('-copyts');
   });
 });
 

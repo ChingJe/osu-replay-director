@@ -2,7 +2,14 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { FfmpegInfo } from '@ord/core';
 import { NO_FFMPEG_MEDIA } from '@ord/core';
-import { factsFromRead, parseProbe, probeArguments, probeWithFfmpeg } from '../src/ffmpeg/probe.ts';
+import {
+  factsFromRead,
+  parseProbe,
+  parseStart,
+  probeArguments,
+  probeWithFfmpeg,
+  startWithFfmpeg,
+} from '../src/ffmpeg/probe.ts';
 import type { RunProgram } from '../src/ffmpeg/detect.ts';
 import {
   NOT_MEDIA,
@@ -229,6 +236,55 @@ describe('asking ffmpeg to read a file', () => {
       readable: false,
       started: false,
     });
+  });
+});
+
+describe('the earliest time ffmpeg reads in a file', () => {
+  it('is the start it prints with the length, before 0 or after it', () => {
+    expect(parseStart(READS)).toBe(0);
+    const at = (start: string) => READS.replace('start: 0.000000', `start: ${start}`);
+    expect(parseStart(at('-0.021000'))).toBe(-0.021);
+    expect(parseStart(at('599.979000'))).toBe(599.979);
+    expect(parseStart(READS.replace(', start: 0.000000', ''))).toBeNull();
+    expect(parseStart(BROKEN)).toBeNull();
+  });
+
+  it('is read from the length line only, not from metadata that looks like it', () => {
+    const tagged = READS.replace(
+      '    major_brand     : qt\n',
+      '    major_brand     : qt\n    comment         : cut at 1:00, start: 999\n',
+    );
+    expect(tagged).toContain(', start: 999');
+    expect(parseStart(tagged)).toBe(0);
+    expect(parseStart(tagged.replace(', start: 0.000000', ''))).toBeNull();
+  });
+
+  it('is asked of the ffmpeg found, and unknown without one or when it cannot run', async () => {
+    let seen: readonly string[] = [];
+    const spy: RunProgram = async (program, args) => {
+      seen = [program, ...args];
+      return { code: 1, stdout: '', stderr: READS.replace('start: 0.000000', 'start: -0.006500') };
+    };
+    expect(await startWithFfmpeg(found(), FILE, spy)).toBe(-0.0065);
+    expect(seen).toEqual(['/usr/bin/ffmpeg', ...probeArguments(FILE)]);
+    expect(await startWithFfmpeg(found(null), FILE, run(READS))).toBeNull();
+    const failing: RunProgram = async () => {
+      throw new Error('spawn ENOENT');
+    };
+    expect(await startWithFfmpeg(found(), FILE, failing)).toBeNull();
+    const slow: RunProgram = async () => ({ code: null, stdout: '', stderr: '' });
+    expect(await startWithFfmpeg(found(), FILE, slow)).toBeNull();
+  });
+
+  it('stops ffmpeg when it is no longer wanted', async () => {
+    const stop = new AbortController();
+    const waiting: RunProgram = (_program, _args, { signal }) =>
+      new Promise((resolve) => {
+        signal?.addEventListener('abort', () => resolve({ code: null, stdout: '', stderr: '' }));
+      });
+    const asked = startWithFfmpeg(found(), FILE, waiting, stop.signal);
+    stop.abort();
+    expect(await asked).toBeNull();
   });
 });
 

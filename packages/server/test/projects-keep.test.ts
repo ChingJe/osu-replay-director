@@ -102,22 +102,24 @@ describe('removing the files nothing uses', () => {
     expect((await assets.removeUnused([], discard)).removed).toBe(1);
   });
 
-  it('refuses to remove anything when a project file cannot be read', async () => {
-    if (process.platform === 'win32' || process.getuid?.() === 0) return;
-    const { projects, assets } = await setup();
-    await projects.save(ID_A, META, { a: 1 }, true);
-    const [entry] = await projects.list();
-    const { chmod } = await import('node:fs/promises');
-    const file = path.join(root, 'projects', `${entry!.id}.json`);
-    await chmod(file, 0o000);
-    try {
-      await expect(assets.removeUnused([], discard)).rejects.toThrow();
-      await expect(assets.unusedFiles([])).rejects.toThrow();
-    } finally {
-      await chmod(file, 0o644);
-    }
-    expect((await assets.removeUnused([], discard)).removed).toBe(1);
-  });
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'refuses to remove anything when a project file cannot be read',
+    async () => {
+      const { projects, assets } = await setup();
+      await projects.save(ID_A, META, { a: 1 }, true);
+      const [entry] = await projects.list();
+      const { chmod } = await import('node:fs/promises');
+      const file = path.join(root, 'projects', `${entry!.id}.json`);
+      await chmod(file, 0o000);
+      try {
+        await expect(assets.removeUnused([], discard)).rejects.toThrow();
+        await expect(assets.unusedFiles([])).rejects.toThrow();
+      } finally {
+        await chmod(file, 0o644);
+      }
+      expect((await assets.removeUnused([], discard)).removed).toBe(1);
+    },
+  );
 
   it('does not need the projects folder to exist', async () => {
     const { assets } = await setup();

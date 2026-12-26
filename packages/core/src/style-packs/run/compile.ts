@@ -13,6 +13,11 @@ import { ENDS, EVENTS } from '../catalogue.ts';
 import { EASING_CALLS, EASING_NAMES, STOP_FUNCTION } from '../catalogue-functions.ts';
 import type { Expr } from '../expression.ts';
 import { finite } from '../finite-number.ts';
+import {
+  COMPARED_CHARS_PER_UNIT,
+  SCANNED_ITEMS_PER_UNIT,
+  TEXT_CHARS_PER_UNIT,
+} from '../../styles/style-pack-limits.ts';
 import { BACK_CURVES, cubicBezier, namedEasing, steps } from './easing.ts';
 import type { Easing } from './easing.ts';
 import { followValue } from './follow.ts';
@@ -274,12 +279,21 @@ function compileBinary(expr: Extract<Expr, { kind: 'binary' }>): Evaluator {
     case 'or':
       return (scope) => (left(scope) === true ? true : right(scope) === true);
     case '==':
-      return (scope) => sameValue(left(scope), right(scope));
+      return (scope) => compared(scope, left(scope), right(scope));
     case '!=':
-      return (scope) => !sameValue(left(scope), right(scope));
+      return (scope) => !compared(scope, left(scope), right(scope));
     default:
       return compileArithmetic(expr.op, left, right);
   }
+}
+
+/** Whether `a` is `b`, adding to `work` what comparing two texts reads. */
+function compared(scope: EvalScope, a: Value, b: Value): boolean {
+  if (typeof a === 'string' && typeof b === 'string') {
+    // Not rounded: thousands of short comparisons read next to nothing.
+    scope.work = (scope.work ?? 0) + (a.length + b.length) / COMPARED_CHARS_PER_UNIT;
+  }
+  return sameValue(a, b);
 }
 
 function compileArithmetic(
@@ -292,7 +306,10 @@ function compileArithmetic(
     return (scope) => {
       const a = left(scope);
       const b = right(scope);
-      if (typeof a === 'string' && typeof b === 'string') return joinTexts(a, b);
+      if (typeof a === 'string' && typeof b === 'string') {
+        scope.work = (scope.work ?? 0) + textCost(a) + textCost(b);
+        return joinTexts(a, b);
+      }
       return typeof a === 'number' && typeof b === 'number' ? finite(a + b) : null;
     };
   }
@@ -329,7 +346,8 @@ function compileCall(expr: Extract<Expr, { kind: 'call' }>): Evaluator {
   const numeric = NUMERIC[name];
   if (numeric !== undefined) return numberCall(compiled, (numbers) => finite(numeric(...numbers)));
   const text = TEXT_FUNCTIONS[name];
-  if (text !== undefined) return valueCall(compiled, text);
+  if (text !== undefined)
+    return valueCall(compiled, text, (values, result) => readCost(name, values, result));
   if (name === 'pick') return compilePick(compiled);
   const textual = TEXTUAL[name];
   if (textual !== undefined) return numberCall(compiled, (numbers) => textual(...numbers));
@@ -389,6 +407,7 @@ function numberCall<T extends Value>(
 function valueCall(
   args: readonly Evaluator[],
   call: (values: readonly Value[]) => Value,
+  cost: (values: readonly Value[], result: Value) => number,
 ): Evaluator {
   return (scope) => {
     const values: Value[] = [];
@@ -397,8 +416,47 @@ function valueCall(
       if (value === null) return null;
       values.push(value);
     }
-    return call(values);
+    const result = call(values);
+    scope.work = (scope.work ?? 0) + cost(values, result);
+    return result;
   };
+}
+
+/** {@link TEXT_CHARS_PER_UNIT} with no prototype, so that no other name finds a number. */
+const CHARS_PER_WORK: Readonly<Record<string, number>> = Object.freeze(
+  Object.assign(Object.create(null) as Record<string, number>, TEXT_CHARS_PER_UNIT),
+);
+
+/** What a call of `name` adds to `work`: a list by its items, a text by its length. */
+function readCost(name: string, values: readonly Value[], result: Value): number {
+  const [first] = values;
+  if (Array.isArray(first)) {
+    if (name === 'indexOf') return scanCost(first.length);
+    if (name === 'slice' || name === 'take') {
+      const given = Array.isArray(result) ? result.length : 0;
+      // The items `take` gives count already; only the rest of the list counts as looked through.
+      const looked = name === 'take' && values.length > 2 && given > 0;
+      return looked ? given + scanCost(first.length - given) : given;
+    }
+  }
+  return values.reduce((sum: number, value) => sum + valueCost(name, value), 0);
+}
+
+/** What looking through `items` items of a list for one of them reads. */
+function scanCost(items: number): number {
+  return Math.ceil(items / SCANNED_ITEMS_PER_UNIT);
+}
+
+/** What `name` reads of one argument: a list 1 per item, a text by its length. */
+function valueCost(name: string, value: Value): number {
+  // `length` of a list reads only how long it is.
+  if (Array.isArray(value)) return name === 'length' ? 0 : value.length;
+  return textCost(value, CHARS_PER_WORK[name]);
+}
+
+/** 1 for every `chars` characters of a text, rounded up; 0 for anything else. */
+function textCost(value: Value, chars = 100): number {
+  return typeof value === 'string' ? Math.ceil(value.length / chars) : 0;
 }
 
 /** `pick(i, a, b, …)`: only the chosen candidate is worked out; none for an index out of range. */

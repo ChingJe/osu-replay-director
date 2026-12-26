@@ -1,8 +1,14 @@
-import { writeFile } from 'node:fs/promises';
+import { open as openFile, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { OrdError } from '../src/errors.ts';
-import { openZip, readDirectory, readEntryBytes, streamEntryToFile } from '../src/fs/zip.ts';
+import {
+  ZipStream,
+  openZip,
+  readDirectory,
+  readEntryBytes,
+  streamEntryToFile,
+} from '../src/fs/zip.ts';
 import { makeTempRoot, makeZip, removeTempRoot } from './helpers.ts';
 
 let root: string;
@@ -80,5 +86,26 @@ describe('the directory and the entries of a zip archive', () => {
     } finally {
       zip.close();
     }
+  });
+});
+
+describe('an entry written deflated', () => {
+  /** The compression method of the one entry of an archive written with `options`. */
+  async function methodOf(options?: Parameters<ZipStream['addDeflated']>[2]): Promise<number> {
+    const file = path.join(root, 'w.zip');
+    const handle = await openFile(file, 'w');
+    try {
+      const zip = new ZipStream(handle);
+      await zip.addDeflated('blank.bin', new Uint8Array(1 << 20), options);
+      await zip.finish('test');
+    } finally {
+      await handle.close();
+    }
+    return (await readFile(file)).readUInt16LE(8);
+  }
+
+  it('is deflated however small it packs, unless the writer asks to keep it readable', async () => {
+    expect(await methodOf()).toBe(8);
+    expect(await methodOf({ storeOverRatio: true })).toBe(0);
   });
 });

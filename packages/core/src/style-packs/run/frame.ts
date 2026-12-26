@@ -45,7 +45,7 @@ import {
   lineStrokeOf,
   strokeOf,
 } from './raw-values.ts';
-import type { EvalScope, PolygonPoints } from './scope.ts';
+import type { EvalScope, Evaluator, PolygonPoints } from './scope.ts';
 import type { TextMeasurer } from './text-measure.ts';
 import { ALIGN_SHARE, textHeight } from './text-lines.ts';
 import { isGradient, isImage, sameValue } from './values.ts';
@@ -55,6 +55,10 @@ interface Parent {
   readonly width: number;
   readonly height: number;
   readonly inherited: Inherited;
+}
+
+export class FrameLimitError extends Error {
+  override name = 'FrameLimitError';
 }
 
 const BLENDS: readonly string[] = ['normal', 'add', 'multiply', 'screen'];
@@ -71,6 +75,11 @@ class FrameBuilder {
   readonly #measurer: TextMeasurer;
   /** The rooms texts that end before a node have in the drawing under way (see `node`). */
   #rooms: ReadonlyMap<CompiledNode, number> = new Map();
+  #nodesDrawn = 0;
+  #pointsDrawn = 0;
+  readonly #workStart: number;
+  /** What the polygons' points read, which counts towards `framePoints` instead. */
+  #pointWork = 0;
 
   constructor(
     program: PackProgram,
@@ -85,6 +94,7 @@ class FrameBuilder {
     this.#program = program;
     this.#scope = scope;
     this.#measurer = measurer;
+    this.#workStart = (scope.work ?? 0) + (scope.variableWork ?? 0);
   }
 
   nodes(nodes: readonly CompiledNode[], parent: Parent): FrameNode[] {
@@ -190,10 +200,19 @@ class FrameBuilder {
 
   #build(node: CompiledNode, parent: Parent): FrameNode | null {
     const scope = this.#scope;
+    this.#nodesDrawn++;
+    if (this.#nodesDrawn > STYLE_PACK_LIMITS.frameNodes) {
+      throw new FrameLimitError(
+        `The style would draw more than ${STYLE_PACK_LIMITS.frameNodes} nodes in one frame (a group with texts that end before a node is drawn again for each of them), so it is not drawn`,
+      );
+    }
     if (this.#edgeOff(node)) return null;
     // Each written property is evaluated once; the running animations then replace some.
     const values = new Map<string, Raw>();
-    for (const [name, evaluate] of node.props) values.set(name, evaluate(scope));
+    for (const [name, evaluate] of node.props) {
+      values.set(name, evaluate(scope));
+      this.countWork();
+    }
     const ownColour = paintOf(values.get('colour'));
     const ownTint = values.get('tint');
     this.#animate(node, parent, values);
@@ -299,7 +318,9 @@ class FrameBuilder {
           stroke: strokeOf(values.get('stroke')),
         });
       case 'polygon': {
+        const work = scope.work ?? 0;
         const made = this.#points(node);
+        this.#pointWork += (scope.work ?? 0) - work;
         if (made === null) return null;
         const drawn = made.outline;
         const closed = values.get('close') !== 'none';
@@ -523,10 +544,12 @@ class FrameBuilder {
     const scope = this.#scope;
     const flat: number[] = [];
     if (points.fixed !== null) {
-      for (const [px, py] of points.fixed) if (!pushPoint(flat, px(scope), py(scope))) return null;
+      for (const [px, py] of points.fixed) if (!this.#pushPoint(flat, px, py)) return null;
       return { outline: flat, line: flat };
     }
+    const work = scope.work ?? 0;
     const list = points.each!(scope);
+    this.#countPoints((scope.work ?? 0) - work);
     const { reads } = points;
     const memo = scope.pointsMemos?.get(points);
     if (
@@ -534,17 +557,50 @@ class FrameBuilder {
       memo?.list === list &&
       reads.every((read, at) => sameValue(read(scope), memo.read[at]!))
     ) {
+      this.#countPoints(memo.charged);
       return memo.points;
     }
+    const before = this.#pointsDrawn;
     const made = this.#pointsOf(points, list);
     if (reads !== null && made !== null) {
       scope.pointsMemos?.set(points, {
         list,
         read: reads.map((read) => read(scope)),
         points: made,
+        charged: this.#pointsDrawn - before,
       });
     }
     return made;
+  }
+
+  /** Adds the point `px` and `py` give, counting it and what its calls and joins read. */
+  #pushPoint(into: number[], px: Evaluator, py: Evaluator): boolean {
+    const scope = this.#scope;
+    const work = scope.work ?? 0;
+    const x = px(scope);
+    const y = py(scope);
+    this.#countPoints(1 + (scope.work ?? 0) - work);
+    return pushPoint(into, x, y);
+  }
+
+  /** Stops the frame once what it works out, polygon points aside, reads more than `frameWork`. */
+  countWork(): void {
+    const scope = this.#scope;
+    const read = (scope.work ?? 0) + (scope.variableWork ?? 0) - this.#workStart - this.#pointWork;
+    if (read > STYLE_PACK_LIMITS.frameWork) {
+      throw new FrameLimitError(
+        `The style would read more than ${STYLE_PACK_LIMITS.frameWork} units of texts and lists in what one frame works out (properties, variables, repeats, follow options, keyframes), so it is not drawn`,
+      );
+    }
+  }
+
+  #countPoints(count: number): void {
+    this.#pointsDrawn += count;
+    if (this.#pointsDrawn > STYLE_PACK_LIMITS.framePoints) {
+      throw new FrameLimitError(
+        `The style would draw polygons of more than ${STYLE_PACK_LIMITS.framePoints} points in one frame, so it is not drawn`,
+      );
+    }
   }
 
   /** The points of a polygon drawn from `list` (see {@link FrameBuilder.#points}). */
@@ -559,8 +615,10 @@ class FrameBuilder {
         scope.item = items[at]!;
         scope.index = at;
         scope.count = items.length;
+        const work = scope.work ?? 0;
         const x = points.pointX!(scope);
         const y = points.pointY!(scope);
+        this.#countPoints(1 + (scope.work ?? 0) - work);
         // A stepped line runs across at the level of the point before, then moves to this one's.
         if (points.stepped && flat.length > 0) ok = pushPoint(flat, x, flat[flat.length - 1]);
         ok = ok && pushPoint(flat, x, y);
@@ -572,7 +630,9 @@ class FrameBuilder {
     }
     if (!ok) return null;
     if (points.untilX !== null) {
+      const work = scope.work ?? 0;
       const until = points.untilX(scope);
+      this.#countPoints((scope.work ?? 0) - work);
       if (typeof until !== 'number' || Number.isNaN(until)) return null;
       cutAfter(flat, until);
     }
@@ -585,13 +645,9 @@ class FrameBuilder {
       last: { x: flat[flat.length - 2]!, y: flat[flat.length - 1]! },
     };
     try {
-      for (const [px, py] of points.before) {
-        if (!pushPoint(outline, px(scope), py(scope))) return null;
-      }
+      for (const [px, py] of points.before) if (!this.#pushPoint(outline, px, py)) return null;
       outline.push(...flat);
-      for (const [px, py] of points.after) {
-        if (!pushPoint(outline, px(scope), py(scope))) return null;
-      }
+      for (const [px, py] of points.after) if (!this.#pushPoint(outline, px, py)) return null;
     } finally {
       scope.ends = ends;
     }
@@ -717,9 +773,9 @@ export function evaluateFrame(
   measurer: TextMeasurer,
   root: RootStyle,
 ): FrameNode[] {
-  scope.follow = frameOfFollow(program, scope);
   const builder = new FrameBuilder(program, scope, measurer);
-  return builder.nodes(program.root, {
+  scope.follow = frameOfFollow(program, scope);
+  const nodes = builder.nodes(program.root, {
     width: scope.box.width,
     height: scope.box.height,
     inherited: {
@@ -730,4 +786,6 @@ export function evaluateFrame(
       letterSpacing: 0,
     },
   });
+  builder.countWork();
+  return nodes;
 }

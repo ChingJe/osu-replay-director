@@ -774,29 +774,31 @@ describe('several projects written into one folder', () => {
 });
 
 describe('a project that cannot be written to this computer', () => {
-  it('says why when the asset folder refuses the files, not that the file is damaged', async () => {
-    if (process.platform === 'win32' || process.getuid?.() === 0) return;
-    const a = await start('a');
-    await addPicture(a, 'play-a');
-    const key = `auto:${'1'.repeat(32)}`;
-    await create(a, key, META(null), { files: [TINY_PNG_SHA256] });
-    const { file } = await exportProject(a, key, false);
-    const b = await start('b');
-    const folder = path.join(root, 'b', 'library', 'assets');
-    await mkdir(folder, { recursive: true });
-    await chmod(folder, 0o555);
-    try {
-      await expect(
-        b.projects.import(file, (await b.projects.previewImport(file)).sha256),
-      ).rejects.toMatchObject({
-        code: 'WRITE_FAILED',
-        message: expect.stringMatching(/permission denied.*nothing was imported/),
-      });
-    } finally {
-      await chmod(folder, 0o755);
-    }
-    expect(await b.projects.list()).toEqual([]);
-  });
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'says why when the asset folder refuses the files, not that the file is damaged',
+    async () => {
+      const a = await start('a');
+      await addPicture(a, 'play-a');
+      const key = `auto:${'1'.repeat(32)}`;
+      await create(a, key, META(null), { files: [TINY_PNG_SHA256] });
+      const { file } = await exportProject(a, key, false);
+      const b = await start('b');
+      const folder = path.join(root, 'b', 'library', 'assets');
+      await mkdir(folder, { recursive: true });
+      await chmod(folder, 0o555);
+      try {
+        await expect(
+          b.projects.import(file, (await b.projects.previewImport(file)).sha256),
+        ).rejects.toMatchObject({
+          code: 'WRITE_FAILED',
+          message: expect.stringMatching(/permission denied.*nothing was imported/),
+        });
+      } finally {
+        await chmod(folder, 0o755);
+      }
+      expect(await b.projects.list()).toEqual([]);
+    },
+  );
 });
 
 describe('a beatmap set that cannot be written into the export', () => {

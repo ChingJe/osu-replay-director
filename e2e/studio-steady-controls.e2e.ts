@@ -2,14 +2,20 @@
 // Esc puts a dragged playhead back, and the top bar has the controls of the workspace shown.
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Page } from 'playwright';
+import type { EditTimeline } from '@ord/core/edit';
 import { launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { waitForPreview } from './preview-rig.ts';
 import { saveShot } from './shots.ts';
 import { openAutoStudio } from './studio-elements.ts';
-import { rulerBox, xOfTime } from './timeline-parts.ts';
+import { rulerBox, savedTimeline, savedWhen, xOfTime } from './timeline-parts.ts';
 import { untilValue } from './timing.ts';
+
+interface StatusEvents {
+  seen: string[];
+  stop: () => void;
+}
 
 const STATUS = '[data-studio="status-line"]';
 const SCROLLER = '[data-studio="timeline-scroll"]';
@@ -33,6 +39,45 @@ afterAll(async () => {
 });
 
 const said = () => page.locator(STATUS).textContent();
+
+/** Records the events that could keep the status line's tip from showing once the pointer is on it. */
+const watchStatusEvents = () =>
+  page.$eval(STATUS, (node) => {
+    const seen: string[] = [];
+    const note = (event: Event) => {
+      const target = event.target as Element | null;
+      const name = target?.getAttribute?.('data-studio') ?? target?.tagName ?? 'document';
+      seen.push(`${Math.round(event.timeStamp)} ${event.type} ${name}`);
+    };
+    const onDocument = ['scroll', 'focusin', 'pointerdown'];
+    const onLine = ['pointerover', 'pointerenter', 'pointerleave'];
+    for (const type of onDocument) document.addEventListener(type, note, { capture: true });
+    for (const type of onLine) node.addEventListener(type, note);
+    const stop = () => {
+      for (const type of onDocument) document.removeEventListener(type, note, { capture: true });
+      for (const type of onLine) node.removeEventListener(type, note);
+    };
+    (window as unknown as { statusEvents: StatusEvents }).statusEvents = { seen, stop };
+  });
+
+const unwatchStatusEvents = () =>
+  page.evaluate(() => (window as unknown as { statusEvents?: StatusEvents }).statusEvents?.stop());
+
+/** What the status line and the page show now, for a test that waited for its tip in vain. */
+const statusReport = () =>
+  page.$eval(STATUS, (node) => {
+    const box = node.getBoundingClientRect();
+    const under = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return {
+      text: node.textContent,
+      tip: (node as HTMLElement).dataset.tip ?? null,
+      cut: node.scrollWidth > node.clientWidth,
+      under: under === null ? null : `${under.tagName}.${under.className}`,
+      window: { width: window.innerWidth, height: window.innerHeight },
+      tooltips: [...document.querySelectorAll('.tooltip')].map((tip) => tip.textContent),
+      events: (window as unknown as { statusEvents?: StatusEvents }).statusEvents?.seen ?? [],
+    };
+  });
 
 const lanes = () =>
   page.$eval(SCROLLER, (node) => {
@@ -91,21 +136,47 @@ describe('a message of the timeline', () => {
 
   it('is cut when it is long, with the whole of it in the tip', async () => {
     await page.setViewportSize({ width: 1280, height: 720 });
-    const long = `No room: ${'the playhead is not inside a selected clip '.repeat(6)}`;
-    await page.$eval(STATUS, (node, text) => (node.textContent = text), long);
-    const line = await page.$eval(STATUS, (node) => ({
-      cut: node.scrollWidth > node.clientWidth,
-      height: node.getBoundingClientRect().height,
-      line: Number.parseFloat(getComputedStyle(node).lineHeight),
-    }));
+    const count = (t: EditTimeline): number => t.video.flatMap((track) => track.clips).length;
+    const clips = count(await savedTimeline(page));
+    // Cut all where the beatmap card has less than a second left: the line says why it is whole.
+    const ruler = await rulerBox(page);
+    await page.mouse.click(await xOfTime(page, 5600), ruler.y + ruler.height / 2);
+    await page.locator('[data-studio="timeline"]').focus();
+    await page.keyboard.press('Control+Shift+KeyK');
+    const long = await untilValue(said, (text) => (text ?? '').endsWith('was left whole'));
+    await savedWhen(page, (t) => count(t) > clips);
+    const line = await page.$eval(STATUS, (node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return {
+        cut: node.scrollWidth > node.clientWidth,
+        text: range.getBoundingClientRect().width,
+        room: node.clientWidth,
+        height: node.getBoundingClientRect().height,
+        line: Number.parseFloat(getComputedStyle(node).lineHeight),
+      };
+    });
+    expect(line.text).toBeGreaterThan(line.room);
     expect(line.cut).toBe(true);
     expect(line.height).toBeLessThan(line.line * 2);
-    await page.hover(STATUS);
-    await untilValue(
-      () => page.locator('.tooltip').first().textContent(),
-      (text) => text?.trim() === long.trim(),
-    );
+    await watchStatusEvents();
+    try {
+      await page.hover(STATUS);
+      await untilValue(
+        () => page.locator('.tooltip').first().textContent(),
+        (text) => text?.trim() === long!.trim(),
+      );
+    } catch (error) {
+      throw new Error(`No tip of the status line: ${JSON.stringify(await statusReport())}`, {
+        cause: error,
+      });
+    } finally {
+      await unwatchStatusEvents();
+    }
     await saveShot(page, 'status-line-long-1280');
+    await page.locator('[data-studio="timeline"]').focus();
+    await page.keyboard.press('Control+KeyZ');
+    await savedWhen(page, (t) => count(t) === clips);
   });
 
   it('is there over the mixer too', async () => {

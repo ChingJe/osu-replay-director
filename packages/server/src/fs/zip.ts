@@ -8,6 +8,7 @@ import type { FileHandle } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { MAX_COMPRESSION_RATIO } from '@ord/core';
 import type { ArchiveEntry } from '@ord/core';
 import yauzl from 'yauzl';
 import { OrdError } from '../errors.ts';
@@ -299,7 +300,21 @@ interface Written {
   offset: number;
 }
 
-/** Writes a zip archive to `handle`, entry by entry (no Zip64: a layout preset is at most ~1 GB). */
+/**
+ * What {@link ZipStream.addDeflated} writes of `data`: deflated, or with `storeOverRatio` stored
+ * when it would deflate to less than the share of its size that the readers of style packs accept.
+ */
+export function packedData(
+  data: Uint8Array,
+  storeOverRatio: boolean,
+): { packed: Uint8Array; stored: boolean } {
+  const deflated = zlib.deflateRawSync(data);
+  const stored =
+    storeOverRatio && data.length > MAX_COMPRESSION_RATIO * Math.max(1, deflated.length);
+  return { packed: stored ? data : deflated, stored };
+}
+
+/** Writes a zip archive to `handle` entry by entry (no Zip64: a layout preset is at most ~1 GB). */
 export class ZipStream {
   readonly #handle: FileHandle;
   readonly #written: Written[] = [];
@@ -328,13 +343,20 @@ export class ZipStream {
     return header;
   }
 
-  /** Adds `data` deflated (small data, in memory). */
-  async addDeflated(name: string, data: Uint8Array): Promise<void> {
-    const packed = zlib.deflateRawSync(data);
+  /**
+   * Adds `data` deflated (small data, in memory), or stored with `storeOverRatio` (see
+   * {@link packedData}).
+   */
+  async addDeflated(
+    name: string,
+    data: Uint8Array,
+    options: { storeOverRatio?: boolean } = {},
+  ): Promise<void> {
+    const { packed, stored } = packedData(data, options.storeOverRatio === true);
     const entry = {
       name: Buffer.from(name, 'utf-8'),
       flags: UTF8_FLAG,
-      method: 8,
+      method: stored ? 0 : 8,
       crc: zlib.crc32(data),
       packed: packed.length,
       size: data.length,
