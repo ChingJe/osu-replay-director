@@ -453,3 +453,23 @@ describe('the colours of Ink', () => {
     }
   });
 });
+
+describe('the outline of Ink', () => {
+  function largestTurn(points: readonly number[]): number {
+    let largest = 0;
+    for (let i = 2; i + 3 < points.length; i += 2) {
+      const before = Math.atan2(points[i + 1]! - points[i - 1]!, points[i]! - points[i - 2]!);
+      const after = Math.atan2(points[i + 3]! - points[i + 1]!, points[i + 2]! - points[i]!);
+      const turn = Math.abs(((after - before + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+      largest = Math.max(largest, (turn * 180) / Math.PI);
+    }
+    return largest;
+  }
+
+  it('bends the tail smoothly, with no segment long enough to show as a straight piece', () => {
+    for (let time = 0; time < 60000; time += 1500) {
+      const { points } = polygon(frame({ time }), 'tail-fill');
+      expect(largestTurn(points), `at ${time}`).toBeLessThan(8);
+    }
+  });
+});

@@ -93,12 +93,29 @@ const TAIL_POINTS: readonly Point[] = [
   [1476, 540],
   [1566, 490],
 ];
+const TAIL_DENSE = 40;
+const TAIL_KEPT = 64;
+
 export const TAIL = (() => {
-  const spine = smooth(TAIL_POINTS, 3);
+  const spine = smooth(TAIL_POINTS, TAIL_DENSE);
   const steps = TAIL_POINTS.length - 1;
-  return spine.map((point, i) => ({
-    point,
-    share: Math.max(0, (i / 3 - 1) / (steps - 1)),
+  const heading = (i: number) =>
+    Math.atan2(spine[i + 1]![1] - spine[i]![1], spine[i + 1]![0] - spine[i]![0]);
+  const cost = [0];
+  for (let i = 1; i < spine.length; i++) {
+    const length = Math.hypot(spine[i]![0] - spine[i - 1]![0], spine[i]![1] - spine[i - 1]![1]);
+    const turn = i + 1 < spine.length ? Math.abs(Math.sin(heading(i) - heading(i - 1))) : 0;
+    cost.push(cost[i - 1]! + length + 120 * turn);
+  }
+  const kept: number[] = [];
+  for (let k = 0, i = 0; k < TAIL_KEPT; k++) {
+    const target = (cost.at(-1)! * k) / (TAIL_KEPT - 1);
+    while (i < spine.length - 1 && cost[i]! < target) i++;
+    kept.push(i);
+  }
+  return kept.map((i) => ({
+    point: spine[i]!,
+    share: Math.max(0, (i / TAIL_DENSE - 1) / (steps - 1)),
   }));
 })();
 
