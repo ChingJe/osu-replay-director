@@ -52,6 +52,7 @@ vi.mock('../src/prefs/gameplay-look.ts', () => ({ gameplayLook: () => ({}) }));
 
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
 const { needsSceneData } = await import('../src/studio/preview/scene-need.ts');
+const { UndrawnLog } = await import('../src/render/pack/undrawn.ts');
 
 /** A time line with the clips of the given kinds, or the clips given, on its main track. */
 function timelineOf(...kinds: (string | object)[]): unknown {
@@ -88,6 +89,7 @@ async function started(
   answer: unknown = null,
   feed: ReturnType<typeof boardFeed> | null = null,
   ask: () => Promise<unknown> = async () => answer,
+  undrawn = new UndrawnLog(),
 ) {
   screen.draws = 0;
   screen.made = 0;
@@ -122,6 +124,7 @@ async function started(
     loudness: { set: () => {} },
     scenes,
     sceneDataMade: () => screen.made++,
+    undrawn,
     toast: () => {},
     changed: () => {},
   } as unknown as PreviewHostConfig;
@@ -386,6 +389,17 @@ describe('the picture of the preview when the boards change', () => {
     expect(host.exact).toBe(false);
     await settle(host);
     expect(screen.draws).toBeGreaterThan(drawn);
+  });
+
+  it('forgets what it could not draw, at the next frame drawn', async () => {
+    const feed = boardFeed();
+    const undrawn = new UndrawnLog();
+    const clip = { id: 'a' } as never;
+    await started(['gameplay', 'element'], null, feed, async () => null, undrawn);
+    undrawn.note('a', 100, { styleId: 'example:combo.heavy', reason: 'it draws too much' });
+    feed.change();
+    undrawn.settle();
+    expect(undrawn.of(clip)).toBeUndefined();
   });
 
   it('is left alone once the host is gone', async () => {

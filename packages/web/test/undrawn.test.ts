@@ -1,6 +1,7 @@
 /**
- * What a style could not draw is kept for each clip by itself, at the first moment met, until the
- * clip's look or place changes; the export's lines name the clips that have a record.
+ * What a style could not draw is kept for each clip by itself, at the first moment met, until what
+ * a frame is made of changes or the clip draws at that moment; the export's lines name the clips
+ * that have a record.
  */
 import { describe, expect, it } from 'vitest';
 import { FrameLimitError } from '@ord/core';
@@ -29,32 +30,52 @@ describe('the log of what was not drawn', () => {
   it('keeps the earliest moment of each clip, and only of the clip that was noted', () => {
     const { timeline, one, two } = twoClips();
     const log = new UndrawnLog();
-    log.note(one, 20_000, TOO_MUCH);
-    log.note(one, 30_000, TOO_MUCH);
+    log.note(one.id, 20_000, TOO_MUCH);
+    log.note(one.id, 30_000, TOO_MUCH);
     expect(log.version).toBe(1);
-    log.note(one, 12_400, TOO_MUCH);
+    log.note(one.id, 12_400, TOO_MUCH);
     expect(log.version).toBe(2);
     expect(notDrawnAt(log.of(one)!)).toBe(
       'Not drawn at 0:12: this style draws too much in one frame.',
     );
     expect(log.of(two)).toBeUndefined();
     expect(log.clipsIn(timeline).map(({ clip }) => clip.id)).toEqual([one.id]);
-    log.note(two, 1000, TOO_MUCH);
+    log.note(two.id, 1000, TOO_MUCH);
     expect(log.clipsIn(timeline).map(({ clip }) => clip.id)).toEqual([two.id, one.id]);
   });
 
-  it('lets go of a record when the style, an option, the theme or the place changes', () => {
+  it('lets go of a record once a frame of something else has been drawn without it', () => {
+    const { one, two } = twoClips();
+    const log = new UndrawnLog();
+    const project = {};
+    log.madeOf(project);
+    log.note(one.id, 20_000, TOO_MUCH);
+    log.note(two.id, 20_000, TOO_MUCH);
+    log.madeOf(project);
+    log.settle();
+    expect(log.of(one)).toBeDefined();
+
+    log.madeOf({});
+    // Until a frame of it is drawn the old line stays, so that it does not blink.
+    expect(log.of(one)).toBeDefined();
+    const before = log.version;
+    log.note(two.id, 30_000, TOO_MUCH);
+    log.settle();
+    expect(log.of(one)).toBeUndefined();
+    expect(log.of(two)?.atMs).toBe(30_000);
+    expect(log.version).toBeGreaterThan(before);
+  });
+
+  it('lets go of a record when the clip draws at that moment, and at no other', () => {
     const { one } = twoClips();
     const log = new UndrawnLog();
-    log.note(one, 20_000, TOO_MUCH);
-    const changed: ElementClip[] = [
-      { ...one, styleId: 'builtin:pp.other' },
-      { ...one, options: { ...one.options, showFc: false } },
-      { ...one, theme: { ...one.theme, accent: '#010203' } },
-      { ...one, start: one.start + 1 },
-    ];
-    for (const clip of changed) expect(log.of(clip)).toBeUndefined();
-    expect(log.of({ ...one })).toBeDefined();
+    log.note(one.id, 20_000, TOO_MUCH);
+    log.drew(one.id, 19_000);
+    expect(log.of(one)).toBeDefined();
+    const before = log.version;
+    log.drew(one.id, 20_000);
+    expect(log.of(one)).toBeUndefined();
+    expect(log.version).toBeGreaterThan(before);
   });
 
   it('names a clip as the time line does, with the style’s name', () => {

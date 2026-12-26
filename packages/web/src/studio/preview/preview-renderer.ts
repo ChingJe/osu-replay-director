@@ -375,6 +375,7 @@ export class PreviewRenderer {
     const timelineBefore = this.current.timeline;
     if (project.lineage !== this.current.lineage) this.shownClips.clear();
     this.current = project;
+    this.input.undrawn?.madeOf(project);
     this.currentScenes = scenes;
     const views = new Map<string, SceneView>();
     const looks = new Map<string, SceneView>();
@@ -534,7 +535,9 @@ export class PreviewRenderer {
     if (this.disposed) return false;
     this.drawing++;
     try {
-      return await this.drawFrame(index, how);
+      const whole = await this.drawFrame(index, how);
+      if (!how.abandon()) this.input.undrawn?.settle();
+      return whole;
     } finally {
       this.drawing--;
       this.takeViews();

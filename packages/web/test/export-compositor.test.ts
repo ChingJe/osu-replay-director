@@ -284,6 +284,7 @@ function rig(extra: Partial<CompositorInput> = {}, known: string[] = []): Rig {
     theme: {},
     storyboard: null,
     elements: new PerPlay(elements),
+    undrawn: new UndrawnLog(),
     results: new PerPlay({}),
     playfieldAnchor: 'auto',
     resolvedRects: new Map(),
@@ -1087,6 +1088,7 @@ describe('what a style could not draw', () => {
     // Two clips of one look share the part: only what it shows for `heavy` is too much.
     let shownFor = '';
     let drawnAt = 0;
+    let healed = false;
     const elements = {
       has: () => true,
       box: () => ({ x: 0, y: 0, width: 100, height: 100 }),
@@ -1096,7 +1098,7 @@ describe('what a style could not draw', () => {
         shownFor = given[6] as string;
         return { under: null, front: { name: 'front', alpha: 1 } };
       },
-      failureOf: () => (shownFor === heavy.id && drawnAt >= 12_000 ? failing : null),
+      failureOf: () => (!healed && shownFor === heavy.id && drawnAt >= 12_000 ? failing : null),
     };
     const rigged = rig({
       timeline: video,
@@ -1114,6 +1116,12 @@ describe('what a style could not draw', () => {
     expect(undrawn.clipsIn(video).map(({ clip, found }) => [clip.id, found.atMs])).toEqual([
       [heavy.id, 12_000],
     ]);
+    healed = true;
+    drawnAt = 12_000;
+    rigged.compositor.beginFrame();
+    rigged.compositor.compose(planOf(...layers), drawnAt, null);
+    rigged.compositor.endFrame();
+    expect(undrawn.clipsIn(video)).toEqual([]);
   });
 });
 

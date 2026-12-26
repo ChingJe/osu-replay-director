@@ -471,6 +471,7 @@ export class PreviewHost {
       // Rows that have no picture to wait for (a library replay's) arrive with the boards alone.
       const stopBoards =
         feed?.onBoardsChange(() => {
+          this.config.undrawn.forget();
           if (!transport.playing || transport.waitingForGain) transport.invalidate();
           // The cards rank the play among the boards: their data is made again.
           this.asks.boardsChanged();
@@ -648,7 +649,8 @@ export class PreviewHost {
       renderer.sync(this.projectOf(), this.scenes);
       // The frame on show is drawn again only if it waited for them; an exact frame being worked
       // out for another one is not wiped by the data coming.
-      if (renderer.waiting) transport.invalidate();
+      // Or if a line is on show: a frame has to be drawn for it to be judged again.
+      if (renderer.waiting || !this.config.undrawn.empty) transport.invalidate();
     }
     if (this.dirty) {
       this.dirty = false;

@@ -77,7 +77,7 @@ function inspector(state: ReturnType<typeof newState>, log: UndrawnLog) {
   } as never);
 }
 
-it('gives the line to the clip that was not drawn, and takes it away when its option changes', async () => {
+it('gives the line to the clip that was not drawn, and takes it away with its record', async () => {
   const state = newState(loadProject('k', builtinSceneLooks(), null, FACTS));
   await state.edit({ op: 'addElement', type: 'pp', at: 0 });
   await state.edit({ op: 'addElement', type: 'pp', at: 0 });
@@ -92,7 +92,7 @@ it('gives the line to the clip that was not drawn, and takes it away when its op
   made.update();
   expect(drawn.lines).toEqual([null]);
 
-  log.note(heavy, 12_000, packFailure(heavy.styleId, new FrameLimitError('over')));
+  log.note(heavy.id, 12_000, packFailure(heavy.styleId, new FrameLimitError('over')));
   made.update();
   made.update();
   const line = 'Not drawn at 0:12: this style draws too much in one frame.';
@@ -104,7 +104,10 @@ it('gives the line to the clip that was not drawn, and takes it away when its op
 
   state.selectClip(heavy.id);
   made.update();
-  await state.edit({ op: 'setLook', clips: [heavy.id], option: { key: 'showFc', value: false } });
+  // As the preview does once it has drawn a frame of a changed project without the failure.
+  log.madeOf({});
+  made.update();
+  log.settle();
   made.update();
   expect(drawn.lines.slice(3)).toEqual([line, null]);
 });

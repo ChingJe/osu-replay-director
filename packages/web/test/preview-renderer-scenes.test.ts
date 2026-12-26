@@ -163,6 +163,7 @@ vi.mock('@ord/core/edit', async (original) => ({
 }));
 
 const { PreviewRenderer } = await import('../src/studio/preview/preview-renderer.ts');
+const { UndrawnLog } = await import('../src/render/pack/undrawn.ts');
 type Scenes = import('../src/studio/preview/preview-renderer.ts').PreviewScenes;
 type Project = import('../src/studio/preview/preview-renderer.ts').PreviewProject;
 
@@ -213,7 +214,7 @@ const how = {
   progress: () => {},
 } as const;
 
-async function rendererOf(project: Project) {
+async function rendererOf(project: Project, undrawn?: InstanceType<typeof UndrawnLog>) {
   return PreviewRenderer.create({
     container: {} as HTMLElement,
     play: {} as never,
@@ -224,6 +225,7 @@ async function rendererOf(project: Project) {
     fps: 60,
     motionBlur: { enabled: false, frames: 1, shutter: 1 },
     project,
+    undrawn,
   });
 }
 
@@ -252,6 +254,46 @@ afterEach(() => {
   fakes.pictures = Promise.resolve();
   fakes.log.length = 0;
   vi.restoreAllMocks();
+});
+
+describe('what the preview could not draw', () => {
+  const clip = { id: 'a' } as never;
+  const failure = { styleId: 'example:combo.heavy', reason: 'it draws too much' };
+
+  it('is kept while the project is the one it was, and forgotten once another is drawn', async () => {
+    const undrawn = new UndrawnLog();
+    const project = projectOf('global');
+    const renderer = await rendererOf(project, undrawn);
+    await renderer.draw(0, how);
+    undrawn.note('a', 100, failure);
+    renderer.sync(project, null);
+    await renderer.draw(1, how);
+    expect(undrawn.of(clip)).toBeDefined();
+    renderer.sync(projectOf('global'), null);
+    await renderer.draw(2, how);
+    expect(undrawn.of(clip)).toBeUndefined();
+  });
+
+  it('stays through a draw that was abandoned', async () => {
+    const undrawn = new UndrawnLog();
+    const renderer = await rendererOf(projectOf('global'), undrawn);
+    await renderer.draw(0, how);
+    undrawn.note('a', 100, failure);
+    renderer.sync(projectOf('global'), null);
+    await renderer.draw(1, { ...how, abandon: () => true });
+    expect(undrawn.of(clip)).toBeDefined();
+  });
+
+  it('is forgotten by the renderer made for another replay', async () => {
+    const undrawn = new UndrawnLog();
+    const before = await rendererOf(projectOf('global'), undrawn);
+    await before.draw(0, how);
+    undrawn.note('a', 100, failure);
+    before.dispose();
+    const after = await rendererOf(projectOf('global'), undrawn);
+    await after.draw(0, how);
+    expect(undrawn.of(clip)).toBeUndefined();
+  });
 });
 
 describe('the cards of the preview when the scene data is made again', () => {

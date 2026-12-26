@@ -62,6 +62,7 @@ vi.mock('../src/playback/result-hud.ts', () => ({
 const { rememberAsset } = await import('../src/assets/asset-catalogue.ts');
 const { windowAssetMedia } = await import('../src/render/media/asset-media.ts');
 const { PreviewHost } = await import('../src/studio/preview/preview-host.ts');
+const { UndrawnLog } = await import('../src/render/pack/undrawn.ts');
 
 let next = 0;
 /** A picture of the library, whose bytes come when `answer` is called. */
@@ -135,6 +136,7 @@ function hostOf({ timeline = newTimeline(), feed = null, scenes = async () => nu
     scenes,
     cardPlaces: () => undefined,
     toast: (message: string) => toasts.push(message),
+    undrawn: new UndrawnLog(),
   } as unknown as PreviewHostConfig;
   return { host: new PreviewHost(config), state, video };
 }
