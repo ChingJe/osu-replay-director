@@ -304,8 +304,9 @@ export async function probeWithFfmpeg(
  * prints none.
  */
 export function parseStart(output: string): number | null {
-  // A file name on Linux may hold a line break, and so a line that starts with `Duration:`.
-  const length = /^\s*Duration: (?:N\/A|\d+:\d\d:\d\d(?:\.\d+)?),/;
+  // A file name on Linux may hold a line break and a line of its own; ffmpeg indents the length
+  // by two spaces (https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/dump.c).
+  const length = /^ {2}Duration: (?:N\/A|\d+:\d\d:\d\d(?:\.\d+)?),/;
   const line = output.split(/\r?\n/).find((text) => length.test(text)) ?? '';
   const start = /,\s*start:\s*(-?\d+(?:\.\d+)?)/.exec(line);
   return start === null ? null : Number(start[1]);

@@ -267,6 +267,8 @@ describe('the earliest time ffmpeg reads in a file', () => {
       'Duration: N/A, start: 7.5',
     );
     expect(parseStart(unknown)).toBe(7.5);
+    const line = 'Duration: 00:00:01.00, start: 44.000000, bitrate: 1 kb/s';
+    expect(parseStart(READS.replace(`from '${FILE}'`, `from 'x\n${line}\ny.mov'`))).toBe(0);
   });
 
   it('is asked of the ffmpeg found, and unknown without one or when it cannot run', async () => {
