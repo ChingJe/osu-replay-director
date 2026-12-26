@@ -89,10 +89,10 @@ export function siteBeatmap(facts: SiteBeatmapFacts): OsuBeatmap {
 
 /** The pp of a clean play, roughly what ranked maps of this star rating give. */
 function topPp(stars: number): number {
-  return 5.3 * stars * stars;
+  return 7 * stars * stars;
 }
 
-/** The global leaderboard of the beatmap: made-up players, all below a full-combo Auto play. */
+/** The global leaderboard of the beatmap: made-up players, their pp scaled to its star rating. */
 export function siteLeaderboard(facts: SiteBeatmapFacts, now: number): OsuLeaderboard {
   const scores: OsuScore[] = ROWS.map((row, index) => {
     const misses = Math.min(row.misses, facts.objects);

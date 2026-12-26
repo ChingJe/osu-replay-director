@@ -3,21 +3,22 @@
 // `site/public/screenshots/<name>.png`; a name without a step, or a step without a `<Shot>`, fails.
 // Runs only when ORD_SITE_SHOTS is set (`npm run site:shots`).
 //
-// The pictures are public, so nothing of this computer or of any player may be in them: the app
-// starts on temporary data folders with no osu! installation. Every picture that shows a beatmap
-// shows the real ranked sets of Featured Artists that the site maps manifest names
-// (`test-support/site-maps.ts`); the run fails when the manifest or a set is missing, it never
-// falls back to made-up beatmaps. The replays are Auto's, made here, under the player name
-// "Auto". The osu! API and the update check are the application's only connections of its own;
-// both are answered by fakes in the main process, so no request leaves the machine, no real key
-// is typed, and the pictures show only a made-up online leaderboard, without avatars.
+// The pictures are public, so nothing of this computer may be in them, and of players only the one
+// who agreed to it: the app starts on temporary data folders with no osu! installation. Every
+// picture that shows a beatmap shows the real ranked sets of Featured Artists that the site maps
+// manifest names (`test-support/site-maps.ts`); the run fails when the manifest or a file of it is
+// missing, it never falls back to made-up beatmaps. The replays are that player's own, and so are
+// the name, the picture and the profile. The osu! API and the update check are the application's
+// only connections of its own; both are answered by fakes in the main process, so no request
+// leaves the machine and no real key is typed. The other players of the leaderboard are made up.
 import { mkdir, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ElectronApplication, Locator, Page } from 'playwright';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { parseBeatmap, processBeatmap } from '../packages/core/src/index.ts';
-import type { OsuBeatmap, OsuLeaderboard } from '../packages/core/src/index.ts';
+import { parseBeatmap, processBeatmap, readOsrHeader } from '../packages/core/src/index.ts';
+import type { OsuBeatmap, OsuLeaderboard, OsuUser } from '../packages/core/src/index.ts';
+import { API_SAMPLE } from '../packages/web/src/ui/api-sample.ts';
 import { md5Hex } from '../test-support/hashes.ts';
 import {
   SITE_LEADERBOARD_NAMES,
@@ -25,18 +26,18 @@ import {
   siteLeaderboard,
 } from '../test-support/site-leaderboard.ts';
 import { checkSiteMapArchives, readArchiveFile, readSiteMaps } from '../test-support/site-maps.ts';
-import type { SiteMap, SiteMapChoice, SiteMaps } from '../test-support/site-maps.ts';
+import type { SiteMapChoice, SiteMaps } from '../test-support/site-maps.ts';
+import { fakeImageHost } from './fake-online.ts';
 import { answerImportDialog, importFiles, launchApp } from './launch.ts';
 import type { LaunchedApp } from './launch.ts';
 import { waitForStableLayout } from './layout.ts';
 import { closeOpenDialogs, PANEL, putRowOnTimeline } from './media-panel.ts';
-import { waitForPlayback } from './player.ts';
+import { clickTimeline, pausePlayback, playbackSnapshot, waitForPlayback } from './player.ts';
 import { previewHash, waitForPreview } from './preview-rig.ts';
 import { waitForInspector } from './inspector.ts';
 import { savedClipIdsOfType } from './studio-elements.ts';
 import { markAt, rulerBox } from './timeline-parts.ts';
 import { ffmpeg } from './test-videos.ts';
-import { autoReplayFile } from './synthetic-replay.ts';
 import { calendarNow } from './timing.ts';
 import { writeResult } from './shots.ts';
 import { setStylesOpen } from './style-menu.ts';
@@ -72,41 +73,20 @@ async function shotNames(): Promise<string[]> {
   return names;
 }
 
-/** The player name of the replays: Auto's own, not a person's. */
-const AUTO_PLAYER = 'Auto';
+/** Where the picture of the player is, on the image host. */
+const PLAYER_PICTURE = 'https://a.ppy.sh/0?1.jpeg';
 
-/**
- * Writes an Auto replay file into `folder` for every difficulty that the manifest gives an Auto
- * replay, and returns the files.
- */
-async function writeAutoReplays(sets: readonly SiteMap[], folder: string): Promise<string[]> {
-  await mkdir(folder, { recursive: true });
-  const files: string[] = [];
-  for (const [index, set] of sets.entries()) {
-    for (const name of set.autoReplays) {
-      const difficulty = set.difficulties.find((candidate) => candidate.name === name)!;
-      const bytes = await readArchiveFile(set.archive, difficulty.file);
-      const osu = bytes.toString('utf8');
-      // The replay names the file by its MD5; a file that does not survive the text round trip
-      // would get a replay that matches nothing.
-      if (!Buffer.from(osu, 'utf8').equals(bytes)) {
-        throw new Error(`${difficulty.file} is not valid UTF-8 text`);
-      }
-      const beatmap = processBeatmap(parseBeatmap(osu, 'stable'));
-      const file = path.join(folder, `auto-${index}-${files.length}.osr`);
-      await writeFile(
-        file,
-        autoReplayFile(osu, {
-          playerName: AUTO_PLAYER,
-          objects: beatmap.hitObjects.length,
-          maxCombo: beatmap.maxCombo,
-          timestamp: Date.UTC(2026, 0, 15, 12),
-        }),
-      );
-      files.push(file);
+/** The website's profile of the player: the numbers the app itself shows as its sample. */
+const PLAYER: OsuUser = { ...API_SAMPLE.player.online!, avatarUrl: PLAYER_PICTURE };
+
+/** Refuses a replay of anyone but the player who agreed to be shown. */
+async function checkReplays(files: readonly string[]): Promise<void> {
+  for (const file of files) {
+    const { playerName } = readOsrHeader(await readFile(file));
+    if (playerName !== PLAYER.username) {
+      throw new Error(`${path.basename(file)} was played by someone the pictures may not show`);
     }
   }
-  return files;
 }
 
 /** The website's record and leaderboard of the played difficulty, made up around its real facts. */
@@ -125,22 +105,28 @@ async function playedOnline(sets: SiteMaps): Promise<FakeOnline> {
     stars: difficulty.stars,
   };
   const now = calendarNow();
-  return { beatmap: siteBeatmap(facts), leaderboard: siteLeaderboard(facts, now), now };
+  return {
+    beatmap: siteBeatmap(facts),
+    leaderboard: siteLeaderboard(facts, now),
+    player: PLAYER,
+    now,
+  };
 }
 
 /** What the fake website knows: the played beatmap and its leaderboard (see `site-leaderboard.ts`). */
 interface FakeOnline {
   beatmap: OsuBeatmap;
   leaderboard: OsuLeaderboard;
+  player: OsuUser;
   /** When everything was fetched and the connection checked, by the calendar. */
   now: number;
 }
 
 /**
  * Answers every `osuApi.*` channel, and the `updates.*` channels, in the main process: a made-up
- * API client that is never connected to a real account and knows one beatmap and its leaderboard
- * of made-up players (no other beatmap, score, player or picture exists for it), and an update
- * check that finds nothing. Through these channels no request goes to osu! or GitHub.
+ * API client that is never connected to a real account and knows one player, one beatmap and its
+ * leaderboard (no other beatmap, score or player exists for it), and an update check that finds
+ * nothing. Through these channels no request goes to osu! or GitHub.
  */
 async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<void> {
   await app.evaluate(({ ipcMain }, known) => {
@@ -222,9 +208,13 @@ async function fakeApi(app: ElectronApplication, online: FakeOnline): Promise<vo
             ? { ok: false, error: { code: 'NOT_FOUND', message: 'Nothing found.' } }
             : answered(board);
         }
-        // No player has a picture: the app draws its letter tiles.
+        case 'osuApi.user':
+          return (request as { username?: string }).username === known.player.username
+            ? answered(known.player)
+            : { ok: false, error: { code: 'NOT_FOUND', message: 'Nothing found.' } };
+        // Downloaded as usual, from the fake image host.
         case 'osuApi.pictures':
-          return { ok: true, value: (request as { urls: string[] }).urls.map(() => false) };
+          return original(event, channel, request);
         default:
           // Every other data channel is refused; none reaches the real handler.
           if (String(channel).startsWith('osuApi.')) {
@@ -373,6 +363,7 @@ async function openShape(shape: 'horizontal' | 'vertical'): Promise<void> {
   await page.waitForSelector(`${side}[aria-pressed="true"]`, { timeout: 60_000 });
   await page.waitForSelector('[data-studio="shape"]:not([aria-busy])');
   await page.waitForSelector('.playback[data-studio][data-state="ready"]', { timeout: 60_000 });
+  await waitForPreview(page, (now) => now.ready);
 }
 
 async function applyVertical(look: string): Promise<void> {
@@ -400,6 +391,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     page = launched.page;
     await page.setViewportSize(WINDOW);
     await fakeApi(launched.app, await playedOnline(maps));
+    await fakeImageHost(launched, { [PLAYER_PICTURE]: await readFile(maps.playerPicture) });
   }, 300_000);
 
   afterEach(async () => {
@@ -420,7 +412,7 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   });
 
   // Page order of the app: the welcome (nothing imported yet), the settings, the library, the
-  // player, then the studio (one map, played by Auto), the dialog and the thumbnail.
+  // player, then the studio (one play), the dialog and the thumbnail.
   steps['getting-started-welcome'] = async () => {
     await page.waitForSelector('#onboarding');
     await settle(['#onboarding']);
@@ -496,13 +488,14 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForSelector('.settings');
     await settle(['.settings']);
     await save('settings-window');
+    await page.fill('[data-setting-slider="background-dim"]', '90');
     await page.keyboard.press('Escape');
     await page.waitForSelector('.settings', { state: 'detached' });
   };
 
   steps['library-overview'] = async () => {
-    const folder = path.join(launched.tempDir, 'picked');
-    const replays = await writeAutoReplays(maps.sets, folder);
+    const replays = maps.sets.flatMap((set) => set.replays);
+    await checkReplays(replays);
     const result = await importFiles(page, [...maps.sets.map((set) => set.archive), ...replays]);
     expect(result.ok).toBe(true);
     await page.waitForSelector(`#beatmap-sets[data-count="${maps.sets.length}"]`, {
@@ -512,7 +505,6 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.waitForFunction(() => !document.body.innerText.includes('Computing '), undefined, {
       timeout: 120_000,
     });
-    // A set with several difficulties and an Auto replay of the selected one.
     await selectInLibrary(maps.detail);
     await page.waitForSelector('#detail [data-replay]');
     await settle(['#beatmap-sets', '#detail']);
@@ -525,13 +517,15 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
     await page.click('#detail [data-replay] [data-action="play-replay"]');
     await page.waitForSelector('.playback[data-state="ready"]', { timeout: 60_000 });
     await waitForPlayback(page, (now) => now.playing);
-    await page.keyboard.press('Space');
-    await waitForPlayback(page, (now) => !now.playing);
-    await page.keyboard.press('Home');
-    // Eight seconds in, then a few frames on, to a moment between two hits (a hit makes the
-    // combo number pop for a moment).
-    for (let i = 0; i < 8; i++) await page.keyboard.press('ArrowRight');
-    for (let i = 0; i < 17; i++) await page.keyboard.press('Period');
+    const paused = await pausePlayback(page);
+    // A click lands on a pixel of the bar, so it goes just before the moment and the rest is
+    // stepped by frames.
+    await clickTimeline(page, maps.playMomentMs - 200, paused.range);
+    for (let i = 0; i < 40; i++) {
+      if ((await playbackSnapshot(page))!.time >= maps.playMomentMs) break;
+      await page.keyboard.press('Period');
+    }
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
     await waitForPlayback(
       page,
       ({ widgets }) =>
@@ -664,6 +658,10 @@ describe.skipIf(!enabled)('the pictures of the manual site', () => {
   steps['export-thumbnail'] = async () => {
     await page.click('[data-segmented="studio-workspace"] [data-value="thumbnail"]');
     await page.waitForSelector('.playback[data-workspace="thumbnail"] [data-thumb="canvas"]');
+    // The button that is now where the click was opens its tooltip, over the switches.
+    await page.waitForSelector('.tooltip.is-open');
+    await page.mouse.move(WINDOW.width / 2, WINDOW.height - 10);
+    await page.waitForSelector('.tooltip.is-open', { state: 'detached' });
     await settle(['[data-thumb="canvas"]']);
     await save('export-thumbnail');
   };
