@@ -7,7 +7,7 @@
  * `mediaMemory`, so that the caches of decoded frames take their budgets from what is left.
  */
 
-import { fileIndexKey } from '@ord/core';
+import { SCALED_IMAGE_SIDE, fileIndexKey } from '@ord/core';
 import type { Texture } from 'pixi.js';
 import { mediaMemory } from '../media/media-memory.ts';
 import { maxTextureSide } from '../gpu-limits.ts';
@@ -158,7 +158,7 @@ export class StoryboardTextures {
     const start = (where: StoryboardPictureUrl | null): Promise<Texture> => {
       if (where === null) throw new Error(`No file for the storyboard picture ${key}`);
       const { url, scale } = typeof where === 'string' ? { url: where, scale: 1 } : where;
-      return loadImageTexture(url, scale, this.maxSide());
+      return loadImageTexture(url, scale, this.maxSide(), SCALED_IMAGE_SIDE);
     };
     // A location known at once is loaded at once; one that has to be read first, when it is.
     const made = (found instanceof Promise ? found.then(start) : start(found)).then(

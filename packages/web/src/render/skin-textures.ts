@@ -9,10 +9,11 @@
  */
 
 import { ImageSource, Rectangle, Texture } from 'pixi.js';
-import { SCALED_IMAGE_SIDE } from '@ord/core';
+import { IMAGE_LIMITS } from '@ord/core';
 import { fetchImageBitmap } from '../fetch-image.ts';
 import type { SkinImage, SkinResolver } from '../skin/types.ts';
 import { frameDuration, sourceFrameDuration } from './animation.ts';
+import { maxTextureSide } from './gpu-limits.ts';
 import { glyphSuffix } from './font-layout.ts';
 
 /** Single images, by element name. */
@@ -181,18 +182,19 @@ export function fitWithin(
 
 /**
  * Fetches and decodes one image into a texture whose size is in skin pixels
- * (an `@2x` image gets resolution 2). With `maxSide`, images up to `SCALED_IMAGE_SIDE` long are
- * taken, and one with a side over `maxSide` is scaled down to it, keeping that size. Rejects when
- * the image cannot be loaded.
+ * (an `@2x` image gets resolution 2). Images up to `takenSide` long are taken, and one with a side
+ * over `maxSide` (the GPU's) is scaled down to it, keeping that size. Rejects when the image
+ * cannot be loaded.
  */
 export async function loadImageTexture(
   url: string,
   scale: number,
-  maxSide?: number,
+  maxSide: number = maxTextureSide(),
+  takenSide: number = IMAGE_LIMITS.side,
 ): Promise<Texture> {
-  let bitmap = await fetchImageBitmap(url, maxSide === undefined ? undefined : SCALED_IMAGE_SIDE);
+  let bitmap = await fetchImageBitmap(url, takenSide);
   let drawn: Rectangle | undefined;
-  const fitted = maxSide === undefined ? null : fitWithin(bitmap.width, bitmap.height, maxSide);
+  const fitted = fitWithin(bitmap.width, bitmap.height, maxSide);
   if (fitted !== null) {
     const full = bitmap;
     // Not by a lower resolution: a short side rounded to whole pixels would be drawn too large.

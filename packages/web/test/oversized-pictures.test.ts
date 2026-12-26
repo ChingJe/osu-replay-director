@@ -1,0 +1,128 @@
+// A skin's picture or a background over the GPU's side (64 here) is scaled down to it, drawn at
+// the size it has in its file; one the GPU takes is given to it as decoded.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { defaultSkinIni } from '@ord/core';
+import type { FileIndex, SkinManifest } from '@ord/core';
+import type { Texture, WebGLRenderer } from 'pixi.js';
+import { solidPng, statingSize } from '../../../test-support/images.ts';
+import { createSkinResolver } from '../src/skin/index.ts';
+import type { RendererConfig } from '../src/render/types.ts';
+
+vi.mock('../src/render/gpu-limits.ts', () => ({ maxTextureSide: () => 64 }));
+
+const { loadSkinTextures } = await import('../src/render/skin-textures.ts');
+const { loadRendererParts } = await import('../src/render/renderer-load.ts');
+
+const files = new Map<string, Uint8Array>();
+let decoded: Bitmap[] = [];
+
+class Bitmap {
+  readonly width: number;
+  readonly height: number;
+  constructor(width: number, height: number) {
+    this.width = width;
+    this.height = height;
+  }
+  close(): void {}
+}
+
+beforeEach(() => {
+  files.clear();
+  decoded = [];
+  vi.stubGlobal('ImageBitmap', Bitmap);
+  vi.stubGlobal('fetch', async (url: string) => {
+    const bytes = files.get(decodeURIComponent(url.split('/').at(-1)!));
+    return bytes === undefined
+      ? new Response(null, { status: 404 })
+      : new Response(new Blob([Uint8Array.from(bytes)]));
+  });
+  vi.stubGlobal(
+    'createImageBitmap',
+    async (from: Blob | Bitmap, options?: { resizeWidth: number; resizeHeight: number }) => {
+      if (from instanceof Bitmap) return new Bitmap(options!.resizeWidth, options!.resizeHeight);
+      const header = new DataView(await from.arrayBuffer());
+      const bitmap = new Bitmap(header.getUint32(16), header.getUint32(20));
+      decoded.push(bitmap);
+      return bitmap;
+    },
+  );
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const png = (width: number, height: number): Uint8Array =>
+  statingSize(solidPng(1, 1, [255, 255, 255, 255]), width, height);
+
+const pixels = (texture: Texture): number[] => [
+  texture.source.pixelWidth,
+  texture.source.pixelHeight,
+];
+
+function skinOf(names: readonly string[]) {
+  const index: FileIndex = {};
+  for (const name of names) index[name] = name;
+  const manifest: SkinManifest = { id: 'imported:made-up', files: index, ini: defaultSkinIni() };
+  return createSkinResolver(manifest, null, null);
+}
+
+describe('a skin’s pictures', () => {
+  it('scales one over the GPU’s side down to it, at the size it is drawn at', async () => {
+    files.set('hitcircle@2x.png', png(200, 100));
+    files.set('cursor.png', png(30, 90));
+    const textures = await loadSkinTextures(skinOf([...files.keys()]));
+    const circle = textures.image('hitcircle')!;
+    expect(pixels(circle)).toEqual([64, 32]);
+    expect([circle.width, circle.height]).toEqual([100, 50]);
+    const cursor = textures.image('cursor')!;
+    expect(pixels(cursor)).toEqual([21, 64]);
+    expect([cursor.width, cursor.height]).toEqual([30, 90]);
+    expect(textures.bytes).toBe((64 * 32 + 21 * 64) * 4);
+    textures.destroy();
+  });
+
+  it('gives one the GPU takes as it was decoded', async () => {
+    files.set('hitcircle@2x.png', png(64, 40));
+    const textures = await loadSkinTextures(skinOf([...files.keys()]));
+    const circle = textures.image('hitcircle')!;
+    expect(circle.source.resource).toBe(decoded[0]);
+    expect(pixels(circle)).toEqual([64, 40]);
+    expect([circle.width, circle.height]).toEqual([32, 20]);
+    textures.destroy();
+  });
+});
+
+describe('a beatmap’s background', () => {
+  /** The background picture the renderer would be made with, for the file `name`. */
+  async function background(name: string): Promise<Texture | null> {
+    const config = {
+      container: { clientWidth: 1280, clientHeight: 720 },
+      frame: { width: 1920, height: 1080 },
+      fixedSize: true,
+      sharedRenderer: { context: { webGLVersion: 2 } } as unknown as WebGLRenderer,
+      skin: skinOf([]),
+      backgroundUrl: `ord://beatmap/${name}`,
+    } as unknown as RendererConfig;
+    return loadRendererParts(config, (_renderer, textures, picture) => {
+      textures.destroy();
+      return picture;
+    });
+  }
+
+  it('is scaled down to the GPU’s side when it is over it, at the size it is drawn at', async () => {
+    files.set('wide.png', png(300, 100));
+    const picture = (await background('wide.png'))!;
+    expect(pixels(picture)).toEqual([64, 21]);
+    expect([picture.width, picture.height]).toEqual([300, 100]);
+  });
+
+  it('is given to the GPU as it was decoded when it takes it', async () => {
+    files.set('small.png', png(64, 36));
+    const picture = (await background('small.png'))!;
+    expect(picture.source.resource).toBe(decoded[0]);
+    expect([picture.width, picture.height]).toEqual([64, 36]);
+  });
+});
