@@ -146,9 +146,9 @@ or right-click to list everything under the pointer). Then:
   other elements; hold Alt to place it freely. When the position has keyframes, the drag sets the one
   at the playhead (a new one if there is none).
 - An element has one handle, at the bottom-right corner of its box. Drag it to change the **Size** of
-  the box. The skin's own elements and the elements that keep their shape (the score, the combo and
-  the like) keep their proportions; the others stretch. A size is not a scale and has no keyframes.
-  Alt turns snapping off here too.
+  the box. The skin's own elements and the elements that keep their shape (the score, the combo,
+  the character and the like) keep their proportions; the others stretch. A size is not a scale and
+  has no keyframes. Alt turns snapping off here too.
 - The play, a card, the background and a failure effect have a handle at each corner instead: drag one
   to **scale** the picture about the corner across.
 - With several clips selected, drag inside the shared box to move them together, or a corner of it to
@@ -491,20 +491,23 @@ keys). Applying a built-in layout preset replaces a Mods track; save your own la
 
 The **Character** element draws a small figure at a desk that plays along with the replay. Its one
 style, **Ink**, is a black cat with a pen on a drawing tablet and a paw on two keys. The pen's tip
-follows the cursor exactly. The cat faces you, so its right is your left: when the cursor goes to
-the right of the playfield, the pen goes to the left of the picture, and when it goes up, the pen
-goes away from the cat, toward you. The first key is the right one of the picture. The head and the
-eyes follow the cursor a moment later, so quick jumps look calm. The paw on the keys presses the key
-that is held; in fast alternating presses it stays between the two keys and leans toward the one
-that is down. The cat blinks and breathes by the clock alone, so the same moment always looks the
-same, in the preview and in the export. Without a cursor or key data the cat rests with its pen in
-the middle of the tablet.
+follows the cursor exactly, and waits at the edge while the cursor is outside the playfield. The cat
+faces you, so its right is your left: when the cursor goes to the right of the playfield, the pen
+goes to the left of the picture, and when it goes up, the pen goes away from the cat, toward you.
+The first key is the right one of the picture. The head and the eyes follow the cursor a moment
+later, so quick jumps look calm. The paw on the keys presses the key that is held and rises over the
+last one it let go of; with both keys held, and in fast alternating presses, in a break too, it
+stays between the two and leans toward the one that is down. The cat blinks and breathes by the
+clock alone, so the same moment always looks the same, in the preview and in the export. Without a
+cursor the pen rests in the middle of the tablet. Without key data (a stable play with Relax) only
+the paw on the keys rests; the pen still follows the cursor.
 
 Ink's options are colours, in two groups: **Cat** (Body, Outline, Eyes, Paws) and **Desk** (Desk,
 Tablet, Keys, Pressed key, Pen). Every colour is drawn as you pick it; the edges and shadows are
 worked out from it, and two parts given the same colour still keep a line between them. A new
 project does not have the element and the built-in layout presets do not place it: add it from the
-Elements tab (it stands at the right, below the keys, 380 pixels wide).
+Elements tab (it stands at the right, below the keys, 380 pixels wide). Applying a built-in layout
+preset replaces a Character track, as it does a Mods track; save your own layout preset to keep it.
 
 The strain graph, the leaderboard, the keys and the mods of these styles fill their box: they draw at the
 scale the box's height gives them and spread their columns across its width, so a narrow box keeps
