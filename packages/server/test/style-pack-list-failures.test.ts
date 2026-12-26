@@ -179,11 +179,22 @@ describe('making a list that is not a list again', () => {
     const packs = await keptOverNewer();
     await writeFile(indexFile(), 'garbage');
     hooks.fail = (op, target) => (op === failing && target === at() ? 'EIO' : null);
-    await expect(packs.list()).rejects.toBeDefined();
+    await expect(packs.remove('example:combo.pop')).rejects.toBeDefined();
+    const read = packs.list();
+    await (failing === 'readdir' ? expect(read).rejects.toBeDefined() : read);
     hooks.fail = null;
     expect(await readFile(indexFile(), 'utf-8')).toBe('garbage');
     expect(await exists(`${indexFile()}.bad`)).toBe(false);
     expect((await listed()).sort()).toEqual(MADE_AGAIN);
+  });
+
+  it('is read from the packs kept, changing nothing, when the old list cannot be kept beside', async () => {
+    const packs = await keptOverNewer();
+    await writeFile(indexFile(), 'garbage');
+    hooks.fail = (op, target) => (op === 'copyFile' && target === indexFile() ? 'EIO' : null);
+    expect((await listed(packs)).sort()).toEqual(MADE_AGAIN);
+    expect(await readFile(indexFile(), 'utf-8')).toBe('garbage');
+    expect(warnings.some((message) => message.includes('could not be made again'))).toBe(true);
   });
 
   it('changes nothing when the folder in its place cannot be moved aside', async () => {
@@ -191,7 +202,8 @@ describe('making a list that is not a list again', () => {
     await rm(indexFile());
     await mkdir(indexFile());
     hooks.fail = (op, target) => (op === 'rename' && target === indexFile() ? 'EIO' : null);
-    await expect(packs.list()).rejects.toBeDefined();
+    await expect(packs.remove('example:combo.pop')).rejects.toBeDefined();
+    expect((await listed(packs)).sort()).toEqual(MADE_AGAIN);
     hooks.fail = null;
     expect((await stat(indexFile())).isDirectory()).toBe(true);
     expect((await listed()).sort()).toEqual(MADE_AGAIN);
@@ -229,9 +241,10 @@ describe('making a list that is not a list again', () => {
     let failures = 1;
     hooks.fail = (op, target) =>
       op === 'stat' && target === indexFile() && failures-- > 0 ? 'EIO' : null;
-    await expect(packs.list()).rejects.toBeDefined();
+    await expect(packs.remove('example:combo.pop')).rejects.toBeDefined();
     hooks.fail = null;
     expect((await listed(packs)).sort()).toEqual(MADE_AGAIN);
+    expect((await stat(indexFile())).isFile()).toBe(true);
   });
 
   it('is marked as being made again until the new list is in its place', async () => {
@@ -272,7 +285,7 @@ describe('making a list that is not a list again', () => {
     await writeFile(indexFile(), '');
     const locked = path.join(styles(), a.sha256, 'style.json');
     hooks.fail = (op, target) => (op === 'readFile' && target === locked ? 'EBUSY' : null);
-    await expect(packs.list()).rejects.toBeDefined();
+    expect(await listed(packs)).toEqual(['example:hitError.game@1.0.0']);
     hooks.fail = null;
     expect(await readFile(indexFile(), 'utf-8')).toBe('');
     expect((await listed()).sort()).toEqual([
@@ -302,7 +315,7 @@ describe('making a list that is not a list again', () => {
     await writeFile(indexFile(), '{');
     const archive = path.join(styles(), `${a.sha256}.ordstyle`);
     hooks.fail = (op, target) => (op === 'stat' && target === archive ? 'EIO' : null);
-    await expect(packs.list()).rejects.toBeDefined();
+    expect(await listed(packs)).toEqual(['example:hitError.game@1.0.0']);
     hooks.fail = null;
     expect(await readFile(indexFile(), 'utf-8')).toBe('{');
     expect((await listed()).sort()).toEqual([
@@ -322,16 +335,45 @@ describe('making a list that is not a list again', () => {
     await rename(path.join(styles(), a.sha256), path.join(styles(), '.tmp-000000000000'));
     await writeFile(indexFile(), '{');
     hooks.fail = (op, _, flags) => (op === 'open' && flags === 'wx' ? fail : null);
-    const failure = await packs.list().then(
-      () => new Error('listed'),
+    expect(await listed(packs)).toEqual([]);
+    const failure = await packs.remove('example:combo.pop').then(
+      () => new Error('removed'),
       (error: unknown) => error as Error,
     );
     hooks.fail = null;
     expect(failure).toMatchObject({ code });
+    if (code !== 'NO_SPACE') expect(failure.message).toContain(`The style pack folder ${a.sha256}`);
     expect(failure.message).toContain('the list of installed style packs was not made again');
     expect(failure.message).not.toContain('nothing was installed');
     expect(await readFile(indexFile(), 'utf-8')).toBe('{');
   });
+
+  it.each(['EACCES', 'EIO'])(
+    'lists the other packs, and changes no file, while a pack kept gives %s',
+    async (fail) => {
+      const packs = service();
+      await install(packs, await put('b.ordstyle', '2.0.0'));
+      await install(packs, await put('a.ordstyle', '1.0.0'));
+      const gone = await install(packs, await put('h.ordstyle', '1.0.0', 'hit-error-game'));
+      await packs.remove('example:hitError.game');
+      await writeFile(indexFile(), 'garbage');
+      const locked = path.join(styles(), gone.sha256, 'style.json');
+      hooks.fail = (op, target) => (op === 'readFile' && target === locked ? fail : null);
+      expect(await listed(packs)).toEqual(['example:combo.pop@2.0.0']);
+      expect(await listed(packs)).toEqual(['example:combo.pop@2.0.0']);
+      expect(warnings.some((message) => message.includes('could not be made again'))).toBe(true);
+      for (const change of [
+        () => packs.remove('example:combo.pop'),
+        async () => install(packs, await put('c.ordstyle', '3.0.0')),
+      ]) {
+        await expect(change()).rejects.toThrow(`The style pack folder ${gone.sha256}`);
+      }
+      hooks.fail = null;
+      expect(await readFile(indexFile(), 'utf-8')).toBe('garbage');
+      expect(await exists(`${indexFile()}.bad`)).toBe(false);
+      expect(await exists(`${indexFile()}.repairing`)).toBe(false);
+    },
+  );
 
   it('waits for an install under way, which puts a sound list in its place', async () => {
     const packs = service();

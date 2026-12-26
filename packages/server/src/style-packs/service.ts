@@ -32,6 +32,7 @@ import type {
 import { OrdError } from '../errors.ts';
 import { renameWithRetry, writeFileAtomic } from '../fs/atomic-write.ts';
 import { filesystemFailure } from '../fs/failures.ts';
+import type { FileAccess } from '../fs/failures.ts';
 import { readStylePackArchive } from './archive.ts';
 import { packJsonValue } from './pack-files.ts';
 import { PACK_HASH, PackStore, SCRATCH_PREFIX } from './store.ts';
@@ -117,13 +118,13 @@ export class StylePackService {
    */
   async #indexForReading(): Promise<Index> {
     const read = await this.#loadIndex();
-    return read === 'broken' ? this.#serial(() => this.#readIndex()) : read;
+    return read === 'broken' ? this.#serial(() => this.#readIndex(false)) : read;
   }
 
   /** The list as the queue reads it: a list that was found broken outside is looked at again first. */
-  async #readIndex(): Promise<Index> {
+  async #readIndex(change = true): Promise<Index> {
     const read = await this.#loadIndex();
-    return read === 'broken' ? this.#rebuildIndex() : read;
+    return read === 'broken' ? this.#rebuildIndex(change) : read;
   }
 
   /**
@@ -150,8 +151,11 @@ export class StylePackService {
       return 'broken';
     }
     // A newer version's folder is only read: nothing is unpacked into it.
-    if (isLaterVersion(parsed?.version, 1))
-      return { ...(await this.#indexOfFolder(true)), newer: true };
+    if (isLaterVersion(parsed?.version, 1)) {
+      const { index, unreadable } = await this.#indexOfFolder(true);
+      if (unreadable !== null) throw unreadable;
+      return { ...index, newer: true };
+    }
     if (
       parsed?.version === 1 &&
       typeof parsed.installed === 'object' &&
@@ -177,16 +181,32 @@ export class StylePackService {
   }
 
   /**
-   * The list of installed packs is not a list: it is kept beside as `index.json.bad` and a new
-   * one is made from the packs the folder holds. Throws, changing nothing, when the folder or a
-   * pack in it could not be read, or the old list could not be kept.
+   * The list of installed packs is not a list: a new one is made from the packs the folder holds,
+   * and the old one is kept beside as `index.json.bad`. When a pack or a file stops that, a list to
+   * `change` throws, and one only read is the packs that could be read, with a warning.
    */
-  async #rebuildIndex(): Promise<Index> {
-    const file = path.join(this.#options.folder(), INDEX_NAME);
-    const index = await this.#indexOfFolder();
+  async #rebuildIndex(change: boolean): Promise<Index> {
+    const { index, unreadable } = await this.#indexOfFolder();
+    try {
+      if (unreadable !== null) throw unreadable;
+      await this.#replaceIndex(index);
+    } catch (error) {
+      if (change) throw error;
+      this.#options.warn(
+        'The list of installed style packs is not readable and could not be made again; the style packs that could be read are used.',
+        error,
+      );
+      return index;
+    }
     this.#options.warn(
       'The list of installed style packs is not readable; it is kept as index.json.bad and made again from the packs kept.',
     );
+    return index;
+  }
+
+  /** Keeps the broken list beside and writes `index` in its place. */
+  async #replaceIndex(index: Index): Promise<void> {
+    const file = path.join(this.#options.folder(), INDEX_NAME);
     const aside = path.join(this.#options.folder(), BAD_NAME);
     const repairing = path.join(this.#options.folder(), REPAIR_NAME);
     let folder = false;
@@ -203,21 +223,19 @@ export class StylePackService {
         folder = there.isDirectory();
         await (folder ? renameWithRetry(file, aside) : copyFile(file, aside));
       }
-    } catch (error) {
-      // The mark stays: a mark that an earlier crash left may be all that says a list is lost.
-      throw filesystemFailure(error, NOT_MADE_AGAIN, 'both') ?? error;
-    }
-    try {
       await this.#writeIndex(index);
     } catch (error) {
+      // The mark stays: a mark that an earlier crash left may be all that says a list is lost.
       if (folder) await renameWithRetry(aside, file).catch(() => {});
-      this.#options.warn('The list of installed style packs could not be written.', error);
+      throw filesystemFailure(error, NOT_MADE_AGAIN, 'both') ?? error;
     }
-    return index;
   }
 
-  /** The list made from the packs the folder holds: the newest version of each id. */
-  async #indexOfFolder(readOnly = false): Promise<Index> {
+  /**
+   * The list made from the packs the folder holds, the newest version of each id, and why a pack
+   * left out could not be read now (null when none was). Throws when the folder could not be read.
+   */
+  async #indexOfFolder(readOnly = false): Promise<{ index: Index; unreadable: OrdError | null }> {
     const index: Index = { version: 1, installed: {} };
     const failed = readOnly ? NOT_READ : NOT_MADE_AGAIN;
     const newest = new Map<string, InstalledStylePack>();
@@ -225,7 +243,7 @@ export class StylePackService {
     try {
       names = await readdir(this.#options.folder());
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return index;
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return { index, unreadable: null };
       throw filesystemFailure(error, failed, 'read') ?? error;
     }
     // A pack whose folder a crash took away is unpacked again from its file.
@@ -234,13 +252,12 @@ export class StylePackService {
       const hash = PACK_HASH.test(name) ? name : ARCHIVE_NAME.exec(name)?.[1];
       if (hash !== undefined) hashes.add(hash);
     }
+    let unreadable: OrdError | null = null;
     for (const hash of hashes) {
       const found = await this.#store.inspect(hash, { readOnly });
       if (found.kind === 'unreadable') {
-        // Unpacking a pack again words its failure as an install's; the list says it again.
-        const { error } = found;
-        const cause = error instanceof OrdError && error.cause !== undefined ? error.cause : error;
-        throw filesystemFailure(cause, failed, readOnly ? 'read' : 'both') ?? error;
+        unreadable ??= unreadablePack(hash, found.error, failed, readOnly ? 'read' : 'both');
+        continue;
       }
       if (found.kind !== 'ok') continue;
       const { pack } = found;
@@ -250,7 +267,7 @@ export class StylePackService {
       }
     }
     for (const [id, pack] of newest) index.installed[id] = pack.sha256;
-    return index;
+    return { index, unreadable };
   }
 
   async #writeIndex({ newer, ...index }: Index): Promise<void> {
@@ -433,6 +450,17 @@ export class StylePackService {
       if (age > STALE_MS) await rm(file, { recursive: true, force: true });
     }
   }
+}
+
+/** Why the pack `hash` could not be read now, naming its folder; `done` says what was not done. */
+function unreadablePack(hash: string, error: unknown, done: string, access: FileAccess): OrdError {
+  // Unpacking a pack again words its failure as an install's; the list says it again.
+  const cause = error instanceof OrdError && error.cause !== undefined ? error.cause : error;
+  const folder = `The style pack folder ${hash}`;
+  return (
+    filesystemFailure(cause, done, access, { file: folder, place: folder }) ??
+    new OrdError('INTERNAL', `${folder} could not be read; ${done}.`, cause)
+  );
 }
 
 function relationTo(
