@@ -1,5 +1,7 @@
 import { TIME_EPSILON } from './clips.ts';
 import type { AudioClip, VideoClip } from './edit-timeline.ts';
+import { playOf } from './plays.ts';
+import type { ReplayRange } from './replay.ts';
 
 /** A stretch of the video (ms) and what it shows of the beatmap (ms). */
 export interface Stretch {
@@ -37,6 +39,35 @@ export interface Reader {
   minimum: number;
 }
 
+/** A reading clip's edges in the new extent, whatever is left between them. */
+export function movedRange(
+  range: Readonly<{ in: number; out: number }>,
+  was: Readonly<ReplayRange>,
+  now: Readonly<ReplayRange>,
+): { in: number; out: number } {
+  const hold = (value: number): number => Math.min(now.end, Math.max(now.start, value));
+  // An edge on an end of the old extent goes to the same end of the new one.
+  const edge = (value: number, from: number, to: number): number =>
+    Math.abs(value - from) <= TIME_EPSILON ? to : hold(value);
+  // An end past the old extent's (a clip held at the last state) keeps what it ran over, in beatmap ms.
+  const out =
+    range.out > was.end + TIME_EPSILON
+      ? now.end + (range.out - was.end)
+      : edge(range.out, was.end, now.end);
+  return { in: edge(range.in, was.start, now.start), out };
+}
+
+/** `range`, or the least there may be at the nearest place inside `extent` when it is less. */
+export function rangeWithin(
+  range: Readonly<{ in: number; out: number }>,
+  extent: Readonly<ReplayRange>,
+  minimum: number,
+): NewRange {
+  if (range.out - range.in >= minimum) return { in: range.in, out: range.out, fits: true };
+  const start = Math.min(Math.max(extent.start, range.in), extent.end - minimum);
+  return { in: start, out: start + minimum, fits: false };
+}
+
 /** How video times move. */
 export interface VideoTimeMap {
   /** Where video time `t` goes. */
@@ -61,10 +92,12 @@ export class TimeMap implements VideoTimeMap {
 
   map(t: number): number {
     let shift = 0;
+    let latest = Number.NEGATIVE_INFINITY;
     for (const { from, to } of this.refits) {
       if (t < from.start - TIME_EPSILON) break;
       if (Math.abs(t - from.start) <= TIME_EPSILON) return to.start;
-      if (Math.abs(t - from.end) <= TIME_EPSILON) return to.end;
+      latest = Math.max(latest, to.end);
+      if (Math.abs(t - from.end) <= TIME_EPSILON) return latest;
       if (t < from.end) {
         // The same beatmap time, within what is left of the stretch.
         const beatmap = from.in + (t - from.start) * this.rates.from;
@@ -76,7 +109,7 @@ export class TimeMap implements VideoTimeMap {
         }
         return to.start + (kept - to.in) / this.rates.to;
       }
-      shift = to.end - from.end;
+      shift = latest - from.end;
     }
     return t + shift;
   }
@@ -99,6 +132,21 @@ export class TimeMap implements VideoTimeMap {
 
 export const overlaps = (a: Readonly<Stretch>, b: Readonly<Stretch>): boolean =>
   a.start < b.end - TIME_EPSILON && a.end > b.start + TIME_EPSILON;
+
+/** Beatmap ms: clips whose origins are closer read the same session (`replay.ts` rounds to this). */
+const SAME_ORIGIN = 1e-3;
+
+/** The beatmap time that is at video time 0. */
+export const originOf = (from: Readonly<Stretch>, rate: number): number =>
+  from.in - from.start * rate;
+
+export const oneOrigin = (a: number, b: number): boolean => Math.abs(a - b) <= SAME_ORIGIN;
+
+export const inStep = (a: Reader, b: Reader, rate: number): boolean =>
+  oneOrigin(originOf(a.from, rate), originOf(b.from, rate));
+
+export const isSong = (clip: Readonly<VideoClip | AudioClip>): boolean =>
+  clip.kind === 'gameplayAudio' && playOf(clip) === 1;
 
 /** Which clips say how the time moves where several read a play: the playfields first, then the elements, then the sound. */
 export function rankOf(clip: Readonly<VideoClip | AudioClip>): number {

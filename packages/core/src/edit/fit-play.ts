@@ -10,8 +10,9 @@
  */
 
 import { copyData } from '../field-checks.ts';
-import { mapOfOnePlay, setRange } from './fit-map.ts';
+import { isSong, mapOfOnePlay, movedRange, rangeWithin, setRange } from './fit-map.ts';
 import type { NewRange, Rates, Reader, VideoTimeMap } from './fit-map.ts';
+import { rangesOfSong } from './fit-song.ts';
 import { placeInStep, settleBeside } from './fit-two-plays.ts';
 import { playMomentAt } from './replay.ts';
 import type { ReplayRange } from './replay.ts';
@@ -59,28 +60,6 @@ function rangeOf(clip: Readonly<ReadingClip>, rate: number): { in: number; out: 
 /** The least a clip may read, beatmap ms: a playfield or its sound a segment, an element the shortest clip. */
 const leastOf = (clip: Readonly<ReadingClip>, rate: number): number =>
   clip.kind === 'element' ? MIN_CLIP_MS * rate : MIN_SEGMENT_MS;
-
-/** A reading clip's range in the new extent; `fits` false when too little of it is left. */
-function refitRange(
-  range: Readonly<{ in: number; out: number }>,
-  was: Readonly<ReplayRange>,
-  now: Readonly<ReplayRange>,
-  minimum: number,
-): NewRange {
-  const hold = (value: number): number => Math.min(now.end, Math.max(now.start, value));
-  // An edge on an end of the old extent goes to the same end of the new one.
-  const edge = (value: number, from: number, to: number): number =>
-    Math.abs(value - from) <= TIME_EPSILON ? to : hold(value);
-  const first = edge(range.in, was.start, now.start);
-  // An end past the old extent's (a clip held at the last state) keeps what it ran over, in beatmap ms.
-  const last =
-    range.out > was.end + TIME_EPSILON
-      ? now.end + (range.out - was.end)
-      : edge(range.out, was.end, now.end);
-  if (last - first >= minimum) return { in: first, out: last, fits: true };
-  const start = Math.min(Math.max(now.start, range.in), now.end - minimum);
-  return { in: start, out: start + minimum, fits: false };
-}
 
 /** Where a card that reads the replay from `inPoint` reads it in the new extent. */
 function refitCardStart(
@@ -215,20 +194,14 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
       oldRanges.set(clip.id, old);
       const minimum = leastOf(reader, rate);
       const play = playOf(clip);
-      // A sound that runs on past its own play ends with the song.
-      const own = extentOf(before, play).end;
-      const runsOn = reader.kind === 'gameplayAudio' && old.out > own + TIME_EPSILON;
-      const extent = runsOn ? soundExtentOf : extentOf;
-      const range = refitRange(old, extent(before, play), extent(now, play), minimum);
-      // Cut where its play ended, the song goes on from where that play ends now.
-      if (runsOn && Math.abs(old.in - own) <= TIME_EPSILON) {
-        range.in = Math.min(range.in, extentOf(now, play).end);
-      }
-      ranges.set(clip.id, range);
+      const extent = isSong(clip) ? soundExtentOf : extentOf;
+      const within = extent(now, play);
+      const moved = movedRange(old, extent(before, play), within);
+      ranges.set(clip.id, rangeWithin(moved, within, minimum));
     }
   }
 
-  const readers = tracks.flatMap((track, index) =>
+  const reading = tracks.flatMap((track, index) =>
     (track.clips as (VideoClip | AudioClip)[]).flatMap((clip): Reader[] => {
       const from = oldRanges.get(clip.id);
       if (from === undefined) return [];
@@ -238,7 +211,9 @@ function refit(before: Readonly<EditTimeline>, now: PlayExtents, rate: number): 
       return [{ clip, track: index, from: { ...place, ...from }, range, minimum }];
     }),
   );
-  const inStep = before.others === undefined ? null : placeInStep(readers, playsOf(before), rates);
+  const song = before.others === undefined ? null : rangesOfSong(reading, before, now, rates.from);
+  const readers = reading.map((one) => ({ ...one, range: song?.get(one.clip.id) ?? one.range }));
+  const inStep = song === null ? null : placeInStep(readers, playsOf(before), rates);
   const map: VideoTimeMap = inStep?.map ?? mapOfOnePlay(readers, rates);
   const mapFor = (clip: Readonly<VideoClip | AudioClip>): VideoTimeMap =>
     (readsAPlay(clip) ? inStep?.own.get(playOf(clip)) : undefined) ?? map;
