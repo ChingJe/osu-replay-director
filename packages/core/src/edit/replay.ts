@@ -76,9 +76,12 @@ export function replayClipOrigin(clip: Readonly<ReplayClip>, clockRate: number):
   return replayOrigin(replayInPoint(clip), clip.start, clockRate);
 }
 
-/** The session key of the clips that read the same play with the same origin. */
-export function replaySession(clip: Readonly<ReplayClip>, clockRate: number): string {
-  const play = playOf(clip);
+/** The session key of the clips that read the same play (`play`: the clip's) with the same origin. */
+export function replaySession(
+  clip: Readonly<ReplayClip>,
+  clockRate: number,
+  play: PlayNumber = playOf(clip),
+): string {
   const origin = replayClipOrigin(clip, clockRate);
   return play === 1 ? `replay:${origin}` : `replay:${play}:${origin}`;
 }

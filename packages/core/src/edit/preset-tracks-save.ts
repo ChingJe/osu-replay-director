@@ -25,7 +25,7 @@ import type {
 } from './edit-timeline.ts';
 import { playSideSlots } from './play-side.ts';
 import { anchorsOf, timelineStructure } from './preset-tracks.ts';
-import { extentOf, playOf } from './plays.ts';
+import { comparesPlays, extentOf, playOf } from './plays.ts';
 import { playfieldTimeAt } from './replay.ts';
 import type {
   LayoutPresetAudioTrack,
@@ -131,7 +131,7 @@ export function layoutPresetTracksOf(
     // track has it: one clip over the whole play, cut to the times of the play it is laid on.
     const wholePlay = new Set<string>();
     const clips = track.clips.flatMap((clip): LayoutPresetElementClip[] => {
-      if (clip.kind !== 'element') return [];
+      if (clip.kind !== 'element' || comparesPlays(clip)) return [];
       const seenAtTimes = SEEN_AT_TIMES.includes(clip.type) && clip.replay !== null;
       if (seenAtTimes && where.gameplay !== null) {
         if (wholePlay.has(clip.type)) return [];

@@ -160,6 +160,9 @@ function trackIdOf(draft: Draft, type: string): string {
 
 export function addElement(draft: Draft, edit: AddElement): Outcome {
   const { type } = edit;
+  if (type === 'comparison' && draft.tl.others === undefined) {
+    refuse('A comparison needs a second play');
+  }
   const look = newElementLook(type, null, draft.ctx.styles, shapeOf(draft.tl));
   if (look === null) refuse(`No style draws a ${ELEMENT_TYPE_INFO[type].name.toLowerCase()}`);
   const theme = newClipTheme(draft.tl, draft.ctx.fallbackTheme);
@@ -174,7 +177,7 @@ export function addElement(draft: Draft, edit: AddElement): Outcome {
     clips.push({
       id: newId(draft, `${trackId}-${index + 1}`, taken),
       kind: 'element',
-      ...playField(play),
+      ...(type === 'comparison' ? {} : playField(play)),
       start: run.start,
       ...CLIP_DEFAULTS,
       type,

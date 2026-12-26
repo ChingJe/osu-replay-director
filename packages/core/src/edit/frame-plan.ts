@@ -189,7 +189,15 @@ export type ClipLayer =
        * play's result (on a card, or reading no replay).
        */
       data: ReplayData | { kind: 'result' };
+      /**
+       * A comparison's plays, left then right (above and below in a vertical video), each as
+       * `data` has one; absent on every other element.
+       */
+      sides?: readonly [SideData, SideData];
     };
+
+/** One side of a comparison: a play at a time, or its result. */
+export type SideData = ReplayData | { kind: 'result'; play?: OtherPlay };
 
 /** The playback `session` at beatmap `time`. */
 export interface ReplayData {

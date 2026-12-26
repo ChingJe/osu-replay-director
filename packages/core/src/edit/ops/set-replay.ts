@@ -2,7 +2,7 @@ import { firstProblem, number } from '../../field-checks.ts';
 import { clipDuration, REPLAY_ELEMENT_TYPES } from '../clips.ts';
 import type { EditTimeline, ElementClip, SceneClip } from '../edit-timeline.ts';
 import { MAX_SOURCE_MS } from '../limits.ts';
-import { extentOf, playOf } from '../plays.ts';
+import { extentOf, playOf, rangeRead } from '../plays.ts';
 import type { PlayNumber } from '../plays.ts';
 import { playfieldTimeAt, readsReplay, stepWithPlay } from '../replay.ts';
 import type { ReplayClip } from '../replay.ts';
@@ -43,7 +43,7 @@ export function showSource(draft: Draft, clip: Reader, source: 'replay' | 'resul
   }
   // From the replay at the playfield's moment, kept so that the clip ends inside the replay when it
   // fits; a clip longer than the replay starts at its start and holds the last state past its end.
-  const extent = extentOf(draft.tl, playOf(clip));
+  const extent = rangeRead(draft.tl, clip);
   const rate = draft.tl.clockRate;
   const reach = clipDuration(clip, rate) * rate;
   const wanted = playfieldTimeAt(draft.tl, clip.start, playOf(clip)) ?? extent.start;

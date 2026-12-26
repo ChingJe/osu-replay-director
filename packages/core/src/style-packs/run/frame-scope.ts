@@ -1,5 +1,13 @@
 import type { FollowFrame } from './follow.ts';
-import type { EvalScope, Evaluator, MoveTables, PackCursor, PointsMemos } from './scope.ts';
+import type {
+  EvalScope,
+  Evaluator,
+  MoveTables,
+  PackCursor,
+  PointsMemos,
+  ScopeSide,
+} from './scope.ts';
+import type { SideName } from '../sided-names.ts';
 import type { PackPlayData } from './play-data.ts';
 import type { Item, Value } from './values.ts';
 
@@ -23,6 +31,7 @@ export class FrameScope implements EvalScope {
   follow: FollowFrame | null = null;
   ends: EvalScope['ends'] = null;
   cursor: PackCursor | null = null;
+  sides: Readonly<Record<SideName, ScopeSide>> | null = null;
   work = 0;
   variableWork = 0;
   readonly moveTables: MoveTables = new Map();

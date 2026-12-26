@@ -9,7 +9,7 @@ import type { VideoClip } from '../edit-timeline.ts';
 import type { LayoutRect } from '../../styles/reference-frame.ts';
 import { finalFromOf, needsPlayback, replayInPoint, replaySession, replayTime } from '../replay.ts';
 import type { ReplayRange } from '../replay.ts';
-import { extentOf, playField, playOf } from '../plays.ts';
+import { comparesPlays, extentOf, playField, playOf, sidesOf } from '../plays.ts';
 import type { PlayNumber, PlaysFacts } from '../plays.ts';
 import type { EditTimeline, OtherPlay, PlayfieldLook } from '../edit-timeline.ts';
 import { clipsOf } from './select.ts';
@@ -71,21 +71,22 @@ export interface AdvanceTemplate {
   readonly clockRate: number;
 }
 
-/** The session a clip that reads the replay reads, and where in the replay it reads from. */
-function readOf(
+/** The sessions a clip that reads the replay reads (a comparison: two), and where in it from. */
+function readsOf(
   timeline: Readonly<EditTimeline>,
   clip: VideoClip,
   facts: PlaysFacts,
-): SessionRead | null {
+): SessionRead[] {
   const { clockRate } = timeline;
-  if (!needsPlayback(clip, finalFromOf(facts, timeline, playOf(clip)))) return null;
-  return {
-    session: replaySession(clip, clockRate),
-    play: playOf(clip),
+  if (!needsPlayback(clip, finalFromOf(facts, timeline, playOf(clip)))) return [];
+  const plays = comparesPlays(clip) ? sidesOf(clip) : [playOf(clip)];
+  return plays.map((play) => ({
+    session: replaySession(clip, clockRate, play),
+    play,
     inPoint: replayInPoint(clip),
     start: clip.start,
-    range: extentOf(timeline, playOf(clip)),
-  };
+    range: extentOf(timeline, play),
+  }));
 }
 
 /**
@@ -104,8 +105,9 @@ export function advanceTemplate(
     for (const pick of picks) {
       if (pick === null || pick.pass !== pass) continue;
       for (const clip of clipsOf(pick)) {
-        const read = readOf(timeline, clip, facts);
-        if (read !== null && !source.has(read.session)) source.set(read.session, read);
+        for (const read of readsOf(timeline, clip, facts)) {
+          if (!source.has(read.session)) source.set(read.session, read);
+        }
       }
     }
   }
@@ -116,8 +118,7 @@ export function advanceTemplate(
   for (const pick of picks) {
     if (pick === undefined || pick === null) continue;
     for (const clip of clipsOf(pick)) {
-      const read = readOf(timeline, clip, facts);
-      if (read !== null) {
+      for (const read of readsOf(timeline, clip, facts)) {
         keys.add(`session:${read.session}`);
         if (clip.kind === 'playfield') {
           stages.push({
@@ -132,7 +133,8 @@ export function advanceTemplate(
           listed.add(read.session);
           sessions.push(source.get(read.session)!);
         }
-      } else if (clip.kind === 'fail') {
+      }
+      if (clip.kind === 'fail') {
         keys.add(`session:fail:${clip.id}`);
         stages.push({
           kind: 'fail',

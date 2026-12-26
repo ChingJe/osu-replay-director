@@ -86,6 +86,14 @@ function sinceKey(what: string): ValueInfo {
   };
 }
 
+function sidePp(side: string, inVertical: string): ValueInfo {
+  const description = `The pp so far of the play on the ${side} (${inVertical} in a vertical video). A value without a side is the first play’s, whichever side that is on.`;
+  return {
+    ...only('comparison', 'number', description, { need: 'performance', unit: 'pp' }),
+    since: FORMAT_VERSION_6,
+  };
+}
+
 /** Every value a pack can read in play, by name. */
 export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
   time: general(
@@ -455,6 +463,8 @@ export const VALUES: Readonly<Record<string, ValueInfo>> = dict<ValueInfo>({
     ),
     since: FORMAT_VERSION_3,
   },
+  'left.pp': sidePp('left', 'above'),
+  'right.pp': sidePp('right', 'below'),
   ...FOLLOW_VALUES,
 });
 
@@ -470,6 +480,8 @@ export const TRANSITION_VALUES: ReadonlySet<string> = new Set([
   'score',
   'pp',
   'pp.fcNow',
+  'left.pp',
+  'right.pp',
   'accuracy',
   'count.great',
   'count.ok',
