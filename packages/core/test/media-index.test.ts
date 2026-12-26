@@ -322,6 +322,21 @@ describe('the index of a file', () => {
     expect(placed(wrong)).toEqual({ priming: 2047, startUs: 0, zero: -2047 });
   });
 
+  it.each([1, 156, 311])(
+    'never plays the Opus pre-skip of an MP4 track whose edit list starts %i samples into it',
+    (start) => {
+      const track = indexOf(
+        makeMp4({
+          samples: [],
+          videoless: true,
+          sounds: [{ entry: 'Opus', packets: 4, preSkip: 312, edit: { start } }],
+        }),
+      ).header.sounds[0]!;
+      expect(track.primingFrames).toBe(312);
+      expect(track.startUs).toBe(Math.round(((312 - start) * 1e6) / 48_000));
+    },
+  );
+
   it('takes the delay a Matroska track names off the time of its first block, for every codec once', () => {
     // 1,024 samples at 48 kHz, as a writer rounds them to nanoseconds.
     const codecDelay = 21_333_333;
