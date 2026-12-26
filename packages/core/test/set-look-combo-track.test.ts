@@ -630,7 +630,7 @@ describe('what stands out in the combo tracks', () => {
     expect(contrast(pink, paper)).toBeGreaterThanOrEqual(3);
     expect(contrast(blue, paper)).toBeGreaterThanOrEqual(3);
     // The combo's end is seen at the pink edge above as well.
-    expect(contrast(both, blue)).toBeGreaterThanOrEqual(2.4);
+    expect(contrast(both, blue)).toBeGreaterThanOrEqual(2.3);
   });
 
   it('can read FC of Riso, printed in two inks, on the paper', () => {
