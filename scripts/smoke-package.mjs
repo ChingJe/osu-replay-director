@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { clickTrackWav, syntheticOsuFile } from '../e2e/synthetic-map.ts';
 import { makeZip } from '../test-support/archives.ts';
+import { hostPlatform } from './dist-config.mjs';
 import { checkNothingLeft, endProcess, processesUnder } from './smoke-leftovers.mjs';
 import { compareBuiltinSkins } from './smoke-skins.mjs';
 
@@ -30,6 +31,8 @@ if (packageDir === null) {
   );
   process.exit(2);
 }
+
+if (hostPlatform() === null) throw new Error('Packages run on Windows x64 and Linux x64 only.');
 
 // On Linux the window must not open on the user's desktop: run again inside a virtual display.
 if (process.platform === 'linux' && process.env.ORD_SMOKE_IN_XVFB !== '1') {

@@ -133,12 +133,17 @@ export function buildRequest({ platform, dir, config }, { Platform, Arch }) {
   };
 }
 
+/** The built-in skins of the repository at `root`: the same for every platform. */
+export function builtinSkinsFolder(root) {
+  return path.join(root, 'packages', 'builtin-skin', 'skins');
+}
+
 /** The folders and files of the repository the package takes its resources from. */
 export function repoLayout(root, helperRid) {
   const packages = path.join(root, 'packages');
   return {
     webDist: path.join(packages, 'web', 'dist'),
-    builtinSkins: path.join(packages, 'builtin-skin', 'skins'),
+    builtinSkins: builtinSkinsFolder(root),
     desktopDist: path.join(packages, 'desktop', 'dist'),
     assets: path.join(packages, 'desktop', 'assets'),
     helper: path.join(root, 'helpers', 'ord-helper', 'dist', helperRid),

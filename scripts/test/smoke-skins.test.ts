@@ -31,6 +31,17 @@ describe("the comparison of a package's built-in skins with the repository's", (
     expect(skins).toEqual({ count: 3, missing: [], ids: ['builtin:made-up'] });
   });
 
+  it('compares the same on a host the packages are not made for', async () => {
+    const arch = process.arch;
+    Object.defineProperty(process, 'arch', { value: 'arm64' });
+    try {
+      const skins = await compareBuiltinSkins(await resources(SKINS), await repository());
+      expect(skins).toEqual({ count: 3, missing: [], ids: ['builtin:made-up'] });
+    } finally {
+      Object.defineProperty(process, 'arch', { value: arch });
+    }
+  });
+
   it('names each file of a skin the package lacks', async () => {
     const skins = await compareBuiltinSkins(await resources([SKINS[0]!]), await repository());
     expect(skins.missing).toEqual(['made-up/hitcircle.png', 'no-ini/cursor.png']);

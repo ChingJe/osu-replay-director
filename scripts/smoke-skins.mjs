@@ -1,7 +1,7 @@
 // The smoke test's comparison of a package's built-in skins with the repository's.
 import { readdir } from 'node:fs/promises';
 import path from 'node:path';
-import { PLATFORMS, hostPlatform, repoLayout } from './dist-config.mjs';
+import { builtinSkinsFolder } from './dist-config.mjs';
 import { root } from './lib.mjs';
 
 /** Relative to `folder`, spelled with `/`; none when the folder is not there. */
@@ -15,11 +15,7 @@ async function filesUnder(folder) {
 }
 
 export async function compareBuiltinSkins(resources, repository = root) {
-  const platform = hostPlatform();
-  if (platform === null) throw new Error('Packages run on Windows x64 and Linux x64 only.');
-  const files = await filesUnder(
-    repoLayout(repository, PLATFORMS[platform].helperRid).builtinSkins,
-  );
+  const files = await filesUnder(builtinSkinsFolder(repository));
   const packaged = new Set(await filesUnder(path.join(resources, 'builtin-skins')));
   return {
     count: files.length,
