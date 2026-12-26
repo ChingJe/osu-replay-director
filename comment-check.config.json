@@ -898,7 +898,6 @@
     "packages/web/src/shell/online/api-access.ts": 4,
     "packages/web/src/shell/online/beatmap-lookup.ts": 5,
     "packages/web/src/shell/online/library-online.ts": 4,
-    "packages/web/src/shell/online/score-link-dialog.ts": 6,
     "packages/web/src/shell/projects/export-project-dialog.ts": 7,
     "packages/web/src/shell/projects/project-dialogs.ts": 3,
     "packages/web/src/shell/projects/save-indicator.ts": 3,

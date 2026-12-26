@@ -1,10 +1,6 @@
 /**
- * The "Paste score link…" dialog: it shows what a pasted link to a score on the osu! website
- * names (`osuApi.scoreLink`: the player, grade, mods, accuracy, combo, pp, the beatmap and
- * whether the library has it), and "Download replay" imports its replay into the library
- * (`osuApi.downloadReplay`). While the dialog is open the replay is then selected in the library
- * and Play plays it; a download that ends after it was closed is told in a notice instead.
- * Without the API the field is turned off and the dialog says how to set the API up.
+ * The "Paste score link…" dialog: a download that ends after it closed is told in a notice and
+ * selects nothing in the library.
  */
 
 import { parseScoreLink } from '@ord/core';

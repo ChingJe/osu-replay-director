@@ -212,7 +212,6 @@ describe('a download that ends while the dialog is open', () => {
     finishDownload!();
     await until(() => dialog.result.dataset.state === 'done');
     expect(dialog.shown).toEqual(['r1']);
-    // Closed afterwards, nothing more is told or selected.
     dialog.close();
     await quietFor(50);
     expect(notices).toEqual([]);
