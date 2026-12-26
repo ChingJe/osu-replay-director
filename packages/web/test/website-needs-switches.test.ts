@@ -24,7 +24,13 @@ const WITH_PROFILE = BUILTIN_STYLES.styles.filter((style) =>
 );
 const TYPES = new Set(WITH_PROFILE.map((style) => style.type));
 
-const DATA = sampleSceneData({ online: true, failed: false });
+const COVER = 'https://assets.ppy.sh/cover.jpg';
+const SAMPLE = sampleSceneData({ online: true, failed: false });
+const DATA = {
+  ...SAMPLE,
+  pictures: { ...SAMPLE.pictures, [COVER]: 'cover' },
+  player: { ...SAMPLE.player, online: { ...SAMPLE.player.online!, coverUrl: COVER } },
+};
 const SCENE_VALUES = sceneValues(DATA);
 const MIDDLE = PACK_STATES.find((state) => state.name === 'normal')!;
 
@@ -79,6 +85,9 @@ function clipOf(style: StyleDefinition, options: Record<string, boolean>): Style
   } as StyledClip;
 }
 
+/** The fields some case compared: a field the sample does not draw would be held by none. */
+const seen = new Set<string>();
+
 const cases = WITH_PROFILE.flatMap((style) => {
   const manifest = BUILTIN_PACKS.find((pack) => pack.manifest.id === style.id)?.manifest;
   if (manifest === undefined) return [];
@@ -112,6 +121,7 @@ describe('the values of the website a switched-off option leaves out', () => {
         frame(manifest, options, names) !== frame(manifest, options, []);
       if (!drawn({})) continue;
       compared += 1;
+      if (drawn({}) !== drawn({ [key]: false })) seen.add(field);
       const off = { [key]: false };
       const still = drawn(off);
       const lacked = lacks(clipOf(style, off), field);
@@ -119,5 +129,12 @@ describe('the values of the website a switched-off option leaves out', () => {
     }
     expect(wrong).toEqual([]);
     expect(compared).toBeGreaterThan(0);
+  });
+
+  it('were each drawn before the option went off', () => {
+    const parts = ['cover', 'badges', 'monthly', 'accuracy', 'playCount', 'playTime', 'level'];
+    expect([...seen].sort()).toEqual(
+      [...parts, 'topPlays', 'globalRank', 'countryRank', 'country'].sort(),
+    );
   });
 });
