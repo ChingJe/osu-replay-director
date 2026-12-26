@@ -262,7 +262,7 @@ describeWithFfmpeg('the times of a converted copy', () => {
     ['10 a second', 'last.mp4', 6, 'not(mod(n\\,if(lt(t\\,3)\\,4\\,12)))', 0],
     ['10 a second in Matroska', 'last.mkv', 6, 'not(mod(n\\,if(lt(t\\,3)\\,4\\,12)))', 0],
     ['5 a second', 'last5.mp4', 8, 'not(mod(n\\,if(lt(t\\,4)\\,10\\,14)))', 0],
-    ['1 a second', 'last1.mp4', 16, 'not(mod(n\\,60))+eq(n\\,90)+eq(n\\,950)', 0],
+    ['1 a second', 'last1.mp4', 16, 'not(mod(n\\,60))+eq(n\\,90)', 0],
     ['5 a second, long after 0', 'late5.mp4', 8, 'not(mod(n\\,if(lt(t\\,4)\\,10\\,14)))', 600],
   ])(
     'ends a copy of a video at about %s on the last picture, on the frame nearest its time',
