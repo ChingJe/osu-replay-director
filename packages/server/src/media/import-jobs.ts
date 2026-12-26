@@ -38,8 +38,8 @@ import {
   convertArguments,
   convertedKind,
   convertedSounds,
+  copyMark,
   hasOwnClock,
-  keptClock,
 } from './convert-args.ts';
 import type { ConversionEncoder } from './convert-args.ts';
 import { PROGRESS_INTERVAL_MS, runConversion } from './convert.ts';
@@ -409,10 +409,8 @@ export class ImportJobs {
       ? await startWithFfmpeg(info, request.file, this.#options.run ?? runProgram, signal)
       : null;
     throwIfAborted(signal);
-    // The same file converted the same way before is kept: it is not converted again. A copy
-    // made before copies kept the original's times is not the same way.
     const plain = `${request.quality}|${request.size}|${JSON.stringify(request.sounds)}`;
-    const options = keptClock(facts, start) === null ? plain : `${plain}|clock`;
+    const options = `${plain}${copyMark(facts, start)}`;
     const print = await fingerprintOf(request.file);
     const source = { bytes: print.bytes, head: print.head, tail: print.tail, options };
     const before = await assets.links.convertedFrom(source);

@@ -328,10 +328,7 @@ const OWN_CLOCK: ReadonlySet<string> = new Set([
  * (https://ffmpeg.org/ffmpeg.html#Advanced-options). A codec's delay before 0 is kept; a later
  * start is taken off after the encoders. A start at 0, or none printed, gives the copy made before.
  */
-export function keptClock(
-  facts: MediaFacts,
-  start: number | null | undefined,
-): { shift: number } | null {
+function keptClock(facts: MediaFacts, start: number | null | undefined): { shift: number } | null {
   if (!hasOwnClock(facts) || start === null || start === undefined || start === 0) return null;
   return { shift: Math.max(0, start) };
 }
@@ -417,6 +414,26 @@ function picturePlan(request: ConvertRequest): string[] {
   ];
 }
 
+/**
+ * The constant frame rate a video copy is made at, its pictures put on its frames by their times
+ * (the `fps` filter); null when the source's rate is constant and within the limit.
+ */
+function constantRateOf(facts: MediaFacts): { value: number; fraction: string } | null {
+  const rates = facts.video?.frameRate ?? null;
+  return rates !== null && (rates.variable || rates.average > MEDIA_LIMITS.fps)
+    ? constantFrameRate(rates.average)
+    : null;
+}
+
+/**
+ * Added to the options a copy is recorded under, so that a copy written without it is not found:
+ * `|clock` when it keeps the original's times, `|frames` when its rate is made constant by filter.
+ */
+export function copyMark(facts: MediaFacts, start: number | null | undefined): string {
+  if (keptClock(facts, start) !== null) return '|clock';
+  return convertedKind(facts) === 'mp4' && constantRateOf(facts) !== null ? '|frames' : '';
+}
+
 /** The conversion of `request.facts` with ffmpeg (see the module's notes). */
 export function convertArguments(request: ConvertRequest): string[] {
   const { facts, options, tools } = request;
@@ -425,20 +442,13 @@ export function convertArguments(request: ConvertRequest): string[] {
   if (kind === 'm4a') return soundPlan(request);
   const video = facts.video;
   const halved = options.size === 'half';
-  // The frame rate: constant when the source's varies or is past the limit; the key frames come
-  // every second of it (or of the video's time when the rate is not known).
   const rates = video?.frameRate ?? null;
-  const constant =
-    rates !== null && (rates.variable || rates.average > MEDIA_LIMITS.fps)
-      ? constantFrameRate(rates.average)
-      : null;
-  // `-fps_mode cfr` fills the time from 0 to a kept first picture; the filter starts there.
-  const filtered = constant !== null && keptClock(facts, request.start) !== null;
+  const constant = constantRateOf(facts);
   const filters: string[] = [];
   if (video?.progressive === false) {
     filters.push(tools.filters.bwdif ? 'bwdif=mode=send_frame' : 'yadif=mode=0');
   }
-  if (filtered) filters.push(`fps=${constant.fraction}`);
+  if (constant !== null) filters.push(`fps=${constant.fraction}`);
   const scale = scaleFilter(video, halved);
   if (scale !== null) filters.push(scale);
   const hdr = video !== null && isHdrVideo(video);
@@ -461,9 +471,7 @@ export function convertArguments(request: ConvertRequest): string[] {
     ...['-hide_banner', '-loglevel', 'error', '-nostats', '-progress', 'pipe:1', '-y'],
     ...inputArguments(request),
     ...[...sound.graph, '-map', '0:v:0', ...sound.maps],
-    ...(constant === null || filtered
-      ? [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'passthrough']
-      : [hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'cfr', '-r', constant.fraction]),
+    ...[hasFpsMode(request.version) ? '-fps_mode' : '-vsync', 'passthrough'],
     ...['-vf', filters.join(',')],
     ...['-pix_fmt', 'yuv420p'],
     ...(hdr ? ['-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709'] : []),

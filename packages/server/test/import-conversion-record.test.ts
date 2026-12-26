@@ -84,6 +84,13 @@ function movie(): MediaFacts {
   } as MediaFacts;
 }
 
+/** The movie with a frame rate that changes, which a copy makes constant. */
+function changingRate(): MediaFacts {
+  const facts = movie();
+  const frameRate = { average: 25, min: 12, max: 50, variable: true };
+  return { ...facts, video: { ...facts.video!, frameRate } };
+}
+
 /** An MP3 file whose sound is not read as it is. */
 function sound(): MediaFacts {
   const [track] = movie().sounds;
@@ -230,6 +237,12 @@ describe('a file converted the same way before', () => {
       2,
     ],
     ['kept for a sound file whose times a copy does not keep', sound(), -0.021, 1],
+    [
+      'converted again from a movie at a changing frame rate that starts at 0',
+      changingRate(),
+      0,
+      2,
+    ],
   ] as const)('is %s', async (_name, facts, start, runs) => {
     const library = await convertedBefore(facts as MediaFacts, start);
     library.start(sounds);
@@ -238,17 +251,23 @@ describe('a file converted the same way before', () => {
     expect(await library.runs()).toBe(runs);
   });
 
-  it('is converted again once only when the new copy is the same file as the old one', async () => {
-    const library = await convertedBefore(movie(), -0.021);
-    library.start(sounds);
-    await library.jobs.idle();
-    library.start(sounds);
-    await library.jobs.idle();
-    expect(done.map((entry) => entry.error)).toEqual([null, null, null]);
-    // The fake ffmpeg writes the same file each time.
-    expect(new Set(done.map((entry) => entry.asset?.sha256)).size).toBe(1);
-    expect(await library.runs()).toBe(2);
-  });
+  it.each([
+    ['that starts before 0', movie(), -0.021],
+    ['at a changing frame rate that starts at 0', changingRate(), 0],
+  ] as const)(
+    'is converted again once only when the new copy of a movie %s is the same file as the old one',
+    async (_name, facts, start) => {
+      const library = await convertedBefore(facts as MediaFacts, start);
+      library.start(sounds);
+      await library.jobs.idle();
+      library.start(sounds);
+      await library.jobs.idle();
+      expect(done.map((entry) => entry.error)).toEqual([null, null, null]);
+      // The fake ffmpeg writes the same file each time.
+      expect(new Set(done.map((entry) => entry.asset?.sha256)).size).toBe(1);
+      expect(await library.runs()).toBe(2);
+    },
+  );
 });
 
 describe('a conversion cancelled while ffmpeg reads the original', () => {
@@ -272,6 +291,7 @@ describe('a conversion cancelled while ffmpeg reads the original', () => {
     await jobs.idle();
     expect(await runs()).toBe(0);
   });
+
   it('ends cancelled when a copy made before would be kept', async () => {
     let reads = 0;
     let hold = false;

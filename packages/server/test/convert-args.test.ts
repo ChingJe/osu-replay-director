@@ -2,6 +2,7 @@ import type { FfmpegMediaSupport, MediaFacts, VideoFacts } from '@ord/core';
 import { describe, expect, it } from 'vitest';
 import {
   constantFrameRate,
+  copyMark,
   convertArguments,
   convertedKind,
   convertedSounds,
@@ -194,7 +195,7 @@ describe('video conversion arguments', () => {
     expect(filterOf(args)).toEqual(['format=yuv420p']);
   });
 
-  it('makes a variable frame rate constant at a usual rate, or at the average', () => {
+  it('makes a variable frame rate constant at a usual rate, or at the average, with a filter', () => {
     const vfr = (average: number) =>
       convertArguments(
         request({
@@ -207,14 +208,14 @@ describe('video conversion arguments', () => {
       );
     const a = vfr(29.98);
     expect([after(a, '-fps_mode'), after(a, '-r'), after(a, '-g')]).toEqual([
-      'cfr',
-      '30000/1001',
+      'passthrough',
+      undefined,
       '30',
     ]);
+    expect(filterOf(a)[0]).toBe('fps=30000/1001');
     const b = vfr(47.3);
-    expect([after(b, '-fps_mode'), after(b, '-r'), after(b, '-g')]).toEqual(['cfr', '47.3', '47']);
-    const c = vfr(59.9);
-    expect(after(c, '-r')).toBe('60000/1001');
+    expect([filterOf(b)[0], after(b, '-g')]).toEqual(['fps=47.3', '47']);
+    expect(filterOf(vfr(59.9))[0]).toBe('fps=60000/1001');
     expect(constantFrameRate(24).fraction).toBe('24');
     expect(constantFrameRate(23.98).fraction).toBe('24000/1001');
   });
@@ -226,42 +227,56 @@ describe('video conversion arguments', () => {
       video: video({ frameRate: { average: 480, min: 480, max: 480, variable: false } }),
     });
     const args = convertArguments(request({ facts: fast }));
-    expect([after(args, '-fps_mode'), after(args, '-r'), after(args, '-g')]).toEqual([
-      'cfr',
-      '240',
+    expect([after(args, '-fps_mode'), filterOf(args)[0], after(args, '-g')]).toEqual([
+      'passthrough',
+      'fps=240',
       '240',
     ]);
   });
 
-  it('makes the rate constant with a filter where the times of the original are kept', () => {
-    for (const [average, fraction, gop] of [
-      [29.98, '30000/1001', '30'],
-      [480, '240', '240'],
-    ] as const) {
-      const rates = { average, min: 12, max: 480, variable: average < 100 };
-      const args = convertArguments(
-        request({ facts: facts({ video: video({ frameRate: rates }) }), start: -0.021 }),
-      );
-      expect([after(args, '-fps_mode'), after(args, '-r'), after(args, '-g')]).toEqual([
-        'passthrough',
-        undefined,
-        gop,
-      ]);
-      expect(filterOf(args)[0]).toBe(`fps=${fraction}`);
+  it('makes the rate constant with the same filter whether or not the times of the original are kept', () => {
+    for (const start of [-0.021, 0, 600, null]) {
+      for (const [average, fraction, gop] of [
+        [29.98, '30000/1001', '30'],
+        [480, '240', '240'],
+      ] as const) {
+        const rates = { average, min: 12, max: 480, variable: average < 100 };
+        const args = convertArguments(
+          request({ facts: facts({ video: video({ frameRate: rates }) }), start }),
+        );
+        expect([after(args, '-fps_mode'), after(args, '-r'), after(args, '-g')]).toEqual([
+          'passthrough',
+          undefined,
+          gop,
+        ]);
+        expect(filterOf(args)[0]).toBe(`fps=${fraction}`);
+      }
     }
     const interlaced = video({
       progressive: false,
       frameRate: { ...video().frameRate!, variable: true },
     });
-    const args = convertArguments(request({ facts: facts({ video: interlaced }), start: -0.021 }));
+    const args = convertArguments(request({ facts: facts({ video: interlaced }), start: 0 }));
     expect(filterOf(args).slice(0, 2)).toEqual(['bwdif=mode=send_frame', 'fps=30']);
-    // A copy made as before gets its constant rate as before.
-    const before = convertArguments(request({ facts: facts({ video: interlaced }), start: 0 }));
-    expect([after(before, '-fps_mode'), after(before, '-r'), filterOf(before)[1]]).toEqual([
-      'cfr',
-      '30',
-      'format=yuv420p',
-    ]);
+  });
+
+  it('marks the options of a copy that keeps the times of the original or makes a changing rate constant', () => {
+    const changing = { average: 29.98, min: 12, max: 60, variable: true };
+    const steady = { average: 30, min: 30, max: 30, variable: false };
+    const mp4 = (frameRate: typeof steady) => facts({ video: video({ frameRate }) });
+    expect(copyMark(mp4(steady), 0)).toBe('');
+    expect(copyMark(mp4(steady), null)).toBe('');
+    expect(copyMark(mp4(steady), 0.021)).toBe('|clock');
+    expect(copyMark(mp4(changing), 0)).toBe('|frames');
+    expect(copyMark(mp4(changing), null)).toBe('|frames');
+    expect(copyMark(mp4(changing), -0.021)).toBe('|clock');
+    expect(
+      copyMark(
+        facts({ container: 'avi', kind: 'other', video: video({ frameRate: changing }) }),
+        1.4,
+      ),
+    ).toBe('|frames');
+    expect(copyMark(facts({ kind: 'audio', video: null }), 0)).toBe('');
   });
 
   it('deinterlaces first, with bwdif when the build has it and yadif otherwise', () => {

@@ -6,6 +6,7 @@ import path from 'node:path';
 import type { ImportDone, SoundChoice } from '@ord/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { FFMPEG, FFPROBE, describeWithFfmpeg } from '../../../test-support/ffmpeg.ts';
+import { pictureStamps, stampedPictureInput } from '../../../test-support/picture-stamps.ts';
 import {
   ffmpegMarks,
   ffmpegPictureStart,
@@ -140,6 +141,25 @@ function fromPicture(file: string, shift = 0): number[] {
   return ffmpegMarks(file, shift).map((time) => time - picture);
 }
 
+/**
+ * How much later than in `original` each picture of `copy` first plays against the sound, seconds
+ * (the sound's clocks lined up by its first mark).
+ */
+function pictureLateness(copy: string, original: string): number[] {
+  const offset = ffmpegMarks(copy)[0]! - ffmpegMarks(original)[0]!;
+  const times = new Map(pictureStamps(original).map(({ time, stamp }) => [stamp, time]));
+  const seen = new Set<number>();
+  const late: number[] = [];
+  for (const { time, stamp } of pictureStamps(copy)) {
+    if (seen.has(stamp)) continue;
+    seen.add(stamp);
+    const before = times.get(stamp);
+    if (before === undefined) throw new Error(`picture ${stamp} is not in the original`);
+    late.push(time - offset - before);
+  }
+  return late;
+}
+
 const within = (got: readonly number[], wanted: readonly number[], seconds = 0.0005): void => {
   for (const [i, time] of got.entries()) expect(Math.abs(time - wanted[i]!)).toBeLessThan(seconds);
 };
@@ -192,6 +212,31 @@ describeWithFfmpeg('the times of a converted copy', () => {
       );
     },
     120_000,
+  );
+
+  it.each([
+    ['30 then 60 a second', 'if(lt(t\\,2)\\,not(mod(n\\,2))\\,1)'],
+    ['60 then 30 a second', 'if(lt(t\\,2)\\,1\\,not(mod(n\\,2)))'],
+    [
+      '30 a second with short runs of 60',
+      'not(mod(n\\,2))+between(t\\,0.5\\,0.9)+between(t\\,1.6\\,2)+between(t\\,3\\,3.4)',
+    ],
+    ['30 a second less one picture in 40', 'not(mod(n\\,2))*lt(mod(n/2\\,40)\\,39)'],
+  ])(
+    'shows each picture of an MP4 starting at 0 at %s within 14 ms of its time against the sound',
+    async (_name, kept) => {
+      const file = ffmpegMade(`variable-${kept.length}.mp4`, [
+        ...stampedPictureInput(4),
+        ...markedSoundInput(4),
+        ...['-map', '0:v', '-map', '1:a', '-vf', `select=${kept}`, '-fps_mode', 'passthrough'],
+        ...[...HEVC, '-c:a', 'aac'],
+      ]);
+      expect(ffmpegStart(file)).toBe(0);
+      const late = pictureLateness(await converted(file), file);
+      expect(late.length).toBeGreaterThan(100);
+      expect(Math.max(...late.map(Math.abs))).toBeLessThan(0.014);
+    },
+    60_000,
   );
 
   it('keeps those of a sound alone in Matroska', async () => {
