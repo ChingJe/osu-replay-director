@@ -1,7 +1,7 @@
 /** Visor closes its large brackets on each other, or lets them go. */
 
 import type { StyleNode } from '../../../../types.ts';
-import { idOf, walk } from '../card-parts.ts';
+import { idOf, topmost, walk } from '../card-parts.ts';
 import type { CardKind } from '../card-parts.ts';
 import type { ExitScene } from '../writer.ts';
 import { moved } from '../writer.ts';
@@ -49,16 +49,6 @@ function largeBrackets({ kind, card }: ExitScene): Map<StyleNode, Bracket> {
   return found;
 }
 
-/** Every node that draws something itself, but for the large brackets. */
-function rest(card: StyleNode, brackets: Map<StyleNode, Bracket>): StyleNode[] {
-  const nodes: StyleNode[] = [];
-  walk(card, (node) => {
-    const drawn = node.type !== 'group' && node.type !== 'repeat';
-    if (drawn && !/(strut|span|reach)$/.test(idOf(node)) && !brackets.has(node)) nodes.push(node);
-  });
-  return nodes;
-}
-
 export const VISOR_EXITS: CardExits = [
   {
     value: 'bracketsClose',
@@ -72,7 +62,7 @@ export const VISOR_EXITS: CardExits = [
         scene.move(node, target, { at: 40, ms: 340, ease: 'ease-in-out' });
         scene.move(node, { opacity: 0 }, { at: 320, ms: 90, ease: 'linear' });
       }
-      for (const node of rest(scene.card, brackets)) {
+      for (const node of topmost(scene.card, (leaf) => !brackets.has(leaf))) {
         scene.move(node, { opacity: 0 }, { at: 40, ms: 200, ease: 'linear' });
       }
     },
@@ -88,7 +78,7 @@ export const VISOR_EXITS: CardExits = [
         scene.move(node, target, { ms: 360, ease: 'out-cubic' });
         scene.move(node, { opacity: 0 }, { at: 220, ms: 140, ease: 'linear' });
       }
-      for (const node of rest(scene.card, brackets)) {
+      for (const node of topmost(scene.card, (leaf) => !brackets.has(leaf))) {
         scene.move(node, { opacity: 0 }, { ms: 210, ease: 'linear' });
       }
     },

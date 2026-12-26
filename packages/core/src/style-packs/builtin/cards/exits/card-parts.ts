@@ -44,6 +44,32 @@ export function walkDrawn(card: StyleNode, visit: (node: StyleNode) => void): vo
 }
 
 /**
+ * The topmost nodes under `card` whose every drawn node `belongs`, so that one movement takes
+ * what a group holds: a card's style has to fit the size a style file may have. A group `whole`
+ * refuses is entered.
+ */
+export function topmost(
+  card: StyleNode,
+  belongs: (node: StyleNode) => boolean,
+  whole: (group: StyleNode) => boolean = () => true,
+): StyleNode[] {
+  const found: StyleNode[] = [];
+  const visit = (node: StyleNode): void => {
+    const drawn: StyleNode[] = [];
+    walkDrawn(node, (leaf) => drawn.push(leaf));
+    if (drawn.length === 0) return;
+    const takes = node.type !== 'repeat' && (node.type !== 'group' || whole(node));
+    if (takes && drawn.every(belongs)) found.push(node);
+    else childrenOf(node).forEach(visit);
+  };
+  childrenOf(card).forEach(visit);
+  return found;
+}
+
+/** A clipping group that moves takes its edge along, unlike what it holds moving under the edge. */
+export const unclipped = (group: StyleNode): boolean => group.clip !== true;
+
+/**
  * The parts a card is made of: what stands on it, one level down, and for a card on a banner or
  * with columns what those hold.
  */

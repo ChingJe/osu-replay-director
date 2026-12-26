@@ -1,7 +1,7 @@
 /** Riso slips its two inks apart, or pulls the sheet away with the second ink late. */
 
 import type { StyleNode } from '../../../../types.ts';
-import { idOf, partsOf, walk, walkDrawn } from '../card-parts.ts';
+import { idOf, partsOf, topmost, walk } from '../card-parts.ts';
 import { moved } from '../writer.ts';
 import type { CardExits } from '../writer.ts';
 
@@ -21,10 +21,12 @@ export const RISO_EXITS: CardExits = [
       walk(card, (node) => {
         if (isSecondInk(node)) move(node, { translate: moved(node, 16, 14) }, slip);
       });
-      walkDrawn(card, (node) => {
-        const [at, ms] = isSecondInk(node) ? [300, 50] : [360, 60];
-        move(node, { opacity: 0 }, { at: at!, ms: ms!, ease: 'linear' });
-      });
+      for (const node of topmost(card, isSecondInk)) {
+        move(node, { opacity: 0 }, { at: 300, ms: 50, ease: 'linear' });
+      }
+      for (const node of topmost(card, (leaf) => !isSecondInk(leaf))) {
+        move(node, { opacity: 0 }, { at: 360, ms: 60, ease: 'linear' });
+      }
     },
   },
   {

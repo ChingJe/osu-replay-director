@@ -1,7 +1,7 @@
 /** Hairline takes its text away and draws its lines back, or closes them to their middles. */
 
 import type { StyleNode } from '../../../../types.ts';
-import { walkDrawn } from '../card-parts.ts';
+import { topmost, unclipped, walkDrawn } from '../card-parts.ts';
 import { moved } from '../writer.ts';
 import type { CardExits } from '../writer.ts';
 
@@ -16,6 +16,8 @@ const isRule = (node: StyleNode): boolean =>
 const isCurve = (node: StyleNode): boolean =>
   node.type === 'polygon' && node.close === 'none' && node.stroke !== undefined;
 
+const isRing = (node: StyleNode): boolean => node.type === 'ellipse' && node.stroke !== undefined;
+
 export const HAIRLINE_EXITS: CardExits = [
   {
     value: 'drawBack',
@@ -29,12 +31,16 @@ export const HAIRLINE_EXITS: CardExits = [
         } else if (isRule(node)) {
           const target = thin(node.width) ? { height: 0 } : { width: 0 };
           move(node, target, { at: 140, ms: 300, ease: 'in-out-cubic' });
-        } else if (node.type === 'ellipse' && node.stroke !== undefined) {
+        } else if (isRing(node)) {
           move(node, { opacity: 0 }, { at: 300, ms: 140, ease: 'linear' });
-        } else {
-          move(node, { opacity: 0 }, { ms: 240, ease: 'in-quad' });
         }
       });
+      for (const node of topmost(
+        card,
+        (leaf) => !isCurve(leaf) && !isRule(leaf) && !isRing(leaf),
+      )) {
+        move(node, { opacity: 0 }, { ms: 240, ease: 'in-quad' });
+      }
     },
   },
   {
@@ -43,17 +49,14 @@ export const HAIRLINE_EXITS: CardExits = [
     ms: 380,
     write({ card, move }) {
       walkDrawn(card, (node) => {
-        if (isRule(node)) {
-          move(
-            node,
-            { scale: thin(node.width) ? [1, 0] : [0, 1] },
-            { ms: 380, ease: 'in-out-cubic' },
-          );
-        } else {
-          move(node, { translate: moved(node, 0, -22) }, { ms: 300 });
-          move(node, { opacity: 0 }, { ms: 300, ease: 'linear' });
-        }
+        if (!isRule(node)) return;
+        const to = { scale: thin(node.width) ? [1, 0] : [0, 1] };
+        move(node, to, { ms: 380, ease: 'in-out-cubic' });
       });
+      for (const node of topmost(card, (leaf) => !isRule(leaf), unclipped)) {
+        move(node, { translate: moved(node, 0, -22) }, { ms: 300 });
+        move(node, { opacity: 0 }, { ms: 300, ease: 'linear' });
+      }
     },
   },
 ];
