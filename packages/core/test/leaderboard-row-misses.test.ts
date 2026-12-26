@@ -44,7 +44,7 @@ describe.each(
     const { draw } = setDrawing(tokens);
     for (const font of [null, ...FONT_IDS]) {
       const fonts = font === null ? own.fonts : { ...own.fonts, numbers: font };
-      for (const misses of [1, 99, 999, 9_999, 99_999]) {
+      for (const misses of [1, 99, 999, 9_999, 10_000, 99_999, 999_999]) {
         for (const accuracy of ['100.00', '99.99']) {
           const frame = draw(
             'leaderboard',
@@ -59,8 +59,8 @@ describe.each(
           const what = `${fonts.numbers}, ${misses} misses, ${accuracy}%`;
           expect(box('misses').text, what).toBe(String(misses));
           expect(box('accuracy').x0 - box('misses').x1, what).toBeGreaterThanOrEqual(1);
-          // The combo makes room by a step per digit of the look's own font.
-          if (font === null) {
+          // Up to four digits the combo makes room by a step per digit of the look's own font.
+          if (font === null || misses >= 10_000) {
             expect(box('misses').x0 - box('combo').x1, what).toBeGreaterThanOrEqual(1);
           }
         }

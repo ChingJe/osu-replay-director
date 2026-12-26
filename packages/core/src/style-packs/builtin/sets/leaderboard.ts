@@ -51,7 +51,7 @@ const GRADE_LIFT =
 /** How much higher the initial stands on the picture, clear of the lifted grade in the tallest font. */
 const INITIAL_LIFT = "(theme.numbersFont == 'newsreader' ? 1 : 0)";
 
-/** The least space between the misses and the accuracy, px. */
+/** The least space between the misses and the texts beside them, px. */
 const MISSES_APART = 2;
 
 /** A row whose accuracy is written as 100.00 and has misses, which only a typed row can have. */
@@ -213,6 +213,7 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
   const right = (from: number): string => `var(--contentWidth) - ${apart(from)}`;
   const misses = '(item.count.miss ?? 0)';
   const tenThousands = 2 * comboGives.thousands - comboGives.hundreds;
+  const missesRoom = fromRight.combo + tenThousands - fromRight.miss - MISSES_APART;
   const comboRight = `${right(fromRight.combo)} - (${misses} >= 10000 ? ${tenThousands} : ${misses} >= 1000 ? ${comboGives.thousands} : ${misses} >= 100 ? ${comboGives.hundreds} : 0)`;
   // On blocks the play's row turns them over: its ink goes dark where the others' is light.
   const plain = shape.kind === 'plain';
@@ -375,6 +376,9 @@ function content(tokens: SetTokens, shape: Rows): StyleNode {
         weight: 700,
         colour: plain ? 'theme.judgement.miss' : plateInkOf('miss'),
         tabular: true,
+        // 0 is no limit: from five digits on the misses shrink to stay clear of the combo.
+        maxWidth: `${misses} >= 10000 ? ${missesRoom} : 0`,
+        shrink: 'both',
       }),
       cell(tokens, {
         id: 'accuracy',
