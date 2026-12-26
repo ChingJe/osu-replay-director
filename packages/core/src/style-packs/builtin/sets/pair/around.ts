@@ -26,7 +26,7 @@ const SIDE_PARAM: StyleParam = {
   ],
 };
 
-const onSide = (side: Side): string => `var(--side) == '${side}'`;
+export const onSide = (side: Side): string => `var(--side) == '${side}'`;
 
 /** `node` and what is in it under ids of their own, for a pack that draws it once for each side. */
 function named(node: StyleNode, side: Side): StyleNode {
@@ -133,7 +133,8 @@ export function pairPlayer(
   edge: LineEdge,
   shape: PairShape,
 ): StylePackManifest {
-  const sided = shape === 'horizontal' || drawing.mirrored === true;
+  const sided =
+    shape === 'horizontal' || drawing.mirrored === true || drawing.sidedVertical === true;
   return setManifest(
     tokens,
     'playerInfo',
@@ -176,7 +177,7 @@ export function pairFigures(
     {
       description: drawing.describes[shape].accuracy,
       ...pairPlace(box, shape),
-      ...(vertical ? {} : { params: [SIDE_PARAM] }),
+      ...(vertical && drawing.sidedVertical !== true ? {} : { params: [SIDE_PARAM] }),
       root: known(vertical ? [line('center')] : sided),
     },
     pairVariant(shape, edge),

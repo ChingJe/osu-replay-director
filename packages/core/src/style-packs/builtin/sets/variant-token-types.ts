@@ -28,7 +28,7 @@ export interface SetVariants {
 
 /** The styles for videos of two plays: the comparison, and the player, the small figures and the song around it. */
 export interface PairTokens {
-  readonly shape: PairPlain | PairBlocks | PairLines | PairSlants;
+  readonly shape: PairPlain | PairBlocks | PairLines | PairSlants | PairSheets;
   /** The edge of what has no plate, as `edges` of the set. */
   readonly edge: LineEdge;
 }
@@ -55,6 +55,13 @@ export interface PairSlants {
   readonly ink: PlateInk;
   /** A notch that is not lit. */
   readonly off: string;
+}
+
+/** Sheets of paper with an ink slipped behind, the left play's in the accent. */
+export interface PairSheets {
+  readonly kind: 'sheets';
+  /** The ink of the right play, and of the units. */
+  readonly secondInk: string;
 }
 
 /** A bar for each play, and figures on rounded plates. */

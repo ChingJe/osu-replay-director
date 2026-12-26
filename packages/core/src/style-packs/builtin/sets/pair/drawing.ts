@@ -18,6 +18,8 @@ export interface PairDrawing {
   readonly bareComparison?: true;
   /** The player of a vertical video is drawn from one side or the other too. */
   readonly mirrored?: true;
+  /** The styles of a vertical video differ by side too: each play has colours of its own. */
+  readonly sidedVertical?: true;
   /** The values of the comparison beside those every look has. */
   vars?(shape: PairShape): Readonly<Record<string, string>>;
   comparison(tokens: SetTokens, shape: PairShape): StyleNode[];

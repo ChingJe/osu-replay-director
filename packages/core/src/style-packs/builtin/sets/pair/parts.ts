@@ -52,6 +52,8 @@ export interface ModPlates {
   readonly spacing?: string;
   /** What is under the acronym; a rect of `radius` and `fill` where left out. */
   readonly plate?: StyleNode;
+  /** Whether a `plate` given here is filled, so that the acronym on it needs no edge. */
+  readonly filled?: true;
 }
 
 /** A small plate for each mod, and the play's own speed after the mod that sets it. */
@@ -65,7 +67,7 @@ export function modPlates(tokens: SetTokens, spec: ModPlates): StyleNode {
     ...(fill === undefined ? {} : { fill }),
   };
   return playerMods(tokens, {
-    ...(spec.plate === undefined ? { filled: true } : {}),
+    ...(spec.plate === undefined || spec.filled === true ? { filled: true } : {}),
     width,
     height,
     size,

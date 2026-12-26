@@ -40,6 +40,7 @@ const ACROSS: Partial<Record<LookId, RegExp>> = {
   block: / (?:band|(?:left|right)-fill|rule-(?:top|bottom)(?:-edge)?)$/u,
   hairline: /^comparison {2}line(?:-edge)?$/u,
   arcade: /^comparison {2}line(?:-edge|-shadow)?$/u,
+  riso: /^comparison {2}(?:strip|line-(?:above|below)|(?:left|right)-run|core-(?:under|over))$/u,
 };
 const LOOKS = [...new Set(TWO_PLAY_LOOKS.map(({ look }) => look))];
 

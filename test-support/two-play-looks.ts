@@ -67,6 +67,15 @@ const block =
     return { size: height, middle: x + width / 2, lit: (fill?.node.opacity ?? 0) > 0.5 };
   };
 
+/** A run of ink as long as the side's share, longer than `least` for the side ahead. */
+const run =
+  (least: number): TwoPlayLook['read'] =>
+  (all, side) => {
+    const { node, x } = found(all, `${side}-run`);
+    const { width } = node as RectFrame;
+    return { size: width, middle: x + width / 2, lit: width > least + 0.5 };
+  };
+
 /** The figure itself: how large it is written, and whether in the accent. */
 const figure: TwoPlayLook['read'] = (all, side, accent) => {
   const { node, x } = found(all, `${side}-pp`);
@@ -142,5 +151,18 @@ export const TWO_PLAY_LOOKS: readonly TwoPlayLook[] = [
     shape: 'vertical',
     sizes: lighting(8),
     read: notches((side) => each(8, (i) => `${side}-notch-before-${i}`)),
+  },
+  {
+    look: 'riso',
+    shape: 'horizontal',
+    oneGap: true,
+    sizes: (lead) => [12 + 560 * lead, 12],
+    read: run(12),
+  },
+  {
+    look: 'riso',
+    shape: 'vertical',
+    sizes: (lead) => [340 + 340 * lead, 340],
+    read: run(340),
   },
 ];

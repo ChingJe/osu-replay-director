@@ -255,6 +255,108 @@ describe('the notches of Arcade', () => {
   });
 });
 
+describe('the two inks of Riso', () => {
+  const inked = (shape: TwoPlayLook['shape'], left: number | null, right: number | null) => {
+    const { theme, node } = nodesOf('riso', shape, left ?? 0, right ?? 0);
+    const fill = (id: string): Colour => (node(id).node as RectFrame).fill as Colour;
+    return { theme, node, fill };
+  };
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'give each play its own, the units in the second, %s',
+    (shape) => {
+      const { theme, node, fill } = inked(shape, 500, 400);
+      expect(sameColour(fill('left-run'), theme.accent)).toBe(true);
+      expect(sameColour(fill('right-run'), theme.accent)).toBe(false);
+      expect(fill('right-ticket-ink')).toEqual(fill('right-run'));
+      for (const unit of ['left-unit', 'right-unit'])
+        expect(inkOf(node(unit)), unit).toEqual(fill('right-run'));
+    },
+  );
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'give a play without a picture its own, and leave the mods on their paper bare, %s',
+    (shape) => {
+      const theme = themeOf(TWO_PLAY_LOOKS.find(({ look }) => look === 'riso')!);
+      const manifest = BUILTIN_PACKS.find(
+        (pack) => pack.manifest.id === packIdOf('playerInfo', 'riso', shape),
+      )!.manifest;
+      const drawn = (side: 'left' | 'right') => {
+        const frame = framesOf(manifest, [
+          {
+            values: {
+              'progress.total': 100,
+              'player.name': 'Vey',
+              'play.modList': [{ acronym: 'HD' }],
+            },
+            theme: themeValues(theme),
+            params: { ...paramsOf(manifest, theme, { name: 'one', values: {} }), side },
+            measurer: fontMeasurer(theme.fonts),
+          },
+        ])[0]!;
+        const named = (id: string): FrameNode =>
+          placed(frame).find(({ node }) => node.id === id || node.id === `${side}-${id}`)!.node;
+        return {
+          accented: sameColour((named('stand-in') as RectFrame).fill as Colour, theme.accent),
+          mod: (named('mod-acronym') as TextFrame).outline,
+        };
+      };
+      expect(drawn('left')).toEqual({ accented: true, mod: undefined });
+      expect(drawn('right')).toEqual({ accented: false, mod: undefined });
+    },
+  );
+
+  it('are printed one over the other in the middle', () => {
+    const { fill, node } = inked('horizontal', 500, 400);
+    expect(fill('core-under')).toEqual(fill('left-run'));
+    expect(fill('core-over')).toEqual(fill('right-run'));
+    expect(node('core-over').node).toMatchObject({ blend: 'multiply' });
+  });
+
+  it('carry an equals sign where the plays are level, and nothing before both are known', () => {
+    const written = (left: number | null, right: number | null): string[] => {
+      const one = TWO_PLAY_LOOKS.find(({ look }) => look === 'riso')!;
+      return placed(framesOf(packOf(one), [input(one, left, right)])[0]!)
+        .filter(({ node }) => (node.id === 'gap' || node.id === 'level') && node.opacity > 0)
+        .map(({ node }) => (node as TextFrame).text);
+    };
+    expect(written(400, 400)).toEqual(['=']);
+    expect(written(500, 400)).toEqual(['+100 pp']);
+    expect(written(null, 400)).toEqual([]);
+    expect(written(null, null)).toEqual([]);
+  });
+
+  it.each(['horizontal', 'vertical'] as const)(
+    'print the paper of the second play in the second, %s',
+    (shape) => {
+      const theme = themeOf(TWO_PLAY_LOOKS.find(({ look }) => look === 'riso')!);
+      for (const [type, id] of [
+        ['playerInfo', 'name-chip-ink'],
+        ['accuracy', 'figured-ink'],
+      ] as const) {
+        const manifest = BUILTIN_PACKS.find(
+          (pack) => pack.manifest.id === packIdOf(type, 'riso', shape),
+        )!.manifest;
+        const accented = (side: 'left' | 'right'): boolean => {
+          const frame = framesOf(manifest, [
+            {
+              values: { 'progress.total': 100, 'player.name': 'Vey' },
+              theme: themeValues(theme),
+              params: { ...paramsOf(manifest, theme, { name: 'one', values: {} }), side },
+              measurer: fontMeasurer(theme.fonts),
+            },
+          ])[0]!;
+          const found = placed(frame).find(
+            ({ node }) => node.id === id || node.id === `${side}-${id}`,
+          )!;
+          return sameColour((found.node as RectFrame).fill as Colour, theme.accent);
+        };
+        expect([accented('left'), accented('right')], type).toEqual([true, false]);
+      }
+    },
+  );
+});
+
 describe('the blocks of Block', () => {
   it('carry the difference on the block of the play ahead, however high that is', () => {
     for (const [left, right] of [

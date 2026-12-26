@@ -304,6 +304,16 @@ builtin:keys.riso-vertical
 builtin:accuracy.riso-vertical
 builtin:hitError.riso-vertical
   hitError.marks: item.fade item.offset
+builtin:comparison.riso
+builtin:playerInfo.riso-pair
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.riso-pair
+builtin:mapInfo.riso-pair
+builtin:comparison.riso-vertical
+builtin:playerInfo.riso-pair-vertical
+  play.modList: item.acronym item.icon item.icon.aspect
+builtin:accuracy.riso-pair-vertical
+builtin:mapInfo.riso-pair-vertical
 builtin:health.visor
 builtin:playerInfo.visor
 builtin:stars.visor

@@ -241,6 +241,10 @@ export const RISO_TOKENS: SetTokens = {
     plates: { raised: RISO_INKS.flat, smallInk: RISO_INKS.onFlat, onLight: INK },
   },
   variants: {
+    pair: {
+      shape: { kind: 'sheets', secondInk: SECOND_INK },
+      edge: { colour: '#000000', scale: 1, shape: 1.5, platedRects: true, bareChips: true },
+    },
     comboTrack: {
       shape: {
         kind: 'paper',
