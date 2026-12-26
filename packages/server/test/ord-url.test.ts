@@ -527,9 +527,11 @@ describe('resolveOrdUrl: traversal and other attacks', () => {
 describe('resolveOrdUrl with a root that is not in canonical form', () => {
   // A folder reached through a link or a Windows 8.3 short name differs from
   // its real path; files must still resolve, and links must still not escape.
-  it('serves files below a root given through a link, and still refuses escapes', async () => {
+  it('serves files below a root given through a link, and still refuses escapes', async (context) => {
     const link = path.join(base, 'root-link');
-    if (!(await tryLink(path.join(base, 'library'), link, 'junction'))) return;
+    if (!(await tryLink(path.join(base, 'library'), link, 'junction'))) {
+      context.skip('needs the right to make a link');
+    }
     const viaLink = { ...roots, songs: path.join(link, 'songs') };
     const ok = await resolveOrdUrl(
       'ord://imported/songs/123%20Artist%20-%20Title/Audio.MP3',

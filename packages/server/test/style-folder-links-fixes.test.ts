@@ -148,34 +148,36 @@ describe('a save made while a version is put back', () => {
     expect(await text('style.json')).toContain('1.0.2');
   });
 
-  it('is tried again when the folder cannot be read for a moment, and asked about when it stays so', async () => {
-    if (process.platform === 'win32' || process.getuid?.() === 0) return;
-    const first = await twoVersions();
-    const style = path.join(folder(), 'style.json');
-    await chmod(style, 0o000);
-    try {
-      let settled = false;
+  it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
+    'is tried again when the folder cannot be read for a moment, and asked about when it stays so',
+    async () => {
+      const first = await twoVersions();
+      const style = path.join(folder(), 'style.json');
+      await chmod(style, 0o000);
+      try {
+        let settled = false;
+        const answer = service.useVersion(first.link, 1, false).then((value) => {
+          settled = true;
+          return value;
+        });
+        await reach(() => settled, 'the person to be asked');
+        expect(await answer).toEqual({ status: 'unsaved' });
+      } finally {
+        await chmod(style, 0o644);
+      }
+      // A lock that ends before the tries do: the first try fails, the folder is readable at the next.
+      await chmod(style, 0o000);
+      let answered = false;
       const answer = service.useVersion(first.link, 1, false).then((value) => {
-        settled = true;
+        answered = true;
         return value;
       });
-      await reach(() => settled, 'the person to be asked');
-      expect(await answer).toEqual({ status: 'unsaved' });
-    } finally {
+      await quietFor(100);
       await chmod(style, 0o644);
-    }
-    // A lock that ends before the tries do: the first try fails, the folder is readable at the next.
-    await chmod(style, 0o000);
-    let answered = false;
-    const answer = service.useVersion(first.link, 1, false).then((value) => {
-      answered = true;
-      return value;
-    });
-    await quietFor(100);
-    await chmod(style, 0o644);
-    await reach(() => answered, 'the answer');
-    expect((await answer).status).toBe('done');
-  });
+      await reach(() => answered, 'the answer');
+      expect((await answer).status).toBe('done');
+    },
+  );
 });
 
 describe('errors that wait a moment', () => {
@@ -468,13 +470,13 @@ describe('links made and ended', () => {
     });
   });
 
-  it('names a folder reached through a link by the folder it is, and watches that', async () => {
+  it('names a folder reached through a link by the folder it is, and watches that', async (context) => {
     await writeStyleFiles(folder(), comboManifest(1));
     const alias = path.join(root, 'alias');
     try {
       await symlink(folder(), alias, 'dir');
     } catch {
-      return;
+      context.skip('needs the right to make a link');
     }
     const outcome = await service.open(alias, 'combo');
     expect(outcome.status === 'linked' && outcome.state.name).toBe('mine');
