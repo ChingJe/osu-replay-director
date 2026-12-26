@@ -467,7 +467,9 @@ describe('the outline of Ink', () => {
   }
 
   it('bends the tail smoothly, with no segment long enough to show as a straight piece', () => {
-    for (let time = 0; time < 60000; time += 1500) {
+    const swing = (2 * Math.PI) / 0.1116;
+    for (let step = 0; step < 24; step += 1) {
+      const time = (step * swing) / 24;
       const { points } = polygon(frame({ time }), 'tail-fill');
       expect(largestTurn(points), `at ${time}`).toBeLessThan(8);
     }
