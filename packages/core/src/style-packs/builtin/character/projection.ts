@@ -7,8 +7,10 @@ export type Point = readonly [number, number];
 
 const DEG = Math.PI / 180;
 
+/** The slant of everything across the desk, degrees. */
+export const EDGE_TURN = 12;
 const AXES = {
-  x: [Math.cos(12 * DEG), Math.sin(12 * DEG)],
+  x: [Math.cos(EDGE_TURN * DEG), Math.sin(EDGE_TURN * DEG)],
   t: [-Math.cos(43 * DEG) * 0.82, Math.sin(43 * DEG) * 0.82],
   h: [0, -0.8],
 } as const;
@@ -25,6 +27,18 @@ export function project(x: number, t: number, h = 0): Point {
     AT[0] + (dx * AXES.x[0] + t * AXES.t[0] + h * AXES.h[0]) * SCALE,
     AT[1] + (dx * AXES.x[1] + t * AXES.t[1] + h * AXES.h[1]) * SCALE,
   ];
+}
+
+/**
+ * The frame of the desk's back edge: across it from the point `EDGE_AT`, and straight away from it,
+ * negative above the desk. It is the drawing turned by `EDGE_TURN` degrees about that point.
+ */
+export const EDGE_AT = AT;
+export const [EDGE_X, EDGE_Y] = AXES.x;
+export function onEdge([x, y]: Point): Point {
+  const dx = x - AT[0];
+  const dy = y - AT[1];
+  return [dx * EDGE_X + dy * EDGE_Y, dy * EDGE_X - dx * EDGE_Y];
 }
 
 /** A rounded rectangle lying on the desk, in mm: across `x0`–`x1`, forward `t0`–`t1`, corners `r`. */
@@ -56,9 +70,10 @@ export const TABLET: DeskRect & { readonly top: number } = {
 export const AREA: DeskRect = { x0: 49, x1: 170, t0: 40, t1: 138, r: 3 };
 /** Where the pen moves: 80 by 60 mm (the playfield's 4:3) in the middle of the active area. */
 export const PEN_SPAN: DeskRect = { x0: 69.5, x1: 149.5, t0: 59, t1: 119, r: 0 };
+/** The first key is at the character's left hand, which faces us: the right one of the picture. */
 export const KEYS: readonly [DeskRect, DeskRect] = [
-  { x0: 181, x1: 214, t0: 56, t1: 94, r: 7 },
-  { x0: 217, x1: 250, t0: 56, t1: 94, r: 7 },
+  { x0: 217, x1: 250, t0: 64, t1: 102, r: 7 },
+  { x0: 181, x1: 214, t0: 64, t1: 102, r: 7 },
 ];
 /** The height of a key's top, up and pressed, mm. */
 export const KEY_UP = 11;

@@ -10,6 +10,7 @@ import {
   PEN_SPAN,
   TABLET,
   deskOutline,
+  onEdge,
   project,
   slab,
   written,
@@ -24,6 +25,8 @@ const DESK_COLOURS = {
   pressed: 'var(--pressed)',
   pen: 'var(--pen)',
 } as const;
+
+const DESK_LIP = 1.5;
 
 export const DESK_VARS = {
   area: `luma(var(--tablet)) > 0.3 ? mix(var(--tablet), #000000, 0.12) : mix(var(--tablet), #ffffff, 0.17)`,
@@ -136,7 +139,7 @@ function key(index: 1 | 2, pressed: boolean): StyleNode {
 
 export function deskNodes(): StyleNode[] {
   return [
-    ...slabNodes('desk', DESK, DESK.bottom, 0, DESK_COLOURS.desk, 1.5),
+    ...slabNodes('desk', DESK, DESK.bottom, 0, DESK_COLOURS.desk, DESK_LIP),
     castShadow('tablet-shadow', TABLET, 5),
     ...slabNodes('tablet', TABLET, 0, TABLET.top, DESK_COLOURS.tablet, 1.2),
     shape('area', deskOutline(AREA, TABLET.top), AREA_COLOUR),
@@ -171,29 +174,58 @@ export const keyTop = (index: 0 | 1, h: number): Point => {
   return project((k.x0 + k.x1) / 2, (k.t0 + k.t1) / 2, h);
 };
 
+/** The light line along the desk's back edge, in the frame of that edge, from `x0` to `x1`. */
+export function backEdgeLine(id: string, x0: string, x1: string): StyleNode {
+  const [, y] = onEdge(project(0, DESK_LIP / 2));
+  return {
+    type: 'polygon',
+    id,
+    points: [
+      [x0, y],
+      [x1, y],
+    ],
+    close: 'none',
+    stroke: { width: DESK_LIP * 2.6, colour: lip(DESK_COLOURS.desk) },
+  };
+}
+
+/** Three marks in front of the keys held, thick near the keys and running out away from them. */
 export function hitMarks(): StyleNode {
-  const a = KEYS[0];
-  const b = KEYS[1];
-  const front = a.t1;
-  const middle = (a.x0 + b.x1) / 2;
-  const marks: readonly [number, number][] = [
-    [a.x0 + 6, -4],
-    [middle, 0],
-    [b.x1 - 6, 4],
-  ];
   const colour = `${contrast('var(--pressed)', 'var(--desk)')} >= 1.6 ? var(--pressed) : ${apart('var(--desk)')}`;
+  const mark = (id: string, x: number, spread: number, front: number): StyleNode => {
+    const at = (t: number) => project(x + spread * t, front + 9 + 12 * t);
+    const [from, to] = [at(0), at(1)];
+    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const aside: Point = [(from[1] - to[1]) / length, (to[0] - from[0]) / length];
+    const edge =
+      (side: number) =>
+      (t: number): Point => {
+        const half = side * 5.5 * Math.sin(Math.PI * t ** 0.6) ** 0.7;
+        const [px, py] = at(t);
+        return [px + aside[0] * half, py + aside[1] * half];
+      };
+    const steps = Array.from({ length: 9 }, (_, i) => i / 8);
+    return shape(id, [...steps.map(edge(1)), ...steps.map(edge(-1)).reverse()], colour);
+  };
+  const group = (id: string, first: DeskRect, last: DeskRect, visible: string): StyleNode => ({
+    type: 'group',
+    id,
+    visible,
+    children: [
+      mark(`${id}-1`, first.x0 + 6, -4, first.t1),
+      mark(`${id}-2`, (first.x0 + last.x1) / 2, 0, first.t1),
+      mark(`${id}-3`, last.x1 - 6, 4, first.t1),
+    ],
+  });
+  const [first, second] = KEYS;
   return {
     type: 'group',
     id: 'hit',
     visible: '(k1.pressed == true or k2.pressed == true) and (since(key.down) ?? 1000) < 85',
-    children: marks.map(([x, d], i) =>
-      outlineOf(
-        `hit-${i + 1}`,
-        [project(x, front + 9), project(x + d * 0.5, front + 15), project(x + d, front + 21)],
-        colour,
-        10,
-        false,
-      ),
-    ),
+    children: [
+      group('hit-first', first, first, 'k2.pressed != true'),
+      group('hit-second', second, second, 'k1.pressed != true'),
+      group('hit-both', second, first, 'k1.pressed == true and k2.pressed == true'),
+    ],
   };
 }

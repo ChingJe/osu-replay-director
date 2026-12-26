@@ -1,6 +1,6 @@
 /** The still shapes of Ink, the black cat, in drawing units. */
 
-import { DESK, above, project, smooth, turned } from './projection.ts';
+import { EDGE_AT, EDGE_X, EDGE_Y, above, onEdge, smooth, turned } from './projection.ts';
 import type { Point } from './projection.ts';
 
 const TILT = 13;
@@ -33,28 +33,7 @@ const BODY_POINTS: readonly Point[] = [
 ];
 const BODY_CORNERS = [6, 8, 9, 15];
 
-const DESK_BACK_LEFT = project(DESK.x0, 0);
-const DESK_BACK_RIGHT = project(DESK.x1, 0);
-
-function deskEdge(x: number): number {
-  const t = (x - DESK_BACK_LEFT[0]) / (DESK_BACK_RIGHT[0] - DESK_BACK_LEFT[0]);
-  return DESK_BACK_LEFT[1] + (DESK_BACK_RIGHT[1] - DESK_BACK_LEFT[1]) * t;
-}
-
-function bellyEdge(x: number): number {
-  const t = Math.max(0, Math.min(1, (x - 640) / 740));
-  return deskEdge(x) + 6 + 54 * Math.sin(Math.PI * t) ** 0.8;
-}
-
-const BODY = above(
-  turned(smooth(BODY_POINTS, 6, { closed: true, corners: BODY_CORNERS }), TILT, PIVOT),
-  bellyEdge,
-);
-
-function below(points: readonly Point[], y: number): Point[] {
-  const flipped = points.map(([px, py]): Point => [px, -py]);
-  return above(flipped, () => -y).map(([px, py]): Point => [px, -py]);
-}
+const BODY = turned(smooth(BODY_POINTS, 12, { closed: true, corners: BODY_CORNERS }), TILT, PIVOT);
 
 function fewest(points: readonly Point[], most: number): Point[] {
   const kept = [...points];
@@ -76,36 +55,72 @@ function fewest(points: readonly Point[], most: number): Point[] {
   return kept;
 }
 
-export const BODY_UPPER = fewest(
-  above(BODY, () => 800),
+/** The head, down to 235 above the desk's back edge: the trunk is drawn over its lower part. */
+export const HEAD = fewest(
+  above(BODY, (x) => EDGE_AT[1] + ((x - EDGE_AT[0]) * EDGE_Y - 235) / EDGE_X),
   64,
 );
-export const BODY_LOWER = fewest(below(BODY, 740), 64);
+
+const BODY_ON_EDGE = BODY.map(onEdge);
+
+/**
+ * Where the outline of the still body, left (-1) or right (1), is `row` away from the desk's back
+ * edge, across that edge, and how far it moves across per unit of row.
+ */
+export function bodySide(side: -1 | 1, row: number): { across: number; slope: number } {
+  const across = (level: number): number => {
+    let furthest = Number.NEGATIVE_INFINITY;
+    BODY_ON_EDGE.forEach((p, i) => {
+      const q = BODY_ON_EDGE[(i + 1) % BODY_ON_EDGE.length]!;
+      if (p[1] > level === q[1] > level) return;
+      const x = p[0] + ((level - p[1]) / (q[1] - p[1])) * (q[0] - p[0]);
+      furthest = Math.max(furthest, side * x);
+    });
+    return side * furthest;
+  };
+  return { across: across(row), slope: (across(row + 4) - across(row - 4)) / 8 };
+}
 
 export const LEAN_CENTRE: Point = [1000, 1120];
 
 const TAIL_POINTS: readonly Point[] = [
   [1200, 1040],
-  [1300, 1036],
-  [1450, 950],
-  [1506, 800],
-  [1450, 670],
-  [1476, 540],
+  [1261, 1039],
+  [1334, 1019],
+  [1419, 969],
+  [1478, 892],
+  [1496, 803],
+  [1474, 722],
+  [1455, 642],
+  [1469, 567],
+  [1510, 519],
   [1566, 490],
 ];
-const TAIL_DENSE = 40;
-const TAIL_KEPT = 64;
+const TAIL_DENSE = 60;
+/** The part of the tail behind the body, which does not swing. */
+const TAIL_STILL = 1 / 6;
+const TAIL_PIECES = 3;
+const TAIL_KEPT = 87;
 
-export const TAIL = (() => {
+const tailWidth = (t: number): number =>
+  (104 - 26 * t) * (t > 0.92 ? Math.sqrt(Math.max(0, 1 - ((t - 0.92) / 0.08) ** 2)) : 1);
+
+/**
+ * The pieces of the tail from root to tip, each starting inside the one before. Each is a closed
+ * outline whose points carry their `share` of the swing, 0 at the root to 1 at the tip.
+ */
+export const TAIL: readonly (readonly { point: Point; share: number }[])[] = (() => {
   const spine = smooth(TAIL_POINTS, TAIL_DENSE);
-  const steps = TAIL_POINTS.length - 1;
-  const heading = (i: number) =>
-    Math.atan2(spine[i + 1]![1] - spine[i]![1], spine[i + 1]![0] - spine[i]![0]);
+  const heading = (i: number) => {
+    const [a, b] = [spine[Math.max(0, i - 1)]!, spine[Math.min(spine.length - 1, i + 1)]!];
+    return Math.atan2(b[1] - a[1], b[0] - a[0]);
+  };
   const cost = [0];
   for (let i = 1; i < spine.length; i++) {
     const length = Math.hypot(spine[i]![0] - spine[i - 1]![0], spine[i]![1] - spine[i - 1]![1]);
-    const turn = i + 1 < spine.length ? Math.abs(Math.sin(heading(i) - heading(i - 1))) : 0;
-    cost.push(cost[i - 1]! + length + 120 * turn);
+    const bend = Math.abs(Math.sin(heading(i) - heading(i - 1)));
+    const end = Math.max(0, i / (spine.length - 1) - 0.92) * 220;
+    cost.push(cost[i - 1]! + length + 120 * bend + end);
   }
   const kept: number[] = [];
   for (let k = 0, i = 0; k < TAIL_KEPT; k++) {
@@ -113,10 +128,20 @@ export const TAIL = (() => {
     while (i < spine.length - 1 && cost[i]! < target) i++;
     kept.push(i);
   }
-  return kept.map((i) => ({
-    point: spine[i]!,
-    share: Math.max(0, (i / TAIL_DENSE - 1) / (steps - 1)),
-  }));
+  const edge = (side: -1 | 1) => (i: number) => {
+    const along = i / (spine.length - 1);
+    const half = (side * tailWidth(along)) / 2;
+    const point: Point = [
+      spine[i]![0] - Math.sin(heading(i)) * half,
+      spine[i]![1] + Math.cos(heading(i)) * half,
+    ];
+    return { point, share: Math.max(0, (along - TAIL_STILL) / (1 - TAIL_STILL)) };
+  };
+  const length = Math.floor(TAIL_KEPT / TAIL_PIECES);
+  return Array.from({ length: TAIL_PIECES }, (_, i) => {
+    const part = kept.slice(Math.max(0, i * length - 3), (i + 1) * length);
+    return [...part.map(edge(-1)), ...[...part].reverse().map(edge(1))];
+  });
 })();
 
 /** The two eyes: their middles, sizes, and the turn of the line through them, degrees. */
@@ -182,13 +207,22 @@ export function glintShape(width: number, height: number): Point[] {
   );
 }
 
+/** A closed eye: a line thicker in its middle than at its ends. */
 export function shutLine(width: number): Point[] {
-  return smooth(
+  const middle = smooth(
     [
       [-width / 2, 8],
       [0, 24],
       [width / 2, 4],
     ],
-    6,
+    8,
   );
+  const half = (i: number) => {
+    const t = i / (middle.length - 1);
+    return 1.5 + 6 * Math.sin(Math.PI * t) ** 0.7;
+  };
+  return [
+    ...middle.map(([x, y], i): Point => [x, y - half(i)]),
+    ...middle.map(([x, y], i): Point => [x, y + half(i)]).reverse(),
+  ];
 }
