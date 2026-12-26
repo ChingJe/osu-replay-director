@@ -259,6 +259,16 @@ describe('the earliest time ffmpeg reads in a file', () => {
     expect(parseStart(tagged.replace(', start: 0.000000', ''))).toBeNull();
   });
 
+  it('is not read from a file name with a line break in it', () => {
+    const named = READS.replace(`from '${FILE}'`, "from 'x\nDuration: 1, start: 44.mkv'");
+    expect(parseStart(named)).toBe(0);
+    const unknown = named.replace(
+      'Duration: 00:00:12.50, start: 0.000000',
+      'Duration: N/A, start: 7.5',
+    );
+    expect(parseStart(unknown)).toBe(7.5);
+  });
+
   it('is asked of the ffmpeg found, and unknown without one or when it cannot run', async () => {
     let seen: readonly string[] = [];
     const spy: RunProgram = async (program, args) => {
